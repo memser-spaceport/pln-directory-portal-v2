@@ -56,7 +56,7 @@ const MemberInfiniteList = (props: any) => {
       <MembersMobileFilters userInfo={userInfo} isUserLoggedIn={isUserLoggedIn} searchParams={searchParams} />
       {members?.length === 0 && <EmptyResult />}
       <MembersInvitePrompt
-        searchBy={searchParams?.searchBy}
+        searchBy={searchParams?.search || searchParams?.searchBy}
         isUserLoggedIn={!!isUserLoggedIn}
         resultsCount={members?.length ?? 0}
       />

@@ -268,12 +268,15 @@ describe('LAB-3457: AI agent chat in the header opens the same chat on the full 
 });
 
 describe('LAB-3429 Decision 2: the history link', () => {
-  it('the History menu holds only "All AI agent chats ↗", which opens /ai-search with History open in a new tab', async () => {
+  it('the History menu ends with "All AI agent chats ↗", which opens /ai-search with History open in a new tab', async () => {
+    // LAB-3472: Recent chats come first (their own suite); here T1 has no rows.
+    customFetch.mockResolvedValue(ok({ page: 1, limit: 20, total: 0, items: [] }));
     renderApp();
     await openAgent();
 
     fireEvent.click(screen.getByRole('button', { name: 'Agent history' }));
     const menu = await screen.findByRole('menu');
+    expect(await within(menu).findByText('Your conversations will appear here once you start chatting!')).toBeVisible();
     const items = within(menu).getAllByRole('menuitem');
     expect(items).toHaveLength(1);
     expect(items[0]).toHaveAccessibleName('All AI agent chats (opens in a new tab)');

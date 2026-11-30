@@ -97,6 +97,37 @@
   margin-top: auto;
 }
 
+/* LAB-3471 / LAB-3472: a saved chat that loads, or did not load, where the chat will show. */
+.panelLoad {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: auto 0 0;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  line-height: 20px;
+
+  p {
+    margin: 0;
+  }
+}
+
+.panelLoadRetry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--foreground-brand-primary, #1b4dff);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+}
+
 .hello {
   margin: 0;
   color: var(--foreground-neutral-primary, #0a0c11);
@@ -360,13 +391,68 @@
 
 /* ---------- LAB-3429: History, the door to AI agent chat's chats ---------- */
 
+/* LAB-3472: the prototype's Recent chats popup (home-v2-agent-dock AgentCorner .popup, .popupOverPanel). The rows
+   scroll, so "All AI agent chats" stays in view below them. */
 .historyPopup.historyPopup {
-  width: 280px;
+  width: 320px;
   max-width: calc(100vw - 32px);
+  max-height: min(360px, calc(100dvh - 96px));
+}
+
+.recentGroup {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* The prototype's .chat row: the title, then its date at the far end. */
+.recentChat.recentChat {
+  flex-shrink: 0;
+  justify-content: space-between;
+  gap: 16px;
+  cursor: pointer;
+}
+
+.recentChatTitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recentChatWhen {
+  flex-shrink: 0;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Loading, empty and failed: the History rail's plain line, in the menu's inset. */
+.recentNote {
+  margin: 0;
+  padding: 9px 10px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.recentRetry.recentRetry {
+  flex-shrink: 0;
+  color: var(--foreground-brand-primary, #1b4dff);
+  cursor: pointer;
+}
+
+.historySeparator {
+  flex-shrink: 0;
+  height: 1px;
+  margin: 6px 0;
+  background: var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
 }
 
 /* A menu row in the secondary ink: it leaves this panel for another list. */
 .historyAiSearch.historyAiSearch {
+  flex-shrink: 0;
   color: var(--foreground-neutral-secondary, #455468);
   cursor: pointer;
 }

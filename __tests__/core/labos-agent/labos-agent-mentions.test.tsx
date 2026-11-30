@@ -85,7 +85,7 @@ describe('LAB-3318: agent @mentions (S6 frontend)', () => {
     searchMentions.mockImplementation(async (query) => mockMentions(query));
     canRequestIntro.mockReturnValue(false);
     window.localStorage.clear();
-    useLabosAgentStore.setState({ isOpen: false, context: null, readsPage: true, chats: {} });
+    useLabosAgentStore.setState({ isOpen: false, context: null, readsPage: true, chats: {}, unreadablePages: {} });
     useCurrentUserStore.setState({ currentUser: null, isHydrated: true });
   });
 
@@ -591,8 +591,7 @@ describe('LAB-3318: agent @mentions (S6 frontend)', () => {
         await screen.findByText('The agent cannot read one of the items you added. Remove it and ask again.'),
       ).toBeInTheDocument();
       expect(screen.queryByText('The agent cannot read this page. Remove the page chip and ask again.')).toBeNull();
-      const chats = useLabosAgentStore.getState().chats;
-      expect(Object.values(chats).some((c) => c.pageUnreadable)).toBe(false);
+      expect(useLabosAgentStore.getState().unreadablePages).toEqual({});
       expect(screen.getByRole('button', { name: 'Stop reading Team page' })).toBeInTheDocument();
     });
 

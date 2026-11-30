@@ -10,8 +10,14 @@ import type {
 } from '@/types/labos-agent.types';
 import { generateUUID } from '@/utils/common.utils';
 
-/** One key per context: one chat per story, one for Home, one for no context. */
-export function chatKey(context: LabosAgentOpenContext | null): string {
+import { LABOS_AGENT_PANEL_CHAT_KEY } from './constants';
+
+/**
+ * One key per page the agent reads: one per story, member, team, job and intro target, one for Home, one for no
+ * context. LAB-3469: it no longer keys a chat (the panel has one chat, `LABOS_AGENT_PANEL_CHAT_KEY`). It marks the
+ * pages C1 could not read (S5-C29) and tells whether `openAgent` opens on the same page (the dock session).
+ */
+export function contextKey(context: LabosAgentOpenContext | null): string {
   if (!context) return 'none';
   if (context.page === 'news-story') return `news-story:${context.newsUid}`;
   if (context.page === 'intro') return `intro:${context.introTarget.type}:${context.introTarget.uid}`;
@@ -36,10 +42,24 @@ interface LabosAgentState {
    */
   readonly pageLocked: boolean;
   /**
-   * The chats of this page visit, by `chatKey`. They outlive the panel, so closing and reopening from the same
-   * context restores the chat. A full page load clears them (no saved history in v0).
+   * The chats in this tab. LAB-3469: the panel has one chat (`LABOS_AGENT_PANEL_CHAT_KEY`), whatever page it reads:
+   * it outlives the panel and the navigation, and only the page chip follows the page. AI agent chat keeps one chat
+   * per thread (`labosAgentPageChatKey`). LAB-3471: a reload restores the panel chat from its saved thread
+   * (`labos-agent.panel-thread.ts`).
    */
   readonly chats: Record<string, LabosAgentChat>;
+  /**
+   * LAB-3469: the member whose panel chat the store holds. When the signed-in member changes (sign-out, another
+   * member), the panel chat, the sent intro targets and the unreadable pages are dropped first.
+   */
+  readonly panelOwner: string | null;
+  /**
+   * LAB-3471 / LAB-3472: the saved thread the panel is loading (T2), or failed to load (`error`, with Try again).
+   * `null`: nothing to load.
+   */
+  readonly panelLoad: { readonly status: 'loading' | 'error'; readonly threadId: string } | null;
+  /** S5-C29: the pages C1 could not read in this tab, by `contextKey`. The panel opens on them with the chip off. */
+  readonly unreadablePages: Record<string, true>;
   /**
    * The first message to put in the composer when the panel opens (S3: "Help me write an intro request to <name>.").
    * The member can change it before they send. The panel takes it once and clears it.
@@ -63,7 +83,7 @@ interface LabosAgentState {
   readonly actions: {
     /**
      * The one "open with context" call (LAB-3298). Opens the panel on this context. S2–S5 reuse it.
-     * The chat of that context comes back; a context with no chat starts a new one.
+     * LAB-3469: the panel's one chat comes back, with this context as the page it reads.
      */
     openAgent: (options?: {
       context?: LabosAgentOpenContext | null;
@@ -86,14 +106,24 @@ interface LabosAgentState {
      * an existing chat stays as it is.
      */
     ensureChat: (key: string, threadId: string, turns?: LabosAgentTurn[]) => void;
+    /**
+     * LAB-3469: the member went to another page with the panel open. The chat stays; the chip reads the new page
+     * (`null` for a page with no context; `pageLocked` for one the agent can't read). The dock session stays.
+     */
+    followPage: (context: LabosAgentOpenContext | null, pageLocked?: boolean) => void;
+    /** LAB-3469: the signed-in member changed. A different member drops the panel chat and its state, and the panel closes. */
+    setPanelOwner: (uid: string | null) => void;
+    /** LAB-3471 / LAB-3472: the panel chat becomes this saved thread with these turns. */
+    loadPanelChat: (threadId: string, turns: LabosAgentTurn[]) => void;
+    setPanelLoad: (load: LabosAgentState['panelLoad']) => void;
     /** The chip ✕ (`false`) and "Read this page" (`true`), LAB-3302. */
     setReadsPage: (readsPage: boolean) => void;
     /** The panel calls this after it puts `prefill` in the composer. */
     clearPrefill: () => void;
     markIntroTargetSent: (key: string) => void;
     closeAgent: () => void;
-    /** S5-C29: C1 cannot read the page of this chat. A new open of the chat starts with the chip off. */
-    markPageUnreadable: (key: string) => void;
+    /** S5-C29: C1 cannot read this page (`contextKey`). A new open on it starts with the chip off. */
+    markPageUnreadable: (pageKey: string) => void;
     /** Changes the turns of one chat. Creates the chat (and its `threadId`) on first use. */
     updateTurns: (key: string, update: (turns: LabosAgentTurn[]) => LabosAgentTurn[]) => void;
     /** New chat: a new `threadId` and no turns. */
@@ -112,6 +142,9 @@ export const useLabosAgentStore = create<LabosAgentState>((set, get) => ({
   readsPage: true,
   pageLocked: false,
   chats: {},
+  panelOwner: null,
+  panelLoad: null,
+  unreadablePages: {},
   prefill: null,
   sentIntroTargets: {},
   session: null,
@@ -119,9 +152,9 @@ export const useLabosAgentStore = create<LabosAgentState>((set, get) => ({
   actions: {
     openAgent: ({ context = null, prefill, entryPoint = 'corner', pageLocked = false } = {}) =>
       set((state) => {
-        const readsPage = !state.chats[chatKey(context)]?.pageUnreadable;
+        const readsPage = !state.unreadablePages[contextKey(context)];
         // LAB-3297: a closed panel, or a new context in the open panel, starts a new dock session.
-        const sameSession = state.isOpen && state.session && chatKey(state.context) === chatKey(context);
+        const sameSession = state.isOpen && state.session && contextKey(state.context) === contextKey(context);
         return {
           isOpen: true,
           context,
@@ -163,15 +196,37 @@ export const useLabosAgentStore = create<LabosAgentState>((set, get) => ({
       }),
     ensureChat: (key, threadId, turns = []) =>
       set((state) => (state.chats[key] ? {} : { chats: { ...state.chats, [key]: { threadId, turns } } })),
+    followPage: (context, pageLocked = false) =>
+      set((state) => ({
+        context,
+        readsPage: !state.unreadablePages[contextKey(context)],
+        pageLocked: !context && pageLocked,
+      })),
+    setPanelOwner: (uid) =>
+      set((state) => {
+        if (state.panelOwner === uid) return {};
+        const chats = { ...state.chats };
+        delete chats[LABOS_AGENT_PANEL_CHAT_KEY];
+        return {
+          panelOwner: uid,
+          chats,
+          panelLoad: null,
+          sentIntroTargets: {},
+          unreadablePages: {},
+          prefill: null,
+          // A chat of the member before never shows to this one, not even for a moment.
+          isOpen: state.panelOwner === null ? state.isOpen : false,
+        };
+      }),
+    loadPanelChat: (threadId, turns) =>
+      set((state) => ({ chats: { ...state.chats, [LABOS_AGENT_PANEL_CHAT_KEY]: { threadId, turns } } })),
+    setPanelLoad: (panelLoad) => set({ panelLoad }),
     setReadsPage: (readsPage) => set({ readsPage }),
     clearPrefill: () => set({ prefill: null }),
     markIntroTargetSent: (key) => set((state) => ({ sentIntroTargets: { ...state.sentIntroTargets, [key]: true } })),
     closeAgent: () => set({ isOpen: false }),
-    markPageUnreadable: (key) =>
-      set((state) => {
-        const chat = state.chats[key] ?? { threadId: generateUUID(), turns: [] };
-        return { chats: { ...state.chats, [key]: { ...chat, pageUnreadable: true } } };
-      }),
+    markPageUnreadable: (pageKey) =>
+      set((state) => ({ unreadablePages: { ...state.unreadablePages, [pageKey]: true } })),
     updateTurns: (key, update) =>
       set((state) => {
         const chat = state.chats[key] ?? { threadId: generateUUID(), turns: [] };

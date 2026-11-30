@@ -168,7 +168,7 @@ describe('LAB-3298: agent panel and Ask a follow-up', () => {
     expect(await screen.findByText('Mock answers')).toBeInTheDocument();
   });
 
-  it('keeps the chat after close and reopen from the same story, and a new story starts a new chat', async () => {
+  it('keeps the chat after close and reopen, and another story goes on in the same chat (LAB-3469)', async () => {
     window.localStorage.setItem('labos-agent', 'on');
     signIn();
     chat.mockResolvedValue(answer);
@@ -191,12 +191,13 @@ describe('LAB-3298: agent panel and Ask a follow-up', () => {
         .actions.openAgent({ context: { page: 'news-story', newsUid: 'n-2', label: 'Other story' } }),
     );
     expect(await screen.findByText('Other story')).toBeInTheDocument();
-    expect(screen.queryByText('Mock answer text')).not.toBeInTheDocument();
-    expect(screen.getByText('What do you want to know?')).toBeInTheDocument();
+    expect(screen.getByText('Mock answer text')).toBeInTheDocument();
+    expect(screen.queryByText('What do you want to know?')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByText('Summarize this story'));
-    expect(await screen.findByText('Mock answer text')).toBeInTheDocument();
-    expect(chat.mock.calls[1][0].threadId).not.toBe(chat.mock.calls[0][0].threadId);
+    fireEvent.click(screen.getByText('What happened before this?'));
+    await waitFor(() => expect(screen.getAllByText('Mock answer text')).toHaveLength(2));
+    expect(chat.mock.calls[1][0].threadId).toBe(chat.mock.calls[0][0].threadId);
+    expect(chat.mock.calls[1][0].context).toEqual({ page: 'news-story', newsUid: 'n-2' });
   });
 });
 

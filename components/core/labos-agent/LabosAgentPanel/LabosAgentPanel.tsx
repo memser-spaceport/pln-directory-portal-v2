@@ -27,8 +27,13 @@ import {
   LABOS_AGENT_CONTEXT_TEXT,
   LABOS_AGENT_HANDOFF_TEXT,
   LABOS_AGENT_MENTION_TEXT,
+  LABOS_AGENT_PAGE_TEXT,
+  LABOS_AGENT_PANEL_LOAD_TEXT,
+  LABOS_AGENT_RECENT_TEXT,
 } from '@/services/labos-agent/constants';
+import { useLabosAgentAccess } from '@/services/labos-agent/hooks/useLabosAgentAccess';
 import { useLabosAgentChat } from '@/services/labos-agent/hooks/useLabosAgentChat';
+import { useLabosAgentThreads } from '@/services/labos-agent/hooks/useLabosAgentThreads';
 import { useLabosAgentComposer } from '@/services/labos-agent/hooks/useLabosAgentComposer';
 import { isLabosAgentMock } from '@/services/labos-agent/labos-agent.config';
 import { keepInteractive } from '@/services/labos-agent/labos-agent.dialogs';
@@ -36,6 +41,8 @@ import { AI_SEARCH_HISTORY_URL, fullPageUrl } from '@/services/labos-agent/labos
 import { savedThreadId } from '@/services/labos-agent/labos-agent.thread-turns';
 import { replacedDraftIds } from '@/services/labos-agent/labos-agent.open-cards';
 import { contextMentionKey } from '@/services/labos-agent/labos-agent.mentions';
+import { loadPanelThread } from '@/services/labos-agent/labos-agent.panel-thread';
+import { recentChatWhen } from '@/services/labos-agent/labos-agent.recent-chats';
 import { useLabosAgentStore } from '@/services/labos-agent/store';
 import type { LabosAgentOpenContext, LabosAgentOpenPage } from '@/types/labos-agent.types';
 
@@ -118,12 +125,19 @@ function HistoryGlyph() {
 }
 
 /**
- * LAB-3429 Decision 2: the agent's history menu. The agent keeps no saved history in v0, so the menu holds one row,
- * "All AI agent chats ↗", which opens AI agent chat in a new tab with its History rail open (t1, 2026-11-26).
+ * The agent's history menu. LAB-3472: "Recent chats", the member's chats from the shared history (T1, newest first,
+ * the first page), each with its title and a relative date (prototype `home-v2-agent-dock` `AgentHistoryMenu`). A row
+ * loads that chat into the panel (`onOpenThread`). The list asks T1 only once the menu has opened, and only for a
+ * member inside the agent gate. LAB-3429 Decision 2: the last row, "All AI agent chats ↗", opens AI agent chat in a
+ * new tab with its History rail open.
  */
-function AgentHistoryMenu() {
+function AgentHistoryMenu({ onOpenThread }: { onOpenThread: (threadId: string) => void }) {
+  const enabled = useLabosAgentAccess();
+  const [opened, setOpened] = useState(false);
+  const threads = useLabosAgentThreads({ enabled: enabled && opened });
+  const now = new Date();
   return (
-    <Menu.Root modal={false}>
+    <Menu.Root modal={false} onOpenChange={(open) => open && setOpened(true)}>
       <Menu.Trigger
         className={s.iconBtn}
         aria-label={LABOS_AGENT_HANDOFF_TEXT.historyTrigger}
@@ -134,6 +148,39 @@ function AgentHistoryMenu() {
       <Menu.Portal>
         <Menu.Positioner className={menu.positioner} side="bottom" align="end" sideOffset={6}>
           <Menu.Popup className={clsx(menu.popup, s.historyPopup)}>
+            <Menu.Group className={s.recentGroup}>
+              <Menu.GroupLabel className={menu.popupTitle}>{LABOS_AGENT_RECENT_TEXT.title}</Menu.GroupLabel>
+              {threads.rows.length > 0 ? (
+                threads.rows.map((row) => (
+                  <Menu.Item
+                    key={row.threadId}
+                    className={clsx(menu.item, s.recentChat)}
+                    onClick={() => onOpenThread(row.threadId)}
+                  >
+                    <span className={s.recentChatTitle}>{row.title}</span>
+                    <span className={s.recentChatWhen}>{recentChatWhen(row.updatedAt, now)}</span>
+                  </Menu.Item>
+                ))
+              ) : threads.isError ? (
+                <>
+                  <p className={s.recentNote} role="status">
+                    {LABOS_AGENT_RECENT_TEXT.failed}
+                  </p>
+                  <Menu.Item
+                    className={clsx(menu.item, s.recentRetry)}
+                    closeOnClick={false}
+                    onClick={() => void threads.refetch()}
+                  >
+                    {LABOS_AGENT_RECENT_TEXT.retry}
+                  </Menu.Item>
+                </>
+              ) : (
+                <p className={s.recentNote} role="status">
+                  {threads.isPending ? LABOS_AGENT_RECENT_TEXT.loading : LABOS_AGENT_RECENT_TEXT.empty}
+                </p>
+              )}
+            </Menu.Group>
+            <Menu.Separator className={s.historySeparator} />
             <Menu.Item
               className={clsx(menu.item, s.historyAiSearch)}
               onClick={() => {
@@ -173,7 +220,10 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
     cancelDraft,
     markTextRestored,
     markMentionsRestored,
+    openThread,
   } = useLabosAgentChat(context);
+  const panelLoad = useLabosAgentStore((st) => st.panelLoad);
+  const panelOwner = useLabosAgentStore((st) => st.panelOwner);
   const { onSourceClicked, onOpenAiSearchClicked } = useLabosAgentAnalytics();
   const replacedDrafts = useMemo(() => replacedDraftIds(turns), [turns]);
   const prefill = useLabosAgentStore((st) => st.prefill);
@@ -294,7 +344,7 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
             <AiSearchIcon size={16} />
             <span className={s.aiSearchLabel}>{LABOS_AGENT_HANDOFF_TEXT.action}</span>
           </button>
-          <AgentHistoryMenu />
+          <AgentHistoryMenu onOpenThread={openThread} />
           {turns.length > 0 && (
             <button type="button" className={s.iconBtn} onClick={newChat} aria-label="New chat" title="New chat">
               <svg viewBox="0 0 16 16" fill="none" aria-hidden>
@@ -315,7 +365,23 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
       </header>
 
       <div ref={threadRef} className={s.thread} aria-live="polite">
-        {turns.length === 0 ? (
+        {/* LAB-3471 / LAB-3472: a saved chat that loads, or did not load. The member can still type a new message. */}
+        {turns.length === 0 && panelLoad?.status === 'loading' ? (
+          <p className={s.panelLoad} role="status">
+            {LABOS_AGENT_PANEL_LOAD_TEXT.loading}
+          </p>
+        ) : turns.length === 0 && panelLoad?.status === 'error' ? (
+          <div className={s.panelLoad} role="alert">
+            <p>{LABOS_AGENT_PAGE_TEXT.loadFailed}</p>
+            <button
+              type="button"
+              className={s.panelLoadRetry}
+              onClick={() => panelOwner && void loadPanelThread(panelLoad.threadId, panelOwner)}
+            >
+              {LABOS_AGENT_PAGE_TEXT.loadRetry}
+            </button>
+          </div>
+        ) : turns.length === 0 ? (
           <div className={s.empty}>
             <h2 className={s.hello}>What do you want to know?</h2>
             <p className={s.helloSub}>

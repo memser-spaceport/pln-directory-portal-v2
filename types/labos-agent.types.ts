@@ -438,15 +438,10 @@ export interface LabosAgentSession {
   confirmedCount: number;
 }
 
-/** One chat: the C1 `threadId` and its turns. The store keeps one per context. */
+/** One chat: the C1 `threadId` and its turns. The panel has one (LAB-3469); AI agent chat one per thread. */
 export interface LabosAgentChat {
   threadId: string;
   turns: LabosAgentTurn[];
-  /**
-   * S5-C29: C1 gave a page 404 (`MEMBER_NOT_FOUND`, `TEAM_NOT_FOUND`, `JOB_NOT_FOUND`) in this chat. A new open of
-   * this context then starts with the chip off, so a second send does not get the same 404.
-   */
-  pageUnreadable?: true;
 }
 
 /*

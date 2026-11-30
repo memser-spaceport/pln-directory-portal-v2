@@ -21,7 +21,8 @@ jest.mock('@/analytics/intro-requests.analytics', () => ({
 import { useLabosAgentChat } from '@/services/labos-agent/hooks/useLabosAgentChat';
 import { IntroRequestError } from '@/services/intro-requests/intro-requests.service';
 import { draftErrorState, toIntroRequestBody } from '@/services/labos-agent/labos-agent.drafts';
-import { chatKey, useLabosAgentStore } from '@/services/labos-agent/store';
+import { LABOS_AGENT_PANEL_CHAT_KEY } from '@/services/labos-agent/constants';
+import { useLabosAgentStore } from '@/services/labos-agent/store';
 
 const draft: LabosAgentDraft = {
   draftId: 'dr_1',
@@ -34,7 +35,7 @@ const draft: LabosAgentDraft = {
 };
 
 const context = { page: 'intro' as const, introTarget: { type: 'member' as const, uid: 'm-1' } };
-const key = chatKey(context);
+const key = LABOS_AGENT_PANEL_CHAT_KEY;
 
 const turn = (draftCards: LabosAgentTurn['draftCards'] = {}): LabosAgentTurn => ({
   id: 't-1',

@@ -10,6 +10,7 @@ import type {
   LabosAgentOpenContext,
   LabosAgentProposal,
 } from '@/types/labos-agent.types';
+import { LABOS_AGENT_PANEL_CHAT_KEY } from '@/services/labos-agent/constants';
 import { LabosAgentError } from '@/services/labos-agent/labos-agent.errors';
 
 /**
@@ -134,6 +135,14 @@ async function send(text: string, waitFor: string | RegExp = ANSWER) {
 }
 
 const close = () => act(() => useLabosAgentStore.getState().actions.closeAgent());
+
+/** The panel chat's turns as if the backend had not saved them (no `savedIn`): their cards live only in this tab. */
+const unsave = () =>
+  act(() =>
+    useLabosAgentStore
+      .getState()
+      .actions.updateTurns(LABOS_AGENT_PANEL_CHAT_KEY, (prev) => prev.map(({ savedIn: _saved, ...turn }) => turn)),
+  );
 
 describe('LAB-3297: agent events', () => {
   beforeEach(() => {
@@ -428,15 +437,28 @@ describe('LAB-3297: agent events', () => {
     expect(one('agent-action-cancelled')).toMatchObject({ actionType: 'profile-field', edited: false });
   });
 
-  it('agent-action-cancelled (V0-R6): New chat discards an open card and sends 1 event for it', async () => {
+  it('agent-action-cancelled (V0-R6): New chat discards an open card of an unsaved turn and sends 1 event for it', async () => {
     chat.mockResolvedValue(answer({ proposals: [bio] }));
     renderApp();
     await open(null, 'corner');
     await send(MESSAGE);
+    unsave();
     fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
     close();
 
     expect(one('agent-action-cancelled')).toMatchObject({ actionType: 'profile-field', edited: false });
+  });
+
+  it('agent-action-cancelled (V0-R6): New chat sends no event for an open card of a saved turn (it stays open)', async () => {
+    chat.mockResolvedValue(answer({ proposals: [bio] }));
+    renderApp();
+    await open(null, 'corner');
+    await send(MESSAGE);
+    expect(useLabosAgentStore.getState().chats[LABOS_AGENT_PANEL_CHAT_KEY].turns[0].savedIn).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+    close();
+
+    expect(events('agent-action-cancelled')).toHaveLength(0);
   });
 
   it('agent-action-cancelled (V0-R6): New chat after Confirm sends no event', async () => {
@@ -773,8 +795,9 @@ describe('LAB-3297: agent events', () => {
       expect(one('agent-action-cancelled')).toMatchObject({ actionType: 'intro-draft', edited: false });
     });
 
-    it('agent-action-cancelled (V0-R9): 2 revisions, then New chat sends exactly 1 event', async () => {
+    it('agent-action-cancelled (V0-R9): 2 unsaved revisions, then New chat sends exactly 1 event', async () => {
       await twoRevisions();
+      unsave();
       fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
 
       expect(one('agent-action-cancelled')).toMatchObject({ actionType: 'intro-draft', edited: false });

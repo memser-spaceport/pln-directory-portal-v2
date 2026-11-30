@@ -43,7 +43,7 @@ import { replacedDraftIds } from '@/services/labos-agent/labos-agent.open-cards'
 import { contextMentionKey } from '@/services/labos-agent/labos-agent.mentions';
 import { loadPanelThread } from '@/services/labos-agent/labos-agent.panel-thread';
 import { recentChatWhen } from '@/services/labos-agent/labos-agent.recent-chats';
-import { useLabosAgentStore } from '@/services/labos-agent/store';
+import { contextKey, useLabosAgentStore } from '@/services/labos-agent/store';
 import type { LabosAgentOpenContext, LabosAgentOpenPage } from '@/types/labos-agent.types';
 
 import { LabosAgentMentionChip } from '../LabosAgentMentionChip/LabosAgentMentionChip';
@@ -263,15 +263,20 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
   }, []);
 
   /* S3: the caller's first message goes in the composer. The member can change it before they send. */
+  const prefillKey = useRef<string | null>(null);
   useEffect(() => {
     if (prefill === null || !inputRef.current) return;
-    // A second press of "Ask the agent" keeps the text that the member already typed.
-    if (!inputRef.current.value.trim()) setComposerText(inputRef.current, prefill);
+    // A second press of "Ask the agent" for the same context keeps the text that the member already typed. LAB-3469:
+    // the panel is not remounted for a new context, so a press for another context (another intro target) replaces
+    // the text, as the chip now names that context.
+    const key = contextKey(context);
+    if (!inputRef.current.value.trim() || prefillKey.current !== key) setComposerText(inputRef.current, prefill);
+    prefillKey.current = key;
     inputRef.current.focus();
     const end = inputRef.current.value.length;
     inputRef.current.setSelectionRange(end, end);
     clearPrefill();
-  }, [prefill, clearPrefill, setComposerText]);
+  }, [prefill, context, clearPrefill, setComposerText]);
 
   /*
    * Esc closes the panel from anywhere inside it. Window capture runs before `Modal`'s document capture, so Esc in the

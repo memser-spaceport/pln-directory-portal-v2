@@ -175,7 +175,14 @@ describe('LAB-3297: agent event helpers', () => {
       ],
       {},
     );
-    expect(cards).toEqual([{ key: 'open', props: { actionType: 'team-field', edited: false } }]);
+    expect(cards).toEqual([{ key: 'open', props: { actionType: 'team-field', edited: false }, saved: false }]);
+  });
+
+  it('agent-action-cancelled (V0-R6): a card of a saved turn (savedIn) is marked saved', () => {
+    const turn = { ...turnWith([prop('open')], {}), savedIn: 'th-1' };
+    expect(openCards([turn], {})).toEqual([
+      { key: 'open', props: { actionType: 'team-field', edited: false }, saved: true },
+    ]);
   });
 
   const turnWith = (proposals: object[], cards: object) =>

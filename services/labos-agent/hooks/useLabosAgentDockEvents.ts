@@ -12,9 +12,13 @@ import { useLabosAgentStore } from '../store';
  * replaces the session. A close sends no `agent-action-cancelled`: a card that waits stays in the chat, and the
  * member can still Send, Confirm or Cancel it after a reopen (V0-R6). `LabosAgentRoot` runs this
  * once for the app. `shown` is true when the panel renders (open and the member passes the gate).
+ *
+ * LAB-3467: the panel's Feedback tab parks the agent (`parked` in the store). The panel closes, but the session goes on
+ * for the drawer's Agent tab, so a tab switch sends neither event. A drawer closed without the Agent tab ends it.
  */
 export function useLabosAgentDockEvents(shown: boolean) {
   const session = useLabosAgentStore((s) => s.session);
+  const parked = useLabosAgentStore((s) => !!s.parked);
   const { onDockOpened, onDockClosed } = useLabosAgentAnalytics();
   /** The session of the panel on the screen, with its latest counts. `null` when the panel does not show. */
   const active = useRef<LabosAgentSession | null>(null);
@@ -30,6 +34,11 @@ export function useLabosAgentDockEvents(shown: boolean) {
     };
 
     const current = active.current;
+    if (!shown && parked && current && session?.conversationId === current.conversationId) {
+      // The Feedback tab holds the session: keep its latest counts for the Agent tab or the close.
+      active.current = session;
+      return;
+    }
     if (!shown || !session) {
       if (current) close(current);
       active.current = null;
@@ -43,5 +52,5 @@ export function useLabosAgentDockEvents(shown: boolean) {
     if (current) close(current);
     active.current = session;
     onDockOpened(session);
-  }, [shown, session, onDockOpened, onDockClosed]);
+  }, [shown, parked, session, onDockOpened, onDockClosed]);
 }

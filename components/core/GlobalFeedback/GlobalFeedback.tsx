@@ -10,6 +10,7 @@ import { capturePageViewport, scrollPage } from '@/components/page/ai-apps/compo
 import { useCurrentUserStore } from '@/services/auth/store';
 import { useFeedbackDrawerStore } from '@/services/feedback/store';
 import { useFeedbackAnalytics, type FeedbackButtonSource } from '@/analytics/feedback.analytics';
+import { useLabosAgentAnalytics } from '@/analytics/labos-agent.analytics';
 import { useSetShowFeedbackButton } from '@/services/members/hooks/useSetShowFeedbackButton';
 import { useGetMemberPreferences } from '@/services/members/hooks/useGetMemberPreferences';
 import { useFeedbackShortcuts } from '@/components/page/ai-apps/hooks/useFeedbackShortcuts';
@@ -17,7 +18,14 @@ import { FeedbackFabButton } from '@/components/page/ai-apps/components/Feedback
 import { GiveAiAppFeedbackDialog } from '@/components/page/ai-apps/components/GiveAiAppFeedbackDialog';
 import { LabosAgentCorner } from '@/components/core/labos-agent/LabosAgentCorner/LabosAgentCorner';
 import { LabosAgentResizeHandle } from '@/components/core/labos-agent/LabosAgentResizeHandle/LabosAgentResizeHandle';
+import {
+  LabosAgentSlotTabs,
+  type LabosAgentSlotTab,
+} from '@/components/core/labos-agent/LabosAgentSlotTabs/LabosAgentSlotTabs';
 import { useLabosAgentAccessState } from '@/services/labos-agent/hooks/useLabosAgentAccess';
+import { isAiAgentChatPath } from '@/services/labos-agent/labos-agent.handoff';
+import { forgetParkedAgent, openAgentFromFeedbackTab } from '@/services/labos-agent/labos-agent.slot';
+import { useLabosAgentStore } from '@/services/labos-agent/store';
 
 interface Props {
   isLoggedIn?: boolean;
@@ -40,12 +48,19 @@ interface Props {
  * button as it was.
  *
  * LAB-3429: the Feedback tab is the agent slot's other tab, so it wears the agent's width and edge from 960px.
+ *
+ * LAB-3467: the drawer's title is then the Agent | Feedback tabs, as the agent panel's is (`slotTabs` in the feedback
+ * store). Agent closes the drawer and opens the agent as it was when the member pressed Feedback in it, else on the
+ * current page, and sends `agent-slot-agent-tab-clicked`: a tab switch keeps the agent's dock session. A member who
+ * hid the button keeps "Give feedback" and the panel keeps "Agent": no Feedback tab. On AI agent chat the corner has no
+ * Agent tab, so the drawer has no tabs there either.
  */
 export function GlobalFeedback({ isLoggedIn }: Props) {
   const pathname = usePathname() ?? '';
   const open = useFeedbackDrawerStore((state) => state.open);
-  const { openDrawer, closeDrawer } = useFeedbackDrawerStore((state) => state.actions);
+  const { openDrawer, closeDrawer, setSlotTabs } = useFeedbackDrawerStore((state) => state.actions);
   const analytics = useFeedbackAnalytics();
+  const { onSlotAgentTabClicked } = useLabosAgentAnalytics();
   const uid = useCurrentUserStore((state) => state.currentUser?.uid);
   const { data: preferences, isLoading } = useGetMemberPreferences(isLoggedIn ? uid : undefined);
   const setShowFeedbackButton = useSetShowFeedbackButton(uid);
@@ -60,6 +75,27 @@ export function GlobalFeedback({ isLoggedIn }: Props) {
   const showAgentCorner = hasCorner && agentAccess === 'on' && !isLoading;
   /* LAB-3302: while the agent access is `unknown`, neither shows, so the button does not flash before the corner. */
   const showFab = showButton && agentAccess === 'off';
+  const slotTabs = showAgentCorner && showButton && !isAiAgentChatPath(pathname);
+
+  useEffect(() => {
+    setSlotTabs(slotTabs);
+    return () => setSlotTabs(false);
+  }, [slotTabs, setSlotTabs]);
+
+  /* A drawer closed by ✕ or Esc leaves no agent to come back to. */
+  useEffect(() => {
+    if (!open) forgetParkedAgent();
+  }, [open]);
+
+  const onSelectSlotTab = useCallback(
+    (tab: LabosAgentSlotTab) => {
+      if (tab !== 'agent') return;
+      const result = openAgentFromFeedbackTab(uid);
+      onSlotAgentTabClicked(useLabosAgentStore.getState().context, { ...result, trigger: 'tab' });
+      closeDrawer();
+    },
+    [uid, closeDrawer, onSlotAgentTabClicked],
+  );
 
   const openFrom = useCallback(
     (source: FeedbackButtonSource) => {
@@ -111,6 +147,7 @@ export function GlobalFeedback({ isLoggedIn }: Props) {
         onHiddenChange={setIsFormHidden}
         labosOnly
         followAgentWidth={showAgentCorner}
+        headerTabs={slotTabs ? <LabosAgentSlotTabs active="feedback" onSelect={onSelectSlotTab} /> : undefined}
         onHideButton={
           showButton
             ? () => {

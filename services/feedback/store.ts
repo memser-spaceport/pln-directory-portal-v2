@@ -8,16 +8,25 @@ import { create } from 'zustand';
  */
 interface FeedbackDrawerState {
   readonly open: boolean;
+  /**
+   * LAB-3467: the drawer is the Feedback tab of the agent slot, so the agent panel and the drawer show the
+   * Agent | Feedback tabs in their headers. `GlobalFeedback` sets it: a member with agent access whose feedback
+   * button shows, on a page with the corner.
+   */
+  readonly slotTabs: boolean;
   readonly actions: {
     openDrawer: () => void;
     closeDrawer: () => void;
+    setSlotTabs: (slotTabs: boolean) => void;
   };
 }
 
 export const useFeedbackDrawerStore = create<FeedbackDrawerState>((set) => ({
   open: false,
+  slotTabs: false,
   actions: {
     openDrawer: () => set({ open: true }),
     closeDrawer: () => set({ open: false }),
+    setSlotTabs: (slotTabs) => set({ slotTabs }),
   },
 }));

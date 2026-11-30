@@ -109,4 +109,49 @@ describe('LAB-3298: agent store', () => {
     expect(state.chats['ai-search:th-9']).toBeDefined();
     expect(state).toMatchObject({ isOpen: false, panelOwner: 'm-2', sentIntroTargets: {}, unreadablePages: {} });
   });
+
+  describe('LAB-3467: a tab switch keeps the dock session', () => {
+    const parked = { context: story('n-1'), pageLocked: false, readsPage: true, href: '/' };
+    const conversationId = () => useLabosAgentStore.getState().session?.conversationId;
+
+    beforeEach(() => useLabosAgentStore.setState({ session: null, parked: null }));
+
+    it('the Agent tab after the Feedback tab goes on with the session, even on another context', () => {
+      const { actions } = useLabosAgentStore.getState();
+      act(() => actions.openAgent({ context: story('n-1') }));
+      const first = conversationId();
+
+      act(() => actions.parkForFeedback(parked));
+      expect(useLabosAgentStore.getState()).toMatchObject({ isOpen: false, parked });
+
+      act(() =>
+        actions.openAgent({ context: { page: 'team', teamUid: 't-1' }, entryPoint: 'feedback-drawer', resume: true }),
+      );
+      expect(conversationId()).toBe(first);
+      expect(useLabosAgentStore.getState().session?.entryPoint).toBe('corner');
+      expect(useLabosAgentStore.getState()).toMatchObject({ isOpen: true, parked: null });
+    });
+
+    it('resume with nothing parked, a plain open after a park, and a close all start a new session', () => {
+      const { actions } = useLabosAgentStore.getState();
+      act(() => actions.openAgent({ context: story('n-1') }));
+      act(() => actions.closeAgent());
+      const first = conversationId();
+      act(() => actions.openAgent({ context: story('n-1'), entryPoint: 'feedback-drawer', resume: true }));
+      expect(conversationId()).not.toBe(first);
+      expect(useLabosAgentStore.getState().session?.entryPoint).toBe('feedback-drawer');
+
+      const second = conversationId();
+      act(() => actions.parkForFeedback(parked));
+      act(() => actions.openAgent({ context: story('n-1'), entryPoint: 'intro-entry' }));
+      expect(conversationId()).not.toBe(second);
+
+      act(() => actions.parkForFeedback(parked));
+      act(() => actions.forgetParked());
+      expect(useLabosAgentStore.getState().parked).toBeNull();
+      act(() => actions.parkForFeedback(parked));
+      act(() => actions.closeAgent());
+      expect(useLabosAgentStore.getState().parked).toBeNull();
+    });
+  });
 });

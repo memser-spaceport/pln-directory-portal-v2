@@ -405,7 +405,8 @@ export interface LabosAgentTurn {
 
 /**
  * LAB-3297: where the member opened the agent. `job-apply` comes with S4 (not in v0). LAB-3457: `ai-search-page` is
- * the AI agent chat page, the agent's full-page surface.
+ * the AI agent chat page, the agent's full-page surface. LAB-3467: `feedback-drawer` is the Agent tab of the feedback
+ * drawer when no parked agent goes on (a parked agent keeps its session and its entry point).
  */
 export type LabosAgentEntryPoint =
   | 'news-story'
@@ -413,6 +414,7 @@ export type LabosAgentEntryPoint =
   | 'job-apply'
   | 'corner'
   | 'shortcut'
+  | 'feedback-drawer'
   | 'ai-search-page';
 
 /** LAB-3457: where the agent runs. `panel` is the dock, `page` is AI agent chat (`/ai-search`). */

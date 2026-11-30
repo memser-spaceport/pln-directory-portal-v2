@@ -27,6 +27,18 @@ export function contextKey(context: LabosAgentOpenContext | null): string {
   return context.page;
 }
 
+/**
+ * LAB-3467: the agent as it was when the member pressed the panel's Feedback tab. The Agent tab of the feedback drawer
+ * brings it back (`labos-agent.slot.ts`), and its dock session goes on.
+ */
+export interface LabosAgentParked {
+  readonly context: LabosAgentOpenContext | null;
+  readonly pageLocked: boolean;
+  readonly readsPage: boolean;
+  /** The page (path and query) the agent was parked on. */
+  readonly href: string;
+}
+
 interface LabosAgentState {
   readonly isOpen: boolean;
   /** The page the agent reads. `null`: no page context. */
@@ -76,6 +88,11 @@ interface LabosAgentState {
    */
   readonly session: LabosAgentSession | null;
   /**
+   * LAB-3467: the agent the panel's Feedback tab parked. While it is set the panel is closed, but its dock session has
+   * not ended: the drawer's Agent tab goes on with it (`openAgent` with `resume`). Any other close or open clears it.
+   */
+  readonly parked: LabosAgentParked | null;
+  /**
    * LAB-3457: the session of the chat open on the AI agent chat page, for the agent events with `surface: 'page'`.
    * Each new or opened page chat starts one. `null` before the page shows the agent.
    */
@@ -92,6 +109,11 @@ interface LabosAgentState {
       entryPoint?: LabosAgentEntryPoint;
       /** LAB-3429: the page under the panel is one the agent can't read. Default `false`. */
       pageLocked?: boolean;
+      /**
+       * LAB-3467: the drawer's Agent tab. When the panel's Feedback tab parked the agent, its dock session goes on
+       * (whatever the context), so a tab switch starts no new session.
+       */
+      resume?: boolean;
     }) => void;
     /** LAB-3297: adds to a count of the current session of a surface (default: the dock session). */
     countSession: (
@@ -122,6 +144,10 @@ interface LabosAgentState {
     clearPrefill: () => void;
     markIntroTargetSent: (key: string) => void;
     closeAgent: () => void;
+    /** LAB-3467: the panel's Feedback tab. Closes the panel and keeps its dock session for the Agent tab. */
+    parkForFeedback: (parked: LabosAgentParked) => void;
+    /** LAB-3467: the feedback drawer closed without the Agent tab. The parked session ends. */
+    forgetParked: () => void;
     /** S5-C29: C1 cannot read this page (`contextKey`). A new open on it starts with the chip off. */
     markPageUnreadable: (pageKey: string) => void;
     /** Changes the turns of one chat. Creates the chat (and its `threadId`) on first use. */
@@ -148,15 +174,20 @@ export const useLabosAgentStore = create<LabosAgentState>((set, get) => ({
   prefill: null,
   sentIntroTargets: {},
   session: null,
+  parked: null,
   pageSession: null,
   actions: {
-    openAgent: ({ context = null, prefill, entryPoint = 'corner', pageLocked = false } = {}) =>
+    openAgent: ({ context = null, prefill, entryPoint = 'corner', pageLocked = false, resume = false } = {}) =>
       set((state) => {
         const readsPage = !state.unreadablePages[contextKey(context)];
         // LAB-3297: a closed panel, or a new context in the open panel, starts a new dock session.
-        const sameSession = state.isOpen && state.session && contextKey(state.context) === contextKey(context);
+        // LAB-3467: except the Agent tab after the Feedback tab: a tab switch keeps the session.
+        const sameSession =
+          !!state.session &&
+          ((resume && !!state.parked) || (state.isOpen && contextKey(state.context) === contextKey(context)));
         return {
           isOpen: true,
+          parked: null,
           context,
           readsPage,
           pageLocked: !context && pageLocked,
@@ -214,6 +245,7 @@ export const useLabosAgentStore = create<LabosAgentState>((set, get) => ({
           sentIntroTargets: {},
           unreadablePages: {},
           prefill: null,
+          parked: null,
           // A chat of the member before never shows to this one, not even for a moment.
           isOpen: state.panelOwner === null ? state.isOpen : false,
         };
@@ -224,7 +256,9 @@ export const useLabosAgentStore = create<LabosAgentState>((set, get) => ({
     setReadsPage: (readsPage) => set({ readsPage }),
     clearPrefill: () => set({ prefill: null }),
     markIntroTargetSent: (key) => set((state) => ({ sentIntroTargets: { ...state.sentIntroTargets, [key]: true } })),
-    closeAgent: () => set({ isOpen: false }),
+    closeAgent: () => set({ isOpen: false, parked: null }),
+    parkForFeedback: (parked) => set({ isOpen: false, parked }),
+    forgetParked: () => set({ parked: null }),
     markPageUnreadable: (pageKey) =>
       set((state) => ({ unreadablePages: { ...state.unreadablePages, [pageKey]: true } })),
     updateTurns: (key, update) =>

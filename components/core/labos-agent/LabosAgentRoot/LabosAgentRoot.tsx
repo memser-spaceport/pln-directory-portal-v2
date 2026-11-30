@@ -3,7 +3,7 @@
 import { useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 
-import { useFeedbackAnalytics } from '@/analytics/feedback.analytics';
+import { useLabosAgentAnalytics } from '@/analytics/labos-agent.analytics';
 import { useFeedbackDrawerStore } from '@/services/feedback/store';
 import { isPassthroughModalOpen } from '@/services/labos-agent/labos-agent.dialogs';
 import { useLabosAgentAccess } from '@/services/labos-agent/hooks/useLabosAgentAccess';
@@ -32,9 +32,9 @@ import { LabosAgentResizeHandle } from '../LabosAgentResizeHandle/LabosAgentResi
  * wears it too. The panel's left edge resizes it from 960px.
  *
  * LAB-3467: where the feedback drawer is the slot's other tab (`slotTabs`, set by `GlobalFeedback`), the panel's
- * header is the Agent | Feedback tabs. Feedback parks the agent (`parkAgentForFeedback`) and opens the drawer, with the
- * corner Feedback tab's `feedback-button-click`. Over the news story the drawer would open under the story, so the
- * panel keeps its plain title there.
+ * header is the Agent | Feedback tabs. Feedback sends `agent-slot-feedback-tab-clicked`, parks the agent
+ * (`parkAgentForFeedback`: the dock session goes on) and opens the drawer. Over the news story the drawer would open
+ * under the story, so the panel keeps its plain title there.
  */
 export function LabosAgentRoot() {
   const enabled = useLabosAgentAccess();
@@ -43,7 +43,7 @@ export function LabosAgentRoot() {
   const closeAgent = useLabosAgentStore((s) => s.actions.closeAgent);
   const slotTabs = useFeedbackDrawerStore((s) => s.slotTabs);
   const openDrawer = useFeedbackDrawerStore((s) => s.actions.openDrawer);
-  const feedbackAnalytics = useFeedbackAnalytics();
+  const { onSlotFeedbackTabClicked } = useLabosAgentAnalytics();
 
   // Read once for each open: a story that opens later stays above the panel, as any page content does.
   const overModal = useMemo(() => isOpen && isPassthroughModalOpen(), [isOpen]);
@@ -53,10 +53,11 @@ export function LabosAgentRoot() {
   useLabosAgentFollowPage();
 
   const openFeedback = useCallback(() => {
-    feedbackAnalytics.onFeedbackButtonClick({ source: 'floating-button', page: window.location.pathname });
+    const { context: current, session } = useLabosAgentStore.getState();
+    onSlotFeedbackTabClicked(current, { turnCount: session?.turnCount ?? 0 });
     parkAgentForFeedback();
     openDrawer();
-  }, [feedbackAnalytics, openDrawer]);
+  }, [onSlotFeedbackTabClicked, openDrawer]);
 
   if (!enabled || !isOpen) return null;
   return (

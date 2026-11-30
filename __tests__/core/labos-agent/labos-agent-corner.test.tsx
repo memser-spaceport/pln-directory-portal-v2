@@ -822,7 +822,14 @@ describe('LAB-3467: Agent | Feedback tabs in the open drawer', () => {
     window.localStorage.clear();
     window.localStorage.setItem('labos-agent', 'on');
     goTo('/members/m-2');
-    useLabosAgentStore.setState({ isOpen: false, context: null, readsPage: true, chats: {} });
+    useLabosAgentStore.setState({
+      isOpen: false,
+      context: null,
+      readsPage: true,
+      chats: {},
+      session: null,
+      parked: null,
+    });
     useCurrentUserStore.setState({ currentUser: null, isHydrated: true });
     act(() => useFeedbackDrawerStore.getState().actions.closeDrawer());
   });
@@ -843,7 +850,7 @@ describe('LAB-3467: Agent | Feedback tabs in the open drawer', () => {
     expect(within(tabs(agent)).getByRole('tab', { name: 'Feedback' })).toHaveAttribute('aria-selected', 'false');
   });
 
-  it('Feedback switches the drawer to the feedback flow, with the Feedback tab selected and the corner event', async () => {
+  it('Feedback switches the drawer to the feedback flow, with the Feedback tab selected', async () => {
     const agent = await openAgentFromCorner();
     fireEvent.click(within(tabs(agent)).getByRole('tab', { name: 'Feedback' }));
 
@@ -852,10 +859,100 @@ describe('LAB-3467: Agent | Feedback tabs in the open drawer', () => {
     expect(dialog).toBeInTheDocument();
     expect(within(tabs(dialog)).getByRole('tab', { name: 'Feedback' })).toHaveAttribute('aria-selected', 'true');
     expect(within(dialog).queryByText('Give feedback')).not.toBeInTheDocument();
-    expect(mockCapture).toHaveBeenCalledWith(
-      'feedback-button-click',
-      expect.objectContaining({ source: 'floating-button', page: '/members/m-2' }),
-    );
+  });
+
+  describe('tab switch events: own events, and the dock session goes on', () => {
+    const events = (name: string) =>
+      mockCapture.mock.calls.filter(([event]) => event === name).map(([, props]) => props as Record<string, unknown>);
+
+    it('Feedback sends agent-slot-feedback-tab-clicked, not feedback-button-click, and ends no session', async () => {
+      const agent = await openAgentFromCorner();
+      fireEvent.click(within(agent).getByRole('button', { name: 'What happened in the network this week?' }));
+      expect(await screen.findByText('Mock answer text')).toBeInTheDocument();
+      const [opened] = events('agent-dock-opened');
+
+      fireEvent.click(within(tabs(agent)).getByRole('tab', { name: 'Feedback' }));
+
+      expect(events('agent-slot-feedback-tab-clicked')).toEqual([
+        expect.objectContaining({
+          turnCount: 1,
+          conversationId: opened.conversationId,
+          entryPoint: 'corner',
+          pageType: 'member',
+          surface: 'panel',
+          loggedInUserUid: 'me-1',
+        }),
+      ]);
+      expect(events('feedback-button-click')).toHaveLength(0);
+      expect(events('agent-dock-closed')).toHaveLength(0);
+    });
+
+    it('Agent back on the same page sends agent-slot-agent-tab-clicked and goes on with the same session', async () => {
+      const agent = await openAgentFromCorner();
+      fireEvent.click(within(tabs(agent)).getByRole('tab', { name: 'Feedback' }));
+      fireEvent.click(within(tabs(feedbackDialog() as HTMLElement)).getByRole('tab', { name: 'Agent' }));
+      expect(panel()).toBeInTheDocument();
+
+      const opened = events('agent-dock-opened');
+      expect(opened).toHaveLength(1);
+      expect(events('agent-dock-closed')).toHaveLength(0);
+      expect(events('agent-slot-agent-tab-clicked')).toEqual([
+        expect.objectContaining({
+          resumed: true,
+          samePage: true,
+          conversationId: opened[0].conversationId,
+          entryPoint: 'corner',
+          surface: 'panel',
+        }),
+      ]);
+      expect(useLabosAgentStore.getState().session?.conversationId).toBe(opened[0].conversationId);
+
+      // The session that went on ends with the next close, with its counts.
+      fireEvent.click(screen.getByLabelText('Close agent'));
+      expect(events('agent-dock-closed')).toEqual([
+        expect.objectContaining({ conversationId: opened[0].conversationId, turnCount: 0 }),
+      ]);
+    });
+
+    it('Agent on another page keeps the session too (samePage false)', async () => {
+      const agent = await openAgentFromCorner();
+      fireEvent.click(within(tabs(agent)).getByRole('tab', { name: 'Feedback' }));
+      act(() => goTo('/teams/t-1'));
+      fireEvent.click(within(tabs(feedbackDialog() as HTMLElement)).getByRole('tab', { name: 'Agent' }));
+
+      const opened = events('agent-dock-opened');
+      expect(opened).toHaveLength(1);
+      expect(events('agent-dock-closed')).toHaveLength(0);
+      expect(events('agent-slot-agent-tab-clicked')).toEqual([
+        expect.objectContaining({
+          resumed: true,
+          samePage: false,
+          conversationId: opened[0].conversationId,
+          pageType: 'team',
+        }),
+      ]);
+    });
+
+    it('closing the drawer ends the parked session; the Agent tab after a corner Feedback opens a new one', async () => {
+      const agent = await openAgentFromCorner();
+      fireEvent.click(within(tabs(agent)).getByRole('tab', { name: 'Feedback' }));
+      const [first] = events('agent-dock-opened');
+
+      fireEvent.click(screen.getByText('Close feedback'));
+      expect(events('agent-dock-closed')).toEqual([expect.objectContaining({ conversationId: first.conversationId })]);
+      expect(useLabosAgentStore.getState().parked).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Give feedback' }));
+      fireEvent.click(within(tabs(feedbackDialog() as HTMLElement)).getByRole('tab', { name: 'Agent' }));
+
+      const opened = events('agent-dock-opened');
+      expect(opened).toHaveLength(2);
+      expect(opened[1]).toEqual(expect.objectContaining({ entryPoint: 'feedback-drawer' }));
+      expect(opened[1].conversationId).not.toBe(first.conversationId);
+      expect(events('agent-slot-agent-tab-clicked')).toEqual([
+        expect.objectContaining({ resumed: false, samePage: false, conversationId: opened[1].conversationId }),
+      ]);
+    });
   });
 
   it('Agent switches back without losing the chat or a removed page chip', async () => {

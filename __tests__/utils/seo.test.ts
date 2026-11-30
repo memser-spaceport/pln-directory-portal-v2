@@ -97,6 +97,12 @@ describe('memberBioSnippet', () => {
     expect(long).toBe(real);
   });
 
+  it('does not cut into the notice: a bio that fits once the notice is gone is kept whole', () => {
+    // Bio and notice together pass 160, so a cut before the notice is removed would end in "Bio is generated b…".
+    const real = `${'x'.repeat(139)}.`;
+    expect(memberBioSnippet(`<p>${real}</p>${NOTICE}`)).toBe(real);
+  });
+
   it('keeps inline formatting joined to its neighbours', () => {
     expect(memberBioSnippet('<p>Builds open <b>labs</b>.</p>')).toBe('Builds open labs.');
   });

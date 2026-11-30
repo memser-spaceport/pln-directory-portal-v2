@@ -12,6 +12,10 @@ describe('memberBioText', () => {
     expect(memberBioText('<p>Builds open <b>labs</b>.</p><p>Second line.</p>')).toBe('Builds open labs. Second line.');
   });
 
+  it('keeps an entity beyond the last code point as written instead of throwing', () => {
+    expect(memberBioText('<p>A &#x110000; B &#1114112; C</p>')).toBe('A &#x110000; B &#1114112; C');
+  });
+
   it('drops both AI bio notices', () => {
     expect(memberBioText('<p>Builds things.</p><p><em>Bio is AI generated &amp; may not be accurate.</em></p>')).toBe(
       'Builds things.',

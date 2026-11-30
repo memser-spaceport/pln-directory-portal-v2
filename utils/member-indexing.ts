@@ -24,7 +24,8 @@ export function memberBioText(bio: string | null | undefined): string {
     .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (entity, code: string) => {
       if (code[0] !== '#') return NAMED_ENTITIES[code.toLowerCase()] ?? entity;
       const value = code[1] === 'x' || code[1] === 'X' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
-      return Number.isFinite(value) ? String.fromCodePoint(value) : entity;
+      // Beyond U+10FFFF there is no character, and String.fromCodePoint throws; keep the entity as written.
+      return Number.isFinite(value) && value <= 0x10ffff ? String.fromCodePoint(value) : entity;
     })
     .replace(AI_BIO_NOTICE, ' ')
     .replace(/[\s ]+/g, ' ')

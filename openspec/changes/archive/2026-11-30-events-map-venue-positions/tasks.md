@@ -16,7 +16,7 @@ Branch: `fix/LAB-3446-events-map-venue-positions` from `develop` (LAB-3446 has n
 
 - [x] 3.1 Run `npx jest __tests__/page/events __tests__/services/events` and `npx eslint` on the touched files (the repo-wide `npm run lint` has ~340 pre-existing errors; `npm run test` has 2 pre-existing failing suites, jobs CV import and founder-guides). Verify the events suites pass and the touched files lint clean.
 - [x] 3.2 Run `openspec validate events-map-venue-positions --json`. Verify `valid: true`.
-- [ ] 3.3 On the PR's Vercel preview, or on dev after merge, open `/events/all?view=map` and `/events/all?view=map&when=past`. Verify: no pin at 0,0 (Gulf of Guinea), pins on dev sit where their events are, and the only "Not on the map" row on Live & upcoming is `[Test] User with no Forum access` (no gathering, no venue). Attach a screenshot to LAB-3446.
+- [x] 3.3 On the PR's Vercel preview, or on dev after merge, open `/events/all?view=map` and `/events/all?view=map&when=past`. Verify: no pin at 0,0 (Gulf of Guinea), pins on dev sit where their events are, and the only "Not on the map" row on Live & upcoming is `[Test] User with no Forum access` (no gathering, no venue). Attach a screenshot to LAB-3446.
 
 ## Workflow follow-up
 

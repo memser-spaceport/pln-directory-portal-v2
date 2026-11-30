@@ -1,7 +1,7 @@
 'use client';
 
 import isEmpty from 'lodash/isEmpty';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { IMember } from '@/types/members.types';
@@ -15,7 +15,6 @@ import { useTeamAnalytics } from '@/analytics/teams.analytics';
 import Image from 'next/image';
 
 import Modal from '@/components/core/modal';
-import { Tabs, type Tab } from '@/components/common/Tabs/Tabs';
 import {
   NoDataBlock,
   HeaderActionBtn,
@@ -42,12 +41,6 @@ const MEMBERS_TO_SHOW = 3;
 
 const INVITE_SETTINGS_URL = '/settings/invite';
 
-/** LAB-3398 R7: team leads and admins see Members and Admin. Admin opens first. */
-export const TEAM_MEMBERS_TABS: Tab[] = [
-  { label: 'Members', value: 'members' },
-  { label: 'Admin', value: 'admin' },
-];
-
 export function TeamMembersView(props: Props) {
   const { team, userInfo, members, toggleIsEditMode, onEditMember } = props;
 
@@ -57,10 +50,8 @@ export function TeamMembersView(props: Props) {
   const router = useRouter();
   const allMembersRef = useRef<HTMLDialogElement>(null);
 
-  const canManageMembers = isTeamLeaderOrAdmin(userInfo, team?.id);
-  // An explicit choice stays while the viewer is on the page. Other viewers have no tabs.
-  const [tab, setTab] = useState<string>('admin');
-  const hasEditAccess = canManageMembers && tab === 'admin';
+  // LAB-3398 R7: team leads and admins see Add New and Invite team member in the Members section.
+  const hasEditAccess = isTeamLeaderOrAdmin(userInfo, team?.id);
 
   const onSeeAllClickHandler = () => {
     allMembersRef?.current?.showModal();
@@ -84,11 +75,6 @@ export function TeamMembersView(props: Props) {
 
   return (
     <>
-      {canManageMembers && (
-        <div className={s.tabs} data-testid="team-members-tabs">
-          <Tabs tabs={TEAM_MEMBERS_TABS} value={tab} onValueChange={setTab} />
-        </div>
-      )}
       <DetailsSectionHeader title={noMembers ? 'Members' : `Members (${membersCount})`}>
         {hasEditAccess && (
           <div className={s.headerActions} data-testid="team-members-actions">
@@ -98,7 +84,7 @@ export function TeamMembersView(props: Props) {
             </HeaderActionBtn>
             <HeaderActionBtn onClick={() => router.push(INVITE_SETTINGS_URL)}>
               <Image loading="lazy" alt="" src="/icons/add-user-blue.svg" height={16} width={17} />
-              Invite a teammate
+              Invite team member
             </HeaderActionBtn>
           </div>
         )}

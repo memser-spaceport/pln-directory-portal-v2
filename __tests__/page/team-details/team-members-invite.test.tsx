@@ -5,7 +5,7 @@ import { TeamMembersView } from '@/components/page/team-details/TeamMembers/comp
 import type { IUserInfo } from '@/types/shared.types';
 import type { ITeam } from '@/types/teams.types';
 
-// LAB-3398 R7, R8: team leads and admins open the members on Admin, with "Invite a teammate" beside "Add New".
+// LAB-3398 R7, R8: team leads and admins see "Invite team member" beside "Add New". There are no tabs.
 
 const mockPush = jest.fn();
 jest.mock('next/navigation', () => ({
@@ -55,39 +55,28 @@ const renderAs = (viewer: keyof typeof VIEWERS, toggleIsEditMode = jest.fn()) =>
 beforeEach(() => mockPush.mockReset());
 
 describe('TeamMembersView invite (LAB-3398)', () => {
-  it.each(['lead', 'admin'] as const)('opens on Admin for a %s, with Add New and Invite a teammate', (viewer) => {
+  it.each(['lead', 'admin'] as const)('shows a %s Add New and Invite team member, with no tabs', (viewer) => {
     const toggle = jest.fn();
     renderAs(viewer, toggle);
 
-    const tabs = within(screen.getByTestId('team-members-tabs'));
-    expect(tabs.getByRole('tab', { name: 'Admin' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
 
     const actions = within(screen.getByTestId('team-members-actions'));
     fireEvent.click(actions.getByRole('button', { name: /Add New/ }));
     expect(toggle).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(actions.getByRole('button', { name: /Invite a teammate/ }));
+    fireEvent.click(actions.getByRole('button', { name: /Invite team member/ }));
     expect(mockPush).toHaveBeenCalledWith('/settings/invite');
     screen.getAllByTestId('member-card').forEach((card) => expect(card).toHaveAttribute('data-edit', 'true'));
   });
 
-  it('keeps an explicit Members choice: no admin actions and no per-card edit', () => {
-    renderAs('lead');
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Members' }));
-
-    expect(screen.getByRole('tab', { name: 'Members' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.queryByTestId('team-members-actions')).not.toBeInTheDocument();
-    screen.getAllByTestId('member-card').forEach((card) => expect(card).toHaveAttribute('data-edit', 'false'));
-  });
-
-  it.each(['member', 'otherLead'] as const)('shows a %s no Admin tab, no Add New and no invite', (viewer) => {
+  it.each(['member', 'otherLead'] as const)('shows a %s no tabs, no Add New and no invite', (viewer) => {
     renderAs(viewer);
 
-    expect(screen.queryByTestId('team-members-tabs')).not.toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: 'Admin' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Add New/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Invite a teammate/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Invite team member/ })).not.toBeInTheDocument();
     screen.getAllByTestId('member-card').forEach((card) => expect(card).toHaveAttribute('data-edit', 'false'));
   });
 });

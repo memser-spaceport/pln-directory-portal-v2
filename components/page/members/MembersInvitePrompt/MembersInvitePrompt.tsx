@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { InviteThemCopy } from '@/components/common/InviteThemCopy';
 
 import s from './MembersInvitePrompt.module.scss';
 
@@ -19,12 +19,5 @@ export function showsMembersInvitePrompt({ searchBy, isUserLoggedIn, resultsCoun
 export function MembersInvitePrompt(props: Props) {
   if (!showsMembersInvitePrompt(props)) return null;
 
-  return (
-    <p className={s.root} data-testid="members-invite-prompt">
-      Can’t find them? They may not be on LabOS yet.{' '}
-      <Link href="/settings/invite" className={s.link}>
-        Invite them.
-      </Link>
-    </p>
-  );
+  return <InviteThemCopy className={s.root} testId="members-invite-prompt" />;
 }

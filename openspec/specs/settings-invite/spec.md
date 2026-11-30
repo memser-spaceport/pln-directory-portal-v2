@@ -33,11 +33,24 @@ The page `/settings/invite` SHALL read `GET /v1/members/me/invite-link` with the
 
 ### Requirement: Entry points open Settings → Invite
 
-The Settings Account group and the “Invite someone to LabOS” avatar menu item SHALL link to `/settings/invite`. The Members list SHALL show “Invite them” after a signed-in search with no results. The Team Members Admin tab SHALL show “Invite a teammate” beside “Add New” with the same role check.
+The Settings Account group and the “Invite someone to LabOS” avatar menu item SHALL link to `/settings/invite`. The Members list SHALL show “Invite them” after a signed-in search with no results. The Team Members section SHALL show “Invite team member” beside “Add New” for a lead of the team or a directory admin. It SHALL show no tabs. The role check SHALL not change.
 
-#### Scenario: Team tabs
+#### Scenario: Team Members section
 
 - **GIVEN** a lead of the current team or a directory admin
-- **THEN** the Members section opens on Admin and shows the member controls there
+- **THEN** the Members section shows “Add New” and “Invite team member”, with no tabs
+- **AND** “Invite team member” opens `/settings/invite`
 - **GIVEN** another viewer
-- **THEN** the section does not show the Admin tab or its controls
+- **THEN** the section shows neither button and no member edit controls
+
+### Requirement: Member search empty states offer “Invite them.”
+
+The no-results copy SHALL be “Can’t find them? They may not be on LabOS yet. Invite them.”. “Invite them.” SHALL link to `/settings/invite`. Each surface SHALL show it once and keep its own empty state and controls.
+
+#### Scenario: Team Add New member search (R15)
+
+- **GIVEN** the member list has loaded and the search text is not blank
+- **WHEN** no member matches
+- **THEN** the list shows the invite copy and hides the usual footer invite
+- **GIVEN** a blank search, or a member list that is pending or absent
+- **THEN** the list shows “No members found”

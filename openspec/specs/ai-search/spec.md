@@ -144,3 +144,17 @@ LAB-3457. `/ai-search/<threadId>` SHALL send `robots: { index: false, follow: fa
 ### Requirement: The chat composer clears the phone bottom bar
 
 LAB-3457. Below 960px the fixed chat composer of `/ai-search` and `/ai-search/<threadId>` (today's page and AI agent chat share `Chat.module.scss`) SHALL sit above the fixed bottom bar (`MobileBottomNav`), so it is usable on a short chat that cannot scroll. The bar SHALL publish the room it takes as `--mobile-bottom-nav-offset` on `<html>`: its height while it shows, `0px` while it hides on scroll, on a bare route and from 960px. The composer SHALL sit at `max(offset, env(safe-area-inset-bottom))`, and the chat SHALL leave that room under its last message. The pinned composer SHALL publish its height as `--pinned-composer-height` and carry `data-pinned-composer`; below 960px the floating corner (the agent corner and the feedback button) SHALL sit 16px above it, so it covers neither Send nor the bar. From 960px the corner keeps its place beside the composer.
+
+### Requirement: Answers draw inline code inline and fenced code as a code block
+
+LAB-3476. Every answer renderer (`Markdown`: the agent turn in the panel and in AI agent chat, today's AI search answer, the AI search dialog; and the legacy `HuskyChatAnswer`) SHALL take its code overrides from `huskyCodeOverrides`. Inline code (`` `pandeyanujk` ``) SHALL stay a `<code>` inside its sentence, with no header and no Copy Code. A fenced or indented block SHALL be one `HuskyCodeBlock` (language header, Copy Code), not nested in a second `<pre>`. "Copied!" SHALL stay on one line (`white-space: nowrap`); in a code block it SHALL line up with the end of the header, so it stays inside a narrow column.
+
+#### Scenario: A handle in a list
+- **GIVEN** an answer with "- GitHub: `pandeyanujk`"
+- **WHEN** it renders in the agent panel
+- **THEN** "pandeyanujk" is inline code in the list item, and there is no "bash" code block
+
+#### Scenario: Copy a fenced block in the agent panel
+- **GIVEN** an answer with a fenced block
+- **WHEN** the member presses Copy Code
+- **THEN** the block's text is copied and "Copied!" shows on one line, right-aligned to the header

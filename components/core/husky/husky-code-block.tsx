@@ -300,7 +300,7 @@ function HuskyCodeBlock(props: any) {
       <div className="codeBlock">
         <div className="codeBlock__header">
           <p>{language}</p>
-          <CopyText textToCopy={codeText}>
+          <CopyText textToCopy={codeText} align="end">
             <span className="codeBlock__header__copy">
               <img alt="Copy Code" className="codeBlock__header__copy__icon" src="/icons/copy-grey.svg" /> Copy Code
             </span>

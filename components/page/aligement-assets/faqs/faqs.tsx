@@ -672,6 +672,54 @@ function buildFaqCategories(kpiWeights: KpiWeightEntry[] | undefined): FAQCatego
             </div>
           ),
         },
+        {
+          question: 'What is Reserve PLAA, and what changed in the PLAA1 Trust Agreement?',
+          answer: (
+            <div>
+              <p style={{ marginBottom: '16px' }}>
+                Effective November 30, 2026, the PLAA1 Trust Agreement and the Private Placement Memorandum were updated
+                to allow the Trustee to create Reserve PLAA. Reserve PLAA are PLAA the Trust sets aside for possible
+                future issuance to participants. They cannot be used by the Trust, the Trustee, or the Originator in any
+                buyback auction, and the Trust or the Trustee may retire them at any time.
+              </p>
+              <p style={{ margin: 0 }}>
+                You do not need to do anything, and you do not need to re-sign your Rights Contract. You can review the
+                updated Private Placement Memorandum and PLAA1 Trust Agreement on the Surus website.
+              </p>
+            </div>
+          ),
+        },
+        {
+          question: 'How does Reserve PLAA affect NAV per PLAA on the Portfolio and Holdings page?',
+          answer: (
+            <div>
+              <p style={{ marginBottom: '8px' }}>
+                Starting in December 2026, the{' '}
+                <a href="/alignment-asset/portfolio-holdings" style={{ color: '#156ff7', textDecoration: 'underline' }}>
+                  Portfolio and Holdings
+                </a>{' '}
+                page will show two figures:
+              </p>
+              <ul style={{ paddingLeft: '20px', listStyleType: 'disc', marginBottom: '16px' }}>
+                <li style={{ marginBottom: '4px' }}>
+                  NAV per issued PLAA: the Trust&apos;s net asset value (NAV) divided by the PLAA that have been issued.
+                </li>
+                <li>
+                  Fully diluted NAV per PLAA: the same NAV divided by total PLAA, which includes both issued PLAA and
+                  the reserve pool.
+                </li>
+              </ul>
+              <p style={{ marginBottom: '16px' }}>
+                The Table View will also show the size of the current reserve pool and total PLAA. Because fully diluted
+                NAV per PLAA counts the reserve pool as well as issued PLAA, it is never higher than NAV per issued
+                PLAA.
+              </p>
+              <p style={{ margin: 0, fontStyle: 'italic' }}>
+                This is general information from PLAA program documents, not legal, tax, or investment advice.
+              </p>
+            </div>
+          ),
+        },
       ],
     },
     {

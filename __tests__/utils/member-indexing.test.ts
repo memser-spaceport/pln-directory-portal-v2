@@ -8,6 +8,10 @@ describe('memberBioText', () => {
     );
   });
 
+  it('joins inline formatting to its neighbours, as htmlToPlainSnippet does', () => {
+    expect(memberBioText('<p>Builds open <b>labs</b>.</p><p>Second line.</p>')).toBe('Builds open labs. Second line.');
+  });
+
   it('drops both AI bio notices', () => {
     expect(memberBioText('<p>Builds things.</p><p><em>Bio is AI generated &amp; may not be accurate.</em></p>')).toBe(
       'Builds things.',

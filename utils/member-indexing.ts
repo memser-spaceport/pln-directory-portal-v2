@@ -16,7 +16,10 @@ const NAMED_ENTITIES: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', g
 /** The bio's readable text: tags, entities and AI notices removed, whitespace collapsed. */
 export function memberBioText(bio: string | null | undefined): string {
   if (!bio) return '';
+  // Inline formatting joins its neighbours ("<b>labs</b>." is "labs."), as in `htmlToPlainSnippet`; any other tag
+  // separates words.
   return bio
+    .replace(/<\/?(?:a|abbr|b|code|em|i|mark|s|small|span|strong|sub|sup|u)\b[^>]*>/gi, '')
     .replace(/<[^>]*>/g, ' ')
     .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (entity, code: string) => {
       if (code[0] !== '#') return NAMED_ENTITIES[code.toLowerCase()] ?? entity;

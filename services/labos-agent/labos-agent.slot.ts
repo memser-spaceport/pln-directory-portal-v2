@@ -49,23 +49,28 @@ export interface AgentTabResult {
 }
 
 /**
- * The feedback drawer's Agent tab: the parked agent on the same page, else the agent on the page the member is on. A
- * parked agent keeps its dock session. With nothing parked (the drawer opened from the corner or the (?) menu), a new
- * session starts with `entryPoint` `feedback-drawer`.
+ * The feedback drawer's Agent tab, and Ctrl/⌘ J while the Feedback tab holds a parked agent: the parked agent on the
+ * same page, else the agent on the page the member is on. A parked agent keeps its dock session (its `entryPoint` too:
+ * the `entryPoint` given here is ignored then). With nothing parked, a new session starts with this `entryPoint`.
  */
-export function openAgentFromFeedbackTab(uid: string | null | undefined): AgentTabResult {
+export function openParkedOrCurrentAgent(
+  uid: string | null | undefined,
+  entryPoint: LabosAgentEntryPoint,
+): AgentTabResult {
   const { parked, actions } = useLabosAgentStore.getState();
   if (!parked || parked.href !== currentHref()) {
-    openAgentOnCurrentPage(uid, 'feedback-drawer', true);
+    openAgentOnCurrentPage(uid, entryPoint, true);
     return { resumed: !!parked, samePage: false };
   }
-  actions.openAgent({
-    context: parked.context,
-    pageLocked: parked.pageLocked,
-    entryPoint: 'feedback-drawer',
-    resume: true,
-  });
+  actions.openAgent({ context: parked.context, pageLocked: parked.pageLocked, entryPoint, resume: true });
   // `openAgent` sets `readsPage` to true. A chip the member removed stays removed.
   if (!parked.readsPage) actions.setReadsPage(false);
   return { resumed: true, samePage: true };
 }
+
+/**
+ * The feedback drawer's Agent tab (`openParkedOrCurrentAgent`). With nothing parked (the drawer opened from the corner or
+ * the (?) menu), a new session starts with `entryPoint` `feedback-drawer`.
+ */
+export const openAgentFromFeedbackTab = (uid: string | null | undefined): AgentTabResult =>
+  openParkedOrCurrentAgent(uid, 'feedback-drawer');

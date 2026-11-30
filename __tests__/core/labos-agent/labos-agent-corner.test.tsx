@@ -933,6 +933,42 @@ describe('LAB-3467: Agent | Feedback tabs in the open drawer', () => {
       ]);
     });
 
+    it('Ctrl/⌘ J while the agent is parked resumes it: the same chat and session, no session pair, no tab event', async () => {
+      const agent = await openAgentFromCorner();
+      fireEvent.click(within(agent).getByRole('button', { name: 'What happened in the network this week?' }));
+      expect(await screen.findByText('Mock answer text')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Stop reading Member profile' }));
+      fireEvent.click(within(tabs(agent)).getByRole('tab', { name: 'Feedback' }));
+      const [opened] = events('agent-dock-opened');
+
+      act(() => {
+        ctrlJ();
+      });
+
+      expect(feedbackDialog()).not.toBeInTheDocument();
+      const back = panel() as HTMLElement;
+      expect(within(back).getByText('Mock answer text')).toBeInTheDocument();
+      expect(within(back).getByRole('button', { name: 'Let the agent read Member profile again' })).toBeInTheDocument();
+      expect(useLabosAgentStore.getState().session?.conversationId).toBe(opened.conversationId);
+      expect(events('agent-dock-opened')).toHaveLength(1);
+      expect(events('agent-dock-closed')).toHaveLength(0);
+      expect(events('agent-slot-agent-tab-clicked')).toHaveLength(0);
+      expect(useLabosAgentStore.getState().parked).toBeNull();
+    });
+
+    it('Ctrl/⌘ J with nothing parked (drawer from the corner) opens a new shortcut session, as before', async () => {
+      signIn();
+      renderApp();
+      fireEvent.click(await screen.findByRole('button', { name: 'Give feedback' }));
+      act(() => {
+        ctrlJ();
+      });
+
+      expect(feedbackDialog()).not.toBeInTheDocument();
+      expect(panel()).toBeInTheDocument();
+      expect(events('agent-dock-opened')).toEqual([expect.objectContaining({ entryPoint: 'shortcut' })]);
+    });
+
     it('closing the drawer ends the parked session; the Agent tab after a corner Feedback opens a new one', async () => {
       const agent = await openAgentFromCorner();
       fireEvent.click(within(tabs(agent)).getByRole('tab', { name: 'Feedback' }));

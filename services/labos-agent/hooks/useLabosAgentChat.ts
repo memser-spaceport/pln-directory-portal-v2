@@ -428,6 +428,7 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
   }, [key, updateTurns]);
 
   /** Leaving a chat discards the cards that still wait: each one sends one `agent-action-cancelled` (V0-R6). */
+  // TODO(LAB-3469): a saved card stays open on the server: reopen + Cancel sends a 2nd event for it (known, low).
   const leaveChat = useCallback(() => {
     abortChatStream(key);
     const { chats, sentIntroTargets } = useLabosAgentStore.getState();

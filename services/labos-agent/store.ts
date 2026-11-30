@@ -33,7 +33,7 @@ interface LabosAgentState {
   readonly context: LabosAgentOpenContext | null;
   /**
    * S5 (LAB-3302): `false` after the member removes the page chip. Then C1 sends no `context`. Each `openAgent` sets it
-   * back to `true`, except for a chat with `pageUnreadable` (a page 404, S5-C29): that chat opens with the chip off.
+   * back to `true`, except on a page in `unreadablePages` (a page 404, S5-C29): that page opens with the chip off.
    */
   readonly readsPage: boolean;
   /**

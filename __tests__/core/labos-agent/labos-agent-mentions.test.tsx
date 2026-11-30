@@ -282,6 +282,33 @@ describe('LAB-3318: agent @mentions (S6 frontend)', () => {
       expect(picker()).not.toBeInTheDocument();
     });
 
+    it('LAB-3469: "Ask the agent" for another target replaces the text and its chips; the same target keeps both', async () => {
+      const introTo = (uid: string, name: string): LabosAgentOpenContext => ({
+        page: 'intro',
+        introTarget: { type: 'member', uid },
+        label: `Intro to ${name}`,
+        entryPoint: 'member-header',
+      });
+      const askAgent = (uid: string, name: string) =>
+        act(() =>
+          useLabosAgentStore
+            .getState()
+            .actions.openAgent({ context: introTo(uid, name), prefill: `Help me write an intro request to ${name}.` }),
+        );
+      const input = await openPanel();
+      askAgent('m-b', 'Bea');
+      type(input, 'Ask @samp');
+      fireEvent.click(await findOption('Teams', /Sample Co/));
+
+      askAgent('m-b', 'Bea');
+      expect(input).toHaveValue('Ask @Sample Co ');
+      expect(screen.getByRole('button', { name: 'Remove Sample Co' })).toBeInTheDocument();
+
+      askAgent('m-c', 'Cy');
+      expect(input).toHaveValue('Help me write an intro request to Cy.');
+      expect(screen.queryByRole('button', { name: 'Remove Sample Co' })).not.toBeInTheDocument();
+    });
+
     it('S6-F10: a + pick adds a chip only', async () => {
       const input = await openPanel();
       type(input, 'Compare these');

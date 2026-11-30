@@ -2,7 +2,15 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import '@testing-library/jest-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-import type { LabosAgentClient, LabosAgentHistoryClient } from '@/types/labos-agent.types';
+import type {
+  LabosAgentClient,
+  LabosAgentDraft,
+  LabosAgentHistoryClient,
+  LabosAgentOpenContext,
+  LabosAgentProposal,
+  LabosAgentThread,
+  LabosAgentTurn,
+} from '@/types/labos-agent.types';
 
 /*
  * LAB-3469 (one chat across pages), LAB-3471 (a reload keeps the chat) and LAB-3472 (Recent chats in the History
@@ -39,7 +47,10 @@ jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), prefetch: jest.fn() }),
 }));
 
-jest.mock('posthog-js/react', () => ({ usePostHog: () => ({ capture: jest.fn() }) }));
+const capture = jest.fn();
+jest.mock('posthog-js/react', () => ({
+  usePostHog: () => ({ capture: (...args: unknown[]) => capture(...args) }),
+}));
 jest.mock('@/services/members/hooks/useGetMemberPreferences', () => ({
   useGetMemberPreferences: () => ({ data: { memberPreferences: { showFeedbackButton: true } }, isLoading: false }),
 }));
@@ -52,10 +63,11 @@ jest.mock('@/components/page/ai-apps/components/GiveAiAppFeedbackDialog', () => 
 import { GlobalFeedback } from '@/components/core/GlobalFeedback';
 import { LabosAgentRoot } from '@/components/core/labos-agent/LabosAgentRoot/LabosAgentRoot';
 import { useCurrentUserStore } from '@/services/auth/store';
+import { LABOS_AGENT_PANEL_CHAT_KEY } from '@/services/labos-agent/constants';
 import { introDraftFor } from '@/services/labos-agent/hooks/useLabosAgentChat';
 import { LabosAgentError } from '@/services/labos-agent/labos-agent.errors';
 import { normalizeThread } from '@/services/labos-agent/labos-agent.history';
-import { panelThreadStorageKey } from '@/services/labos-agent/labos-agent.panel-thread';
+import { loadPanelThread, panelThreadStorageKey } from '@/services/labos-agent/labos-agent.panel-thread';
 import { recentChatWhen } from '@/services/labos-agent/labos-agent.recent-chats';
 import { useLabosAgentStore } from '@/services/labos-agent/store';
 import type { IUserInfo } from '@/types/shared.types';
@@ -129,7 +141,29 @@ async function sendText(text: string) {
 const lastRequest = () => chat.mock.calls[chat.mock.calls.length - 1][0];
 const stored = (uid = ME) => window.localStorage.getItem(panelThreadStorageKey(uid));
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+const panelTurns = () => useLabosAgentStore.getState().chats[LABOS_AGENT_PANEL_CHAT_KEY]?.turns ?? [];
+const events = (name: string) => capture.mock.calls.filter(([event]) => event === name);
+const open = (context: LabosAgentOpenContext | null, prefill?: string) =>
+  act(() => useLabosAgentStore.getState().actions.openAgent({ context, prefill }));
+const introTo = (uid: string, name: string): LabosAgentOpenContext => ({
+  page: 'intro',
+  introTarget: { type: 'member', uid },
+  label: `Intro to ${name}`,
+  entryPoint: 'member-header',
+});
+
 beforeEach(() => {
+  capture.mockReset();
   chat.mockReset().mockResolvedValue(answer);
   getAccess.mockReset().mockResolvedValue({ enabled: true });
   listThreads.mockReset().mockResolvedValue({ page: 1, limit: 20, total: 0, items: [] });
@@ -383,5 +417,161 @@ describe('LAB-3472: Recent chats in the History menu', () => {
     expect(recentChatWhen(new Date(2025, 9, 2, 9).toISOString(), at)).toBe('Oct 2, 2025');
     expect(recentChatWhen('', at)).toBe('');
     expect(recentChatWhen('not a date', at)).toBe('');
+  });
+});
+
+describe('LAB-3469 review: race, privacy and prefill guards', () => {
+  const draftA: LabosAgentDraft = {
+    draftId: 'dr_a',
+    kind: 'intro',
+    target: { type: 'member', uid: 'm-a', name: 'Ada' },
+    text: 'Hi Ada, I lead fundraising at Acme and would like your advice.',
+    minLength: 20,
+    maxLength: 3500,
+    source: 'agent',
+  };
+  const bio: LabosAgentProposal = {
+    proposalId: 'ap_bio',
+    tool: 'update_my_profile',
+    title: 'Update your bio',
+    targetType: 'member',
+    changes: [{ field: 'bio', label: 'Bio', oldValue: 'Old bio', newValue: 'New bio' }],
+  };
+
+  it("a load that started for one member never writes that member's chat into the next member's panel", async () => {
+    window.localStorage.setItem(panelThreadStorageKey(ME), 'th-saved');
+    const load = deferred<LabosAgentThread>();
+    getThread.mockReturnValue(load.promise);
+    renderApp();
+    await openAgent();
+    await waitFor(() => expect(getThread).toHaveBeenCalledWith('th-saved'));
+
+    signIn('me-2');
+    await flush();
+    await act(async () => load.resolve(savedThread('th-saved')));
+
+    expect(panelTurns()).toHaveLength(0);
+    expect(stored('me-2')).toBeNull();
+    await openAgent();
+    expect(screen.queryByText('Old answer')).not.toBeInTheDocument();
+  });
+
+  it('a message sent while the saved chat loads ends the load: the chat goes on, a late failure shows nothing', async () => {
+    window.localStorage.setItem(panelThreadStorageKey(ME), 'th-saved');
+    const load = deferred<LabosAgentThread>();
+    getThread.mockReturnValue(load.promise);
+    renderApp();
+    await openAgent();
+    await waitFor(() => expect(useLabosAgentStore.getState().panelLoad?.status).toBe('loading'));
+
+    await sendText('Hello while it loads');
+    expect(lastRequest().threadId).not.toBe('th-saved');
+    expect(useLabosAgentStore.getState().panelLoad).toBeNull();
+
+    await act(async () => load.reject(new LabosAgentError(503, 'UNKNOWN', 'Down')));
+    expect(useLabosAgentStore.getState().panelLoad).toBeNull();
+    expect(screen.getByText('Mock answer text')).toBeInTheDocument();
+  });
+
+  it('a load that finds turns in the chat drops its answer and keeps the turns', async () => {
+    useLabosAgentStore.setState({ panelOwner: ME });
+    const load = deferred<LabosAgentThread>();
+    getThread.mockReturnValue(load.promise);
+    const pending = loadPanelThread('th-saved', ME);
+    const live: LabosAgentTurn = {
+      id: 'live',
+      message: 'A live question',
+      status: 'done',
+      steps: [],
+      content: 'A live answer',
+      sources: [],
+      sourceRefs: [],
+      followUpQuestions: [],
+      proposals: [],
+      cards: {},
+      drafts: [],
+      draftCards: {},
+      startedAt: 0,
+    };
+    act(() => useLabosAgentStore.getState().actions.updateTurns(LABOS_AGENT_PANEL_CHAT_KEY, () => [live]));
+
+    load.resolve(savedThread('th-saved'));
+    await act(async () => pending);
+
+    expect(panelTurns().map((t) => t.message)).toEqual(['A live question']);
+    expect(stored()).toBeNull();
+    expect(useLabosAgentStore.getState().panelLoad).toBeNull();
+  });
+
+  it('a member change stops the stream of the member before', async () => {
+    let signal: AbortSignal | undefined;
+    chat.mockImplementation((_req, opts: { signal?: AbortSignal }) => {
+      signal = opts.signal;
+      return new Promise(() => {});
+    });
+    renderApp();
+    await openAgent();
+    fireEvent.click(screen.getByRole('button', { name: PROMPT }));
+    await waitFor(() => expect(signal).toBeDefined());
+    expect(signal?.aborted).toBe(false);
+
+    signIn('me-2');
+    await flush();
+
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it('a message sends the waiting intro card, but not with the intro page of another target', async () => {
+    chat.mockResolvedValueOnce({ ...answer, drafts: [draftA] });
+    renderApp();
+    await openAgent();
+    await sendText('Draft an intro to Ada');
+    await sendText('Make it warmer');
+    expect(lastRequest().introDraft).toEqual({ target: { type: 'member', uid: 'm-a' }, text: draftA.text });
+
+    open(introTo('m-b', 'Bea'));
+    await sendText('Help me write an intro request to Bea.');
+    expect(lastRequest().context).toEqual({ page: 'intro', introTarget: { type: 'member', uid: 'm-b' } });
+    expect(lastRequest().introDraft).toBeUndefined();
+  });
+
+  it('"Ask the agent" for another target replaces unsent text with its prefill; the same target keeps the text', async () => {
+    renderApp();
+    await openAgent();
+    const composer = screen.getByRole('textbox', { name: 'Message the agent' }) as HTMLTextAreaElement;
+    fireEvent.change(composer, { target: { value: 'half typed' } });
+
+    open(introTo('m-b', 'Bea'), 'Help me write an intro request to Bea.');
+    expect(composer).toHaveValue('Help me write an intro request to Bea.');
+    expect(chipRow()).toHaveTextContent('Intro to Bea');
+
+    fireEvent.change(composer, { target: { value: 'My own words for Bea' } });
+    open(introTo('m-b', 'Bea'), 'Help me write an intro request to Bea.');
+    expect(composer).toHaveValue('My own words for Bea');
+
+    open(introTo('m-c', 'Cy'), 'Help me write an intro request to Cy.');
+    expect(composer).toHaveValue('Help me write an intro request to Cy.');
+  });
+
+  it('a Recent chats row leaves the chat as New chat does: one agent-action-cancelled for a waiting card', async () => {
+    chat.mockResolvedValue({ ...answer, proposals: [bio] });
+    listThreads.mockResolvedValue({
+      page: 1,
+      limit: 20,
+      total: 1,
+      items: [{ threadId: 'th-b', title: 'My profile update', source: 'agent', createdAt: '', updatedAt: '' }],
+    });
+    getThread.mockResolvedValue(savedThread('th-b', 'Profile answer'));
+    renderApp();
+    await openAgent();
+    fireEvent.click(screen.getByRole('button', { name: PROMPT }));
+    expect(await screen.findByText('Mock answer text')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Agent history' }));
+    const menu = await screen.findByRole('menu');
+    fireEvent.click(await within(menu).findByText('My profile update'));
+    expect(await screen.findByText('Profile answer')).toBeInTheDocument();
+
+    expect(events('agent-action-cancelled')).toHaveLength(1);
   });
 });

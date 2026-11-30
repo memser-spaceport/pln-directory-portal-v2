@@ -12,7 +12,7 @@ import { useLabosAgentFollowPage } from '@/services/labos-agent/hooks/useLabosAg
 import { useLabosAgentPanelThread } from '@/services/labos-agent/hooks/useLabosAgentPanelThread';
 import { useLabosAgentWidthVar } from '@/services/labos-agent/hooks/useLabosAgentWidth';
 import { parkAgentForFeedback } from '@/services/labos-agent/labos-agent.slot';
-import { useLabosAgentStore } from '@/services/labos-agent/store';
+import { type LabosAgentComposerDraft, useLabosAgentStore } from '@/services/labos-agent/store';
 
 import { LabosAgentPanel } from '../LabosAgentPanel/LabosAgentPanel';
 import { LabosAgentResizeHandle } from '../LabosAgentResizeHandle/LabosAgentResizeHandle';
@@ -52,12 +52,15 @@ export function LabosAgentRoot() {
   useLabosAgentPanelThread(!!enabled);
   useLabosAgentFollowPage();
 
-  const openFeedback = useCallback(() => {
-    const { context: current, session } = useLabosAgentStore.getState();
-    onSlotFeedbackTabClicked(current, { turnCount: session?.turnCount ?? 0 });
-    parkAgentForFeedback();
-    openDrawer();
-  }, [onSlotFeedbackTabClicked, openDrawer]);
+  const openFeedback = useCallback(
+    (draft: LabosAgentComposerDraft) => {
+      const { context: current, session } = useLabosAgentStore.getState();
+      onSlotFeedbackTabClicked(current, { turnCount: session?.turnCount ?? 0 });
+      parkAgentForFeedback(draft);
+      openDrawer();
+    },
+    [onSlotFeedbackTabClicked, openDrawer],
+  );
 
   if (!enabled || !isOpen) return null;
   return (

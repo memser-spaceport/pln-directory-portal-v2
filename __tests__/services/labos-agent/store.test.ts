@@ -111,10 +111,36 @@ describe('LAB-3298: agent store', () => {
   });
 
   describe('LAB-3467: a tab switch keeps the dock session', () => {
-    const parked = { context: story('n-1'), pageLocked: false, readsPage: true, href: '/' };
+    const parked = { context: story('n-1'), pageLocked: false, readsPage: true, href: '/', draft: null };
     const conversationId = () => useLabosAgentStore.getState().session?.conversationId;
 
     beforeEach(() => useLabosAgentStore.setState({ session: null, parked: null }));
+
+    it('the parked draft goes to resumeDraft on resume only; another open, a close and a member switch drop it', () => {
+      const draft = { text: 'half-written question', mentions: [] };
+      const { actions } = useLabosAgentStore.getState();
+      act(() => actions.openAgent({ context: story('n-1') }));
+      act(() => actions.parkForFeedback({ ...parked, draft }));
+      act(() => actions.openAgent({ context: story('n-1'), resume: true }));
+      expect(useLabosAgentStore.getState().resumeDraft).toEqual(draft);
+      act(() => actions.clearResumeDraft());
+      expect(useLabosAgentStore.getState().resumeDraft).toBeNull();
+
+      act(() => actions.parkForFeedback({ ...parked, draft }));
+      act(() => actions.openAgent({ context: story('n-2'), prefill: 'Help me write an intro' }));
+      expect(useLabosAgentStore.getState().resumeDraft).toBeNull();
+
+      act(() => actions.parkForFeedback({ ...parked, draft }));
+      act(() => actions.openAgent({ context: story('n-1'), resume: true }));
+      act(() => actions.closeAgent());
+      expect(useLabosAgentStore.getState().resumeDraft).toBeNull();
+
+      act(() => actions.setPanelOwner('m-1'));
+      act(() => actions.parkForFeedback({ ...parked, draft }));
+      act(() => actions.openAgent({ context: story('n-1'), resume: true }));
+      act(() => actions.setPanelOwner('m-2'));
+      expect(useLabosAgentStore.getState()).toMatchObject({ parked: null, resumeDraft: null });
+    });
 
     it('the Agent tab after the Feedback tab goes on with the session, even on another context', () => {
       const { actions } = useLabosAgentStore.getState();

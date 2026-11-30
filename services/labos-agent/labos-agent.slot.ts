@@ -1,7 +1,7 @@
 import type { LabosAgentEntryPoint } from '@/types/labos-agent.types';
 
 import { isUnreadablePage, pageContextFromLocation } from './labos-agent.page-context';
-import { useLabosAgentStore } from './store';
+import { type LabosAgentComposerDraft, useLabosAgentStore } from './store';
 
 /**
  * LAB-3467: the agent slot is one right-hand drawer with two tabs, Agent | Feedback (dock prototype
@@ -29,10 +29,14 @@ export function openAgentOnCurrentPage(
     .actions.openAgent({ context, entryPoint, pageLocked: isUnreadablePage(window.location.pathname), resume });
 }
 
-/** The panel's Feedback tab: remember the agent as it is, then close it. The chat and the dock session stay. */
-export function parkAgentForFeedback() {
+/**
+ * The panel's Feedback tab: remember the agent as it is, with the unsent composer text and chips, then close it. The
+ * chat and the dock session stay.
+ */
+export function parkAgentForFeedback(draft: LabosAgentComposerDraft | null = null) {
   const { context, pageLocked, readsPage, actions } = useLabosAgentStore.getState();
-  actions.parkForFeedback({ context, pageLocked, readsPage, href: currentHref() });
+  const kept = draft && (draft.text.trim() || draft.mentions.length) ? draft : null;
+  actions.parkForFeedback({ context, pageLocked, readsPage, href: currentHref(), draft: kept });
 }
 
 /** The feedback drawer closed without the Agent tab: nothing to come back to, and the parked session ends. */

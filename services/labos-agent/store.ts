@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import type {
   LabosAgentChat,
   LabosAgentEntryPoint,
+  LabosAgentMentionChip,
   LabosAgentOpenContext,
   LabosAgentSession,
   LabosAgentSurface,
@@ -27,6 +28,12 @@ export function contextKey(context: LabosAgentOpenContext | null): string {
   return context.page;
 }
 
+/** LAB-3467: what the member typed and did not send: the composer text and its @mention chips. */
+export interface LabosAgentComposerDraft {
+  readonly text: string;
+  readonly mentions: readonly LabosAgentMentionChip[];
+}
+
 /**
  * LAB-3467: the agent as it was when the member pressed the panel's Feedback tab. The Agent tab of the feedback drawer
  * brings it back (`labos-agent.slot.ts`), and its dock session goes on.
@@ -37,6 +44,8 @@ export interface LabosAgentParked {
   readonly readsPage: boolean;
   /** The page (path and query) the agent was parked on. */
   readonly href: string;
+  /** The unsent composer text and chips. The panel unmounts while parked, so they come back from here. */
+  readonly draft: LabosAgentComposerDraft | null;
 }
 
 interface LabosAgentState {
@@ -93,6 +102,11 @@ interface LabosAgentState {
    */
   readonly parked: LabosAgentParked | null;
   /**
+   * LAB-3467: the parked draft on its way back to the panel. `openAgent` with `resume` sets it, the panel puts it in the
+   * composer once (`clearResumeDraft`). Any other open, a close and a member switch clear it.
+   */
+  readonly resumeDraft: LabosAgentComposerDraft | null;
+  /**
    * LAB-3457: the session of the chat open on the AI agent chat page, for the agent events with `surface: 'page'`.
    * Each new or opened page chat starts one. `null` before the page shows the agent.
    */
@@ -148,6 +162,8 @@ interface LabosAgentState {
     parkForFeedback: (parked: LabosAgentParked) => void;
     /** LAB-3467: the feedback drawer closed without the Agent tab. The parked session ends. */
     forgetParked: () => void;
+    /** LAB-3467: the panel put the resumed draft back in the composer. */
+    clearResumeDraft: () => void;
     /** S5-C29: C1 cannot read this page (`contextKey`). A new open on it starts with the chip off. */
     markPageUnreadable: (pageKey: string) => void;
     /** Changes the turns of one chat. Creates the chat (and its `threadId`) on first use. */
@@ -175,6 +191,7 @@ export const useLabosAgentStore = create<LabosAgentState>((set, get) => ({
   sentIntroTargets: {},
   session: null,
   parked: null,
+  resumeDraft: null,
   pageSession: null,
   actions: {
     openAgent: ({ context = null, prefill, entryPoint = 'corner', pageLocked = false, resume = false } = {}) =>
@@ -188,6 +205,7 @@ export const useLabosAgentStore = create<LabosAgentState>((set, get) => ({
         return {
           isOpen: true,
           parked: null,
+          resumeDraft: resume ? (state.parked?.draft ?? null) : null,
           context,
           readsPage,
           pageLocked: !context && pageLocked,
@@ -246,6 +264,7 @@ export const useLabosAgentStore = create<LabosAgentState>((set, get) => ({
           unreadablePages: {},
           prefill: null,
           parked: null,
+          resumeDraft: null,
           // A chat of the member before never shows to this one, not even for a moment.
           isOpen: state.panelOwner === null ? state.isOpen : false,
         };
@@ -256,9 +275,10 @@ export const useLabosAgentStore = create<LabosAgentState>((set, get) => ({
     setReadsPage: (readsPage) => set({ readsPage }),
     clearPrefill: () => set({ prefill: null }),
     markIntroTargetSent: (key) => set((state) => ({ sentIntroTargets: { ...state.sentIntroTargets, [key]: true } })),
-    closeAgent: () => set({ isOpen: false, parked: null }),
+    closeAgent: () => set({ isOpen: false, parked: null, resumeDraft: null }),
     parkForFeedback: (parked) => set({ isOpen: false, parked }),
     forgetParked: () => set({ parked: null }),
+    clearResumeDraft: () => set({ resumeDraft: null }),
     markPageUnreadable: (pageKey) =>
       set((state) => ({ unreadablePages: { ...state.unreadablePages, [pageKey]: true } })),
     updateTurns: (key, update) =>

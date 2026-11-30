@@ -90,17 +90,19 @@ export function LabosAgentCorner({
   const open = useCallback(
     (entryPoint: 'corner' | 'shortcut') => {
       // LAB-3467: Ctrl/⌘ J while the panel's Feedback tab parked the agent resumes it as the drawer's Agent tab does:
-      // the same chat and dock session, so no `agent-dock-closed` / `agent-dock-opened` pair. It sends
-      // `agent-slot-agent-tab-clicked` with `trigger` `shortcut`. Read before the drawer closes, which forgets the
-      // parked agent.
-      const resume = entryPoint === 'shortcut' && !!useLabosAgentStore.getState().parked;
-      onCloseFeedback();
-      // The page the member is on now, read at the press, so a query change (`?news=`) needs no re-render.
-      // LAB-3297: `LabosAgentRoot` sends `agent-dock-opened` with this entry point.
-      if (resume) {
+      // the same chat, draft and dock session, so no `agent-dock-closed` / `agent-dock-opened` pair. It sends
+      // `agent-slot-agent-tab-clicked` with `trigger` `shortcut`. As the tab does, it opens first and then closes the
+      // drawer (whose close forgets the parked agent), so it does not depend on batching.
+      if (entryPoint === 'shortcut' && useLabosAgentStore.getState().parked) {
         const result = openParkedOrCurrentAgent(uid, entryPoint);
         onSlotAgentTabClicked(useLabosAgentStore.getState().context, { ...result, trigger: 'shortcut' });
-      } else openAgentOnCurrentPage(uid, entryPoint);
+        onCloseFeedback();
+      } else {
+        onCloseFeedback();
+        // The page the member is on now, read at the press, so a query change (`?news=`) needs no re-render.
+        // LAB-3297: `LabosAgentRoot` sends `agent-dock-opened` with this entry point.
+        openAgentOnCurrentPage(uid, entryPoint);
+      }
       openedHere.current = true;
     },
     [uid, onCloseFeedback, onSlotAgentTabClicked],

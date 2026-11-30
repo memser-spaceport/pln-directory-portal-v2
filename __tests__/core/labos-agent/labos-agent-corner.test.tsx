@@ -79,6 +79,7 @@ import { LabosAgentError } from '@/services/labos-agent/labos-agent.errors';
 import { toChatContext } from '@/services/labos-agent/labos-agent.service';
 import { pageContextFromLocation } from '@/services/labos-agent/labos-agent.page-context';
 import { contextKey, useLabosAgentStore } from '@/services/labos-agent/store';
+import { mockMentions } from '@/services/labos-agent/labos-agent.mock';
 import { isBlockingDialogOpen } from '@/services/labos-agent/labos-agent.dialogs';
 import type { IUserInfo } from '@/types/shared.types';
 
@@ -981,6 +982,29 @@ describe('LAB-3467: Agent | Feedback tabs in the open drawer', () => {
       expect(events('agent-slot-agent-tab-clicked')).toHaveLength(0);
     });
 
+    it('a member switch while parked ends the session: the Agent tab starts a new one, resumed false', async () => {
+      const agent = await openAgentFromCorner();
+      fireEvent.click(within(tabs(agent)).getByRole('tab', { name: 'Feedback' }));
+      const [first] = events('agent-dock-opened');
+
+      signIn('me-2');
+      expect(useLabosAgentStore.getState().parked).toBeNull();
+      expect(events('agent-dock-closed')).toEqual([expect.objectContaining({ conversationId: first.conversationId })]);
+
+      // The access check runs again for the new member, then the drawer's tabs come back.
+      const drawerTabs = await within(feedbackDialog() as HTMLElement).findByRole('tablist', {
+        name: 'Agent or feedback',
+      });
+      fireEvent.click(within(drawerTabs).getByRole('tab', { name: 'Agent' }));
+      const opened = events('agent-dock-opened');
+      expect(opened).toHaveLength(2);
+      expect(opened[1].conversationId).not.toBe(first.conversationId);
+      expect(events('agent-slot-agent-tab-clicked')).toEqual([
+        expect.objectContaining({ trigger: 'tab', resumed: false, conversationId: opened[1].conversationId }),
+      ]);
+      expect(events('agent-dock-closed')).toHaveLength(1);
+    });
+
     it('closing the drawer ends the parked session; the Agent tab after a corner Feedback opens a new one', async () => {
       const agent = await openAgentFromCorner();
       fireEvent.click(within(tabs(agent)).getByRole('tab', { name: 'Feedback' }));
@@ -1058,6 +1082,103 @@ describe('LAB-3467: Agent | Feedback tabs in the open drawer', () => {
       memberUid: 'm-2',
       label: 'Member profile',
     });
+  });
+
+  describe('the unsent draft comes back from the Feedback tab', () => {
+    const composer = () => screen.getByLabelText('Message the agent') as HTMLTextAreaElement;
+    const typeText = (value: string) =>
+      fireEvent.change(composer(), { target: { value, selectionStart: value.length, selectionEnd: value.length } });
+
+    beforeEach(() => {
+      (client.searchMentions as jest.Mock).mockReset().mockImplementation(async (query) => mockMentions(query));
+    });
+
+    it('the Agent tab brings back the text and the @mention chips', async () => {
+      const agent = await openAgentFromCorner();
+      fireEvent.click(within(agent).getByRole('button', { name: 'Add context' }));
+      fireEvent.change(screen.getByRole('combobox', { name: 'Search what to add' }), { target: { value: 'sample' } });
+      const teams = await screen.findByRole('group', { name: 'Teams' });
+      fireEvent.click(within(teams).getByRole('option', { name: /Sample Co/ }));
+      expect(screen.getByRole('button', { name: 'Remove Sample Co' })).toBeInTheDocument();
+      typeText('half-written question');
+
+      fireEvent.click(within(tabs(agent)).getByRole('tab', { name: 'Feedback' }));
+      expect(panel()).not.toBeInTheDocument();
+      fireEvent.click(within(tabs(feedbackDialog() as HTMLElement)).getByRole('tab', { name: 'Agent' }));
+
+      expect(composer()).toHaveValue('half-written question');
+      expect(screen.getByRole('button', { name: 'Remove Sample Co' })).toBeInTheDocument();
+      expect(useLabosAgentStore.getState().resumeDraft).toBeNull();
+      expect(chat).not.toHaveBeenCalled();
+    });
+
+    it('Ctrl/⌘ J brings back the text too', async () => {
+      const agent = await openAgentFromCorner();
+      typeText('half-written question');
+      fireEvent.click(within(tabs(agent)).getByRole('tab', { name: 'Feedback' }));
+      act(() => {
+        ctrlJ();
+      });
+      expect(composer()).toHaveValue('half-written question');
+    });
+
+    it('a drawer closed with ✕ forgets the draft: the next open has an empty composer', async () => {
+      const agent = await openAgentFromCorner();
+      typeText('half-written question');
+      fireEvent.click(within(tabs(agent)).getByRole('tab', { name: 'Feedback' }));
+      fireEvent.click(screen.getByText('Close feedback'));
+      fireEvent.click(screen.getByRole('button', { name: 'Agent' }));
+      expect(composer()).toHaveValue('');
+    });
+
+    it('"Ask the agent" (a new context) while parked starts fresh with its own prefill, not the draft', async () => {
+      const agent = await openAgentFromCorner();
+      typeText('half-written question');
+      fireEvent.click(within(tabs(agent)).getByRole('tab', { name: 'Feedback' }));
+      act(() =>
+        useLabosAgentStore.getState().actions.openAgent({
+          context: { page: 'news-story', newsUid: 'n-3', label: 'Story three' },
+          prefill: 'Summarize this',
+          entryPoint: 'news-story',
+        }),
+      );
+      expect(composer()).toHaveValue('Summarize this');
+    });
+  });
+
+  it('over the news story the panel has no tabs (the drawer would open under the story)', async () => {
+    signIn();
+    renderApp();
+    await screen.findByRole('button', { name: 'Agent' });
+    const overlay = document.createElement('div');
+    overlay.setAttribute('data-modal', '');
+    overlay.innerHTML = '<div role="dialog" aria-modal="true"><span hidden data-labos-agent-passthrough></span></div>';
+    act(() => {
+      document.body.appendChild(overlay);
+    });
+    try {
+      act(() =>
+        useLabosAgentStore
+          .getState()
+          .actions.openAgent({ context: { page: 'news-story', newsUid: 'n-1', label: 'Story one' } }),
+      );
+      const agent = panel() as HTMLElement;
+      expect(agent.className).toMatch(/overModal/);
+      expect(within(agent).queryByRole('tablist')).not.toBeInTheDocument();
+      expect(within(agent).getByText('Agent')).toBeInTheDocument();
+    } finally {
+      overlay.remove();
+    }
+  });
+
+  it('on AI agent chat the feedback drawer has no tabs', async () => {
+    goTo('/ai-search');
+    signIn();
+    renderApp();
+    fireEvent.click(await screen.findByRole('button', { name: 'Give feedback' }));
+    const dialog = feedbackDialog() as HTMLElement;
+    expect(within(dialog).queryByRole('tablist')).not.toBeInTheDocument();
+    expect(within(dialog).getByText('Give feedback')).toBeInTheDocument();
   });
 
   it('a member who hid the feedback button gets no Feedback tab: the panel says Agent, the drawer Give feedback', async () => {

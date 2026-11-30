@@ -90,6 +90,7 @@ export const AppSearchMobile = ({ isLoggedIn }: Props) => {
           onAskAi={(item) => openAi({ question: askAboutItem(item) })}
           activeCategory={activeCategory}
           setActiveCategory={setActiveCategory}
+          isLoggedIn={isLoggedIn}
         />
       </>
     );

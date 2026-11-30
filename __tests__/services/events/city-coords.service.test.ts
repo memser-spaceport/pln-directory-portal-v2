@@ -33,6 +33,7 @@ describe('toCityCoords', () => {
       { location: 'Lisbon', latitude: '39.07', longitude: '-77.48' },
       { location: 'Others', latitude: '38.85', longitude: '-77.40' },
       { location: 'South India', latitude: null, longitude: null },
+      { location: 'chicago', latitude: '0.00', longitude: '0.00' },
     ]);
     expect(coords).toEqual({
       bangkok: [15.87, 100.9925],

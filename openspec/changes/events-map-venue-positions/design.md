@@ -35,7 +35,7 @@ detecting or reporting bad gathering data.
      fine point for a city pin at the zoom levels where city pins show (below 9).
    - Alternative: the median of all venues. Rejected: no visible gain for one city, more code.
 2. **0,0 is rejected in `venuePoint`** (both numbers exactly 0), in the one place that reads the API, so every view
-   that uses `venuePoint` agrees. A real latitude 0 or longitude 0 alone is kept.
+   that uses `venuePoint` agrees. A real latitude 0 or longitude 0 alone is kept. `toCityCoords` drops a city stored at 0,0 the same way (dev's "chicago" gathering is stored at `0.00`, `0.00`; found in the preview check).
 3. **Add `'san francisco': [37.7749, -122.4194]` to `CITY_COORD_FIXES`.** With decision 1 it only matters for a San
    Francisco event with no venue, but it is the documented place for known wrong city points and costs one line.
 

@@ -56,7 +56,7 @@ interface LocationRow {
   longitude?: unknown;
 }
 
-/** Every gathering with a usable position, by city key. "Others" and rows that don't parse are dropped. */
+/** Every gathering with a usable position, by city key. "Others", rows at 0,0 and rows that don't parse are dropped. */
 export function toCityCoords(rows: LocationRow[]): CityCoords {
   const out: CityCoords = {};
   for (const row of rows) {
@@ -71,7 +71,8 @@ export function toCityCoords(rows: LocationRow[]): CityCoords {
     }
     const lat = parseCoord(row.latitude, 'lat');
     const lng = parseCoord(row.longitude, 'lng');
-    if (lat !== null && lng !== null) out[key] = [lat, lng];
+    // 0,0 is open sea, a placeholder for no position (LAB-3446).
+    if (lat !== null && lng !== null && !(lat === 0 && lng === 0)) out[key] = [lat, lng];
   }
   return out;
 }

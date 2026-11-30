@@ -25,12 +25,16 @@ export { toDisplayCity, toZoneLabel };
 const uniqueNames = (names: (string | null | undefined)[]) =>
   Array.from(new Set(names.map((name) => name?.trim()).filter((name): name is string => !!name)));
 
-/** The venue's position, or null unless both numbers are there and in range. */
+/**
+ * The venue's position, or null unless both numbers are there and in range. 0,0 is open sea: the old events service
+ * sent it for an event with no address (LAB-3446).
+ */
 function venuePoint(venue: EventListItemResponse['venue']): AllEventsItem['venuePoint'] {
   const lat = venue?.latitude;
   const lng = venue?.longitude;
   if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  if (lat === 0 && lng === 0) return null;
   return { lat, lng };
 }
 

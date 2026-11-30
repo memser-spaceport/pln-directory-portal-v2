@@ -284,7 +284,9 @@ function HuskyCodeBlock(props: any) {
   ]);
 
   let codeText = props.children.trim();
-  let language = 'bash';
+  // A fence's language (```python) arrives as markdown-to-jsx's `lang-python` class (LAB-3476).
+  const fenceLanguage = typeof props.className === 'string' ? props.className.match(/lang-(\S+)/)?.[1] : undefined;
+  let language = fenceLanguage && languages.has(fenceLanguage) ? fenceLanguage : 'bash';
 
   const firstLineEndIndex = codeText.indexOf('\n');
   if (firstLineEndIndex !== -1) {

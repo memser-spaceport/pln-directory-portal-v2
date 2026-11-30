@@ -19,7 +19,8 @@ import HuskyChatAnswer from '@/components/core/husky/husky-chat-answer';
 import CopyText from '@/components/core/copy-text';
 
 const HANDLES = '- GitHub: `pandeyanujk`\n- Twitter: `pandey_anujk`';
-const FENCED = 'Run this:\n\n```bash\nnpm install\n```';
+const FENCED = 'Run this:\n\n```python\nnpm install\n```';
+const RAW_PRE = '<pre>raw <strong>pre</strong> text</pre>';
 
 const renderers: Array<[string, (md: string) => void]> = [
   ['Markdown (agent turn, AI search answer)', (md) => render(<Markdown>{md}</Markdown>)],
@@ -49,9 +50,19 @@ describe.each(renderers)('%s', (_name, renderMarkdown) => {
     expect(blocks).toHaveLength(1);
     expect(blocks[0]).toHaveTextContent('npm install');
     expect(screen.getAllByText(/Copy Code/)).toHaveLength(1);
-    expect(screen.getByText('bash')).toBeInTheDocument();
+    // The fence's language is the header (markdown-to-jsx passes it as `lang-python`).
+    expect(screen.getByText('python')).toBeInTheDocument();
+    expect(screen.queryByText('bash')).not.toBeInTheDocument();
     // The block is not nested in a second <pre> (the one markdown-to-jsx draws around a fence).
     expect(blocks[0].parentElement?.closest('pre')).toBeNull();
+  });
+});
+
+describe('A raw HTML <pre> with markup', () => {
+  it('keeps every piece of its text and draws no code block', () => {
+    render(<Markdown>{RAW_PRE}</Markdown>);
+    expect(document.querySelector('pre')).toHaveTextContent('raw pre text');
+    expect(screen.queryByText(/Copy Code/)).not.toBeInTheDocument();
   });
 });
 

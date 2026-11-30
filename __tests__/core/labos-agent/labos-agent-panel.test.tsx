@@ -23,7 +23,10 @@ jest.mock('@/services/labos-agent/labos-agent.service', () => ({
 jest.mock('@tanstack/react-query', () => jest.requireActual('@tanstack/react-query'));
 
 // LAB-3318: the composer placeholder reads the intro role. Its real queries call the network and sign the test out.
-jest.mock('@/services/intro-requests/hooks/useCanRequestIntro', () => ({ useCanRequestIntro: () => false }));
+const canRequestIntro = jest.fn(() => false);
+jest.mock('@/services/intro-requests/hooks/useCanRequestIntro', () => ({
+  useCanRequestIntro: () => canRequestIntro(),
+}));
 
 // Markdown pulls in an ESM-only highlighter that Jest cannot parse.
 jest.mock('@/components/common/Markdown', () => ({
@@ -192,12 +195,119 @@ describe('LAB-3298: agent panel and Ask a follow-up', () => {
     );
     expect(await screen.findByText('Other story')).toBeInTheDocument();
     expect(screen.getByText('Mock answer text')).toBeInTheDocument();
-    expect(screen.queryByText('What do you want to know?')).not.toBeInTheDocument();
+    expect(screen.queryByText('Hi, what can I do for you?')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByText('What happened before this?'));
     await waitFor(() => expect(screen.getAllByText('Mock answer text')).toHaveLength(2));
     expect(chat.mock.calls[1][0].threadId).toBe(chat.mock.calls[0][0].threadId);
     expect(chat.mock.calls[1][0].context).toEqual({ page: 'news-story', newsUid: 'n-2' });
+  });
+});
+
+describe('LAB-3473: the new chat follows the dock prototype', () => {
+  beforeEach(() => {
+    chat.mockReset().mockResolvedValue(answer);
+    canRequestIntro.mockReset().mockReturnValue(false);
+    window.localStorage.clear();
+    window.localStorage.setItem('labos-agent', 'on');
+    useLabosAgentStore.setState({ isOpen: false, context: null, readsPage: true, chats: {} });
+    useCurrentUserStore.setState({ currentUser: null, isHydrated: true });
+  });
+
+  const signInAs = (name?: string) =>
+    act(() => useCurrentUserStore.getState().actions.setCurrentUser({ uid: 'mock-member', name } as IUserInfo));
+
+  async function openOn(
+    openContext: Parameters<ReturnType<typeof useLabosAgentStore.getState>['actions']['openAgent']>[0],
+  ) {
+    renderApp();
+    await act(async () => {});
+    act(() => useLabosAgentStore.getState().actions.openAgent(openContext));
+    return within(await screen.findByRole('complementary', { name: 'Agent' }));
+  }
+
+  const cards = (agent: ReturnType<typeof within>) =>
+    within(agent.getByRole('list'))
+      .getAllByRole('button')
+      .map((b) => b.textContent);
+
+  it('greets the member by first name; a member who cannot request intros gets the update line and no intro card', async () => {
+    signInAs('Maya Chen');
+    const agent = await openOn({ context: { page: 'home', label: 'Home' } });
+
+    expect(agent.getByRole('heading', { name: 'Hi Maya, what can I do for you?' })).toBeInTheDocument();
+    expect(agent.getByText('Tell me what to update. Nothing changes until you confirm.')).toBeInTheDocument();
+    expect(cards(agent)).toEqual([
+      'ProfileUpdate my profile: I moved to Lisbon',
+      'NewsWhat happened in the network this week?',
+    ]);
+    expect(agent.queryByText(/PL Venture team/)).not.toBeInTheDocument();
+    expect(agent.queryByText(/forum|intro/i)).not.toBeInTheDocument();
+  });
+
+  it('a member who can request intros gets the PL Venture team line and the founder profile card', async () => {
+    canRequestIntro.mockReturnValue(true);
+    signInAs('Maya Chen');
+    const agent = await openOn({ context: { page: 'home', label: 'Home' } });
+
+    expect(
+      agent.getByText(
+        'Tell me what you need from the PL Venture team and I’ll write the request. Nothing is sent or changed until you confirm.',
+      ),
+    ).toBeInTheDocument();
+    expect(cards(agent)).toEqual([
+      "ProfileUpdate my profile: I'm now CEO and based in Lisbon",
+      'NewsWhat happened in the network this week?',
+    ]);
+  });
+
+  it('with no name it says "Hi, what can I do for you?"', async () => {
+    signInAs();
+    const agent = await openOn({ context: { page: 'home', label: 'Home' } });
+    expect(agent.getByRole('heading', { name: 'Hi, what can I do for you?' })).toBeInTheDocument();
+  });
+
+  it('the Profile card puts its start in the composer for the member to finish, and sends nothing', async () => {
+    signInAs('Maya Chen');
+    const agent = await openOn({ context: { page: 'home', label: 'Home' } });
+
+    fireEvent.click(agent.getByRole('button', { name: 'Update my profile: I moved to Lisbon' }));
+    const composer = agent.getByRole('textbox', { name: 'Message the agent' }) as HTMLTextAreaElement;
+    expect(composer.value).toBe('Update my profile: ');
+    expect(composer).toHaveFocus();
+    expect(composer.selectionStart).toBe('Update my profile: '.length);
+    await act(async () => {});
+    expect(chat).not.toHaveBeenCalled();
+  });
+
+  it('the News card sends its question', async () => {
+    signInAs('Maya Chen');
+    const agent = await openOn({ context: { page: 'home', label: 'Home' } });
+    fireEvent.click(agent.getByRole('button', { name: 'What happened in the network this week?' }));
+    expect(await screen.findByText('Mock answer text')).toBeInTheDocument();
+    expect(chat.mock.calls[0][0].message).toBe('What happened in the network this week?');
+  });
+
+  it('on a member profile the page card comes first and asks about this member', async () => {
+    signInAs('Maya Chen');
+    const agent = await openOn({ context: { page: 'member', memberUid: 'm-2', label: 'Member profile' } });
+
+    expect(cards(agent)[0]).toBe('ProfileWhat is this member working on, and why would we talk?');
+    fireEvent.click(agent.getByRole('button', { name: 'What is this member working on, and why would we talk?' }));
+    expect(await screen.findByText('Mock answer text')).toBeInTheDocument();
+    expect(chat.mock.calls[0][0].context).toEqual({ page: 'member', memberUid: 'm-2' });
+  });
+
+  it('a news story keeps its line and its three questions, labelled News', async () => {
+    signInAs('Maya Chen');
+    const agent = await openOn({ context });
+
+    expect(agent.getByText('I read this story with you and can search LabOS news and the web.')).toBeInTheDocument();
+    expect(cards(agent)).toEqual([
+      'NewsSummarize this story',
+      'NewsWhy does this matter?',
+      'NewsWhich other teams work on this?',
+    ]);
   });
 });
 

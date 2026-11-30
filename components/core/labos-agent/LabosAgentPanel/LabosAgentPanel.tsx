@@ -18,13 +18,15 @@ import {
 
 import { useLabosAgentAnalytics } from '@/analytics/labos-agent.analytics';
 import { ChatInput } from '@/components/core/husky/ChatInput';
-import { useIsMobile } from '@/hooks/useIsMobile';
 import { AiSearchIcon } from '@/components/icons/AiSearchIcon';
 import { CloseIcon } from '@/components/icons/CloseIcon';
+import { DocumentIcon } from '@/components/icons';
+import { useCurrentUserStore } from '@/services/auth/store';
 import { useCanRequestIntro } from '@/services/intro-requests/hooks/useCanRequestIntro';
 import menu from '@/components/page/home/TeamNews/components/NewsShareMenu/NewsShareMenu.module.scss';
 import {
   LABOS_AGENT_CONTEXT_TEXT,
+  LABOS_AGENT_EMPTY_TEXT,
   LABOS_AGENT_HANDOFF_TEXT,
   LABOS_AGENT_MENTION_TEXT,
   LABOS_AGENT_PAGE_TEXT,
@@ -48,6 +50,7 @@ import type { LabosAgentOpenContext, LabosAgentOpenPage } from '@/types/labos-ag
 
 import { LabosAgentMentionChip } from '../LabosAgentMentionChip/LabosAgentMentionChip';
 import { LabosAgentMentionPicker } from '../LabosAgentMentionPicker/LabosAgentMentionPicker';
+import { LabosAgentSlotTabs } from '../LabosAgentSlotTabs/LabosAgentSlotTabs';
 import { LabosAgentTurn } from '../LabosAgentTurn/LabosAgentTurn';
 
 import s from './LabosAgentPanel.module.scss';
@@ -57,21 +60,63 @@ interface LabosAgentPanelProps {
   onClose: () => void;
   /** LAB-3302: the panel opened over the news story modal. It goes above the story's overlay. */
   overModal?: boolean;
+  /**
+   * LAB-3467: the slot's Feedback tab. Set: the header's title is the Agent | Feedback tabs, and a Feedback press calls
+   * this. Not set (the member hid the feedback button, or over the story): the header says Agent.
+   */
+  onOpenFeedback?: () => void;
 }
 
-const NETWORK_PROMPTS = ['What happened in the network this week?'];
+type PromptTopic = keyof typeof LABOS_AGENT_EMPTY_TEXT.topics;
 
-/** S5 pages (member, team, job, profile) get the network prompt only. Page prompts wait for a design pass. */
-const PROMPTS: Record<LabosAgentOpenPage | 'none', string[]> = {
-  'news-story': ['Summarize this story', 'Why does this matter?', 'Which other teams work on this?'],
-  home: NETWORK_PROMPTS,
-  intro: [],
-  member: NETWORK_PROMPTS,
-  team: NETWORK_PROMPTS,
-  job: NETWORK_PROMPTS,
-  profile: NETWORK_PROMPTS,
-  none: NETWORK_PROMPTS,
-};
+/** A new-chat card (prototype `AgentPrompt`). `fill`: a press puts this in the composer instead of sending `text`. */
+type EmptyPrompt = { text: string; topic: PromptTopic; fill?: string };
+
+/**
+ * LAB-3473: the cards of the new chat (dock prototype). The page's own cards come first, as in the prototype
+ * (`pagePrompts` before `agentPrompts`). The news story keeps its three questions, and an intro has none: its message
+ * is already in the composer.
+ */
+function emptyPrompts(page: LabosAgentOpenPage | 'none', canRequestIntro: boolean): EmptyPrompt[] {
+  const t = LABOS_AGENT_EMPTY_TEXT;
+  if (page === 'news-story') return t.storyPrompts.map((text) => ({ text, topic: 'news' }));
+  if (page === 'intro') return [];
+  const general: EmptyPrompt[] = [
+    {
+      text: canRequestIntro ? t.profilePromptIntro : t.profilePromptOther,
+      topic: 'profile',
+      fill: t.profileFill,
+    },
+    { text: t.networkPrompt, topic: 'news' },
+  ];
+  return page === 'member' ? [{ text: t.memberPagePrompt, topic: 'profile' }, ...general] : general;
+}
+
+/** The new chat's second line: the page's own on a story or an intro, else by role. */
+function emptyLine(page: LabosAgentOpenPage | 'none', canRequestIntro: boolean): string {
+  const t = LABOS_AGENT_EMPTY_TEXT;
+  if (page === 'news-story') return t.lineStory;
+  if (page === 'intro') return t.lineIntroPage;
+  return canRequestIntro ? t.lineIntro : t.lineOther;
+}
+
+const topicStrokes = {
+  stroke: 'currentColor',
+  strokeWidth: 1.4,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+} as const;
+
+/** The card label's glyph (prototype `AgentTopicLabel`): news is DS `DocumentIcon`, profile the prototype's person. */
+function TopicGlyph({ topic }: { topic: PromptTopic }) {
+  if (topic === 'news') return <DocumentIcon width={16} height={16} aria-hidden />;
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
+      <circle cx="8" cy="5.5" r="3" {...topicStrokes} />
+      <path d="M2.5 13.5a6.35 6.35 0 0 1 11 0" {...topicStrokes} />
+    </svg>
+  );
+}
 
 const PAGE_LABELS: Record<LabosAgentOpenPage, string> = {
   'news-story': 'News story',
@@ -206,7 +251,7 @@ function AgentHistoryMenu({ onOpenThread }: { onOpenThread: (threadId: string) =
  * writes. Phones: a full-screen sheet. From 960px: a column over the page's right edge, 600px by default and
  * resizable from 440px to 720px (LAB-3429, `LabosAgentResizeHandle`).
  */
-export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAgentPanelProps) {
+export function LabosAgentPanel({ context, onClose, overModal = false, onOpenFeedback }: LabosAgentPanelProps) {
   const {
     turns,
     busy,
@@ -239,10 +284,9 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
   const page = readsPage ? (context?.page ?? 'none') : 'none';
   /* The panel is client-only, so localStorage is safe to read here. */
   const [mock] = useState(() => isLabosAgentMock());
-  /* S6-F18, S6-F19: the placeholder by role. */
+  /* S6-F18, S6-F19: the placeholder by role. LAB-3473: the new chat's line and cards too. */
   const canRequestIntro = useCanRequestIntro();
-  /* D7: the long placeholder wraps in the 1-row composer below 768px, so a short one shows there. */
-  const narrow = useIsMobile();
+  const firstName = useCurrentUserStore((st) => st.currentUser?.name?.trim().split(/\s+/)[0] ?? null);
 
   /* S6 @mentions and the restore of a failed message: the composer logic the AI agent chat page shares (LAB-3457). */
   const lastTurn = turns[turns.length - 1];
@@ -321,6 +365,15 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
 
   const submit = (text: string) => void composer.submit(text);
 
+  /* LAB-3473: a card with example facts puts its start in the composer; the member writes their own. */
+  const fillComposer = (text: string) => {
+    const input = inputRef.current;
+    if (!input) return;
+    setComposerText(input, text);
+    input.focus();
+    input.setSelectionRange(text.length, text.length);
+  };
+
   return (
     <aside
       ref={(el) => {
@@ -330,10 +383,16 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
       className={clsx(s.panel, overModal && s.overModal)}
       aria-label="Agent"
     >
-      <header className={s.head}>
+      <header className={clsx(s.head, onOpenFeedback && s.headWithTabs)}>
         <span className={s.headTitle}>
-          <AiSearchIcon size={18} />
-          Agent
+          {onOpenFeedback ? (
+            <LabosAgentSlotTabs active="agent" onSelect={(tab) => tab === 'feedback' && onOpenFeedback()} />
+          ) : (
+            <>
+              <AiSearchIcon size={18} />
+              Agent
+            </>
+          )}
           {mock && (
             <span className={s.mockLabel} title="localStorage labos-agent-api = mock">
               Mock answers
@@ -391,19 +450,22 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
           </div>
         ) : turns.length === 0 ? (
           <div className={s.empty}>
-            <h2 className={s.hello}>What do you want to know?</h2>
-            <p className={s.helloSub}>
-              {page === 'news-story'
-                ? 'I read this story with you and can search LabOS news and the web.'
-                : page === 'intro'
-                  ? 'I can write a draft of your intro request. You check it and send it.'
-                  : 'I can search LabOS news and the web for you.'}
-            </p>
+            <h2 className={s.hello}>{LABOS_AGENT_EMPTY_TEXT.greeting(firstName)}</h2>
+            <p className={s.helloSub}>{emptyLine(page, canRequestIntro)}</p>
             <ul className={s.prompts}>
-              {PROMPTS[page].map((p) => (
-                <li key={p}>
-                  <button type="button" className={s.prompt} onClick={() => submit(p)}>
-                    {p}
+              {emptyPrompts(page, canRequestIntro).map((p) => (
+                <li key={p.text}>
+                  <button
+                    type="button"
+                    className={s.prompt}
+                    onClick={() => (p.fill ? fillComposer(p.fill) : submit(p.text))}
+                  >
+                    {/* The topic is for the eye. The card's name is its question, the message it sends. */}
+                    <span className={s.promptTopic} aria-hidden>
+                      <TopicGlyph topic={p.topic} />
+                      {LABOS_AGENT_EMPTY_TEXT.topics[p.topic]}
+                    </span>
+                    {p.text}
                   </button>
                 </li>
               ))}
@@ -508,11 +570,7 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
           rows={1}
           maxLength={2000}
           placeholder={
-            narrow
-              ? LABOS_AGENT_MENTION_TEXT.placeholderNarrow
-              : canRequestIntro
-                ? LABOS_AGENT_MENTION_TEXT.placeholderIntro
-                : LABOS_AGENT_MENTION_TEXT.placeholderOther
+            canRequestIntro ? LABOS_AGENT_MENTION_TEXT.placeholderIntro : LABOS_AGENT_MENTION_TEXT.placeholderOther
           }
           aria-label="Message the agent"
           // S6-F9: in `@` mode the composer controls the picker (ARIA combobox).

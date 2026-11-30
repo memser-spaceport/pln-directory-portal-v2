@@ -71,7 +71,7 @@ The news story detail SHALL show "Ask a follow-up" at the start of its footer fo
 
 ### Requirement: The panel streams an answer with steps and sources
 
-The panel SHALL be a right-hand column (600px by default from 960px wide, resizable from 440px to 720px, see LAB-3429; a full-screen sheet below) with Agent, AI agent chat, History, New chat and Close in its header. With no turns it SHALL show prompts for the context. Each turn SHALL show the member's message, then the agent's steps while it works, then the streamed Markdown answer. A finished answer SHALL list its LabOS items (a news item links to `/?news=<uid>`) and its web pages under "Sources", and its follow-up questions as buttons. The composer SHALL send on Enter, accept up to 2000 characters, and turn into Stop while an answer streams. Esc inside the panel SHALL close it.
+The panel SHALL be a right-hand column (600px by default from 960px wide, resizable from 440px to 720px, see LAB-3429; a full-screen sheet below) with Agent, AI agent chat, History, New chat and Close in its header (LAB-3467: the Agent | Feedback tabs in the place of the Agent title, see "The slot's Agent | Feedback tabs"). With no turns it SHALL show the new-chat state (see "The new chat"). Each turn SHALL show the member's message, then the agent's steps while it works, then the streamed Markdown answer. A finished answer SHALL list its LabOS items (a news item links to `/?news=<uid>`) and its web pages under "Sources", and its follow-up questions as buttons. The composer SHALL send on Enter, accept up to 2000 characters, and turn into Stop while an answer streams. Esc inside the panel SHALL close it.
 
 #### Scenario: Answer with web sources
 
@@ -295,7 +295,7 @@ The Agent tab SHALL show the key hint only on a device with a mouse or trackpad 
 
 ### Requirement: The member can remove the page context
 
-The context chip SHALL read "[page glyph] Context <label> ✕" (LAB-3429 Decision 4), with the title "The agent reads <label> with every question" and a ✕ button "Stop reading <label>" (S5-R4). After ✕, the store SHALL set `readsPage` to false, the C1 request SHALL have no `context` field, and the empty state SHALL offer the network prompt only. The chip SHALL then stay in its slot as a dashed button "[page glyph] Not in context <label> +" (accessible name "Let the agent read <label> again"); one press SHALL set `readsPage` back to true. Each `openAgent`, and each move of the chip to a new page (LAB-3469), SHALL set `readsPage` to true. The chat SHALL stay.
+The context chip SHALL read "[page glyph] Context <label> ✕" (LAB-3429 Decision 4), with the title "The agent reads <label> with every question" and a ✕ button "Stop reading <label>" (S5-R4). After ✕, the store SHALL set `readsPage` to false, the C1 request SHALL have no `context` field, and the empty state SHALL drop the page's own cards (LAB-3473: the general cards stay). The chip SHALL then stay in its slot as a dashed button "[page glyph] Not in context <label> +" (accessible name "Let the agent read <label> again"); one press SHALL set `readsPage` back to true. Each `openAgent`, and each move of the chip to a new page (LAB-3469), SHALL set `readsPage` to true. The chat SHALL stay.
 
 #### Scenario: Remove the story chip
 
@@ -378,7 +378,7 @@ An `@` pick SHALL put `@<name> ` in the message in the place of `@<query>` and a
 
 ### Requirement: The placeholder and the no-context line
 
-The placeholder SHALL be "Ask, request an intro, or type @ to add context" when `useCanRequestIntro()` is true (S6-F18), and "Ask, tell it what to do, or type @ to add context" for other members (S6-F19). Below 768px wide, the placeholder SHALL be "Ask, or type @ to add context" for all members, so the empty composer keeps one line at 390px. The placeholder SHALL not wrap, and the empty composer SHALL show no scrollbar (D7). The "Shift + Enter" hint SHALL hide while the composer is empty and show when it has text (`ChatInput` `hideHintWhenEmpty`, opt-in; other `ChatInput` users keep the hint). While C4 loads, the picker SHALL show "Searching…" (U+2026). When the first turn of a chat had no `context` and no `mentions`, the panel SHALL show the fixed line "I'm not reading any page right now. Add one with + or type @ to point me at a story, team or member." above the first answer, outside its `content` (S6-F20). The line SHALL not show when that turn failed.
+The placeholder SHALL be "Ask for an intro" when `useCanRequestIntro()` is true (S6-F18), and "Tell it what to update" for other members (S6-F19), so a member who cannot request intros is never offered one (LAB-3474). They are the dock prototype's placeholders (`agentPlaceholder`) without "or paste a link": v0 has no tool that reads a pasted page (the web search tool takes search words, not a URL). Both fit one line at 390px, so there is no narrow variant. The placeholder SHALL not wrap, and the empty composer SHALL show no scrollbar (D7). The "Shift + Enter" hint SHALL hide while the composer is empty and show when it has text (`ChatInput` `hideHintWhenEmpty`, opt-in; other `ChatInput` users keep the hint). While C4 loads, the picker SHALL show "Searching…" (U+2026). When the first turn of a chat had no `context` and no `mentions`, the panel SHALL show the fixed line "I'm not reading any page right now. Add one with + or type @ to point me at a story, team or member." above the first answer, outside its `content` (S6-F20). The line SHALL not show when that turn failed.
 
 ### Requirement: The mock answers C4
 
@@ -477,3 +477,38 @@ LAB-3457: when the permission check is down, C3 and C5 answer 503 and send nothi
 ### Requirement: The corner on AI agent chat
 
 LAB-3457. On `/ai-search` and `/ai-search/<threadId>`, for a member with agent access (the only members who get the corner, and who get AI agent chat there), the corner SHALL have no Agent tab, so no second agent opens in the panel; the Feedback tab SHALL stay. With the feedback button hidden, the corner SHALL show nothing there. Ctrl/⌘ J SHALL put focus in the page's composer (`labos-agent-page-focus`) instead of opening the panel. A panel still open from another page SHALL close on AI agent chat; its chat stays in the store. Members outside the gate keep the feedback button, with no change.
+
+### Requirement: The slot's Agent | Feedback tabs
+
+LAB-3467 (dock prototype `home-v2-agent-dock`, `SlotTabs`). The agent panel and the LabOS-wide feedback drawer SHALL be two tabs of one right-hand slot. Where `GlobalFeedback` shows the corner with its Feedback tab (agent access, the feedback button not hidden, not AI Apps, not a bare route, not AI agent chat), it SHALL set `slotTabs` in the feedback store, and both headers SHALL show `LabosAgentSlotTabs` in the place of their titles: a `tablist` "Agent or feedback" with an Agent tab (the AI mark) and a Feedback tab (the comment glyph), on FeedbackTabs' segmented control as pills. The tab of the open drawer SHALL be selected. Both headers SHALL be 73px tall with the tabs at the same place (24px from the left, 20px from the top; 23px in the panel from 960px, after its 1px border), and both drawers wear the slot width (LAB-3429), so a press reads as a tab switch.
+
+The panel's Feedback tab SHALL send `feedback-button-click` with `source` `floating-button` (the corner Feedback tab's event), park the agent (`parkAgentForFeedback`: its context, locked page and page chip, and the page it was on), close it and open the drawer. The drawer's Agent tab SHALL close the drawer and open the parked agent with `entryPoint` `corner` when the member is still on that page: the same context, so the same chat, and a removed page chip stays removed. Otherwise (the drawer opened from the corner or the (?) menu, or the member moved to another page) it SHALL open the agent on the current page, as the corner does. Closing the drawer by ✕ or Esc SHALL forget the parked agent. The chat lives in the store, so an answer that is still streaming goes on while the Feedback tab is open. The switch closes the panel, so `agent-dock-closed` and then `agent-dock-opened` (a new session) are sent.
+
+A member who hid the feedback button SHALL get no Feedback tab: the panel says "Agent" and the drawer (from the (?) menu) says "Give feedback". Over the news story (`overModal`) the panel SHALL say "Agent", because the drawer would open under the story. Members outside the gate keep the plain drawer.
+
+#### Scenario: From the agent to feedback and back
+
+- **GIVEN** a member with agent access and the feedback button, with an answered chat in the panel
+- **WHEN** they press Feedback in the panel header, then Agent in the drawer header
+- **THEN** the drawer shows the feedback form with Feedback selected, and then the panel shows the same chat with Agent selected
+
+#### Scenario: Feedback button hidden
+
+- **GIVEN** a member with agent access who hid the feedback button
+- **WHEN** they open the agent
+- **THEN** the panel header says Agent and has no tabs
+
+### Requirement: The new chat
+
+LAB-3473 (dock prototype: `AgentDock` greeting, `agentIntro`, `agentPrompts`, `AgentProfilePage` `PROFILE_PROMPTS`). With no turns the panel SHALL show "Hi <first name>, what can I do for you?" (the first word of the member's `name`; "Hi, what can I do for you?" with no name), a line, and labelled cards. Each card SHALL show its topic (glyph and "Profile" or "News", hidden from assistive tech) above its question; the card's name is the question.
+
+- The line SHALL be "Tell me what you need from the PL Venture team and I’ll write the request. Nothing is sent or changed until you confirm." when `useCanRequestIntro()` is true (the prototype's portfolio founder), else "Tell me what to update. Nothing changes until you confirm." On a news story it SHALL stay "I read this story with you and can search LabOS news and the web.", on an intro "I can write a draft of your intro request. You check it and send it."
+- The general cards SHALL be Profile ("Update my profile: I'm now CEO and based in Lisbon" for intro members, "Update my profile: I moved to Lisbon" for others) and News ("What happened in the network this week?"). The Profile card's facts are examples, so a press SHALL put "Update my profile: " in the composer, focused with the caret at the end, and send nothing. Other cards SHALL send their question.
+- On a member profile a Profile card "What is this member working on, and why would we talk?" SHALL come first (the page context has no name). A news story SHALL keep its three News cards ("Summarize this story", "Why does this matter?", "Which other teams work on this?"). An intro SHALL have no cards: its message is already in the composer.
+- The prototype's Intro card (an intro with no target), Team card (an update from the team's site) and Forum card (a forum post draft), its profile-page "Draft a message asking <name> for 15 minutes", and "or draft" in the member line SHALL not show: v0 has no intro without a target, no reading of a pasted link, and no forum, message or job drafts.
+
+#### Scenario: A member who cannot request intros opens the agent on Home
+
+- **WHEN** Maya, who cannot request intros, opens the agent on Home
+- **THEN** the panel says "Hi Maya, what can I do for you?" and "Tell me what to update. Nothing changes until you confirm."
+- **AND** the cards are Profile "Update my profile: I moved to Lisbon" and News "What happened in the network this week?", with no intro card

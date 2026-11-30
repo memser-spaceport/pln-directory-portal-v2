@@ -41,15 +41,44 @@ export const LABOS_AGENT_MENTION_TEXT = {
   hintMatching: (query: string) => `Matching "${query}"`,
   searchFailed: 'Search is not available. Try again.',
   limitReached: `You can add up to 5 items.`,
-  placeholderIntro: 'Ask, request an intro, or type @ to add context',
-  placeholderOther: 'Ask, tell it what to do, or type @ to add context',
-  /** LAB-3318 (D7): below 768px wide, for all members, so the empty composer keeps one line at 390px. */
-  placeholderNarrow: 'Ask, or type @ to add context',
+  /**
+   * LAB-3474: the dock prototype's placeholders (home-v2-agent-dock `agentPlaceholder`), without "or paste a link":
+   * v0 has no tool that reads a pasted page. Short enough for one line at 390px, so no narrow variant (D7).
+   */
+  placeholderIntro: 'Ask for an intro',
+  placeholderOther: 'Tell it what to update',
   noContext: "I'm not reading any page right now. Add one with + or type @ to point me at a story, team or member.",
   mentionNotFound: (label: string) => `The agent cannot read ${label}. Remove it and ask again.`,
   /** Oleg, #labos-team: with the ellipsis character (U+2026). */
   searching: 'Searching…',
   mentionNotFoundUnknown: 'The agent cannot read one of the items you added. Remove it and ask again.',
+} as const;
+
+/**
+ * LAB-3473: the panel's new-chat state, from the dock prototype (home-v2-agent-dock `AgentDock` greeting, `agentIntro`,
+ * `agentPrompts`; `AgentProfilePage` `PROFILE_PROMPTS`). The intro variant is the prototype's portfolio founder, for
+ * members who can request intros (`useCanRequestIntro`). v0 has no forum or job drafts, no intro without a target and
+ * no reading of a pasted link, so the prototype's Intro, Team and Forum cards are left out, and the member line has no
+ * "or draft".
+ */
+export const LABOS_AGENT_EMPTY_TEXT = {
+  greeting: (firstName?: string | null) =>
+    firstName ? `Hi ${firstName}, what can I do for you?` : 'Hi, what can I do for you?',
+  lineIntro:
+    'Tell me what you need from the PL Venture team and I’ll write the request. Nothing is sent or changed until you confirm.',
+  lineOther: 'Tell me what to update. Nothing changes until you confirm.',
+  /** The news story and intro pages keep their own lines. */
+  lineStory: 'I read this story with you and can search LabOS news and the web.',
+  lineIntroPage: 'I can write a draft of your intro request. You check it and send it.',
+  topics: { news: 'News', profile: 'Profile' },
+  /** The prototype's Profile card. Its facts are examples, so a press puts only `profileFill` in the composer. */
+  profilePromptIntro: "Update my profile: I'm now CEO and based in Lisbon",
+  profilePromptOther: 'Update my profile: I moved to Lisbon',
+  profileFill: 'Update my profile: ',
+  /** The prototype's profile-page card, with "this member": the page context has no name. */
+  memberPagePrompt: 'What is this member working on, and why would we talk?',
+  networkPrompt: 'What happened in the network this week?',
+  storyPrompts: ['Summarize this story', 'Why does this matter?', 'Which other teams work on this?'],
 } as const;
 
 /**

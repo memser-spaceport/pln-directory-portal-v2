@@ -17,7 +17,7 @@ import {
   useShowsKeyHint,
 } from '@/services/labos-agent/hooks/useLabosAgentShortcut';
 import { isAiAgentChatPath, LABOS_AGENT_PAGE_FOCUS_EVENT } from '@/services/labos-agent/labos-agent.handoff';
-import { isUnreadablePage, pageContextFromLocation } from '@/services/labos-agent/labos-agent.page-context';
+import { openAgentOnCurrentPage } from '@/services/labos-agent/labos-agent.slot';
 import { keepInteractive, useIsPassthroughModalOpen } from '@/services/labos-agent/labos-agent.dialogs';
 import { useLabosAgentStore } from '@/services/labos-agent/store';
 
@@ -49,10 +49,6 @@ const useIsWide = () =>
     () => false,
   );
 
-/** The page the member is on now. Read at the press, so a query change (`?news=`) needs no re-render. */
-const currentPageContext = (uid?: string | null) =>
-  pageContextFromLocation(window.location.pathname, window.location.search, uid);
-
 /**
  * The signed-in corner for a member with agent access (LAB-3302): one pill with an Agent tab and a Feedback tab, in
  * the place of the feedback button (dock prototype `home-v2-agent-dock/AgentCorner`). Agent and Ctrl/⌘ J open the
@@ -67,7 +63,7 @@ export function LabosAgentCorner({
   onCloseFeedback,
 }: Props) {
   const isOpen = useLabosAgentStore((st) => st.isOpen);
-  const { openAgent, closeAgent } = useLabosAgentStore((st) => st.actions);
+  const closeAgent = useLabosAgentStore((st) => st.actions.closeAgent);
   const uid = useCurrentUserStore((st) => st.currentUser?.uid);
   const shortcuts = useShortcutLabels();
   const showsKeyHint = useShowsKeyHint();
@@ -91,13 +87,13 @@ export function LabosAgentCorner({
 
   const open = useCallback(
     (entryPoint: 'corner' | 'shortcut') => {
-      const context = currentPageContext(uid);
       onCloseFeedback();
+      // The page the member is on now, read at the press, so a query change (`?news=`) needs no re-render.
       // LAB-3297: `LabosAgentRoot` sends `agent-dock-opened` with this entry point.
-      openAgent({ context, entryPoint, pageLocked: isUnreadablePage(window.location.pathname) });
+      openAgentOnCurrentPage(uid, entryPoint);
       openedHere.current = true;
     },
-    [uid, onCloseFeedback, openAgent],
+    [uid, onCloseFeedback],
   );
 
   const onToggle = useCallback(() => {

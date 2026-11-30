@@ -431,15 +431,15 @@ describe('LAB-3318: agent @mentions (S6 frontend)', () => {
   });
 
   describe('placeholder and no-context line', () => {
-    it('S6-F18: the placeholder for a member who can request intros', async () => {
+    it('LAB-3474: the placeholder for a member who can request intros (S6-F18)', async () => {
       canRequestIntro.mockReturnValue(true);
       const input = await openPanel();
-      expect(input).toHaveAttribute('placeholder', 'Ask, request an intro, or type @ to add context');
+      expect(input).toHaveAttribute('placeholder', 'Ask for an intro');
     });
 
-    it('S6-F19: the placeholder for other members', async () => {
+    it('LAB-3474: the placeholder for other members never offers an intro (S6-F19)', async () => {
       const input = await openPanel();
-      expect(input).toHaveAttribute('placeholder', 'Ask, tell it what to do, or type @ to add context');
+      expect(input).toHaveAttribute('placeholder', 'Tell it what to update');
     });
 
     describe('D7: the placeholder at a narrow width', () => {
@@ -448,24 +448,17 @@ describe('LAB-3318: agent @mentions (S6 frontend)', () => {
         Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: width });
       afterEach(() => setWidth(realWidth));
 
-      it('D7: at 390px both roles get the short placeholder', async () => {
+      it('LAB-3474: at 390px a member who can request intros keeps the role placeholder (it fits one line)', async () => {
         setWidth(390);
         canRequestIntro.mockReturnValue(true);
         const input = await openPanel();
-        expect(input).toHaveAttribute('placeholder', 'Ask, or type @ to add context');
+        expect(input).toHaveAttribute('placeholder', 'Ask for an intro');
       });
 
-      it('D7: at 390px a member who cannot request intros gets the short placeholder', async () => {
+      it('LAB-3474: at 390px a member who cannot request intros keeps the role placeholder', async () => {
         setWidth(390);
         const input = await openPanel();
-        expect(input).toHaveAttribute('placeholder', 'Ask, or type @ to add context');
-      });
-
-      it('D7: at 1440px the role placeholders stay (S6-F18, S6-F19)', async () => {
-        setWidth(1440);
-        canRequestIntro.mockReturnValue(true);
-        const input = await openPanel();
-        expect(input).toHaveAttribute('placeholder', 'Ask, request an intro, or type @ to add context');
+        expect(input).toHaveAttribute('placeholder', 'Tell it what to update');
       });
     });
 
@@ -652,7 +645,7 @@ describe('LAB-3318: agent @mentions (S6 frontend)', () => {
 
     it('S6-F19: the Shift + Enter hint hides while the composer is empty and shows with text', async () => {
       const input = await openPanel();
-      expect(input).toHaveAttribute('placeholder', 'Ask, tell it what to do, or type @ to add context');
+      expect(input).toHaveAttribute('placeholder', 'Tell it what to update');
       expect(hintShown()).toBe(false);
       type(input, 'Hi');
       expect(hintShown()).toBe(true);

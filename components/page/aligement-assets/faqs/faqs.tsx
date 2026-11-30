@@ -499,7 +499,7 @@ function buildFaqCategories(kpiWeights: KpiWeightEntry[] | undefined): FAQCatego
                 When you collect PLAA through contributions or a grant for services provided, you receive a PLAA Right:
                 a contractual right to participate in reverse auctions run by the PLAA1 Trust. We refer to it as PLAA
                 for convenience. Note that PLAA is deliberately limited. It does not give you a token, equity or
-                partnership interest, a claim on the Trust’s assets, the ability to sell or transfer it, or any
+                partnership interest, a claim on the Trust&apos;s assets, the ability to sell or transfer it, or any
                 guaranteed payout by the Trust. For more information, see our{' '}
                 <a href="#contact-support" style={{ color: '#156ff7', textDecoration: 'underline' }}>
                   PLAA FAQ

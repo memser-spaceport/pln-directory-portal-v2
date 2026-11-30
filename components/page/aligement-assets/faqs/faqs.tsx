@@ -682,9 +682,12 @@ function buildFaqCategories(kpiWeights: KpiWeightEntry[] | undefined): FAQCatego
                 future issuance to participants. They cannot be used by the Trust, the Trustee, or the Originator in any
                 buyback auction, and the Trust or the Trustee may retire them at any time.
               </p>
-              <p style={{ margin: 0 }}>
+              <p style={{ marginBottom: '16px' }}>
                 You do not need to do anything, and you do not need to re-sign your Rights Contract. You can review the
                 updated Private Placement Memorandum and PLAA1 Trust Agreement on the Surus website.
+              </p>
+              <p style={{ margin: 0, fontStyle: 'italic' }}>
+                This is general information from PLAA program documents, not legal, tax, or investment advice.
               </p>
             </div>
           ),

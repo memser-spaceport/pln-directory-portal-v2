@@ -193,8 +193,15 @@ export interface AgentSlotFeedbackTabClickedProps {
   turnCount: number;
 }
 
-/** LAB-3467: the feedback drawer's Agent tab (`openAgentFromFeedbackTab`). */
+/**
+ * LAB-3467: how the member went back from the Feedback tab to the agent. `tab`: the drawer's Agent tab. `shortcut`:
+ * Ctrl/⌘ J while the Feedback tab held a parked agent.
+ */
+export type LabosAgentSlotTrigger = 'tab' | 'shortcut';
+
+/** LAB-3467: the feedback drawer's Agent tab, or Ctrl/⌘ J over a parked agent (`openParkedOrCurrentAgent`). */
 export interface AgentSlotAgentTabClickedProps {
+  trigger: LabosAgentSlotTrigger;
   /** The panel's Feedback tab had parked the agent, so its dock session goes on. `false`: a new session. */
   resumed: boolean;
   /** The member is still on the page the agent was parked on, so the same context and page chip come back. */

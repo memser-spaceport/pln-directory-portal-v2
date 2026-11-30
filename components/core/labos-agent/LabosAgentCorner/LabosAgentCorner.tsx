@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { clsx } from 'clsx';
 import { usePathname } from 'next/navigation';
 
+import { useLabosAgentAnalytics } from '@/analytics/labos-agent.analytics';
 import { AiSearchIcon } from '@/components/icons/AiSearchIcon';
 import { CommentIcon } from '@/components/icons';
 import { useIntroCollapse } from '@/components/page/ai-apps/components/FeedbackFabButton/hooks/useIntroCollapse';
@@ -84,21 +85,25 @@ export function LabosAgentCorner({
    * panel), and Ctrl/⌘ J goes to the page's composer.
    */
   const onAgentPage = isAiAgentChatPath(usePathname());
+  const { onSlotAgentTabClicked } = useLabosAgentAnalytics();
 
   const open = useCallback(
     (entryPoint: 'corner' | 'shortcut') => {
       // LAB-3467: Ctrl/⌘ J while the panel's Feedback tab parked the agent resumes it as the drawer's Agent tab does:
-      // the same chat and dock session, so no `agent-dock-closed` / `agent-dock-opened` pair (and no tab event). Read
-      // before the drawer closes, which forgets the parked agent.
+      // the same chat and dock session, so no `agent-dock-closed` / `agent-dock-opened` pair. It sends
+      // `agent-slot-agent-tab-clicked` with `trigger` `shortcut`. Read before the drawer closes, which forgets the
+      // parked agent.
       const resume = entryPoint === 'shortcut' && !!useLabosAgentStore.getState().parked;
       onCloseFeedback();
       // The page the member is on now, read at the press, so a query change (`?news=`) needs no re-render.
       // LAB-3297: `LabosAgentRoot` sends `agent-dock-opened` with this entry point.
-      if (resume) openParkedOrCurrentAgent(uid, entryPoint);
-      else openAgentOnCurrentPage(uid, entryPoint);
+      if (resume) {
+        const result = openParkedOrCurrentAgent(uid, entryPoint);
+        onSlotAgentTabClicked(useLabosAgentStore.getState().context, { ...result, trigger: 'shortcut' });
+      } else openAgentOnCurrentPage(uid, entryPoint);
       openedHere.current = true;
     },
-    [uid, onCloseFeedback],
+    [uid, onCloseFeedback, onSlotAgentTabClicked],
   );
 
   const onToggle = useCallback(() => {

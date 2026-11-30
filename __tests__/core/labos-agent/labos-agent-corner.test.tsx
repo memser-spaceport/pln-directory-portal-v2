@@ -898,6 +898,7 @@ describe('LAB-3467: Agent | Feedback tabs in the open drawer', () => {
       expect(events('agent-dock-closed')).toHaveLength(0);
       expect(events('agent-slot-agent-tab-clicked')).toEqual([
         expect.objectContaining({
+          trigger: 'tab',
           resumed: true,
           samePage: true,
           conversationId: opened[0].conversationId,
@@ -933,7 +934,7 @@ describe('LAB-3467: Agent | Feedback tabs in the open drawer', () => {
       ]);
     });
 
-    it('Ctrl/⌘ J while the agent is parked resumes it: the same chat and session, no session pair, no tab event', async () => {
+    it('Ctrl/⌘ J while the agent is parked resumes it: the same chat and session, no session pair, trigger shortcut', async () => {
       const agent = await openAgentFromCorner();
       fireEvent.click(within(agent).getByRole('button', { name: 'What happened in the network this week?' }));
       expect(await screen.findByText('Mock answer text')).toBeInTheDocument();
@@ -952,7 +953,17 @@ describe('LAB-3467: Agent | Feedback tabs in the open drawer', () => {
       expect(useLabosAgentStore.getState().session?.conversationId).toBe(opened.conversationId);
       expect(events('agent-dock-opened')).toHaveLength(1);
       expect(events('agent-dock-closed')).toHaveLength(0);
-      expect(events('agent-slot-agent-tab-clicked')).toHaveLength(0);
+      expect(events('agent-slot-agent-tab-clicked')).toEqual([
+        expect.objectContaining({
+          trigger: 'shortcut',
+          resumed: true,
+          samePage: true,
+          conversationId: opened.conversationId,
+          entryPoint: 'corner',
+          pageType: 'member',
+          surface: 'panel',
+        }),
+      ]);
       expect(useLabosAgentStore.getState().parked).toBeNull();
     });
 
@@ -967,6 +978,7 @@ describe('LAB-3467: Agent | Feedback tabs in the open drawer', () => {
       expect(feedbackDialog()).not.toBeInTheDocument();
       expect(panel()).toBeInTheDocument();
       expect(events('agent-dock-opened')).toEqual([expect.objectContaining({ entryPoint: 'shortcut' })]);
+      expect(events('agent-slot-agent-tab-clicked')).toHaveLength(0);
     });
 
     it('closing the drawer ends the parked session; the Agent tab after a corner Feedback opens a new one', async () => {

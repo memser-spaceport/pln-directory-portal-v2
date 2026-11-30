@@ -91,7 +91,7 @@ export function GlobalFeedback({ isLoggedIn }: Props) {
     (tab: LabosAgentSlotTab) => {
       if (tab !== 'agent') return;
       const result = openAgentFromFeedbackTab(uid);
-      onSlotAgentTabClicked(useLabosAgentStore.getState().context, result);
+      onSlotAgentTabClicked(useLabosAgentStore.getState().context, { ...result, trigger: 'tab' });
       closeDrawer();
     },
     [uid, closeDrawer, onSlotAgentTabClicked],

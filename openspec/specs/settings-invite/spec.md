@@ -33,7 +33,7 @@ The page `/settings/invite` SHALL read `GET /v1/members/me/invite-link` with the
 
 ### Requirement: Entry points open Settings → Invite
 
-The Settings Account group and the “Invite someone to LabOS” avatar menu item SHALL link to `/settings/invite`. The Members list SHALL show “Invite them” after a signed-in search with no results. The Team Members section SHALL show “Invite team member” beside “Add New” for a lead of the team or a directory admin. It SHALL show no tabs. The role check SHALL not change.
+The Settings Account group and the “Invite someone to LabOS” avatar menu item SHALL link to `/settings/invite`. The Members list SHALL show “Invite them” for a signed-in search with no results, including URLs with the `search` parameter. The Team Members section SHALL show “Invite team member” beside “Add New” for a lead of the team or a directory admin. It SHALL show no tabs. The role check SHALL not change.
 
 #### Scenario: Team Members section
 

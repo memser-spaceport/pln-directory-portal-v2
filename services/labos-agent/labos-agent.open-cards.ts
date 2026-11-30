@@ -49,14 +49,10 @@ const isDraftWaiting = (
   return open && !isDraftTargetSent(draft, sentIntroTargets);
 };
 
-/**
- * One card that still waits for the member: its key (`proposalId` or `draftId`), its cancel properties, and whether its
- * turn is saved in a thread (`savedIn`), where the card stays open on the server.
- */
+/** One card that still waits for the member: its key (`proposalId` or `draftId`) and its cancel properties. */
 export interface LabosAgentOpenCard {
   key: string;
   props: AgentActionCancelledProps;
-  saved: boolean;
 }
 
 /**
@@ -75,11 +71,7 @@ export function openCards(turns: LabosAgentTurn[], sentIntroTargets: Record<stri
         if (card?.status === 'error') return !!card.canRetry;
         return (!card || card.status === 'pending') && !isExpired(p.expiresAt);
       })
-      .map((p) => ({
-        key: p.proposalId,
-        props: { actionType: agentActionType(p.tool), edited: false },
-        saved: !!turn.savedIn,
-      })),
+      .map((p) => ({ key: p.proposalId, props: { actionType: agentActionType(p.tool), edited: false } })),
     ...(turn.drafts ?? [])
       .filter((d) => isDraftWaiting(turn, d, sentIntroTargets) && !replaced.has(d.draftId))
       .map((d) => {
@@ -87,7 +79,6 @@ export function openCards(turns: LabosAgentTurn[], sentIntroTargets: Record<stri
         return {
           key: d.draftId,
           props: { actionType: 'intro-draft' as const, edited: text.trim() !== d.text.trim() },
-          saved: !!turn.savedIn,
         };
       }),
   ]);

@@ -553,7 +553,7 @@ describe('LAB-3469 review: race, privacy and prefill guards', () => {
     expect(composer).toHaveValue('Help me write an intro request to Cy.');
   });
 
-  it('a Recent chats row sends no agent-action-cancelled for a waiting card of a saved turn', async () => {
+  it('a Recent chats row leaves the chat as New chat does: one agent-action-cancelled for a waiting card', async () => {
     chat.mockResolvedValue({ ...answer, proposals: [bio] });
     listThreads.mockResolvedValue({
       page: 1,
@@ -566,13 +566,12 @@ describe('LAB-3469 review: race, privacy and prefill guards', () => {
     await openAgent();
     fireEvent.click(screen.getByRole('button', { name: PROMPT }));
     expect(await screen.findByText('Mock answer text')).toBeInTheDocument();
-    expect(panelTurns()[0].savedIn).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Agent history' }));
     const menu = await screen.findByRole('menu');
     fireEvent.click(await within(menu).findByText('My profile update'));
     expect(await screen.findByText('Profile answer')).toBeInTheDocument();
 
-    expect(events('agent-action-cancelled')).toHaveLength(0);
+    expect(events('agent-action-cancelled')).toHaveLength(1);
   });
 });

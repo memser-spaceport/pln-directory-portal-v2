@@ -256,7 +256,7 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
     currentPageLabel: label && !readsPage ? label : null,
     onRestorePage: () => setReadsPage(true),
   });
-  const { chips, picker, setComposerText } = composer;
+  const { chips, picker, setComposerText, clearMentions } = composer;
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -268,15 +268,18 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
     if (prefill === null || !inputRef.current) return;
     // A second press of "Ask the agent" for the same context keeps the text that the member already typed. LAB-3469:
     // the panel is not remounted for a new context, so a press for another context (another intro target) replaces
-    // the text, as the chip now names that context.
+    // the text and its mention chips, as the page chip now names that context.
     const key = contextKey(context);
-    if (!inputRef.current.value.trim() || prefillKey.current !== key) setComposerText(inputRef.current, prefill);
+    if (prefillKey.current !== key) {
+      setComposerText(inputRef.current, prefill);
+      clearMentions();
+    } else if (!inputRef.current.value.trim()) setComposerText(inputRef.current, prefill);
     prefillKey.current = key;
     inputRef.current.focus();
     const end = inputRef.current.value.length;
     inputRef.current.setSelectionRange(end, end);
     clearPrefill();
-  }, [prefill, context, clearPrefill, setComposerText]);
+  }, [prefill, context, clearPrefill, setComposerText, clearMentions]);
 
   /*
    * Esc closes the panel from anywhere inside it. Window capture runs before `Modal`'s document capture, so Esc in the

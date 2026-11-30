@@ -186,6 +186,12 @@ export function useLabosAgentComposer({
     setPicker(null);
   };
 
+  /* LAB-3469: the mention chips go, with no focus change (a prefill for another context replaces the message). */
+  const clearMentions = useCallback(() => {
+    setChips([]);
+    setPicker(null);
+  }, []);
+
   /* S6-F13: the chip goes. The `@name` text stays in the message. */
   const removeChip = (key: string) => {
     setChips((prev) => prev.filter((c) => c.key !== key));
@@ -302,6 +308,7 @@ export function useLabosAgentComposer({
     comboboxProps,
     submit,
     setComposerText,
+    clearMentions,
     readMention,
     onComposerKeyDown,
   };

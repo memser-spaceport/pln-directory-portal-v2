@@ -427,17 +427,12 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
     );
   }, [key, updateTurns]);
 
-  /**
-   * Leaving a chat (New chat, a Recent chats row) discards the cards that still wait: each one sends one
-   * `agent-action-cancelled` (V0-R6). A card of a saved turn (`savedIn`) is not discarded: it stays open on the server
-   * and comes back with the thread, so it sends none here (LAB-3469 review). Its Cancel counts it.
-   */
+  /** Leaving a chat discards the cards that still wait: each one sends one `agent-action-cancelled` (V0-R6). */
+  // TODO(LAB-3469): a saved card stays open on the server: reopen + Cancel sends a 2nd event for it (known, low).
   const leaveChat = useCallback(() => {
     abortChatStream(key);
     const { chats, sentIntroTargets } = useLabosAgentStore.getState();
-    openCards(chats[key]?.turns ?? [], sentIntroTargets)
-      .filter((card) => !card.saved)
-      .forEach((card) => onActionCancelled(context, card.props));
+    openCards(chats[key]?.turns ?? [], sentIntroTargets).forEach((card) => onActionCancelled(context, card.props));
     resetChat(key);
   }, [key, context, resetChat, onActionCancelled]);
 

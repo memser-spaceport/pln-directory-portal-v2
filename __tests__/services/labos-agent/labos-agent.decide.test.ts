@@ -17,14 +17,15 @@ jest.mock('@/services/labos-agent/labos-agent.service', () => ({
 }));
 
 import { useLabosAgentChat } from '@/services/labos-agent/hooks/useLabosAgentChat';
-import { chatKey, useLabosAgentStore } from '@/services/labos-agent/store';
+import { LABOS_AGENT_PANEL_CHAT_KEY } from '@/services/labos-agent/constants';
+import { useLabosAgentStore } from '@/services/labos-agent/store';
 
 /**
  * LAB-3299, Oleg's review on PR #3612: these tests call `decide` directly, not through a disabled button, so they
  * fail when the guard in `decide` goes away.
  */
 const context = { page: 'home' as const };
-const key = chatKey(context);
+const key = LABOS_AGENT_PANEL_CHAT_KEY;
 
 const turn = (cards: LabosAgentTurn['cards'] = {}): LabosAgentTurn => ({
   id: 't-1',

@@ -114,6 +114,24 @@ export const LABOS_AGENT_PAGE_PROMPT_COUNT = 3;
 /** LAB-3457: the store key of a page chat. One chat per thread. */
 export const labosAgentPageChatKey = (threadId: string) => `ai-search:${threadId}`;
 
+/** LAB-3469: the store key of the panel's one chat. The chat goes with the member from page to page. */
+export const LABOS_AGENT_PANEL_CHAT_KEY = 'panel';
+
+/** LAB-3472: the Recent chats list in the panel's History menu (prototype `home-v2-agent-dock` `AgentHistoryMenu`). */
+export const LABOS_AGENT_RECENT_TEXT = {
+  title: 'Recent chats',
+  loading: 'Loading…',
+  /** The History rail's empty text on AI agent chat. */
+  empty: 'Your conversations will appear here once you start chatting!',
+  failed: 'Your chats could not be loaded.',
+  retry: 'Try again',
+} as const;
+
+/** LAB-3471: the panel while it loads the saved chat (after a reload, or a Recent chats row). */
+export const LABOS_AGENT_PANEL_LOAD_TEXT = {
+  loading: 'Loading your chat…',
+} as const;
+
 /** LAB-3457: the History rail's paging, for members inside the agent gate. */
 export const LABOS_AGENT_HISTORY_TEXT = {
   loadMore: 'Load more chats',

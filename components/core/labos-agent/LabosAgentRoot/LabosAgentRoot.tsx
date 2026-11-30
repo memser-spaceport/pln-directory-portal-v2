@@ -6,16 +6,19 @@ import { createPortal } from 'react-dom';
 import { isPassthroughModalOpen } from '@/services/labos-agent/labos-agent.dialogs';
 import { useLabosAgentAccess } from '@/services/labos-agent/hooks/useLabosAgentAccess';
 import { useLabosAgentDockEvents } from '@/services/labos-agent/hooks/useLabosAgentDockEvents';
+import { useLabosAgentFollowPage } from '@/services/labos-agent/hooks/useLabosAgentFollowPage';
+import { useLabosAgentPanelThread } from '@/services/labos-agent/hooks/useLabosAgentPanelThread';
 import { useLabosAgentWidthVar } from '@/services/labos-agent/hooks/useLabosAgentWidth';
-import { chatKey, useLabosAgentStore } from '@/services/labos-agent/store';
+import { useLabosAgentStore } from '@/services/labos-agent/store';
 
 import { LabosAgentPanel } from '../LabosAgentPanel/LabosAgentPanel';
 import { LabosAgentResizeHandle } from '../LabosAgentResizeHandle/LabosAgentResizeHandle';
 
 /**
  * Mounts the agent panel once for the whole app (LAB-3298), through `app/ClientDynamics.tsx` (client-only). Renders
- * nothing until a caller runs `openAgent` and the visitor passes the gate (`useLabosAgentAccess`). The chat of each
- * context lives in the store, so reopening from the same context restores it. A new context shows its own chat.
+ * nothing until a caller runs `openAgent` and the visitor passes the gate (`useLabosAgentAccess`). LAB-3469: the panel
+ * has one chat, in the store, on every page: a reopen or another page shows the same chat, and the page chip follows
+ * the page (`useLabosAgentFollowPage`). LAB-3471: a reload restores it from its saved thread (`useLabosAgentPanelThread`).
  *
  * LAB-3302: the panel portals to `<body>`. When it opens over the news story modal (`isPassthroughModalOpen`), it goes
  * above the story (`overModal`) and stays out of the story's `inert` background.
@@ -35,14 +38,13 @@ export function LabosAgentRoot() {
   const overModal = useMemo(() => isOpen && isPassthroughModalOpen(), [isOpen]);
   useLabosAgentDockEvents(!!enabled && isOpen);
   useLabosAgentWidthVar(!!enabled);
+  useLabosAgentPanelThread(!!enabled);
+  useLabosAgentFollowPage();
 
   if (!enabled || !isOpen) return null;
   return (
     <>
-      {createPortal(
-        <LabosAgentPanel key={chatKey(context)} context={context} onClose={closeAgent} overModal={overModal} />,
-        document.body,
-      )}
+      {createPortal(<LabosAgentPanel context={context} onClose={closeAgent} overModal={overModal} />, document.body)}
       <LabosAgentResizeHandle tab="agent" overModal={overModal} />
     </>
   );

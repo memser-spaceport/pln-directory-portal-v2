@@ -30,7 +30,9 @@ The agent and every control that opens it SHALL show only when three checks pass
 
 ### Requirement: One call opens the agent with a context
 
-The app SHALL open the agent only through `openAgent({ context })` (`useOpenAgent()`). `context` is `{ page: 'news-story', newsUid, label? }`, `{ page: 'home', label? }`, `{ page: 'intro', introTarget, label?, entryPoint? }` (S3), `{ page: 'member', memberUid }`, `{ page: 'team', teamUid }`, `{ page: 'job', jobUid? }`, `{ page: 'profile' }` (S5, each with `label?`) or absent. `prefill` (optional) SHALL put a first message in the composer. `label` SHALL show in the context chip above the composer and SHALL never go to the API. For a news story, the chip SHALL link to `/?news=<uid>`. The store SHALL keep one chat (`threadId` and turns) per context (`chatKey`) for the page visit, so closing the panel SHALL not lose the chat. Opening from the same context SHALL restore its chat. A different context SHALL show its own chat, new if it has none. New chat SHALL start a new thread for the current context. Slices S2 to S5 SHALL reuse this call.
+The app SHALL open the agent only through `openAgent({ context })` (`useOpenAgent()`). `context` is `{ page: 'news-story', newsUid, label? }`, `{ page: 'home', label? }`, `{ page: 'intro', introTarget, label?, entryPoint? }` (S3), `{ page: 'member', memberUid }`, `{ page: 'team', teamUid }`, `{ page: 'job', jobUid? }`, `{ page: 'profile' }` (S5, each with `label?`) or absent. `prefill` (optional) SHALL put a first message in the composer. `label` SHALL show in the context chip above the composer and SHALL never go to the API. For a news story, the chip SHALL link to `/?news=<uid>`. LAB-3469 (user decision, 2026-11-30): the panel SHALL have one current chat (`threadId` and turns, store key `LABOS_AGENT_PANEL_CHAT_KEY`), whatever page it reads, so closing the panel, opening it from another context, or going to another page SHALL not lose the chat. `context` is only the page the agent reads now: the chip shows it, and each turn sends its own `context` to C1. An `openAgent` from any entry point (the corner, Ctrl/⌘ J, "Ask a follow-up", "Ask the agent") SHALL show the current chat with the new context. While the panel is open, a navigation to another path SHALL move the chip to the new page (`pageContextFromLocation`, as the corner does; `pageLocked` on a page the agent can't read), with `readsPage` set as `openAgent` sets it, and SHALL keep the chat and the dock session (`useLabosAgentFollowPage`). A change of the query only (a news story or the job drawer that opens or closes on the same path) SHALL keep the chip, so "Ask a follow-up", which closes the story, keeps the story as context. New chat SHALL start a new thread with no turns. AI agent chat (`/ai-search`) keeps its own chat per thread (`labosAgentPageChatKey`). Slices S2 to S5 SHALL reuse this call.
+
+The panel chat SHALL belong to the signed-in member (`panelOwner`). When the member signs out or another member signs in, the store SHALL stop the panel's open stream, drop the panel chat, the sent intro targets (`sentIntroTargets`) and the unreadable pages, and close the panel, before the new member can see any of it.
 
 #### Scenario: Same story again
 
@@ -38,10 +40,24 @@ The app SHALL open the agent only through `openAgent({ context })` (`useOpenAgen
 - **WHEN** they open the agent from story A again
 - **THEN** the panel shows the same chat with its turns
 
-#### Scenario: Another story
+#### Scenario: Home, then a team page (LAB-3469)
 
-- **WHEN** the member opens the agent from story B
-- **THEN** the panel starts a new chat with story B as context
+- **GIVEN** a member asked the agent about Protocol Labs on Home
+- **WHEN** they open a team page and open the agent
+- **THEN** the panel shows the same chat, the chip reads "Team page"
+- **AND** the next C1 body has the same `threadId` and `context` `{ page: 'team', teamUid }`
+
+#### Scenario: Another page with the panel open
+
+- **GIVEN** the panel is open on Home with a chat
+- **WHEN** the member goes to `/members/<uid>`
+- **THEN** the chat stays and the chip reads "Member profile"
+
+#### Scenario: Another member on the same browser
+
+- **GIVEN** member A has a chat in the panel
+- **WHEN** member B signs in on the same tab
+- **THEN** the panel closes, and when B opens it, A's chat is not there
 
 ### Requirement: Ask a follow-up on a news story
 
@@ -154,7 +170,7 @@ Under "Sources", each C1 ref SHALL show a readable label for its type: "LabOS ne
 
 ### Requirement: Eligible members can ask the agent for an intro draft
 
-Next to "Request an intro" (`RequestIntroEntry`), the page SHALL show "Ask the agent" only when `useCanRequestIntro()` is true and the member passes the agent gate (`useLabosAgentAccess()`) (S3-R10). A press SHALL call `openAgent({ context, prefill })` with `context` `{ page: 'intro', introTarget: { type, uid }, label: 'Intro to <name>', entryPoint }`. `type` SHALL be lower case (`member` or `team`). The composer SHALL hold the first message "Help me write an intro request to <name>." The member SHALL be able to change it before they send. The C1 `context` SHALL be `{ page: 'intro', introTarget: { type, uid } }` only. `label` and `entryPoint` SHALL never go to the API. The store SHALL keep one chat for each intro target (`chatKey` `intro:<type>:<uid>`). A C1 404 `INTRO_TARGET_NOT_FOUND` SHALL show "The agent cannot find this member or team." with Retry and no card.
+Next to "Request an intro" (`RequestIntroEntry`), the page SHALL show "Ask the agent" only when `useCanRequestIntro()` is true and the member passes the agent gate (`useLabosAgentAccess()`) (S3-R10). A press SHALL call `openAgent({ context, prefill })` with `context` `{ page: 'intro', introTarget: { type, uid }, label: 'Intro to <name>', entryPoint }`. `type` SHALL be lower case (`member` or `team`). The composer SHALL hold the first message "Help me write an intro request to <name>." The member SHALL be able to change it before they send. The C1 `context` SHALL be `{ page: 'intro', introTarget: { type, uid } }` only. `label` and `entryPoint` SHALL never go to the API. LAB-3469: "Ask the agent" SHALL continue the panel's current chat, with the intro target as context; it does not start a new chat. A C1 404 `INTRO_TARGET_NOT_FOUND` SHALL show "The agent cannot find this member or team." with Retry and no card.
 
 #### Scenario: Eligible member inside the gate
 
@@ -186,7 +202,7 @@ The card SHALL show the C3 errors and keep the edited text (S3-R15):
 
 A C1 answer with `drafts: []` (a refusal) SHALL show the answer and no card. Accessibility (as the S2 action card): the card SHALL be an `<article>` named by its title, with one `role="status"` region mounted from the first render. After a send ends or a Cancel, focus SHALL move to that region.
 
-While an intro card waits (the `openCards` rule: in a `done` turn, not sent, not cancelled, not replaced, no intro for its target yet), each C1 message SHALL carry a top-level `introDraft: { target: { type, uid }, text }` for the newest waiting card (contract change 4, section 11, LAB-3362). `text` SHALL be the current card text with the member's edits, trimmed, at most 3500 characters. The client SHALL send no `introDraft` when no card waits or when the text is empty after trim. After Send or Cancel, the next message SHALL carry no `introDraft` (C4-R7). The draft text SHALL never go into an event or a log (C4-R8); `agent-message-sent` keeps `messageLength` of the message only (V0-R8).
+While an intro card waits (the `openCards` rule: in a `done` turn, not sent, not cancelled, not replaced, no intro for its target yet), each C1 message SHALL carry a top-level `introDraft: { target: { type, uid }, text }` for the newest waiting card (contract change 4, section 11, LAB-3362). `text` SHALL be the current card text with the member's edits, trimmed, at most 3500 characters. The client SHALL send no `introDraft` when no card waits or when the text is empty after trim. After Send or Cancel, the next message SHALL carry no `introDraft` (C4-R7). LAB-3469: since the panel keeps one chat across pages, a message whose `context` is the intro page of another target (`introDraftFor`) SHALL carry no `introDraft`: it asks for a new intro, not a change to the waiting card, which keeps its Send. The draft text SHALL never go into an event or a log (C4-R8); `agent-message-sent` keeps `messageLength` of the message only (V0-R8).
 
 #### Scenario: Two revisions of a draft (LAB-3362)
 
@@ -249,7 +265,7 @@ For a member who passes the agent gate (`useLabosAgentAccess()`), `GlobalFeedbac
 
 ### Requirement: The agent cannot read the page
 
-When C1 gives 404 `MEMBER_NOT_FOUND`, `TEAM_NOT_FOUND` or `JOB_NOT_FOUND` (contract 9.3), the turn SHALL show "The agent cannot read this page. Remove the page chip and ask again." (S5-C29). The turn SHALL keep the member's text. An empty composer SHALL get the text back once only (`textRestored` on the turn). The chat SHALL get `pageUnreadable`. When the member closes and opens the panel again, the composer SHALL stay empty, and the chip SHALL be off (`readsPage` false), so the next send has no `context`.
+When C1 gives 404 `MEMBER_NOT_FOUND`, `TEAM_NOT_FOUND` or `JOB_NOT_FOUND` (contract 9.3), the turn SHALL show "The agent cannot read this page. Remove the page chip and ask again." (S5-C29). The turn SHALL keep the member's text. An empty composer SHALL get the text back once only (`textRestored` on the turn). The page SHALL be marked unreadable for the tab (`unreadablePages`, by `contextKey`; LAB-3469: the page, not the chat, since one chat spans pages). When the member opens the panel on that page again (or goes back to it with the panel open), the composer SHALL stay empty, and the chip SHALL be off (`readsPage` false), so the next send has no `context`. Other pages open with the chip on.
 
 #### Scenario: Unknown team
 
@@ -279,7 +295,7 @@ The Agent tab SHALL show the key hint only on a device with a mouse or trackpad 
 
 ### Requirement: The member can remove the page context
 
-The context chip SHALL read "[page glyph] Context <label> ✕" (LAB-3429 Decision 4), with the title "The agent reads <label> with every question" and a ✕ button "Stop reading <label>" (S5-R4). After ✕, the store SHALL set `readsPage` to false, the C1 request SHALL have no `context` field, and the empty state SHALL offer the network prompt only. The chip SHALL then stay in its slot as a dashed button "[page glyph] Not in context <label> +" (accessible name "Let the agent read <label> again"); one press SHALL set `readsPage` back to true. Each `openAgent` SHALL set `readsPage` to true. The chat of the context SHALL stay.
+The context chip SHALL read "[page glyph] Context <label> ✕" (LAB-3429 Decision 4), with the title "The agent reads <label> with every question" and a ✕ button "Stop reading <label>" (S5-R4). After ✕, the store SHALL set `readsPage` to false, the C1 request SHALL have no `context` field, and the empty state SHALL offer the network prompt only. The chip SHALL then stay in its slot as a dashed button "[page glyph] Not in context <label> +" (accessible name "Let the agent read <label> again"); one press SHALL set `readsPage` back to true. Each `openAgent`, and each move of the chip to a new page (LAB-3469), SHALL set `readsPage` to true. The chat SHALL stay.
 
 #### Scenario: Remove the story chip
 
@@ -308,7 +324,7 @@ All agent calls SHALL go through `getLabosAgentClient()`. The live client SHALL 
 
 ### Requirement: The agent sends the v0 agent events
 
-The agent SHALL send the 10 v0 events of the LAB-3297 spec (V0-R1), and the 2 LAB-3429 events (`agent-open-ai-search-clicked`, which LAB-3457 changed, and `agent-panel-resized`, below), through `useLabosAgentAnalytics` (`analytics/labos-agent.analytics.ts`), with the names in `LABOS_AGENT_ANALYTICS_EVENTS`: `agent-dock-opened`, `agent-dock-closed`, `agent-message-sent`, `agent-answer-shown`, `agent-answer-failed`, `agent-source-clicked`, `agent-action-proposed`, `agent-action-confirmed`, `agent-action-cancelled` and `agent-action-failed`. Every event SHALL carry `flow`, `entryPoint`, `pageType`, `conversationId` and `loggedInUserUid`. `conversationId` SHALL be a random UUID that the store makes for each dock session (`session` in `services/labos-agent/store.ts`). A closed panel, or a new context in the open panel, SHALL start a new session. `openAgent` SHALL take `entryPoint` (`news-story`, `intro-entry`, `corner` or `shortcut`; default `corner`). LAB-3457: every event SHALL carry `surface`: `panel` for the panel, `page` for AI agent chat (`useLabosAgentAnalytics('page')`). Page events SHALL use the page session (`pageSession` in the store, `entryPoint` `ai-search-page`, a new `conversationId` for each page chat, `startPageSession`), never the dock session, and the page's counts SHALL go to the page session (`countSession(field, by, 'page')`). `LabosAgentRoot` SHALL send `agent-dock-opened` and `agent-dock-closed` through `useLabosAgentDockEvents`, for every way to open the panel. Each card SHALL send at most one `agent-action-cancelled` (V0-R6): when the member presses Cancel, or when New chat discards the card while it still waits. A panel close SHALL send no `agent-action-cancelled`; the card stays in the chat for a reopen. A card that shows "Intro already requested" does not wait. A card that shows "Replaced by a newer draft" does not wait and SHALL send no `agent-action-cancelled`; the revision sends a new `agent-action-proposed` (V0-R9). Only a card of a `done` turn waits; the panel shows no card for a turn that is not `done`. An action card in `error` with Retry (`canRetry`) waits. A pending action card past its `expiresAt` does not wait (it shows no buttons). `agent-message-sent` SHALL carry `mentionCount`, the number of mention chips (V0-R3). `agent-answer-shown` SHALL send the C1 `toolCount`, `usedWebSearch` and `sourceCount` when the final chunk has them. Else it SHALL count the distinct sources of the answer (a page in both lists counts once, as backend PR #3754 does) and leave out the other two (V0-R4). A source ref SHALL link to its `directoryLink` (a LabOS path) or its `externalUrl` (http or https, new tab); `uid` and `url` stay as a fallback for an older body and the mock. The intro events with `source` `agent` SHALL carry the `conversationId` of the session (V0-R2). No event SHALL carry message text, draft text, names, emails, or IDs of members, teams or news (V0-R5). S4 (`agent-draft-copied`, `apply_via`, `job-draft`, `job-apply`) is not in v0. These events SHALL not reach production before Anuj's own yes (LAB-3297).
+The agent SHALL send the 10 v0 events of the LAB-3297 spec (V0-R1), and the 2 LAB-3429 events (`agent-open-ai-search-clicked`, which LAB-3457 changed, and `agent-panel-resized`, below), through `useLabosAgentAnalytics` (`analytics/labos-agent.analytics.ts`), with the names in `LABOS_AGENT_ANALYTICS_EVENTS`: `agent-dock-opened`, `agent-dock-closed`, `agent-message-sent`, `agent-answer-shown`, `agent-answer-failed`, `agent-source-clicked`, `agent-action-proposed`, `agent-action-confirmed`, `agent-action-cancelled` and `agent-action-failed`. Every event SHALL carry `flow`, `entryPoint`, `pageType`, `conversationId` and `loggedInUserUid`. `conversationId` SHALL be a random UUID that the store makes for each dock session (`session` in `services/labos-agent/store.ts`). A closed panel, or a new context in the open panel (`openAgent`), SHALL start a new session. LAB-3469: the chip that follows a navigation with the panel open SHALL keep the session. `openAgent` SHALL take `entryPoint` (`news-story`, `intro-entry`, `corner` or `shortcut`; default `corner`). LAB-3457: every event SHALL carry `surface`: `panel` for the panel, `page` for AI agent chat (`useLabosAgentAnalytics('page')`). Page events SHALL use the page session (`pageSession` in the store, `entryPoint` `ai-search-page`, a new `conversationId` for each page chat, `startPageSession`), never the dock session, and the page's counts SHALL go to the page session (`countSession(field, by, 'page')`). `LabosAgentRoot` SHALL send `agent-dock-opened` and `agent-dock-closed` through `useLabosAgentDockEvents`, for every way to open the panel. Each card SHALL send at most one `agent-action-cancelled` (V0-R6): when the member presses Cancel, or when New chat discards the card while it still waits. A panel close SHALL send no `agent-action-cancelled`; the card stays in the chat for a reopen. A card that shows "Intro already requested" does not wait. A card that shows "Replaced by a newer draft" does not wait and SHALL send no `agent-action-cancelled`; the revision sends a new `agent-action-proposed` (V0-R9). Only a card of a `done` turn waits; the panel shows no card for a turn that is not `done`. An action card in `error` with Retry (`canRetry`) waits. A pending action card past its `expiresAt` does not wait (it shows no buttons). `agent-message-sent` SHALL carry `mentionCount`, the number of mention chips (V0-R3). `agent-answer-shown` SHALL send the C1 `toolCount`, `usedWebSearch` and `sourceCount` when the final chunk has them. Else it SHALL count the distinct sources of the answer (a page in both lists counts once, as backend PR #3754 does) and leave out the other two (V0-R4). A source ref SHALL link to its `directoryLink` (a LabOS path) or its `externalUrl` (http or https, new tab); `uid` and `url` stay as a fallback for an older body and the mock. The intro events with `source` `agent` SHALL carry the `conversationId` of the session (V0-R2). No event SHALL carry message text, draft text, names, emails, or IDs of members, teams or news (V0-R5). S4 (`agent-draft-copied`, `apply_via`, `job-draft`, `job-apply`) is not in v0. These events SHALL not reach production before Anuj's own yes (LAB-3297).
 
 #### Scenario: Two messages in one session
 
@@ -388,9 +404,31 @@ Each press SHALL send `agent-open-ai-search-clicked` with `questionCount`, the s
 - **WHEN** the member presses "AI agent chat"
 - **THEN** nothing opens
 
-### Requirement: The history menu links to all AI agent chats
+### Requirement: The history menu lists recent chats and links to all AI agent chats
 
-The panel header SHALL have a History button (accessible name "Agent history", the prototype's history glyph, after "AI agent chat"). The agent keeps no saved history in v0, so its menu SHALL hold one row, "All AI agent chats ↗" (accessible name "All AI agent chats (opens in a new tab)"), which SHALL open `/ai-search?history=open` in a new tab with the History rail open (LAB-3429 Decision 2; t1, 2026-11-26: no Recent chats list, Polina confirms in design review).
+The panel header SHALL have a History button (accessible name "Agent history", the prototype's history glyph, after "AI agent chat"). LAB-3472 (prototype `home-v2-agent-dock` `AgentHistoryMenu`, PR #3733): its menu SHALL open with the heading "Recent chats" and list the member's threads from T1 (`useLabosAgentThreads`, the first page of 20, newest first; old AI search threads too), each row with its title and a relative date of its `updatedAt` (`recentChatWhen`: "Today", "Yesterday", "<n> days ago" up to 6, "Last week" from 7 to 13 days, then the day, "Oct 2", with the year for another year). T1 SHALL be asked only once the menu has opened, and only for a member inside the agent gate. While T1 loads the menu SHALL say "Loading…"; with no rows, "Your conversations will appear here once you start chatting!" (the History rail's text); after a failure, "Your chats could not be loaded." with a "Try again" row that asks again. The rows SHALL scroll inside the 320px popup (at most 360px high). A row SHALL load that thread into the panel as the current chat, the way a reload restores it (see "A reload keeps the panel chat"); the panel leaves its chat as New chat does (V0-R6), and the row of the open chat does nothing. The last row SHALL stay "All AI agent chats ↗" (accessible name "All AI agent chats (opens in a new tab)"), which SHALL open `/ai-search?history=open` in a new tab with the History rail open (LAB-3429 Decision 2).
+
+#### Scenario: Open a recent chat
+
+- **GIVEN** a member inside the gate with 2 saved chats, updated today and 3 days ago
+- **WHEN** they open History in the panel
+- **THEN** the menu shows "Recent chats", the 2 titles with "Today" and "3 days ago", and "All AI agent chats" last
+- **AND** a press on the second row shows that chat in the panel, and the next message goes on in its thread
+
+### Requirement: A reload keeps the panel chat
+
+LAB-3471. Each saved turn of the panel chat (`savedIn`) SHALL write the chat's thread id to `localStorage['labos-agent-panel-thread:<member uid>']` (try/catch; blocked storage keeps the chat for the page load only). New chat SHALL remove it. On the first open of the panel after a page load, for a member inside the gate whose panel chat is empty, the panel SHALL read that member's key only, and load the thread with T2 (`loadPanelThread`), mapped as AI agent chat maps it (`toChatTurns`, `sentDrafts`); the next message SHALL go on in the same thread. While it loads the panel SHALL say "Loading your chat…". A turn that was streaming at the reload is not in the thread, so it is lost. `THREAD_NOT_FOUND` (deleted, or not the member's) SHALL remove the key and leave an empty chat with no error. Any other failure SHALL show "This chat could not be loaded." with "Try again", and keep the key. A message sent while it loads (or after the failure) SHALL win: the load's answer is dropped. A key of another member SHALL never be read, and the backend answers `THREAD_NOT_FOUND` for a thread that is not the member's.
+
+#### Scenario: Reload
+
+- **GIVEN** a member with a saved answer in the panel
+- **WHEN** they reload the page and open the agent
+- **THEN** the panel shows the chat, and the next C1 body has the same `threadId`
+
+#### Scenario: The saved thread is gone
+
+- **WHEN** T2 answers 404 `THREAD_NOT_FOUND` for the stored thread
+- **THEN** the panel starts an empty chat, with no error, and the key is removed
 
 ### Requirement: The member resizes the agent slot
 

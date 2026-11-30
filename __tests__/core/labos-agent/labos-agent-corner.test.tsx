@@ -69,7 +69,7 @@ import { agentShortcutHint, isAgentShortcut, KEY_HINT_QUERY } from '@/services/l
 import { LabosAgentError } from '@/services/labos-agent/labos-agent.errors';
 import { toChatContext } from '@/services/labos-agent/labos-agent.service';
 import { pageContextFromLocation } from '@/services/labos-agent/labos-agent.page-context';
-import { chatKey, useLabosAgentStore } from '@/services/labos-agent/store';
+import { contextKey, useLabosAgentStore } from '@/services/labos-agent/store';
 import { isBlockingDialogOpen } from '@/services/labos-agent/labos-agent.dialogs';
 import type { IUserInfo } from '@/types/shared.types';
 
@@ -714,11 +714,13 @@ describe('LAB-3302: agent corner, Ctrl/⌘ J and context chips', () => {
       expect(chat.mock.calls[1][0].context).toBeUndefined();
     });
 
-    it('S5-R6: chatKey differs for each member, team and job uid', () => {
-      expect(chatKey({ page: 'member', memberUid: 'm-1' })).not.toBe(chatKey({ page: 'member', memberUid: 'm-2' }));
-      expect(chatKey({ page: 'team', teamUid: 't-1' })).not.toBe(chatKey({ page: 'team', teamUid: 't-2' }));
-      expect(chatKey({ page: 'job', jobUid: 'j-1' })).not.toBe(chatKey({ page: 'job', jobUid: 'j-2' }));
-      expect(chatKey({ page: 'job', jobUid: 'j-1' })).not.toBe(chatKey({ page: 'job' }));
+    it('S5-R6: contextKey differs for each member, team and job uid', () => {
+      expect(contextKey({ page: 'member', memberUid: 'm-1' })).not.toBe(
+        contextKey({ page: 'member', memberUid: 'm-2' }),
+      );
+      expect(contextKey({ page: 'team', teamUid: 't-1' })).not.toBe(contextKey({ page: 'team', teamUid: 't-2' }));
+      expect(contextKey({ page: 'job', jobUid: 'j-1' })).not.toBe(contextKey({ page: 'job', jobUid: 'j-2' }));
+      expect(contextKey({ page: 'job', jobUid: 'j-1' })).not.toBe(contextKey({ page: 'job' }));
     });
   });
 });

@@ -58,7 +58,8 @@ import {
   markIntroRequestSent,
   retainIntroRequestTarget,
 } from '@/services/intro-requests/intro-request-entry-registry';
-import { chatKey, useLabosAgentStore } from '@/services/labos-agent/store';
+import { LABOS_AGENT_PANEL_CHAT_KEY } from '@/services/labos-agent/constants';
+import { useLabosAgentStore } from '@/services/labos-agent/store';
 import type { IUserInfo } from '@/types/shared.types';
 
 const context = {
@@ -251,7 +252,7 @@ describe('LAB-3300: agent intro draft card', () => {
   it('S3-R12: Send on a turn that was not saved posts C3 exactly { type, targetId, text }', async () => {
     customFetch.mockResolvedValue(ok());
     act(() =>
-      useLabosAgentStore.getState().actions.updateTurns(chatKey(context), () => [
+      useLabosAgentStore.getState().actions.updateTurns(LABOS_AGENT_PANEL_CHAT_KEY, () => [
         {
           id: 'turn-unsaved',
           message: 'Help me write an intro request.',
@@ -362,7 +363,7 @@ describe('LAB-3300: agent intro draft card', () => {
       fail(409, { statusCode: 409, code: 'DRAFT_CLOSED', message: 'This draft is closed.', status: 'sent' }),
     );
     act(() =>
-      useLabosAgentStore.getState().actions.updateTurns(chatKey(context), () => [
+      useLabosAgentStore.getState().actions.updateTurns(LABOS_AGENT_PANEL_CHAT_KEY, () => [
         {
           id: 'turn-unsaved',
           message: 'Help me write an intro request.',
@@ -510,7 +511,7 @@ describe('LAB-3300: agent intro draft card', () => {
       .mockResolvedValueOnce(fail(503, { statusCode: 503, message: RBAC_DOWN }))
       .mockResolvedValueOnce(fail(503, {}));
     act(() =>
-      useLabosAgentStore.getState().actions.updateTurns(chatKey(context), () => [
+      useLabosAgentStore.getState().actions.updateTurns(LABOS_AGENT_PANEL_CHAT_KEY, () => [
         {
           id: 'turn-unsaved',
           message: 'Help me write an intro request.',

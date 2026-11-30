@@ -10,11 +10,14 @@ import {
   currentConversationId,
   useLabosAgentAnalytics,
 } from '@/analytics/labos-agent.analytics';
+import { useCurrentUserStore } from '@/services/auth/store';
 import { markIntroRequestSent } from '@/services/intro-requests/intro-request-entry-registry';
 import { createIntroRequest } from '@/services/intro-requests/intro-requests.service';
 import type {
   LabosAgentCardState,
+  LabosAgentChatContext,
   LabosAgentChatErrorCode,
+  LabosAgentChatIntroDraft,
   LabosAgentDecision,
   LabosAgentDraft,
   LabosAgentDraftCardState,
@@ -34,15 +37,17 @@ import {
   isDraftTargetSent,
   toIntroRequestBody,
 } from '../labos-agent.drafts';
-import { LABOS_AGENT_MENTION_TEXT } from '../constants';
+import { LABOS_AGENT_MENTION_TEXT, LABOS_AGENT_PANEL_CHAT_KEY } from '../constants';
 import { isStalledAnswer, LabosAgentError } from '../labos-agent.errors';
 import { toChatMentions } from '../labos-agent.mentions';
 import { currentIntroDraft, openCards } from '../labos-agent.open-cards';
+import { savedThreadId as savedThreadIdOf } from '../labos-agent.thread-turns';
 import { distinctSourceCount } from '../labos-agent.sources';
 import { getLabosAgentHistoryClient } from '../labos-agent.history';
+import { cancelPanelLoad, clearPanelThreadId, loadPanelThread } from '../labos-agent.panel-thread';
 import { getLabosAgentClient, toChatContext } from '../labos-agent.service';
 import { refreshLabosAgentHistory } from './useLabosAgentThreads';
-import { chatKey, useLabosAgentStore } from '../store';
+import { contextKey, useLabosAgentStore } from '../store';
 
 /** LAB-3457: C5 answers that mean the backend has no saved draft to send: the card falls back to C3 once. */
 const C5_UNKNOWN_DRAFT: ReadonlySet<string> = new Set(['THREAD_NOT_FOUND', 'DRAFT_NOT_FOUND']);
@@ -51,8 +56,28 @@ export type { LabosAgentTurn, LabosAgentTurnStatus };
 
 const NO_TURNS: LabosAgentTurn[] = [];
 
-/** The open stream of each chat, by `chatKey`. Module scope, so a stream outlives the panel and Stop still works. */
+/** The open stream of each chat, by its store key. Module scope, so a stream outlives the panel and Stop still works. */
 const streams = new Map<string, AbortController>();
+
+/** Stops the open stream of a chat, if any (LAB-3469: before the panel chat of one member is dropped). */
+export function abortChatStream(key: string): void {
+  streams.get(key)?.abort();
+  streams.delete(key);
+}
+
+/**
+ * LAB-3469: the panel has one chat across pages, so a waiting intro card for one target can meet an "Ask the agent"
+ * for another. The intro page of another target then gets no `introDraft`: the message is a new intro, not a change
+ * to the waiting card (which keeps its Send). Any other page (or none) still sends the waiting card (LAB-3362).
+ */
+export function introDraftFor(
+  waiting: LabosAgentChatIntroDraft | undefined,
+  chatContext: LabosAgentChatContext | undefined,
+): LabosAgentChatIntroDraft | undefined {
+  if (!waiting || chatContext?.page !== 'intro') return waiting;
+  const { type, uid } = chatContext.introTarget;
+  return waiting.target.type === type && waiting.target.uid === uid ? waiting : undefined;
+}
 
 /** S5-C29: C1 cannot read the page of the chip (contract 9.3). The turn keeps the member's text. */
 export const PAGE_NOT_FOUND_TEXT = 'The agent cannot read this page. Remove the page chip and ask again.';
@@ -150,7 +175,7 @@ const isDraftEdited = (draft: LabosAgentDraft, text: string) => text.trim() !== 
 
 /** LAB-3457: how the AI agent chat page runs a chat. The panel passes none. */
 export interface LabosAgentChatOptions {
-  /** The page's own chat key. Default: `chatKey(context)`, one chat per context (the panel). */
+  /** The page's own chat key. Default: the panel's one chat (`LABOS_AGENT_PANEL_CHAT_KEY`, LAB-3469). */
   key?: string;
   /** With `key`: the thread id of the chat, so C1 gets the page's thread. */
   threadId?: string;
@@ -161,13 +186,16 @@ export interface LabosAgentChatOptions {
 }
 
 /**
- * One chat with the agent, for one context. Turns live in the store (`chats[chatKey(context)]`), so closing the panel
- * keeps the chat and an open stream keeps writing to it. A hard error or a stall marks the turn, and `retry` sends the
- * same message again. LAB-3457: the AI agent chat page runs the same chat under its own key (`options`).
+ * One chat with the agent. `context` is the page the agent reads now: each turn sends its own. Turns live in the store
+ * (LAB-3469: the panel's one chat, `chats[LABOS_AGENT_PANEL_CHAT_KEY]`, the same on every page), so closing the panel
+ * or going to another page keeps the chat, and an open stream keeps writing to it. A hard error or a stall marks the
+ * turn, and `retry` sends the same message again. LAB-3457: the AI agent chat page runs the same chat under its own
+ * key (`options`).
  */
 export function useLabosAgentChat(context: LabosAgentOpenContext | null, options: LabosAgentChatOptions = {}) {
   const { threadId: ownThreadId, readsContext, surface = 'panel' } = options;
-  const key = options.key ?? chatKey(context);
+  const key = options.key ?? LABOS_AGENT_PANEL_CHAT_KEY;
+  const isPanel = key === LABOS_AGENT_PANEL_CHAT_KEY;
   const turns = useLabosAgentStore((s) => s.chats[key]?.turns ?? NO_TURNS);
   const { updateTurns, resetChat, markPageUnreadable, countSession, ensureChat, renewThread } = useLabosAgentStore(
     (s) => s.actions,
@@ -194,6 +222,8 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
     async (message: string, replaceId?: string, chips: LabosAgentMentionChip[] = []) => {
       const id = generateUUID();
       if (ownThreadId) ensureChat(key, ownThreadId);
+      // LAB-3471: a message ends a load of a saved chat in flight (or its error): this chat goes on as it is.
+      if (isPanel && useLabosAgentStore.getState().panelLoad) cancelPanelLoad();
       const before = useLabosAgentStore.getState();
       const prevTurns = before.chats[key]?.turns ?? NO_TURNS;
       // LAB-3302: after the member removes the page chip, the request has no page context.
@@ -201,7 +231,8 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
       const mentions = toChatMentions(chips);
       // LAB-3362 (C4-R7): the newest waiting intro card goes with the message. Only `done` turns count, so a retry of
       // an `error` or `stalled` turn never sends a card of that turn.
-      const introDraft = currentIntroDraft(prevTurns, before.sentIntroTargets);
+      // LAB-3469: not for the intro page of another target (`introDraftFor`).
+      const introDraft = introDraftFor(currentIntroDraft(prevTurns, before.sentIntroTargets), chatContext);
       // S6-F20: the first turn of the chat reads no page and no item.
       const first = replaceId ? prevTurns[0]?.id === replaceId : prevTurns.length === 0;
       // LAB-3297: 1 is the first turn of the chat. A retry keeps the place of the turn it replaces.
@@ -331,7 +362,7 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
           endedAt: Date.now(),
         });
         // S5-C29: the next open of this context starts with the chip off. Never for a mention 404: the page is fine.
-        if (!mentionFailed && PAGE_NOT_FOUND_CODES.has(e.code)) markPageUnreadable(key);
+        if (!mentionFailed && PAGE_NOT_FOUND_CODES.has(e.code)) markPageUnreadable(contextKey(context));
         onAnswerFailed(context, {
           turnIndex,
           errorType: agentErrorType({ status: e.status, code: e.code }),
@@ -344,6 +375,7 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
     [
       context,
       key,
+      isPanel,
       ownThreadId,
       readsContext,
       surface,
@@ -395,14 +427,39 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
     );
   }, [key, updateTurns]);
 
-  /** New chat discards the cards that still wait: each one sends one `agent-action-cancelled` (V0-R6). */
-  const newChat = useCallback(() => {
-    streams.get(key)?.abort();
-    streams.delete(key);
+  /** Leaving a chat discards the cards that still wait: each one sends one `agent-action-cancelled` (V0-R6). */
+  const leaveChat = useCallback(() => {
+    abortChatStream(key);
     const { chats, sentIntroTargets } = useLabosAgentStore.getState();
     openCards(chats[key]?.turns ?? [], sentIntroTargets).forEach((card) => onActionCancelled(context, card.props));
     resetChat(key);
   }, [key, context, resetChat, onActionCancelled]);
+
+  /** New chat: a new thread and no turns. LAB-3471: a reload of the panel then starts empty too. */
+  const newChat = useCallback(() => {
+    leaveChat();
+    if (!isPanel) return;
+    cancelPanelLoad();
+    const uid = useCurrentUserStore.getState().currentUser?.uid;
+    if (uid) clearPanelThreadId(uid);
+  }, [leaveChat, isPanel]);
+
+  /**
+   * LAB-3472: a Recent chats row. The panel leaves its chat (as New chat does) and loads the saved thread as its one
+   * chat, the same way a reload restores it (`loadPanelThread`). The open thread itself does nothing.
+   */
+  const openThread = useCallback(
+    (threadId: string) => {
+      const { chats, panelOwner } = useLabosAgentStore.getState();
+      const uid = useCurrentUserStore.getState().currentUser?.uid;
+      if (!isPanel || !uid || panelOwner !== uid) return;
+      const chat = chats[key];
+      if (chat?.threadId === threadId || (chat && savedThreadIdOf(chat.turns) === threadId)) return;
+      leaveChat();
+      void loadPanelThread(threadId, uid, queryClient);
+    },
+    [isPanel, key, leaveChat, queryClient],
+  );
 
   const setCard = useCallback(
     (turnId: string, proposalId: string, card: LabosAgentCardState) =>
@@ -620,6 +677,7 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
     retry,
     stop,
     newChat,
+    openThread,
     decide,
     editDraft,
     sendDraft,

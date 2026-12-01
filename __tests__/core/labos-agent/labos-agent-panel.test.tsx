@@ -112,6 +112,9 @@ describe('LAB-3298: agent panel and Ask a follow-up', () => {
       context: { page: 'news-story', newsUid: 'n-1' },
     });
     expect(chat.mock.calls[0][0].context).not.toHaveProperty('label');
+    // LAB-3485: the sources sit behind the "N sources" pill.
+    fireEvent.click(screen.getByRole('button', { name: '2 sources' }));
+    await screen.findByRole('dialog');
     expect(screen.getByText('example.com').closest('a')).toHaveAttribute('href', 'https://example.com/page');
     expect(screen.getByText('This news story (mock)').closest('a')).toHaveAttribute('href', '/?news=n-1');
     expect(screen.getByText('What happened before this?')).toBeInTheDocument();

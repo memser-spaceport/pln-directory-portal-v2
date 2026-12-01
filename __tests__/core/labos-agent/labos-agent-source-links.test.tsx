@@ -52,6 +52,12 @@ const renderTurn = (sourceRefs: LabosAgentSourceRef[]) =>
     />,
   );
 
+/** LAB-3485: the list sits behind the "N sources" pill. */
+const openSources = async () => {
+  fireEvent.click(screen.getByRole('button', { name: /^\d+ sources?$/ }));
+  return screen.findByRole('dialog');
+};
+
 /** Clicks the link and returns true when the browser default (a page load) was stopped. */
 const click = (title: string, init: MouseEventInit = {}) => {
   const link = screen.getByText(title).closest('a') as HTMLAnchorElement;
@@ -64,8 +70,9 @@ describe('LAB-3298 D1: LabOS source links keep the chat', () => {
     onSourceClick.mockReset();
   });
 
-  it('a news ref with a relative directoryLink opens with router.push, with no page load', () => {
+  it('a news ref with a relative directoryLink opens with router.push, with no page load', async () => {
     renderTurn([{ type: 'news', title: 'A story', directoryLink: '/?news=n-1' }]);
+    await openSources();
     const link = screen.getByText('A story').closest('a');
     expect(link).toHaveAttribute('href', '/?news=n-1');
     expect(link).not.toHaveAttribute('target');
@@ -76,8 +83,9 @@ describe('LAB-3298 D1: LabOS source links keep the chat', () => {
     expect(screen.getByText('An answer.')).toBeInTheDocument();
   });
 
-  it('a full URL on the app origin becomes a path and opens with router.push', () => {
+  it('a full URL on the app origin becomes a path and opens with router.push', async () => {
     renderTurn([{ type: 'team', title: 'Textile', externalUrl: `${window.location.origin}/teams/t-1?tab=about` }]);
+    await openSources();
     const link = screen.getByText('Textile').closest('a');
     expect(link).toHaveAttribute('href', '/teams/t-1?tab=about');
     expect(link).not.toHaveAttribute('target');
@@ -86,8 +94,9 @@ describe('LAB-3298 D1: LabOS source links keep the chat', () => {
     expect(push).toHaveBeenCalledWith('/teams/t-1?tab=about');
   });
 
-  it('a web ref keeps the browser default: a new tab, no router.push', () => {
+  it('a web ref keeps the browser default: a new tab, no router.push', async () => {
     renderTurn([{ type: 'web', title: 'Acme', externalUrl: 'https://example.com/acme' }]);
+    await openSources();
     // D8 can change the title of a web ref, so the test finds the link by its href.
     const link = document.querySelector<HTMLAnchorElement>('a[href="https://example.com/acme"]') as HTMLAnchorElement;
     expect(link).toHaveAttribute('target', '_blank');
@@ -96,11 +105,12 @@ describe('LAB-3298 D1: LabOS source links keep the chat', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it('a /home?news= link becomes /?news=, so it skips the 308 redirect', () => {
+  it('a /home?news= link becomes /?news=, so it skips the 308 redirect', async () => {
     renderTurn([
       { type: 'news', title: 'A story', directoryLink: '/home?news=n-1' },
       { type: 'news', title: 'Another story', externalUrl: `${window.location.origin}/home?news=n-2#top` },
     ]);
+    await openSources();
     expect(screen.getByText('A story').closest('a')).toHaveAttribute('href', '/?news=n-1');
     expect(screen.getByText('Another story').closest('a')).toHaveAttribute('href', '/?news=n-2#top');
     expect(click('A story')).toBe(true);
@@ -114,8 +124,9 @@ describe('LAB-3298 D1: LabOS source links keep the chat', () => {
     expect(homeToRoot('/teams/home?x=1')).toBe('/teams/home?x=1');
   });
 
-  it('Ctrl, Cmd or Shift click on a LabOS ref keeps the browser default', () => {
+  it('Ctrl, Cmd or Shift click on a LabOS ref keeps the browser default', async () => {
     renderTurn([{ type: 'news', title: 'A story', directoryLink: '/?news=n-1' }]);
+    await openSources();
     expect(click('A story', { ctrlKey: true })).toBe(false);
     expect(click('A story', { metaKey: true })).toBe(false);
     expect(click('A story', { shiftKey: true })).toBe(false);

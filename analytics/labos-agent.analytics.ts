@@ -150,6 +150,12 @@ export interface AgentSourceClickedProps {
   position: number;
 }
 
+/** LAB-3485: the "N sources" pill opened its list. A count only: no titles, links or IDs. */
+export interface AgentSourcesOpenedProps {
+  /** The number on the pill: the rows of the list (the refs, then the web pages after `visibleWebSources`). */
+  sourceCount: number;
+}
+
 export interface AgentActionProposedProps {
   actionType: LabosAgentActionType;
   fieldCount: number;
@@ -260,6 +266,13 @@ export function useLabosAgentAnalytics(surface: LabosAgentSurface = 'panel') {
     [capture],
   );
 
+  /** `agent-sources-opened` (LAB-3485): the member opened an answer's sources list. Once for each open. */
+  const onSourcesOpened = useCallback(
+    (context: LabosAgentOpenContext | null, props: AgentSourcesOpenedProps) =>
+      capture(LABOS_AGENT_ANALYTICS_EVENTS.SOURCES_OPENED, context, { ...props }),
+    [capture],
+  );
+
   const onActionProposed = useCallback(
     (context: LabosAgentOpenContext | null, props: AgentActionProposedProps) =>
       capture(LABOS_AGENT_ANALYTICS_EVENTS.ACTION_PROPOSED, context, { ...props }),
@@ -307,6 +320,7 @@ export function useLabosAgentAnalytics(surface: LabosAgentSurface = 'panel') {
     onAnswerShown,
     onAnswerFailed,
     onSourceClicked,
+    onSourcesOpened,
     onActionProposed,
     onActionConfirmed,
     onActionCancelled,

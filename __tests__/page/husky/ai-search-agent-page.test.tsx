@@ -315,6 +315,27 @@ describe('LAB-3457: AI agent chat on the agent', () => {
       expect(useLabosAgentStore.getState().pageSession?.turnCount).toBe(1);
     });
 
+    it('LAB-3485: the answer shows its sources as one pill, and opening it sends agent-sources-opened with surface page', async () => {
+      chat.mockResolvedValue({
+        ...answer,
+        sources: ['https://example.com/a'],
+        sourceRefs: [{ type: 'team', title: 'Textile', directoryLink: '/teams/t-1' }],
+      });
+      signIn();
+      wrap(<AgentChat />);
+      type(field(), 'Hello');
+      fireEvent.keyDown(field(), { key: 'Enter' });
+      await screen.findByText('Three teams work on storage.');
+      expect(screen.queryByText('Textile')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: '2 sources' }));
+      const list = await screen.findByRole('dialog');
+      expect(within(list).getAllByRole('link')).toHaveLength(2);
+      const opened = capture.mock.calls.filter(([event]) => event === 'agent-sources-opened');
+      expect(opened).toHaveLength(1);
+      expect(opened[0][1]).toMatchObject({ sourceCount: 2, surface: 'page', entryPoint: 'ai-search-page' });
+    });
+
     it('a picked prompt sends at once', async () => {
       signIn();
       wrap(<AgentChat />);

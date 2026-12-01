@@ -1,17 +1,17 @@
 'use client';
 
 import clsx from 'clsx';
-import { useRouter } from 'next/navigation';
-import { type MouseEvent, type ReactNode, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import { Markdown } from '@/components/common/Markdown';
 import type { LabosAgentTurn as Turn } from '@/services/labos-agent/hooks/useLabosAgentChat';
-import { sourceRefKind, sourceRefLabel, sourceRefLink } from '@/services/labos-agent/labos-agent.sources';
+import { visibleWebSources } from '@/services/labos-agent/labos-agent.source-dedupe';
 import type { LabosAgentDecision } from '@/types/labos-agent.types';
 
 import { LabosAgentActionCard } from '../LabosAgentActionCard/LabosAgentActionCard';
 import { LabosAgentDraftCard } from '../LabosAgentDraftCard/LabosAgentDraftCard';
+import { LabosAgentSources } from '../LabosAgentSources/LabosAgentSources';
 
 import s from './LabosAgentTurn.module.scss';
 
@@ -31,20 +31,11 @@ interface LabosAgentTurnProps {
   replacedDrafts?: ReadonlySet<string>;
   /** LAB-3297: the member opened a source. `position` 1 is the first source in the list. */
   onSourceClick?: (sourceType: 'labos' | 'web', position: number) => void;
+  /** LAB-3485: the member opened the sources list. `sourceCount` is the number on the pill (the rows of the list). */
+  onSourcesOpen?: (sourceCount: number) => void;
   /** LAB-3457: AI agent chat's block under the answer (an old AI search turn's directory results). */
   afterAnswer?: ReactNode;
 }
-
-const domainOf = (url: string) => {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
-};
-
-/** A plain left click, with no key that asks the browser for a new tab or window. */
-const isPlainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
 function Check() {
   return (
@@ -56,9 +47,9 @@ function Check() {
 
 /**
  * One answer from the agent (from home-v2-b's AgentPanel turn): the steps while it works, then the streamed Markdown
- * answer, the LabOS items and web pages it used, and its follow-up questions. A hard error or a stall shows a
- * message and Retry. A finished answer shows one action card per proposed edit (S2) and one draft card per intro
- * draft (S3).
+ * answer, a pill with the LabOS items and web pages it used (LAB-3485), and its follow-up questions. A hard error or
+ * a stall shows a message and Retry. A finished answer shows one action card per proposed edit (S2) and one draft
+ * card per intro draft (S3).
  */
 export function LabosAgentTurn({
   turn,
@@ -71,10 +62,13 @@ export function LabosAgentTurn({
   onDraftCancel,
   replacedDrafts,
   onSourceClick,
+  onSourcesOpen,
   afterAnswer,
 }: LabosAgentTurnProps) {
   const [showSteps, setShowSteps] = useState(false);
-  const router = useRouter();
+  // The service drops a web page that a ref already links to; this guard keeps a turn from any other path (a restored
+  // or older turn) to the same rule, so the pill counts exactly the rows it lists.
+  const webSources = useMemo(() => visibleWebSources(turn.sources, turn.sourceRefs), [turn.sources, turn.sourceRefs]);
   const working = turn.status === 'working';
   const thinking = working && !turn.content;
   const seconds = turn.endedAt ? Math.max(1, Math.round((turn.endedAt - turn.startedAt) / 1000)) : 0;
@@ -129,52 +123,6 @@ export function LabosAgentTurn({
 
       {afterAnswer}
 
-      {!working && (turn.sourceRefs.length > 0 || turn.sources.length > 0) && (
-        <div className={s.sources}>
-          <span className={s.sourcesLabel}>Sources</span>
-          <ul className={s.refs}>
-            {turn.sourceRefs.map((ref, i) => {
-              const { href, external } = sourceRefLink(ref);
-              const label = sourceRefLabel(ref);
-              return (
-                <li key={`ref-${i}`}>
-                  <a
-                    href={href}
-                    {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                    className={s.ref}
-                    onClick={(e) => {
-                      onSourceClick?.(sourceRefKind(ref), i + 1);
-                      // D1: a LabOS link opens with the client router, so the page does not reload and the chat stays.
-                      if (href && !external && isPlainClick(e)) {
-                        e.preventDefault();
-                        router.push(href);
-                      }
-                    }}
-                  >
-                    <span className={s.refTitle}>{label.title}</span>
-                    <span className={s.refMeta}>{label.meta}</span>
-                  </a>
-                </li>
-              );
-            })}
-            {turn.sources.map((url, j) => (
-              <li key={url}>
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={s.ref}
-                  onClick={() => onSourceClick?.('web', turn.sourceRefs.length + j + 1)}
-                >
-                  <span className={s.refTitle}>{domainOf(url)}</span>
-                  <span className={s.refMeta}>Web</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
       {turn.status === 'done' &&
         turn.proposals.map((p) => (
           <LabosAgentActionCard
@@ -200,6 +148,16 @@ export function LabosAgentTurn({
             onCancel={(draftId) => onDraftCancel(turn.id, draftId)}
           />
         ))}
+
+      {/* LAB-3485: the sources as one pill under the answer and its cards, above the follow-ups. */}
+      {!working && (
+        <LabosAgentSources
+          sourceRefs={turn.sourceRefs}
+          webSources={webSources}
+          onSourceClick={onSourceClick}
+          onOpen={onSourcesOpen}
+        />
+      )}
 
       {turn.status === 'error' && turn.error && (
         <p className={s.errorText} role="alert">

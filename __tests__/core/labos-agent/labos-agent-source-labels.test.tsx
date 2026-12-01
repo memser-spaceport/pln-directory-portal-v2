@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import type { LabosAgentSourceRef, LabosAgentTurn as Turn } from '@/types/labos-agent.types';
@@ -29,7 +29,8 @@ const turn = (sourceRefs: LabosAgentSourceRef[]): Turn => ({
   endedAt: 1000,
 });
 
-const renderTurn = (sourceRefs: LabosAgentSourceRef[]) =>
+/** Renders the turn and opens its sources list (LAB-3485: the list sits behind the "N sources" pill). */
+const renderTurn = async (sourceRefs: LabosAgentSourceRef[]) => {
   render(
     <LabosAgentTurn
       turn={turn(sourceRefs)}
@@ -39,16 +40,20 @@ const renderTurn = (sourceRefs: LabosAgentSourceRef[]) =>
       onDecide={jest.fn()}
     />,
   );
+  fireEvent.click(screen.getByRole('button', { name: /^\d+ sources?$/ }));
+  await screen.findByRole('dialog');
+};
 
 describe('LAB-3298 D8: source labels', () => {
-  it('shows Team, Project, Member and LabOS news, never the raw type', () => {
-    renderTurn([
+  it('shows Team, Project, Member and LabOS news, never the raw type', async () => {
+    await renderTurn([
       { type: 'team', title: 'Textile', directoryLink: '/teams/t-1' },
       { type: 'project', title: 'IPFS', directoryLink: '/projects/p-1' },
       { type: 'member', title: 'A member', directoryLink: '/members/m-1' },
       { type: 'news', title: 'A story', directoryLink: '/?news=n-1' },
     ]);
-    const metaOf = (title: string) => screen.getByText(title).closest('a')?.textContent?.replace(title, '');
+    // LAB-3485: the label is the line under the title (the row also holds a mark and an arrow).
+    const metaOf = (title: string) => screen.getByText(title).nextElementSibling?.textContent;
     expect(metaOf('Textile')).toBe('Team');
     expect(metaOf('IPFS')).toBe('Project');
     expect(metaOf('A member')).toBe('Member');
@@ -56,8 +61,8 @@ describe('LAB-3298 D8: source labels', () => {
     ['team', 'project', 'member'].forEach((raw) => expect(screen.queryByText(raw)).not.toBeInTheDocument());
   });
 
-  it('shows the domain as the title and Web as the label of an external ref, not the raw URL', () => {
-    renderTurn([
+  it('shows the domain as the title and Web as the label of an external ref, not the raw URL', async () => {
+    await renderTurn([
       {
         type: 'external',
         title: 'https://www.textile.io/blog/post?x=1',
@@ -71,7 +76,7 @@ describe('LAB-3298 D8: source labels', () => {
     expect(screen.queryByText('external')).not.toBeInTheDocument();
   });
 
-  it('keeps the real page title of a web ref from searchWeb, and shows the domain only for an empty or URL title', () => {
+  it('keeps the real page title of a web ref from searchWeb, and shows the domain only for an empty or URL title', async () => {
     const url = 'https://www.textile.io/blog/post';
     expect(sourceRefLabel({ type: 'web', title: 'Textile raises a seed round', externalUrl: url })).toEqual({
       title: 'Textile raises a seed round',
@@ -90,7 +95,7 @@ describe('LAB-3298 D8: source labels', () => {
       title: 'textile.io',
       meta: 'Web',
     });
-    renderTurn([{ type: 'web', title: 'Textile raises a seed round', externalUrl: url }]);
+    await renderTurn([{ type: 'web', title: 'Textile raises a seed round', externalUrl: url }]);
     expect(screen.getByText('Textile raises a seed round').closest('a')).toHaveAttribute('href', url);
     expect(screen.queryByText('textile.io')).not.toBeInTheDocument();
   });

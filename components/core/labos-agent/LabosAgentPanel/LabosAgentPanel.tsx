@@ -263,7 +263,7 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
   } = useLabosAgentChat(context);
   const panelLoad = useLabosAgentStore((st) => st.panelLoad);
   const panelOwner = useLabosAgentStore((st) => st.panelOwner);
-  const { onSourceClicked, onOpenAiSearchClicked } = useLabosAgentAnalytics();
+  const { onSourceClicked, onSourcesOpened, onOpenAiSearchClicked } = useLabosAgentAnalytics();
   const replacedDrafts = useMemo(() => replacedDraftIds(turns), [turns]);
   const prefill = useLabosAgentStore((st) => st.prefill);
   const clearPrefill = useLabosAgentStore((st) => st.actions.clearPrefill);
@@ -330,6 +330,8 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || !panelRef.current?.contains(document.activeElement)) return;
+      // LAB-3485: an open sources list closes first, with its own Esc (focus can still be on its pill).
+      if (panelRef.current.querySelector('[data-labos-agent-sources][data-popup-open]')) return;
       e.stopImmediatePropagation();
       // S6-F9: Esc closes the picker first, then the panel.
       if (closePickerRef.current()) return;
@@ -478,6 +480,7 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
                 onDraftCancel={cancelDraft}
                 replacedDrafts={replacedDrafts}
                 onSourceClick={(sourceType, position) => onSourceClicked(context, { sourceType, position })}
+                onSourcesOpen={(sourceCount) => onSourcesOpened(context, { sourceCount })}
               />
             </div>
           ))

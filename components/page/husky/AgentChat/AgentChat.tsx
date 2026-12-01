@@ -89,7 +89,7 @@ export function AgentChat({ threadId: savedThreadId }: { threadId?: string } = {
     markTextRestored,
     markMentionsRestored,
   } = useLabosAgentChat(null, { key, threadId, readsContext: true, surface: 'page' });
-  const { onSourceClicked } = useLabosAgentAnalytics('page');
+  const { onSourceClicked, onSourcesOpened } = useLabosAgentAnalytics('page');
   const startPageSession = useLabosAgentStore((st) => st.actions.startPageSession);
   const replacedDrafts = useMemo(() => replacedDraftIds(turns), [turns]);
   const { state } = useSidebar();
@@ -244,6 +244,7 @@ export function AgentChat({ threadId: savedThreadId }: { threadId?: string } = {
                     onDraftCancel={cancelDraft}
                     replacedDrafts={replacedDrafts}
                     onSourceClick={(sourceType, position) => onSourceClicked(null, { sourceType, position })}
+                    onSourcesOpen={(sourceCount) => onSourcesOpened(null, { sourceCount })}
                     // An old AI search turn keeps its directory results, drawn as AI search draws them today.
                     afterAnswer={
                       t.savedActions && t.savedActions.length > 0 ? (

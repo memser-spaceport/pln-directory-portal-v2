@@ -80,6 +80,12 @@
     background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
   }
 
+  /* The invite code is still loading (LAB-3398). */
+  &:disabled {
+    cursor: progress;
+    opacity: 0.5;
+  }
+
   img,
   svg {
     display: block;

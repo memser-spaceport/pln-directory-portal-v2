@@ -1152,7 +1152,7 @@ No filter event SHALL be recorded for filters read from the address on landing, 
 
 ### Requirement: A signed-in member can open the submit form
 
-Submitting and managing events in LabOS (LAB-3278: the submit form, the edit page, My Submissions and the drawer's "Edit") SHALL be behind the build flag `NEXT_PUBLIC_EVENTS_LOCAL_SUBMIT`; with it off, `/events/submit`, `/events/edit/<uid>` and `/events/mine` SHALL answer not found. `/events/submit` SHALL show the form "Submit Event" to a signed-in member, with "Save as draft" and "Submit Event". A signed-out visitor SHALL be asked to sign in and SHALL return to the form after. The page SHALL have a back control to `/events/all`.
+Submitting and managing events in LabOS (LAB-3278: the submit form, the edit page, My Submissions and the drawer's "Edit") SHALL be behind the build flag `NEXT_PUBLIC_EVENTS_LOCAL_SUBMIT`; with it off, `/events/submit`, `/events/edit/<uid>` and `/events/mine` SHALL answer not found. `/events/submit` SHALL show the form "Submit Event" to a signed-in member, with "Save as draft" and "Submit Event". A signed-out visitor SHALL be asked to sign in and SHALL return to the form after. The page SHALL have a back control, "Back to events", to `/events/all`. Opened from a team profile's "Add event" (`/events/submit?team=<team uid>`), it SHALL read "Back to team" and lead to that team's profile.
 
 #### Scenario: A signed-in member opens the form
 

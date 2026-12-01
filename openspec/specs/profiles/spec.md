@@ -374,13 +374,14 @@ A team's upcoming events SHALL be the events its current members are going to an
 
 ### Requirement: Team leads and admins add an event from the team profile
 
-With the event drawer flag (`NEXT_PUBLIC_SHOW_EVENT_DRAWER`) and the LabOS event form (`NEXT_PUBLIC_EVENTS_LOCAL_SUBMIT`) on, the team profile's Events section SHALL have "Add event" in its header for a lead of that team and for a directory admin. It SHALL open the event form (`/events/submit`). Nobody else SHALL see it: not a lead of another team, a regular member or a signed-out visitor. For a team with no events, a lead or admin SHALL still get the section, titled "Events", with "Add event". The event is not linked to the team; team host and sponsor rules are still to be decided. The link is the only gate: the form itself is open to any signed-in member, as from the events page.
+With the event drawer flag (`NEXT_PUBLIC_SHOW_EVENT_DRAWER`) and the LabOS event form (`NEXT_PUBLIC_EVENTS_LOCAL_SUBMIT`) on, the team profile's Events section SHALL have "Add event" in its header for a lead of that team and for a directory admin. It SHALL open the event form (`/events/submit?team=<team uid>`), whose back control then reads "Back to team" and returns to this team. Nobody else SHALL see it: not a lead of another team, a regular member or a signed-out visitor. For a team with no events, a lead or admin SHALL still get the section, titled "Events", with "Add event". The event is not linked to the team; team host and sponsor rules are still to be decided. The link is the only gate: the form itself is open to any signed-in member, as from the events page.
 
 #### Scenario: A lead of the team
 
 - **GIVEN** a member who leads Lighthouse
 - **WHEN** they open the Lighthouse profile and press "Add event"
 - **THEN** the event form opens
+- **AND** its "Back to team" returns to the Lighthouse profile
 
 #### Scenario: Anyone else
 

@@ -64,7 +64,7 @@ describe('Add event on the team profile', () => {
 
     fireEvent.click(addEvent()!);
 
-    expect(mockPush).toHaveBeenCalledWith('/events/submit');
+    expect(mockPush).toHaveBeenCalledWith('/events/submit?team=team-1');
   });
 
   it.each([

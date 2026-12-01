@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 
 import type { TeamEvents } from '@/services/events/profile-events.service';
-import { EVENTS_LOCAL_SUBMIT, EVENTS_SUBMIT_PATH } from '@/utils/events-submit';
+import { EVENTS_LOCAL_SUBMIT, EVENTS_SUBMIT_PATH, EVENTS_SUBMIT_TEAM_PARAM } from '@/utils/events-submit';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { HeaderActionBtn } from '@/components/common/profile/DetailsSection';
 
@@ -38,7 +38,13 @@ export function TeamProfileEvents({
       {...events}
       headerAction={
         canAddEvent ? (
-          <HeaderActionBtn onClick={() => router.push(EVENTS_SUBMIT_PATH)}>Add event</HeaderActionBtn>
+          <HeaderActionBtn
+            onClick={() =>
+              router.push(`${EVENTS_SUBMIT_PATH}?${EVENTS_SUBMIT_TEAM_PARAM}=${encodeURIComponent(teamUid)}`)
+            }
+          >
+            Add event
+          </HeaderActionBtn>
         ) : undefined
       }
     />

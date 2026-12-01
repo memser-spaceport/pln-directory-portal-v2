@@ -3,7 +3,7 @@ import type { ITeam } from '@/types/teams.types';
 import { getProfileFromURL, getSocialLinkUrl } from '@/utils/common.utils';
 import { PAGE_ROUTES } from '@/utils/constants';
 import { memberSkillTitles } from '@/utils/member/memberSkillTags';
-import { absoluteUrl, htmlToPlainSnippet } from '@/utils/seo';
+import { absoluteUrl, htmlToPlainSnippet, memberBioSnippet } from '@/utils/seo';
 
 /**
  * Structured data for member, team and project profiles (LAB-3090). Each builder takes the data the page renders and
@@ -106,7 +106,7 @@ export function buildMemberJsonLd(member: MemberForJsonLd): JsonLd {
   const team = member.mainTeam ?? (member.teams?.length === 1 ? member.teams[0] : null);
   const jobTitle = team?.role || member.role;
   const worksFor = team ? teamReference(team) : undefined;
-  const description = htmlToPlainSnippet(member.bio, DESCRIPTION_MAX);
+  const description = memberBioSnippet(member.bio, DESCRIPTION_MAX);
   const skills = memberSkillTitles(member);
 
   const person: JsonLd = {

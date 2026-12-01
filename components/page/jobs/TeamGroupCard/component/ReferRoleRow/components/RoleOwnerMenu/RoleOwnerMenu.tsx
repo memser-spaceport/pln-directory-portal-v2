@@ -6,6 +6,7 @@ import clsx from 'clsx';
 
 import { useJobsAnalytics, type JobSurface } from '@/analytics/jobs.analytics';
 import { jobBoardShareUrl, jobDetailShareUrl } from '@/services/jobs/job-detail-link';
+import { useMyInviteLink } from '@/services/members/hooks/useMyInviteLink';
 import { ArrowUpRightIcon } from '@/components/icons/ArrowUpRightIcon';
 import type { IJobRole } from '@/types/jobs.types';
 
@@ -61,6 +62,8 @@ interface RoleOwnerMenuProps {
   postingHref?: string;
   /** Opens the row's Refer modal — the row owns it, this only asks. */
   onRefer: () => void;
+  /** The signed-in viewer. Undefined while signed out: then no invite request and no `ref`. */
+  memberUid?: string;
 }
 
 /**
@@ -83,10 +86,24 @@ interface RoleOwnerMenuProps {
  * Share is a submenu of the same three intents the row's `ReferMenu` offers,
  * with the same destinations: the social intents point at the crawlable job
  * page, Copy link at the board deep link. Never the team's own posting —
- * whoever receives it should land on this role in the Directory.
+ * whoever receives it should land on this role in the Directory. As in
+ * `ReferMenu`, a signed-in sharer's links carry their invite code as `ref`
+ * (LAB-3398), read only after the menu opens. The share items are disabled
+ * while that first read is in flight.
  */
-export function RoleOwnerMenu({ role, teamId, teamName, source, onViewJob, postingHref, onRefer }: RoleOwnerMenuProps) {
+export function RoleOwnerMenu({
+  role,
+  teamId,
+  teamName,
+  source,
+  onViewJob,
+  postingHref,
+  onRefer,
+  memberUid,
+}: RoleOwnerMenuProps) {
   const [open, setOpen] = useState(false);
+  const { data: invite, isLoading: codePending } = useMyInviteLink(open ? memberUid : undefined);
+  const inviteCode = memberUid ? invite?.inviteCode : undefined;
   const [copied, setCopied] = useState(false);
   /* Cleared on unmount: the row can leave (a filter, a role taken down, the
      section collapsing) between the copy and the reset, and a timer firing into
@@ -114,7 +131,7 @@ export function RoleOwnerMenu({ role, teamId, teamName, source, onViewJob, posti
   };
 
   const share = (network: 'linkedin' | 'x') => {
-    const url = jobDetailShareUrl(role.uid, network);
+    const url = jobDetailShareUrl(role.uid, network, inviteCode);
     const text = `Referring a great role - ${role.roleTitle} at ${teamName}. Know someone perfect for it?`;
     const encodedUrl = encodeURIComponent(url);
     const shareUrl =
@@ -128,7 +145,7 @@ export function RoleOwnerMenu({ role, teamId, teamName, source, onViewJob, posti
 
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(jobBoardShareUrl(role.uid, 'copy_link'));
+      await navigator.clipboard.writeText(jobBoardShareUrl(role.uid, 'copy_link', inviteCode));
       analytics.onJobReferShared({ ...referBase, network: 'copy_link' });
       if (copiedTimer.current) clearTimeout(copiedTimer.current);
       setCopied(true);
@@ -189,18 +206,30 @@ export function RoleOwnerMenu({ role, teamId, teamName, source, onViewJob, posti
               <Menu.Portal>
                 <Menu.Positioner className={menu.positioner} side="right" align="start" sideOffset={4}>
                   <Menu.Popup className={menu.popup}>
-                    <Menu.Item className={menu.item} onClick={() => share('linkedin')}>
+                    <Menu.Item
+                      className={clsx(menu.item, s.pendingItem)}
+                      disabled={codePending}
+                      aria-busy={codePending || undefined}
+                      onClick={() => share('linkedin')}
+                    >
                       <img src="/icons/social-linkedin.svg" alt="" width={18} height={18} aria-hidden="true" />
                       Share on LinkedIn
                     </Menu.Item>
-                    <Menu.Item className={menu.item} onClick={() => share('x')}>
+                    <Menu.Item
+                      className={clsx(menu.item, s.pendingItem)}
+                      disabled={codePending}
+                      aria-busy={codePending || undefined}
+                      onClick={() => share('x')}
+                    >
                       <img src="/icons/social-x.svg" alt="" width={18} height={18} aria-hidden="true" />
                       Share on X
                     </Menu.Item>
                     {/* Stays open on press so "Link copied!" is legible where it
                         happened, rather than flashing as the menu closes. */}
                     <Menu.Item
-                      className={clsx(menu.item, copied && menu.itemCopied)}
+                      className={clsx(menu.item, s.pendingItem, copied && menu.itemCopied)}
+                      disabled={codePending}
+                      aria-busy={codePending || undefined}
                       closeOnClick={false}
                       onClick={copyLink}
                     >

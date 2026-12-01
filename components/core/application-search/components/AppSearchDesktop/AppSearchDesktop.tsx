@@ -22,6 +22,8 @@ import { DebouncedInput } from '@/components/core/application-search/components/
 import { SearchCategories } from '@/components/core/application-search/components/SearchCategories';
 import { SearchResultsSection } from '@/components/core/application-search/components/SearchResultsSection';
 
+import { InviteThemCopy } from '@/components/common/InviteThemCopy';
+
 import s from './AppSearchDesktop.module.scss';
 
 interface Props {
@@ -71,7 +73,7 @@ export const AppSearchDesktop = ({ isLoggedIn }: Props) => {
 
   useOnClickOutside([inputRef], handleInputClickOutside);
 
-  const { data, isLoading } = useFullApplicationSearch(searchTerm);
+  const { data, isLoading, isError } = useFullApplicationSearch(searchTerm);
 
   /* Recent used to be written by that hook's fetcher; it is the caller's job
      now. See useRecordRecentSearch. */
@@ -146,6 +148,9 @@ export const AppSearchDesktop = ({ isLoggedIn }: Props) => {
               Ask AI Search instead
             </button>
           </p>
+          {isLoggedIn && !!data && !isError && (
+            <InviteThemCopy className={s.invite} testId="search-invite" onClick={closeDropdown} />
+          )}
         </div>
       );
     }
@@ -176,6 +181,10 @@ export const AppSearchDesktop = ({ isLoggedIn }: Props) => {
         )}
         {!!data.events?.length && (activeCategory === 'events' || activeCategory === null) && (
           <SearchResultsSection items={data.events} query={searchTerm} onSelect={closeDropdown} onAskAi={askAi} />
+        )}
+        {/* LAB-3398 R16: the Members tab stays visible at 0, so it gets the same invite copy. */}
+        {isLoggedIn && activeCategory === 'members' && !data.members?.length && (
+          <InviteThemCopy className={s.invite} testId="search-invite" onClick={closeDropdown} />
         )}
       </div>
     );

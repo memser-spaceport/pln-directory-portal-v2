@@ -20,7 +20,7 @@ describe('LAB-3457: AI search thread pages are not indexed', () => {
   });
 
   it('/ai-search keeps its title and sets no noindex', () => {
-    expect(layoutMetadata.title).toBe('AI Search | Protocol Labs Directory');
+    expect(layoutMetadata.title).toBe('AI Agent | Protocol Labs Directory');
     expect(layoutMetadata.robots).toBeUndefined();
   });
 });

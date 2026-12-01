@@ -234,7 +234,7 @@ export const AnswerView = ({
             if (!canContinue) e.preventDefault();
           }}
         >
-          Continue in AI agent chat
+          Continue in AI Agent
           <ArrowUpRightIcon />
         </a>
       </div>

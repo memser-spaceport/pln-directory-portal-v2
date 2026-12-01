@@ -18,8 +18,8 @@ export default async function Layout({ children }: { children: React.ReactNode }
 }
 
 export const metadata: Metadata = {
-  title: 'AI agent chat | Protocol Labs Directory',
-  description: 'AI agent chat for Protocol Labs Directory',
+  title: 'AI Agent | Protocol Labs Directory',
+  description: 'AI Agent for Protocol Labs Directory',
   openGraph: {
     type: 'website',
     url: process.env.APPLICATION_BASE_URL,

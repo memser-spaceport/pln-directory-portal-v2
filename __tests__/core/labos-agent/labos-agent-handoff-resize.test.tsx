@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { LabosAgentClient } from '@/types/labos-agent.types';
 
 /*
- * LAB-3429 (design LAB-3389, prototype `prototypes/entries/agent`): "AI agent chat" in the agent header, the history
+ * LAB-3429 (design LAB-3389, prototype `prototypes/entries/agent`): "AI Agent" in the agent header, the history
  * link, the resizable slot, the page chip wording and the picker heading.
  */
 
@@ -112,7 +112,7 @@ async function askOnce() {
   await screen.findByText('Mock answer text');
 }
 
-const handoffButton = () => screen.getByRole('button', { name: 'Open in AI agent chat (new tab)' });
+const handoffButton = () => screen.getByRole('button', { name: 'Open in AI Agent (new tab)' });
 
 /** The tab `window.open('', '_blank')` gives back, as a browser does. */
 function fakeTab() {
@@ -170,15 +170,15 @@ afterEach(() => {
   spies.splice(0).forEach((spy) => spy.mockRestore());
 });
 
-describe('LAB-3457: AI agent chat in the header opens the same chat on the full page', () => {
+describe('LAB-3457: AI Agent in the header opens the same chat on the full page', () => {
   it('is disabled with the "ask first" tooltip until the chat has one saved answer', async () => {
     renderApp();
     await openAgent();
 
     const button = handoffButton();
     expect(button).toHaveAttribute('aria-disabled', 'true');
-    expect(button).toHaveAttribute('title', 'Ask something first, then continue in AI agent chat');
-    expect(button).toHaveTextContent('AI agent chat');
+    expect(button).toHaveAttribute('title', 'Ask something first, then continue in AI Agent');
+    expect(button).toHaveTextContent('AI Agent');
 
     fireEvent.click(button);
     expect(openSpy).not.toHaveBeenCalled();
@@ -186,7 +186,7 @@ describe('LAB-3457: AI agent chat in the header opens the same chat on the full 
 
     await askOnce();
     expect(handoffButton()).toHaveAttribute('aria-disabled', 'false');
-    expect(handoffButton()).toHaveAttribute('title', 'Open this chat in AI agent chat (new tab)');
+    expect(handoffButton()).toHaveAttribute('title', 'Open this chat in AI Agent (new tab)');
   });
 
   it("opens /ai-search/<the chat's own thread> in a new tab: nothing is copied, saved or asked again", async () => {
@@ -268,7 +268,7 @@ describe('LAB-3457: AI agent chat in the header opens the same chat on the full 
 });
 
 describe('LAB-3429 Decision 2: the history link', () => {
-  it('the History menu ends with "All AI agent chats ↗", which opens /ai-search with History open in a new tab', async () => {
+  it('the History menu ends with "All AI Agent chats ↗", which opens /ai-search with History open in a new tab', async () => {
     // LAB-3472: Recent chats come first (their own suite); here T1 has no rows.
     customFetch.mockResolvedValue(ok({ page: 1, limit: 20, total: 0, items: [] }));
     renderApp();
@@ -279,8 +279,8 @@ describe('LAB-3429 Decision 2: the history link', () => {
     expect(await within(menu).findByText('Your conversations will appear here once you start chatting!')).toBeVisible();
     const items = within(menu).getAllByRole('menuitem');
     expect(items).toHaveLength(1);
-    expect(items[0]).toHaveAccessibleName('All AI agent chats (opens in a new tab)');
-    expect(items[0]).toHaveTextContent('All AI agent chats');
+    expect(items[0]).toHaveAccessibleName('All AI Agent chats (opens in a new tab)');
+    expect(items[0]).toHaveTextContent('All AI Agent chats');
 
     fireEvent.click(items[0]);
     expect(openSpy).toHaveBeenCalledWith('/ai-search?history=open', '_blank');

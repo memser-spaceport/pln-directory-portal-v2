@@ -35,6 +35,16 @@ jest.mock('@/utils/next-helpers', () => ({
   getCookiesFromHeaders: async () => ({ isLoggedIn: false }),
 }));
 
+// AppSidebar reads the agent gate (LAB-3457); outside the gate it keeps AI Search's own list.
+jest.mock('@/services/labos-agent/hooks/useLabosAgentAccess', () => ({
+  useLabosAgentAccessState: () => 'off',
+  useLabosAgentAccess: () => false,
+}));
+jest.mock('@/services/labos-agent/hooks/useLabosAgentThreads', () => ({
+  useLabosAgentThreads: () => ({ rows: [], isPending: false, hasNextPage: false, refetch: jest.fn() }),
+  useDeleteLabosAgentThread: () => ({ mutateAsync: jest.fn() }),
+}));
+
 jest.mock('@/services/search/hooks/useChatHistory', () => ({
   useChatHistory: () => ({ data: [], isLoading: false, isError: false, refetch: jest.fn() }),
 }));
@@ -45,23 +55,24 @@ import { AiSearchHistorySection } from '@/components/core/application-search/com
 import { ChatSubheader } from '@/components/core/application-search/components/AiChatPanel/components/ChatSubheader';
 import { NothingFound } from '@/components/core/application-search/components/NothingFound/NothingFound';
 
-const OLD_NAME = /AI Search/i;
+// The names members read before: "AI Search", then "AI agent chat" (LAB-3430, superseded on 2026-11-30).
+const OLD_NAME = /AI Search|AI agent chat/;
 const noop = jest.fn();
 
-describe('LAB-3430: members read "AI agent chat", not "AI Search"', () => {
-  it('titles and describes the /ai-search page as AI agent chat', () => {
-    expect(metadata.title).toBe('AI agent chat | Protocol Labs Directory');
-    expect(metadata.description).toBe('AI agent chat for Protocol Labs Directory');
+describe('LAB-3430: members read "AI Agent", not "AI Search"', () => {
+  it('titles and describes the /ai-search page as AI Agent', () => {
+    expect(metadata.title).toBe('AI Agent | Protocol Labs Directory');
+    expect(metadata.description).toBe('AI Agent for Protocol Labs Directory');
   });
 
-  it('names the page sidebar "AI agent chat"', () => {
+  it('names the page sidebar "AI Agent"', () => {
     const { container } = render(<AppSidebar isLoggedIn={false} />);
 
-    expect(screen.getByText('AI agent chat')).toBeInTheDocument();
+    expect(screen.getByText('AI Agent')).toBeInTheDocument();
     expect(container.textContent).not.toMatch(OLD_NAME);
   });
 
-  it('labels the header search history "Your AI agent chat history"', () => {
+  it('labels the header search history "Your AI Agent chat history"', () => {
     const { container } = render(
       <AiSearchHistorySection
         mode="full"
@@ -72,11 +83,11 @@ describe('LAB-3430: members read "AI agent chat", not "AI Search"', () => {
       />,
     );
 
-    expect(screen.getAllByText('Your AI agent chat history').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Your AI Agent chat history').length).toBeGreaterThan(0);
     expect(container.textContent).not.toMatch(OLD_NAME);
   });
 
-  it('tells a signed-out member to sign in to keep their AI agent chat history', () => {
+  it('tells a signed-out member to sign in to keep their AI Agent history', () => {
     const { container } = render(
       <AiSearchHistorySection
         mode="compact"
@@ -87,21 +98,21 @@ describe('LAB-3430: members read "AI agent chat", not "AI Search"', () => {
       />,
     );
 
-    expect(screen.getByText('Your AI agent chat history')).toBeInTheDocument();
-    expect(screen.getByText('Sign in to keep your AI agent chat history.')).toBeInTheDocument();
+    expect(screen.getByText('Your AI Agent chat history')).toBeInTheDocument();
+    expect(screen.getByText('Sign in to keep your AI Agent chat history.')).toBeInTheDocument();
     expect(container.textContent).not.toMatch(OLD_NAME);
   });
 
-  it('offers "Your AI agent chat history" from an empty chat', () => {
+  it('offers "Your AI Agent chat history" from an empty chat', () => {
     render(<ChatSubheader isEmpty isLoggedIn isShowHistory={false} lastQuery="" onToggleHistory={noop} />);
 
-    expect(screen.getByRole('button', { name: 'Your AI agent chat history' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Your AI Agent chat history' })).toBeInTheDocument();
   });
 
-  it('points a search with no results at AI agent chat', () => {
+  it('points a search with no results at AI Agent', () => {
     const { container } = render(<NothingFound onClick={noop} searchTerm="zzz" />);
 
-    expect(screen.getByText('Try using different keywords or use AI agent chat.')).toBeInTheDocument();
+    expect(screen.getByText('Try using different keywords or use AI Agent.')).toBeInTheDocument();
     expect(container.textContent).not.toMatch(OLD_NAME);
   });
 });

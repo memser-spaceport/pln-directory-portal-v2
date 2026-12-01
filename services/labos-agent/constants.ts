@@ -99,14 +99,14 @@ export const LABOS_AGENT_API_STORAGE_KEY = 'labos-agent-api';
 
 /** LAB-3429 texts, verbatim from the prototype `prototypes/entries/agent` (design LAB-3389, update of 2026-11-25). */
 export const LABOS_AGENT_HANDOFF_TEXT = {
-  action: 'AI agent chat',
-  actionAria: 'Open in AI agent chat (new tab)',
-  tooltip: 'Open this chat in AI agent chat (new tab)',
-  tooltipDisabled: 'Ask something first, then continue in AI agent chat',
+  action: 'AI Agent',
+  actionAria: 'Open in AI Agent (new tab)',
+  tooltip: 'Open this chat in AI Agent (new tab)',
+  tooltipDisabled: 'Ask something first, then continue in AI Agent',
   historyTrigger: 'Agent history',
   historyTitle: 'History',
-  historyLink: 'All AI agent chats',
-  historyLinkAria: 'All AI agent chats (opens in a new tab)',
+  historyLink: 'All AI Agent chats',
+  historyLinkAria: 'All AI Agent chats (opens in a new tab)',
   resizeAria: 'Resize the agent panel',
   resizeTitle: 'Drag to resize · double-click to reset',
 } as const;

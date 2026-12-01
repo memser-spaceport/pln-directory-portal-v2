@@ -17,7 +17,9 @@ jest.mock('@/services/labos-agent/labos-agent.service', () => ({
 jest.mock('@tanstack/react-query', () => jest.requireActual('@tanstack/react-query'));
 
 // LAB-3318: the composer placeholder reads the intro role. Its real queries call the network and sign the test out.
-jest.mock('@/services/intro-requests/hooks/useCanRequestIntro', () => ({ useCanRequestIntro: () => false }));
+jest.mock('@/services/intro-requests/hooks/useIntroRequestEligibility', () => ({
+  useIntroRequestEligibility: () => ({ canRequest: false, isResolved: true }),
+}));
 
 // Markdown pulls in an ESM-only highlighter that Jest cannot parse.
 jest.mock('@/components/common/Markdown', () => ({

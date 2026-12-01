@@ -160,6 +160,7 @@ describe('LAB-3457: AI agent chat on the agent', () => {
       signIn();
       wrap(<AgentChat />);
       expect(field()).toHaveAttribute('placeholder', 'Ask, request an intro, or type @');
+      expect(screen.getByRole('heading', { name: 'Explore Protocol Labs with AI Agent' })).toBeInTheDocument();
       expect(screen.getByTestId('chat-home-scope')).toHaveTextContent('Ask about the network, or make a request.');
       // LAB-3492: one list, its rows are the only thing in it.
       const prompts = screen.getByTestId('agent-chat-prompts');

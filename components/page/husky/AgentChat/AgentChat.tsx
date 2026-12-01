@@ -291,7 +291,7 @@ function AgentChatHome({ composer, onPick }: AgentChatHomeProps) {
   return (
     <div className={home.root}>
       <div className={home.header}>
-        <h3 className={home.title}>Explore Protocol Labs with AI</h3>
+        <h3 className={home.title}>Explore Protocol Labs with AI Agent</h3>
         <p className={home.scope} data-testid="chat-home-scope">
           {LABOS_AGENT_PAGE_TEXT.line}
         </p>

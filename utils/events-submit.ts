@@ -7,5 +7,6 @@
 export const EVENTS_LOCAL_SUBMIT: boolean = process.env.NEXT_PUBLIC_EVENTS_LOCAL_SUBMIT === 'true';
 
 export const EVENTS_SUBMIT_PATH = '/events/submit';
+export const EVENTS_SUBMIT_TEAM_PARAM = 'team';
 export const EVENTS_MINE_PATH = '/events/mine';
 export const eventEditPath = (uid: string) => `/events/edit/${encodeURIComponent(uid)}`;

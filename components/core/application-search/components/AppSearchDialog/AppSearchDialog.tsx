@@ -28,6 +28,7 @@ import type { LimitLevel } from '@/services/husky/hooks/useDailyChatLimit';
 import { AiSearchHistorySection } from '@/components/core/application-search/components/AiSearchHistorySection';
 import { AI_SEARCH_SUGGESTIONS, MIN_ASK_LENGTH } from '@/services/search/constants';
 import type { SearchResult } from '@/services/search/types';
+import { InviteThemCopy } from '@/components/common/InviteThemCopy';
 
 import s from './AppSearchDialog.module.scss';
 
@@ -47,6 +48,8 @@ interface ResultsBodyProps {
   activeCategory: keyof SearchResult | null;
   setActiveCategory: (next: keyof SearchResult | null) => void;
   onSelect: () => void;
+  /** LAB-3398 R16: a signed-in viewer sees "Invite them." when the search has no results. */
+  isLoggedIn?: boolean;
 }
 
 /**
@@ -65,6 +68,7 @@ const ResultsBody = React.memo(function ResultsBody({
   activeCategory,
   setActiveCategory,
   onSelect,
+  isLoggedIn,
 }: ResultsBodyProps) {
   const { data, isLoading, isError } = useFullApplicationSearch(term);
 
@@ -77,7 +81,12 @@ const ResultsBody = React.memo(function ResultsBody({
   }
 
   if (!total) {
-    return <div className={s.noResults}>No results for &ldquo;{rawTerm}&rdquo;</div>;
+    return (
+      <>
+        <div className={s.noResults}>No results for &ldquo;{rawTerm}&rdquo;</div>
+        {isLoggedIn && !!data && <InviteThemCopy className={s.invite} testId="search-invite" onClick={onSelect} />}
+      </>
+    );
   }
 
   return (
@@ -102,6 +111,10 @@ const ResultsBody = React.memo(function ResultsBody({
             </CollapsibleSection>
           );
         })}
+        {/* LAB-3398 R16: the Members tab stays visible at 0, so it gets the same invite copy. */}
+        {isLoggedIn && activeCategory === 'members' && !data?.members?.length && (
+          <InviteThemCopy className={s.invite} testId="search-invite" onClick={onSelect} />
+        )}
       </div>
     </>
   );
@@ -326,7 +339,7 @@ export const AppSearchDialog = ({
       {/* Says what the field reaches. It earns its place most in the states the
           rest of this view leaves thin — no history yet, still loading, signed
           out — so it is not tied to any of them. */}
-      <p className={s.hint}>Search members, teams, projects, events and forum posts, or chat with AI Search.</p>
+      <p className={s.hint}>Search members, teams, projects, events and forum posts, or ask AI Agent.</p>
     </div>
   );
 
@@ -364,8 +377,8 @@ export const AppSearchDialog = ({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') askAi();
               }}
-              placeholder="Search or ask AI Search a question"
-              aria-label="Search or ask AI Search a question"
+              placeholder="Search or ask AI Agent a question"
+              aria-label="Search or ask AI Agent a question"
             />
             {!!rawTerm && (
               <button type="button" className={s.fieldClear} onClick={clearTerm} aria-label="Clear search">
@@ -387,7 +400,7 @@ export const AppSearchDialog = ({
           <div className={s.askBar}>
             <button type="button" className={s.askRow} onClick={askAi}>
               <Image className={s.askGlyph} src="/icons/ai-search.svg" alt="" width={20} height={20} />
-              <span className={s.askText}>Chat with AI Search about &ldquo;{rawTerm}&rdquo;</span>
+              <span className={s.askText}>Ask AI Agent about &ldquo;{rawTerm}&rdquo;</span>
               <span className={s.askArrow}>
                 <ArrowUpRightIcon />
               </span>
@@ -433,6 +446,7 @@ export const AppSearchDialog = ({
                 activeCategory={activeCategory}
                 setActiveCategory={setActiveCategory}
                 onSelect={handleResultSelect}
+                isLoggedIn={isLoggedIn}
               />
             ) : (
               renderIdle()

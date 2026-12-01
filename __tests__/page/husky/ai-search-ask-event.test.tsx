@@ -14,7 +14,10 @@ jest.mock('@ai-sdk/react', () => ({
     stop: jest.fn(),
   }),
 }));
-jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn() }) }));
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 jest.mock('@/utils/auth.utils', () => ({ getUserCredentials: jest.fn() }));
 jest.mock('@/utils/husky.utlils', () => ({
   getChatCount: jest.fn(() => 0),

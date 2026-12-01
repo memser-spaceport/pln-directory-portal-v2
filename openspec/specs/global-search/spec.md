@@ -37,3 +37,26 @@ When the viewer is not a directory admin, search results SHALL show no L0/L1 or 
 - **GIVEN** a signed-in investor without `directory.admin.full`
 - **WHEN** the investor searches for an `L0` team
 - **THEN** the team result shows no access badge
+
+### Requirement: Signed-in empty results offer “Invite them.”
+
+The desktop dropdown, mobile results and search dialog SHALL show the member invite copy in the cases below (LAB-3398 R16).
+
+#### Scenario: A signed-in member search returns no match
+
+- **GIVEN** a signed-in viewer
+- **WHEN** a completed search has no results, or the Members category has no members
+- **THEN** the surface shows one “Can’t find them? They may not be on LabOS yet. Invite them.” prompt
+- **AND** “Invite them.” opens `/settings/invite`
+- **AND** the existing search controls stay available
+
+#### Scenario: Signed-out visitor searches
+
+- **GIVEN** a signed-out visitor
+- **WHEN** a search has no results
+- **THEN** the search shows the empty state with no invite copy
+
+#### Scenario: A search has no result yet
+
+- **WHEN** a search is idle, loads, or fails
+- **THEN** the search shows no invite copy

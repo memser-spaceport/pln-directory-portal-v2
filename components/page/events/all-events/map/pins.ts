@@ -6,9 +6,10 @@ import type { LatLngLiteral } from './google-maps.types';
 
 /*
  * What the All Events Map shows (LAB-3321): one pin per city with in-person or hybrid events, the online events, and
- * the in-person events with no known position. A city pin sits on the city's known point, else on the venue of its
- * first event. An event with no city (its gathering is "Others" or missing) gets a pin on its own venue. Pure, so the
- * grouping and the camera are unit-tested without Google.
+ * the in-person events with no known position. A city pin sits on the venue of its first event that has one, and on the
+ * city's stored point only when none has (LAB-3446: stored city points are typed by hand, and some are wrong). An event
+ * with no city (its gathering is "Others" or missing) gets a pin on its own venue. Pure, so the grouping and the camera
+ * are unit-tested without Google.
  */
 
 export interface CityPin {
@@ -38,10 +39,11 @@ const byStart = (a: AllEventsItem, b: AllEventsItem) =>
 
 /** `past` (LAB-3418) lists the newest event first, as the Past list does. */
 export function mapLayout(items: AllEventsItem[], coords: CityCoords, past: boolean = false): MapLayout {
+  const ordered = past ? sortPast(items) : [...items].sort(byStart);
   const online: AllEventsItem[] = [];
-  const unplaced: AllEventsItem[] = [];
-  const byCity = new Map<string, CityPin>();
-  for (const item of past ? sortPast(items) : [...items].sort(byStart)) {
+  const unplaced = new Set<AllEventsItem>();
+  const groups = new Map<string, { city: string; cityKey: string | null; events: AllEventsItem[] }>();
+  for (const item of ordered) {
     if (item.mode === 'Virtual') {
       online.push(item);
       continue;
@@ -49,28 +51,29 @@ export function mapLayout(items: AllEventsItem[], coords: CityCoords, past: bool
     const point = item.venuePoint;
     const hasCity = !!item.cityKey && !!item.city;
     const key = hasCity ? item.cityKey! : point ? venueKey(point) : null;
-    const pin = key ? byCity.get(key) : undefined;
-    if (pin) {
-      pin.events.push(item);
+    if (!key) {
+      unplaced.add(item);
       continue;
     }
-    const at = hasCity ? coords[item.cityKey!] : undefined;
-    const position = at ? { lat: at[0], lng: at[1] } : point;
-    if (!key || !position) {
-      unplaced.push(item);
-      continue;
-    }
-    byCity.set(key, {
-      key,
-      city: hasCity ? item.city! : venueLabel(item),
-      position,
-      events: [item],
-    });
+    const group = groups.get(key);
+    if (group) group.events.push(item);
+    else
+      groups.set(key, {
+        city: hasCity ? item.city! : venueLabel(item),
+        cityKey: hasCity ? item.cityKey! : null,
+        events: [item],
+      });
   }
-  const pins = Array.from(byCity.values()).sort(
-    (a, b) => b.events.length - a.events.length || a.city.localeCompare(b.city),
-  );
-  return { pins, online, unplaced };
+  const pins: CityPin[] = [];
+  groups.forEach((group, key) => {
+    const venue = group.events.find((event) => event.venuePoint)?.venuePoint;
+    const stored = group.cityKey ? coords[group.cityKey] : undefined;
+    const position = venue ?? (stored ? { lat: stored[0], lng: stored[1] } : null);
+    if (position) pins.push({ key, city: group.city, position, events: group.events });
+    else group.events.forEach((event) => unplaced.add(event));
+  });
+  pins.sort((a, b) => b.events.length - a.events.length || a.city.localeCompare(b.city));
+  return { pins, online, unplaced: ordered.filter((item) => unplaced.has(item)) };
 }
 
 /** How close a single city shows: its streets and neighbourhoods. */

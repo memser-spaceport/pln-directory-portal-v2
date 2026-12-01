@@ -829,6 +829,26 @@ export const INTRO_REQUEST_ANALYTICS_EVENTS = {
   ASK_SUBMITTED: 'ask-submitted',
 };
 
+/** LabOS agent v0 events (LAB-3297, Dana's S0 spec with the v0 addendum). Lengths, counts and enums only. */
+export const LABOS_AGENT_ANALYTICS_EVENTS = {
+  DOCK_OPENED: 'agent-dock-opened',
+  DOCK_CLOSED: 'agent-dock-closed',
+  MESSAGE_SENT: 'agent-message-sent',
+  ANSWER_SHOWN: 'agent-answer-shown',
+  ANSWER_FAILED: 'agent-answer-failed',
+  SOURCE_CLICKED: 'agent-source-clicked',
+  ACTION_PROPOSED: 'agent-action-proposed',
+  ACTION_CONFIRMED: 'agent-action-confirmed',
+  ACTION_CANCELLED: 'agent-action-cancelled',
+  ACTION_FAILED: 'agent-action-failed',
+  /** LAB-3429: the "AI agent chat" header action. The name keeps the code name (`ai-search`). */
+  OPEN_AI_SEARCH_CLICKED: 'agent-open-ai-search-clicked',
+  /** LAB-3429: the member resized the agent slot (a drag, a key, or a reset). */
+  PANEL_RESIZED: 'agent-panel-resized',
+  /** LAB-3485: the member opened an answer's sources list (the "N sources" pill). */
+  SOURCES_OPENED: 'agent-sources-opened',
+};
+
 export const AFFINITY_ANALYTICS_EVENTS = {
   RELATIONSHIP_REFRESH_CLICKED: 'affinity-relationship-refresh-clicked',
   RELATIONSHIP_REFRESH_SUCCEEDED: 'affinity-relationship-refresh-succeeded',

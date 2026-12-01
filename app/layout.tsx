@@ -37,6 +37,7 @@ import {
   PostHogPageview,
   RatingContainer,
   GlobalFeedback,
+  LabosAgentRoot,
 } from './ClientDynamics';
 import { ScrollTopOnNavigation } from '@/components/core/ScrollTopOnNavigation';
 
@@ -117,6 +118,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     <MobileBottomNav />
                   </AppChromeGate>
                 </EmbedChromeGate>
+                <LabosAgentRoot />
                 <Loader />
                 <ToastContainer />
                 <BroadCastChannel />

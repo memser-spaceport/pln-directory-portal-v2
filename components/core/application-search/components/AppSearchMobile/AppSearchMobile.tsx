@@ -90,6 +90,7 @@ export const AppSearchMobile = ({ isLoggedIn }: Props) => {
           onAskAi={(item) => openAi({ question: askAboutItem(item) })}
           activeCategory={activeCategory}
           setActiveCategory={setActiveCategory}
+          isLoggedIn={isLoggedIn}
         />
       </>
     );
@@ -128,7 +129,7 @@ export const AppSearchMobile = ({ isLoggedIn }: Props) => {
             <div className={s.inputSection}>
               <DebouncedInput
                 onChange={handleChange}
-                placeholder="Search or ask AI Search a question"
+                placeholder="Search or ask AI Agent a question"
                 value={searchTerm}
               />
             </div>

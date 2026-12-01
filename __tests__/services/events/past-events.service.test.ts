@@ -164,6 +164,12 @@ describe('toPastEventItem', () => {
       ),
     ).toMatchObject({ city: null, place: 'Rua Augusta 1, Lisbon', venuePoint: { lat: 38.71, lng: -9.14 } });
     expect(toPastEventItem(row({ venue: { address: null, latitude: 91, longitude: 0 } }))?.venuePoint).toBeNull();
+    // 0,0 is the old events service's "no address" (LAB-3446); a real 0 on one axis stays.
+    expect(toPastEventItem(row({ venue: { address: null, latitude: 0, longitude: 0 } }))?.venuePoint).toBeNull();
+    expect(toPastEventItem(row({ venue: { address: null, latitude: 0, longitude: 32.58 } }))?.venuePoint).toEqual({
+      lat: 0,
+      lng: 32.58,
+    });
   });
 
   it('keeps focus area codes out of the topics', () => {

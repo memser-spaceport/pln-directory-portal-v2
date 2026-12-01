@@ -263,6 +263,7 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
               onRefer={onRefer}
               onViewJob={viewJob ?? undefined}
               postingHref={showPosting && hasApplyUrl ? (linkProps.href as string) : undefined}
+              memberUid={currentUser?.uid}
             />
           ) : inAppApply ? (
             /* Quiet text button: with a filled Apply in the row, the two are not
@@ -276,7 +277,9 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
             </Button>
           )}
 
-          {!ownsListing && <ReferMenu role={role} teamId={teamId} teamName={teamName} source={source} />}
+          {!ownsListing && (
+            <ReferMenu role={role} teamId={teamId} teamName={teamName} source={source} memberUid={currentUser?.uid} />
+          )}
 
           {save && (
             <SaveRoleButton

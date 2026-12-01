@@ -331,7 +331,7 @@ describe('LAB-3472: Recent chats in the History menu', () => {
   const now = new Date();
   const daysAgo = (n: number) => new Date(now.getTime() - n * 24 * 60 * 60 * 1000).toISOString();
 
-  it('lists the chats with their dates, ends with All AI agent chats, and a row loads that chat', async () => {
+  it('lists the chats with their dates, ends with All AI Agent chats, and a row loads that chat', async () => {
     listThreads.mockResolvedValue({
       page: 1,
       limit: 20,
@@ -361,7 +361,7 @@ describe('LAB-3472: Recent chats in the History menu', () => {
     expect(items.map((item) => item.textContent)).toEqual([
       'Intros for the fundraiseToday',
       'My profile update3 days ago',
-      'All AI agent chats',
+      'All AI Agent chats',
     ]);
     expect(listThreads).toHaveBeenCalledWith({ page: 1, limit: 20 });
 

@@ -1,16 +1,36 @@
 # ai-search Specification
 
 ## Purpose
-The AI Search new-chat page, where a member starts a chat, and the prompts it suggests.
+The AI Agent page at `/ai-search` (formerly named AI Search, then AI agent chat), where a member starts a chat, the prompts it suggests, and the AI Agent entries in the header search.
 
 ## Requirements
 
+### Requirement: The product is named AI Agent wherever a member reads it
+Every text a member reads or hears for this product (visible text, placeholders, aria-labels, the page title and description) SHALL call it "AI Agent", and "AI Agents" in the plural (Vova's release decision of 2026-11-30, which replaced the interim name "AI agent chat"). The name AI Search SHALL appear only in past changelog entries (Version 4.6.3 and older), and "AI agent chat" nowhere. The icon is not part of this rename: the AI Agent icon has no asset yet, so the AI Search icon stays. The route `/ai-search`, the `/husky` redirects, the `/v1/husky` API, code identifiers and PostHog event names SHALL keep their names (LAB-3430).
+
+#### Scenario: The page and the navbar
+- **WHEN** a member opens `/ai-search`
+- **THEN** the browser tab reads "AI Agent | Protocol Labs Directory" and the sidebar is titled "AI Agent"
+- **AND** the new-chat headline reads "Explore Protocol Labs with AI Agent"
+- **AND** the navbar button is announced as "Open AI Agent"
+
+#### Scenario: The header search
+- **GIVEN** a member typed "filecoin" in the header search
+- **WHEN** the search shows its AI row
+- **THEN** the row reads `Ask AI Agent about “filecoin”`, and with nothing typed it reads "Ask AI Agent a question"
+- **AND** the field placeholder reads "Search or ask AI Agent a question"
+- **AND** the recent chats are listed under "Recent AI Agent chats"
+
+#### Scenario: A search with no results
+- **WHEN** a header search finds nothing
+- **THEN** the member is offered "Ask AI Agent instead"
+
 ### Requirement: Try asking prompts come from the top news stories
-The AI Search new-chat page SHALL show a "Try asking" block with up to 4 prompts built from the 20 newest stories in the news feed. The Top Stories picks among them SHALL come first, in editorial order, then the newest stories; a Top Stories pick older than those 20 is not offered. Each story SHALL appear once, as a question that names its team and its title. The prompts SHALL follow the news feed when the top news changes.
+The AI Agent new-chat page SHALL show a "Try asking" block with up to 4 prompts built from the 20 newest stories in the news feed. The Top Stories picks among them SHALL come first, in editorial order, then the newest stories; a Top Stories pick older than those 20 is not offered. Each story SHALL appear once, as a question that names its team and its title. The prompts SHALL follow the news feed when the top news changes.
 
 #### Scenario: Top stories become prompts
 - **GIVEN** the news feed has Top Stories picks and other stories
-- **WHEN** a member opens the AI Search new-chat page
+- **WHEN** a member opens the AI Agent new-chat page
 - **THEN** the "Try asking" block shows up to 4 prompts
 - **AND** the Top Stories picks come first, in editorial order, then the newest stories
 
@@ -19,13 +39,13 @@ The AI Search new-chat page SHALL show a "Try asking" block with up to 4 prompts
 - **WHEN** the block shows a prompt for it
 - **THEN** the prompt reads `What is the news from Saturn Grid: "Saturn Grid ships v2"?`
 
-### Requirement: A picked prompt starts an AI Search query
-When a member picks a "Try asking" prompt, AI Search SHALL ask that prompt as a new question, the same as a typed question. At the signed-out daily limit, the page SHALL refuse the prompt and show the limit notice.
+### Requirement: A picked prompt starts an AI Agent query
+When a member picks a "Try asking" prompt, AI Agent SHALL ask that prompt as a new question, the same as a typed question. At the signed-out daily limit, the page SHALL refuse the prompt and show the limit notice.
 
 #### Scenario: Member picks a prompt
 - **GIVEN** the "Try asking" block shows a prompt about a news story
 - **WHEN** the member selects the prompt
-- **THEN** AI Search starts a query with the prompt text
+- **THEN** AI Agent starts a query with the prompt text
 
 #### Scenario: Signed-out visitor at the daily limit
 - **GIVEN** a signed-out visitor at the daily chat limit
@@ -34,16 +54,16 @@ When a member picks a "Try asking" prompt, AI Search SHALL ask that prompt as a 
 - **AND** the limit notice shows
 
 ### Requirement: No news hides the block
-When the news feed has no stories, or the news request fails, the AI Search new-chat page SHALL hide the "Try asking" block and keep the headline, the scope line and the field.
+When the news feed has no stories, or the news request fails, the AI Agent new-chat page SHALL hide the "Try asking" block and keep the headline, the scope line and the field.
 
 #### Scenario: No news
 - **GIVEN** the news feed returns no stories, or the request fails
-- **WHEN** a member opens the AI Search new-chat page
+- **WHEN** a member opens the AI Agent new-chat page
 - **THEN** the "Try asking" block is not shown
 - **AND** the field is still shown
 
 ### Requirement: Answer sources show directory and web sources in labeled groups
-The sources list of an AI Search answer SHALL show directory sources under a "Directory" label and web sources under a "Web" label, on the AI Search page and in the header search dialog. A source is a web source when it has no directory page and its type is `web` or `external`. A list with one kind of source SHALL show only that group. Each source SHALL open its page in a new tab. An older answer with plain source URLs and no source refs SHALL show its sources without group labels.
+The sources list of an AI Agent answer SHALL show directory sources under a "Directory" label and web sources under a "Web" label, on the AI Agent page and in the header search dialog. A source is a web source when it has no directory page and its type is `web` or `external`. A list with one kind of source SHALL show only that group. Each source SHALL open its page in a new tab. An older answer with plain source URLs and no source refs SHALL show its sources without group labels.
 
 #### Scenario: An answer with both kinds of source
 - **GIVEN** an answer with a team source and a web source
@@ -69,7 +89,7 @@ When an answer that streamed in the open view finishes with one or more web sour
 - **THEN** `unified-search-ai-web-sources-shown` is sent once with `webSources` 2 and `directorySources` 1
 
 #### Scenario: A member selects a web source
-- **WHEN** the member selects a web source on the AI Search page
+- **WHEN** the member selects a web source on the AI Agent page
 - **THEN** `unified-search-ai-web-source-clicked` is sent with its link and the entry point `ai-search-page`
 
 #### Scenario: The web source click event sends no query string
@@ -84,9 +104,9 @@ When an answer that streamed in the open view finishes with one or more web sour
 
 ### Requirement: A thread handed over by the agent asks its questions
 
-LAB-3457: the agent no longer hands chats over this way; "AI agent chat" now opens the same thread (see `labos-agent`), and a member inside the gate opens `/ai-search/<threadId>` on the agent. The reader below stays for today's page until a cleanup removes it.
+LAB-3457: the agent no longer hands chats over this way; "AI Agent" now opens the same thread (see `labos-agent`), and a member inside the gate opens `/ai-search/<threadId>` on the agent. The reader below stays for today's page until a cleanup removes it.
 
-When the LabOS agent hands a chat over ("AI agent chat", see `labos-agent`), it saves the thread and leaves its questions in `localStorage['ai-search-pending-questions:<threadId>']` (`AI_SEARCH_PENDING_QUESTIONS_KEY_PREFIX`). On `/ai-search/<threadId>`, the member's own thread (`isOwnThread`) SHALL read the entry once and remove it (`takePendingQuestions`), then ask the questions one at a time on that thread: each one after the answer before it has finished or failed. It SHALL not create the thread or its title again. A broken entry SHALL ask nothing. Someone else's thread SHALL not read the entry. The questions go through the normal ask flow, so each answer is saved to the thread. Each one SHALL be sent with the submit type `agent-handoff` (the `ai-query-submitted` `submitType` and the AI response `mode`), not `user-input`, and SHALL not count toward the MCP search hint (`countAiSearch`), so AI search metrics keep the agent's questions apart from typed ones. A Stop SHALL drop the questions still waiting.
+When the LabOS agent hands a chat over ("AI Agent", see `labos-agent`), it saves the thread and leaves its questions in `localStorage['ai-search-pending-questions:<threadId>']` (`AI_SEARCH_PENDING_QUESTIONS_KEY_PREFIX`). On `/ai-search/<threadId>`, the member's own thread (`isOwnThread`) SHALL read the entry once and remove it (`takePendingQuestions`), then ask the questions one at a time on that thread: each one after the answer before it has finished or failed. It SHALL not create the thread or its title again. A broken entry SHALL ask nothing. Someone else's thread SHALL not read the entry. The questions go through the normal ask flow, so each answer is saved to the thread. Each one SHALL be sent with the submit type `agent-handoff` (the `ai-query-submitted` `submitType` and the AI response `mode`), not `user-input`, and SHALL not count toward the MCP search hint (`countAiSearch`), so AI search metrics keep the agent's questions apart from typed ones. A Stop SHALL drop the questions still waiting.
 
 #### Scenario: Two questions from the agent
 - **GIVEN** the entry for thread `t` holds 2 questions
@@ -99,7 +119,7 @@ When the LabOS agent hands a chat over ("AI agent chat", see `labos-agent`), it 
 - **THEN** the second question is not asked
 
 
-### Requirement: AI agent chat runs on the agent for members inside the gate
+### Requirement: AI Agent runs on the agent for members inside the gate
 
 LAB-3457 (prototype `prototypes/entries/ai-search-page`, develop a68f8a668). `/ai-search` SHALL show `AgentChat` to a signed-in member who passes the agent gate (`useLabosAgentAccessState()` is `on`), and today's page (`ChatContainer`) to everyone else: signed out (without asking the gate), outside the gate, or with `localStorage['labos-agent'] = 'off'`. While the gate has not answered for a signed-in member, the page SHALL show neither, so today's page never reads a handed-over question (`localStorage.input`) and sends it to AI search.
 
@@ -139,15 +159,15 @@ LAB-3457. For a signed-in member inside the agent gate, the History rail SHALL l
 
 ### Requirement: Thread pages are not indexed
 
-LAB-3457. `/ai-search/<threadId>` SHALL send `robots: { index: false, follow: false }`: it is a member's own chat or a guest's shared link. Its title and share image SHALL stay the layout's ("AI Search | Protocol Labs Directory"; renaming to "AI agent chat" is a design question for Polina). `/ai-search` itself SHALL stay indexable.
+LAB-3457. `/ai-search/<threadId>` SHALL send `robots: { index: false, follow: false }`: it is a member's own chat or a guest's shared link. Its title and share image SHALL stay the layout's ("AI Agent | Protocol Labs Directory", LAB-3430). `/ai-search` itself SHALL stay indexable.
 
 ### Requirement: The chat composer clears the phone bottom bar
 
-LAB-3457. Below 960px the fixed chat composer of `/ai-search` and `/ai-search/<threadId>` (today's page and AI agent chat share `Chat.module.scss`) SHALL sit above the fixed bottom bar (`MobileBottomNav`), so it is usable on a short chat that cannot scroll. The bar SHALL publish the room it takes as `--mobile-bottom-nav-offset` on `<html>`: its height while it shows, `0px` while it hides on scroll, on a bare route and from 960px. The composer SHALL sit at `max(offset, env(safe-area-inset-bottom))`, and the chat SHALL leave that room under its last message. The pinned composer SHALL publish its height as `--pinned-composer-height` and carry `data-pinned-composer`; below 960px the floating corner (the agent corner and the feedback button) SHALL sit 16px above it, so it covers neither Send nor the bar. From 960px the corner keeps its place beside the composer.
+LAB-3457. Below 960px the fixed chat composer of `/ai-search` and `/ai-search/<threadId>` (today's page and AI Agent share `Chat.module.scss`) SHALL sit above the fixed bottom bar (`MobileBottomNav`), so it is usable on a short chat that cannot scroll. The bar SHALL publish the room it takes as `--mobile-bottom-nav-offset` on `<html>`: its height while it shows, `0px` while it hides on scroll, on a bare route and from 960px. The composer SHALL sit at `max(offset, env(safe-area-inset-bottom))`, and the chat SHALL leave that room under its last message. The pinned composer SHALL publish its height as `--pinned-composer-height` and carry `data-pinned-composer`; below 960px the floating corner (the agent corner and the feedback button) SHALL sit 16px above it, so it covers neither Send nor the bar. From 960px the corner keeps its place beside the composer.
 
 ### Requirement: Answers draw inline code inline and fenced code as a code block
 
-LAB-3476. Every answer renderer (`Markdown`: the agent turn in the panel and in AI agent chat, today's AI search answer, the AI search dialog; and the legacy `HuskyChatAnswer`) SHALL take its code overrides from `huskyCodeOverrides`. Inline code (`` `pandeyanujk` ``) SHALL stay a `<code>` inside its sentence, with no header and no Copy Code. A fenced or indented block SHALL be one `HuskyCodeBlock` (language header, Copy Code), not nested in a second `<pre>`. "Copied!" SHALL stay on one line (`white-space: nowrap`); in a code block it SHALL line up with the end of the header, so it stays inside a narrow column.
+LAB-3476. Every answer renderer (`Markdown`: the agent turn in the panel and in AI Agent, today's AI search answer, the AI search dialog; and the legacy `HuskyChatAnswer`) SHALL take its code overrides from `huskyCodeOverrides`. Inline code (`` `pandeyanujk` ``) SHALL stay a `<code>` inside its sentence, with no header and no Copy Code. A fenced or indented block SHALL be one `HuskyCodeBlock` (language header, Copy Code), not nested in a second `<pre>`. "Copied!" SHALL stay on one line (`white-space: nowrap`); in a code block it SHALL line up with the end of the header, so it stays inside a narrow column.
 
 #### Scenario: A handle in a list
 - **GIVEN** an answer with "- GitHub: `pandeyanujk`"

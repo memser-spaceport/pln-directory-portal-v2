@@ -345,6 +345,16 @@ describe('LAB-3297: agent events', () => {
     expect(events('agent-message-sent')[1]).toMatchObject({ isRetry: true, turnIndex: 1 });
   });
 
+  it('agent-answer-failed (LAB-3358): the daily limit sends rate-limited with status 429', async () => {
+    chat.mockRejectedValueOnce(
+      Object.assign(new LabosAgentError(429, 'RATE_LIMITED', 'Limit'), { limit: 50, resetAt: '2026-12-02T00:00:00Z' }),
+    );
+    renderApp();
+    await open(newsContext, 'news-story');
+    await send(MESSAGE, /today's limit of 50 messages/);
+    expect(one('agent-answer-failed')).toMatchObject({ turnIndex: 1, errorType: 'rate-limited', status: 429 });
+  });
+
   it('agent-answer-failed (V0-R1): no HTTP response sends network with status 0', async () => {
     chat.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     renderApp();

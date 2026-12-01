@@ -45,6 +45,20 @@ describe('LAB-3298: mock C1 client', () => {
     await check;
   });
 
+  it('LAB-3358: answers a "limit" message with the daily limit, resetting at the next 00:00 UTC', async () => {
+    jest.setSystemTime(new Date('2026-12-01T15:30:00.000Z'));
+    const done = mockLabosAgentClient.chat({ ...base, message: 'Show me the limit' });
+    const check = expect(done).rejects.toMatchObject({
+      status: 429,
+      code: 'RATE_LIMITED',
+      limit: 50,
+      resetAt: '2026-12-02T00:00:00.000Z',
+      retryAfterSeconds: 30600,
+    });
+    await jest.runAllTimersAsync();
+    await check;
+  });
+
   it('stops when the signal aborts', async () => {
     const controller = new AbortController();
     const done = mockLabosAgentClient.chat({ ...base, message: 'hi' }, { signal: controller.signal });

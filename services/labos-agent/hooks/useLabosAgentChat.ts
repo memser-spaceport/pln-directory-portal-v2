@@ -45,6 +45,7 @@ import { savedThreadId as savedThreadIdOf } from '../labos-agent.thread-turns';
 import { distinctSourceCount } from '../labos-agent.sources';
 import { getLabosAgentHistoryClient } from '../labos-agent.history';
 import { cancelPanelLoad, clearPanelThreadId, loadPanelThread } from '../labos-agent.panel-thread';
+import { dailyLimitText, isDailyLimit } from '../labos-agent.rate-limit';
 import { getLabosAgentClient, toChatContext } from '../labos-agent.service';
 import { refreshLabosAgentHistory } from './useLabosAgentThreads';
 import { contextKey, useLabosAgentStore } from '../store';
@@ -358,7 +359,12 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
                   : LABOS_AGENT_MENTION_TEXT.mentionNotFoundUnknown,
                 mentionIndex: e.mentionIndex,
               }
-            : { code: e.code, status: e.status, message: errorText(e.code, e.retryAfterSeconds) },
+            : {
+                code: e.code,
+                status: e.status,
+                // LAB-3358: the daily limit says when the member can ask again; the turn shows no Retry.
+                message: isDailyLimit(e) ? dailyLimitText(e) : errorText(e.code, e.retryAfterSeconds),
+              },
           endedAt: Date.now(),
         });
         // S5-C29: the next open of this context starts with the chip off. Never for a mention 404: the page is fine.

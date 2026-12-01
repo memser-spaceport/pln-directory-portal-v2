@@ -84,6 +84,9 @@ describe('LAB-3297: agent event helpers', () => {
     expect(agentErrorType({ status: 200, stalled: true })).toBe('timeout');
     expect(agentErrorType({ status: 503 })).toBe('http-5xx');
     expect(agentErrorType({ status: 429 })).toBe('http-4xx');
+    // LAB-3358: only the C1 daily limit is `rate-limited`.
+    expect(agentErrorType({ status: 429, code: 'RATE_LIMITED' })).toBe('rate-limited');
+    expect(agentErrorType({ status: 429, code: 'UNKNOWN' })).toBe('http-4xx');
     expect(agentErrorType({ status: 0 })).toBe('network');
     expect(agentErrorType({ status: 200, code: 'STREAM_FAILED' })).toBe('network');
     expect(agentErrorType({ status: 200, code: 'UNKNOWN' })).toBe('model-error');

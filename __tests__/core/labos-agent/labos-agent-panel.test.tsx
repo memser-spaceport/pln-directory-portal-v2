@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import type { LabosAgentClient } from '@/types/labos-agent.types';
 import { LabosAgentError } from '@/services/labos-agent/labos-agent.errors';
+import { formatResetTime } from '@/services/labos-agent/labos-agent.rate-limit';
 
 const chat = jest.fn();
 const confirmAction = jest.fn();
@@ -136,6 +137,57 @@ describe('LAB-3298: agent panel and Ask a follow-up', () => {
     expect(chat).toHaveBeenCalledTimes(2);
     expect(chat.mock.calls[1][0].message).toBe('Why does this matter?');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  describe('LAB-3358: the daily limit', () => {
+    const resetAt = '2026-12-02T00:00:00.000Z';
+    const limitError = (fields: { limit?: number; resetAt?: string; bodyMessage?: string }) =>
+      Object.assign(new LabosAgentError(429, 'RATE_LIMITED', 'Too many'), fields);
+
+    const ask = async () => {
+      window.localStorage.setItem('labos-agent', 'on');
+      signIn();
+      renderApp();
+      fireEvent.click(await screen.findByText('Ask a follow-up'));
+      fireEvent.click(await screen.findByText('Why does this matter?'));
+      return screen.findByRole('alert');
+    };
+
+    it('says when the member can ask again, in local time, with no Retry; the composer still sends', async () => {
+      chat.mockRejectedValueOnce(limitError({ limit: 50, resetAt })).mockResolvedValueOnce(answer);
+      const alert = await ask();
+
+      expect(alert).toHaveTextContent(
+        `You've reached today's limit of 50 messages to the agent. You can ask again after ${formatResetTime(new Date(resetAt), new Date())}.`,
+      );
+      expect(screen.queryByText('Retry')).not.toBeInTheDocument();
+
+      const composer = screen.getByLabelText('Message the agent');
+      fireEvent.change(composer, { target: { value: 'One more question' } });
+      fireEvent.keyDown(composer, { key: 'Enter' });
+      expect(await screen.findByText('Mock answer text')).toBeInTheDocument();
+      expect(chat.mock.calls[1][0].message).toBe('One more question');
+    });
+
+    it('shows the body message when the limit or reset is missing', async () => {
+      chat.mockRejectedValueOnce(limitError({ resetAt, bodyMessage: 'It resets at 00:00 UTC.' }));
+      expect(await ask()).toHaveTextContent('It resets at 00:00 UTC.');
+      expect(screen.queryByText('Retry')).not.toBeInTheDocument();
+    });
+
+    it('shows a plain line when the body has nothing', async () => {
+      chat.mockRejectedValueOnce(limitError({}));
+      expect(await ask()).toHaveTextContent("You've reached today's message limit for the agent. Try again later.");
+    });
+
+    it.each([
+      ['a 429 from the throttler', new LabosAgentError(429, 'UNKNOWN', 'ThrottlerException: Too Many Requests')],
+      ['a 500', new LabosAgentError(500, 'UNKNOWN', 'Server error')],
+    ])('%s keeps the plain message and Retry', async (_name, error) => {
+      chat.mockRejectedValueOnce(error);
+      expect(await ask()).toHaveTextContent('The agent did not finish the answer.');
+      expect(screen.getByText('Retry')).toBeInTheDocument();
+    });
   });
 
   it('shows Retry when the answer stalls', async () => {

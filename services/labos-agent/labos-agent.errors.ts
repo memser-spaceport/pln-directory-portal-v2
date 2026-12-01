@@ -13,6 +13,10 @@ export class LabosAgentError extends Error {
   readonly draftStatus?: 'sent' | 'cancelled';
   /** LAB-3457: the `message` of the error body as sent, when it had one (C5 passes C3's own messages through). */
   bodyMessage?: string;
+  /** LAB-3358, C1 429 `RATE_LIMITED` only: the daily message limit from the body. */
+  limit?: number;
+  /** LAB-3358, C1 429 `RATE_LIMITED` only: when the limit resets (ISO 8601, the next 00:00 UTC). */
+  resetAt?: string;
 
   constructor(
     status: number,

@@ -1,6 +1,6 @@
 import type { IUserInfo } from '@/types/shared.types';
 
-/** What a "Make a request" row is about: its glyph (prototype `agent/script.tsx` `Topic`). */
+/** What a request prompt is about: its glyph (prototype `agent/script.tsx` `Topic`). */
 export type LabosAgentRequestTopic = 'intro' | 'team' | 'profile';
 
 export interface LabosAgentRequestPrompt {
@@ -9,7 +9,7 @@ export interface LabosAgentRequestPrompt {
 }
 
 /**
- * LAB-3457: the "Make a request" column of the new chat. The prototype's role prompts (`agent/script.tsx`
+ * LAB-3457: the request prompts of the new chat (LAB-3492: one list, no heading). The prototype's role prompts (`agent/script.tsx`
  * `rolePrompts`, verbatim), kept to the actions the agent has in v0: intro drafts for members who can request intros,
  * team edits for team leads, profile edits for everyone. Team news and forum drafts come with their own tickets.
  * Order as in the prototype: intro, team, profile.

@@ -29,7 +29,6 @@ import { LABOS_AGENT_PAGE_FOCUS_EVENT } from '@/services/labos-agent/labos-agent
 import { replacedDraftIds } from '@/services/labos-agent/labos-agent.open-cards';
 import { labosAgentRequestPrompts, type LabosAgentRequestTopic } from '@/services/labos-agent/labos-agent.page';
 import { useLabosAgentStore } from '@/services/labos-agent/store';
-import { useTeamNewsPrompts } from '@/services/team-news/hooks/useTeamNewsPrompts';
 import type { LabosAgentMentionChip } from '@/types/labos-agent.types';
 import { generateUUID } from '@/utils/common.utils';
 
@@ -41,7 +40,6 @@ import { AgentChatComposer, type AgentChatComposerHandle } from './components/Ag
 
 import chat from '../Chat/Chat.module.scss';
 import home from '../Chat/components/ChatHome/ChatHome.module.scss';
-import prompts from '../Chat/components/ChatHome/components/PromptSuggestions/PromptSuggestions.module.scss';
 import message from '../Chat/components/Messages/components/PreviewMessage/PreviewMessage.module.scss';
 import s from './AgentChat.module.scss';
 
@@ -58,7 +56,7 @@ const REQUEST_GLYPHS: Record<LabosAgentRequestTopic, typeof User> = {
  * For members inside the agent gate, `/ai-search` sends every message to the agent (C1, `surface: 'page'`) and shows
  * the panel's own turn (`LabosAgentTurn`): steps, the streamed answer, sources, follow-ups, action cards, intro draft
  * cards, errors with Retry. The page keeps its own layout (title bar, reading column, pinned field) and its History
- * rail. The new chat keeps the headline, says what the chat can do, and lists "Try asking" and "Make a request".
+ * rail. The new chat keeps the headline, says what the chat can do, and lists what the member can have the agent do.
  *
  * `threadId` (`/ai-search/<threadId>`): a saved chat from the shared history (T2). Its turns arrive finished, old AI
  * search turns as saved answers; the next message continues the same thread. A thread that is not the member's, or
@@ -277,13 +275,11 @@ interface AgentChatHomeProps {
 }
 
 /**
- * The new chat (today's `ChatHome` composition): the headline, the line under it, the field, then two columns of
- * three, "Try asking" (the network questions of today's page) and "Make a request" (what this member can have the
- * agent do). Phones stack the columns.
+ * The new chat (today's `ChatHome` composition): the headline, the line under it, the field, then up to three request
+ * prompts (what this member can have the agent do) as one list with no heading (LAB-3492: no "Try asking" questions).
+ * No prompts, no list.
  */
 function AgentChatHome({ composer, onPick }: AgentChatHomeProps) {
-  const { data } = useTeamNewsPrompts();
-  const questions = (Array.isArray(data) ? data : []).slice(0, LABOS_AGENT_PAGE_PROMPT_COUNT);
   const canRequestIntro = useCanRequestIntro();
   const currentUser = useCurrentUserStore((st) => st.currentUser);
   const requests = labosAgentRequestPrompts({ canRequestIntro, user: currentUser }).slice(
@@ -302,39 +298,21 @@ function AgentChatHome({ composer, onPick }: AgentChatHomeProps) {
       <form className={home.form} onSubmit={(e) => e.preventDefault()}>
         {composer}
       </form>
-      <div className={s.columns} data-testid="agent-chat-prompts">
-        {questions.length > 0 && (
-          <div>
-            <div className={prompts.title}>{LABOS_AGENT_PAGE_TEXT.tryAsking}</div>
-            <ul className={s.promptList}>
-              {questions.map((p) => (
-                <li key={p.uid}>
-                  <button type="button" className={s.promptRow} onClick={() => onPick(p.question)}>
-                    <img alt="" src="/icons/send-black.svg" className={s.promptIcon} />
-                    <span>{p.question}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <div>
-          <div className={prompts.title}>{LABOS_AGENT_PAGE_TEXT.makeRequest}</div>
-          <ul className={s.promptList}>
-            {requests.map((p) => {
-              const Glyph = REQUEST_GLYPHS[p.topic];
-              return (
-                <li key={p.text}>
-                  <button type="button" className={s.promptRow} onClick={() => onPick(p.text)}>
-                    <Glyph weight="regular" className={s.promptGlyph} aria-hidden />
-                    <span>{p.text}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </div>
+      {requests.length > 0 && (
+        <ul className={s.promptList} data-testid="agent-chat-prompts">
+          {requests.map((p) => {
+            const Glyph = REQUEST_GLYPHS[p.topic];
+            return (
+              <li key={p.text}>
+                <button type="button" className={s.promptRow} onClick={() => onPick(p.text)}>
+                  <Glyph weight="regular" className={s.promptGlyph} aria-hidden />
+                  <span>{p.text}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

@@ -164,3 +164,9 @@ export const LABOS_AGENT_HISTORY_TEXT = {
   loadMore: 'Load more chats',
   loadingMore: 'Loading…',
 } as const;
+
+/**
+ * LAB-3486: one-time flag of the LabOS agent launch bar in SiteHeader. A new key, so members who closed the MCP bar
+ * (`mcp_launch_bar`) still see the agent bar once. The server ui-flags take any key.
+ */
+export const LABOS_AGENT_LAUNCH_BAR_FLAG = 'labos_agent_launch_bar';

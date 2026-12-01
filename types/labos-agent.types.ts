@@ -405,7 +405,7 @@ export interface LabosAgentTurn {
 
 /**
  * LAB-3297: where the member opened the agent. `job-apply` comes with S4 (not in v0). LAB-3457: `ai-search-page` is
- * the AI agent chat page, the agent's full-page surface.
+ * the AI agent chat page, the agent's full-page surface. LAB-3486: `launch-bar` is "Try it" in the SiteHeader launch bar.
  */
 export type LabosAgentEntryPoint =
   | 'news-story'
@@ -413,7 +413,8 @@ export type LabosAgentEntryPoint =
   | 'job-apply'
   | 'corner'
   | 'shortcut'
-  | 'ai-search-page';
+  | 'ai-search-page'
+  | 'launch-bar';
 
 /** LAB-3457: where the agent runs. `panel` is the dock, `page` is AI agent chat (`/ai-search`). */
 export type LabosAgentSurface = 'panel' | 'page';

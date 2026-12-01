@@ -128,7 +128,12 @@ The LabOS consent page for an MCP client SHALL offer no choice of write access: 
 
 ### Requirement: A launch bar announces MCP to members who can connect
 
-While the MCP connections page is on, a member with `mcp.connect` (directory admins and PL infra) and no MCP connection SHALL see a bar at the top of every page, in `SiteHeader` above the navbar: a "New" pill (hidden on phones), "Search teams and members, post news or team updates right from your AI session. LabOS now works with AI agents.", a "Set up now" button that opens `/settings/mcp`, and a close button. The bar SHALL NOT show to members without `mcp.connect`, before the connections have loaded, or once any connection exists (named or not); otherwise it SHALL stay on every page, including after the member opens MCP connections, until the member closes it with ✕. Closing SHALL be remembered per member across devices. The bar SHALL emit PostHog `mcp-hint-shown` (once per mount), `mcp-hint-dismissed` and `mcp-hint-connect-clicked` with `context: 'launch_bar'`.
+While the MCP connections page is on, a member with `mcp.connect` (directory admins and PL infra) and no MCP connection SHALL see a bar at the top of every page, in `SiteHeader` above the navbar: a "New" pill (hidden on phones), "Search teams and members, post news or team updates right from your AI session. LabOS now works with AI agents.", a "Set up now" button that opens `/settings/mcp`, and a close button. The bar SHALL NOT show to members without `mcp.connect`, before the connections have loaded, or once any connection exists (named or not); otherwise it SHALL stay on every page, including after the member opens MCP connections, until the member closes it with ✕. Closing SHALL be remembered per member across devices. The bar SHALL emit PostHog `mcp-hint-shown` (once per mount), `mcp-hint-dismissed` and `mcp-hint-connect-clicked` with `context: 'launch_bar'`. LAB-3486: this bar SHALL show only to members without LabOS agent access (`useLabosAgentAccessState()` `'off'`). A member with agent access SHALL get the LabOS agent launch bar in its place (`openspec/specs/labos-agent/spec.md`, "A launch bar in SiteHeader promotes the agent") and never this bar, also after closing the agent bar. While agent access is `'unknown'`, the slot SHALL show no bar.
+
+#### Scenario: Member with LabOS agent access
+
+- **WHEN** a member with `mcp.connect`, no MCP connection and LabOS agent access opens any page
+- **THEN** the LabOS agent launch bar shows, and the MCP launch bar does not
 
 #### Scenario: Member without MCP access
 

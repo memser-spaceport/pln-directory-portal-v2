@@ -45,12 +45,11 @@ import { replacedDraftIds } from '@/services/labos-agent/labos-agent.open-cards'
 import { contextMentionKey } from '@/services/labos-agent/labos-agent.mentions';
 import { loadPanelThread } from '@/services/labos-agent/labos-agent.panel-thread';
 import { recentChatWhen } from '@/services/labos-agent/labos-agent.recent-chats';
-import { contextKey, type LabosAgentComposerDraft, useLabosAgentStore } from '@/services/labos-agent/store';
+import { contextKey, useLabosAgentStore } from '@/services/labos-agent/store';
 import type { LabosAgentOpenContext, LabosAgentOpenPage } from '@/types/labos-agent.types';
 
 import { LabosAgentMentionChip } from '../LabosAgentMentionChip/LabosAgentMentionChip';
 import { LabosAgentMentionPicker } from '../LabosAgentMentionPicker/LabosAgentMentionPicker';
-import { LabosAgentSlotTabs } from '../LabosAgentSlotTabs/LabosAgentSlotTabs';
 import { LabosAgentTurn } from '../LabosAgentTurn/LabosAgentTurn';
 
 import s from './LabosAgentPanel.module.scss';
@@ -60,11 +59,6 @@ interface LabosAgentPanelProps {
   onClose: () => void;
   /** LAB-3302: the panel opened over the news story modal. It goes above the story's overlay. */
   overModal?: boolean;
-  /**
-   * LAB-3467: the slot's Feedback tab. Set: the header's title is the Agent | Feedback tabs, and a Feedback press calls
-   * this. Not set (the member hid the feedback button, or over the story): the header says Agent.
-   */
-  onOpenFeedback?: (draft: LabosAgentComposerDraft) => void;
 }
 
 type PromptTopic = keyof typeof LABOS_AGENT_EMPTY_TEXT.topics;
@@ -251,7 +245,7 @@ function AgentHistoryMenu({ onOpenThread }: { onOpenThread: (threadId: string) =
  * writes. Phones: a full-screen sheet. From 960px: a column over the page's right edge, 600px by default and
  * resizable from 440px to 720px (LAB-3429, `LabosAgentResizeHandle`).
  */
-export function LabosAgentPanel({ context, onClose, overModal = false, onOpenFeedback }: LabosAgentPanelProps) {
+export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAgentPanelProps) {
   const {
     turns,
     busy,
@@ -276,9 +270,6 @@ export function LabosAgentPanel({ context, onClose, overModal = false, onOpenFee
   const readsPage = useLabosAgentStore((st) => st.readsPage);
   const setReadsPage = useLabosAgentStore((st) => st.actions.setReadsPage);
   const pageLocked = useLabosAgentStore((st) => st.pageLocked);
-  /* LAB-3467: the unsent text and chips the Feedback tab parked, read once at mount (the panel mounts on resume). */
-  const [resumeDraft] = useState(() => useLabosAgentStore.getState().resumeDraft);
-  const clearResumeDraft = useLabosAgentStore((st) => st.actions.clearResumeDraft);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const threadRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -302,24 +293,12 @@ export function LabosAgentPanel({ context, onClose, overModal = false, onOpenFee
     pageKey: readsPage ? contextMentionKey(context) : null,
     currentPageLabel: label && !readsPage ? label : null,
     onRestorePage: () => setReadsPage(true),
-    initialChips: resumeDraft?.mentions,
   });
   const { chips, picker, setComposerText, clearMentions } = composer;
 
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
-
-  /* LAB-3467: back from the Feedback tab, the text the member had not sent goes back in the composer. */
-  useEffect(() => {
-    if (!resumeDraft) return;
-    const input = inputRef.current;
-    if (input && resumeDraft.text && !input.value.trim()) {
-      setComposerText(input, resumeDraft.text);
-      input.setSelectionRange(input.value.length, input.value.length);
-    }
-    clearResumeDraft();
-  }, [resumeDraft, clearResumeDraft, setComposerText]);
 
   /* S3: the caller's first message goes in the composer. The member can change it before they send. */
   const prefillKey = useRef<string | null>(null);
@@ -398,21 +377,10 @@ export function LabosAgentPanel({ context, onClose, overModal = false, onOpenFee
       className={clsx(s.panel, overModal && s.overModal)}
       aria-label="Agent"
     >
-      <header className={clsx(s.head, onOpenFeedback && s.headWithTabs)}>
+      <header className={s.head}>
         <span className={s.headTitle}>
-          {onOpenFeedback ? (
-            <LabosAgentSlotTabs
-              active="agent"
-              onSelect={(tab) =>
-                tab === 'feedback' && onOpenFeedback({ text: inputRef.current?.value ?? '', mentions: chips })
-              }
-            />
-          ) : (
-            <>
-              <AiSearchIcon size={18} />
-              Agent
-            </>
-          )}
+          <AiSearchIcon size={18} />
+          Agent
           {mock && (
             <span className={s.mockLabel} title="localStorage labos-agent-api = mock">
               Mock answers

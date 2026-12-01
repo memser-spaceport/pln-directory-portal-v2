@@ -36,18 +36,6 @@
   border-bottom: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
 }
 
-/* LAB-3467: with the Agent | Feedback tabs, the header is the feedback drawer's (its .header: 20px 24px around the
-   32px tabs, plus its 1px rule), so the tabs sit where the drawer's do (dock prototype .panelOnHome). From 960px the
-   panel's 1px left border is the other pixel. */
-.headWithTabs {
-  height: 73px;
-  padding: 0 20px 0 24px;
-
-  @include media.tablet-landscape {
-    padding-left: 23px;
-  }
-}
-
 .headTitle {
   display: flex;
   align-items: center;

@@ -187,27 +187,6 @@ export interface AgentPanelResizedProps {
   tab: 'agent' | 'feedback';
 }
 
-/** LAB-3467: the panel's Feedback tab. */
-export interface AgentSlotFeedbackTabClickedProps {
-  /** The turns of the dock session so far. */
-  turnCount: number;
-}
-
-/**
- * LAB-3467: how the member went back from the Feedback tab to the agent. `tab`: the drawer's Agent tab. `shortcut`:
- * Ctrl/⌘ J while the Feedback tab held a parked agent.
- */
-export type LabosAgentSlotTrigger = 'tab' | 'shortcut';
-
-/** LAB-3467: the feedback drawer's Agent tab, or Ctrl/⌘ J over a parked agent (`openParkedOrCurrentAgent`). */
-export interface AgentSlotAgentTabClickedProps {
-  trigger: LabosAgentSlotTrigger;
-  /** The panel's Feedback tab had parked the agent, so its dock session goes on. `false`: a new session. */
-  resumed: boolean;
-  /** The member is still on the page the agent was parked on, so the same context and page chip come back. */
-  samePage: boolean;
-}
-
 export interface AgentDockClosedProps {
   turnCount: number;
   actionCount: number;
@@ -319,30 +298,8 @@ export function useLabosAgentAnalytics(surface: LabosAgentSurface = 'panel') {
     [capture],
   );
 
-  /**
-   * `agent-slot-feedback-tab-clicked` (LAB-3467): the member switched from the Agent tab to the Feedback tab. It is not a
-   * `feedback-button-click`, and it ends no dock session.
-   */
-  const onSlotFeedbackTabClicked = useCallback(
-    (context: LabosAgentOpenContext | null, props: AgentSlotFeedbackTabClickedProps) =>
-      capture(LABOS_AGENT_ANALYTICS_EVENTS.SLOT_FEEDBACK_TAB_CLICKED, context, { ...props }),
-    [capture],
-  );
-
-  /**
-   * `agent-slot-agent-tab-clicked` (LAB-3467): the member switched from the Feedback tab back to the Agent tab. Sent after
-   * the open, so it carries the session that goes on (or the new one).
-   */
-  const onSlotAgentTabClicked = useCallback(
-    (context: LabosAgentOpenContext | null, props: AgentSlotAgentTabClickedProps) =>
-      capture(LABOS_AGENT_ANALYTICS_EVENTS.SLOT_AGENT_TAB_CLICKED, context, { ...props }),
-    [capture],
-  );
-
   return {
     onDockOpened,
-    onSlotFeedbackTabClicked,
-    onSlotAgentTabClicked,
     onOpenAiSearchClicked,
     onPanelResized,
     onDockClosed,

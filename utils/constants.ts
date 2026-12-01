@@ -845,10 +845,6 @@ export const LABOS_AGENT_ANALYTICS_EVENTS = {
   OPEN_AI_SEARCH_CLICKED: 'agent-open-ai-search-clicked',
   /** LAB-3429: the member resized the agent slot (a drag, a key, or a reset). */
   PANEL_RESIZED: 'agent-panel-resized',
-  /** LAB-3467: the panel's Feedback tab (agent → feedback). The dock session goes on. */
-  SLOT_FEEDBACK_TAB_CLICKED: 'agent-slot-feedback-tab-clicked',
-  /** LAB-3467: the feedback drawer's Agent tab (feedback → agent). */
-  SLOT_AGENT_TAB_CLICKED: 'agent-slot-agent-tab-clicked',
 };
 
 export const AFFINITY_ANALYTICS_EVENTS = {

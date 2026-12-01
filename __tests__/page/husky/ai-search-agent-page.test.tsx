@@ -29,16 +29,26 @@ const canRequestIntro = jest.fn(() => false);
 jest.mock('@/services/intro-requests/hooks/useCanRequestIntro', () => ({
   useCanRequestIntro: () => canRequestIntro(),
 }));
-jest.mock('@/services/team-news/hooks/useTeamNewsPrompts', () => ({
-  useTeamNewsPrompts: () => ({
-    data: [
-      { uid: 'p1', question: 'Question one?' },
-      { uid: 'p2', question: 'Question two?' },
-      { uid: 'p3', question: 'Question three?' },
-      { uid: 'p4', question: 'Question four?' },
-    ],
-  }),
+// LAB-3492: the agent's new chat reads no news prompts; the mock still has some, so a "Try asking" block would show.
+const newsPrompts = jest.fn(() => ({
+  data: [
+    { uid: 'p1', question: 'Question one?' },
+    { uid: 'p2', question: 'Question two?' },
+  ],
 }));
+jest.mock('@/services/team-news/hooks/useTeamNewsPrompts', () => ({
+  useTeamNewsPrompts: () => newsPrompts(),
+}));
+// The real request prompts, unless a test asks for none.
+const noRequestPrompts = { on: false };
+jest.mock('@/services/labos-agent/labos-agent.page', () => {
+  const actual = jest.requireActual('@/services/labos-agent/labos-agent.page');
+  return {
+    ...actual,
+    labosAgentRequestPrompts: (...args: Parameters<typeof actual.labosAgentRequestPrompts>) =>
+      noRequestPrompts.on ? [] : actual.labosAgentRequestPrompts(...args),
+  };
+});
 jest.mock('@/components/common/Markdown', () => ({
   Markdown: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
 }));
@@ -98,6 +108,8 @@ describe('LAB-3457: AI agent chat on the agent', () => {
     getAccess.mockResolvedValue({ enabled: true });
     capture.mockReset();
     canRequestIntro.mockReturnValue(false);
+    newsPrompts.mockClear();
+    noRequestPrompts.on = false;
     window.localStorage.clear();
     useLabosAgentStore.setState({ chats: {}, session: null, pageSession: null, sentIntroTargets: {} });
     useCurrentUserStore.setState({ currentUser: null, isHydrated: true });
@@ -143,16 +155,33 @@ describe('LAB-3457: AI agent chat on the agent', () => {
   });
 
   describe('the new chat', () => {
-    it('has the agent placeholder, the new line and two prompt columns of three', () => {
+    it('has the agent placeholder, the new line and the request prompts with no heading and no Try asking', () => {
       signIn();
       wrap(<AgentChat />);
       expect(field()).toHaveAttribute('placeholder', 'Ask, request an intro, or type @');
       expect(screen.getByTestId('chat-home-scope')).toHaveTextContent('Ask about the network, or make a request.');
+      // LAB-3492: one list, its rows are the only thing in it.
       const prompts = screen.getByTestId('agent-chat-prompts');
-      expect(within(prompts).getByText('Try asking')).toBeInTheDocument();
-      expect(within(prompts).getByText('Make a request')).toBeInTheDocument();
-      expect(within(prompts).getByRole('button', { name: 'Question three?' })).toBeInTheDocument();
-      expect(within(prompts).queryByRole('button', { name: 'Question four?' })).not.toBeInTheDocument();
+      expect(prompts.tagName).toBe('UL');
+      expect(
+        within(prompts)
+          .getAllByRole('button')
+          .map((b) => b.textContent),
+      ).toEqual(['Update my profile: I moved to Lisbon']);
+      expect(prompts).toHaveTextContent(/^Update my profile: I moved to Lisbon$/);
+      expect(screen.queryByText('Try asking')).not.toBeInTheDocument();
+      expect(screen.queryByText('Make a request')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Question one?' })).not.toBeInTheDocument();
+      expect(newsPrompts).not.toHaveBeenCalled();
+    });
+
+    it('shows no list when the member has no request prompt', () => {
+      noRequestPrompts.on = true;
+      signIn();
+      wrap(<AgentChat />);
+      expect(field()).toBeInTheDocument();
+      expect(screen.queryByTestId('agent-chat-prompts')).not.toBeInTheDocument();
+      expect(screen.queryByText('Make a request')).not.toBeInTheDocument();
     });
 
     it('a member who can request intros, and leads a team, gets intro, team and profile requests', () => {
@@ -161,16 +190,14 @@ describe('LAB-3457: AI agent chat on the agent', () => {
       wrap(<AgentChat />);
       const prompts = screen.getByTestId('agent-chat-prompts');
       expect(
-        within(prompts).getByRole('button', {
-          name: "I need intros to founders who raised a Series A this year, I'm planning a fundraise",
-        }),
-      ).toBeInTheDocument();
-      expect(
-        within(prompts).getByRole('button', { name: 'Update Lattice Compute’s profile from its website' }),
-      ).toBeInTheDocument();
-      expect(
-        within(prompts).getByRole('button', { name: "Update my profile: I'm now CEO and based in Lisbon" }),
-      ).toBeInTheDocument();
+        within(prompts)
+          .getAllByRole('button')
+          .map((b) => b.textContent),
+      ).toEqual([
+        "I need intros to founders who raised a Series A this year, I'm planning a fundraise",
+        'Update Lattice Compute’s profile from its website',
+        "Update my profile: I'm now CEO and based in Lisbon",
+      ]);
     });
 
     it('a member who can’t request intros gets no intro request', () => {

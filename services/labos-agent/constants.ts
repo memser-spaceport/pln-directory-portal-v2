@@ -128,8 +128,6 @@ export const LABOS_AGENT_CONTEXT_TEXT = {
 export const LABOS_AGENT_PAGE_TEXT = {
   placeholder: 'Ask, request an intro, or type @',
   line: 'Ask about the network, or make a request.',
-  tryAsking: 'Try asking',
-  makeRequest: 'Make a request',
   composerAria: 'Message the agent',
   chipsAria: 'What the agent reads',
   /** A saved chat (T2) did not load. */
@@ -137,7 +135,7 @@ export const LABOS_AGENT_PAGE_TEXT = {
   loadRetry: 'Try again',
 } as const;
 
-/** LAB-3457: the new chat shows 3 questions and up to 3 requests (prototype `ai-search-page`, two columns of three). */
+/** LAB-3457 / LAB-3492: the new chat shows up to 3 request prompts, one list with no heading. */
 export const LABOS_AGENT_PAGE_PROMPT_COUNT = 3;
 
 /** LAB-3457: the store key of a page chat. One chat per thread. */

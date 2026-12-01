@@ -24,6 +24,7 @@ export async function getUpcomingEvents({ days, limit }: { days: number; limit: 
     name: e.name,
     startDate: e.startDate,
     endDate: e.endDate,
+    timezone: e.timezone ?? null,
     location: e.location ?? '',
     locationUid: e.locationUid ?? null,
     ...(typeof e.goingCount === 'number' && Number.isFinite(e.goingCount) ? { goingCount: e.goingCount } : {}),

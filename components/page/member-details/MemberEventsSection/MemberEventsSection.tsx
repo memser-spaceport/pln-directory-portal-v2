@@ -91,6 +91,7 @@ export function MemberEventsSection({
                   name={event.name}
                   startDate={event.startDate}
                   endDate={event.endDate}
+                  timezone={event.timezone}
                   city={event.city}
                   roles={event.roles}
                   faces={event.faces}
@@ -122,6 +123,7 @@ export function MemberEventsSection({
                 key={event.uid}
                 name={event.name}
                 startDate={event.startDate}
+                timezone={event.timezone}
                 city={event.city}
                 roles={event.roles}
               />

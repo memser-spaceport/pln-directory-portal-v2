@@ -85,6 +85,7 @@ export type DigestEvent = {
   name: string;
   startDate: string;
   endDate: string;
+  timezone: string | null;
   /** "Lisbon, Portugal"; null when the gathering has none. */
   location: string | null;
   locationUid: string | null;

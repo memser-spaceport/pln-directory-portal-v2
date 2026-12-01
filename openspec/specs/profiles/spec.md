@@ -216,6 +216,8 @@ Each upcoming event SHALL be a grey card in one column, every card the section's
 - up to three faces and "N going";
 - "You're going too" when the viewer is also going.
 
+The date tile and the date range SHALL be read in the event's own time zone: the one the event has, otherwise its gathering's, otherwise UTC, as on All Events.
+
 Pressing the card's title SHALL open the event drawer on that event. Upcoming events SHALL be soonest first.
 
 #### Scenario: Viewer going to the same event
@@ -231,7 +233,7 @@ Pressing the card's title SHALL open the event drawer on that event. Upcoming ev
 
 ### Requirement: Past event cards
 
-Each past event SHALL be the same grey card, in the same single column. The date tile shows the month and year, followed by the event name, the city and any role that isn't plain attendance. The city SHALL be the event location's text up to its first comma, and absent when there is none. Past cards SHALL be newest first and SHALL NOT be links.
+Each past event SHALL be the same grey card, in the same single column. The date tile shows the month and year, read in the event's time zone as on upcoming cards (a Demo Day's in UTC), followed by the event name, the city and any role that isn't plain attendance. The city SHALL be the event location's text up to its first comma, and absent when there is none. Past cards SHALL be newest first and SHALL NOT be links.
 
 #### Scenario: Past event with a role
 

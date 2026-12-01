@@ -1,6 +1,7 @@
 import { formatInTimeZone } from 'date-fns-tz';
 
 import { eventDay, safeTimezone } from '@/services/events/event-dates';
+import { eventTile } from '@/services/events/event-labels/eventTile';
 
 /*
  * When an event is, as the redesigned drawer prints it (LAB-3361, Polina's `event-drawer-redesign/format.ts`): the date
@@ -70,8 +71,7 @@ export function eventWhen(
     const backwards = end < start;
     const until = backwards && at(end, 'HH:mm') < at(start, 'HH:mm') ? start : end;
     return {
-      month: at(start, 'MMM').toUpperCase(),
-      day: at(start, 'd'),
+      ...eventTile(startDate, timezone),
       dayLine: dayLineOf(at, start, backwards ? start : end, endedAsOf),
       timeLine: `${at(start, 'h:mm a')} – ${at(until, 'h:mm a')} · ${utcZone(start, timezone)}`,
     };

@@ -197,6 +197,5 @@
 .aiBadgeIcon {
   width: 12px;
   height: 12px;
-  background: linear-gradient(285deg, #45d8ff 0%, #005bea 82.52%);
-  mask: url('/icons/ai-search.svg') center / contain no-repeat;
+  background: url('/icons/ai-search.svg') center / contain no-repeat;
 }

@@ -435,6 +435,16 @@ The placeholder SHALL be "Ask for an intro" when `useCanRequestIntro()` is true 
 
 The mock client SHALL answer C4 with mock pages, news, teams and members only, and accept `mentions` (S6-F21, S6-F22). The query "unavailable" SHALL give a 503. A mention uid that starts with `missing` SHALL give a C1 404 with `mentionIndex`. The answer SHALL list the mentions it read.
 
+### Requirement: The AI mark
+
+The AI mark SHALL be `/icons/ai-search.svg`: the AI Agent pointer, a cursor arrow with a blue gradient from `#4f65f7` to `#56b0e6` (Polina, LAB-3272, Dec 1; it replaces the sparkle). Every place that shows the AI mark SHALL draw the file with its own colors: the header AI badge, the agent corner button and panel, Ask agent buttons, the AI entries and recent chats of search, the AI Agent sidebar, the answer loader and the `AiSearchIcon` component. None of them SHALL fill the mark with a CSS gradient.
+
+#### Scenario: Header AI badge
+
+- **GIVEN** a member on any page
+- **WHEN** the header search shows the AI badge
+- **THEN** the badge shows the blue pointer next to "AI"
+
 ### Requirement: AI Agent opens the same chat on the full page
 
 The panel header SHALL show a labelled action, "AI Agent" with the AI mark, first among the header actions (before History, New chat and ✕) (LAB-3429 Decision 1). Its accessible name SHALL be "Open in AI Agent (new tab)". Until the chat has one saved turn (`savedIn`, see "Agent turns are saved in the shared history") it SHALL be `aria-disabled` with the tooltip "Ask something first, then continue in AI Agent"; then the tooltip SHALL be "Open this chat in AI Agent (new tab)". Below 478px of panel width (a container query) the word SHALL hide and the AI mark SHALL carry the action; the accessible name SHALL stay. On a coarse pointer the hit area SHALL be 44px.

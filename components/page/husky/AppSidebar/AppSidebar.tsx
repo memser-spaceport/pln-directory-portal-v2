@@ -249,7 +249,11 @@ export const AppSidebar = (props: Props) => {
     } else {
       setOpen(true);
     }
-    router.replace(window.location.pathname, { scroll: false });
+    // Only History's own parameter goes: `from=search` (LAB-3493) stays with the chat.
+    const rest = new URLSearchParams(window.location.search);
+    rest.delete(AI_SEARCH_HISTORY_PARAM);
+    const query = rest.toString();
+    router.replace(query ? `${window.location.pathname}?${query}` : window.location.pathname, { scroll: false });
   }, [searchParams, setOpen, setOpenMobile, router]);
 
   // AI search's own list: signed out, or outside the agent gate (once the gate has answered).

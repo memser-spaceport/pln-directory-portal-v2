@@ -49,6 +49,7 @@ jest.mock('@/utils/auth.utils', () => ({
 import { ChatTitleBar } from '@/components/page/husky/Chat/components/ChatTitleBar';
 import { AppSidebar } from '@/components/page/husky/AppSidebar';
 import { AI_SEARCH_RETURN_KEY, REOPEN_HEADER_SEARCH_EVENT } from '@/components/constants/aiSearchHandoff';
+import { fullPageUrl } from '@/services/labos-agent/labos-agent.handoff';
 
 const setWidth = (width: number) => Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
 
@@ -60,16 +61,53 @@ beforeEach(() => {
 });
 
 describe('Back to search on the AI Search page', () => {
-  it('leads the bar on the new-chat page and beside an open chat', () => {
-    const { unmount } = render(<ChatTitleBar />);
+  // LAB-3493: `openAiSearch` (the header search) opens `/ai-search…?from=search`.
+  const fromSearch = () => (mockSearchParams = new URLSearchParams('from=search'));
+
+  it('leads the bar on the new-chat page and beside an open chat that search opened', () => {
+    fromSearch();
+    const { container, unmount } = render(<ChatTitleBar />);
     expect(screen.getByRole('button', { name: 'Back to search' })).toBeInTheDocument();
+    expect(container.firstElementChild).toHaveClass('bare', 'bareBack');
     unmount();
 
-    render(<ChatTitleBar chat={{ threadId: 't-1', title: 'Storage teams' }} />);
+    const { container: pinned } = render(<ChatTitleBar chat={{ threadId: 't-1', title: 'Storage teams' }} />);
     expect(screen.getByRole('button', { name: 'Back to search' })).toBeInTheDocument();
+    expect(pinned.querySelector('.barDivider')).toBeInTheDocument();
+  });
+
+  it('is not offered on a chat that did not start in search, and leaves no divider or empty desktop bar', () => {
+    // The navbar, a typed URL, the agent drawer's hand-off (fullPageUrl), History and New chat open URLs with no flag.
+    expect(fullPageUrl('t-1')).not.toContain('from=');
+    const { container, unmount } = render(<ChatTitleBar />);
+    expect(screen.queryByRole('button', { name: 'Back to search' })).not.toBeInTheDocument();
+    expect(container.firstElementChild).toHaveClass('bare');
+    expect(container.firstElementChild).not.toHaveClass('bareBack');
+    unmount();
+
+    const { container: pinned } = render(<ChatTitleBar chat={{ threadId: 't-1', title: 'Storage teams' }} />);
+    expect(screen.queryByRole('button', { name: 'Back to search' })).not.toBeInTheDocument();
+    expect(pinned.querySelector('.barDivider')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Storage teams' })).toBeInTheDocument();
+  });
+
+  it('is not offered for another flag value', () => {
+    mockSearchParams = new URLSearchParams('from=detail');
+    render(<ChatTitleBar chat={{ threadId: 't-1', title: 'Storage teams' }} />);
+    expect(screen.queryByRole('button', { name: 'Back to search' })).not.toBeInTheDocument();
+  });
+
+  it('New chat leaves the search chat for a chat that does not offer it', () => {
+    fromSearch();
+    render(<ChatTitleBar chat={{ threadId: 't-1', title: 'Storage teams' }} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+
+    expect(push).toHaveBeenCalledWith('/ai-search');
   });
 
   it('returns to the page the member came from and reopens the popover with their term', () => {
+    fromSearch();
     sessionStorage.setItem(AI_SEARCH_RETURN_KEY, JSON.stringify({ path: '/teams?focus=storage', term: 'filecoin' }));
     const reopened = jest.fn();
     document.addEventListener(REOPEN_HEADER_SEARCH_EVENT, reopened);
@@ -83,6 +121,7 @@ describe('Back to search on the AI Search page', () => {
   });
 
   it('opens the phone search sheet on the way back', () => {
+    fromSearch();
     setWidth(390);
     sessionStorage.setItem(AI_SEARCH_RETURN_KEY, JSON.stringify({ path: '/teams?focus=storage', term: 'filecoin' }));
     render(<ChatTitleBar />);
@@ -92,7 +131,8 @@ describe('Back to search on the AI Search page', () => {
     expect(push).toHaveBeenCalledWith('/teams?focus=storage&searchState=open');
   });
 
-  it('goes home with an empty search when the member opened AI Search directly', () => {
+  it('goes home with an empty search when the return place is gone (a search link opened in a new tab)', () => {
+    fromSearch();
     render(<ChatTitleBar />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to search' }));
@@ -109,6 +149,15 @@ describe('All chats opens the AI Search page with History showing', () => {
     expect(setOpen).toHaveBeenCalledWith(true);
     expect(setOpenMobile).not.toHaveBeenCalled();
     expect(replace).toHaveBeenCalledWith(window.location.pathname, { scroll: false });
+  });
+
+  it('keeps the search flag when it drops the parameter, so Back to search stays', () => {
+    window.history.replaceState(null, '', '/ai-search?from=search&history=open');
+    mockSearchParams = new URLSearchParams('from=search&history=open');
+    render(<AppSidebar isLoggedIn />);
+
+    expect(replace).toHaveBeenCalledWith('/ai-search?from=search', { scroll: false });
+    window.history.replaceState(null, '', '/');
   });
 
   it('opens the drawer on a phone', () => {

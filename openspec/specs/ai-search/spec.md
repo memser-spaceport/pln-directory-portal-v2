@@ -162,6 +162,27 @@ LAB-3457. For a signed-in member inside the agent gate, the History rail SHALL l
 - **WHEN** they open `/ai-search`
 - **THEN** History lists both, and opening the old one shows it on the agent
 
+### Requirement: Back to search shows only on a chat that started in search
+
+LAB-3493. The title bar (`ChatTitleBar`, shared by AI agent chat and today's page) SHALL show "Back to search" only when the page URL carries `from=search`. The header search SHALL open every AI Search URL with it (`openAiSearch`: a new chat or a question, a Recent chat at `/ai-search/<threadId>`, All chats with `history=open`); opening History from All chats SHALL drop only `history=open` and keep `from=search`. Every other way in SHALL carry no flag, so the button SHALL not show: the navbar, a typed or shared URL with no flag, the agent drawer's hand-off to the full page (`fullPageUrl`), and, after arriving from search, New chat (the title bar's + or the rail's) and a chat opened from History, because each is no longer the chat search opened. A reload SHALL keep the button, because the URL keeps the flag. "Back to search" SHALL still go back to the saved page and term (`ai-search-return` in sessionStorage), or to the homepage with an empty search when there is none. The flagged search dialog's "Continue in AI Search" link (`AnswerView`) SHALL carry no flag, because that dialog keeps no return page and does not reopen.
+
+Without the button, the open chat's bar SHALL start with History (below 960px) or the title, with no divider. The new-chat bar SHALL then hold only History, so it SHALL show below 960px only, with History at the start, and SHALL take no room from 960px. With the button, the new-chat bar SHALL show on every width, with Back to search first and History at the far end below 960px.
+
+#### Scenario: A question from the header search
+- **GIVEN** a member on `/teams` who typed "filecoin" in the header search
+- **WHEN** they press "Chat with AI Search about “filecoin”"
+- **THEN** `/ai-search?from=search` opens with "Back to search", which goes back to `/teams` with "filecoin" in the search
+
+#### Scenario: A chat opened from the agent drawer
+- **GIVEN** a chat in the agent drawer
+- **WHEN** the member opens it on the full page
+- **THEN** `/ai-search/<threadId>` opens with no "Back to search" and no divider in the title bar
+
+#### Scenario: New chat after arriving from search
+- **GIVEN** a chat opened from the header search, showing "Back to search"
+- **WHEN** the member presses New chat
+- **THEN** the new chat on `/ai-search` shows no "Back to search"
+
 ### Requirement: Thread pages are not indexed
 
 LAB-3457. `/ai-search/<threadId>` SHALL send `robots: { index: false, follow: false }`: it is a member's own chat or a guest's shared link. Its title and share image SHALL stay the layout's ("AI Agent | Protocol Labs Directory", LAB-3430). `/ai-search` itself SHALL stay indexable.

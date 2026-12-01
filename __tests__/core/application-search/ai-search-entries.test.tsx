@@ -104,7 +104,7 @@ describe('opening the AI Search page from the header search', () => {
   it('asks the question on /ai-search and remembers where to come back to', () => {
     openAiSearch({ router, term: 'filecoin', question: 'filecoin' });
 
-    expect(push).toHaveBeenCalledWith('/ai-search');
+    expect(push).toHaveBeenCalledWith('/ai-search?from=search');
     expect(localStorage.getItem('input')).toBe('filecoin');
     expect(JSON.parse(sessionStorage.getItem(AI_SEARCH_RETURN_KEY)!)).toEqual({
       path: '/home?tab=news',
@@ -114,10 +114,10 @@ describe('opening the AI Search page from the header search', () => {
 
   it('opens a past chat at its own URL, or the page with History open', () => {
     openAiSearch({ router, term: '', threadId: 'c-2' });
-    expect(push).toHaveBeenLastCalledWith('/ai-search/c-2');
+    expect(push).toHaveBeenLastCalledWith('/ai-search/c-2?from=search');
 
     openAiSearch({ router, term: '', showHistory: true });
-    expect(push).toHaveBeenLastCalledWith('/ai-search?history=open');
+    expect(push).toHaveBeenLastCalledWith('/ai-search?from=search&history=open');
     expect(localStorage.getItem('input')).toBeNull();
   });
 
@@ -143,7 +143,7 @@ describe('header search popover (desktop)', () => {
     expect(screen.queryByText('IPFS for scientific data')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Office hours at Lumen Storage'));
-    expect(push).toHaveBeenCalledWith('/ai-search/c-2');
+    expect(push).toHaveBeenCalledWith('/ai-search/c-2?from=search');
   });
 
   it('opens the page with History open from All chats', () => {
@@ -152,7 +152,7 @@ describe('header search popover (desktop)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'All chats (4)' }));
 
-    expect(push).toHaveBeenCalledWith('/ai-search?history=open');
+    expect(push).toHaveBeenCalledWith('/ai-search?from=search&history=open');
   });
 
   it('shows no chats section to a member without chats', () => {
@@ -170,7 +170,7 @@ describe('header search popover (desktop)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Open AI Agent' }));
 
-    expect(push).toHaveBeenCalledWith('/ai-search');
+    expect(push).toHaveBeenCalledWith('/ai-search?from=search');
     expect(localStorage.getItem('input')).toBe('filecoin');
     expect(JSON.parse(sessionStorage.getItem(AI_SEARCH_RETURN_KEY)!)).toEqual({
       path: '/home?tab=news',
@@ -200,7 +200,7 @@ describe('header search popover (desktop)', () => {
     expect(screen.getByText(/No results for “zzzz”/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Ask AI Agent instead' }));
 
-    expect(push).toHaveBeenCalledWith('/ai-search');
+    expect(push).toHaveBeenCalledWith('/ai-search?from=search');
     expect(localStorage.getItem('input')).toBe('zzzz');
   });
 
@@ -211,7 +211,7 @@ describe('header search popover (desktop)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Ask AI about Lumen Storage' }));
 
-    expect(push).toHaveBeenCalledWith('/ai-search');
+    expect(push).toHaveBeenCalledWith('/ai-search?from=search');
     expect(localStorage.getItem('input')).toBe('Tell me about Lumen Storage');
   });
 
@@ -233,7 +233,7 @@ describe('header search popover (desktop)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Open AI Agent' }));
 
-    expect(push).toHaveBeenCalledWith('/ai-search');
+    expect(push).toHaveBeenCalledWith('/ai-search?from=search');
     expect(localStorage.getItem('input')).toBeNull();
   });
 
@@ -262,7 +262,7 @@ describe('header search sheet (phone)', () => {
     expect(screen.getByRole('button', { name: 'All chats (4)' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Ask AI Agent a question'));
-    expect(push).toHaveBeenCalledWith('/ai-search');
+    expect(push).toHaveBeenCalledWith('/ai-search?from=search');
   });
 
   it('asks the typed term on the AI Search page', () => {
@@ -271,7 +271,7 @@ describe('header search sheet (phone)', () => {
 
     fireEvent.click(screen.getByText(/Ask AI Agent about/));
 
-    expect(push).toHaveBeenCalledWith('/ai-search');
+    expect(push).toHaveBeenCalledWith('/ai-search?from=search');
     expect(localStorage.getItem('input')).toBe('filecoin');
   });
 });

@@ -359,7 +359,7 @@ With the event drawer flag on, a team profile SHALL show an Events section in pl
 
 ### Requirement: A team's upcoming events come from its members
 
-A team's upcoming events SHALL be the events its current members are going to and show on their profiles. Each card's foot SHALL read "N from <team>", with up to three of those members' faces. The team's own roles at the event (Host, Speaker, Sponsor) SHALL show after the city. The upcoming group SHALL have no Add event, menu or empty state. It SHALL be shown to signed-in members only.
+A team's upcoming events SHALL be the events its current members are going to and show on their profiles. Each card's foot SHALL read "N from <team>", with up to three of those members' faces. The team's own roles at the event (Host, Speaker, Sponsor) SHALL show after the city. The upcoming group SHALL have no menu or empty state. It SHALL be shown to signed-in members only.
 
 #### Scenario: Three teammates going
 
@@ -371,6 +371,22 @@ A team's upcoming events SHALL be the events its current members are going to an
 
 - **WHEN** a signed-out visitor opens a team profile
 - **THEN** the Events section shows past events only
+
+### Requirement: Team leads and admins add an event from the team profile
+
+With the event drawer flag (`NEXT_PUBLIC_SHOW_EVENT_DRAWER`) and the LabOS event form (`NEXT_PUBLIC_EVENTS_LOCAL_SUBMIT`) on, the team profile's Events section SHALL have "Add event" in its header for a lead of that team and for a directory admin. It SHALL open the event form (`/events/submit`). Nobody else SHALL see it: not a lead of another team, a regular member or a signed-out visitor. For a team with no events, a lead or admin SHALL still get the section, titled "Events", with "Add event". The event is not linked to the team; team host and sponsor rules are still to be decided. The link is the only gate: the form itself is open to any signed-in member, as from the events page.
+
+#### Scenario: A lead of the team
+
+- **GIVEN** a member who leads Lighthouse
+- **WHEN** they open the Lighthouse profile and press "Add event"
+- **THEN** the event form opens
+
+#### Scenario: Anyone else
+
+- **GIVEN** a lead of another team, a regular member or a signed-out visitor
+- **WHEN** they open the Lighthouse profile
+- **THEN** the Events section has no "Add event"
 
 ### Requirement: Demo Day leads a team's Contributions
 

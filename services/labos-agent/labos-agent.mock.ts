@@ -28,6 +28,7 @@ import { recordMockTurn } from './labos-agent.history.mock';
  * - "edit team": the answer proposes a team edit (one action card).
  * - "forbidden": the answer proposes a team edit, and Confirm gets a 403 `ACTION_NOT_ALLOWED`.
  * - "save fails": the first Confirm gets no answer (Retry shows); the next Confirm saves.
+ * - "limit": C1 gets the daily limit before the stream (LAB-3358: a 429 `RATE_LIMITED` with `limit` and `resetAt`).
  *
  * Intro context (S3, `context.page` `intro`):
  * - Any message gives one intro draft for the context target (contract 8.2).
@@ -320,10 +321,28 @@ export function mockChatBody(request: LabosAgentChatRequest): LabosAgentChatResp
   };
 }
 
+/** LAB-3358: the backend's daily limit (C1), for the mock's "limit" word. */
+const MOCK_DAILY_LIMIT = 50;
+
+/** The mock 429 for the daily limit, shaped as `toError` reads the real body. Resets at the next 00:00 UTC. */
+export function mockDailyLimitError(now: Date = new Date()): LabosAgentError {
+  const reset = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+  const message = `You've reached today's limit of ${MOCK_DAILY_LIMIT} messages to the agent. It resets at 00:00 UTC.`;
+  const error = new LabosAgentError(429, 'RATE_LIMITED', message, Math.ceil((reset.getTime() - now.getTime()) / 1000));
+  error.bodyMessage = message;
+  error.limit = MOCK_DAILY_LIMIT;
+  error.resetAt = reset.toISOString();
+  return error;
+}
+
 async function chat(
   request: LabosAgentChatRequest,
   { signal, onUpdate }: LabosAgentStreamOptions = {},
 ): Promise<LabosAgentChatResponse> {
+  if (/limit/.test(request.message.toLowerCase())) {
+    await wait(STEP_MS, signal);
+    throw mockDailyLimitError();
+  }
   if (request.context?.page === 'intro' && request.context.introTarget.uid.startsWith('missing')) {
     await wait(STEP_MS, signal);
     throw new LabosAgentError(404, 'INTRO_TARGET_NOT_FOUND', 'The intro target was not found.');

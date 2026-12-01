@@ -170,3 +170,15 @@ export const LABOS_AGENT_HISTORY_TEXT = {
  * (`mcp_launch_bar`) still see the agent bar once. The server ui-flags take any key.
  */
 export const LABOS_AGENT_LAUNCH_BAR_FLAG = 'labos_agent_launch_bar';
+
+/**
+ * LAB-3358: the turn line for the daily limit on C1 (a 429 `RATE_LIMITED`; 50 messages per member per UTC day, Vova's
+ * values, Nov 30). `time` is the reset in the member's own time zone. A body with no `limit` or `resetAt` shows its
+ * own `message`, then `fallback`.
+ */
+export const LABOS_AGENT_DAILY_LIMIT_TEXT = {
+  reached: (limit: number, time: string) =>
+    `You've reached today's limit of ${limit} messages to the agent. You can ask again after ${time}.`,
+  tomorrow: (time: string) => `${time} tomorrow`,
+  fallback: "You've reached today's message limit for the agent. Try again later.",
+} as const;

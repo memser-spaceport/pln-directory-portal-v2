@@ -28,7 +28,7 @@ export type LabosAgentActionType =
   | 'intro-draft'
   | 'job-draft'
   | 'gap-fix';
-export type LabosAgentErrorType = 'timeout' | 'model-error' | 'http-4xx' | 'http-5xx' | 'network';
+export type LabosAgentErrorType = 'timeout' | 'model-error' | 'http-4xx' | 'http-5xx' | 'network' | 'rate-limited';
 export type LabosAgentSourceType = 'labos' | 'web';
 
 /** The shared properties of every `agent-*` event. */
@@ -86,10 +86,13 @@ export const agentActionType = (tool: LabosAgentProposalTool): LabosAgentActionT
 
 /**
  * The `errorType` of a failed answer. A stall is a `timeout`. No HTTP response, or a stream that broke after it
- * started, is `network`. Any other failure with a 2xx status is a `model-error`.
+ * started, is `network`. Any other failure with a 2xx status is a `model-error`. The C1 daily limit is `rate-limited`
+ * (LAB-3358).
  */
 export function agentErrorType(input: { status: number; code?: string; stalled?: boolean }): LabosAgentErrorType {
   if (input.stalled) return 'timeout';
+  // LAB-3358: the daily limit on C1 (a 429 `RATE_LIMITED`). Any other 429 stays `http-4xx`.
+  if (input.status === 429 && input.code === 'RATE_LIMITED') return 'rate-limited';
   if (input.status >= 500) return 'http-5xx';
   if (input.status >= 400) return 'http-4xx';
   if (input.status === 0 || input.code === 'STREAM_FAILED') return 'network';

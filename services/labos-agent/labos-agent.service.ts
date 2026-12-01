@@ -224,7 +224,8 @@ export async function toError(response: Response): Promise<LabosAgentError> {
   const raw = typeof body.code === 'string' ? body.code : typeof body.error === 'string' ? body.error : '';
   const code = (KNOWN_CODES as string[]).includes(raw) ? (raw as LabosAgentChatErrorCode) : 'UNKNOWN';
   const message = typeof body.message === 'string' ? body.message : response.statusText || 'The agent failed.';
-  const retryAfter = typeof body.retryAfterSeconds === 'number' ? body.retryAfterSeconds : undefined;
+  const retryAfter =
+    typeof body.retryAfterSeconds === 'number' ? body.retryAfterSeconds : retryAfterHeader(response, code);
   const closedStatus =
     code === 'PROPOSAL_CLOSED' && (CLOSED_STATUSES as unknown[]).includes(body.status)
       ? (body.status as LabosAgentClosedStatus)
@@ -247,7 +248,23 @@ export async function toError(response: Response): Promise<LabosAgentError> {
     draftStatus,
   );
   if (typeof body.message === 'string' && body.message.trim()) error.bodyMessage = body.message.trim();
+  // LAB-3358: the daily limit on C1 names its size and when it resets. A bad value drops out.
+  if (code === 'RATE_LIMITED') {
+    if (positiveInt(body.limit)) error.limit = body.limit as number;
+    if (typeof body.resetAt === 'string' && !Number.isNaN(Date.parse(body.resetAt))) error.resetAt = body.resetAt;
+  }
   return error;
+}
+
+/**
+ * LAB-3358: the `Retry-After` seconds of a `RATE_LIMITED` answer. The browser reads it only when the API exposes the
+ * header (CORS), so the body's `resetAt` comes first.
+ */
+function retryAfterHeader(response: Response, code: LabosAgentChatErrorCode): number | undefined {
+  if (code !== 'RATE_LIMITED') return undefined;
+  const raw = response.headers?.get('Retry-After');
+  const seconds = raw && /^\d+$/.test(raw.trim()) ? Number(raw.trim()) : NaN;
+  return Number.isFinite(seconds) ? seconds : undefined;
 }
 
 /** C1: `POST /v1/labos-agent/chat`. Streams the chunked JSON body and returns the full body at the end. */

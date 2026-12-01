@@ -6,6 +6,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Markdown } from '@/components/common/Markdown';
 import type { LabosAgentTurn as Turn } from '@/services/labos-agent/hooks/useLabosAgentChat';
+import { isDailyLimit } from '@/services/labos-agent/labos-agent.rate-limit';
 import { visibleWebSources } from '@/services/labos-agent/labos-agent.source-dedupe';
 import type { LabosAgentDecision } from '@/types/labos-agent.types';
 
@@ -48,7 +49,7 @@ function Check() {
 /**
  * One answer from the agent (from home-v2-b's AgentPanel turn): the steps while it works, then the streamed Markdown
  * answer, a pill with the LabOS items and web pages it used (LAB-3485), and its follow-up questions. A hard error or
- * a stall shows a message and Retry. A finished answer shows one action card per proposed edit (S2) and one draft
+ * a stall shows a message and Retry (not the daily limit, LAB-3358). A finished answer shows one action card per proposed edit (S2) and one draft
  * card per intro draft (S3).
  */
 export function LabosAgentTurn({
@@ -73,7 +74,8 @@ export function LabosAgentTurn({
   const thinking = working && !turn.content;
   const seconds = turn.endedAt ? Math.max(1, Math.round((turn.endedAt - turn.startedAt) / 1000)) : 0;
   const stepsOpen = thinking || showSteps;
-  const canRetry = turn.status === 'error' || turn.status === 'stalled';
+  // LAB-3358: a retry after the daily limit fails the same way, so that turn has no Retry.
+  const canRetry = turn.status === 'stalled' || (turn.status === 'error' && !isDailyLimit(turn.error));
 
   return (
     <div className={s.agentTurn} aria-busy={working}>

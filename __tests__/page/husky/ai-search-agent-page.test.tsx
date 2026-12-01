@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { LabosAgentChatResponse, LabosAgentClient } from '@/types/labos-agent.types';
 import { mockMentions } from '@/services/labos-agent/labos-agent.mock';
 import { LabosAgentError } from '@/services/labos-agent/labos-agent.errors';
+import { formatResetTime } from '@/services/labos-agent/labos-agent.rate-limit';
 
 /**
  * LAB-3457: AI agent chat runs on the agent for members inside the gate. The real page, store, composer hook, turn
@@ -230,6 +231,38 @@ describe('LAB-3457: AI agent chat on the agent', () => {
       expect(screen.getByRole('button', { name: /Worked for \d+s · 1 step/ })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Which one is hiring?' })).toBeInTheDocument();
       expect(screen.getByTestId('title-bar')).toHaveTextContent('Which teams work on decentralized storage?');
+    });
+
+    it('LAB-3358: the daily limit says when to ask again, with no Retry, and the composer still sends', async () => {
+      const resetAt = '2026-12-02T00:00:00.000Z';
+      chat.mockRejectedValueOnce(
+        Object.assign(new LabosAgentError(429, 'RATE_LIMITED', 'Limit'), { limit: 50, resetAt }),
+      );
+      signIn();
+      wrap(<AgentChat />);
+      type(field(), 'Which teams work on storage?');
+      fireEvent.keyDown(field(), { key: 'Enter' });
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        `You've reached today's limit of 50 messages to the agent. You can ask again after ${formatResetTime(new Date(resetAt), new Date())}.`,
+      );
+      expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+
+      type(field(), 'And which one is hiring?');
+      fireEvent.keyDown(field(), { key: 'Enter' });
+      expect(await screen.findByText('Three teams work on storage.')).toBeInTheDocument();
+      expect(chat).toHaveBeenCalledTimes(2);
+    });
+
+    it('LAB-3358: a 5xx keeps the plain message and Retry', async () => {
+      chat.mockRejectedValueOnce(new LabosAgentError(503, 'UNKNOWN', 'Down'));
+      signIn();
+      wrap(<AgentChat />);
+      type(field(), 'Which teams work on storage?');
+      fireEvent.keyDown(field(), { key: 'Enter' });
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('The agent did not finish the answer.');
+      expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
     });
 
     it('Ctrl/⌘ J on this page (the corner event) puts focus in the composer, on a new chat and in a thread', async () => {

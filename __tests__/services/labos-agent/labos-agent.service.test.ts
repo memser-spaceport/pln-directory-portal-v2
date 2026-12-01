@@ -114,6 +114,53 @@ describe('LAB-3298: LabOS agent C1 client', () => {
     });
   });
 
+  describe('LAB-3358: the daily limit (429 RATE_LIMITED)', () => {
+    const limitBody = {
+      code: 'RATE_LIMITED',
+      message: "You've reached today's limit of 50 messages to the agent. It resets at 00:00 UTC.",
+      limit: 50,
+      resetAt: '2026-12-02T00:00:00.000Z',
+    };
+
+    it('keeps limit, resetAt and the body message', async () => {
+      mockedFetch.mockResolvedValueOnce(jsonResponse(limitBody, 429));
+      await expect(liveLabosAgentClient.chat(request)).rejects.toMatchObject({
+        status: 429,
+        code: 'RATE_LIMITED',
+        limit: 50,
+        resetAt: '2026-12-02T00:00:00.000Z',
+        bodyMessage: limitBody.message,
+      });
+    });
+
+    it('drops a bad limit or resetAt', async () => {
+      mockedFetch.mockResolvedValueOnce(jsonResponse({ ...limitBody, limit: '50', resetAt: 'soon' }, 429));
+      const error = await liveLabosAgentClient.chat(request).catch((e) => e);
+      expect(error.limit).toBeUndefined();
+      expect(error.resetAt).toBeUndefined();
+    });
+
+    it('reads Retry-After when the body has no retryAfterSeconds', async () => {
+      mockedFetch.mockResolvedValueOnce(
+        new Response(JSON.stringify({ code: 'RATE_LIMITED' }), { status: 429, headers: { 'Retry-After': '3600' } }),
+      );
+      await expect(liveLabosAgentClient.chat(request)).rejects.toMatchObject({ retryAfterSeconds: 3600 });
+    });
+
+    it('a 429 with no RATE_LIMITED keeps no limit fields', async () => {
+      mockedFetch.mockResolvedValueOnce(
+        new Response(JSON.stringify({ statusCode: 429, message: 'ThrottlerException: Too Many Requests', limit: 9 }), {
+          status: 429,
+          headers: { 'Retry-After': '60' },
+        }),
+      );
+      const error = await liveLabosAgentClient.chat(request).catch((e) => e);
+      expect(error).toMatchObject({ status: 429, code: 'UNKNOWN' });
+      expect(error.limit).toBeUndefined();
+      expect(error.retryAfterSeconds).toBeUndefined();
+    });
+  });
+
   it('reports a broken connection as STREAM_FAILED', async () => {
     mockedFetch.mockRejectedValue(new TypeError('network'));
     await expect(liveLabosAgentClient.chat(request)).rejects.toMatchObject({ code: 'STREAM_FAILED', status: 0 });

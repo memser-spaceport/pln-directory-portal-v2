@@ -191,7 +191,7 @@ With the event drawer flag on, a member profile SHALL show one Events section in
 
 ### Requirement: The Events section's title and group labels
 
-The section SHALL always be titled "Events" (LAB-3230). Each group present SHALL have its label: "<First name> is going to" (or "You're going to" for the owner) and "Past events" (LAB-3234). With neither group, the section SHALL be absent.
+The section SHALL always be titled "Events" (LAB-3230). Each group present SHALL have its label: "<First name> is going to" (or "You're going to" for the owner) and "Past events" (LAB-3234). The going label SHALL appear only above upcoming cards: an upcoming group that shows the owner's empty state has no label. With neither group, the section SHALL be absent.
 
 #### Scenario: Only past events
 
@@ -303,6 +303,7 @@ On their own profile, a member with permission to mark attendance SHALL have "Ad
 - **GIVEN** the owner has no upcoming events
 - **WHEN** they open their profile
 - **THEN** the upcoming group reads "No upcoming events on your profile yet." with an "Add event" button
+- **AND** the section does not say "You're going to"
 
 ### Requirement: The owner manages an upcoming event
 

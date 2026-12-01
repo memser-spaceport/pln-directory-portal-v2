@@ -185,10 +185,30 @@ describe('MemberEventsSection (LAB-3217)', () => {
       upcomingEmpty: <p>No upcoming events on your profile yet.</p>,
     });
 
-    // The empty slot keeps the upcoming group, so both groups are labelled.
     expect(title()).toHaveTextContent(/^Events$/);
     expect(screen.getByText('No upcoming events on your profile yet.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add event' })).toBeInTheDocument();
+  });
+
+  it('an empty upcoming group has no "You\'re going to" label, with or without past events', () => {
+    const empty = <p>No upcoming events on your profile yet.</p>;
+    const { rerender } = renderSection({ isOwner: true, upcoming: [], upcomingTotal: 0, upcomingEmpty: empty });
+    expect(groupLabels()).toEqual(['Past events']);
+    expect(screen.getByText('No upcoming events on your profile yet.')).toBeInTheDocument();
+
+    rerender(
+      <MemberEventsSection
+        firstName="Ana"
+        isOwner
+        upcoming={[]}
+        upcomingTotal={0}
+        past={[]}
+        pastTotal={0}
+        upcomingEmpty={empty}
+      />,
+    );
+    expect(groupLabels()).toEqual([]);
+    expect(screen.getByText('No upcoming events on your profile yet.')).toBeInTheDocument();
   });
 
   it('renders a card menu from the slot, and the menu can open the drawer at the plans step', () => {

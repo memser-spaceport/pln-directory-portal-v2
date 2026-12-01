@@ -50,7 +50,7 @@ export function LabosAgentLaunchBar() {
         <div className={s.launchMain}>
           <span className={s.launchNew}>New</span>
           <span className={s.launchText}>
-            Meet the LabOS agent. Ask it anything about the network, or have it do the task for you.
+            Meet the LabOS agent. Ask it anything about the network, or have it complete a LabOS task for you.
           </span>
           <button type="button" className={s.launchCta} onClick={tryIt}>
             Try it

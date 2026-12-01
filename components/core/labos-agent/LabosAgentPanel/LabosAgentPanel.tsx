@@ -31,6 +31,8 @@ import {
   LABOS_AGENT_MENTION_TEXT,
   LABOS_AGENT_PAGE_TEXT,
   LABOS_AGENT_PANEL_LOAD_TEXT,
+  LABOS_AGENT_PROFILE_FILL,
+  LABOS_AGENT_PROFILE_PROMPT,
   LABOS_AGENT_RECENT_TEXT,
 } from '@/services/labos-agent/constants';
 import { useLabosAgentAccess } from '@/services/labos-agent/hooks/useLabosAgentAccess';
@@ -71,15 +73,15 @@ type EmptyPrompt = { text: string; topic: PromptTopic; fill?: string };
  * (`pagePrompts` before `agentPrompts`). The news story keeps its three questions, and an intro has none: its message
  * is already in the composer.
  */
-function emptyPrompts(page: LabosAgentOpenPage | 'none', canRequestIntro: boolean): EmptyPrompt[] {
+function emptyPrompts(page: LabosAgentOpenPage | 'none'): EmptyPrompt[] {
   const t = LABOS_AGENT_EMPTY_TEXT;
   if (page === 'news-story') return t.storyPrompts.map((text) => ({ text, topic: 'news' }));
   if (page === 'intro') return [];
   const general: EmptyPrompt[] = [
     {
-      text: canRequestIntro ? t.profilePromptIntro : t.profilePromptOther,
+      text: LABOS_AGENT_PROFILE_PROMPT,
       topic: 'profile',
-      fill: t.profileFill,
+      fill: LABOS_AGENT_PROFILE_FILL,
     },
     { text: t.networkPrompt, topic: 'news' },
   ];
@@ -443,7 +445,7 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
             <h2 className={s.hello}>{LABOS_AGENT_EMPTY_TEXT.greeting(firstName)}</h2>
             <p className={s.helloSub}>{emptyLine(page, canRequestIntro)}</p>
             <ul className={s.prompts}>
-              {emptyPrompts(page, canRequestIntro).map((p) => (
+              {emptyPrompts(page).map((p) => (
                 <li key={p.text}>
                   <button
                     type="button"

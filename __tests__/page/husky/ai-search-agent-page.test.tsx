@@ -169,8 +169,8 @@ describe('LAB-3457: AI agent chat on the agent', () => {
         within(prompts)
           .getAllByRole('button')
           .map((b) => b.textContent),
-      ).toEqual(['Update my profile: I moved to Lisbon']);
-      expect(prompts).toHaveTextContent(/^Update my profile: I moved to Lisbon$/);
+      ).toEqual(['Update my profile']);
+      expect(prompts).toHaveTextContent(/^Update my profile$/);
       expect(screen.queryByText('Try asking')).not.toBeInTheDocument();
       expect(screen.queryByText('Make a request')).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Question one?' })).not.toBeInTheDocument();
@@ -198,7 +198,7 @@ describe('LAB-3457: AI agent chat on the agent', () => {
       ).toEqual([
         "I need intros to founders who raised a Series A this year, I'm planning a fundraise",
         'Update Lattice Compute’s profile from its website',
-        "Update my profile: I'm now CEO and based in Lisbon",
+        'Update my profile',
       ]);
     });
 
@@ -207,7 +207,7 @@ describe('LAB-3457: AI agent chat on the agent', () => {
       wrap(<AgentChat />);
       const prompts = screen.getByTestId('agent-chat-prompts');
       expect(within(prompts).queryByRole('button', { name: /intros/ })).not.toBeInTheDocument();
-      expect(within(prompts).getByRole('button', { name: 'Update my profile: I moved to Lisbon' })).toBeInTheDocument();
+      expect(within(prompts).getByRole('button', { name: 'Update my profile' })).toBeInTheDocument();
     });
   });
 
@@ -370,12 +370,23 @@ describe('LAB-3457: AI agent chat on the agent', () => {
       expect(opened[0][1]).toMatchObject({ sourceCount: 2, surface: 'page', entryPoint: 'ai-search-page' });
     });
 
-    it('a picked prompt sends at once', async () => {
+    it('the Profile suggestion fills the field without sending', async () => {
       signIn();
       wrap(<AgentChat />);
-      fireEvent.click(screen.getByRole('button', { name: 'Update my profile: I moved to Lisbon' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Update my profile' }));
+      expect(field()).toHaveValue('Update my profile: ');
+      expect(field()).toHaveFocus();
+      expect(field().selectionStart).toBe('Update my profile: '.length);
+      await act(async () => {});
+      expect(chat).not.toHaveBeenCalled();
+    });
+
+    it('a picked team prompt still sends at once', async () => {
+      signIn({ leadingTeams: ['team-1'], mainTeamName: 'Lattice Compute' });
+      wrap(<AgentChat />);
+      fireEvent.click(screen.getByRole('button', { name: 'Update Lattice Compute’s profile from its website' }));
       await waitFor(() => expect(chat).toHaveBeenCalledTimes(1));
-      expect(chat.mock.calls[0][0].message).toBe('Update my profile: I moved to Lisbon');
+      expect(chat.mock.calls[0][0].message).toBe('Update Lattice Compute’s profile from its website');
     });
 
     it('the field becomes Stop while the answer streams, and Stop ends the turn', async () => {

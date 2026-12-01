@@ -1,16 +1,19 @@
 import type { IUserInfo } from '@/types/shared.types';
 
+import { LABOS_AGENT_PROFILE_FILL, LABOS_AGENT_PROFILE_PROMPT } from './constants';
+
 /** What a request prompt is about: its glyph (prototype `agent/script.tsx` `Topic`). */
 export type LabosAgentRequestTopic = 'intro' | 'team' | 'profile';
 
 export interface LabosAgentRequestPrompt {
   text: string;
   topic: LabosAgentRequestTopic;
+  fill?: string;
 }
 
 /**
  * LAB-3457: the request prompts of the new chat (LAB-3492: one list, no heading). The prototype's role prompts (`agent/script.tsx`
- * `rolePrompts`, verbatim), kept to the actions the agent has in v0: intro drafts for members who can request intros,
+ * `rolePrompts`), kept to the actions the agent has in v0: intro drafts for members who can request intros,
  * team edits for team leads, profile edits for everyone. Team news and forum drafts come with their own tickets.
  * Order as in the prototype: intro, team, profile.
  */
@@ -30,11 +33,6 @@ export function labosAgentRequestPrompts(input: {
   if (team && (user?.leadingTeams?.length ?? 0) > 0) {
     prompts.push({ text: `Update ${team}’s profile from its website`, topic: 'team' });
   }
-  prompts.push({
-    text: canRequestIntro
-      ? "Update my profile: I'm now CEO and based in Lisbon"
-      : 'Update my profile: I moved to Lisbon',
-    topic: 'profile',
-  });
+  prompts.push({ text: LABOS_AGENT_PROFILE_PROMPT, topic: 'profile', fill: LABOS_AGENT_PROFILE_FILL });
   return prompts;
 }

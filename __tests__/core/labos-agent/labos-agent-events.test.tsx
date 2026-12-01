@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -102,6 +102,12 @@ const answer = (over: Partial<LabosAgentChatResponse> = {}): LabosAgentChatRespo
   drafts: [],
   ...over,
 });
+
+/** LAB-3485: the sources list sits behind the "N sources" pill. */
+const openSources = async () => {
+  fireEvent.click(screen.getByRole('button', { name: /^\d+ sources?$/ }));
+  return screen.findByRole('dialog');
+};
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -258,6 +264,7 @@ describe('LAB-3297: agent events', () => {
     renderApp();
     await open(newsContext, 'news-story');
     await send(MESSAGE);
+    await openSources();
     const link = screen.getByText('Story ref').closest('a');
     expect(link).toHaveAttribute('href', '/?news=n-2');
     fireEvent.click(link as HTMLAnchorElement);
@@ -274,6 +281,7 @@ describe('LAB-3297: agent events', () => {
     renderApp();
     await open(newsContext, 'news-story');
     await send(MESSAGE);
+    await openSources();
     // D8: a web ref keeps a real page title, but the test finds the link by its href, so labels do not matter.
     const link = document.querySelector<HTMLAnchorElement>('a[href="https://example.com/acme"]');
     expect(link).toHaveTextContent('Acme site');
@@ -281,6 +289,40 @@ describe('LAB-3297: agent events', () => {
     expect(link?.getAttribute('rel')).toEqual(expect.stringContaining('noopener'));
     fireEvent.click(link as HTMLAnchorElement);
     expect(one('agent-source-clicked')).toMatchObject({ sourceType: 'web', position: 1 });
+  });
+
+  it('agent-sources-opened (LAB-3485): once for each open, with the number on the pill and no titles or ids', async () => {
+    chat.mockResolvedValue(
+      answer({
+        sources: ['https://example.com/acme', 'https://example.com/other'],
+        sourceRefs: [{ type: 'web', title: 'Acme page', externalUrl: 'https://example.com/acme/' }],
+      }),
+    );
+    renderApp();
+    await open(newsContext, 'news-story');
+    await send(MESSAGE);
+    expect(events('agent-sources-opened')).toHaveLength(0);
+
+    const list = await openSources();
+    expect(screen.getByRole('button', { name: '2 sources' })).toBeInTheDocument();
+    expect(within(list).getAllByRole('link')).toHaveLength(2);
+    const opened = one('agent-sources-opened');
+    expect(opened).toMatchObject({ sourceCount: 2, surface: 'panel', flow: 'news', entryPoint: 'news-story' });
+    expect(opened.conversationId).toMatch(UUID);
+    expect(Object.keys(opened).sort()).toEqual(
+      ['conversationId', 'entryPoint', 'flow', 'loggedInUserUid', 'pageType', 'sourceCount', 'surface'].sort(),
+    );
+    expect(JSON.stringify(opened)).not.toMatch(/Acme|example\.com/);
+
+    // Esc closes the list, not the panel, even while focus is still on the pill; a second open sends a second event.
+    expect(list).toBeInTheDocument();
+    const pill = screen.getByRole('button', { name: '2 sources' });
+    pill.focus();
+    fireEvent.keyDown(pill, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('complementary', { name: 'Agent' })).toBeInTheDocument();
+    await openSources();
+    expect(events('agent-sources-opened')).toHaveLength(2);
   });
 
   it('agent-answer-shown (V0-R4): the C1 final chunk counts win when they come', async () => {
@@ -335,6 +377,7 @@ describe('LAB-3297: agent events', () => {
     renderApp();
     await open(newsContext, 'news-story');
     await send(MESSAGE);
+    await openSources();
     // Find the web ref by its href: D8 (LAB-3298) shows its domain as the title.
     fireEvent.click(document.querySelector('a[href="https://example.com/acme"]') as HTMLAnchorElement);
     fireEvent.click(screen.getByText('Acme team').closest('a') as HTMLAnchorElement);
@@ -349,8 +392,11 @@ describe('LAB-3297: agent events', () => {
     renderApp();
     await open(newsContext, 'news-story');
     await send(MESSAGE);
+    await openSources();
 
-    fireEvent.click(screen.getByText(STORY_TITLE, { selector: '.refTitle' }));
+    fireEvent.click(screen.getByText(STORY_TITLE, { selector: '.rowTitle' }));
+    // A LabOS row opens in the same tab and closes the list, so open it again for the web row.
+    await openSources();
     fireEvent.click(screen.getByText('example.com'));
     const clicks = events('agent-source-clicked');
     expect(clicks).toHaveLength(2);

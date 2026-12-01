@@ -845,6 +845,8 @@ export const LABOS_AGENT_ANALYTICS_EVENTS = {
   OPEN_AI_SEARCH_CLICKED: 'agent-open-ai-search-clicked',
   /** LAB-3429: the member resized the agent slot (a drag, a key, or a reset). */
   PANEL_RESIZED: 'agent-panel-resized',
+  /** LAB-3485: the member opened an answer's sources list (the "N sources" pill). */
+  SOURCES_OPENED: 'agent-sources-opened',
 };
 
 export const AFFINITY_ANALYTICS_EVENTS = {

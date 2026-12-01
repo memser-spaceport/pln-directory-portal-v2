@@ -147,6 +147,14 @@ describe('toAllEventsItem', () => {
     expect(toAllEventsItem(row({ venue: { address: 'x', latitude: 95, longitude: 1 } })).venuePoint).toBeNull();
   });
 
+  it('drops a venue at 0,0 and keeps a real 0 on one axis (LAB-3446)', () => {
+    expect(toAllEventsItem(row({ venue: { address: null, latitude: 0, longitude: 0 } })).venuePoint).toBeNull();
+    expect(toAllEventsItem(row({ venue: { address: 'x', latitude: 0, longitude: 32.58 } })).venuePoint).toEqual({
+      lat: 0,
+      lng: 32.58,
+    });
+  });
+
   it('hides attendance when the event hides it', () => {
     const item = toAllEventsItem(row({ goingCount: null }));
     expect(item.goingCount).toBeNull();

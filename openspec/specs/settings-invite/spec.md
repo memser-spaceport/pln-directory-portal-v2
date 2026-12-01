@@ -10,6 +10,13 @@ Where a signed-in member finds and copies their personal LabOS invite link (LAB-
 
 The page `/settings/invite` SHALL read `GET /v1/members/me/invite-link` with the member's session. It SHALL show `inviteUrl` exactly as the API returns it. The page SHALL use no mock link and send no new analytics events.
 
+#### Scenario: The invite tab explains what LabOS offers
+
+- **WHEN** a signed-in member opens Settings → Invite
+- **THEN** the page shows the approved intro above the invite link card, even if the link is not available
+
+> Invite someone to the Protocol Labs network. On LabOS they can find teams and members, follow network news, and see events and open roles across 760+ organizations.
+
 #### Scenario: Copy the link
 
 - **GIVEN** a signed-in member and a valid API response

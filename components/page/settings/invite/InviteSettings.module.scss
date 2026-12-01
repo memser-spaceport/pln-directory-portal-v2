@@ -1,5 +1,12 @@
 @use 'styles/media.scss';
 
+.intro {
+  margin: 0;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  line-height: 20px;
+}
+
 .linkRow {
   display: flex;
   align-items: center;

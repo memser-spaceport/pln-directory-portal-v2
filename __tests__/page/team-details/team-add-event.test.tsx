@@ -1,8 +1,11 @@
 /**
  * "Add event" on the team profile: shown to the team's leads and admins only, and opens the LabOS event form.
  */
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
+
+const mockPush = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }));
 
 const flag = { on: true };
 jest.mock('@/utils/events-submit', () => ({
@@ -45,10 +48,11 @@ const renderAs = (user: IUserInfo | null, events = WITH_PAST) => {
   return render(<TeamProfileEvents teamUid={TEAM_UID} teamName="Lighthouse" isLoggedIn={!!user} />);
 };
 
-const addEvent = () => screen.queryByRole('link', { name: 'Add event' });
+const addEvent = () => screen.queryByRole('button', { name: 'Add event' });
 
 beforeEach(() => {
   flag.on = true;
+  mockPush.mockClear();
 });
 
 describe('Add event on the team profile', () => {
@@ -58,7 +62,9 @@ describe('Add event on the team profile', () => {
   ])('%s gets Add event, which opens the event form', (_, user) => {
     renderAs(user);
 
-    expect(addEvent()).toHaveAttribute('href', '/events/submit');
+    fireEvent.click(addEvent()!);
+
+    expect(mockPush).toHaveBeenCalledWith('/events/submit');
   });
 
   it.each([

@@ -4,7 +4,13 @@ import { PAGE_ROUTES } from '@/utils/constants';
 
 import type { IAiSearchReturn } from '../types/aiSearchReturn';
 
-import { AI_SEARCH_RETURN_KEY, AI_SEARCH_HISTORY_PARAM, HEADER_SEARCH_OPEN_PARAM } from '../constants/aiSearchHandoff';
+import {
+  AI_SEARCH_RETURN_KEY,
+  AI_SEARCH_HISTORY_PARAM,
+  AI_SEARCH_FROM_PARAM,
+  AI_SEARCH_FROM_SEARCH,
+  HEADER_SEARCH_OPEN_PARAM,
+} from '../constants/aiSearchHandoff';
 
 interface Input {
   router: ReturnType<typeof useRouter>;
@@ -43,7 +49,10 @@ export function openAiSearch(input: Input) {
   }
 
   const path = threadId ? `${PAGE_ROUTES.HUSKY}/${threadId}` : PAGE_ROUTES.HUSKY;
-  router.push(showHistory ? `${path}?${AI_SEARCH_HISTORY_PARAM}=open` : path);
+  // LAB-3493: the chat search opens is the one that offers "Back to search".
+  const params = new URLSearchParams({ [AI_SEARCH_FROM_PARAM]: AI_SEARCH_FROM_SEARCH });
+  if (showHistory) params.set(AI_SEARCH_HISTORY_PARAM, 'open');
+  router.push(`${path}?${params.toString()}`);
   if (!threadId) {
     // Already on /ai-search, the open chat makes way for a new one.
     document.dispatchEvent(new CustomEvent('new-chat'));

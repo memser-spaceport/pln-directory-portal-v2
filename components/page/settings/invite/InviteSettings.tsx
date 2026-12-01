@@ -11,6 +11,7 @@ import { triggerLoader } from '@/utils/common.utils';
 import tab from '@/components/page/connected-accounts/ConnectedAccounts.module.scss';
 
 import { InviteLinkCard } from './InviteLinkCard';
+import s from './InviteSettings.module.scss';
 
 /** Settings → Invite (LAB-3398). It shows only the live link from the API, never a link of its own. */
 export function InviteSettings({ userInfo }: { userInfo: IUserInfo }) {
@@ -31,6 +32,10 @@ export function InviteSettings({ userInfo }: { userInfo: IUserInfo }) {
   return (
     <div className={tab.root}>
       <h5 className={tab.title}>Invite to LabOS</h5>
+      <p className={s.intro}>
+        Invite someone to the Protocol Labs network. On LabOS they can find teams and members, follow network news, and
+        see events and open roles across 760+ organizations.
+      </p>
       <div className={tab.card} aria-busy={!data && !isError}>
         <div className={tab.cardHeader}>Your invite link</div>
         <div className={tab.cardContent}>

@@ -59,6 +59,17 @@ describe('invite link service', () => {
 });
 
 describe('Settings → Invite', () => {
+  it('shows the approved invite intro while the link loads', () => {
+    query({});
+    renderTab();
+
+    expect(
+      screen.getByText(
+        'Invite someone to the Protocol Labs network. On LabOS they can find teams and members, follow network news, and see events and open roles across 760+ organizations.',
+      ),
+    ).toBeVisible();
+  });
+
   it('sends a signed-out visitor to sign-in with a fixed returnTo', async () => {
     await expect(InviteSettingsPage()).rejects.toThrow('NEXT_REDIRECT');
     expect(mockRedirect).toHaveBeenCalledWith('/home?returnTo=settings-invite#login');

@@ -2,6 +2,7 @@
 
 import { useState, ReactNode, useRef, useEffect, useCallback, useMemo } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronDownIcon } from '@/components/icons';
 import SupportSection from '@/components/page/aligement-assets/rounds/sections/support-section';
@@ -698,9 +699,12 @@ function buildFaqCategories(kpiWeights: KpiWeightEntry[] | undefined): FAQCatego
             <div>
               <p style={{ marginBottom: '8px' }}>
                 Starting in December 2026, the{' '}
-                <a href="/alignment-asset/portfolio-holdings" style={{ color: '#156ff7', textDecoration: 'underline' }}>
+                <Link
+                  href="/alignment-asset/portfolio-holdings"
+                  style={{ color: '#156ff7', textDecoration: 'underline' }}
+                >
                   Portfolio and Holdings
-                </a>{' '}
+                </Link>{' '}
                 page will show two figures:
               </p>
               <ul style={{ paddingLeft: '20px', listStyleType: 'disc', marginBottom: '16px' }}>

@@ -27,7 +27,11 @@ import {
 } from '@/services/labos-agent/labos-agent.thread-turns';
 import { LABOS_AGENT_PAGE_FOCUS_EVENT } from '@/services/labos-agent/labos-agent.handoff';
 import { replacedDraftIds } from '@/services/labos-agent/labos-agent.open-cards';
-import { labosAgentRequestPrompts, type LabosAgentRequestTopic } from '@/services/labos-agent/labos-agent.page';
+import {
+  labosAgentRequestPrompts,
+  type LabosAgentRequestPrompt,
+  type LabosAgentRequestTopic,
+} from '@/services/labos-agent/labos-agent.page';
 import { useLabosAgentStore } from '@/services/labos-agent/store';
 import type { LabosAgentMentionChip } from '@/types/labos-agent.types';
 import { generateUUID } from '@/utils/common.utils';
@@ -210,7 +214,13 @@ export function AgentChat({ threadId: savedThreadId }: { threadId?: string } = {
       <>
         <ChatTitleBar />
         <div className={chat.home}>
-          <AgentChatHome composer={composer('home')} onPick={(text) => sendTyped(text, [])} />
+          <AgentChatHome
+            composer={composer('home')}
+            onPick={({ text, fill }) => {
+              if (fill) composerRef.current?.setText(fill);
+              else sendTyped(text, []);
+            }}
+          />
         </div>
       </>
     );
@@ -272,7 +282,7 @@ export function AgentChat({ threadId: savedThreadId }: { threadId?: string } = {
 
 interface AgentChatHomeProps {
   composer: React.ReactNode;
-  onPick: (text: string) => void;
+  onPick: (prompt: LabosAgentRequestPrompt) => void;
 }
 
 /**
@@ -305,7 +315,7 @@ function AgentChatHome({ composer, onPick }: AgentChatHomeProps) {
             const Glyph = REQUEST_GLYPHS[p.topic];
             return (
               <li key={p.text}>
-                <button type="button" className={s.promptRow} onClick={() => onPick(p.text)}>
+                <button type="button" className={s.promptRow} onClick={() => onPick(p)}>
                   <Glyph weight="regular" className={s.promptGlyph} aria-hidden />
                   <span>{p.text}</span>
                 </button>

@@ -52,7 +52,7 @@ import type { IUserInfo } from '@/types/shared.types';
 const AGENT_FLAG = 'labos_agent_launch_bar';
 const MCP_FLAG = 'mcp_launch_bar';
 // Polina's copy (LAB-3486, Dec 1), verbatim.
-const AGENT_TEXT = 'Meet the LabOS agent. Ask it anything about the network, or have it do the task for you.';
+const AGENT_TEXT = 'Meet the LabOS agent. Ask it anything about the network, or have it complete a LabOS task for you.';
 const MCP_TEXT =
   'Search teams and members, post news or team updates right from your AI session. LabOS now works with AI agents.';
 

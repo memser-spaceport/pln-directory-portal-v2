@@ -104,6 +104,7 @@ To add a prototype: create `prototypes/entries/<key>/` (component + `mocks.ts`),
 
 ## LabOS agent (LAB-3272)
 
+- The "Update my profile" suggestion (LAB-3501) fills the composer on the panel and full page. Only the member submits it.
 - Open the agent only through `openAgent({ context })` from `useOpenAgent()` (`services/labos-agent/store.ts`). `LabosAgentRoot` mounts the one panel, client-only, through `app/ClientDynamics.tsx`.
 - The store keeps one chat per context (`chatKey`), so closing the panel keeps the chat. Do not keep turns in component state.
 - `AskAgentButton` and the panel show only when `useLabosAgentAccess()` is true: the local gate, a signed-in member and `GET /v1/labos-agent/access`.

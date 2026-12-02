@@ -572,13 +572,13 @@ $error: var(--foreground-error-primary, #d21a0e);
 
 // Join walkthrough (inside SubmitDealModal's chrome)
 // Full screen on a phone: drop the overlay's gutter.
-.joinOverlay {
+.joinOverlay.joinOverlay {
   @media (max-width: 639px) {
     padding: 0;
   }
 }
 
-.joinRoot {
+.joinRoot.joinRoot {
   @media (max-width: 639px) {
     width: 100%;
     max-width: 100%;
@@ -694,11 +694,15 @@ $error: var(--foreground-error-primary, #d21a0e);
   color: $error;
 }
 
-// On a phone, the footer's pair fills the row (kit lesson 36).
-.joinFooter {
+// On a phone, the footer's pair fills the row (kit lesson 36). The right
+// padding keeps the pair clear of the prototype comment button (56px, fixed
+// 16px from the corner), which the shared shell draws over every prototype.
+.joinFooter.joinFooter {
   justify-content: flex-end;
 
   @media (max-width: 639px) {
+    padding-right: 80px;
+
     > * {
       flex: 1;
     }
@@ -710,12 +714,6 @@ $error: var(--foreground-error-primary, #d21a0e);
   position: fixed;
   left: 50%;
   bottom: 16px;
-
-  @media (max-width: 479px) {
-    left: 16px;
-    transform: none;
-  }
-
   z-index: 20;
   display: flex;
   align-items: center;
@@ -726,28 +724,28 @@ $error: var(--foreground-error-primary, #d21a0e);
   background: var(--foreground-neutral-primary, #0a0c11);
   transform: translateX(-50%);
   box-shadow: 0 8px 24px var(--transparent-dark-16, rgba(14, 15, 17, 0.16));
+
+  // Pinned left on a phone, clear of the prototype comment button.
+  @media (max-width: 479px) {
+    left: 16px;
+    transform: none;
+  }
 }
 
 .previewLabel {
   padding: 0 8px;
-
-  @media (max-width: 479px) {
-    display: none;
-  }
-
   font-size: 12px;
   line-height: 16px;
   color: var(--foreground-neutral-tertiary, #8897ae);
   white-space: nowrap;
+
+  @media (max-width: 479px) {
+    display: none;
+  }
 }
 
 .previewBtn {
   padding: 6px 12px;
-
-  @media (max-width: 479px) {
-    padding: 6px 10px;
-  }
-
   border: none;
   border-radius: 9999px;
   background: transparent;
@@ -763,6 +761,10 @@ $error: var(--foreground-error-primary, #d21a0e);
 
   &:focus-visible {
     outline: 2px solid var(--Neutral-White, #fff);
+  }
+
+  @media (max-width: 479px) {
+    padding: 6px 10px;
   }
 }
 

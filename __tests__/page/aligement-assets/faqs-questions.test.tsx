@@ -10,6 +10,8 @@ jest.mock('@/analytics/alignment-assets.analytics', () => ({
 jest.mock('@/hooks/useScrollDepthTracking', () => ({ useScrollDepthTracking: jest.fn() }));
 
 describe('FAQ questions', () => {
+  beforeEach(() => Object.values(mockHandlers).forEach((fn) => fn.mockClear()));
+
   it('reports the Portugal tax question under the id that follows the two older tax questions', () => {
     render(<FAQsPage />);
     const taxSection = within(document.getElementById('tax-implications') as HTMLElement);

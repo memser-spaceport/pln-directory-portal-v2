@@ -10,6 +10,8 @@ jest.mock('@/analytics/alignment-assets.analytics', () => ({
 jest.mock('@/hooks/useScrollDepthTracking', () => ({ useScrollDepthTracking: jest.fn() }));
 
 describe('FAQ questions', () => {
+  beforeEach(() => Object.values(mockHandlers).forEach((fn) => fn.mockClear()));
+
   it('reports the Portugal tax question under the id that follows the two older tax questions', () => {
     render(<FAQsPage />);
     const taxSection = within(document.getElementById('tax-implications') as HTMLElement);
@@ -21,6 +23,35 @@ describe('FAQ questions', () => {
       'tax-implications-2',
       expect.any(String),
       true,
+    );
+  });
+
+  it.each([
+    [/What is Reserve PLAA/, 'right-issuance-and-token-settlements-3'],
+    [/How does Reserve PLAA affect NAV/, 'right-issuance-and-token-settlements-4'],
+  ])('reports the Reserve PLAA question %s under %s, after the three older issuance questions', (name, id) => {
+    render(<FAQsPage />);
+    const issuanceSection = within(document.getElementById('right-issuance-and-token-settlements') as HTMLElement);
+
+    fireEvent.click(issuanceSection.getByRole('button', { name }));
+
+    expect(mockHandlers.onFaqsQuestionToggled).toHaveBeenCalledWith(
+      'right-issuance-and-token-settlements',
+      id,
+      expect.any(String),
+      true,
+    );
+  });
+
+  it('links the Reserve PLAA NAV answer to the Portfolio and Holdings page', () => {
+    render(<FAQsPage />);
+    const issuanceSection = within(document.getElementById('right-issuance-and-token-settlements') as HTMLElement);
+
+    fireEvent.click(issuanceSection.getByRole('button', { name: /How does Reserve PLAA affect NAV/ }));
+
+    expect(issuanceSection.getByRole('link', { name: 'Portfolio and Holdings' })).toHaveAttribute(
+      'href',
+      '/alignment-asset/portfolio-holdings',
     );
   });
 

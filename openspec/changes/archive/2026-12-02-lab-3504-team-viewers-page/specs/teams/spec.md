@@ -44,7 +44,7 @@
 
 ### Requirement: Team viewers page content
 
-The viewers page SHALL match the Figma frame "F1 landing · Who viewed Acme" on desktop and mobile: a "Back to {Team}" link, the title "Who viewed {Team}", "{N} members viewed {Team}’s team profile in the last 30 days.", a list headed "{N} viewers · last 30 days" with the role mix, one row per viewer (most recent first), and the note "Only signed-in members who opened {Team}’s team page are counted. Someone who came back counts once." Counts of 1 SHALL use the singular.
+The viewers page SHALL match the Figma frame "F1 landing · Who viewed Acme" on desktop and mobile: a "Back to {Team}" link, the title "Who viewed {Team}", "{N} members viewed {Team}’s team profile in the last 30 days.", a list headed "{N} viewers · last 30 days" with the role mix as the API words it, one row per viewer (most recent first), and the note "Only signed-in members who opened {Team}’s team page are counted. Someone who came back counts once." Counts of 1 SHALL use the singular.
 
 #### Scenario: Three viewers, one an investor, everything missing
 

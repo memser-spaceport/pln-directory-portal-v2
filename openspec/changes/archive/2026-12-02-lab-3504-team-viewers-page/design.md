@@ -9,6 +9,7 @@
   windowDays: 30;
   total: number;
   roleMix: { role: 'investor' | 'founder' | 'engineer' | 'designer' | 'product' | 'operations' | 'other'; count: number }[];
+  roleMixLabel: string; // '1 investor · 1 founder · 1 engineer'; '' when total is 0
   viewers: { memberUid: string; name: string; imageUrl: string | null; roleTitle: string | null; teamName: string | null;
              isInvestor: boolean; views: number; lastViewedAt: string }[]; // lastViewedAt desc
   missing: ('focusAreas' | 'events' | 'deals')[];
@@ -57,8 +58,8 @@ Desktop (frame 1440 wide): body padding 32px top, 80px bottom; content 1040px wi
 - **Note** "Only signed-in members who opened {Team}'s team page are counted. Someone who came back counts once.": Inter Regular 13/18 `#8897ae`, 24px below the list (20px on mobile).
 - **Missing card** "Missing from your team profile": white, 1px `#e2e8f0`, radius 12px, padding 20px, 16px gaps. Heading Inter SemiBold 16/24 `#0a0c11`; text "This is what viewers saw as empty on {Team}'s page." Inter Regular 14/20 `#455468` (4px gap). Items, 10px apart: 20px dashed-plus "missing" icon + Inter Medium 14/20 `#0a0c11`, labels from the API keys in this order: `focusAreas` "Focus areas", `events` "Events you're going to", `deals` "Deals for network teams". Button "Keep your team profile up to date", full width, 40px: the repo's primary fill button style (`components/common/Button` `.fill.primary`, `#1b4dff`, radius 8px, Inter Medium 14/20 white), rendered as a link to `/teams/{uid}?edit=profile`.
 - Copy: apostrophes are typographic (’) as in Figma. Counts use the singular for 1 ("1 member viewed…", "1 viewer · last 30 days", "Viewed 2 times").
-- `{when}`: `date-fns` `formatDistanceToNowStrict(lastViewedAt, { addSuffix: true })` → "2 days ago", "12 days ago", "3 hours ago"; a future or invalid date shows "just now" / no time. (`utils/formatTimeAgo` abbreviates to "2d ago", which does not match Figma.)
-- Role mix text: "{count} {role}" joined by " · ", in the API's order (the API sorts it). Plural for count > 1: investors, founders, engineers, designers; `product`, `operations` and `other` stay as they are. See open question 3.
+- `{when}`: `date-fns` `formatDistanceStrict(lastViewedAt, now, { addSuffix: true })` → "2 days ago", "12 days ago", "3 hours ago"; a future or invalid date shows "just now" / no time. (`utils/formatTimeAgo` abbreviates to "2d ago", which does not match Figma.)
+- Role mix text: the API's `roleMixLabel`, shown as is (decided Dec 2: the backend formats it so the email and the page read the same). The FE does not format `roleMix`. An empty label shows nothing.
 - Tokens: every colour is written as `var(--token, #fallback)` with the Figma fallback (the DS tokens do not load at runtime, so the fallback is what paints). Breakpoints through `styles/media.scss` mixins.
 
 ### Viewers page: states not in Figma (self-designed; Polina reviews)
@@ -83,13 +84,13 @@ No viewer names in any event. The 403 and error states send no event.
 
 ### Components
 
-- New `components/page/team-details/TeamViewers/`: `TeamViewersView` (client; analytics, layout), `ViewerRow`, `InvestorBadge`, `MissingFieldsCard`, `formatRoleMix.ts`, `formatViewedLine.ts`, `TeamViewersMessage` (403/error), `TeamViewersSkeleton`.
+- New `components/page/team-details/TeamViewers/`: `TeamViewersView` (client; analytics, layout), `ViewerRow`, `InvestorBadge`, `MissingFieldsCard`, `formatViewedLine.ts`, `TeamViewersMessage` (403/error), `TeamViewersSkeleton`.
 - Reused: `components/common/Button` styles, Next `Link`, `next/image` (avatar), `styles/media.scss` mixins, `useTeamAnalytics`, `getTeam` (team name for 403/error), the sign-in link shape of `applicantsEarlyRedirect`.
 
 ## Open questions
 
-1. **The button opens a form that cannot fix the listed fields.** The main edit form has description, stage, tags and about, but not focus areas (own section edit), events (members' "going", not edited on the team) or deals. The brief and ticket say "opens the team profile in edit mode" and the email body mentions "company description", so this change opens the main form. Should `?edit=profile` instead open the Focus Areas edit when focus areas are missing? (Lead / Anuj.)
-2. **Nothing missing**: hide the missing card (and with it the only "Keep your team profile up to date" button on the page), or keep the card with the button and a "Nothing missing" line? Default here: hide, matching the email (AC5). (Polina.)
-3. **Role mix wording**: the email and the page should read the same. Ask backend to return the formatted label (e.g. `roleMixLabel: "1 investor · 1 founder · 1 engineer"`) next to `roleMix`, so the plural rules live in one place. Until then the FE formats it as above. (Backend.)
+1. **The button opens a form that cannot fix the listed fields.** Decided Dec 2: keep the main edit form (matches the ticket); focus areas, events and deals go to the lead as a follow-up. The main edit form has description, stage, tags and about, but not focus areas (own section edit), events (members' "going", not edited on the team) or deals. The brief and ticket say "opens the team profile in edit mode" and the email body mentions "company description", so this change opens the main form. Should `?edit=profile` instead open the Focus Areas edit when focus areas are missing? (Lead / Anuj.)
+2. Decided Dec 2: hide. **Nothing missing**: hide the missing card (and with it the only "Keep your team profile up to date" button on the page), or keep the card with the button and a "Nothing missing" line? Default here: hide, matching the email (AC5). (Polina.)
+3. ~~Role mix wording~~ Decided Dec 2: the contract gains `roleMixLabel: string` next to `roleMix`; the page renders it.
 4. **States not in Figma** (empty, not allowed, error, loading): copy and layout above are ours. (Polina.)
 5. **Avatar**: Figma shows initials on tints because the mock members have no photos. We show the member's photo when there is one. (Polina.)

@@ -460,6 +460,10 @@ export const TEAMS_ANALYTICS_EVENTS = {
   TEAM_PAGINATION_OPTION_CLICKED: 'team-pagination-option-clicked',
   TEAM_EDIT_BY_LEAD: 'team-edit-by-lead',
   TEAM_EDIT_BY_ADMIN: 'team-edit-by-admin',
+  // Team viewers page, /teams/{uid}/viewers (LAB-3504)
+  TEAM_VIEWERS_PAGE_VIEWED: 'team-viewers-page-viewed',
+  TEAM_VIEWERS_MEMBER_CLICKED: 'team-viewers-member-clicked',
+  TEAM_VIEWERS_UPDATE_PROFILE_CLICKED: 'team-viewers-update-profile-clicked',
   TEAM_DETAIL_ABOUT_SHOW_MORE_CLICKED: 'team-detail-about-show-more-clicked',
   TEAM_DETAIL_ABOUT_SHOW_LESS_CLICKED: 'team-detail-show-less-clicked',
   TEAM_DETAIL_ABOUT_EDIT_CLICKED: 'team-detail-edit-clicked',

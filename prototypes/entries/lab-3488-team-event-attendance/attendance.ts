@@ -114,13 +114,12 @@ export interface HostDefaults {
 
 /**
  * LAB-3512 R1/R2: a signed-in submit fills the host from the member's own values, and each stays editable. Signed
- * out, the page asks to sign in, as today. The team is the team the form was opened from; from the member's own
- * profile it is their team. The default for a member with more than one team is TBD.
+ * out, the page asks to sign in, as today. The team is the member's own affiliation. The page the form was opened
+ * from does not change it: an admin with no team gets an empty Host team, also from a team profile. The default for
+ * a member with more than one team is TBD.
  */
-export function hostDefaults(viewer: Viewer, entry: SubmitEntry): HostDefaults | null {
+export function hostDefaults(viewer: Viewer): HostDefaults | null {
   const person = personFor(viewer);
   if (!person) return null;
-  const onTeam = MOCK_TEAM_MEMBERS.some((member) => member.uid === person.uid);
-  const hostTeam = entry === 'team' || onTeam ? MOCK_TEAM.name : '';
-  return { hostName: person.name, hostEmail: person.email, hostTeam };
+  return { hostName: person.name, hostEmail: person.email, hostTeam: person.team ?? '' };
 }

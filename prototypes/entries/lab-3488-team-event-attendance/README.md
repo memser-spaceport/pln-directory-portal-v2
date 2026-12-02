@@ -6,7 +6,7 @@ Route: `/prototypes/lab-3488-team-event-attendance`. Goal LAB-3173. Mock data on
 
 - LAB-3488: for team leads and LabOS admins, the team Events header has two separate doors. "Submit event" opens the submit form for a new event. "Add event" puts an existing event on the team profile.
 - LAB-3511: Add event opens the Add event picker (production's own-profile picker). A pick opens "Who from Kestrel Labs is going?". The checklist adds and removes in one step: a checked box is going. "Manage attendance" in an upcoming card's ⋯ menu opens the same checklist with the current people checked. A failed save keeps the selection and shows an error.
-- LAB-3512, host defaults: signed in, the Host row starts with the member's name and email. A proposed third value, Host team, sits under Host name. All three stay editable. Signed out, the page asks to sign in, as today.
+- LAB-3512, host defaults: signed in, the Host row starts with the member's name and email. A proposed third value, Host team, sits under Host name with a visible label. Host team is the member's own team affiliation. The page that opens the form does not change it: an admin with no team gets an empty Host team, also from a team profile. All three stay editable. Signed out, the page asks to sign in, as today.
 - LAB-3512, after submit: Submit Event (not Save as draft) offers one attendance step. From a team profile it is the team checklist with the submitter checked ("Skip" or "Add to event"). From the own profile it is "Are you going to <event>?" ("Not now" or "I'm going"). Then the member lands on the edit page, as today.
 - Own profile door to submit: the Add event picker ends with "Can't find your event? Submit event". The member profile gets no new header button.
 
@@ -43,7 +43,7 @@ COPY + SIMPLIFY
 NEW
 
 - `WhoIsGoingStep`: MemberMultiSelect's option rows drawn in place, in the gathering modal chrome. The dropdown form clips in the modal, and LAB-3512 asks for no search step.
-- The proposed Host team field.
+- The proposed Host team field, with a visible "Host team" label (the host name and email fields have placeholders only).
 
 ## Tests and lessons applied
 

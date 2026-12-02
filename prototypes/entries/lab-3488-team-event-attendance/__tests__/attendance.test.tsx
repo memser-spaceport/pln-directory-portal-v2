@@ -5,7 +5,7 @@
  *   npx jest --coverage=false --testPathIgnorePatterns /node_modules/ \
  *     prototypes/entries/lab-3488-team-event-attendance
  */
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { isTeamLeaderOrAdmin } from '@/components/page/team-details/utils/isTeamLeaderOrAdmin';
@@ -23,7 +23,8 @@ import {
   savedText,
   userInfoFor,
 } from '../attendance';
-import { MOCK_EVENTS, MOCK_INITIAL_GOING, MOCK_SELF, MOCK_TEAM, MOCK_TEAM_MEMBERS } from '../mocks';
+import { MOCK_ADMIN, MOCK_EVENTS, MOCK_INITIAL_GOING, MOCK_SELF, MOCK_TEAM, MOCK_TEAM_MEMBERS } from '../mocks';
+import { SubmitEventMock } from '../SubmitEventMock';
 import { WhoIsGoingStep } from '../WhoIsGoingStep';
 
 jest.mock('next/image', () => ({
@@ -93,21 +94,35 @@ describe('save diff and toast', () => {
 });
 
 describe('host defaults (LAB-3512 R1/R2)', () => {
-  it("fills the signed-in member's name, email and team", () => {
-    expect(hostDefaults('member', 'profile')).toEqual({
+  it("fills the signed-in member's name, email and own team", () => {
+    expect(hostDefaults('member')).toEqual({
       hostName: MOCK_SELF.name,
       hostEmail: MOCK_SELF.email,
       hostTeam: MOCK_TEAM.name,
     });
+    expect(hostDefaults('lead')?.hostTeam).toBe(MOCK_TEAM.name);
   });
 
-  it('keeps the team empty for an admin from outside the team on their own profile', () => {
-    expect(hostDefaults('admin', 'profile')?.hostTeam).toBe('');
-    expect(hostDefaults('admin', 'team')?.hostTeam).toBe(MOCK_TEAM.name);
+  it('keeps Host team empty for an admin with no team, from a team profile and from their own profile', () => {
+    for (const entry of ['team', 'profile'] as const) {
+      render(<SubmitEventMock viewer="admin" entry={entry} onSave={jest.fn()} onRestart={jest.fn()} />);
+      expect(screen.getByLabelText('Host team')).toHaveValue('');
+      expect(screen.getByLabelText('Host name')).toHaveValue(MOCK_ADMIN.name);
+      cleanup();
+    }
+    expect(hostDefaults('admin')?.hostTeam).toBe('');
+  });
+
+  it("shows the member's team under a visible Host team label", () => {
+    render(<SubmitEventMock viewer="member" entry="team" onSave={jest.fn()} onRestart={jest.fn()} />);
+    expect(screen.getByText('Host team')).toBeVisible();
+    expect(screen.getByLabelText('Host team')).toHaveValue(MOCK_TEAM.name);
   });
 
   it('gives no defaults when signed out (the page asks to sign in)', () => {
-    expect(hostDefaults('signed-out', 'team')).toBeNull();
+    expect(hostDefaults('signed-out')).toBeNull();
+    render(<SubmitEventMock viewer="signed-out" entry="team" onSave={jest.fn()} onRestart={jest.fn()} />);
+    expect(screen.getByText('Sign in to submit an event.')).toBeInTheDocument();
   });
 });
 

@@ -34,7 +34,8 @@ type After = 'none' | 'team-step' | 'self-step' | 'landed';
  * Tags are unchanged and left out; a review note stands in for them.
  *
  * Changed for LAB-3512:
- * - R1: signed in, the Host row starts with the member's name and email, and a proposed third value, Host team.
+ * - R1: signed in, the Host row starts with the member's name and email, and a proposed third value, Host team,
+ *   with a visible label. Host team is the member's own affiliation, not the team page the form was opened from.
  *   All three stay editable. The form and the API have no team field today: the field is for design review.
  * - R3/R4: after a successful Submit Event (not Save as draft), one step offers attendance. From a team profile it
  *   is "Who from <team> is going?" with the submitter pre-checked; from the member's own profile it is "Are you
@@ -52,7 +53,7 @@ export function SubmitEventMock({
   onSave: (eventUid: string, nextGoing: string[]) => Promise<void>;
   onRestart: () => void;
 }) {
-  const defaults = hostDefaults(viewer, entry);
+  const defaults = hostDefaults(viewer);
   const person = personFor(viewer);
   const methods = useForm<FormValues>({
     defaultValues: {
@@ -187,11 +188,12 @@ export function SubmitEventMock({
                   />
                 </div>
               </div>
-              {/* Proposed: a third host value on its own line, so co-host rows keep their two columns. */}
+              {/* Proposed: a third host value on its own line, so co-host rows keep their two columns. It has a visible
+                  label: a prefilled team name alone does not say what it is. */}
               <div className={c.line} data-row="host-team">
                 <div className={f.row}>
                   <div className={s.proposedField}>
-                    <FormField name="hostTeam" placeholder="Enter Host Team" aria-label="Host team" disabled={busy} />
+                    <FormField name="hostTeam" label="Host team" placeholder="Enter Host Team" disabled={busy} />
                   </div>
                   <span className={s.rowSpacer} aria-hidden />
                 </div>

@@ -9,6 +9,8 @@ export interface MockPerson {
   email: string;
   /** Null: the card draws production's default avatar from the name. */
   image: string | null;
+  /** The member's own team affiliation (mock). Null: no team, as for the LabOS admin. */
+  team: string | null;
 }
 
 export interface MockTeam {
@@ -43,13 +45,13 @@ export const MOCK_TEAM: MockTeam = { id: 'team-kestrel', name: 'Kestrel Labs' };
 
 /** The team's current members. The lead is first; "you" is the lead in the lead view. */
 export const MOCK_TEAM_MEMBERS: MockPerson[] = [
-  { uid: 'm-rivera', name: 'Alex Rivera', email: 'alex@kestrel.example', image: null },
-  { uid: 'm-okafor', name: 'Bea Okafor', email: 'bea@kestrel.example', image: null },
-  { uid: 'm-lindqvist', name: 'Cal Lindqvist', email: 'cal@kestrel.example', image: null },
-  { uid: 'm-moreau', name: 'Dee Moreau', email: 'dee@kestrel.example', image: null },
-  { uid: 'm-tanaka', name: 'Eli Tanaka', email: 'eli@kestrel.example', image: null },
-  { uid: 'm-novak', name: 'Fay Novak', email: 'fay@kestrel.example', image: null },
-  { uid: 'm-haddad', name: 'Gus Haddad', email: 'gus@kestrel.example', image: null },
+  { uid: 'm-rivera', name: 'Alex Rivera', email: 'alex@kestrel.example', image: null, team: 'Kestrel Labs' },
+  { uid: 'm-okafor', name: 'Bea Okafor', email: 'bea@kestrel.example', image: null, team: 'Kestrel Labs' },
+  { uid: 'm-lindqvist', name: 'Cal Lindqvist', email: 'cal@kestrel.example', image: null, team: 'Kestrel Labs' },
+  { uid: 'm-moreau', name: 'Dee Moreau', email: 'dee@kestrel.example', image: null, team: 'Kestrel Labs' },
+  { uid: 'm-tanaka', name: 'Eli Tanaka', email: 'eli@kestrel.example', image: null, team: 'Kestrel Labs' },
+  { uid: 'm-novak', name: 'Fay Novak', email: 'fay@kestrel.example', image: null, team: 'Kestrel Labs' },
+  { uid: 'm-haddad', name: 'Gus Haddad', email: 'gus@kestrel.example', image: null, team: 'Kestrel Labs' },
 ];
 
 /** A LabOS admin who is not on the team. */
@@ -58,6 +60,7 @@ export const MOCK_ADMIN: MockPerson = {
   name: 'Ivy Admin',
   email: 'ivy@labos.example',
   image: null,
+  team: null,
 };
 
 /** The signed-in member on their own profile (not a lead). */

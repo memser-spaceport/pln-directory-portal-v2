@@ -21,6 +21,7 @@ export function pastEvent(overrides: Partial<TeamPastEvent> & Pick<TeamPastEvent
     type: null,
     startDate: '2026-11-18T00:00:00.000Z',
     endDate: '2026-11-18T00:00:00.000Z',
+    timezone: 'Europe/Berlin',
     logo: null,
     locationUid: 'loc-berlin',
     location: 'Berlin, Germany',

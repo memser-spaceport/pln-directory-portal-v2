@@ -218,6 +218,7 @@ const EVENTS: IHomeEvents = {
       name: 'Founders Dinner',
       startDate: '2026-11-08T00:00:00.000Z',
       endDate: '2026-11-08T00:00:00.000Z',
+      timezone: null,
       location: 'Berlin',
     },
   ],

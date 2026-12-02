@@ -12,17 +12,15 @@ import { CheckIcon } from '@/components/icons';
 import type { EventGoingNotice } from '@/components/page/events/EventDrawer/EventDrawerView';
 import { eventGoingToastText } from '@/components/page/events/EventDrawer/toast';
 import { EVENTS_HREF } from '@/components/page/home/HomeV2/constants';
-import {
-  eventCalendarHref,
-  eventDay,
-  eventMonth,
-  eventRange,
-} from '@/components/page/home/HomeV2/utils/upcomingEvents';
+import { eventCalendarHref } from '@/components/page/home/HomeV2/utils/upcomingEvents';
 import { useCurrentUserStore } from '@/services/auth/store';
 import type { DigestEvent } from '@/services/digest/digest.types';
 import { EventsQueryKeys } from '@/services/events/constants';
 import { usePrefetchEventDetail } from '@/services/events/hooks/useEventDrawerQueries';
 import { useMyUpcomingEventUids } from '@/services/events/hooks/useMyUpcomingEventUids';
+import { eventTile } from '@/services/events/event-labels/eventTile';
+import { eventDateText } from '@/services/events/event-labels/eventDateText';
+import { eventRangeText } from '@/services/events/event-labels/eventRangeText';
 import { SHOW_EVENT_DRAWER } from '@/utils/event-drawer';
 
 import s from './DigestEvents.module.scss';
@@ -38,8 +36,6 @@ type Props = {
   /** Undefined until the auth store hydrates. */
   signedIn: boolean | undefined;
 };
-
-const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
 
 /**
  * "Upcoming events" (LAB-3292, the digest-web prototype's DigestEvents): the next four weeks in the network, one row
@@ -84,11 +80,12 @@ export function DigestEvents({ events, total, signedIn }: Props) {
       <ul className={s.list}>
         {events.map((event, position) => {
           const going = drawerMode && goingUids.has(event.uid);
+          const tile = eventTile(event.startDate, event.timezone);
           const content = (
             <>
               <span className={s.dateTile} aria-hidden>
-                <span className={s.dateMonth}>{eventMonth(event.startDate)}</span>
-                <span className={s.dateDay}>{eventDay(event.startDate)}</span>
+                <span className={s.dateMonth}>{tile.month}</span>
+                <span className={s.dateDay}>{tile.day}</span>
               </span>
               <span className={s.text}>
                 <span className={s.name}>{event.name}</span>
@@ -155,9 +152,8 @@ export function DigestEvents({ events, total, signedIn }: Props) {
 
 /** "Thu · Lisbon" for a one-day event, "Nov 3–7 · Lisbon" for a longer one; "Online" for a virtual one. */
 function whenAndWhere(event: DigestEvent): string {
-  const start = new Date(event.startDate);
   const when =
-    eventRange(event.startDate, event.endDate) ?? (Number.isNaN(start.getTime()) ? null : WEEKDAY.format(start));
+    eventRangeText(event) ?? eventDateText({ date: event.startDate, timezone: event.timezone, pattern: 'EEE' });
   const where = event.type === 'VIRTUAL' ? 'Online' : event.location?.split(',')[0].trim() || null;
   return [when, where].filter(Boolean).join(' · ');
 }

@@ -907,6 +907,7 @@ describe('upcoming events (LAB-3292)', () => {
     name: `Event ${uid}`,
     startDate: '2026-11-20T10:00:00.000Z',
     endDate: '2026-11-20T18:00:00.000Z',
+    timezone: 'Europe/Lisbon',
     location: 'Lisbon, Portugal',
     locationUid: 'loc1',
     externalId: null,

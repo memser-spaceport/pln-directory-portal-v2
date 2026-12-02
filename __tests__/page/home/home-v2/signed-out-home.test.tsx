@@ -110,6 +110,7 @@ const events: IHomeEvents = {
       name: 'LabWeek Lisbon',
       startDate: '2026-11-03T09:00:00.000Z',
       endDate: '2026-11-07T18:00:00.000Z',
+      timezone: null,
       location: 'Lisbon',
     },
     {
@@ -117,6 +118,7 @@ const events: IHomeEvents = {
       name: 'libp2p Day',
       startDate: '2026-11-20T09:00:00.000Z',
       endDate: '2026-11-20T18:00:00.000Z',
+      timezone: null,
       location: 'Berlin',
     },
   ],

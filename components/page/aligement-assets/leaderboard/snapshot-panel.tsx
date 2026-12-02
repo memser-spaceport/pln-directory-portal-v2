@@ -445,7 +445,7 @@ export default function SnapshotPanel({ snapshots, index, onIndexChange, categor
           color: var(--text-tertiary);
           margin: 0 0 8px;
         }
-        .snap-copy a {
+        .snap-copy :global(a) {
           color: var(--color-brand-text);
         }
         .snap-green {

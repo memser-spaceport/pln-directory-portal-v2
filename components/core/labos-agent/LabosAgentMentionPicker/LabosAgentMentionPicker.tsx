@@ -52,7 +52,17 @@ export function LabosAgentMentionPicker({
   onPick,
 }: LabosAgentMentionPickerProps) {
   const listRef = useRef<HTMLDivElement>(null);
+  /*
+   * LAB-3500: true when the pointer (not a key) moved the highlight. Only Up and Down scroll the active row into view.
+   * A wheel scroll moves a new row under the cursor, and its hover moved the highlight; scrolling to that row pulled the
+   * list back, the next row came under the cursor, and the list ran back to the top.
+   */
+  const pointerMoved = useRef(false);
   useEffect(() => {
+    if (pointerMoved.current) {
+      pointerMoved.current = false;
+      return;
+    }
     // jsdom has no scrollIntoView.
     listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView?.({ block: 'nearest' });
   }, [activeKey]);
@@ -103,7 +113,11 @@ export function LabosAgentMentionPicker({
                   aria-selected={activeKey === item.key}
                   data-active={activeKey === item.key}
                   className={s.item}
-                  onMouseEnter={() => onHover(item.key)}
+                  onMouseEnter={() => {
+                    if (item.key === activeKey) return;
+                    pointerMoved.current = true;
+                    onHover(item.key);
+                  }}
                   // Keep the focus in the composer, so the `@` text and the caret stay.
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => onPick(item)}

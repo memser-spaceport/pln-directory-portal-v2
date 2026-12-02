@@ -7,6 +7,7 @@ import { Menu } from '@base-ui-components/react/menu';
 import {
   ArrowUpRight,
   Briefcase,
+  CalendarBlank,
   House,
   LockSimple,
   Newspaper,
@@ -122,6 +123,7 @@ const PAGE_LABELS: Record<LabosAgentOpenPage, string> = {
   team: 'Team page',
   job: 'Jobs',
   profile: 'Your profile',
+  events: 'Events',
 };
 
 const contextLabel = (context: LabosAgentOpenContext | null) => {
@@ -139,6 +141,8 @@ function PageGlyph({ context }: { context: LabosAgentOpenContext }) {
       return <UsersThree {...p} />;
     case 'job':
       return <Briefcase {...p} />;
+    case 'events':
+      return <CalendarBlank {...p} />;
     case 'member':
     case 'profile':
       return <User {...p} />;
@@ -292,7 +296,8 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
     lastTurn,
     onTextRestored: markTextRestored,
     onMentionsRestored: markMentionsRestored,
-    pageKey: readsPage ? contextMentionKey(context) : null,
+    // LAB-3500: also while the chip is off, so the page shows once ("The page you are on"), not twice.
+    pageKey: contextMentionKey(context),
     currentPageLabel: label && !readsPage ? label : null,
     onRestorePage: () => setReadsPage(true),
   });

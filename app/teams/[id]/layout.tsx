@@ -33,8 +33,8 @@ export default async function TeamProfileLayout({ children, params }: LayoutProp
     return children;
   }
 
-  const { isLoggedIn } = await getCookiesFromHeaders();
-  if (await isTeamNotFound(id, !!isLoggedIn)) {
+  const { isLoggedIn, authToken } = await getCookiesFromHeaders();
+  if (await isTeamNotFound(id, !!isLoggedIn, authToken)) {
     notFound();
   }
   return children;

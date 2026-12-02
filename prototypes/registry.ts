@@ -801,7 +801,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
     version: 1,
     title: 'LAB-3261 2026 portfolio review',
     description:
-      'A chromeless year-end portfolio review with a one-line lede, real public milestones, network context, public updates by type and the full portfolio grid. Every grid company and every count is fictional sample data. No top ten, scores or ranks.',
+      'A chromeless 2026 portfolio review with a one-line lede, public milestones, network context, public updates by type and the full portfolio grid. Figures come from a static Nov 12, 2026 recap snapshot of company-level public updates. No member data, top ten, scores or ranks.',
     category: 'Cross-product',
     load: () => import('./entries/lab-3261-portfolio-recap/PortfolioRecapPrototype'),
   },

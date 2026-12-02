@@ -1,25 +1,15 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import { Badge } from '@/components/common/Badge';
 import { EmptyState } from '@/components/common/EmptyState';
 import { SearchInput } from '@/components/common/filters/SearchInput';
 import { SpvNavBar } from '../spv-spotlight/SpvNavBar';
-import {
-  type FocusArea,
-  type UpdateType,
-  companyUpdates,
-  methodNotes,
-  milestones,
-  mockCompanies,
-  mockFocus,
-  mockMonthly,
-  mockSnapshot,
-  months,
-  networkContext,
-  updateTypes,
-} from './mocks';
+import bannerStyles from '@/prototypes/components/PrototypeBanner/PrototypeBanner.module.scss';
+import { type FocusArea, type UpdateType, milestones, networkContext, updateTypes } from './content';
+import { recap } from './recapData';
 import s from './PortfolioRecap.module.scss';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -30,7 +20,9 @@ const fmtDate = (iso: string) => {
 const fmt = (n: number) => n.toLocaleString('en-US');
 
 const TOPICS: FocusArea[] = ['AI & Robotics', 'Economies & Governance', 'Digital Human Rights'];
-const STAGES = ['Pre-seed', 'Seed', 'Series A', 'Series B', 'Series C'];
+const STAGE_ORDER = ['Pre-seed', 'Seed', 'Series A', 'Series B', 'Series C', 'Series D', 'Unknown'];
+const FOCUS_AREAS: FocusArea[] = ['AI & Robotics', 'Digital Human Rights', 'Economies & Governance', 'Neurotech'];
+const companies = recap.companies;
 const KIND_VARIANT = { Capital: 'warning', Launch: 'success', Partnership: 'brand', Gathering: 'default' } as const;
 const PAGE = 12;
 
@@ -39,26 +31,27 @@ const PAGE = 12;
  * Spotlight family: a plain top bar with the wordmark and no navigation,
  * a one-line lede, real public milestones (not a ranking), network context
  * outside the portfolio totals, public updates by type and the full portfolio
- * grid. Every count comes from the fictional roster in mocks.ts.
+ * grid. Figures and the grid come from the shared recap snapshot in recapData.ts.
  */
 export default function PortfolioRecapPrototype() {
   const [topic, setTopic] = useState<FocusArea | ''>('');
   const [type, setType] = useState<UpdateType | ''>('');
   const [query, setQuery] = useState('');
   const [focus, setFocus] = useState<FocusArea | 'none' | ''>('');
+  const bannerText = useBannerText();
   const [industry, setIndustry] = useState('');
   const [stage, setStage] = useState('');
   const [shown, setShown] = useState(PAGE);
 
   const industries = useMemo(() => {
     const counts = new Map<string, number>();
-    mockCompanies.forEach((c) => c.industries.forEach((i) => counts.set(i, (counts.get(i) ?? 0) + 1)));
+    companies.forEach((c) => c.industries.forEach((i) => counts.set(i, (counts.get(i) ?? 0) + 1)));
     return Array.from(counts.entries()).sort(([a], [b]) => a.localeCompare(b));
   }, []);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return mockCompanies
+    return companies
       .filter(
         (c) =>
           (!q || `${c.name} ${c.oneLiner} ${c.industries.join(' ')}`.toLowerCase().includes(q)) &&
@@ -80,7 +73,8 @@ export default function PortfolioRecapPrototype() {
   };
 
   const stories = milestones.filter((m) => !topic || m.topic === topic);
-  const pct = Math.round((100 * mockSnapshot.withUpdate) / mockSnapshot.portfolio);
+  const pct = Math.round((100 * recap.withUpdate) / recap.portfolio);
+  const stages = STAGE_ORDER.filter((st) => companies.some((c) => c.stage === st));
 
   return (
     <div className={s.root}>
@@ -91,39 +85,34 @@ export default function PortfolioRecapPrototype() {
         <section className={s.lead} aria-labelledby="recap-title">
           <p className={s.kicker}>Protocol Labs portfolio · 2026</p>
           <h1 id="recap-title" className={s.leadTitle}>
-            {mockSnapshot.withUpdate} of {mockSnapshot.portfolio} portfolio companies had at least one tracked public
-            update in 2026.
+            {recap.withUpdate} of {recap.portfolio} portfolio companies had at least one tracked public update in 2026.
           </h1>
-          <p className={s.mockNote}>
-            <Badge variant="warning">Sample data</Badge>
-            <span>Every company and count on this page is fictional. The milestones are real public news.</span>
-          </p>
           <div className={s.figure}>
             <div className={s.figureNum}>
-              <span className={s.big}>{mockSnapshot.withUpdate}</span>
-              <span className={s.of}>of {mockSnapshot.portfolio}</span>
+              <span className={s.big}>{recap.withUpdate}</span>
+              <span className={s.of}>of {recap.portfolio}</span>
             </div>
             <div className={s.figureBody}>
               <div
                 className={s.dots}
                 role="img"
-                aria-label={`${mockSnapshot.withUpdate} of ${mockSnapshot.portfolio} companies, ${pct} percent`}
+                aria-label={`${recap.withUpdate} of ${recap.portfolio} companies, ${pct} percent`}
               >
-                {Array.from({ length: mockSnapshot.portfolio }, (_, i) => (
-                  <i key={i} className={clsx(i < mockSnapshot.withUpdate && s.dotOn)} />
+                {Array.from({ length: recap.portfolio }, (_, i) => (
+                  <i key={i} className={clsx(i < recap.withUpdate && s.dotOn)} />
                 ))}
               </div>
               <dl className={s.facts}>
                 <div>
-                  <dt>{fmt(mockSnapshot.updates)}</dt>
-                  <dd>tracked public updates</dd>
+                  <dt>{fmt(recap.updates)}</dt>
+                  <dd>{recap.updatesLabel}</dd>
                 </div>
                 <div>
-                  <dt>{mockSnapshot.withNonSocial}</dt>
+                  <dt>{recap.withNonSocial}</dt>
                   <dd>companies with an update beyond social posts</dd>
                 </div>
                 <div>
-                  <dt>{fmt(updateTypes.find((t) => t.key === 'code')?.total ?? 0)}</dt>
+                  <dt>{fmt(recap.typeTotals.code)}</dt>
                   <dd>code releases, new repos and packages</dd>
                 </div>
               </dl>
@@ -138,9 +127,12 @@ export default function PortfolioRecapPrototype() {
               <span className={s.num}>01</span>Selected milestones
             </p>
             <h2 id="recap-stories" className={s.h2}>
-              {milestones.length} milestones from public sources.
+              Selected milestones through {recap.throughLabel}.
             </h2>
-            <p className={s.lede}>These are examples, not a ranking. Each one links to its primary source.</p>
+            <p className={s.lede}>
+              These are examples, not a ranking. Each one links to an announcement or news report. Select a topic to
+              narrow the list.
+            </p>
           </div>
           <div className={s.chips} role="group" aria-label="Filter milestones by topic">
             {(['', ...TOPICS] as (FocusArea | '')[]).map((t) => (
@@ -183,7 +175,7 @@ export default function PortfolioRecapPrototype() {
           </ol>
           <aside className={s.context} aria-labelledby="recap-context">
             <h3 id="recap-context" className={s.contextTitle}>
-              Network context, not portfolio companies
+              Beyond the portfolio: network milestones
             </h3>
             <ul>
               {networkContext.map((c) => (
@@ -207,10 +199,7 @@ export default function PortfolioRecapPrototype() {
             <h2 id="recap-record" className={s.h2}>
               The shape of the public record.
             </h2>
-            <p className={s.lede}>
-              Press and social posts make up most of the volume. Partnerships and events are rare, so the page lists
-              them as milestones.
-            </p>
+            <p className={s.lede}>{recap.typesLede}</p>
           </div>
           <div className={s.types} role="group" aria-label="Update types">
             {updateTypes.map((t) => (
@@ -221,7 +210,7 @@ export default function PortfolioRecapPrototype() {
                 aria-pressed={type === t.key}
                 onClick={() => setType((cur) => (cur === t.key ? '' : t.key))}
               >
-                <span className={s.typeV}>{fmt(t.total)}</span>
+                <span className={s.typeV}>{fmt(recap.typeTotals[t.key])}</span>
                 <span className={s.typeL}>{t.label}</span>
                 <span className={s.typeS}>{t.sub}</span>
               </button>
@@ -250,11 +239,9 @@ export default function PortfolioRecapPrototype() {
             <h2 id="recap-grid" className={s.h2}>
               All companies, one grid.
             </h2>
-            <p className={s.mockNote}>
-              <Badge variant="warning">Sample roster</Badge>
-              <span>
-                These {mockCompanies.length} companies are fictional. Every count on this page comes from this roster.
-              </span>
+            <p className={s.lede}>
+              Search by name, description or industry. The number on each card is its count of tracked public updates in
+              the snapshot. It is not a score.
             </p>
           </div>
           <div className={s.filters} role="search">
@@ -266,7 +253,7 @@ export default function PortfolioRecapPrototype() {
                   setQuery(v);
                   resetPage();
                 }}
-                placeholder={`Search ${mockCompanies.length} companies`}
+                placeholder={`Search ${companies.length} companies`}
               />
             </label>
             <label className={s.field}>
@@ -279,9 +266,9 @@ export default function PortfolioRecapPrototype() {
                 }}
               >
                 <option value="">All focus areas</option>
-                {mockFocus.map((f) => (
-                  <option key={f.area} value={f.area}>
-                    {f.area}
+                {FOCUS_AREAS.map((f) => (
+                  <option key={f} value={f}>
+                    {f}
                   </option>
                 ))}
                 <option value="none">No focus area</option>
@@ -314,7 +301,7 @@ export default function PortfolioRecapPrototype() {
                 }}
               >
                 <option value="">All stages</option>
-                {STAGES.map((st) => (
+                {stages.map((st) => (
                   <option key={st} value={st}>
                     {st}
                   </option>
@@ -324,9 +311,9 @@ export default function PortfolioRecapPrototype() {
           </div>
           <div className={s.countRow}>
             <p className={s.count} aria-live="polite">
-              {results.length === mockCompanies.length
-                ? `Showing all ${mockCompanies.length} companies, A to Z`
-                : `${results.length} of ${mockCompanies.length} companies match`}
+              {results.length === companies.length
+                ? `Showing all ${companies.length} companies, A to Z`
+                : `${results.length} of ${companies.length} companies match`}
             </p>
             {filtered && (
               <button type="button" className={s.reset} onClick={clearAll}>
@@ -343,19 +330,30 @@ export default function PortfolioRecapPrototype() {
                       {c.name.charAt(0)}
                     </span>
                     <div className={s.coId}>
-                      <p className={s.coName}>{c.name}</p>
-                      <p className={s.coLoc}>{c.location}</p>
+                      <p className={s.coName}>
+                        {c.site ? (
+                          <a href={c.site} target="_blank" rel="noopener noreferrer">
+                            {c.name}
+                          </a>
+                        ) : (
+                          c.name
+                        )}
+                      </p>
+                      <p className={s.coLoc}>
+                        {[c.location, c.founded && `Founded ${c.founded}`].filter(Boolean).join(' · ')}
+                      </p>
                     </div>
                   </div>
-                  <p className={s.coDesc}>{c.oneLiner}</p>
+                  <p className={s.coDesc}>{c.oneLiner || 'No description on file.'}</p>
                   <p className={s.coAct}>
-                    <b>{companyUpdates(c)}</b> tracked update{companyUpdates(c) === 1 ? '' : 's'}
+                    <b>{c.updates}</b> tracked update{c.updates === 1 ? '' : 's'}
                   </p>
                   <p className={s.coTags}>
                     <Badge variant="brand">{c.stage}</Badge>
                     {c.industries.slice(0, 2).map((i) => (
                       <Badge key={i}>{i}</Badge>
                     ))}
+                    {c.discontinued && <Badge variant="default">Discontinued</Badge>}
                   </p>
                 </li>
               ))}
@@ -381,7 +379,7 @@ export default function PortfolioRecapPrototype() {
             </h2>
           </div>
           <div className={s.notes}>
-            {methodNotes.map((n) => (
+            {recap.notes.map((n) => (
               <div key={n.title} className={s.note}>
                 <h3>{n.title}</h3>
                 <p>{n.body}</p>
@@ -390,6 +388,7 @@ export default function PortfolioRecapPrototype() {
           </div>
         </section>
       </main>
+      {bannerText}
     </div>
   );
 }
@@ -403,7 +402,7 @@ function Heatmap({ only }: { only: UpdateType | '' }) {
   const ch = 34;
   const gap = 4;
   const top = 22;
-  const W = labW + months.length * (cw + gap);
+  const W = labW + recap.months.length * (cw + gap);
   const H = top + rows.length * (ch + gap) + 4;
   const label = (k: UpdateType) => updateTypes.find((t) => t.key === k)?.label ?? k;
   return (
@@ -412,15 +411,15 @@ function Heatmap({ only }: { only: UpdateType | '' }) {
         className={s.heat}
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label={`Sample tracked updates per month${only ? `, ${label(only)}` : ', by type'}`}
+        aria-label={`Tracked updates per month${only ? `, ${label(only)}` : ', by type'}`}
       >
-        {months.map((m, j) => (
+        {recap.months.map((m, j) => (
           <text key={m} className={s.ax} x={labW + j * (cw + gap) + cw / 2} y={13} textAnchor="middle">
             {m}
           </text>
         ))}
         {rows.map((k, i) => {
-          const vals = mockMonthly[k];
+          const vals = recap.monthly[k];
           const max = Math.max(...vals) || 1;
           const y = top + i * (ch + gap);
           return (
@@ -442,7 +441,7 @@ function Heatmap({ only }: { only: UpdateType | '' }) {
                       rx={4}
                       fillOpacity={v ? a.toFixed(2) : 1}
                     >
-                      <title>{`${label(k)}, ${months[j]}: ${v}`}</title>
+                      <title>{`${label(k)}, ${recap.months[j]}: ${v}`}</title>
                     </rect>
                     {v > 0 && (
                       <text
@@ -463,4 +462,36 @@ function Heatmap({ only }: { only: UpdateType | '' }) {
       </svg>
     </div>
   );
+}
+
+const BANNER_TEXT = (
+  <>
+    Previewing <strong>LAB-3261 2026 portfolio review</strong>: a static recap, not connected to production.
+  </>
+);
+
+/**
+ * The shared prototype banner says "mocked data only". This page shows a static
+ * recap snapshot, so it swaps that sentence for an accurate one while the page
+ * is open and puts the original back on leave. Shared files stay unchanged.
+ */
+function useBannerText() {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const text = document.querySelector<HTMLElement>(
+      `.${CSS.escape(bannerStyles.banner)} .${CSS.escape(bannerStyles.text)}`,
+    );
+    if (!text) return;
+    const own = document.createElement('p');
+    own.className = bannerStyles.text;
+    text.style.display = 'none';
+    text.after(own);
+    setSlot(own);
+    return () => {
+      own.remove();
+      text.style.display = '';
+      setSlot(null);
+    };
+  }, []);
+  return slot ? createPortal(BANNER_TEXT, slot) : null;
 }

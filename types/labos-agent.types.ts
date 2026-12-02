@@ -3,8 +3,11 @@
  * (`contracts/lab-3272-labos-agent-api.md` in the LabOS Team project files).
  */
 
-/** The pages the agent knows. S3 adds `intro` (contract 8.1). S5 adds `member`, `team`, `job`, `profile` (contract 9.2). */
-export type LabosAgentPage = 'news-story' | 'home' | 'intro' | 'member' | 'team' | 'job' | 'profile';
+/**
+ * The pages the agent knows. S3 adds `intro` (contract 8.1). S5 adds `member`, `team`, `job`, `profile` (contract 9.2).
+ * LAB-3500 adds `events`, the Events section, with no id.
+ */
+export type LabosAgentPage = 'news-story' | 'home' | 'intro' | 'member' | 'team' | 'job' | 'profile' | 'events';
 
 /** The member or team of an intro draft (contract 8.1). Lower case, as in `proposals`. */
 export interface LabosAgentIntroTarget {
@@ -22,7 +25,9 @@ export type LabosAgentChatContext =
   | { page: 'team'; teamUid: string }
   | { page: 'job'; jobUid?: string }
   /** The member's own profile. No id: the backend reads the member from the session. */
-  | { page: 'profile' };
+  | { page: 'profile' }
+  /** LAB-3500: the Events section. No id: the agent reads no event record. */
+  | { page: 'events' };
 
 /** Where "Ask the agent" sits for an intro. The same values as the intro request events (LAB-3296). */
 export type LabosAgentIntroEntryPoint = 'member-header' | 'team-header' | 'suggested-tab';
@@ -43,13 +48,14 @@ export type LabosAgentOpenContext =
   | { page: 'member'; memberUid: string; label?: string }
   | { page: 'team'; teamUid: string; label?: string }
   | { page: 'job'; jobUid?: string; label?: string }
-  | { page: 'profile'; label?: string };
+  | { page: 'profile'; label?: string }
+  | { page: 'events'; label?: string };
 
 /** Every page an open context can name, the C1 values and the S5 client-only values. */
 export type LabosAgentOpenPage = LabosAgentOpenContext['page'];
 
-/** S6 (LAB-3318, contract 10.3): the pages a member can mention. `job` is the job board. */
-export type LabosAgentMentionPage = 'home' | 'job' | 'profile';
+/** S6 (LAB-3318, contract 10.3): the pages a member can mention. `job` is the job board. LAB-3500 adds `events`. */
+export type LabosAgentMentionPage = 'home' | 'job' | 'profile' | 'events';
 
 /**
  * One item in the C1 `mentions` array (contract 10.3). Only `type` and `uid`, or `type` and `page`. The chip label

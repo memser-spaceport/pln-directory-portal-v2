@@ -13,6 +13,8 @@ const NOT_A_UID = new Set(['add', 'browse']);
  * - `/teams/<uid>` and its sub-pages: that team.
  * - `/jobs/openings/<uid>`: that job. `/jobs?job=<uid>` (the board's job drawer): that job too. `/jobs`: the job
  *   board, no uid.
+ * - `/events` and its sub-pages (`/events/all`, `/events/irl`, ...): the Events section (C1 `events`, LAB-3500), no id.
+ *   An open event drawer (`?event=`) stays the Events page: the agent reads no event record.
  * - A path with a broken escape (`%E0%A4%A`): no context. The page cannot name a uid, so the agent reads no page.
  *
  * The labels are page types, not names: the corner has no page data. No member data goes in a label.
@@ -58,6 +60,7 @@ export function pageContextFromLocation(
     const jobUid = new URLSearchParams(search).get('job');
     return jobUid ? { page: 'job', jobUid, label: 'Job post' } : { page: 'job', label: 'Jobs' };
   }
+  if (first === 'events' && second !== 'embed') return { page: 'events', label: 'Events' };
   return null;
 }
 

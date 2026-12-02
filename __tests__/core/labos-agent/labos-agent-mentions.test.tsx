@@ -178,7 +178,7 @@ describe('LAB-3318: agent @mentions (S6 frontend)', () => {
       expect(screen.queryByRole('group', { name: 'News' })).not.toBeInTheDocument();
     });
 
-    it('S6-F7: the page group has Home, Jobs and Your profile', async () => {
+    it('S6-F7: the page group has Home, Jobs, Your profile and Events (LAB-3500)', async () => {
       const input = await openPanel();
       type(input, '@');
       const pages = within(screen.getByRole('group', { name: 'Pages' }));
@@ -186,7 +186,29 @@ describe('LAB-3318: agent @mentions (S6 frontend)', () => {
         'HHomeLabOS Home',
         'JJobsThe job board',
         'YYour profileYour own profile',
+        'EEventsLabOS events',
       ]);
+    });
+
+    it('LAB-3500 AC2: on the Events page, a removed chip sends no page and shows once in the picker until it is added back', async () => {
+      const input = await openPanel({ page: 'events', label: 'Events' });
+      type(input, '@');
+      expect(screen.getByRole('group', { name: 'Pages' })).not.toHaveTextContent('Events');
+      fireEvent.keyDown(input, { key: 'Escape' });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Stop reading Events' }));
+      type(input, 'Any events in Lisbon?');
+      fireEvent.keyDown(input, { key: 'Enter' });
+      await waitFor(() => expect(chat).toHaveBeenCalledTimes(1));
+      expect(lastChatRequest().context).toBeUndefined();
+      expect(lastChatRequest().mentions).toBeUndefined();
+      await waitFor(() => expect(input).toHaveValue(''));
+
+      type(input, '@');
+      const pages = within(screen.getByRole('group', { name: 'Pages' }));
+      expect(pages.getAllByRole('option').filter((o) => /Events/.test(o.textContent ?? ''))).toHaveLength(1);
+      fireEvent.click(option('Pages', /The page you are on/));
+      expect(screen.getByRole('button', { name: 'Stop reading Events' })).toBeInTheDocument();
     });
 
     it('S6-F7: the current page shows only after the member removed its chip, and a pick adds the chip back', async () => {

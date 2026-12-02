@@ -518,7 +518,19 @@ describe('LAB-3302: agent corner, Ctrl/⌘ J and context chips', () => {
       expect(JSON.parse(JSON.stringify(toChatContext(context)))).toStrictEqual({ page: 'profile' });
     });
 
-    it.each(['/members', '/members/browse', '/teams', '/teams/add', '/events', '/forum'])(
+    it.each([
+      ['/events', ''],
+      ['/events/all', ''],
+      ['/events/all', '?event=e-1'],
+      ['/events/irl', '?location=Thailand'],
+      ['/events/mine', ''],
+    ])('LAB-3500 AC1: %s%s is the Events page, sent as { page: "events" } with no id', (pathname, search) => {
+      const context = pageContextFromLocation(pathname, search, 'me-1');
+      expect(context).toEqual({ page: 'events', label: 'Events' });
+      expect(JSON.parse(JSON.stringify(toChatContext(context)))).toStrictEqual({ page: 'events' });
+    });
+
+    it.each(['/members', '/members/browse', '/teams', '/teams/add', '/events/embed', '/forum'])(
       '%s has no page context (no chip)',
       (pathname) => {
         expect(pageContextFromLocation(pathname, '', 'me-1')).toBeNull();

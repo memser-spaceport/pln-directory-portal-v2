@@ -46,6 +46,7 @@ import layoutStyles from './TeamProfileLayout.module.scss';
 import { JsonLdScript } from '@/components/core/json-ld/JsonLdScript';
 import { buildTeamJsonLd } from '@/services/seo/entity-jsonld';
 import { MemberSignalViewTracker } from '@/components/core/MemberSignalViewTracker';
+import { TeamPageViewRecorder } from '@/components/page/team-details/TeamPageViewRecorder';
 
 async function Page(props: { params: Promise<ITeamDetailParams>; searchParams: Promise<{ backTo?: string }> }) {
   const searchParams = await props.searchParams;
@@ -118,6 +119,7 @@ async function Page(props: { params: Promise<ITeamDetailParams>; searchParams: P
     <UnsavedEditsPageGuard>
       <JsonLdScript data={buildTeamJsonLd({ ...team, id: team.id || teamId, name: team.name ?? '' })} />
       <MemberSignalViewTracker entityType="team" entityId={team.id || teamId} />
+      <TeamPageViewRecorder teamUid={team.id || teamId} />
       <BackButton to={backTo} />
       <div className={styles?.teamDetail__container}>
         {/* Details */}

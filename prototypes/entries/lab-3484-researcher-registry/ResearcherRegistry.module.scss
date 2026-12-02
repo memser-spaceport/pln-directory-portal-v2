@@ -1,0 +1,753 @@
+@use 'styles/media';
+
+// LAB-3484 researcher directory v2. Production pieces carry their own styles:
+// SpvTopBar, Button, Badge, Input, Drawer, Modal and the SubmitDealModal chrome.
+// This file holds the page layout, cards, focus tiles, drawer body and stepper.
+
+$text: var(--foreground-neutral-primary, #0a0c11);
+$text-2: var(--foreground-neutral-secondary, #455468);
+$text-3: var(--foreground-neutral-tertiary, #8897ae);
+$brand: var(--foreground-brand-primary, #1b4dff);
+$border: var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+$border-hover: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+$hover-bg: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+$brand-soft: var(--background-brand-subtle, #eef2ff);
+$error: var(--foreground-error-primary, #d21a0e);
+
+.page {
+  min-height: 100vh;
+  padding-bottom: 96px;
+  background: var(--background-neutral-subtle, #f1f5f9);
+  color: $text;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 32px 16px 0;
+
+  @include media.tablet-landscape {
+    padding: 48px 24px 0;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// Hero
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid $border;
+  border-radius: 16px;
+  background: var(--background-neutral-primary, #fff);
+
+  @include media.tablet-landscape {
+    padding: 40px;
+  }
+}
+
+.heroTitle {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 36px;
+  letter-spacing: -0.6px;
+
+  @include media.tablet-landscape {
+    font-size: 36px;
+    line-height: 44px;
+  }
+}
+
+.heroLead {
+  max-width: 640px;
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: $text-2;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.btnFlex {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  @media (max-width: 639px) {
+    width: 100%;
+  }
+}
+
+.heroNote {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: $text-2;
+}
+
+// Sections
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.blockHead,
+.listHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.blockTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.4px;
+}
+
+.count {
+  font-weight: 400;
+  color: $text-3;
+}
+
+.textButton {
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: $brand;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.search {
+  width: 100%;
+
+  @include media.tablet-landscape {
+    width: 320px;
+  }
+}
+
+// Focus tiles: control chips, so they hover in brand blue.
+.focusGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.focusTile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid $border;
+  border-radius: 12px;
+  background: var(--background-neutral-primary, #fff);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+
+  &:hover {
+    border-color: $brand;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $brand;
+    outline-offset: 2px;
+  }
+}
+
+.focusTileOn {
+  border-color: $brand;
+  background: $brand-soft;
+}
+
+.focusName {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+  color: $text;
+}
+
+.focusCount {
+  font-size: 14px;
+  line-height: 20px;
+  color: $text-2;
+
+  strong {
+    font-weight: 600;
+    color: $text;
+  }
+}
+
+.focusBar {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: $hover-bg;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: $brand;
+  }
+}
+
+.focusTopics {
+  font-size: 13px;
+  line-height: 18px;
+  color: $text-2;
+}
+
+// Researcher cards
+.cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: 900px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.card {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid $border;
+  border-radius: 12px;
+  background: var(--background-neutral-primary, #fff);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s;
+
+  &:hover {
+    border-color: $border-hover;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $brand;
+    outline-offset: 2px;
+  }
+}
+
+.avatar,
+.avatarSmall,
+.avatarLarge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: $brand-soft;
+  font-weight: 600;
+  color: $brand;
+}
+
+.avatar {
+  width: 48px;
+  height: 48px;
+  font-size: 16px;
+}
+
+.avatarSmall {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+
+.avatarLarge {
+  width: 64px;
+  height: 64px;
+  font-size: 20px;
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cardName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+  color: $text;
+}
+
+.cardRole {
+  font-size: 14px;
+  line-height: 20px;
+  color: $text-2;
+}
+
+.cardLine {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: $text;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.meta {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: $text-2;
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 24px;
+  border: 1px dashed $border-hover;
+  border-radius: 12px;
+  background: var(--background-neutral-primary, #fff);
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+// Profile drawer
+.drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px 16px 40px;
+
+  @media (min-width: 640px) {
+    padding: 32px 32px 48px;
+  }
+}
+
+.drawerHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.drawerIdentity {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.drawerName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -0.4px;
+}
+
+.drawerRole {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: $text-2;
+}
+
+.drawerMeta {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: $text-2;
+}
+
+.closeButton {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border: none;
+  border-radius: 9999px;
+  background: $hover-bg;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--transparent-dark-8, rgba(14, 15, 17, 0.08));
+  }
+
+  &:focus-visible {
+    outline: 2px solid $brand;
+  }
+}
+
+.inlineLink {
+  color: $brand;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid $border;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.currentCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.currentTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 26px;
+}
+
+.body {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: $text-2;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.empty {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: $text-2;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workMain {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.workTitle {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 22px;
+  color: $text;
+  text-decoration: none;
+
+  &:hover {
+    color: $brand;
+    text-decoration: underline;
+  }
+}
+
+.personRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.personText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.personName {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  color: $brand;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.personNameStatic {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.relation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: $text;
+}
+
+// Join walkthrough (inside SubmitDealModal's chrome)
+.joinRoot {
+  @media (max-width: 639px) {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: 100dvh;
+    height: 100dvh;
+    border-radius: 0;
+  }
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 16px 24px 0;
+  list-style: none;
+}
+
+.stepItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: $text-2;
+}
+
+.stepBar {
+  height: 4px;
+  border-radius: 2px;
+  background: $hover-bg;
+}
+
+.stepDone .stepBar,
+.stepActive .stepBar {
+  background: $brand;
+}
+
+.stepActive {
+  font-weight: 600;
+  color: $text;
+}
+
+.stepLabel {
+  @media (max-width: 389px) {
+    font-size: 11px;
+  }
+}
+
+.reuseNote {
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: $hover-bg;
+  font-size: 14px;
+  line-height: 20px;
+  color: $text-2;
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+// Control chips hover in brand blue (kit: two chip families).
+.chip {
+  padding: 8px 12px;
+  border: 1px solid $border;
+  border-radius: 9999px;
+  background: var(--background-neutral-primary, #fff);
+  font-size: 14px;
+  line-height: 20px;
+  color: $text;
+  cursor: pointer;
+
+  &:hover {
+    border-color: $brand;
+    color: $brand;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $brand;
+    outline-offset: 2px;
+  }
+}
+
+.chipOn {
+  border-color: $brand;
+  background: $brand-soft;
+  color: $brand;
+  font-weight: 500;
+}
+
+.optional {
+  font-weight: 400;
+  color: $text-3;
+}
+
+.error {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: $error;
+}
+
+// On a phone, the footer's pair fills the row (kit lesson 36).
+.joinFooter {
+  justify-content: flex-end;
+
+  @media (max-width: 639px) {
+    > * {
+      flex: 1;
+    }
+  }
+}
+
+// Prototype preview bar
+.previewBar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100vw - 32px);
+  padding: 6px;
+  border-radius: 9999px;
+  background: var(--foreground-neutral-primary, #0a0c11);
+  transform: translateX(-50%);
+  box-shadow: 0 8px 24px var(--transparent-dark-16, rgba(14, 15, 17, 0.16));
+}
+
+.previewLabel {
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  white-space: nowrap;
+}
+
+.previewBtn {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--Neutral-White, #fff);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--transparent-light-12, rgba(255, 255, 255, 0.12));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--Neutral-White, #fff);
+  }
+}
+
+.previewBtnOn {
+  background: var(--Neutral-White, #fff);
+  color: var(--foreground-neutral-primary, #0a0c11);
+
+  &:hover {
+    background: var(--Neutral-White, #fff);
+  }
+}

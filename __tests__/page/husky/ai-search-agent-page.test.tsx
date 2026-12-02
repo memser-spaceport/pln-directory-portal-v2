@@ -27,8 +27,8 @@ jest.mock('@/services/labos-agent/labos-agent.service', () => ({
 
 jest.mock('@tanstack/react-query', () => jest.requireActual('@tanstack/react-query'));
 const canRequestIntro = jest.fn(() => false);
-jest.mock('@/services/intro-requests/hooks/useCanRequestIntro', () => ({
-  useCanRequestIntro: () => canRequestIntro(),
+jest.mock('@/services/intro-requests/hooks/useIntroRequestEligibility', () => ({
+  useIntroRequestEligibility: () => ({ canRequest: canRequestIntro(), isResolved: true }),
 }));
 // LAB-3492: the agent's new chat reads no news prompts; the mock still has some, so a "Try asking" block would show.
 const newsPrompts = jest.fn(() => ({

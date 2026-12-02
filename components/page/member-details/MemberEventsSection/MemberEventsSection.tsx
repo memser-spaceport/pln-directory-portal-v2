@@ -36,7 +36,7 @@ export interface MemberEventsSectionProps {
   renderCardMenu?: (event: MemberProfileEvent, openDrawer: (step?: EventDrawerStep) => void) => ReactNode;
   /**
    * Drawn in place of the upcoming cards when there are none (the owner's empty state, LAB-3218). With it, the
-   * upcoming group is shown even when empty.
+   * upcoming group is shown even when empty, without its "You're going to" label.
    */
   upcomingEmpty?: ReactNode;
 }
@@ -79,7 +79,7 @@ export function MemberEventsSection({
       <DetailsSectionHeader title="Events">{headerAction}</DetailsSectionHeader>
 
       <EventCardsPanel withLabels>
-        {hasUpcoming && <EventGroupLabel>{goingLabel}</EventGroupLabel>}
+        {upcoming.length > 0 && <EventGroupLabel>{goingLabel}</EventGroupLabel>}
         {upcoming.length > 0 && (
           <EventCardGrid label={goingLabel} columns={1}>
             {upcomingShown.map((event) => {

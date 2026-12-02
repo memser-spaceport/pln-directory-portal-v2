@@ -1,5 +1,7 @@
 import React from 'react';
 
+import { CalendarBlankIcon } from '@/components/icons';
+
 export function CloseIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -96,6 +98,10 @@ export function NewsIcon() {
       <path d="M4.25 5.75h5.5M4.25 8h5.5M4.25 10.25h3.5" stroke="#1B4DFF" strokeWidth="1.1" strokeLinecap="round" />
     </svg>
   );
+}
+
+export function OfficeHoursIcon() {
+  return <CalendarBlankIcon width="22" height="22" color="#1B4DFF" />;
 }
 
 export function SystemIcon() {

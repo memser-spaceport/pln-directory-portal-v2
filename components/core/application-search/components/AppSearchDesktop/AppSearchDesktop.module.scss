@@ -143,6 +143,13 @@
   line-height: 16px;
 }
 
+/* LAB-3398 R16: under "No results" for a signed-in viewer. */
+.invite {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+}
+
 .askAi {
   margin-left: 8px;
   padding: 0;

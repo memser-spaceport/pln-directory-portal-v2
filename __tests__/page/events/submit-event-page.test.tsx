@@ -100,6 +100,12 @@ describe('variants', () => {
     expect(analytics.onEventsSubmitFormOpened).toHaveBeenCalledTimes(1);
   });
 
+  it('opened from a team profile, the back link returns to that team', () => {
+    render(<SubmitEventPage signedIn teamUid="team-1" />);
+    expect(screen.getByRole('link', { name: 'Back to team' })).toHaveAttribute('href', '/teams/team-1');
+    expect(screen.queryByRole('link', { name: 'Back to events' })).toBeNull();
+  });
+
   it('asks a signed-out visitor to sign in, with no form', () => {
     render(<SubmitEventPage signedIn={false} />);
     expect(screen.getByText('Sign in to submit an event.')).toBeInTheDocument();

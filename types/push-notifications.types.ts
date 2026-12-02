@@ -108,7 +108,8 @@ export type PushNotificationCategory =
   | 'NEW_FEATURE'
   | 'GANTRY'
   | 'TEAM_NEWS'
-  | 'AI_APP';
+  | 'AI_APP'
+  | 'OFFICE_HOURS_REQUEST';
 
 export interface NotificationUpdatePayload {
   id: string;
@@ -152,4 +153,5 @@ export const CATEGORY_CONFIG: Record<PushNotificationCategory, { label: string; 
   GANTRY: { label: 'Gantry', icon: 'system', color: '#6B7280' },
   TEAM_NEWS: { label: 'Network News', icon: 'system', color: '#156FF7' },
   AI_APP: { label: 'AI App', icon: 'system', color: '#6B7280' },
+  OFFICE_HOURS_REQUEST: { label: 'Office hours', icon: 'calendar', color: '#156FF7' },
 };

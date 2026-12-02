@@ -60,9 +60,9 @@ export const LABOS_AGENT_PROFILE_FILL = `${LABOS_AGENT_PROFILE_PROMPT}: `;
 /**
  * LAB-3473: the panel's new-chat state, from the dock prototype (home-v2-agent-dock `AgentDock` greeting, `agentIntro`,
  * `agentPrompts`; `AgentProfilePage` `PROFILE_PROMPTS`). The intro variant is the prototype's portfolio founder, for
- * members who can request intros (`useCanRequestIntro`). v0 has no forum or job drafts, no intro without a target and
- * no reading of a pasted link, so the prototype's Intro, Team and Forum cards are left out, and the member line has no
- * "or draft".
+ * members who can request intros (`useIntroRequestEligibility`). v0 has no forum or job drafts, no intro without a
+ * target and no reading of a pasted link, so the prototype's Intro, Team and Forum cards are left out, and the member
+ * line has no "or draft".
  */
 export const LABOS_AGENT_EMPTY_TEXT = {
   greeting: (firstName?: string | null) =>

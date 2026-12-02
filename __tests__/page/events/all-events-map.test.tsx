@@ -16,7 +16,8 @@ import {
 } from '@/components/page/events/all-events/map/pins';
 import { useAllEventsFilterStore } from '@/services/events/all-events-filters.store';
 import { allEventsItem as item } from '@/services/events/all-events.fixtures';
-import type { AllEventsItem } from '@/services/events/all-events.types';
+import { toAllEventsItem } from '@/services/events/all-events.service';
+import type { AllEventsItem, EventListItemResponse } from '@/services/events/all-events.types';
 
 /*
  * LAB-3247 slice C (LAB-3321): the Map view. Google Maps is replaced by fakes that record what the map was asked to do;
@@ -204,9 +205,46 @@ describe('map layout', () => {
     expect(unplaced).toEqual([]);
   });
 
-  it('keeps the city’s known point over a venue', () => {
-    const { pins } = mapLayout([item({ uid: 'l', venuePoint: { lat: 1, lng: 2 } })], { lisbon: LISBON });
+  it('puts a city on its first event’s venue over its stored point (LAB-3446)', () => {
+    const venue = { lat: 37.7749, lng: -122.4194 };
+    const { pins } = mapLayout([item({ uid: 'sf', city: 'San Francisco', venuePoint: venue })], {
+      'san francisco': [37.78, 122.42],
+    });
+    expect(pins[0].position).toEqual(venue);
+  });
+
+  it('takes a later event’s venue when the city’s first event has none, and keeps both on the pin (LAB-3446)', () => {
+    const venue = { lat: 38.71, lng: -9.14 };
+    const { pins, unplaced } = mapLayout(
+      [
+        item({ uid: 'first', venuePoint: null }),
+        item({ uid: 'later', startDate: '2030-12-04T09:00:00.000Z', venuePoint: venue }),
+      ],
+      {},
+    );
+    expect(pins).toEqual([expect.objectContaining({ key: 'lisbon', position: venue })]);
+    expect(pins[0].events.map((e) => e.uid)).toEqual(['first', 'later']);
+    expect(unplaced).toEqual([]);
+  });
+
+  it('keeps a city on its stored point when none of its events has a venue', () => {
+    const { pins } = mapLayout([item({ uid: 'l', venuePoint: null })], { lisbon: LISBON });
     expect(pins[0].position).toEqual({ lat: LISBON[0], lng: LISBON[1] });
+  });
+
+  it('lists an event at 0,0 in a city with no stored point under the map, with no pin (LAB-3446)', () => {
+    const yc = toAllEventsItem({
+      uid: 'yc',
+      name: 'YC Demo Day',
+      startDate: '2030-12-02T17:00:00.000Z',
+      endDate: '2030-12-02T20:00:00.000Z',
+      format: 'IN_PERSON',
+      gathering: { uid: 'g-london', city: 'London', country: null },
+      venue: { address: null, latitude: 0, longitude: 0 },
+    } as EventListItemResponse);
+    const { pins, unplaced } = mapLayout([yc], {});
+    expect(pins).toEqual([]);
+    expect(unplaced.map((e) => e.uid)).toEqual(['yc']);
   });
 
   it('pins an event with no city ("Others") on its own venue, named by the address', () => {

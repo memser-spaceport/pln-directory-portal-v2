@@ -25,8 +25,8 @@ jest.mock('@tanstack/react-query', () => jest.requireActual('@tanstack/react-que
 
 // LAB-3318: the composer placeholder reads the intro role. Its real queries call the network and sign the test out.
 const canRequestIntro = jest.fn(() => false);
-jest.mock('@/services/intro-requests/hooks/useCanRequestIntro', () => ({
-  useCanRequestIntro: () => canRequestIntro(),
+jest.mock('@/services/intro-requests/hooks/useIntroRequestEligibility', () => ({
+  useIntroRequestEligibility: () => ({ canRequest: canRequestIntro(), isResolved: true }),
 }));
 
 // Markdown pulls in an ESM-only highlighter that Jest cannot parse.

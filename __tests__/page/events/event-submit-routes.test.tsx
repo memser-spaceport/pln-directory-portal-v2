@@ -6,6 +6,7 @@ import { render, screen } from '@testing-library/react';
 
 const flag = { on: false };
 jest.mock('@/utils/events-submit', () => ({
+  ...jest.requireActual('@/utils/events-submit'),
   get EVENTS_LOCAL_SUBMIT() {
     return flag.on;
   },
@@ -21,8 +22,8 @@ const cookies: Cookies = { userInfo: null, authToken: '' };
 jest.mock('@/utils/next-helpers', () => ({ getCookiesFromHeaders: async () => cookies }));
 
 jest.mock('@/components/page/events/event-submit/SubmitEventPage', () => ({
-  SubmitEventPage: (props: { signedIn: boolean }) => (
-    <div data-testid="submit" data-signed-in={String(props.signedIn)} />
+  SubmitEventPage: (props: { signedIn: boolean; teamUid?: string }) => (
+    <div data-testid="submit" data-signed-in={String(props.signedIn)} data-team={props.teamUid ?? ''} />
   ),
 }));
 jest.mock('@/components/page/events/event-edit/EditEventPage', () => ({
@@ -48,10 +49,12 @@ beforeEach(() => {
   notFound.mockClear();
 });
 
+const submitProps = { searchParams: Promise.resolve({}) };
+
 describe('flag off', () => {
   it('answers not found on the submit route', async () => {
     flag.on = false;
-    await expect(SubmitPage()).rejects.toThrow('NEXT_NOT_FOUND');
+    await expect(SubmitPage(submitProps)).rejects.toThrow('NEXT_NOT_FOUND');
   });
 
   it('answers not found on the edit route', async () => {
@@ -61,15 +64,20 @@ describe('flag off', () => {
 });
 
 describe('flag on', () => {
+  it('passes the team the form was opened from', async () => {
+    render(await SubmitPage({ searchParams: Promise.resolve({ team: 'team-1' }) }));
+    expect(screen.getByTestId('submit')).toHaveAttribute('data-team', 'team-1');
+  });
+
   it('tells the submit page that the visitor is signed out', async () => {
-    render(await SubmitPage());
+    render(await SubmitPage(submitProps));
     expect(screen.getByTestId('submit')).toHaveAttribute('data-signed-in', 'false');
   });
 
   it('tells the submit page that the member is signed in', async () => {
     cookies.userInfo = { uid: 'm1' };
     cookies.authToken = 'token';
-    render(await SubmitPage());
+    render(await SubmitPage(submitProps));
     expect(screen.getByTestId('submit')).toHaveAttribute('data-signed-in', 'true');
   });
 

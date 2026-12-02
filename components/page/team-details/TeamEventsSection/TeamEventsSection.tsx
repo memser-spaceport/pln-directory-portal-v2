@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { Button } from '@/components/common/Button';
 import { DetailsSection, DetailsSectionHeader } from '@/components/common/profile/DetailsSection';
@@ -29,6 +29,8 @@ export interface TeamEventsSectionProps {
   /** Demo Days first, then the team's past events newest first. */
   past: (TeamProfileDemoDay | TeamPastEvent)[];
   pastTotal: number;
+  /** The header's right side: "Add event" for the team's leads and admins. With it, the section is drawn even empty. */
+  headerAction?: ReactNode;
 }
 
 /**
@@ -36,13 +38,15 @@ export interface TeamEventsSectionProps {
  * Ported from `prototypes/entries/member-events-going/TeamEventsSection.tsx`, on the member profile's cards:
  *
  * - A team doesn't go anywhere; its members do. Upcoming is the events the team's current members are going to and
- *   show on their profiles, so it has no Add event, ⋯ menu or empty state, and with nobody going it isn't drawn.
+ *   show on their profiles, so it has no ⋯ menu or empty state, and with nobody going it isn't drawn.
  *   A card's foot names the team's people ("3 from Lighthouse") with their faces; the team's own roles sit after the
  *   city. Its title opens the event drawer.
  * - Past is the old Contributions as past cards: Demo Day first, with the gradient ring and pill, linking to that
  *   Demo Day's page; then the team's events newest first. Plain participation has no pill.
  */
-export function TeamEventsSection({ teamName, upcoming, upcomingTotal, past, pastTotal }: TeamEventsSectionProps) {
+export function TeamEventsSection(props: TeamEventsSectionProps) {
+  const { teamName, upcoming, upcomingTotal, past, pastTotal, headerAction } = props;
+
   const [drawerEventUid, setDrawerEventUid] = useState<string | null>(null);
   const [allUpcoming, setAllUpcoming] = useState(false);
   const [allPast, setAllPast] = useState(false);
@@ -50,19 +54,20 @@ export function TeamEventsSection({ teamName, upcoming, upcomingTotal, past, pas
 
   const hasUpcoming = upcoming.length > 0;
   const hasPast = past.length > 0;
-  if (!hasUpcoming && !hasPast) return null;
+  const isEmpty = !hasUpcoming && !hasPast;
+  if (isEmpty && !headerAction) return null;
 
   // Group labels only when both groups are in the section; one group is the section itself.
   const withLabels = hasUpcoming && hasPast;
   const goingTitle = `Events ${teamName} is going to`;
-  const title = withLabels ? 'Events' : hasUpcoming ? goingTitle : 'Past events';
+  const title = withLabels || isEmpty ? 'Events' : hasUpcoming ? goingTitle : 'Past events';
 
   const upcomingShown = allUpcoming ? upcoming : upcoming.slice(0, VISIBLE_TEAM_EVENTS_PER_GROUP);
   const pastShown = allPast ? past : past.slice(0, VISIBLE_TEAM_EVENTS_PER_GROUP);
 
   return (
     <DetailsSection>
-      <DetailsSectionHeader title={title} />
+      <DetailsSectionHeader title={title}>{headerAction}</DetailsSectionHeader>
 
       <EventCardsPanel withLabels={withLabels}>
         {hasUpcoming && withLabels && <EventGroupLabel>{teamName} is going to</EventGroupLabel>}

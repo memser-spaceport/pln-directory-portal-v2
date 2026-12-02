@@ -20,6 +20,8 @@ export function getActionText(category: PushNotification['category']): string {
       return 'View comment';
     case 'GANTRY':
       return 'View item';
+    case 'OFFICE_HOURS_REQUEST':
+      return 'View profile';
     case 'SYSTEM':
     default:
       return 'View';

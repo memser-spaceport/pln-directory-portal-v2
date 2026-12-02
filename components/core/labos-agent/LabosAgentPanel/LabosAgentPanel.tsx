@@ -22,7 +22,7 @@ import { AiSearchIcon } from '@/components/icons/AiSearchIcon';
 import { CloseIcon } from '@/components/icons/CloseIcon';
 import { DocumentIcon } from '@/components/icons';
 import { useCurrentUserStore } from '@/services/auth/store';
-import { useCanRequestIntro } from '@/services/intro-requests/hooks/useCanRequestIntro';
+import { useIntroRequestEligibility } from '@/services/intro-requests/hooks/useIntroRequestEligibility';
 import menu from '@/components/page/home/TeamNews/components/NewsShareMenu/NewsShareMenu.module.scss';
 import {
   LABOS_AGENT_CONTEXT_TEXT,
@@ -281,7 +281,7 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
   /* The panel is client-only, so localStorage is safe to read here. */
   const [mock] = useState(() => isLabosAgentMock());
   /* S6-F18, S6-F19: the placeholder by role. LAB-3473: the new chat's line and cards too. */
-  const canRequestIntro = useCanRequestIntro();
+  const { canRequest: canRequestIntro } = useIntroRequestEligibility();
   const firstName = useCurrentUserStore((st) => st.currentUser?.name?.trim().split(/\s+/)[0] ?? null);
 
   /* S6 @mentions and the restore of a failed message: the composer logic the AI agent chat page shares (LAB-3457). */

@@ -19,3 +19,12 @@
   margin-top: 8px;
   cursor: pointer;
 }
+
+/* LAB-3398: Add New and Invite team member for team leads and admins. */
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}

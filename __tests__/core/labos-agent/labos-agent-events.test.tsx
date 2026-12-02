@@ -40,7 +40,9 @@ jest.mock('@/utils/fetch-wrapper', () => ({ customFetch: (...args: unknown[]) =>
 
 // jest.setup.js replaces useQuery with a stub; the access check needs the real one.
 jest.mock('@tanstack/react-query', () => jest.requireActual('@tanstack/react-query'));
-jest.mock('@/services/intro-requests/hooks/useCanRequestIntro', () => ({ useCanRequestIntro: () => false }));
+jest.mock('@/services/intro-requests/hooks/useIntroRequestEligibility', () => ({
+  useIntroRequestEligibility: () => ({ canRequest: false, isResolved: true }),
+}));
 jest.mock('@/components/common/Markdown', () => ({
   Markdown: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
 }));

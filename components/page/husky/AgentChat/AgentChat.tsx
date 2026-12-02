@@ -10,7 +10,7 @@ import { countAiSearch } from '@/components/core/mcp-hints/aiSearchSessionCount'
 import { LabosAgentTurn } from '@/components/core/labos-agent/LabosAgentTurn/LabosAgentTurn';
 import { useLabosAgentAnalytics } from '@/analytics/labos-agent.analytics';
 import { useCurrentUserStore } from '@/services/auth/store';
-import { useCanRequestIntro } from '@/services/intro-requests/hooks/useCanRequestIntro';
+import { useIntroRequestEligibility } from '@/services/intro-requests/hooks/useIntroRequestEligibility';
 import {
   LABOS_AGENT_PAGE_PROMPT_COUNT,
   LABOS_AGENT_PAGE_TEXT,
@@ -291,7 +291,7 @@ interface AgentChatHomeProps {
  * No prompts, no list.
  */
 function AgentChatHome({ composer, onPick }: AgentChatHomeProps) {
-  const canRequestIntro = useCanRequestIntro();
+  const { canRequest: canRequestIntro } = useIntroRequestEligibility();
   const currentUser = useCurrentUserStore((st) => st.currentUser);
   const requests = labosAgentRequestPrompts({ canRequestIntro, user: currentUser }).slice(
     0,

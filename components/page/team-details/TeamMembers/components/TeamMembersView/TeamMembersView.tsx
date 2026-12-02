@@ -2,6 +2,7 @@
 
 import isEmpty from 'lodash/isEmpty';
 import { useRef } from 'react';
+import { useRouter } from 'next/navigation';
 
 import { IMember } from '@/types/members.types';
 import { IUserInfo } from '@/types/shared.types';
@@ -38,14 +39,18 @@ interface Props {
 
 const MEMBERS_TO_SHOW = 3;
 
+const INVITE_SETTINGS_URL = '/settings/invite';
+
 export function TeamMembersView(props: Props) {
   const { team, userInfo, members, toggleIsEditMode, onEditMember } = props;
 
   const teamId = team?.id;
 
   const analytics = useTeamAnalytics();
+  const router = useRouter();
   const allMembersRef = useRef<HTMLDialogElement>(null);
 
+  // LAB-3398 R7: team leads and admins see Add New and Invite team member in the Members section.
   const hasEditAccess = isTeamLeaderOrAdmin(userInfo, team?.id);
 
   const onSeeAllClickHandler = () => {
@@ -72,10 +77,16 @@ export function TeamMembersView(props: Props) {
     <>
       <DetailsSectionHeader title={noMembers ? 'Members' : `Members (${membersCount})`}>
         {hasEditAccess && (
-          <HeaderActionBtn onClick={toggleIsEditMode}>
-            <Image loading="lazy" alt="add" src="/icons/add-blue.svg" height={16} width={16} />
-            Add New
-          </HeaderActionBtn>
+          <div className={s.headerActions} data-testid="team-members-actions">
+            <HeaderActionBtn onClick={toggleIsEditMode}>
+              <Image loading="lazy" alt="add" src="/icons/add-blue.svg" height={16} width={16} />
+              Add New
+            </HeaderActionBtn>
+            <HeaderActionBtn onClick={() => router.push(INVITE_SETTINGS_URL)}>
+              <Image loading="lazy" alt="" src="/icons/add-user-blue.svg" height={16} width={17} />
+              Invite team member
+            </HeaderActionBtn>
+          </div>
         )}
       </DetailsSectionHeader>
 

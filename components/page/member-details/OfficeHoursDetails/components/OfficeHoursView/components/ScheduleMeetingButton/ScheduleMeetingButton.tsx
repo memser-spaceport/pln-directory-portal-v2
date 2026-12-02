@@ -8,10 +8,10 @@ import { IUserInfo } from '@/types/shared.types';
 import { Button } from '@/components/common/Button';
 import { CalendarBlankIcon } from '@/components/icons';
 
-import { useIsOfficeHoursLinkValid } from '../../../hooks/useIsOfficeHoursLinkValid';
+import { useIsOfficeHoursLinkValid } from '../../../../../hooks/useIsOfficeHoursLinkValid';
 import { useScheduleMeeting } from './useScheduleMeeting';
 
-import { OfficeHoursDialog } from '../../../components/OfficeHoursDialog';
+import { OfficeHoursDialog } from '../../../../../components/OfficeHoursDialog';
 import { InvalidOfficeHoursLinkDialog } from './components/InvalidOfficeHoursLinkDialog';
 
 import s from './ScheduleMeetingButton.module.scss';

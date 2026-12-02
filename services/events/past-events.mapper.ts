@@ -30,11 +30,15 @@ const uniqueNames = (names: unknown[]): string[] =>
 
 const nameOf = (value: unknown) => (isRecord(value) ? value.name : null);
 
-/** The venue's position, or null unless both numbers are there and in range (as `toAllEventsItem` reads it). */
-function venuePoint(venue: Record<string, unknown> | null): AllEventsItem['venuePoint'] {
-  const { latitude: lat, longitude: lng } = venue ?? {};
+/**
+ * The venue's position, or null unless both numbers are there and in range. 0,0 is open sea: the old events service
+ * sent it for an event with no address (LAB-3446). Shared with `toAllEventsItem`, so Live and Past agree.
+ */
+export function venuePoint(venue: unknown): AllEventsItem['venuePoint'] {
+  const { latitude: lat, longitude: lng } = isRecord(venue) ? venue : {};
   if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  if (lat === 0 && lng === 0) return null;
   return { lat, lng };
 }
 

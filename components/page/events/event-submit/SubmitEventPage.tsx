@@ -15,7 +15,7 @@ import { buildEventBody, resultOfStatus, statusOfError, submitFailureText } from
 import type { EventDetail } from '@/services/events/event-drawer.types';
 import type { EventFormMode, EventFormValues } from '@/services/events/event-submission.types';
 import { useSubmitEvent } from '@/services/events/hooks/useEventSubmission';
-import { EVENTS_LIST_PATH } from '@/utils/constants';
+import { EVENTS_LIST_PATH, PAGE_ROUTES } from '@/utils/constants';
 import { eventEditPath } from '@/utils/events-submit';
 
 import { ConfirmDialog } from './ConfirmDialog';
@@ -27,7 +27,7 @@ import s from './SubmitEventPage.module.scss';
  * comes back to this page. The backend decides the status; after a submit the member goes to the event's edit page,
  * which shows it.
  */
-export function SubmitEventPage({ signedIn }: { signedIn: boolean }) {
+export function SubmitEventPage({ signedIn, teamUid }: { signedIn: boolean; teamUid?: string }) {
   const router = useRouter();
   const goToLogin = useLoginRedirect();
   const analytics = useEventsAnalytics();
@@ -73,7 +73,10 @@ export function SubmitEventPage({ signedIn }: { signedIn: boolean }) {
   const header = useMemo(
     () => (
       <header className={s.header}>
-        <Link href={EVENTS_LIST_PATH} className={s.back}>
+        <Link
+          href={teamUid ? `${PAGE_ROUTES.TEAMS}/${encodeURIComponent(teamUid)}` : EVENTS_LIST_PATH}
+          className={s.back}
+        >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
             <path
               d="M10 3L5 8l5 5"
@@ -83,12 +86,12 @@ export function SubmitEventPage({ signedIn }: { signedIn: boolean }) {
               strokeLinejoin="round"
             />
           </svg>
-          Back to events
+          {teamUid ? 'Back to team' : 'Back to events'}
         </Link>
         <h1 className={s.title}>Submit Event</h1>
       </header>
     ),
-    [],
+    [teamUid],
   );
 
   return (

@@ -184,12 +184,7 @@ export const MemberDetailHeader = (props: IMemberDetailHeader) => {
 
           <div className={s.headerActions}>
             {showContactAction && (
-              <MemberContactAction
-                member={member}
-                userInfo={userInfo}
-                offerBooking={offerBooking}
-                className={s.contactButton}
-              />
+              <MemberContactAction member={member} offerBooking={offerBooking} className={s.contactButton} />
             )}
             {isLoggedIn && (isAdmin || isOwner) && (
               <span className={s.editCell}>

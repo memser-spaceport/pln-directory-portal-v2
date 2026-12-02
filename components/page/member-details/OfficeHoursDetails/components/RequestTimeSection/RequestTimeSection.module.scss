@@ -1,0 +1,34 @@
+@use 'styles/media';
+
+// The Office Hours card's row (OfficeHoursView `.officeHoursSection`): the lede, then the press on its right.
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--Neutral-Slate-50, #f8fafc);
+
+  @include media.tablet-landscape {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+}
+
+.lede {
+  flex: 1;
+  margin: 0;
+  color: var(--Neutral-Slate-600, #475569);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+}
+
+.button {
+  width: 100%;
+
+  @include media.tablet-landscape {
+    width: fit-content;
+  }
+}

@@ -7,18 +7,18 @@ interface Input {
   offerBooking: boolean;
 }
 
-export function useMemberContactAction(input: Input): 'schedule' | 'intro' | null {
+export function useShowRequestIntro(input: Input): boolean {
   const { member, offerBooking } = input;
   const { canViewDemand, isLoading } = useOfficeHoursAccess();
 
   if (!offerBooking || !member.officeHours) {
-    return 'intro';
+    return true;
   }
 
-  // Wait for access before choosing, so an intro never flashes in before Schedule Meeting.
+  // Wait for access before choosing, so an intro never flashes in while the Office Hours section offers Schedule Meeting.
   if (isLoading) {
-    return null;
+    return false;
   }
 
-  return canViewDemand ? 'schedule' : 'intro';
+  return !canViewDemand;
 }

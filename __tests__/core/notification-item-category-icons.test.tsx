@@ -1,9 +1,9 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 
 import { NotificationItem } from '@/components/core/UpdatesPanel/NotificationItem';
-import { GantryIcon, NewsIcon, SystemIcon } from '@/components/core/UpdatesPanel/icons';
+import { GantryIcon, NewsIcon, OfficeHoursIcon, SystemIcon } from '@/components/core/UpdatesPanel/icons';
 import { PushNotification } from '@/types/push-notifications.types';
 
 function notificationOf(category: string) {
@@ -36,6 +36,12 @@ describe('NotificationItem — category icons', () => {
 
   it('shows the newspaper for Network News notifications', () => {
     expect(renderedIcon('TEAM_NEWS')).toBe(markupOf(NewsIcon));
+  });
+
+  it('shows the calendar and the "Office hours" label for an office hours request (LAB-3400)', () => {
+    expect(renderedIcon('OFFICE_HOURS_REQUEST')).toBe(markupOf(OfficeHoursIcon));
+    expect(screen.getByText('Office hours')).toBeInTheDocument();
+    expect(screen.getByText('View profile')).toBeInTheDocument();
   });
 
   it('keeps the system icon for New Feature notifications', () => {

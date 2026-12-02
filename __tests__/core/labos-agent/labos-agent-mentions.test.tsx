@@ -23,8 +23,8 @@ jest.mock('@/services/labos-agent/labos-agent.service', () => ({
 jest.mock('@tanstack/react-query', () => jest.requireActual('@tanstack/react-query'));
 
 const canRequestIntro = jest.fn(() => false);
-jest.mock('@/services/intro-requests/hooks/useCanRequestIntro', () => ({
-  useCanRequestIntro: () => canRequestIntro(),
+jest.mock('@/services/intro-requests/hooks/useIntroRequestEligibility', () => ({
+  useIntroRequestEligibility: () => ({ canRequest: canRequestIntro(), isResolved: true }),
 }));
 
 jest.mock('@/components/common/Markdown', () => ({

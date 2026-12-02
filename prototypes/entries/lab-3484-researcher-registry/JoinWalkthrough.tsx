@@ -122,6 +122,7 @@ export const JoinWalkthrough = ({ isOpen, visitor, onClose, onCreate }: Props) =
       isOpen={isOpen}
       onClose={onClose}
       closeOnBackdropClick={false}
+      overlayClassname={s.joinOverlay}
       ariaLabelledBy="join-title"
       lockScroll
       inertBackground

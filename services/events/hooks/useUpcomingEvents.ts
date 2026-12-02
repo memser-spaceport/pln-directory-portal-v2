@@ -9,6 +9,7 @@ export type UpcomingEvent = {
   flag: string;
   startDate: string;
   endDate: string;
+  timezone: string | null;
   websiteUrl: string;
   /** The event's gathering (LAB-3213). Null when the event has none. */
   locationUid?: string | null;

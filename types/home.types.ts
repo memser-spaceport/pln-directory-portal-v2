@@ -24,6 +24,7 @@ export interface IHomeEvent {
   startDate: string;
   /** ISO date-time of the last day. */
   endDate: string;
+  timezone: string | null;
   location: string;
   /** The event's gathering, so the rail can open the event drawer on it (LAB-3220). Null when the event has none. */
   locationUid?: string | null;

@@ -6,9 +6,11 @@ import type { ReactNode } from 'react';
 
 import grey from '@/components/common/profile/DetailsSection/components/DetailsSectionGreyContentContainer/DetailsSectionGreyContentContainer.module.scss';
 import { CheckIcon } from '@/components/icons';
-import { eventDay, eventMonth, eventRange } from '@/components/page/home/HomeV2/utils/upcomingEvents';
 import { prefetchIntent } from '@/components/page/events/prefetchIntent';
 import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
+import { eventTile } from '@/services/events/event-labels/eventTile';
+import { eventDateText } from '@/services/events/event-labels/eventDateText';
+import { eventRangeText } from '@/services/events/event-labels/eventRangeText';
 import type { ProfileEventPerson, ProfileEventRole } from '@/services/events/profile-events.types';
 
 import s from './EventCards.module.scss';
@@ -17,11 +19,8 @@ import s from './EventCards.module.scss';
  * The cards of the profile Events sections (LAB-3211): the member profile's (LAB-3217, LAB-3218) and the team
  * profile's (LAB-3219). Ported from `prototypes/entries/member-events-going/MemberEventsSection.tsx`.
  *
- * Dates are drawn in UTC, as Home's rail draws them: the API's events carry no time zone.
+ * Dates are drawn in the event's own time zone, as All Events draws them.
  */
-
-/** "Nov 3", for a one-day event's accessible name (UTC, like the tile). */
-const SHORT_DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 const ROLE_CLASS: Record<ProfileEventRole, string> = {
   Host: s.roleTagHost,
@@ -69,6 +68,7 @@ export interface UpcomingEventCardProps {
   /** ISO timestamps. */
   startDate: string;
   endDate: string;
+  timezone: string | null;
   city: string | null;
   /** Only roles that aren't plain attendance. */
   roles: ProfileEventRole[];
@@ -97,6 +97,7 @@ export function UpcomingEventCard({
   name,
   startDate,
   endDate,
+  timezone,
   city,
   roles,
   faces,
@@ -106,15 +107,16 @@ export function UpcomingEventCard({
   menu,
   badges,
 }: UpcomingEventCardProps) {
-  const range = eventRange(startDate, endDate);
-  const when = range ?? SHORT_DATE.format(new Date(startDate));
+  const range = eventRangeText({ startDate, endDate, timezone });
+  const when = range ?? eventDateText({ date: startDate, timezone, pattern: 'MMM d' });
+  const tile = eventTile(startDate, timezone);
   const meta = [range, city].filter(Boolean).join(' · ');
 
   return (
     <li className={clsx(grey.root, s.card)}>
       <span className={s.dateTile} aria-hidden>
-        <span className={s.dateMonth}>{eventMonth(startDate)}</span>
-        <span className={s.dateDay}>{eventDay(startDate)}</span>
+        <span className={s.dateMonth}>{tile.month}</span>
+        <span className={s.dateDay}>{tile.day}</span>
       </span>
 
       <div className={s.cardBody}>
@@ -162,6 +164,8 @@ export interface PastEventCardProps {
   name: string;
   /** ISO timestamp; the tile shows its month and year. */
   startDate: string;
+  /** Null for a Demo Day, which has none. */
+  timezone: string | null;
   city: string | null;
   /** Only roles that aren't plain attendance. */
   roles: ProfileEventRole[];
@@ -173,12 +177,15 @@ export interface PastEventCardProps {
 }
 
 /** One past event: month and year in the tile, then the name, the city and any role. */
-export function PastEventCard({ name, startDate, city, roles, featured }: PastEventCardProps) {
+export function PastEventCard(props: PastEventCardProps) {
+  const { name, startDate, timezone, city, roles, featured } = props;
   return (
     <li className={clsx(grey.root, s.card, s.pastCard, featured && s.pastFeatured)}>
       <span className={s.dateTile}>
-        <span className={s.dateMonth}>{eventMonth(startDate)}</span>
-        <span className={clsx(s.dateDay, s.dateYear)}>{new Date(startDate).getUTCFullYear()}</span>
+        <span className={s.dateMonth}>{eventTile(startDate, timezone).month}</span>
+        <span className={clsx(s.dateDay, s.dateYear)}>
+          {eventDateText({ date: startDate, timezone, pattern: 'yyyy' })}
+        </span>
       </span>
 
       <div className={s.cardBody}>

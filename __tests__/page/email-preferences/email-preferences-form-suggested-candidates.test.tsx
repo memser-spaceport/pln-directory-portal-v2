@@ -15,6 +15,9 @@ jest.mock('@/services/jobs/constants', () => ({
 jest.mock('@/components/page/email-preferences/components/SuggestedCandidatesEmail', () => ({
   SuggestedCandidatesEmail: () => <div data-testid="suggested-candidates-email" />,
 }));
+jest.mock('@/components/page/email-preferences/components/ActivationEmails', () => ({
+  ActivationEmails: () => <div data-testid="activation-emails" />,
+}));
 jest.mock('@/components/page/email-preferences/components/ForumDigest', () => ({ ForumDigest: () => null }));
 jest.mock('@/components/page/email-preferences/components/Newsletter', () => ({
   Newsletter: () => <div>Newsletter</div>,
@@ -80,5 +83,17 @@ describe('EmailPreferencesForm — Newsletter section', () => {
   it('shows the section to a member with no investor policy', () => {
     renderForm({ uid: 'member-1', leadingTeams: [] });
     expect(screen.getByText('Newsletter')).toBeInTheDocument();
+  });
+});
+
+describe('EmailPreferencesForm — Suggested-action emails switch (LAB-3506)', () => {
+  it('shows the switch to a member who leads no team', () => {
+    renderForm({ uid: 'member-1', leadingTeams: [] });
+    expect(screen.getByTestId('activation-emails')).toBeInTheDocument();
+  });
+
+  it('shows the switch to a team lead', () => {
+    renderForm({ uid: 'lead-1', leadingTeams: ['team-1'] });
+    expect(screen.getByTestId('activation-emails')).toBeInTheDocument();
   });
 });

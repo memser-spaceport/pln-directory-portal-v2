@@ -315,6 +315,7 @@ export const SETTINGS_ANALYTICS_EVENTS = {
   SETTINGS_SUBSCRIBE_TO_DEMO_DAY_UPDATES_CHANGE: 'settings-subscribe-to-demo-day-updates-change',
   SETTINGS_DEMO_DAY_UPDATES_NOTIFICATION_TOGGLE_CLICKED: 'settings-demo-day-updates-notification-toggle-clicked',
   SETTINGS_SUGGESTED_CANDIDATES_EMAIL_TOGGLE_CLICKED: 'settings-suggested-candidates-email-toggle-clicked',
+  SETTINGS_ACTIVATION_EMAILS_TOGGLE_CLICKED: 'settings-activation-emails-toggle-clicked',
   // News preferences (LAB-2941)
   SETTINGS_NEWS_PREFERENCES_OPENED: 'settings-news-preferences-opened',
   SETTINGS_NEWS_PREFERENCES_TAG_TOGGLED: 'settings-news-preferences-tag-toggled',

@@ -54,6 +54,7 @@ import TeamPage from '@/app/teams/[id]/page';
 import TeamIrlContributions from '@/components/page/team-details/team-irl-contributions';
 import { TeamProfileEvents } from '@/components/page/team-details/TeamEventsSection';
 import { TEAM_PAST } from '@/components/page/team-details/TeamEventsSection/TeamEventsSection.fixtures';
+import { TeamPageViewRecorder } from '@/components/page/team-details/TeamPageViewRecorder';
 
 const LOGGED_OUT = { userInfo: {}, isLoggedIn: false, authToken: '' };
 const props = { params: Promise.resolve({ id: 'team-1' }), searchParams: Promise.resolve({}) };
@@ -124,5 +125,18 @@ describe('team page Events wiring (LAB-3219)', () => {
     expect(findAll(tree, TeamProfileEvents)).toHaveLength(0);
     expect(findAll(tree, TeamIrlContributions)).toHaveLength(1);
     expect(mockGetTeamEventsPublic).not.toHaveBeenCalled();
+  });
+});
+
+describe('team page view recorder wiring (LAB-3507)', () => {
+  it('mounts one view recorder with the uid the API resolved, not the raw route param', async () => {
+    const page = (await (TeamPage as (p: unknown) => Promise<ReactNode>)({
+      ...props,
+      params: Promise.resolve({ id: 'route-id' }),
+    })) as ReactNode;
+
+    const recorders = findAll(page, TeamPageViewRecorder);
+    expect(recorders).toHaveLength(1);
+    expect(recorders[0].props).toEqual({ teamUid: 'team-1' });
   });
 });

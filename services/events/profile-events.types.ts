@@ -22,9 +22,10 @@ export interface ProfileEventFields {
   uid: string;
   name: string;
   type: string | null;
-  /** ISO timestamps. Cards draw them in UTC, as Home's rail does. */
+  /** ISO timestamps. Cards draw them in `timezone`, as All Events does. */
   startDate: string;
   endDate: string;
+  timezone: string | null;
   logo: string | null;
   locationUid: string | null;
   /** The gathering's name, e.g. "Berlin, Germany". */

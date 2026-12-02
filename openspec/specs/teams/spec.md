@@ -214,3 +214,32 @@ The viewers page SHALL send `team-viewers-page-viewed` once per load when the li
 - **GIVEN** the lead opened the edit form from `?edit=profile` and closed it
 - **WHEN** they reload the page
 - **THEN** the normal profile shows, not the edit form
+
+### Requirement: Opening a team profile records a view
+
+When a signed-in member opens a team's profile page (`/teams/<uid>`), the browser SHALL send one `POST /v1/teams/<uid>/views` for that team per page load, with the member's token and the uid the page resolved (not an Airtable id from the URL). Signed-out visitors SHALL send nothing. The request SHALL NOT delay the page, show an error, retry, or sign the member out. The team's applicants and fundraising pages SHALL NOT record a view.
+
+#### Scenario: Signed-in member opens a team profile
+
+- **GIVEN** a signed-in member
+- **WHEN** they open `/teams/<uid>`
+- **THEN** the browser sends one `POST /v1/teams/<uid>/views`
+- **AND** a re-render of the same page, including the development Strict Mode double effect, sends no second request
+
+#### Scenario: Member moves to another team in the same tab
+
+- **GIVEN** a signed-in member on one team's profile
+- **WHEN** they open another team's profile without reloading
+- **THEN** the browser sends one view for the second team
+
+#### Scenario: Signed-out visitor
+
+- **GIVEN** a visitor with no session
+- **WHEN** they open `/teams/<uid>`
+- **THEN** the browser sends no view request
+
+#### Scenario: The view request fails
+
+- **GIVEN** a signed-in member
+- **WHEN** the view request fails (network error, 401, 404 or 5xx)
+- **THEN** the page looks and works the same, shows no error, does not retry, and keeps the member signed in

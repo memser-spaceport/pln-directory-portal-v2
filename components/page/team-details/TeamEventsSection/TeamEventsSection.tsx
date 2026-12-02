@@ -79,6 +79,7 @@ export function TeamEventsSection(props: TeamEventsSectionProps) {
                 name={event.name}
                 startDate={event.startDate}
                 endDate={event.endDate}
+                timezone={event.timezone}
                 city={event.city}
                 roles={event.roles}
                 faces={event.members}
@@ -111,6 +112,7 @@ export function TeamEventsSection(props: TeamEventsSectionProps) {
                   key={`demo-day-${item.uid}`}
                   name={item.title}
                   startDate={item.startDate}
+                  timezone={null}
                   city={null}
                   roles={[]}
                   featured={{ label: 'Demo Day', href: `/demoday/${encodeURIComponent(item.slug)}` }}
@@ -120,6 +122,7 @@ export function TeamEventsSection(props: TeamEventsSectionProps) {
                   key={`event-${item.uid}`}
                   name={item.name}
                   startDate={item.startDate}
+                  timezone={item.timezone}
                   city={item.city}
                   roles={item.roles}
                 />

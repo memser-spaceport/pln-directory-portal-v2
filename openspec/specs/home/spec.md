@@ -101,6 +101,8 @@ Each event SHALL open All Events with that event's details open (`/events/all?em
 
 With the event drawer flag on, an event row SHALL instead open the event drawer on that event, over Home, for signed-in members and, since LAB-3271, for signed-out visitors. The row asks nothing itself. Once a signed-in member is going to that event, the row's arrow SHALL be replaced by "Going". `home-event-clicked` SHALL keep firing on a row press.
 
+Each event row's date tile and its date range ("Nov 30–Dec 2", only for an event over several days) SHALL be read in the event's own time zone: the one the event has, otherwise its gathering's, otherwise UTC, as on All Events. A one-day event SHALL show no range, also when it ends after midnight UTC.
+
 Each event row SHALL show "N going" after the location when N is 1 or more (LAB-3271). N counts everyone going to the event. With N = 0, or when the API sends no count, the row SHALL show no count. The count comes from `goingCount` on `GET /v1/irl/events/upcoming` (backend PR memser-spaceport/pln-directory-portal#3725). Invite-only events send `null`, and the row SHALL show no count.
 
 #### Scenario: Events this month
@@ -159,6 +161,18 @@ Each event row SHALL show "N going" after the location when N is 1 or more (LAB-
 - **WHEN** they open `/`
 - **THEN** the rail shows its events with no "Going" marks
 - **AND** pressing an event still opens the event drawer
+
+#### Scenario: An event west of UTC
+
+- **GIVEN** an event on Dec 10, 10:00 AM – 5:00 PM in America/Los_Angeles
+- **WHEN** a member opens `/`
+- **THEN** its row shows the tile "DEC 10" and no date range
+
+#### Scenario: An event east of UTC
+
+- **GIVEN** an event from Nov 30, 12:00 AM to Dec 4 in Asia/Singapore (UTC+8)
+- **WHEN** a member opens `/`
+- **THEN** its row shows the tile "NOV 30" and "Nov 30–Dec 4"
 
 ### Requirement: Focus-area cards
 

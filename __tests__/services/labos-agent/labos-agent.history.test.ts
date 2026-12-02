@@ -4,6 +4,7 @@
 import { customFetch } from '@/utils/fetch-wrapper';
 import {
   liveLabosAgentHistoryClient,
+  normalizeChatContext,
   normalizeThread,
   normalizeThreadList,
   normalizeThreadTurn,
@@ -144,6 +145,7 @@ describe('LAB-3457: T2 thread turns', () => {
             mentions: [
               { type: 'member', uid: 'm-2' },
               { type: 'page', page: 'nowhere' },
+              { type: 'page', page: 'events' },
             ],
             toolCount: 2,
             proposals: [
@@ -172,7 +174,10 @@ describe('LAB-3457: T2 thread turns', () => {
     expect(agent.kind).toBe('agent');
     if (agent.kind !== 'agent') return;
     expect(agent.steps).toEqual(['Reading the profile']);
-    expect(agent.mentions).toEqual([{ type: 'member', uid: 'm-2' }]);
+    expect(agent.mentions).toEqual([
+      { type: 'member', uid: 'm-2' },
+      { type: 'page', page: 'events' },
+    ]);
     expect(agent.toolCount).toBe(2);
     // An unknown status never shows Confirm.
     expect(agent.proposals.map((p) => [p.proposalId, p.status, p.summary])).toEqual([
@@ -319,5 +324,12 @@ describe('LAB-3457: the mock history', () => {
     await expect(run(mockLabosAgentHistoryClient.getThread('missing-1'))).rejects.toMatchObject({
       code: 'THREAD_NOT_FOUND',
     });
+  });
+});
+
+describe('LAB-3500: a saved Events page context', () => {
+  it('reads back as { page: "events" } with no id', () => {
+    expect(normalizeChatContext({ page: 'events' })).toEqual({ page: 'events' });
+    expect(normalizeChatContext({ page: 'events', newsUid: 'n-1' })).toEqual({ page: 'events' });
   });
 });

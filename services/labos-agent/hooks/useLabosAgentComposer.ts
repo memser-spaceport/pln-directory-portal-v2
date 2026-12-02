@@ -29,7 +29,10 @@ interface UseLabosAgentComposerOptions {
   onMentionsRestored: (turnId: string) => void;
   /** False: `@` opens no picker and the message has no chips (LAB-3457: a chat scoped to one profile). */
   mentions?: boolean;
-  /** The key of the page the agent reads, so the picker does not offer it again (panel only). */
+  /**
+   * The key of the page under the panel, so the picker does not offer it as a second row (panel only). While its chip
+   * is off, `currentPageLabel` offers it back.
+   */
   pageKey?: string | null;
   /** The label of the page under the panel while its chip is off: the picker offers it back (panel only). */
   currentPageLabel?: string | null;

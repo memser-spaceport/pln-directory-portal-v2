@@ -5,8 +5,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 let canRequest = true;
 let agentEnabled = true;
 
-jest.mock('@/services/intro-requests/hooks/useCanRequestIntro', () => ({
-  useCanRequestIntro: () => canRequest,
+jest.mock('@/services/intro-requests/hooks/useIntroRequestEligibility', () => ({
+  useIntroRequestEligibility: () => ({ canRequest, isResolved: true }),
 }));
 
 jest.mock('@/services/labos-agent/hooks/useLabosAgentAccess', () => ({

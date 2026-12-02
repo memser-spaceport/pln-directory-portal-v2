@@ -54,12 +54,15 @@ export const LABOS_AGENT_MENTION_TEXT = {
   mentionNotFoundUnknown: 'The agent cannot read one of the items you added. Remove it and ask again.',
 } as const;
 
+export const LABOS_AGENT_PROFILE_PROMPT = 'Update my profile';
+export const LABOS_AGENT_PROFILE_FILL = `${LABOS_AGENT_PROFILE_PROMPT}: `;
+
 /**
  * LAB-3473: the panel's new-chat state, from the dock prototype (home-v2-agent-dock `AgentDock` greeting, `agentIntro`,
  * `agentPrompts`; `AgentProfilePage` `PROFILE_PROMPTS`). The intro variant is the prototype's portfolio founder, for
- * members who can request intros (`useCanRequestIntro`). v0 has no forum or job drafts, no intro without a target and
- * no reading of a pasted link, so the prototype's Intro, Team and Forum cards are left out, and the member line has no
- * "or draft".
+ * members who can request intros (`useIntroRequestEligibility`). v0 has no forum or job drafts, no intro without a
+ * target and no reading of a pasted link, so the prototype's Intro, Team and Forum cards are left out, and the member
+ * line has no "or draft".
  */
 export const LABOS_AGENT_EMPTY_TEXT = {
   greeting: (firstName?: string | null) =>
@@ -71,10 +74,6 @@ export const LABOS_AGENT_EMPTY_TEXT = {
   lineStory: 'I read this story with you and can search LabOS news and the web.',
   lineIntroPage: 'I can write a draft of your intro request. You check it and send it.',
   topics: { news: 'News', profile: 'Profile' },
-  /** The prototype's Profile card. Its facts are examples, so a press puts only `profileFill` in the composer. */
-  profilePromptIntro: "Update my profile: I'm now CEO and based in Lisbon",
-  profilePromptOther: 'Update my profile: I moved to Lisbon',
-  profileFill: 'Update my profile: ',
   /** The prototype's profile-page card, with "this member": the page context has no name. */
   memberPagePrompt: 'What is this member working on, and why would we talk?',
   networkPrompt: 'What happened in the network this week?',

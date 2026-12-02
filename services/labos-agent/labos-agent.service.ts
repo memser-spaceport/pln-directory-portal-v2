@@ -84,6 +84,8 @@ export function toChatContext(context: LabosAgentOpenContext | null | undefined)
       return context.jobUid ? { page: 'job', jobUid: context.jobUid } : { page: 'job' };
     case 'profile':
       return { page: 'profile' };
+    case 'events':
+      return { page: 'events' };
     default:
       return { page: 'home' };
   }

@@ -46,6 +46,8 @@ export function contextMentionKey(context: LabosAgentOpenContext | null | undefi
       return 'page:home';
     case 'profile':
       return 'page:profile';
+    case 'events':
+      return 'page:events';
     case 'job':
       return context.jobUid ? null : 'page:job';
     default:
@@ -78,6 +80,15 @@ export const PAGE_ITEMS: LabosAgentPickerItem[] = [
     meta: 'Your own profile',
     mentionName: 'Your profile',
     mention: { type: 'page', page: 'profile' },
+  },
+  // LAB-3500: the Events section. The agent gets no event record from it, only the hint to search IRL events.
+  {
+    key: 'page:events',
+    kind: 'page',
+    label: 'Events',
+    meta: 'LabOS events',
+    mentionName: 'Events',
+    mention: { type: 'page', page: 'events' },
   },
 ];
 

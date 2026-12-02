@@ -17,7 +17,9 @@ jest.mock('@/services/labos-agent/labos-agent.service', () => ({
 jest.mock('@tanstack/react-query', () => jest.requireActual('@tanstack/react-query'));
 
 // LAB-3318: the composer placeholder reads the intro role. Its real queries call the network and sign the test out.
-jest.mock('@/services/intro-requests/hooks/useCanRequestIntro', () => ({ useCanRequestIntro: () => false }));
+jest.mock('@/services/intro-requests/hooks/useIntroRequestEligibility', () => ({
+  useIntroRequestEligibility: () => ({ canRequest: false, isResolved: true }),
+}));
 
 // Markdown pulls in an ESM-only highlighter that Jest cannot parse.
 jest.mock('@/components/common/Markdown', () => ({
@@ -516,7 +518,19 @@ describe('LAB-3302: agent corner, Ctrl/⌘ J and context chips', () => {
       expect(JSON.parse(JSON.stringify(toChatContext(context)))).toStrictEqual({ page: 'profile' });
     });
 
-    it.each(['/members', '/members/browse', '/teams', '/teams/add', '/events', '/forum'])(
+    it.each([
+      ['/events', ''],
+      ['/events/all', ''],
+      ['/events/all', '?event=e-1'],
+      ['/events/irl', '?location=Thailand'],
+      ['/events/mine', ''],
+    ])('LAB-3500 AC1: %s%s is the Events page, sent as { page: "events" } with no id', (pathname, search) => {
+      const context = pageContextFromLocation(pathname, search, 'me-1');
+      expect(context).toEqual({ page: 'events', label: 'Events' });
+      expect(JSON.parse(JSON.stringify(toChatContext(context)))).toStrictEqual({ page: 'events' });
+    });
+
+    it.each(['/members', '/members/browse', '/teams', '/teams/add', '/events/embed', '/forum'])(
       '%s has no page context (no chip)',
       (pathname) => {
         expect(pageContextFromLocation(pathname, '', 'me-1')).toBeNull();

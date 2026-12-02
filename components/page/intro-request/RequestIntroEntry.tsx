@@ -10,7 +10,7 @@ import {
 } from '@/analytics/intro-requests.analytics';
 import { Button } from '@/components/common/Button';
 import { AskAgentButton } from '@/components/core/labos-agent/AskAgentButton/AskAgentButton';
-import { useCanRequestIntro } from '@/services/intro-requests/hooks/useCanRequestIntro';
+import { useIntroRequestEligibility } from '@/services/intro-requests/hooks/useIntroRequestEligibility';
 import type { IntroRequestTargetType } from '@/services/intro-requests/intro-requests.service';
 import {
   claimIntroRequestShown,
@@ -38,7 +38,7 @@ interface Props {
 }
 
 export function RequestIntroEntry({ type, targetId, targetName, className, entryPoint }: Props) {
-  const canRequest = useCanRequestIntro();
+  const { canRequest } = useIntroRequestEligibility();
   const [open, setOpen] = useState(false);
   const { onButtonShown, onDialogOpened } = useIntroRequestAnalytics();
   const shownForRef = useRef<string | null>(null);

@@ -46,6 +46,8 @@ export function normalizeChatContext(v: unknown): LabosAgentChatContext | undefi
       return { page: 'home' };
     case 'profile':
       return { page: 'profile' };
+    case 'events':
+      return { page: 'events' };
     case 'news-story':
       return text(c.newsUid) ? { page: 'news-story', newsUid: c.newsUid as string } : undefined;
     case 'member':
@@ -80,7 +82,7 @@ function normalizeMentions(v: unknown): LabosAgentMention[] | undefined {
   return mentions.length > 0 ? mentions : undefined;
 }
 
-const MENTION_PAGES: LabosAgentMentionPage[] = ['home', 'job', 'profile'];
+const MENTION_PAGES: LabosAgentMentionPage[] = ['home', 'job', 'profile', 'events'];
 
 const PROPOSAL_STATUSES: LabosAgentStoredProposalStatus[] = ['open', 'done', 'cancelled', 'failed', 'expired'];
 const DRAFT_STATUSES: LabosAgentStoredDraftStatus[] = ['open', 'sent', 'cancelled'];

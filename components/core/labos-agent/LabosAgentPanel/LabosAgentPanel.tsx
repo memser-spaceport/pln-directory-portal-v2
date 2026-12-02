@@ -7,6 +7,7 @@ import { Menu } from '@base-ui-components/react/menu';
 import {
   ArrowUpRight,
   Briefcase,
+  CalendarBlank,
   House,
   LockSimple,
   Newspaper,
@@ -22,7 +23,7 @@ import { AiSearchIcon } from '@/components/icons/AiSearchIcon';
 import { CloseIcon } from '@/components/icons/CloseIcon';
 import { DocumentIcon } from '@/components/icons';
 import { useCurrentUserStore } from '@/services/auth/store';
-import { useCanRequestIntro } from '@/services/intro-requests/hooks/useCanRequestIntro';
+import { useIntroRequestEligibility } from '@/services/intro-requests/hooks/useIntroRequestEligibility';
 import menu from '@/components/page/home/TeamNews/components/NewsShareMenu/NewsShareMenu.module.scss';
 import {
   LABOS_AGENT_CONTEXT_TEXT,
@@ -31,6 +32,8 @@ import {
   LABOS_AGENT_MENTION_TEXT,
   LABOS_AGENT_PAGE_TEXT,
   LABOS_AGENT_PANEL_LOAD_TEXT,
+  LABOS_AGENT_PROFILE_FILL,
+  LABOS_AGENT_PROFILE_PROMPT,
   LABOS_AGENT_RECENT_TEXT,
 } from '@/services/labos-agent/constants';
 import { useLabosAgentAccess } from '@/services/labos-agent/hooks/useLabosAgentAccess';
@@ -71,15 +74,15 @@ type EmptyPrompt = { text: string; topic: PromptTopic; fill?: string };
  * (`pagePrompts` before `agentPrompts`). The news story keeps its three questions, and an intro has none: its message
  * is already in the composer.
  */
-function emptyPrompts(page: LabosAgentOpenPage | 'none', canRequestIntro: boolean): EmptyPrompt[] {
+function emptyPrompts(page: LabosAgentOpenPage | 'none'): EmptyPrompt[] {
   const t = LABOS_AGENT_EMPTY_TEXT;
   if (page === 'news-story') return t.storyPrompts.map((text) => ({ text, topic: 'news' }));
   if (page === 'intro') return [];
   const general: EmptyPrompt[] = [
     {
-      text: canRequestIntro ? t.profilePromptIntro : t.profilePromptOther,
+      text: LABOS_AGENT_PROFILE_PROMPT,
       topic: 'profile',
-      fill: t.profileFill,
+      fill: LABOS_AGENT_PROFILE_FILL,
     },
     { text: t.networkPrompt, topic: 'news' },
   ];
@@ -120,6 +123,7 @@ const PAGE_LABELS: Record<LabosAgentOpenPage, string> = {
   team: 'Team page',
   job: 'Jobs',
   profile: 'Your profile',
+  events: 'Events',
 };
 
 const contextLabel = (context: LabosAgentOpenContext | null) => {
@@ -137,6 +141,8 @@ function PageGlyph({ context }: { context: LabosAgentOpenContext }) {
       return <UsersThree {...p} />;
     case 'job':
       return <Briefcase {...p} />;
+    case 'events':
+      return <CalendarBlank {...p} />;
     case 'member':
     case 'profile':
       return <User {...p} />;
@@ -279,7 +285,7 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
   /* The panel is client-only, so localStorage is safe to read here. */
   const [mock] = useState(() => isLabosAgentMock());
   /* S6-F18, S6-F19: the placeholder by role. LAB-3473: the new chat's line and cards too. */
-  const canRequestIntro = useCanRequestIntro();
+  const { canRequest: canRequestIntro } = useIntroRequestEligibility();
   const firstName = useCurrentUserStore((st) => st.currentUser?.name?.trim().split(/\s+/)[0] ?? null);
 
   /* S6 @mentions and the restore of a failed message: the composer logic the AI agent chat page shares (LAB-3457). */
@@ -290,7 +296,8 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
     lastTurn,
     onTextRestored: markTextRestored,
     onMentionsRestored: markMentionsRestored,
-    pageKey: readsPage ? contextMentionKey(context) : null,
+    // LAB-3500: also while the chip is off, so the page shows once ("The page you are on"), not twice.
+    pageKey: contextMentionKey(context),
     currentPageLabel: label && !readsPage ? label : null,
     onRestorePage: () => setReadsPage(true),
   });
@@ -443,7 +450,7 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
             <h2 className={s.hello}>{LABOS_AGENT_EMPTY_TEXT.greeting(firstName)}</h2>
             <p className={s.helloSub}>{emptyLine(page, canRequestIntro)}</p>
             <ul className={s.prompts}>
-              {emptyPrompts(page, canRequestIntro).map((p) => (
+              {emptyPrompts(page).map((p) => (
                 <li key={p.text}>
                   <button
                     type="button"

@@ -14,6 +14,7 @@ import {
   readAtQuery,
   replaceAtQuery,
   toChatMentions,
+  toMentionChip,
 } from '@/services/labos-agent/labos-agent.mentions';
 import { MOCK_MENTIONS, mockLabosAgentClient, mockMentions } from '@/services/labos-agent/labos-agent.mock';
 import type { LabosAgentMentionChip, LabosAgentMentionsResponse } from '@/types/labos-agent.types';
@@ -103,11 +104,11 @@ describe('LAB-3318: picker groups (S6-F6, S6-F7, S6-F11)', () => {
     expect(groups.map((g) => g.kind)).toEqual(['news']);
   });
 
-  it('S6-F7: the pages are Home, Jobs and Your profile, and the current page only after its chip is gone', () => {
+  it('S6-F7: the pages are Home, Jobs, Your profile and Events, and the current page only after its chip is gone', () => {
     const off = pickerGroups({ query: '', response: null, taken: new Set(), currentPageLabel: null });
-    expect(off[0].items.map((i) => i.label)).toEqual(['Home', 'Jobs', 'Your profile']);
+    expect(off[0].items.map((i) => i.label)).toEqual(['Home', 'Jobs', 'Your profile', 'Events']);
     const removed = pickerGroups({ query: '', response: null, taken: new Set(), currentPageLabel: 'Team page' });
-    expect(removed[0].items.map((i) => i.label)).toEqual(['Team page', 'Home', 'Jobs', 'Your profile']);
+    expect(removed[0].items.map((i) => i.label)).toEqual(['Team page', 'Home', 'Jobs', 'Your profile', 'Events']);
     expect(removed[0].items[0].restoresPage).toBe(true);
     expect(removed[0].items[0].mention).toBeUndefined();
   });
@@ -117,12 +118,26 @@ describe('LAB-3318: picker groups (S6-F6, S6-F7, S6-F11)', () => {
     expect(groups[0].items.map((i) => i.label)).toEqual(['Jobs']);
   });
 
+  it('LAB-3500 AC3: a search for Events returns the Events page, sent as { type: "page", page: "events" }', () => {
+    const groups = pickerGroups({ query: 'Events', response: null, taken: new Set(), currentPageLabel: null });
+    expect(groups[0].kind).toBe('page');
+    expect(groups[0].items.map((i) => i.label)).toEqual(['Events']);
+    expect(toChatMentions([toMentionChip(groups[0].items[0])!])).toEqual([{ type: 'page', page: 'events' }]);
+  });
+
+  it('LAB-3500: on the Events page, the Events row is the page chip, so the picker hides it', () => {
+    const taken = new Set([contextMentionKey({ page: 'events' })!]);
+    const groups = pickerGroups({ query: 'eve', response: null, taken, currentPageLabel: null });
+    expect(groups).toEqual([]);
+  });
+
   it('S6-F11: an item with a chip does not show, also the item of the page chip', () => {
     const taken = new Set(['team:t-1', contextMentionKey({ page: 'home' })!]);
     const groups = pickerGroups({ query: '', response, taken, currentPageLabel: null });
     expect(groups.flatMap((g) => g.items.map((i) => i.key))).toEqual([
       'page:job',
       'page:profile',
+      'page:events',
       'news:n-1',
       'member:m-1',
     ]);
@@ -133,6 +148,7 @@ describe('LAB-3318: picker groups (S6-F6, S6-F7, S6-F11)', () => {
     expect(contextMentionKey({ page: 'team', teamUid: 't-1' })).toBe('team:t-1');
     expect(contextMentionKey({ page: 'member', memberUid: 'm-1' })).toBe('member:m-1');
     expect(contextMentionKey({ page: 'profile' })).toBe('page:profile');
+    expect(contextMentionKey({ page: 'events' })).toBe(mentionKey({ type: 'page', page: 'events' }));
     expect(contextMentionKey({ page: 'job' })).toBe('page:job');
     expect(contextMentionKey({ page: 'job', jobUid: 'j-1' })).toBeNull();
     expect(contextMentionKey(null)).toBeNull();

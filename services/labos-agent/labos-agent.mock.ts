@@ -167,6 +167,7 @@ const PAGE_READS: Partial<Record<LabosAgentPage, { step: string; what: string }>
   team: { step: 'Reading this team page', what: 'this team page' },
   job: { step: 'Reading the job post', what: 'this job post or the job board' },
   profile: { step: 'Reading your profile', what: 'your profile' },
+  events: { step: 'Looking at events', what: 'the Events page' },
 };
 
 /** S5: the 404 that C1 gives for a page uid that starts with `missing` (contract 9.3). */

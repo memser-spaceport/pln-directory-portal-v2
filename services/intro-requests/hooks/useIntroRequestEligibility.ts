@@ -8,7 +8,7 @@ import { useIsInfraMember } from '@/services/plaa/hooks/useIsInfraMember';
 import { hasCurrentPortfolioRole } from '../intro-request-eligibility';
 import { fetchPortfolioTeamsForMember } from '../intro-requests.service';
 
-export function useCanRequestIntro(): boolean {
+export function useIntroRequestEligibility() {
   const { currentUser } = useCurrentUserStore();
   const memberUid = currentUser?.uid;
   const isInfra = useIsInfraMember();
@@ -22,8 +22,17 @@ export function useCanRequestIntro(): boolean {
     retry: 1,
   });
 
-  if (!memberUid) return false;
-  if (isInfra) return true;
-  if (!portfolio.isSuccess) return false;
-  return hasCurrentPortfolioRole(portfolio.data, memberUid);
+  if (!memberUid) {
+    return { canRequest: false, isResolved: true };
+  }
+
+  if (isInfra) {
+    return { canRequest: true, isResolved: true };
+  }
+
+  if (!portfolio.isSuccess) {
+    return { canRequest: false, isResolved: portfolio.isError };
+  }
+
+  return { canRequest: hasCurrentPortfolioRole(portfolio.data, memberUid), isResolved: true };
 }

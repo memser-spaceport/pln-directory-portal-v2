@@ -25,8 +25,8 @@ jest.mock('@tanstack/react-query', () => jest.requireActual('@tanstack/react-que
 
 // LAB-3318: the composer placeholder reads the intro role. Its real queries call the network and sign the test out.
 const canRequestIntro = jest.fn(() => false);
-jest.mock('@/services/intro-requests/hooks/useCanRequestIntro', () => ({
-  useCanRequestIntro: () => canRequestIntro(),
+jest.mock('@/services/intro-requests/hooks/useIntroRequestEligibility', () => ({
+  useIntroRequestEligibility: () => ({ canRequest: canRequestIntro(), isResolved: true }),
 }));
 
 // Markdown pulls in an ESM-only highlighter that Jest cannot parse.
@@ -292,15 +292,12 @@ describe('LAB-3473: the new chat follows the dock prototype', () => {
 
     expect(agent.getByRole('heading', { name: 'Hi Maya, what can I do for you?' })).toBeInTheDocument();
     expect(agent.getByText('Tell me what to update. Nothing changes until you confirm.')).toBeInTheDocument();
-    expect(cards(agent)).toEqual([
-      'ProfileUpdate my profile: I moved to Lisbon',
-      'NewsWhat happened in the network this week?',
-    ]);
+    expect(cards(agent)).toEqual(['ProfileUpdate my profile', 'NewsWhat happened in the network this week?']);
     expect(agent.queryByText(/PL Venture team/)).not.toBeInTheDocument();
     expect(agent.queryByText(/forum|intro/i)).not.toBeInTheDocument();
   });
 
-  it('a member who can request intros gets the PL Venture team line and the founder profile card', async () => {
+  it('a member who can request intros gets the PL Venture team line and the same profile card', async () => {
     canRequestIntro.mockReturnValue(true);
     signInAs('Maya Chen');
     const agent = await openOn({ context: { page: 'home', label: 'Home' } });
@@ -310,10 +307,7 @@ describe('LAB-3473: the new chat follows the dock prototype', () => {
         'Tell me what you need from the PL Venture team and I’ll write the request. Nothing is sent or changed until you confirm.',
       ),
     ).toBeInTheDocument();
-    expect(cards(agent)).toEqual([
-      "ProfileUpdate my profile: I'm now CEO and based in Lisbon",
-      'NewsWhat happened in the network this week?',
-    ]);
+    expect(cards(agent)).toEqual(['ProfileUpdate my profile', 'NewsWhat happened in the network this week?']);
   });
 
   it('with no name it says "Hi, what can I do for you?"', async () => {
@@ -326,7 +320,7 @@ describe('LAB-3473: the new chat follows the dock prototype', () => {
     signInAs('Maya Chen');
     const agent = await openOn({ context: { page: 'home', label: 'Home' } });
 
-    fireEvent.click(agent.getByRole('button', { name: 'Update my profile: I moved to Lisbon' }));
+    fireEvent.click(agent.getByRole('button', { name: 'Update my profile' }));
     const composer = agent.getByRole('textbox', { name: 'Message the agent' }) as HTMLTextAreaElement;
     expect(composer.value).toBe('Update my profile: ');
     expect(composer).toHaveFocus();

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import CategoryRadar, { PLAA_SERIES_COLOR, POINTS_SERIES_COLOR } from './category-radar';
 import ConversionBars from './conversion-bars';
@@ -188,7 +189,7 @@ export default function SnapshotPanel({ snapshots, index, onIndexChange, categor
       <p className="snap-copy">
         Each category gets a fixed share of the snapshot&apos;s PLAA reward pool, so when fewer people contribute to a
         category, every contribution there collects a larger slice. Learn more about our{' '}
-        <a href="/alignment-asset/overview">incentive model.</a>
+        <Link href="/alignment-asset/overview">incentive model.</Link>
       </p>
       <p className="snap-copy snap-copy--muted">
         <span className="snap-green">Starred categories</span>{' '}

@@ -292,10 +292,7 @@ describe('LAB-3473: the new chat follows the dock prototype', () => {
 
     expect(agent.getByRole('heading', { name: 'Hi Maya, what can I do for you?' })).toBeInTheDocument();
     expect(agent.getByText('Tell me what to update. Nothing changes until you confirm.')).toBeInTheDocument();
-    expect(cards(agent)).toEqual([
-      'ProfileUpdate my profile',
-      'NewsWhat happened in the network this week?',
-    ]);
+    expect(cards(agent)).toEqual(['ProfileUpdate my profile', 'NewsWhat happened in the network this week?']);
     expect(agent.queryByText(/PL Venture team/)).not.toBeInTheDocument();
     expect(agent.queryByText(/forum|intro/i)).not.toBeInTheDocument();
   });
@@ -310,10 +307,7 @@ describe('LAB-3473: the new chat follows the dock prototype', () => {
         'Tell me what you need from the PL Venture team and I’ll write the request. Nothing is sent or changed until you confirm.',
       ),
     ).toBeInTheDocument();
-    expect(cards(agent)).toEqual([
-      'ProfileUpdate my profile',
-      'NewsWhat happened in the network this week?',
-    ]);
+    expect(cards(agent)).toEqual(['ProfileUpdate my profile', 'NewsWhat happened in the network this week?']);
   });
 
   it('with no name it says "Hi, what can I do for you?"', async () => {

@@ -30,45 +30,13 @@
 }
 
 /* The design system's enclosed Tabs, as the toolbar's view switch (AllEventsPage.module.scss `.viewSwitch`, LAB-3425):
-   the same 26px tabs, on the DS track colour, because this track sits on a white card. */
+   the shared segmented Tabs since LAB-3481, with the same 26px tabs on the DS track colour, because this track sits on
+   a white card. */
 .modes {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 8px;
-  background: var(--background-neutral-subtle, #f1f5f9);
-}
-
-.mode {
-  height: 26px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  font: inherit;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
-  letter-spacing: -0.2px;
-  color: var(--foreground-neutral-secondary, #455468);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: all 120ms;
-
-  &:hover {
-    background: var(--background-base-white, #ffffff);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
-    outline-offset: 1px;
-  }
-}
-
-.modeActive {
-  background: var(--background-base-white, #ffffff);
-  color: var(--foreground-neutral-primary, #0a0c11);
-  box-shadow: var(--shadow-sm, 0px 1px 2px 0px rgba(14, 15, 17, 0.06), 0px 1px 3px 0px rgba(14, 15, 17, 0.12));
+  --tabs-track: var(--background-neutral-subtle, #f1f5f9);
+  --tabs-tab-height: 26px;
+  --tabs-tab-padding: 0 12px;
+  flex: 0 0 auto;
 }
 
 .label {

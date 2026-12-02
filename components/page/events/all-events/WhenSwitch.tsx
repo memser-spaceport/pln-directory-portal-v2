@@ -1,5 +1,7 @@
 import clsx from 'clsx';
 
+import { Tabs } from '@/components/common/Tabs';
+
 import s from './AllEventsPage.module.scss';
 
 export type EventsWhen = 'upcoming' | 'past';
@@ -22,28 +24,31 @@ export function WhenSwitch({
   onChange: (when: EventsWhen) => void;
 }) {
   return (
-    <div className={clsx(s.viewSwitch, s.whenSwitch)} role="tablist" aria-label="When">
-      {(['upcoming', 'past'] as EventsWhen[]).map((value) => {
+    <Tabs
+      variant="segmented"
+      ariaLabel="When"
+      activateOnFocus={false}
+      classes={{ root: clsx(s.viewSwitch, s.whenSwitch) }}
+      value={when}
+      onValueChange={(v) => onChange(v as EventsWhen)}
+      onReselect={(v) => onChange(v as EventsWhen)}
+      tabs={(['upcoming', 'past'] as EventsWhen[]).map((value) => {
         const count = counts[value];
-        return (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={when === value}
-            className={clsx(s.viewBtn, s.scopeBtn, when === value && s.viewBtnActive)}
-            onClick={() => onChange(value)}
-          >
-            {/* The space is for the tab's name: "Past 12". */}
-            {WHEN_LABEL[value]}{' '}
-            {count === null ? (
-              <span className={s.scopeSlot} aria-hidden />
-            ) : (
-              <span className={s.scopeCount}>{count}</span>
-            )}
-          </button>
-        );
+        return {
+          value,
+          label: (
+            <>
+              {/* The space is for the tab's name: "Past 12". */}
+              {WHEN_LABEL[value]}{' '}
+              {count === null ? (
+                <span className={s.scopeSlot} aria-hidden />
+              ) : (
+                <span className={s.scopeCount}>{count}</span>
+              )}
+            </>
+          ),
+        };
       })}
-    </div>
+    />
   );
 }

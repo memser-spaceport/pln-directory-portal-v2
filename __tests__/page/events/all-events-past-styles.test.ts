@@ -31,8 +31,8 @@ it('the badge is the design system’s: full round, 12/16 500, 6px off its label
 it('Past holds the room of a three-digit badge while it has none, and the badge has no width but its own', () => {
   expect(rule('.scopeSlot')).toContain('min-width: 41px;');
   expect(rule('.scopeCount')).not.toContain('width');
-  expect(rule('.scopeBtn.scopeBtn')).toContain('padding: 0 12px;');
-  expect(phone('.scopeBtn.scopeBtn')).toContain('justify-content: center;');
+  expect(rule('.whenSwitch')).toContain('--tabs-tab-padding: 0 12px;');
+  expect(rule('.whenSwitch')).toContain('--tabs-label-gap: 0;');
 });
 
 it('the skeleton’s date is as tall as a day’s: two lines, on phones one', () => {
@@ -64,8 +64,8 @@ it('the toolbar’s start is as tall as the switch, and wide enough for a year b
 it('on phones the switch fills the whole row in equal halves, and no label wraps', () => {
   expect(phone('.toolbarStart')).toContain('flex: 1 1 100%;');
   expect(phone('.whenSwitch')).toContain('flex: 1 1 100%;');
-  expect(phone('.scopeBtn.scopeBtn')).toContain('flex: 1 1 0;');
-  expect(rule('.viewBtn')).toContain('white-space: nowrap;');
+  expect(phone('.whenSwitch')).toContain('--tabs-list-display: flex;');
+  expect(phone('.whenSwitch')).toContain('--tabs-tab-flex: 1 1 0;');
 });
 
 it('on phones the year goes under the switch, on the row Embed is on, so the bar keeps its height', () => {

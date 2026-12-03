@@ -102,6 +102,10 @@ Interactive mocked UIs live at `/prototypes` when enabled (`PROTOTYPES_ENABLED`;
 
 To add a prototype: create `prototypes/entries/<key>/` (component + `mocks.ts`), register it in `prototypes/registry.ts`, verify `/prototypes` and `/prototypes/<key>`. Full workflow and rules: [prototypes/README.md](prototypes/README.md).
 
+## News images
+
+Use the shared `NewsImage` for Home, News and story detail. Check image results at hydration and on load or error. See [the Home spec](openspec/specs/home/spec.md).
+
 ## LabOS agent (LAB-3272)
 
 - The "Update my profile" suggestion (LAB-3501) fills the composer on the panel and full page. Only the member submits it.

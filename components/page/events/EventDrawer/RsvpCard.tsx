@@ -117,7 +117,16 @@ export function RsvpCard({
           {goingText}
         </span>
       ) : (
-        <button type="button" className={r.goingLink} onClick={onOpenAttendees}>
+        <button
+          type="button"
+          className={r.goingLink}
+          onClick={onOpenAttendees}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              onOpenAttendees();
+            }
+          }}
+        >
           <Facepile faces={faces} />
           {goingText}
         </button>

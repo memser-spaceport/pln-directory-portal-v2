@@ -100,7 +100,13 @@ export const TeamDetails = (props: Props) => {
     !isCurrentUserTeamMember ? (
       <>
         <TeamFollowButton isFollowing={isFollowing} isPending={isFollowPending} onToggle={onFollowToggle} />
-        <RequestIntroEntry type="TEAM" targetId={team?.id ?? ''} targetName={teamName} className={s.introButton} />
+        <RequestIntroEntry
+          type="TEAM"
+          targetId={team?.id ?? ''}
+          targetName={teamName}
+          className={s.introButton}
+          showAskAgent={false}
+        />
       </>
     ) : null;
 

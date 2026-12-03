@@ -605,7 +605,6 @@ describe('"Events I\'m going to" in Calendar (P14)', () => {
     settle();
     expect(selected()).toBe('past');
     expect(chip()).toHaveAccessibleName("Remove filter Events I'm going to");
-    fireEvent.click(document.querySelector('[aria-controls="events-filters"]') as HTMLElement);
     const rail = document.getElementById('events-filters') as HTMLElement;
     expect(within(rail).getByText(/^Events I'm going to/)).toBeInTheDocument();
     expect(within(rail).queryByText(/Events I went to/)).toBeNull();

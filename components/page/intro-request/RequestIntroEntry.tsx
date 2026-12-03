@@ -35,9 +35,11 @@ interface Props {
   className?: string;
   /** Where the control sits. Defaults to the member or team page header. */
   entryPoint?: IntroRequestEntryPoint;
+  /** Show "Ask the agent" next to the button (LAB-3300). The team page header turns it off. Defaults to true. */
+  showAskAgent?: boolean;
 }
 
-export function RequestIntroEntry({ type, targetId, targetName, className, entryPoint }: Props) {
+export function RequestIntroEntry({ type, targetId, targetName, className, entryPoint, showAskAgent = true }: Props) {
   const { canRequest } = useIntroRequestEligibility();
   const [open, setOpen] = useState(false);
   const { onButtonShown, onDialogOpened } = useIntroRequestAnalytics();
@@ -105,17 +107,19 @@ export function RequestIntroEntry({ type, targetId, targetName, className, entry
             Request an intro
           </Button>
           {/* LAB-3300: only for a member who can request intros (above) and who is inside the agent gate (in the button). */}
-          <AskAgentButton
-            className={s.askAgent}
-            label="Ask the agent"
-            context={{
-              page: 'intro',
-              introTarget: { type: targetType, uid: targetId },
-              label: `Intro to ${targetName}`,
-              entryPoint: resolvedEntryPoint,
-            }}
-            prefill={introAgentPrefill(targetName)}
-          />
+          {showAskAgent && (
+            <AskAgentButton
+              className={s.askAgent}
+              label="Ask the agent"
+              context={{
+                page: 'intro',
+                introTarget: { type: targetType, uid: targetId },
+                label: `Intro to ${targetName}`,
+                entryPoint: resolvedEntryPoint,
+              }}
+              prefill={introAgentPrefill(targetName)}
+            />
+          )}
         </>
       )}
       {open && (

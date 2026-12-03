@@ -580,21 +580,21 @@ describe('Browse by city', () => {
 });
 
 describe('filters', () => {
-  it('opens the rail from the toolbar and closes it from the rail', () => {
+  it('shows the rail on desktop, and the toolbar closes and opens it', () => {
     renderPage(signedIn('Berlin'));
-    expect(screen.queryByText('Search events')).toBeNull();
-    fireEvent.click(filtersDoor());
     const rail = document.getElementById('events-filters') as HTMLElement;
     expect(within(rail).getByText('Search events')).toBeInTheDocument();
     expect(within(rail).getByText("Events I'm going to")).toBeInTheDocument();
     expect(within(rail).getByText('Mode')).toBeInTheDocument();
+    expect(filtersDoor()).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(within(rail).getByRole('button', { name: 'Hide filters' }));
     expect(document.getElementById('events-filters')).toBeNull();
+    fireEvent.click(filtersDoor());
+    expect(document.getElementById('events-filters')).not.toBeNull();
   });
 
   it('leaves out a facet with one value, and the going switch when signed out', () => {
     renderPage({ result: { ok: true, items: [item({ uid: 'a' }), item({ uid: 'b', city: 'Dubai' })] } });
-    fireEvent.click(filtersDoor());
     const rail = document.getElementById('events-filters') as HTMLElement;
     expect(within(rail).queryByText('Mode')).toBeNull();
     expect(within(rail).getByText('City')).toBeInTheDocument();
@@ -614,7 +614,6 @@ describe('filters', () => {
       }),
     ];
     const { unmount } = renderPage({ result: { ok: true, items: detailed } });
-    fireEvent.click(filtersDoor());
     let rail = document.getElementById('events-filters') as HTMLElement;
     const titles = ['Access type', 'Focus area', 'Topic', 'City', 'Host'];
     titles.forEach((title) => expect(within(rail).getByText(title)).toBeInTheDocument());
@@ -627,7 +626,6 @@ describe('filters', () => {
     unmount();
 
     renderPage();
-    fireEvent.click(filtersDoor());
     rail = document.getElementById('events-filters') as HTMLElement;
     ['Access type', 'Focus area', 'Topic'].forEach((title) => expect(within(rail).queryByText(title)).toBeNull());
   });
@@ -648,7 +646,6 @@ describe('filters', () => {
     expect(screen.getByRole('button', { name: 'Remove filter RSVP' })).toBeInTheDocument();
     // The card names how you get in only when it isn't the usual RSVP.
     expect(screen.queryByText('RSVP to save your spot')).toBeNull();
-    fireEvent.click(filtersDoor());
     const rail = document.getElementById('events-filters') as HTMLElement;
     expect(within(rail).getByText('RSVP')).toBeInTheDocument();
     expect(within(rail).queryByText('Free')).toBeNull();
@@ -662,7 +659,6 @@ describe('filters', () => {
 
   it('an applied focus area no event has still shows its name in the rail (LAB-3404)', () => {
     renderPage({}, '/events/all?focus=FA2');
-    fireEvent.click(filtersDoor());
     const rail = document.getElementById('events-filters') as HTMLElement;
     expect(within(rail).getByText('Economies & Governance')).toBeInTheDocument();
     expect(rail.textContent).not.toMatch(/FA\d/);

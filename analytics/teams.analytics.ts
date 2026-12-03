@@ -122,6 +122,31 @@ export const useTeamAnalytics = () => {
     captureEvent(TEAMS_ANALYTICS_EVENTS.TEAM_EDIT_BY_ADMIN, params);
   }
 
+  /* Team viewers page (LAB-3504). Counts, uids and flags only: never a viewer's name. */
+  function onTeamViewersPageViewed(params: {
+    teamUid: string;
+    viewerCount: number;
+    investorCount: number;
+    missing: string[];
+    utm_source: string | null;
+    utm_campaign: string | null;
+  }) {
+    captureEvent(TEAMS_ANALYTICS_EVENTS.TEAM_VIEWERS_PAGE_VIEWED, params);
+  }
+
+  function onTeamViewersMemberClicked(params: {
+    teamUid: string;
+    memberUid: string;
+    position: number;
+    isInvestor: boolean;
+  }) {
+    captureEvent(TEAMS_ANALYTICS_EVENTS.TEAM_VIEWERS_MEMBER_CLICKED, params);
+  }
+
+  function onTeamViewersUpdateProfileClicked(params: { teamUid: string; missing: string[] }) {
+    captureEvent(TEAMS_ANALYTICS_EVENTS.TEAM_VIEWERS_UPDATE_PROFILE_CLICKED, params);
+  }
+
   function onTeamDetailAboutShowMoreClicked(team: IAnalyticsTeamInfo | null, user: IAnalyticsUserInfo | null) {
     const params = {
       ...team,
@@ -481,6 +506,9 @@ export const useTeamAnalytics = () => {
     onTeamCardClicked,
     onEditTeamByLead,
     onEditTeamByAdmin,
+    onTeamViewersPageViewed,
+    onTeamViewersMemberClicked,
+    onTeamViewersUpdateProfileClicked,
     onTeamDetailAboutShowMoreClicked,
     onTeamDetailAboutShowLessClicked,
     onTeamDetailShowMoreTechnologiesClicked,

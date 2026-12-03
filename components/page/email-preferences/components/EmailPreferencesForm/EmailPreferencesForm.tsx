@@ -10,6 +10,7 @@ import { Newsletter } from '@/components/page/email-preferences/components/Newsl
 import { InvestorCommunications } from '@/components/page/email-preferences/components/InvestorCommunications';
 import { DemoDayUpdates } from '@/components/page/email-preferences/components/DemoDayUpdates';
 import { SuggestedCandidatesEmail } from '@/components/page/email-preferences/components/SuggestedCandidatesEmail';
+import { ActivationEmails } from '@/components/page/email-preferences/components/ActivationEmails';
 import { ForumDigestSettings } from '@/services/forum/hooks/useGetForumDigestSettings';
 import { InvestorSettings } from '@/services/members/hooks/useGetInvestorSettings';
 import { MemberInvestorSettings } from '@/services/members/hooks/useGetMemberInvestorSettings';
@@ -64,6 +65,7 @@ export const EmailPreferencesForm = ({ uid, userInfo, initialData }: Props) => {
       <Newsletter userInfo={userInfo} initialData={initialData.memberInfo} />
       <DemoDayUpdates userInfo={userInfo} initialData={initialData.demoDaySubscription} />
       {SHOW_SUGGESTED_CANDIDATES_EMAIL && isTeamLead && <SuggestedCandidatesEmail userInfo={userInfo} />}
+      <ActivationEmails userInfo={userInfo} />
       <InvestorCommunications
         userInfo={userInfo}
         initialData={initialData.investorSettings}

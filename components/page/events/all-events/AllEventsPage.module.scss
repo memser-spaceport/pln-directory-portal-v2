@@ -604,69 +604,27 @@
   }
 }
 
-/* The design system's Tabs, "enclosed" variant (LAB-3425), transcribed from pl-design-system/components/Tabs, which
-   this app cannot import: a grey track with 4px padding and gap, 6px-radius tabs in label-sm, white on hover, the active
-   one white with shadow-sm. Two deviations (LAB-3424 section 6): the track is transparent-dark-6, because the DS track's
+/* The design system's Tabs, "enclosed" variant (LAB-3425), as the shared segmented Tabs since LAB-3481: its white
+   indicator slides. Two deviations (LAB-3424 section 6): the track is transparent-dark-6, because the DS track's
    background-neutral-subtle is this page's own grey; and a tab is 26px tall (track 34px), not the DS md 40px, to sit
    level with the 32px Filters and Embed buttons. The calendar's Week | Month is the same, in Calendar.module.scss. */
 .viewSwitch {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 8px;
-  background: var(--transparent-dark-6, rgba(14, 15, 17, 0.06));
-}
-
-.viewBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 12px 0 10px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  font: inherit;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
-  letter-spacing: -0.2px;
-  color: var(--foreground-neutral-secondary, #455468);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: all 120ms;
-
-  &:hover {
-    background: var(--background-base-white, #ffffff);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
-    outline-offset: 1px;
-  }
-}
-
-.viewBtnActive {
-  background: var(--background-base-white, #ffffff);
-  color: var(--foreground-neutral-primary, #0a0c11);
-  box-shadow: var(--shadow-sm, 0px 1px 2px 0px rgba(14, 15, 17, 0.06), 0px 1px 3px 0px rgba(14, 15, 17, 0.12));
+  --tabs-track: var(--transparent-dark-6, rgba(14, 15, 17, 0.06));
+  --tabs-tab-height: 26px;
+  --tabs-tab-padding: 0 12px 0 10px;
+  flex: 0 0 auto;
 }
 
 /* Live & upcoming | Past (LAB-3418, the prototype's When switch): the tabs above with a count in each. Phones: equal
    halves of the whole row, so the year goes under the switch and moves nothing; a label never wraps. */
 .whenSwitch {
+  --tabs-tab-padding: 0 12px;
+  --tabs-label-gap: 0;
+
   @include media.mobile-only {
     flex: 1 1 100%;
-  }
-}
-
-.scopeBtn.scopeBtn {
-  gap: 0;
-  padding: 0 12px;
-
-  @include media.mobile-only {
-    flex: 1 1 0;
-    justify-content: center;
+    --tabs-list-display: flex;
+    --tabs-tab-flex: 1 1 0;
   }
 }
 

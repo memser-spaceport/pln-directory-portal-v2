@@ -282,10 +282,10 @@ describe('the When switch', () => {
 
   it('is two tabs the keyboard reaches', () => {
     renderPage();
+    expect([liveTab().tabIndex, pastTab().tabIndex]).toEqual([0, -1]);
     [liveTab(), pastTab()].forEach((el) => {
       el.focus();
       expect(el).toHaveFocus();
-      expect(el.tabIndex).toBe(0);
     });
   });
 
@@ -1650,7 +1650,8 @@ describe('a link to Past is Past from its first paint', () => {
       serve(url);
       const plain = document.createElement('div');
       plain.innerHTML = renderToString(page('/events/all', { initialQuery: undefined }));
-      expect(container.innerHTML).toBe(plain.innerHTML);
+      const stable = (html: string) => html.replace(/ data-instance-id="[^"]*"/g, '');
+      expect(stable(container.innerHTML)).toBe(stable(plain.innerHTML));
       expect(listed()).toEqual(['now', 'dec', 'jan']);
       await hydrate(url);
     },
@@ -1709,7 +1710,7 @@ describe('the address', () => {
 describe('phones', () => {
   it('have the switch in the toolbar, and the Past rail in the Filters sheet', async () => {
     renderPage({}, PAST);
-    const toolbar = screen.getByRole('tablist', { name: 'When' }).parentElement as HTMLElement;
+    const toolbar = screen.getByRole('tablist', { name: 'When' }).parentElement?.parentElement as HTMLElement;
     expect(toolbar.className).toMatch(/toolbarStart/);
     // Not in the part of the toolbar that phones and tablets hide.
     expect(screen.getByRole('tablist', { name: 'When' }).closest('[class*="toolbarEnd"]')).toBeNull();

@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import type { ReactNode, Ref } from 'react';
 
+import { Tabs } from '@/components/common/Tabs';
 import FilterCount from '@/components/ui/filter-count';
 
 import { EmbedIcon, SlidersIcon, ViewIcon, type AllEventsView } from './icons';
@@ -68,21 +69,23 @@ export function EventsToolbar({
             {filterCount > 0 && <FilterCount count={filterCount} />}
           </button>
           {views.length > 1 && (
-            <div className={s.viewSwitch} role="tablist" aria-label="View">
-              {views.map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  role="tab"
-                  aria-selected={view === v}
-                  className={clsx(s.viewBtn, view === v && s.viewBtnActive)}
-                  onClick={() => onViewChange(v)}
-                >
-                  <ViewIcon view={v} />
-                  {VIEW_LABEL[v]}
-                </button>
-              ))}
-            </div>
+            <Tabs
+              variant="segmented"
+              ariaLabel="View"
+              activateOnFocus={false}
+              classes={{ root: s.viewSwitch }}
+              value={view}
+              onValueChange={(v) => onViewChange(v as AllEventsView)}
+              tabs={views.map((v) => ({
+                value: v,
+                label: (
+                  <>
+                    <ViewIcon view={v} />
+                    {VIEW_LABEL[v]}
+                  </>
+                ),
+              }))}
+            />
           )}
         </div>
         {/* After the view switch, as in Polina's design: it embeds what the view and filters show. */}

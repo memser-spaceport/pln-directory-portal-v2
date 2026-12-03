@@ -441,8 +441,23 @@ describe('the switches are tabs (LAB-3425)', () => {
     screen.getAllByRole('tab').forEach((tab) => {
       tab.focus();
       expect(tab).toHaveFocus();
-      expect(tab.tabIndex).toBe(0);
     });
+  });
+
+  it('puts the selected tab of each row in the Tab order, and focus alone changes nothing (LAB-3481)', () => {
+    renderPage({}, '/events/all?view=calendar');
+    ['When', 'View', 'Calendar mode'].forEach((name) => {
+      const row = within(screen.getByRole('tablist', { name })).getAllByRole('tab');
+      expect(row.filter((tab) => tab.tabIndex === 0)).toEqual(
+        row.filter((tab) => tab.getAttribute('aria-selected') === 'true'),
+      );
+    });
+    const list = screen.getByRole('tab', { name: 'List' });
+    list.focus();
+    expect(list).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Calendar', selected: true })).toBeInTheDocument();
+    fireEvent.click(list);
+    expect(screen.getByRole('tab', { name: 'List', selected: true })).toBeInTheDocument();
   });
 });
 

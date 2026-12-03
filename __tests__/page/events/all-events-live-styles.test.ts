@@ -36,24 +36,28 @@ it('sets the date column at 14/20', () => {
 });
 
 it.each([
-  ['List | Calendar | Map', page, '.viewSwitch', '.viewBtn', '--transparent-dark-6, rgba(14, 15, 17, 0.06)'],
-  ['Week | Month', calendar, '.modes', '.mode', '--background-neutral-subtle, #f1f5f9'],
-])('%s: a 34px track of 26px tabs whose labels stay on one line', (_name, sheet, track, tab, colour) => {
-  expect(rules(sheet, track)).toContain('padding: 4px;');
-  expect(rules(sheet, track)).toContain(colour);
-  expect(rules(sheet, tab)).toContain('height: 26px;');
-  expect(rules(sheet, tab)).toContain('white-space: nowrap;');
+  ['List | Calendar | Map', page, '.viewSwitch', '--transparent-dark-6, rgba(14, 15, 17, 0.06)'],
+  ['Week | Month', calendar, '.modes', '--background-neutral-subtle, #f1f5f9'],
+])('%s: the shared segmented Tabs with 26px tabs on its own track (LAB-3481)', (_name, sheet, track, colour) => {
+  expect(rules(sheet, track)).toContain(`--tabs-track: var(${colour});`);
+  expect(rules(sheet, track)).toContain('--tabs-tab-height: 26px;');
 });
 
-it.each([
-  ['List | Calendar | Map', page, '.viewBtn', '.viewBtnActive'],
-  ['Week | Month', calendar, '.mode', '.modeActive'],
-])('%s: the active tab is white with a shadow, and focus shows', (_name, sheet, tab, active) => {
-  expect(rules(sheet, active)).toContain('background: var(--background-base-white, #ffffff);');
-  expect(rules(sheet, active)).toContain('box-shadow: var(--shadow-sm,');
-  expect(rules(sheet, `${tab}:focus-visible`)).toContain(
+const tabs = css('components/common/Tabs/Tabs.module.scss');
+it('segmented Tabs (LAB-3481): a 4px track whose labels stay on one line', () => {
+  expect(rules(tabs, '.segmented .list')).toContain('padding: 4px;');
+  expect(rules(tabs, '.segmented .tab')).toContain('height: var(--tabs-tab-height, 32px);');
+  expect(rules(tabs, '.tab')).toContain('white-space: nowrap;');
+});
+it('segmented Tabs: slides a white indicator with a shadow, and focus shows', () => {
+  expect(rules(tabs, '.segmented .indicator')).toContain('background: var(--background-base-white, #ffffff);');
+  expect(rules(tabs, '.segmented .indicator')).toContain('box-shadow: var(--shadow-sm,');
+  expect(rules(tabs, '.segmented .tab:focus-visible')).toContain(
     'outline: 2px solid var(--foreground-brand-primary, #1b4dff);',
   );
+});
+it('segmented Tabs: moves the indicator at once with reduced motion', () => {
+  expect(tabs).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.indicator \{\s*transition: none;/);
 });
 
 it('keeps the pill in the flow of its line, so the time wraps beside it', () => {

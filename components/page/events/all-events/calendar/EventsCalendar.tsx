@@ -1,9 +1,9 @@
 'use client';
 
-import clsx from 'clsx';
 import { useEffect, useLayoutEffect, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
+import { Tabs } from '@/components/common/Tabs';
 import { CaretLeftIcon, CaretRightIcon } from '@/components/icons';
 import type { AllEventsItem } from '@/services/events/all-events.types';
 
@@ -222,20 +222,18 @@ export function EventsCalendar({
   return (
     <div className={k.frame} data-testid="events-calendar">
       <div className={k.bar}>
-        <div className={k.modes} role="tablist" aria-label="Calendar mode">
-          {(['week', 'month'] as CalMode[]).map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="tab"
-              aria-selected={mode === m}
-              className={clsx(k.mode, mode === m && k.modeActive)}
-              onClick={() => switchMode(m)}
-            >
-              {m === 'month' ? 'Month' : 'Week'}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          variant="segmented"
+          ariaLabel="Calendar mode"
+          activateOnFocus={false}
+          classes={{ root: k.modes }}
+          value={mode}
+          onValueChange={(m) => switchMode(m as CalMode)}
+          tabs={[
+            { value: 'week', label: 'Week' },
+            { value: 'month', label: 'Month' },
+          ]}
+        />
         {/* Week keeps its range as the heading; in Month the pill says the month, and the heading is for screen readers. */}
         <h3 className={mode === 'month' ? s.srOnly : k.label} aria-live="polite">
           {mode === 'month' ? monthLabel(month) : weekLabel(monday)}

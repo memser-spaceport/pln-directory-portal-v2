@@ -92,6 +92,9 @@
   transition-property: translate, width;
   transition-duration: 200ms;
   transition-timing-function: ease-in-out;
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 // Pill variant
@@ -142,5 +145,69 @@
       font-size: 12px;
       line-height: 16px;
     }
+  }
+}
+
+// Segmented (LAB-3481): enclosed tabs, a sliding white indicator. Pages set the --tabs-* variables on `classes.root`.
+.segmented {
+  overflow: visible;
+  .list {
+    display: var(--tabs-list-display, inline-flex);
+    gap: 4px;
+    padding: 4px;
+    border-radius: 8px;
+    background: var(--tabs-track, var(--background-neutral-subtle, #f1f5f9));
+  }
+  .tab {
+    flex: var(--tabs-tab-flex, 0 0 auto);
+    height: var(--tabs-tab-height, 32px);
+    padding: var(--tabs-tab-padding, 0 12px);
+    border-radius: 6px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    letter-spacing: -0.2px;
+    color: var(--foreground-neutral-secondary, #455468);
+    transition:
+      background-color 120ms,
+      color 120ms;
+    &[data-selected] {
+      color: var(--foreground-neutral-primary, #0a0c11);
+    }
+    @media (hover: hover) {
+      &:not([data-disabled]):not([data-selected]):hover {
+        background: var(--background-base-white, #ffffff);
+        color: var(--foreground-neutral-secondary, #455468);
+      }
+      &[data-selected]:hover {
+        color: var(--foreground-neutral-primary, #0a0c11);
+      }
+    }
+    &:focus-visible {
+      outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+      outline-offset: 1px;
+      &::before {
+        content: none;
+      }
+    }
+  }
+  // base-ui hides the indicator until hydration; until then the selected tab itself is white (server HTML).
+  .list:not(:has(> .indicator:not([hidden]))) .tab[data-selected] {
+    background: var(--background-base-white, #ffffff);
+    box-shadow: var(--shadow-sm, 0px 1px 2px 0px rgba(14, 15, 17, 0.06), 0px 1px 3px 0px rgba(14, 15, 17, 0.12));
+  }
+  .label {
+    gap: var(--tabs-label-gap, 6px);
+    padding-inline: 0;
+  }
+  .indicator {
+    top: 0;
+    translate: var(--active-tab-left) var(--active-tab-top);
+    width: var(--active-tab-width);
+    height: var(--active-tab-height);
+    border-radius: 6px;
+    background: var(--background-base-white, #ffffff);
+    box-shadow: var(--shadow-sm, 0px 1px 2px 0px rgba(14, 15, 17, 0.06), 0px 1px 3px 0px rgba(14, 15, 17, 0.12));
+    transition-property: translate, width, height;
   }
 }

@@ -29,7 +29,7 @@ Treat this repository as a **Next.js frontend monolith** using the App Router.
   - `components/page/`: feature/page-specific UI
   - `components/core/`: cross-page app shell and shared flows
   - `components/ui/`: reusable presentational primitives
-  - `components/common/`: shared building blocks (`Badge`, `Button`, `Modal`, `Tabs`, ...)
+  - `components/common/`: shared building blocks (`Badge`, `Button`, `Modal`, `Tabs`, ...). Build every tab row on `common/Tabs` (LAB-3481): `underline`, `pill` or `segmented` (a grey track, sizes from `--tabs-*` variables on `classes.root`). Its indicator slides and respects reduced motion. Do not add a row that swaps a border or a background.
   - `components/form/`: form-specific building blocks
   - `components/icons/`: icon components
 - `services/`

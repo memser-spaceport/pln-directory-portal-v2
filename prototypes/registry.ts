@@ -19,6 +19,16 @@ export const prototypeRegistry: PrototypeEntry[] = [
     load: () => import('./entries/template/TemplatePrototype'),
   },
   {
+    key: 'lab-3484-researcher-registry',
+    status: 'ideation',
+    version: 2,
+    title: 'LAB-3484 Researcher directory v2',
+    description:
+      'A standalone page in the SPV Spotlight style, with no LabOS nav. The hero says what the directory is for and has one action: Add your research. Focus-area tiles show researcher and public-work counts and top topics, and filter the list. A researcher profile shows current research, recent public work, co-authors from shared work, and research collaborators with a named relation. Add your research is a three-step mock walkthrough: name and email; current research, focus area and topic; optional affiliation, public work and ORCID iD. Preview as Has a LabOS profile to start with the name and email from a mock profile. Eligibility, visibility, auth and data sources are TBD. Fictional mock data only; nothing is saved.',
+    category: 'Members',
+    load: () => import('./entries/lab-3484-researcher-registry/ResearcherRegistryPrototype'),
+  },
+  {
     key: 'lab-3386-invite',
     status: 'ideation',
     version: 1,

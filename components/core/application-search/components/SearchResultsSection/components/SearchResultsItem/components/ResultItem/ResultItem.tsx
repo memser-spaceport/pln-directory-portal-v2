@@ -55,7 +55,8 @@ export function ResultItem(props: Props) {
       <Link href={link} onClick={onClick} target={opensNewTab ? '_blank' : '_self'} className={s.foundItemLink}>
         <div className={clsx(s.header, askAi && s.headerAskable)}>
           <div className={s.avatar}>
-            <Image src={defaultAvatar} alt={item.name} width={24} height={24} />
+            {/* Event covers come from external hosts (Luma and others) that the image optimizer refuses (LAB-2978). */}
+            <Image src={defaultAvatar} alt={item.name} width={24} height={24} unoptimized={item.index === 'events'} />
           </div>
           {matchedName ? (
             <div className={s.name}>{parseSafeHtml(matchedName.content, 'searchHighlight')}</div>

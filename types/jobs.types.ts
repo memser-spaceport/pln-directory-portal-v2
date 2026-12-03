@@ -38,6 +38,8 @@ export interface IJobRole {
   postedDate: string | null;
   detectionDate: string | null;
   pay?: IJobPay | null;
+  /** Free text about equity from the source posting. Independent of `pay`. */
+  equityNote?: string | null;
   /**
    * How many members have signalled interest in this role. Nothing renders it —
    * the banner says the team will be notified, not how many others got there

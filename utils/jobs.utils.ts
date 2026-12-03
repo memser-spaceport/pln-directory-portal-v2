@@ -1,5 +1,5 @@
 import type { ReadonlyURLSearchParams } from 'next/navigation';
-import type { IJobRole, IJobsFacetItem } from '@/types/jobs.types';
+import type { IJobPay, IJobRole, IJobsFacetItem } from '@/types/jobs.types';
 
 const WORKPLACE_TYPE_LABELS: Record<string, string> = {
   remote: 'Remote',
@@ -21,6 +21,14 @@ export const buildWorkplaceTypeFacetItems = (workMode?: IJobsFacetItem[]): IJobs
 
 export const getJobDate = (role: IJobRole): string => role.postedDate ?? role.detectionDate ?? role.lastUpdated;
 
+/**
+ * The date a role card or detail pane shows: the posted date, else the first-detected date.
+ * Null when the source gave neither. Unlike `getJobDate`, it never falls back to `lastUpdated`,
+ * because that is when our copy of the row changed, not when the team posted the role.
+ */
+export const getRoleListedDate = (role: Pick<IJobRole, 'postedDate' | 'detectionDate'>): string | null =>
+  role.postedDate || role.detectionDate || null;
+
 const SENIORITY_DISPLAY: Record<string, string> = {
   'Junior (L1-L2)': 'Junior',
   'Mid (L3)': 'Mid',
@@ -32,6 +40,58 @@ const SENIORITY_DISPLAY: Record<string, string> = {
 const SENIORITY_ORDER: string[] = ['Junior (L1-L2)', 'Mid (L3)', 'Senior (L4)', 'Lead (L5)', 'Principal+ (L6-L7)'];
 
 export const seniorityDisplayLabel = (raw: string): string => SENIORITY_DISPLAY[raw] ?? raw;
+
+/**
+ * The seniority a role card or detail pane shows. Null for a missing value and for the
+ * ingest's "Unknown", so neither surface prints a seniority the source did not state.
+ */
+export const roleSeniorityLabel = (raw: string | null | undefined): string | null => {
+  const value = raw?.trim();
+  if (!value || value.toLowerCase() === 'unknown') return null;
+  return seniorityDisplayLabel(value);
+};
+
+const PAY_PERIOD_LABELS: Record<IJobPay['period'], string> = {
+  year: 'year',
+  month: 'month',
+  hour: 'hour',
+};
+
+const COMPACT_NUMBER = new Intl.NumberFormat('en-US', { notation: 'compact' });
+
+/** The currency symbol en-US uses for `currency` ("$", "€", "CA$"), or the code itself ("CHF"). */
+const currencySymbol = (currency: string): string => {
+  try {
+    const parts = new Intl.NumberFormat('en-US', { style: 'currency', currency }).formatToParts(0);
+    return parts.find((part) => part.type === 'currency')?.value ?? currency;
+  } catch {
+    // Not an ISO 4217 code Intl knows. Show the code as it came.
+    return currency;
+  }
+};
+
+/**
+ * One pay line for a role: "$180K – $220K / year", "$45 – $60 / hour", "$200K / year".
+ * A currency without its own symbol prints its code once: "CHF 120K – 150K / year".
+ * Null when there is no pay, or the pay is not a usable range.
+ */
+export const formatPay = (pay: IJobPay | null | undefined): string | null => {
+  if (!pay) return null;
+  const { min, max, period } = pay;
+  const currency = pay.currency?.trim().toUpperCase();
+  const periodLabel = PAY_PERIOD_LABELS[period];
+  if (!currency || !periodLabel || !Number.isFinite(min) || !Number.isFinite(max) || min < 0 || min > max) return null;
+
+  const symbol = currencySymbol(currency);
+  const low = COMPACT_NUMBER.format(min);
+  const high = COMPACT_NUMBER.format(max);
+  const sameValue = min === max;
+
+  if (symbol === currency) {
+    return `${currency} ${sameValue ? low : `${low} – ${high}`} / ${periodLabel}`;
+  }
+  return `${sameValue ? `${symbol}${low}` : `${symbol}${low} – ${symbol}${high}`} / ${periodLabel}`;
+};
 
 export const sortSeniorityValues = (items: IJobsFacetItem[]): IJobsFacetItem[] => {
   const indexOf = (v: string) => {

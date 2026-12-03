@@ -199,14 +199,19 @@ Under "Sources", each C1 ref SHALL show a readable label for its type: "LabOS ne
 
 ### Requirement: Eligible members can ask the agent for an intro draft
 
-Next to "Request an intro" (`RequestIntroEntry`), the page SHALL show "Ask the agent" only when `useIntroRequestEligibility().canRequest` is true and the member passes the agent gate (`useLabosAgentAccess()`) (S3-R10). The team page header SHALL not show "Ask the agent" (`showAskAgent={false}`); it shows "Request an intro" alone. The member page header keeps it. A press SHALL call `openAgent({ context, prefill })` with `context` `{ page: 'intro', introTarget: { type, uid }, label: 'Intro to <name>', entryPoint }`. `type` SHALL be lower case (`member` or `team`). The composer SHALL hold the first message "Help me write an intro request to <name>." The member SHALL be able to change it before they send. The C1 `context` SHALL be `{ page: 'intro', introTarget: { type, uid } }` only. `label` and `entryPoint` SHALL never go to the API. LAB-3469: "Ask the agent" SHALL continue the panel's current chat, with the intro target as context; it does not start a new chat. A second press for the same context SHALL keep the text the member already typed in the composer. A press for another context (another intro target) SHALL replace unsent text with its own first message and clear the mention chips, so the composer matches the page chip. A C1 404 `INTRO_TARGET_NOT_FOUND` SHALL show "The agent cannot find this member or team." with Retry and no card.
+Next to "Request an intro" (`RequestIntroEntry`), the page SHALL show "Ask the agent" only when `useIntroRequestEligibility().canRequest` is true and the member passes the agent gate (`useLabosAgentAccess()`) (S3-R10). The team page header and the member page header SHALL not show "Ask the agent" (`showAskAgent={false}`); each shows "Request an intro" alone. A press SHALL call `openAgent({ context, prefill })` with `context` `{ page: 'intro', introTarget: { type, uid }, label: 'Intro to <name>', entryPoint }`. `type` SHALL be lower case (`member` or `team`). The composer SHALL hold the first message "Help me write an intro request to <name>." The member SHALL be able to change it before they send. The C1 `context` SHALL be `{ page: 'intro', introTarget: { type, uid } }` only. `label` and `entryPoint` SHALL never go to the API. LAB-3469: "Ask the agent" SHALL continue the panel's current chat, with the intro target as context; it does not start a new chat. A second press for the same context SHALL keep the text the member already typed in the composer. A press for another context (another intro target) SHALL replace unsent text with its own first message and clear the mention chips, so the composer matches the page chip. A C1 404 `INTRO_TARGET_NOT_FOUND` SHALL show "The agent cannot find this member or team." with Retry and no card.
 
 #### Scenario: Eligible member inside the gate
 
 - **GIVEN** a member who can request intros and passes the agent gate
+- **WHEN** "Request an intro" shows with "Ask the agent"
+- **THEN** a press opens the agent with "Help me write an intro request to <name>." in the composer
+
+#### Scenario: Member page header
+
+- **GIVEN** a member who can request intros and passes the agent gate
 - **WHEN** they open a member page
-- **THEN** "Ask the agent" shows next to "Request an intro"
-- **AND** a press opens the agent with "Help me write an intro request to <name>." in the composer
+- **THEN** the header shows "Request an intro" and no "Ask the agent"
 
 #### Scenario: Other members
 

@@ -190,7 +190,13 @@ export function AllEventsPage({
   // or "Not going" here would not show on the cards. Each count moves by the viewer's change since the page loaded.
   const [goingAtLoad, setGoingAtLoad] = useState<Set<string> | null>(null);
   if (goingAtLoad === null && Array.isArray(goingData)) setGoingAtLoad(new Set(goingData));
+  // The desktop rail (from 1024px). Below that the aside is hidden and phones use the sheet.
+  // Closed on the first render: the address sync seeds the store in its layout effect, and a rail
+  // that mounts before that writes empty filters back over the address. Open before paint.
   const [railOpen, setRailOpen] = useState(false);
+  useLayoutEffect(() => {
+    setRailOpen(true);
+  }, []);
 
   const viewParam = params.get('view') as AllEventsView | null;
   const view: AllEventsView = viewParam && AVAILABLE_VIEWS.includes(viewParam) ? viewParam : 'list';

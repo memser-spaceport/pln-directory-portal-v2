@@ -4,8 +4,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 /**
- * The team page header shows "Request an intro" but not "Ask the agent" next to it.
- * The member page header keeps "Ask the agent" (see request-intro-ask-agent.test.tsx).
+ * The team page header and the member page header show "Request an intro" but not "Ask the agent" next to it.
  */
 jest.mock('@/services/intro-requests/hooks/useIntroRequestEligibility', () => ({
   useIntroRequestEligibility: () => ({ canRequest: true, isResolved: true }),

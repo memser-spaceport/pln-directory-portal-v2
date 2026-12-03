@@ -740,7 +740,6 @@ describe('the Past list', () => {
 
   it('the rail takes its options from past events', () => {
     renderPage({}, '/events/all?when=past&host=Past Host');
-    fireEvent.click(filtersDoor());
     expect(within(rail()).getByText('Paris')).toBeInTheDocument();
     expect(within(rail()).queryByText('Dubai')).toBeNull();
     fireEvent.click(liveTab());
@@ -835,7 +834,6 @@ describe('"Went"', () => {
     renderPage(MEMBER, '/events/all?when=past&going=true');
     expect(listed()).toEqual(['p-jan', 'p-dec']);
     expect(tabTexts()[1]).toBe('Past 2');
-    fireEvent.click(filtersDoor());
     expect(within(rail()).getByText('Events I went to (2)')).toBeInTheDocument();
     expect(within(rail()).queryByText(/Events I'm going to/)).toBeNull();
   });
@@ -848,7 +846,6 @@ describe('"Went"', () => {
     expect(within(chips()).getByRole('button', { name: 'Remove filter Events I went to' })).toBeInTheDocument();
     fireEvent.click(liveTab());
     expect(within(chips()).getByRole('button', { name: "Remove filter Events I'm going to" })).toBeInTheDocument();
-    fireEvent.click(filtersDoor());
     expect(within(rail()).getByText("Events I'm going to (1)")).toBeInTheDocument();
     fireEvent.click(pastTab());
     expect(within(rail()).getByText('Events I went to (2)')).toBeInTheDocument();
@@ -1150,7 +1147,6 @@ describe('the year', () => {
       ],
     });
     renderPage({}, '/events/all?when=past&year=2029&city=Lisbon');
-    fireEvent.click(filtersDoor());
     expect(within(rail()).getByText('Host A')).toBeInTheDocument();
     expect(within(rail()).queryByText('Past Host')).toBeNull();
     expect(rail()).toHaveTextContent(/Paris2/); // Of 3 in every year.
@@ -1160,7 +1156,6 @@ describe('the year', () => {
   it('so does "Events I went to"', () => {
     went.state = query({ data: ['p-jan', 'p-dec'] });
     renderPage(MEMBER, '/events/all?when=past&year=2029');
-    fireEvent.click(filtersDoor());
     expect(within(rail()).getByText('Events I went to (1)')).toBeInTheDocument();
   });
 

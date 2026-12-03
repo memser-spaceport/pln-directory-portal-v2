@@ -55,6 +55,16 @@ describe('FAQ questions', () => {
     );
   });
 
+  it('mentions the PLAA FAQ in the Portugal answer without linking to the contact section', () => {
+    render(<FAQsPage />);
+    const taxSection = within(document.getElementById('tax-implications') as HTMLElement);
+
+    fireEvent.click(taxSection.getByRole('button', { name: /Portugal/ }));
+
+    expect(taxSection.getByText(/see our PLAA FAQ/)).toBeInTheDocument();
+    expect(taxSection.queryByRole('link', { name: 'PLAA FAQ' })).not.toBeInTheDocument();
+  });
+
   it('points every in-page link in an answer at a section of the page', () => {
     render(<FAQsPage />);
     fireEvent.click(screen.getAllByRole('button', { name: /Expand All/ })[0]);

@@ -14,7 +14,12 @@ jest.mock('@/services/access-control/hooks/useOfficeHoursAccess', () => ({
   useOfficeHoursAccess: () => mockAccess(),
 }));
 jest.mock('@/components/page/intro-request/RequestIntroEntry', () => ({
-  RequestIntroEntry: () => <button>Request an intro</button>,
+  RequestIntroEntry: ({ showAskAgent }: { showAskAgent?: boolean }) => (
+    <>
+      <button>Request an intro</button>
+      {showAskAgent !== false && <button>Ask the agent</button>}
+    </>
+  ),
 }));
 
 const withOfficeHours = { id: 'm1', name: 'Theresa', officeHours: 'https://calendly.com/t' } as IMember;
@@ -37,6 +42,7 @@ describe('MemberContactAction', () => {
     renderAction(withoutOfficeHours);
 
     expect(screen.getByText('Request an intro')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ask the agent' })).not.toBeInTheDocument();
   });
 
   it('shows Request an intro when the viewer cannot book office hours', () => {

@@ -46,6 +46,14 @@ describe('LAB-3300: Ask the agent next to Request an intro', () => {
     expect(screen.queryByRole('button', { name: /Request an intro/ }) !== null).toBe(can);
   });
 
+  it('showAskAgent={false} (a page header) shows "Request an intro" without "Ask the agent"', () => {
+    canRequest = true;
+    agentEnabled = true;
+    render(<RequestIntroEntry type="TEAM" targetId="t-1" targetName="Acme" showAskAgent={false} />);
+    expect(screen.getByRole('button', { name: /Request an intro/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ask the agent' })).not.toBeInTheDocument();
+  });
+
   it('opens the agent with the intro context and a first message the member can change', () => {
     canRequest = true;
     agentEnabled = true;

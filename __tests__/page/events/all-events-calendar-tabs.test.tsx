@@ -719,3 +719,77 @@ describe('month helpers', () => {
     expect(Array.from(keys).sort()).toEqual(['2029-11', '2029-12', '2030-01', '2030-02', '2030-05', '2030-08']);
   });
 });
+
+describe('the focus area choices follow the tab (LAB-3540 QA)', () => {
+  const live = () => [
+    on('dec', '2030-12-03', { focusAreas: ['FA1'], hosts: ['Live Host'] }),
+    on('jan', '2031-01-10', { focusAreas: ['FA2'], hosts: ['Other Live Host'] }),
+  ];
+  beforeEach(() => {
+    pastEvents.state = {
+      data: [
+        on('p-nov', '2030-11-12', { focusAreas: ['FA3'] }),
+        on('p-jan', '2030-01-02', { focusAreas: ['FA4'] }),
+        on('p-newyear', '2029-12-30', {
+          endDay: '2030-01-03',
+          endDate: '2030-01-03T18:00:00.000Z',
+          focusAreas: ['FA3'],
+        }),
+      ],
+      isError: false,
+      isFetching: false,
+    };
+  });
+  const pills = () =>
+    within(screen.getByRole('group', { name: 'Focus areas' }))
+      .getAllByRole('button')
+      .map((el) => el.textContent);
+  const rail = () => document.getElementById('events-filters') as HTMLElement;
+  /** The rail's Focus area options, by name. */
+  const railFocus = () =>
+    ['Digital Human Rights', 'Economies & Governance', 'AI & Robotics', 'Neurotech'].filter(
+      (name) => within(rail()).queryByRole('checkbox', { name: new RegExp(name) }) !== null,
+    );
+  const LIVE_AREAS = ['Digital Human Rights', 'Economies & Governance'];
+  const PAST_AREAS = ['AI & Robotics', 'Neurotech'];
+  const LIVE_PILLS = ['All focus areas', 'Digital Human Rights 1', 'Economies & Governance 1'];
+  const PAST_PILLS = ['All focus areas', 'AI & Robotics 2', 'Neurotech 1'];
+
+  it('a past month shows the past events’ areas and counts, in the pills and the rail, and this month the live ones', () => {
+    renderPage(MONTH, { result: { ok: true, items: live() } });
+    expect(selected()).toBe('live');
+    expect(pills()).toEqual(LIVE_PILLS);
+    expect(railFocus()).toEqual(LIVE_AREAS);
+
+    press('Previous month');
+    expect(selected()).toBe('past');
+    expect(pills()).toEqual(PAST_PILLS);
+    expect(railFocus()).toEqual(PAST_AREAS);
+    // The other facets keep the live events, as before.
+    expect(within(rail()).getByText('Live Host')).toBeInTheDocument();
+
+    press('Next month');
+    expect(selected()).toBe('live');
+    expect(pills()).toEqual(LIVE_PILLS);
+    expect(railFocus()).toEqual(LIVE_AREAS);
+  });
+
+  it('a link to a past month opens on the past areas, and a press on Live & upcoming brings back the live ones', () => {
+    renderPage(`${MONTH}&month=2030-10`, { result: { ok: true, items: live() } });
+    expect(selected()).toBe('past');
+    expect(pills()).toEqual(PAST_PILLS);
+    expect(railFocus()).toEqual(PAST_AREAS);
+    fireEvent.click(liveTab());
+    expect(selected()).toBe('live');
+    expect(pills()).toEqual(LIVE_PILLS);
+    expect(railFocus()).toEqual(LIVE_AREAS);
+  });
+
+  it('a picked area the past month has none of stays on show, picked', () => {
+    renderPage(`${MONTH}&focus=FA1`, { result: { ok: true, items: live() } });
+    press('Previous month');
+    expect(selected()).toBe('past');
+    expect(pills()).toEqual(['All focus areas', 'Digital Human Rights 0', 'AI & Robotics 2', 'Neurotech 1']);
+    expect(within(rail()).getByRole('checkbox', { name: /Digital Human Rights/ })).toBeChecked();
+  });
+});

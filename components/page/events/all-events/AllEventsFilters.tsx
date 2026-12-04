@@ -37,6 +37,8 @@ const FACETS: Record<FacetKey, { title: string; label?: string; placeholder?: st
 interface RailProps {
   /** Every live and upcoming event, or every past one on Past (LAB-3418): each option's count is over these. */
   events: AllEventsItem[];
+  /** The Focus area options' events, when they are not `events`: a past month in Calendar (LAB-3540 QA). */
+  focusEvents?: AllEventsItem[];
   /** Signed in: "Events I'm going to" shows, with how many. Null signed out. */
   goingCount: number | null;
   /** On Past it reads "Events I went to" (P14); the param stays `going`. */
@@ -59,6 +61,7 @@ interface RailProps {
  */
 export function AllEventsFilterRail({
   events,
+  focusEvents = events,
   goingCount,
   past = false,
   onClose,
@@ -94,7 +97,7 @@ export function AllEventsFilterRail({
       </FilterSection>
 
       {FACET_KEYS.map((key) => {
-        const options = facetOptions(events, key);
+        const options = facetOptions(key === 'focus' ? focusEvents : events, key);
         if (options.length < 2 && !applied[key].length) return null;
         // An applied value that no event has any more still shows ticked; here so a focus area shows its name, not its code.
         const gone = applied[key].filter((value) => !options.some((o) => o.value === value));

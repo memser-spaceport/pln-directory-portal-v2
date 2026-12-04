@@ -688,7 +688,7 @@ A toolbar, right under the page header (Polina's design, 2026-11-20; LAB-3374), 
 
 ### Requirement: The focus area pills and colours
 
-Under the toolbar, in List, Calendar and Map, a row of pills SHALL show "All focus areas", then each focus area with events in the tab on show, in the events portal's order (FA1 to FA4), each with its colour dot, name and count (LAB-3540 section 1, the prototype of 2026-12-04). The pills SHALL be the Focus area filter: a press SHALL add or remove that area in `?focus=`, more than one can be on, and "All focus areas" SHALL clear them. The rail's Focus area section SHALL show the same values. A pill SHALL tell assistive technology whether it is on. The embed SHALL have no pills.
+Under the toolbar, in List, Calendar and Map, a row of pills SHALL show "All focus areas", then each focus area with events in the tab on show, in the events portal's order (FA1 to FA4), each with its colour dot, name and count (LAB-3540 section 1, the prototype of 2026-12-04). The pills SHALL be the Focus area filter: a press SHALL add or remove that area in `?focus=`, more than one can be on, and "All focus areas" SHALL clear them. The rail's Focus area section SHALL show the same values. In Calendar the tab follows the month or week on show (LAB-3460): on a past one, the pills and the rail's Focus area section SHALL show the areas and counts of every past event, and on any other one those of the live and upcoming events (LAB-3540 QA). The rail's other filters SHALL keep the live and upcoming events in Calendar, as before. A pill SHALL tell assistive technology whether it is on. The embed SHALL have no pills.
 
 Each focus area SHALL have a colour (LAB-3540 section 2): Digital Human Rights `#e8890c`, Economies & Governance `#0a9952`, AI & Robotics `#7b4dff`, Neurotech `#e0457b`; an event with no focus area SHALL be grey `#8897ae`. These are page constants, not design system tokens. An event with more than one area SHALL take the colour of the first area the page is filtered to, else its own first area. Month bars SHALL have a 12% wash of the colour and, on the bar where the event starts, a left border in the colour. Week cards SHALL have a 10% wash on white. Map event pins and the rows under the map SHALL have a colour dot.
 
@@ -698,6 +698,13 @@ Each focus area SHALL have a colour (LAB-3540 section 2): Digital Human Rights `
 - **WHEN** the visitor presses "Neurotech" and then "AI & Robotics"
 - **THEN** the events of both show, the address has `focus=FA3|FA4`, and the rail shows both checked
 - **AND** "All focus areas" clears them
+
+#### Scenario: A past Calendar month has the past areas
+
+- **GIVEN** live events tagged Digital Human Rights and past events tagged AI & Robotics
+- **WHEN** the visitor steps the Calendar to a month that ended before today
+- **THEN** Past is selected, and the pills and the rail's Focus area offer AI & Robotics with its past count
+- **AND** stepping back to this month offers Digital Human Rights again
 
 #### Scenario: A filtered area colours a two-area event
 

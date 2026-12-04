@@ -405,10 +405,16 @@ export function AllEventsPage({
   const visibleCities = useMemo(() => topCities(visibleLive), [visibleLive]);
   // The rail's options, and its "Events I'm going to" count, come from the events in scope.
   const railEvents = useMemo(() => (past ? inYear(pastItems, year) : liveItems), [past, pastItems, year, liveItems]);
-  // The pills count the events of the tab on show, as the rail's Focus area options do.
+  // The focus area choices follow the tab on show. In Calendar the tab follows the month or week (LAB-3460), so a past
+  // one takes every past event, as the Calendar shows every year (LAB-3540 QA). The other facets stay on `railEvents`.
+  const focusEvents = useMemo(
+    () => (view === 'calendar' && calPast ? pastItems : railEvents),
+    [view, calPast, pastItems, railEvents],
+  );
+  // The pills count the same events as the rail's Focus area options.
   const focusCounts = useMemo(
-    () => new Map(facetOptions(railEvents, 'focus').map((option) => [option.value, option.count])),
-    [railEvents],
+    () => new Map(facetOptions(focusEvents, 'focus').map((option) => [option.value, option.count])),
+    [focusEvents],
   );
   const railGoingUids = past ? wentUids : goingUids;
   const goingCount = signedIn ? railEvents.filter((item) => railGoingUids.has(item.uid)).length : null;
@@ -799,6 +805,7 @@ export function AllEventsPage({
                   renderFilter={(onClose) => (
                     <AllEventsFilterRail
                       events={railEvents}
+                      focusEvents={focusEvents}
                       goingCount={goingCount}
                       past={past}
                       onClose={onClose}
@@ -880,6 +887,7 @@ export function AllEventsPage({
               <div id="events-filters" className={s.railWrap}>
                 <AllEventsFilterRail
                   events={railEvents}
+                  focusEvents={focusEvents}
                   goingCount={goingCount}
                   past={past}
                   onHide={() => setRailOpen(false)}

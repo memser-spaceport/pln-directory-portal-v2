@@ -22,6 +22,10 @@ const PAY_PERIOD_FILTER_LABELS: Record<string, string> = {
   hour: 'per hour',
 };
 
+/** A group's identity on the board. A board group shares its host team's uid, so the uid alone is not unique. */
+export const jobGroupKey = (team: { uid: string; boardGroup?: string | null }): string =>
+  team.boardGroup ? `${team.uid}:${team.boardGroup}` : team.uid;
+
 export const payPeriodFilterLabel = (raw: string): string => PAY_PERIOD_FILTER_LABELS[raw] ?? raw;
 
 export const workplaceTypeDisplayLabel = (raw: string): string => WORKPLACE_TYPE_LABELS[raw] ?? raw;

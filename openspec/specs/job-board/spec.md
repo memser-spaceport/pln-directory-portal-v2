@@ -171,6 +171,16 @@ A board team card SHALL show a small "Portfolio" or "Network" tag next to the te
 - **WHEN** its card renders
 - **THEN** no tag shows next to the team name
 
+### Requirement: Board group card
+
+A group whose team has `boardGroup` (a source board listed under its host team, e.g. MetaMask under ConsenSys) SHALL show its own name as plain text, with no link to a team page, and SHALL show no team news chip. The card and the role detail pane SHALL NOT link a board group to its host team's page. The board SHALL key groups by team uid and board group, since a board group shares its host team's uid.
+
+#### Scenario: MetaMask card
+
+- **GIVEN** the board lists a MetaMask group under ConsenSys
+- **WHEN** the card renders
+- **THEN** "MetaMask" shows with a Network tag, without a team-page link or a news chip
+
 ### Requirement: Clear filters in the empty state
 
 When the board matches no roles and a filter other than the sort is set, the empty state SHALL show a "Clear filters" button next to its job-alert prompt. It SHALL remove every board filter, as Clear All does, and fire the filters-cleared event.

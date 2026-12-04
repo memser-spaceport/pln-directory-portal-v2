@@ -77,6 +77,14 @@ describe('the job detail pane', () => {
    * is, so it looks inert — but its `backTo` would quietly repoint the profile's
    * Back button at the job board, a page they never came from.
    */
+  /* LAB-3516: a board group (MetaMask under ConsenSys) has no team page to link to. */
+  it('shows a board group name as plain text', () => {
+    renderPane({ team: { ...team, name: 'MetaMask', boardGroup: 'MetaMask' } });
+
+    expect(screen.getByText('MetaMask')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'MetaMask' })).not.toBeInTheDocument();
+  });
+
   it('stops linking to the team when it is already the page underneath', () => {
     renderPane({ source: 'team-profile' });
 

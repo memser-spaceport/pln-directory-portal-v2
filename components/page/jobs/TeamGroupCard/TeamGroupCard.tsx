@@ -110,19 +110,25 @@ function TeamGroupCardImpl({
               visually unlike (grey chip with a blue dot vs a green pill). */}
           <div className={s.nameRow}>
             <h3 className={s.teamName}>
-              <Link
-                prefetch={false}
-                href={`${PAGE_ROUTES.TEAMS}/${team.uid}?backTo=${encodeURIComponent(PAGE_ROUTES.JOBS)}`}
-              >
-                {team.name}
-              </Link>
+              {/* A board group (e.g. MetaMask under ConsenSys) has no team page. */}
+              {team.boardGroup ? (
+                team.name
+              ) : (
+                <Link
+                  prefetch={false}
+                  href={`${PAGE_ROUTES.TEAMS}/${team.uid}?backTo=${encodeURIComponent(PAGE_ROUTES.JOBS)}`}
+                >
+                  {team.name}
+                </Link>
+              )}
             </h3>
             {teamTypeLabel && (
               <span className={s.teamTypeTag} data-testid="team-type-tag">
                 {teamTypeLabel}
               </span>
             )}
-            {onOpenTeamNews && (
+            {/* The news is the host team's, so a board group shows none. */}
+            {onOpenTeamNews && !team.boardGroup && (
               <TeamNewsCountChip teamUid={team.uid} teamName={team.name} source="job-board" onOpen={onOpenTeamNews} />
             )}
           </div>

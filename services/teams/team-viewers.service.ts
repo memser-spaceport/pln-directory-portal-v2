@@ -19,6 +19,7 @@ export type TeamMissingField = 'focusAreas' | 'events' | 'deals';
 
 export interface TeamViewersResponse {
   team: { uid: string; name: string; logoUrl: string | null };
+  /** Days the list covers (14 since LAB-3534). The page words its window from this. */
   windowDays: number;
   /** Distinct viewers in the window. */
   total: number;
@@ -37,7 +38,7 @@ export type TeamViewersResult =
   | { kind: 'error' };
 
 /**
- * Who viewed a team's profile in the last 30 days (LAB-3504). The API answers
+ * Who viewed a team's profile in the last `windowDays` days (LAB-3504; 14 since LAB-3534). The API answers
  * 200 to the team's current members and directory admins (LAB-3534), 403 to anyone else, and 404 for
  * an unknown team or while its own switch is off.
  *

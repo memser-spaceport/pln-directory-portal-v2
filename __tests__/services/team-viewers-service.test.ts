@@ -6,7 +6,7 @@ import { getTeamViewers } from '@/services/teams/team-viewers.service';
 
 const BODY = {
   team: { uid: 'team-acme', name: 'Acme', logoUrl: null },
-  windowDays: 30,
+  windowDays: 14,
   total: 0,
   roleMix: [],
   roleMixLabel: '',

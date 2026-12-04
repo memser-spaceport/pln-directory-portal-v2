@@ -72,7 +72,7 @@ Once `/teams` has loaded in the browser, filtering, sorting, the All and Followi
 
 - **GIVEN** the flag is on and the signed-in member leads Acme
 - **WHEN** they open `/teams/acme/viewers`
-- **THEN** they see the list of members who viewed Acme's team profile in the last 30 days
+- **THEN** they see the list of members who viewed Acme's team profile in the last 2 weeks
 
 #### Scenario: Team member who is not a lead sees the viewers
 
@@ -99,16 +99,26 @@ Once `/teams` has loaded in the browser, filtering, sorting, the All and Followi
 - **WHEN** a signed-in member opens `/teams/<uid that is no team>/viewers`
 - **THEN** they get the not-found page
 
+### Requirement: Team viewers window wording
+
+The window SHALL be worded from the API's `windowDays`, the same window the F1 email uses: 14 days reads "2 weeks", so the page says "{N} members viewed {Team}’s team profile in the last 2 weeks." and "{N} viewers · last 2 weeks". A window of whole weeks SHALL be worded in weeks, any other in days.
+
+#### Scenario: The API's window is worded on the page
+
+- **GIVEN** the API answers with `windowDays` 30 and 3 viewers for Acme
+- **WHEN** its lead opens the viewers page
+- **THEN** they see "3 members viewed Acme’s team profile in the last 30 days." and "3 viewers · last 30 days"
+
 ### Requirement: Team viewers page content
 
-The viewers page SHALL match the Figma frame "F1 landing · Who viewed Acme" on desktop and mobile: a "Back to {Team}" link, the title "Who viewed {Team}", "{N} members viewed {Team}’s team profile in the last 30 days.", a list headed "{N} viewers · last 30 days" with the role mix as the API words it, one row per viewer (most recent first), and the note "Only signed-in members who opened {Team}’s team page are counted. Someone who came back counts once." Counts of 1 SHALL use the singular.
+The viewers page SHALL match the Figma frame "F1 landing · Who viewed Acme" on desktop and mobile: a "Back to {Team}" link, the title "Who viewed {Team}", "{N} members viewed {Team}’s team profile in the last 2 weeks.", a list headed "{N} viewers · last 2 weeks" with the role mix as the API words it, one row per viewer (most recent first), and the note "Only signed-in members who opened {Team}’s team page are counted. Someone who came back counts once." Counts of 1 SHALL use the singular.
 
 #### Scenario: Three viewers, one an investor, everything missing
 
-- **GIVEN** Acme had 3 different viewers in the last 30 days: an investor who viewed twice, 2 days ago last; a founder 6 days ago; an engineer 12 days ago
+- **GIVEN** Acme had 3 different viewers in the last 2 weeks: an investor who viewed twice, 2 days ago last; a founder 6 days ago; an engineer 12 days ago
 - **AND** Acme has no focus areas, no upcoming events and no deal
 - **WHEN** its lead opens the viewers page
-- **THEN** they see "3 members viewed Acme’s team profile in the last 30 days." and "3 viewers · last 30 days" with "1 investor · 1 founder · 1 engineer"
+- **THEN** they see "3 members viewed Acme’s team profile in the last 2 weeks." and "3 viewers · last 2 weeks" with "1 investor · 1 founder · 1 engineer"
 - **AND** the first row shows the investor with an Investor badge and "Viewed 2 times · last 2 days ago"
 - **AND** the second row shows "Viewed 6 days ago"
 - **AND** the missing card lists Focus areas, Events you’re going to and Deals for network teams
@@ -162,9 +172,9 @@ With no viewers the page SHALL say so and show an empty list. When the viewers c
 
 #### Scenario: No viewers
 
-- **GIVEN** nobody counted viewed Acme's team profile in the last 30 days
+- **GIVEN** nobody counted viewed Acme's team profile in the last 2 weeks
 - **WHEN** its lead opens the viewers page
-- **THEN** they see "No members viewed Acme’s team profile in the last 30 days." and an empty list headed "0 viewers · last 30 days"
+- **THEN** they see "No members viewed Acme’s team profile in the last 2 weeks." and an empty list headed "0 viewers · last 2 weeks"
 
 #### Scenario: The viewers cannot be loaded
 

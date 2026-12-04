@@ -43,7 +43,7 @@ const daysAgo = (days: number) => new Date(NOW.getTime() - days * 24 * 60 * 60 *
 /** The Figma example: three viewers, one an investor, everything missing. */
 const ACME: TeamViewersResponse = {
   team: { uid: 'team-acme', name: 'Acme', logoUrl: null },
-  windowDays: 30,
+  windowDays: 14,
   total: 3,
   roleMix: [
     { role: 'investor', count: 1 },
@@ -106,8 +106,8 @@ describe('Team viewers page (LAB-3504)', () => {
     render(<TeamViewersView data={ACME} />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Who viewed Acme' })).toBeInTheDocument();
-    expect(screen.getByText('3 members viewed Acme’s team profile in the last 30 days.')).toBeInTheDocument();
-    expect(screen.getByText('3 viewers · last 30 days')).toBeInTheDocument();
+    expect(screen.getByText('3 members viewed Acme’s team profile in the last 2 weeks.')).toBeInTheDocument();
+    expect(screen.getByText('3 viewers · last 2 weeks')).toBeInTheDocument();
     expect(screen.getByText('1 investor · 1 founder · 1 engineer')).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -171,15 +171,22 @@ describe('Team viewers page (LAB-3504)', () => {
   it('uses the singular for one viewer', () => {
     render(<TeamViewersView data={{ ...ACME, total: 1, roleMixLabel: '1 investor', viewers: [ACME.viewers[0]] }} />);
 
-    expect(screen.getByText('1 member viewed Acme’s team profile in the last 30 days.')).toBeInTheDocument();
-    expect(screen.getByText('1 viewer · last 30 days')).toBeInTheDocument();
+    expect(screen.getByText('1 member viewed Acme’s team profile in the last 2 weeks.')).toBeInTheDocument();
+    expect(screen.getByText('1 viewer · last 2 weeks')).toBeInTheDocument();
+  });
+
+  it('words the window from the API’s windowDays, so the page and the email cannot drift (LAB-3534)', () => {
+    render(<TeamViewersView data={{ ...ACME, windowDays: 30 }} />);
+
+    expect(screen.getByText('3 members viewed Acme’s team profile in the last 30 days.')).toBeInTheDocument();
+    expect(screen.getByText('3 viewers · last 30 days')).toBeInTheDocument();
   });
 
   it('says so when nobody viewed the team, with no role mix', () => {
     render(<TeamViewersView data={{ ...ACME, total: 0, roleMix: [], roleMixLabel: '', viewers: [] }} />);
 
-    expect(screen.getByText('No members viewed Acme’s team profile in the last 30 days.')).toBeInTheDocument();
-    expect(screen.getByText('0 viewers · last 30 days')).toBeInTheDocument();
+    expect(screen.getByText('No members viewed Acme’s team profile in the last 2 weeks.')).toBeInTheDocument();
+    expect(screen.getByText('0 viewers · last 2 weeks')).toBeInTheDocument();
     expect(screen.getByText('When signed-in members open Acme’s team page, they show up here.')).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Viewers' })).queryAllByRole('link')).toHaveLength(0);
   });

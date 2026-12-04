@@ -55,6 +55,7 @@ import { useSeenEvents } from '@/services/events/hooks/useSeenEvents';
 import { EVENTS_LIST_PATH } from '@/utils/constants';
 import { HAS_EVENTS_MAP } from '@/utils/events-page';
 
+import { usePastLinkLanding } from './usePastLinkLanding/usePastLinkLanding';
 import { AllEventsFilterRail, AppliedChips, appliedChips } from './AllEventsFilters';
 import { EventsCalendar, type CalendarJump } from './calendar/EventsCalendar';
 import { parseMonthKey, type CalMode } from './calendar/weeks';
@@ -268,7 +269,12 @@ export function AllEventsPage({
   const highlightUid = openUid ?? keptUid;
   // The event a link landed on, kept for the page's life: the calendar opens on its week, even after its drawer closes.
   const [landedUid, setLandedUid] = useState<string | null>(null);
-  if (!touched && openUid && openUid !== landedUid) setLandedUid(openUid);
+
+  if (!touched && openUid && openUid !== landedUid) {
+    setLandedUid(openUid);
+  }
+
+  usePastLinkLanding({ enabled: !embed && !touched && !!pastQuery.data, pastItems });
 
   // A filter change made by the member (never the address being read on landing) is recorded once that filter has
   // settled for 300ms, each filter on its own timer, so typing a search, a view switch or an opened event never
@@ -338,7 +344,9 @@ export function AllEventsPage({
 
   // Landing on `?event=`: bring its card into view once.
   const scrolled = useRef(false);
-  const cardsReady = (!past && view !== 'calendar') || !!pastQuery.data || seen.some((item) => item.uid === openUid);
+  // A linked event the page doesn't have yet may be past: Past opens on it once past events come.
+  const cardsReady = !!pastQuery.data || seen.some((item) => item.uid === openUid);
+
   useEffect(() => {
     if (scrolled.current || !openUid || touched || !cardsReady) return;
     scrolled.current = true;

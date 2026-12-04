@@ -14,9 +14,22 @@ import type { FilterState } from '@/services/filters/types';
  */
 
 /** Params that count toward the panel's applied-filters badge. */
-export const COUNTED_PARAMS = ['search', 'going', 'featured', 'mode', 'access', 'focus', 'city', 'host'];
+export const COUNTED_PARAMS = [
+  'search',
+  'going',
+  'following',
+  'featured',
+  'mode',
+  'access',
+  'focus',
+  'format',
+  'city',
+  'host',
+];
 
-export const countAppliedFilters = (params: URLSearchParams) => COUNTED_PARAMS.filter((k) => params.get(k)).length;
+/** The rail's badge: `following` is the pill row's own (the rail has no control for it), so it isn't counted. */
+export const countAppliedFilters = (params: URLSearchParams) =>
+  COUNTED_PARAMS.filter((k) => k !== 'following' && params.get(k)).length;
 
 /** Multi-value params arrive encoded the way GenericCheckboxList writes them. */
 export function decodeMulti(raw: string | null): string[] {

@@ -16,14 +16,21 @@ import g from './GoingTag.module.scss';
 export function GoingTag({
   label = 'Going',
   onImage,
+  tone = 'solid',
   className,
 }: {
   label?: string;
   onImage?: boolean;
+  /**
+   * `soft` (2026-12-02, "You're going badge looks bad" on a profile's event row): the same pill on a
+   * light green tint with green ink. In a row the filled pill was the loudest thing on the card, louder
+   * than the event's title, and read as a press. Rows (`GoingMark`) use soft; pictures keep solid.
+   */
+  tone?: 'solid' | 'soft';
   className?: string;
 }) {
   return (
-    <span className={clsx(g.tag, onImage && g.onImage, className)}>
+    <span className={clsx(g.tag, tone === 'soft' && g.soft, onImage && g.onImage, className)}>
       {/* data-going: a stable hook for tests and screenshots (the mark has no disc any more). */}
       <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden className={g.mark} data-going="">
         <path

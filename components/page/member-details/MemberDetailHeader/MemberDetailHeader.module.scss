@@ -95,7 +95,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     column-gap: 10px;
-    row-gap: 0;
+    row-gap: 4px;
   }
 }
 
@@ -136,6 +136,8 @@
 }
 
 .contactButton {
+  height: 32px !important;
+
   @include media.mobile-only {
     flex: 1 0 100%;
     order: 1;

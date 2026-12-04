@@ -64,5 +64,5 @@ export function EventRow({
  * (events-shared/GoingTag), so "Going" looks the same on every surface; it was a green tick + green text.
  */
 export function GoingMark({ label = 'Going' }: { label?: string }) {
-  return <GoingTag label={label} />;
+  return <GoingTag label={label} tone="soft" />;
 }

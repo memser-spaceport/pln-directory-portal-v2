@@ -36,6 +36,15 @@
  *   5. Calendar has two modes, Month (the events app's grid) and Schedule (LabWeek day).
  *   6. Contrast pass: meta text is secondary ink (#455468, 7.9:1), never tertiary (3:1).
  *
+ * 2026-12-03, after the PL Events mock (Discover / Calendars / People / Hosting) was shared:
+ *   7. Focus areas up top: a pill row under the toolbar, in every view. Focus area is now the
+ *      network's five areas; the old list's formats moved to a Format filter in the rail.
+ *   8. Following: you follow a focus area (from its pill) or a city (from its header), not a
+ *      "calendar" (Calendar is a view here). The Followed pill shows your follows' events.
+ *   9. List view's side column: a small month that marks the day at the top of the list and
+ *      jumps the list to any day with events.
+ *  10. Past opens on the 10 most recent ("Most recent" in the year pill); one press shows all.
+ *
  * Imported, not forked:
  *   EventDrawer ............ event-drawer-redesign (do not edit there; imported only).
  *   Month grid classes ..... event-drawer-redesign/EventsCalendarPage.module.scss.
@@ -68,6 +77,9 @@ import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
 
 import { useHeaderSearch } from '../home-ai-ask/useHeaderSearch';
 import { FollowToast } from '../follow-shared/FollowToast';
+import { FollowButton } from '../follow-shared/FollowButton';
+// Production's news filter pills (Home's TeamNews row), sized up for this page in .focusPill.
+import news from '@/components/page/home/TeamNews/TeamNews.module.scss';
 import { PrototypeMobileNav } from '../nav-shared/PrototypeMobileNav';
 import { PrototypeNavBar } from '../nav-shared/PrototypeNavBar';
 import home from '../home-v2/HomeV2Prototype.module.scss';
@@ -86,12 +98,15 @@ import {
   CAL_EVENTS,
   DETAILS,
   FACETS,
+  FOCUS_AREAS,
+  FOCUS_COLORS,
   MAIN_CITY_COUNT,
   MEMBER_LOCATION,
   at,
   dayHeading,
   dayOfSpan,
   eventByUid,
+  focusAreasOf,
   isLive,
   isUpcoming,
   iso,
@@ -107,9 +122,11 @@ import {
 } from './mocks';
 import { EventsCalendar, type CalMode } from './EventsCalendar';
 import { EventsFilterView } from './EventsFilterView';
-import { EmbedModal } from './EmbedModal';
 import bannerStyles from '@/prototypes/components/PrototypeBanner/PrototypeBanner.module.scss';
-import { CITY_COORDS, EventsMap } from './EventsMap';
+import { CITY_TILE_STYLES, CityTile, toCityTileStyle, type CityTileStyle } from './CityTile';
+import { EmbedModal } from './EmbedModal';
+import { EventsMap } from './EventsMap';
+import { FocusPreferProvider, FocusTags, useFocusPalette } from './FocusColor';
 import {
   COUNTED_PARAMS,
   countAppliedFilters,
@@ -132,6 +149,9 @@ const VIEW_OPTIONS: { value: View; label: string }[] = [
 
 /* Production's own builder: through the events portal's LabOS sign-in, so a signed-in member isn't
    asked to log in again. IRL_SUBMIT_FORM_URL isn't readable client-side, so its value is passed in. */
+/** Past opens on this many of the latest events (2026-12-03, "the last 10 or so"). */
+const RECENT_PAST = 10;
+
 const SUBMIT_HREF = getSubmitEventUrl('https://irl.os.pl.xyz/events');
 const EVENTS_APP_HREF = 'https://events.plnetwork.io/calendar';
 
@@ -186,9 +206,9 @@ export default function EventsPageRedesignPrototype() {
       ? setCalJump((j) => ({ to: next ? 'past' : 'today', seq: (j?.seq ?? 0) + 1 }))
       : setUrl({ when: next ? 'past' : null });
   const shownPast = view === 'calendar' ? calPast : past;
-  // Past's year picker (2026-11-25): `?year=2025`; no param is every year.
+  // Past's year picker (2026-11-25): `?year=2025` or `all`; no param is the most recent ten (2026-12-03).
   const year = past ? searchParams.get('year') : null;
-  const setYear = (next: string) => setUrl({ year: next === 'all' ? null : next });
+  const setYear = (next: string) => setUrl({ year: next === 'recent' ? null : next });
   const railOpen = searchParams.get('filters') === 'open';
   const setRailOpen = (open: boolean) => setUrl({ filters: open ? 'open' : null });
 
@@ -201,6 +221,8 @@ export default function EventsPageRedesignPrototype() {
 
   const locationParam = searchParams.get('location');
   const memberCity = locationParam === 'none' ? null : (locationParam ?? MEMBER_LOCATION);
+  // Review: the city tiles' picture style (2026-12-04, "let's try some alternatives for cities").
+  const cityTile = toCityTileStyle(searchParams.get('cityArt'));
 
   const navExtras = useHeaderSearch(true);
   const going = useGoing('owner');
@@ -227,6 +249,7 @@ export default function EventsPageRedesignPrototype() {
       mode: decodeMulti(params.get('mode')),
       access: decodeMulti(params.get('access')),
       focus: decodeMulti(params.get('focus')),
+      format: decodeMulti(params.get('format')),
       city: decodeMulti(params.get('city')),
       host: decodeMulti(params.get('host')),
     }),
@@ -242,9 +265,38 @@ export default function EventsPageRedesignPrototype() {
 
   const todayIso = today ? iso(today) : '';
 
+  /* Following (2026-12-03). The shared PL Events mock groups events into "calendars" you follow
+     (focus-area and regional). That word is taken here: Calendar is a view. And no new noun is
+     needed, because the two groupings are things this page already filters by: a focus area and a
+     city. So you follow those, the way the feed follows a hashtag (newsfeed: tag click = filter +
+     Follow). Your follows sit behind one "Followed" pill, the personal read, first in the row.
+     Mock: you already follow PL Infra. */
+  const [followed, setFollowed] = useState<Set<string>>(() => new Set(['focus:PL Infra']));
+  const [followToast, setFollowToast] = useState<string | null>(null);
+  const toggleFollow = (kind: 'focus' | 'city', name: string) => {
+    const key = `${kind}:${name}`;
+    const next = new Set(followed);
+    if (next.has(key)) next.delete(key);
+    else {
+      next.add(key);
+      setFollowToast(name);
+      setTimeout(() => setFollowToast(null), 5000);
+    }
+    setFollowed(next);
+    // Unfollowing the last thing leaves the Following pill with nothing behind it.
+    if (!next.size) setParam('following', undefined);
+  };
+  const followingOnly = params.get('following') === 'true';
+  const inFollowed = (e: CalEvent) =>
+    followed.has(`city:${e.city}`) || focusAreasOf(e.uid).some((f) => followed.has(`focus:${f}`));
+
   const visible = useMemo(
-    () => CAL_EVENTS.filter((e) => matchesFilters(e, filters, goingUids) && matchesQuery(e, query)),
-    [filters, goingUids, query],
+    () =>
+      CAL_EVENTS.filter(
+        (e) => matchesFilters(e, filters, goingUids) && matchesQuery(e, query) && (!followingOnly || inFollowed(e)),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [filters, goingUids, query, followingOnly, followed],
   );
   const upcoming = useMemo(
     () =>
@@ -254,13 +306,16 @@ export default function EventsPageRedesignPrototype() {
     [visible, todayIso],
   );
   // Past: over before today, the most recent first (what you just missed leads).
-  const pastEvents = useMemo(
+  const pastMatching = useMemo(
     () =>
       visible
-        .filter((e) => !isUpcoming(e, todayIso) && (!year || e.startDate.startsWith(year)))
+        .filter((e) => !isUpcoming(e, todayIso) && (!year || year === 'all' || e.startDate.startsWith(year)))
         .sort((a, b) => b.startDate.localeCompare(a.startDate)),
     [visible, todayIso, year],
   );
+  /* Recent past (2026-12-03): Past opens on the last RECENT_PAST events, "Most recent" in the year
+     pill; one press on the list's foot (or "All years") shows the rest. */
+  const pastEvents = year ? pastMatching : pastMatching.slice(0, RECENT_PAST);
   // The picker lists every year that has a past event, newest first (not narrowed by filters,
   // so a year never vanishes from the menu while it is the one selected).
   const pastYears = useMemo(
@@ -320,7 +375,7 @@ export default function EventsPageRedesignPrototype() {
   // Near you: a plain landing only (the default List view, nothing filtered), from the member's
   // profile location. Switching to Calendar / Map is a choice of view, so the band steps aside.
   // Past has none of the discovery bands: they answer "what can I go to?".
-  const plainLanding = filterCount === 0 && view === 'list' && !past;
+  const plainLanding = filterCount === 0 && !followingOnly && view === 'list' && !past;
   const nearYou =
     memberCity && plainLanding
       ? allUpcoming.filter((e) => e.city === memberCity && DETAILS[e.uid].mode !== 'Virtual').slice(0, 3)
@@ -361,7 +416,10 @@ export default function EventsPageRedesignPrototype() {
     return `${window.location.origin}${pathname}?${p.toString()}`;
   };
   const viewLabel = VIEW_OPTIONS.find((o) => o.value === view)!.label;
-  const embedFilters = appliedChips(params, null).map((c) => c.label);
+  const embedFilters = [
+    ...(followingOnly ? ['Followed'] : []),
+    ...appliedChips(params, null, true).map((c) => c.label),
+  ];
   const embedScope = [
     view === 'calendar' ? `${calMode === 'month' ? 'Month' : 'Week'} calendar` : `${viewLabel} view`,
     ...embedFilters,
@@ -393,6 +451,9 @@ export default function EventsPageRedesignPrototype() {
         highlightUid={highlightUid}
         onOpen={open}
         onClear={clearParams}
+        moreCount={past && !year ? pastMatching.length - pastEvents.length : 0}
+        onShowAll={() => setYear('all')}
+        calendar={!embed}
       />
     ) : view === 'map' ? (
       <EventsMap
@@ -423,13 +484,15 @@ export default function EventsPageRedesignPrototype() {
 
   if (embed) {
     return (
-      <div className={s.embed}>
-        {viewBody}
-        <a href={pageHref()} target="_blank" rel="noreferrer" className={clsx(s.textLink, s.embedFoot)}>
-          All events on PL Directory <ArrowUpRightIcon width={14} height={14} />
-        </a>
-        {drawer}
-      </div>
+      <FocusPreferProvider value={filters.focus}>
+        <div className={s.embed}>
+          {viewBody}
+          <a href={pageHref()} target="_blank" rel="noreferrer" className={clsx(s.textLink, s.embedFoot)}>
+            All events on PL Directory <ArrowUpRightIcon width={14} height={14} />
+          </a>
+          {drawer}
+        </div>
+      </FocusPreferProvider>
     );
   }
   const removeChip = (chip: Chip) => {
@@ -451,6 +514,9 @@ export default function EventsPageRedesignPrototype() {
         events={scoped}
         past={past}
         onBack={() => setCity(null)}
+        following={followed.has(`city:${city}`)}
+        onFollow={() => toggleFollow('city', city)}
+        tileStyle={cityTile}
       />
     </div>
   ) : hasDiscovery ? (
@@ -466,8 +532,10 @@ export default function EventsPageRedesignPrototype() {
         />
       )}
       {askLocation && <AddLocation />}
-      {cities.length > 0 && <CityBand cities={cities} selected={filters.city} onPick={setCity} />}
-      <h3 className={clsx(s.sectionTitle, s.listHeading)}>{filterCount ? 'Matching events' : 'All live & upcoming'}</h3>
+      {cities.length > 0 && <CityBand cities={cities} selected={filters.city} onPick={setCity} tileStyle={cityTile} />}
+      <h3 className={clsx(s.sectionTitle, s.listHeading)}>
+        {filterCount || followingOnly ? 'Matching events' : 'All live & upcoming'}
+      </h3>
     </div>
   ) : null;
 
@@ -482,12 +550,7 @@ export default function EventsPageRedesignPrototype() {
               {/* Phone only (2026-11-24): the two header actions wrapped into a row of their own under
                 the lede, a text link and a button with nothing tying them to anything. Submit moves up
                 opposite the title; the outbound link finishes the lede's sentence. */}
-              <a
-                href={EVENTS_APP_HREF}
-                target="_blank"
-                rel="noreferrer"
-                className={clsx(s.textLink, s.ledeLink)}
-              >
+              <a href={EVENTS_APP_HREF} target="_blank" rel="noreferrer" className={clsx(s.textLink, s.ledeLink)}>
                 Open PL Events <ArrowUpRightIcon width={14} height={14} />
               </a>
             </p>
@@ -531,7 +594,7 @@ export default function EventsPageRedesignPrototype() {
                     /* "Live & upcoming": the tab always held events already under way; they now say
                        so with a Live pill, and the tab's name says it too. */
                     { value: false, label: 'Live & upcoming', count: upcoming.length },
-                    { value: true, label: 'Past', count: pastEvents.length },
+                    { value: true, label: 'Past', count: pastMatching.length },
                   ].map((o) => (
                     <button
                       key={o.label}
@@ -546,13 +609,14 @@ export default function EventsPageRedesignPrototype() {
                     </button>
                   ))}
                 </div>
-                {past && pastYears.length > 1 && (
+                {past && (
                   <SortDropdown
                     options={[
+                      { value: 'recent', label: 'Most recent' },
                       { value: 'all', label: 'All years' },
                       ...pastYears.map((y) => ({ value: y, label: y })),
                     ]}
-                    currentSort={year ?? 'all'}
+                    currentSort={year ?? 'recent'}
                     onSortChange={setYear}
                     className={s.yearPicker}
                   />
@@ -588,7 +652,14 @@ export default function EventsPageRedesignPrototype() {
                 </button>
               ))}
             </div>
-            {/* Embeds what you're looking at: this view with these filters (Luma's calendar embed). */}
+            {/* Share (2026-12-04, "we should have Share button for filtered view"): copies the link to
+                this view with these filters. One press, no menu, as the digest's Copy link (decided
+                2026-11-27). Same day: borderless, the Embed button removed, and the label
+                "Copy view link" (the user's, over "Share": it says what the press does, and that the
+                link carries this view). */}
+            <ShareViewButton href={pageHref} />
+            {/* Embed is back (2026-12-04, "add Embeded back"): this view with these filters in an iframe
+                (Luma's calendar embed). Copy view link stays beside it. */}
             <button type="button" className={s.filtersBtn} onClick={() => setEmbedOpen(true)}>
               <EmbedGlyph />
               Embed
@@ -614,6 +685,14 @@ export default function EventsPageRedesignPrototype() {
             />
           </div>
         </div>
+
+        <FocusRow
+          events={railEvents}
+          selected={filters.focus}
+          followingOnly={followingOnly}
+          onPick={(next) => setParam('focus', next.length ? encodeMulti(next) : undefined)}
+          onFollowing={(on) => setParam('following', on ? 'true' : undefined)}
+        />
 
         {chips.length > 0 && (
           <div className={clsx(s.chips, railOpen && s.chipsRailOpen)} aria-label="Applied filters">
@@ -647,7 +726,7 @@ export default function EventsPageRedesignPrototype() {
   );
 
   return (
-    <>
+    <FocusPreferProvider value={filters.focus}>
       <PrototypeNavBar hasUnreadNews={false} active isLoggedIn onSignIn={() => {}} onSignUp={() => {}} {...navExtras} />
       <PrototypeMobileNav hasUnreadNews={false} active />
 
@@ -681,6 +760,21 @@ export default function EventsPageRedesignPrototype() {
                 ? `Near you shows the next events in ${memberCity}.`
                 : 'No location on the profile: the Near you slot asks for one.'}
             </span>
+            <span className={v0.switchLabel}>City tiles</span>
+            <div className={clsx(v0.switch, home.reviewSwitch)} role="tablist" aria-label="City tiles">
+              {CITY_TILE_STYLES.map((o) => (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={cityTile === o.value}
+                  className={clsx(v0.switchBtn, cityTile === o.value && v0.switchBtnActive)}
+                  onClick={() => setUrl({ cityArt: o.value === 'gradient' ? null : o.value })}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -702,7 +796,19 @@ export default function EventsPageRedesignPrototype() {
       {drawer}
 
       {embedOpen && (
-        <EmbedModal isOpen onClose={() => setEmbedOpen(false)} src={embedSrc()} scope={embedScopeLine} filterLabels={embedFilters} />
+        <EmbedModal
+          isOpen
+          onClose={() => setEmbedOpen(false)}
+          src={embedSrc()}
+          scope={embedScopeLine}
+          filterLabels={embedFilters}
+        />
+      )}
+
+      {followToast && !notice && (
+        <FollowToast>
+          You&apos;re following <strong>{followToast}</strong>. Its events show under Followed.
+        </FollowToast>
       )}
 
       {notice && (
@@ -721,7 +827,7 @@ export default function EventsPageRedesignPrototype() {
           )}
         </FollowToast>
       )}
-    </>
+    </FocusPreferProvider>
   );
 }
 
@@ -735,7 +841,7 @@ interface Chip {
 }
 
 /** Every applied filter as a chip. The city is left out when the city header already says it. */
-function appliedChips(params: URLSearchParams, scopedCity: string | null): Chip[] {
+function appliedChips(params: URLSearchParams, scopedCity: string | null, withFocus = false): Chip[] {
   const chips: Chip[] = [];
   const search = params.get('search');
   if (search) chips.push({ key: 'search', label: `“${search}”` });
@@ -743,6 +849,8 @@ function appliedChips(params: URLSearchParams, scopedCity: string | null): Chip[
   if (params.get('featured') === 'true') chips.push({ key: 'featured', label: 'Featured' });
   FACETS.forEach(({ key }) => {
     if (key === 'city' && scopedCity) return;
+    // Focus areas show as the pill row's own selection (2026-12-03), not as chips under it.
+    if (key === 'focus' && !withFocus) return;
     decodeMulti(params.get(key)).forEach((value) => chips.push({ key, value, label: value }));
   });
   return chips;
@@ -750,27 +858,16 @@ function appliedChips(params: URLSearchParams, scopedCity: string | null): Chip[
 
 /* ---------- Cities ---------- */
 
-/** A map tile around the city (OpenStreetMap, the Map view's own tiles), for the city tile. */
-function cityTile(city: string) {
-  const coords = CITY_COORDS[city];
-  if (!coords) return null;
-  const [lat, lng] = coords;
-  const z = 10;
-  const n = 2 ** z;
-  const r = (lat * Math.PI) / 180;
-  const x = Math.floor(((lng + 180) / 360) * n);
-  const y = Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n);
-  return `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
-}
-
 function CityBand({
   cities,
   selected,
   onPick,
+  tileStyle,
 }: {
   cities: CitySummary[];
   selected: string[];
   onPick: (city: string) => void;
+  tileStyle: CityTileStyle;
 }) {
   // The main cities first; past five, the header opens the rest in place (one press, the page
   // stays put). The rail's City filter is the other way to the full list.
@@ -790,8 +887,7 @@ function CityBand({
         )}
       </div>
       <div className={s.cityRow}>
-        {shown.map(({ city, eventCount }) => {
-          const tile = cityTile(city);
+        {shown.map(({ city, eventCount, startDate }) => {
           const active = selected.includes(city);
           return (
             <button
@@ -802,7 +898,7 @@ function CityBand({
               onClick={() => onPick(city)}
             >
               <span className={s.cityThumb} aria-hidden>
-                {tile && <img src={tile} alt="" width={48} height={48} />}
+                <CityTile city={city} size={48} variant={tileStyle} nextDate={startDate} />
               </span>
               <span className={s.cityText}>
                 <span className={s.cityName}>{city}</span>
@@ -825,14 +921,20 @@ function CityHeader({
   events,
   past = false,
   onBack,
+  following,
+  onFollow,
+  tileStyle,
 }: {
+  tileStyle: CityTileStyle;
   city: string;
   summary?: CitySummary;
   events: CalEvent[];
   past?: boolean;
   onBack: () => void;
+  /** A city is the regional half of the mock's "calendars": followed from its own header. */
+  following: boolean;
+  onFollow: () => void;
 }) {
-  const tile = cityTile(city);
   const zone = summary?.zone ?? (events[0] ? zoneOf(DETAILS[events[0].uid]) : '');
   // Past runs newest first, so the span reads from the other end.
   const first = events.reduce((m, e) => (e.startDate < m ? e.startDate : m), events[0]?.startDate ?? '');
@@ -845,7 +947,7 @@ function CityHeader({
       </button>
       <div className={s.cityHeaderRow}>
         <span className={clsx(s.cityThumb, s.cityThumbLarge)} aria-hidden>
-          {tile && <img src={tile} alt="" width={64} height={64} />}
+          <CityTile city={city} size={64} variant={tileStyle} nextDate={summary?.startDate ?? first} />
         </span>
         <div>
           <h2 id="city-title" className={s.cityHeaderTitle}>
@@ -856,6 +958,9 @@ function CityHeader({
             {first && ` · ${spanLabel(first, last)}`}
             {zone && ` · Times in ${city} time (${zone})`}
           </p>
+        </div>
+        <div className={s.cityHeaderFollow}>
+          <FollowButton following={following} onClick={onFollow} name={city} size="s" secondary bell />
         </div>
       </div>
     </section>
@@ -966,6 +1071,7 @@ function EventTile({
   const detail = DETAILS[event.uid];
   const { venue } = venueOf(detail);
   const online = detail.mode === 'Virtual';
+  const palette = useFocusPalette(event.uid);
 
   return (
     <button
@@ -975,7 +1081,7 @@ function EventTile({
       onClick={onOpen}
     >
       <span className={s.tileImage}>
-        <EventImage uid={event.uid} wide className={s.tileFill} />
+        <EventImage uid={event.uid} wide className={s.tileFill} palette={palette} />
         {going && <GoingTag onImage />}
       </span>
       <span className={s.tileBody}>
@@ -984,6 +1090,7 @@ function EventTile({
           {whenLine(event, todayIso)}
         </span>
         <span className={s.tileTitle}>{event.name}</span>
+        <FocusTags uid={event.uid} className={s.cardTags} />
         <span className={s.tileMeta}>
           {online ? <GlobeIcon width={14} height={14} className={s.pin} /> : <PinIcon />}
           <span className={s.ellipsis}>{placeText(event, venue)}</span>
@@ -1066,7 +1173,9 @@ function Empty({ past, onClear }: { past: boolean; onClear: () => void }) {
     <div className={s.empty}>
       <p className={s.emptyTitle}>{past ? 'No past events match' : 'No live or upcoming events match'}</p>
       <p className={s.emptyText}>
-        {past ? 'Try another search or filter, or see every past event.' : 'Try another search or filter, or see everything coming up.'}
+        {past
+          ? 'Try another search or filter, or see every past event.'
+          : 'Try another search or filter, or see everything coming up.'}
       </p>
       <Button style="border" variant="neutral" size="s" onClick={onClear}>
         Show all events
@@ -1085,6 +1194,9 @@ function ListView({
   highlightUid,
   onOpen,
   onClear,
+  moreCount = 0,
+  onShowAll,
+  calendar = true,
 }: {
   events: CalEvent[];
   /** Past: newest first, each event under its first day (nothing is "under way"). */
@@ -1094,9 +1206,12 @@ function ListView({
   highlightUid: string | null;
   onOpen: OpenEvent;
   onClear: () => void;
+  /** Past opens on the latest ten: how many more there are, and the press that shows them. */
+  moreCount?: number;
+  onShowAll?: () => void;
+  /** The side calendar (desktop); off in an embed. */
+  calendar?: boolean;
 }) {
-  if (!events.length) return <Empty past={past} onClear={onClear} />;
-
   const days = events.reduce<{ day: string; events: CalEvent[] }[]>((acc, e) => {
     const day = past ? e.startDate : listDay(e, todayIso);
     const last = acc[acc.length - 1];
@@ -1104,40 +1219,260 @@ function ListView({
     else acc.push({ day, events: [e] });
     return acc;
   }, []);
+  const dayKeys = days.map((d) => d.day).join(',');
+
+  /* The day at the top of the list, so the side calendar can mark where you are. The body
+     scrolls in portal-v2, not the window, so the listener captures every scroll. */
+  const [activeDay, setActiveDay] = useState<string | null>(null);
+  useEffect(() => {
+    if (!calendar) return;
+    const onScroll = () => {
+      const els = Array.from(document.querySelectorAll<HTMLElement>('[data-list-day]'));
+      if (!els.length) return;
+      // Under the nav (80) and the sticky toolbar (~77): the first day whose bottom is still below that.
+      const current = els.find((el) => el.getBoundingClientRect().bottom > 180) ?? els[els.length - 1];
+      setActiveDay(current.dataset.listDay ?? null);
+    };
+    onScroll();
+    document.addEventListener('scroll', onScroll, true);
+    return () => document.removeEventListener('scroll', onScroll, true);
+  }, [calendar, dayKeys]);
+
+  if (!events.length) return <Empty past={past} onClear={onClear} />;
+
+  const goTo = (day: string) =>
+    document.querySelector(`[data-list-day="${day}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   return (
-    <ol className={s.timeline}>
-      {days.map(({ day, events: dayEvents }) => {
-        const heading = dayHeading(day, todayIso);
-        // Past spans years: a date outside this year carries its year ("Nov 12, 2025").
-        const label = past && day.slice(0, 4) !== todayIso.slice(0, 4) ? `${heading.label}, ${day.slice(0, 4)}` : heading.label;
-        const { weekday } = heading;
+    <div className={clsx(s.listGrid, calendar && s.listGridWithCal)}>
+      <div className={s.listCol}>
+        <ol className={s.timeline}>
+          {days.map(({ day, events: dayEvents }) => {
+            const heading = dayHeading(day, todayIso);
+            // Past spans years: a date outside this year carries its year ("Nov 12, 2025").
+            const label =
+              past && day.slice(0, 4) !== todayIso.slice(0, 4) ? `${heading.label}, ${day.slice(0, 4)}` : heading.label;
+            const { weekday } = heading;
+            return (
+              <li key={day} className={s.day} data-list-day={day}>
+                {/* Luma's date column: the day over its weekday, held in view while its events scroll. */}
+                <h3 className={s.dayHeading}>
+                  {label}
+                  <span className={s.dayWeekday}>{weekday}</span>
+                </h3>
+                <ul className={s.dayEvents}>
+                  {dayEvents.map((e) => (
+                    <li key={e.uid}>
+                      <EventCard
+                        event={e}
+                        day={day}
+                        going={goingUids.has(e.uid)}
+                        past={past}
+                        highlighted={e.uid === highlightUid}
+                        onOpen={() => onOpen(e.uid, events)}
+                        onOpenPeople={() => onOpen(e.uid, events, 'attendees')}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            );
+          })}
+        </ol>
+        {moreCount > 0 && onShowAll && (
+          <div className={s.listMore}>
+            <Button style="border" variant="neutral" size="s" onClick={onShowAll}>
+              Show all {events.length + moreCount} past events
+            </Button>
+          </div>
+        )}
+      </div>
+      {calendar && (
+        <aside className={s.miniCalWrap} aria-label="Jump to a date">
+          <MiniCalendar
+            eventDays={days.map((d) => d.day)}
+            todayIso={todayIso}
+            activeDay={activeDay ?? days[0].day}
+            onPick={goTo}
+          />
+        </aside>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Side calendar (List view, desktop) ----------
+   2026-12-03, "use the side space to show a calendar on the list view and use it to navigate":
+   the column right of the timeline (the 5th "Browse by city" column, which the cards already stop
+   short of) holds a small month, sticky under the toolbar (Luma's calendar page). Days with events
+   carry a dot and are presses that scroll the list there; the day at the top of the list is marked,
+   and the month follows it as you scroll. The arrows browse months without moving the list. */
+
+const MINI_WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+function MiniCalendar({
+  eventDays,
+  todayIso,
+  activeDay,
+  onPick,
+}: {
+  eventDays: string[];
+  todayIso: string;
+  activeDay: string;
+  onPick: (day: string) => void;
+}) {
+  const [month, setMonth] = useState(activeDay.slice(0, 7));
+  // The month follows the list as it scrolls (adjusted during render, not in an effect).
+  const [followedDay, setFollowedDay] = useState(activeDay);
+  if (followedDay !== activeDay) {
+    setFollowedDay(activeDay);
+    setMonth(activeDay.slice(0, 7));
+  }
+
+  const has = new Set(eventDays);
+  const [y, m] = month.split('-').map(Number);
+  const first = new Date(y, m - 1, 1);
+  const lead = (first.getDay() + 6) % 7; // Monday first, as the Calendar view's grid
+  const count = new Date(y, m, 0).getDate();
+  const cells: (string | null)[] = [
+    ...Array.from({ length: lead }, () => null),
+    ...Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`),
+  ];
+  const step = (n: number) => {
+    const d = new Date(y, m - 1 + n, 1);
+    setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+  };
+  const inMonth = eventDays.filter((d) => d.startsWith(month)).length;
+
+  return (
+    <div className={s.miniCal}>
+      <div className={s.miniCalHead}>
+        <span className={s.miniCalTitle}>{first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
+        <span className={s.miniCalSteps}>
+          <button type="button" className={s.miniCalStep} onClick={() => step(-1)} aria-label="Previous month">
+            <ChevronGlyph dir="left" />
+          </button>
+          <button type="button" className={s.miniCalStep} onClick={() => step(1)} aria-label="Next month">
+            <ChevronGlyph dir="right" />
+          </button>
+        </span>
+      </div>
+      <div className={s.miniCalGrid} role="grid">
+        {MINI_WEEKDAYS.map((w, i) => (
+          <span key={i} className={s.miniCalWeekday} aria-hidden>
+            {w}
+          </span>
+        ))}
+        {cells.map((day, i) =>
+          !day ? (
+            <span key={`pad-${i}`} />
+          ) : has.has(day) ? (
+            <button
+              key={day}
+              type="button"
+              className={clsx(
+                s.miniCalDay,
+                s.miniCalDayEvents,
+                day === todayIso && s.miniCalToday,
+                day === activeDay && s.miniCalActive,
+              )}
+              aria-current={day === activeDay ? 'date' : undefined}
+              aria-label={at(day).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+              onClick={() => onPick(day)}
+            >
+              {Number(day.slice(8))}
+            </button>
+          ) : (
+            <span key={day} className={clsx(s.miniCalDay, day === todayIso && s.miniCalToday)}>
+              {Number(day.slice(8))}
+            </span>
+          ),
+        )}
+      </div>
+      <p className={s.miniCalFoot}>
+        {inMonth ? `${inMonth} ${inMonth === 1 ? 'day' : 'days'} with events this month` : 'No events this month'}
+      </p>
+    </div>
+  );
+}
+
+function ChevronGlyph({ dir }: { dir: 'left' | 'right' }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
+      <path
+        d={dir === 'left' ? 'M10 3.5 5.5 8l4.5 4.5' : 'M6 3.5 10.5 8 6 12.5'}
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/* ---------- Focus areas, up top ----------
+   2026-12-03, "the filter design isn't clear for people to pick between focus areas": the rail
+   was closed by default, and its Focus Areas list mixed formats with topics. The five focus areas
+   are now a pill row under the toolbar in every view (so it never moves when the view changes),
+   Home's news pills (TeamNews .cat) sized to this page. A pill and the rail's Focus area checkbox
+   are one selection, like a city tile and the City filter. "Following" leads the row as the
+   personal read (the feed's For You slot); with exactly one area picked, Follow sits at the end.
+   The pill is "Followed", not "Following": the Follow button's own pressed state says Following,
+   and two controls with one word in one row read as one control (2026-12-03). */
+
+function FocusRow({
+  events,
+  selected,
+  followingOnly,
+  onPick,
+  onFollowing,
+}: {
+  /** Counts are over the events in scope (upcoming or past), before any filter. */
+  events: CalEvent[];
+  selected: string[];
+  followingOnly: boolean;
+  onPick: (next: string[]) => void;
+  onFollowing: (on: boolean) => void;
+}) {
+  const areas = FOCUS_AREAS.map((name) => ({
+    name,
+    count: events.filter((e) => focusAreasOf(e.uid).includes(name)).length,
+  })).filter((a) => a.count > 0);
+  const all = !selected.length && !followingOnly;
+
+  return (
+    <div className={s.focusRow} role="group" aria-label="Focus area">
+      {/* No Followed pill (2026-12-04, "remove followed"). */}
+      <button
+        type="button"
+        aria-pressed={all}
+        className={clsx(news.cat, s.focusPill, all && news.catActive)}
+        onClick={() => {
+          onPick([]);
+          onFollowing(false);
+        }}
+      >
+        All focus areas
+      </button>
+      {areas.map(({ name, count }) => {
+        const on = selected.includes(name);
         return (
-          <li key={day} className={s.day}>
-            {/* Luma's date column: the day over its weekday, held in view while its events scroll. */}
-            <h3 className={s.dayHeading}>
-              {label}
-              <span className={s.dayWeekday}>{weekday}</span>
-            </h3>
-            <ul className={s.dayEvents}>
-              {dayEvents.map((e) => (
-                <li key={e.uid}>
-                  <EventCard
-                    event={e}
-                    day={day}
-                    going={goingUids.has(e.uid)}
-                    past={past}
-                    highlighted={e.uid === highlightUid}
-                    onOpen={() => onOpen(e.uid, events)}
-                    onOpenPeople={() => onOpen(e.uid, events, 'attendees')}
-                  />
-                </li>
-              ))}
-            </ul>
-          </li>
+          <button
+            key={name}
+            type="button"
+            aria-pressed={on}
+            className={clsx(news.cat, s.focusPill, on && news.catActive)}
+            onClick={() => onPick(on ? selected.filter((v) => v !== name) : [...selected, name])}
+          >
+            {/* The key to the colour coding on every view (2026-12-04). */}
+            <span className={s.focusDot} style={{ background: FOCUS_COLORS[name] }} aria-hidden />
+            {name}
+            <span className={s.focusCount}>{count}</span>
+          </button>
         );
       })}
-    </ol>
+      {/* No Follow here (2026-12-04, "remove Follow"): a city is still followed from its header. */}
+    </div>
   );
 }
 
@@ -1164,6 +1499,7 @@ function EventCard({
   const zone = zoneOf(detail);
   const when = [[startTime(detail), zone].filter(Boolean).join(' '), span].filter(Boolean).join(' · ');
   const online = detail.mode === 'Virtual';
+  const palette = useFocusPalette(event.uid);
 
   return (
     <button
@@ -1178,6 +1514,7 @@ function EventCard({
           {when}
         </span>
         <span className={s.cardTitle}>{event.name}</span>
+        <FocusTags uid={event.uid} className={s.cardTags} />
         <span className={s.cardMeta}>
           <span className={s.hostFaces} aria-hidden>
             {detail.hosts.slice(0, 2).map((h) => (
@@ -1192,7 +1529,7 @@ function EventCard({
         </span>
         <EventFoot event={event} going={going} past={past} onOpenPeople={onOpenPeople} />
       </span>
-      <EventImage uid={event.uid} className={s.thumb} />
+      <EventImage uid={event.uid} className={s.thumb} palette={palette} />
     </button>
   );
 }
@@ -1217,6 +1554,45 @@ function EmbedGlyph() {
         vectorEffect="non-scaling-stroke"
       />
     </svg>
+  );
+}
+
+/** The Share menu's link glyph (newsfeed-v0/ShareMenu, digest-web/CopyIssueLink), at 16px. */
+function LinkGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden>
+      <path
+        d="M8.5 11.5a3 3 0 0 0 4.24 0l2.3-2.3a3 3 0 1 0-4.24-4.24l-1.1 1.1M11.5 8.5a3 3 0 0 0-4.24 0l-2.3 2.3a3 3 0 1 0 4.24 4.24l1.1-1.1"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Copies the view's link; the label reads "Link copied" for a moment. */
+function ShareViewButton({ href }: { href: () => string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(t);
+  }, [copied]);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(href());
+    } catch {
+      // The clipboard can be blocked in a preview frame. Show the state anyway.
+    }
+    setCopied(true);
+  };
+  return (
+    <button type="button" className={s.shareBtn} onClick={copy} aria-live="polite">
+      {copied ? <CheckIcon width={16} height={16} /> : <LinkGlyph />}
+      {copied ? 'Link copied' : 'Copy view link'}
+    </button>
   );
 }
 

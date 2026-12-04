@@ -26,6 +26,8 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
+import { AiMarkOverride } from '@/prototypes/components/AiSearchIcon/AiSearchIcon';
+import { AgentMark } from '../agent/AgentMark';
 import { PrototypeNavBar } from '../nav-shared/PrototypeNavBar';
 import { newThreadId, seedThreads, type ChatThread } from '../ai-mode/threads';
 import { makeTurn } from '../ai-search/AnswerPanel';
@@ -95,16 +97,17 @@ export default function AiSearchPagePrototype() {
   const setThreads = signedIn ? setSaved : setVisit;
 
   /* The review band's "Opens on" puts the page in a starting state. */
-  const openOn = useCallback(
-    (next: Start, list: ChatThread[]) => {
-      setStart(next);
-      setShared(next === 'shared' ? sharedChat() : null);
-      setActiveId(
-        next === 'agent' ? agentThreadId.current : next === 'chat' ? (list.find((x) => x.id !== agentThreadId.current)?.id ?? null) : null,
-      );
-    },
-    [],
-  );
+  const openOn = useCallback((next: Start, list: ChatThread[]) => {
+    setStart(next);
+    setShared(next === 'shared' ? sharedChat() : null);
+    setActiveId(
+      next === 'agent'
+        ? agentThreadId.current
+        : next === 'chat'
+          ? (list.find((x) => x.id !== agentThreadId.current)?.id ?? null)
+          : null,
+    );
+  }, []);
 
   const switchViewer = (next: Viewer) => {
     setViewer(next);
@@ -198,7 +201,7 @@ export default function AiSearchPagePrototype() {
   const shownId = shared?.thread.id ?? activeId;
 
   return (
-    <>
+    <AiMarkOverride.Provider value={renderAgentMark}>
       <PrototypeNavBar
         hasUnreadNews={false}
         newsHref="/prototypes/homepage?state=signed-in"
@@ -331,7 +334,7 @@ export default function AiSearchPagePrototype() {
         key={role}
         agentViewer={signedIn ? role : undefined}
       />
-    </>
+    </AiMarkOverride.Provider>
   );
 }
 
@@ -345,4 +348,10 @@ function memberScope(hasOfficeHours: boolean): AiSearchScope {
     experience: MOCK_EXPERIENCE,
     onOpen: (target) => window.open(`/prototypes/member-ask-ai#member-${target}`, '_blank'),
   });
+}
+
+/* AI agent chat is the agent (2026-11-26), so the page wears the agent's mark wherever it showed the AI search
+   glyph: the rail's heading, the new-chat banner, the header's AI badge (user, 2026-12-01). */
+function renderAgentMark({ size, className }: { size?: number; className?: string }) {
+  return <AgentMark size={size} className={className} />;
 }

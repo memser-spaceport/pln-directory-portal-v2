@@ -1,0 +1,302 @@
+@use 'styles/media';
+
+/* "Layout: Centered". Card chrome (white, 8px radius, the two-layer shadow)
+   is production's DetailsSection `.root`, so the hero and the side cards sit
+   with the sections they're next to. */
+
+.page {
+  min-height: 100vh;
+  background-color: var(--background-neutral-weak, #f1f5f9);
+}
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 16px 12px 40px;
+
+  @include media.tablet-landscape {
+    padding: 24px 24px 56px;
+  }
+}
+
+/* ---- Hero: cover band, then one centred column ---- */
+
+.hero {
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--background-base-white, #fff);
+  box-shadow:
+    0 0 1px 0 rgba(15, 23, 42, 0.12),
+    0 4px 4px 0 rgba(15, 23, 42, 0.04);
+}
+
+/* The brand's soft surface with a whisper of the PL gradient, not a photo
+   (profiles don't have covers). */
+.cover {
+  height: 112px;
+  background:
+    linear-gradient(120deg, rgba(66, 125, 255, 0.16), rgba(68, 213, 187, 0.16)),
+    var(--background-brand-soft-surface, #f2f5ff);
+
+  @include media.mobile-only {
+    height: 80px;
+  }
+}
+
+.heroBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  /* Left-aligned (2026-12-02, "Let's left-align this"), with roomier sides
+     than the sections below ("bigger paddings on left and right"): the hero
+     is the page's title card, so it gets more air than a section. */
+  width: 100%;
+  padding: 0 16px 0;
+
+  @include media.tablet-portrait {
+    padding: 0 32px;
+  }
+
+  @include media.tablet-landscape {
+    padding: 0 40px;
+  }
+}
+
+.picture {
+  width: 96px;
+  height: 96px;
+  margin-top: -48px;
+  border: 4px solid var(--background-base-white, #fff);
+  border-radius: 50%;
+  background: var(--background-base-white, #fff);
+  object-fit: cover;
+
+  @include media.mobile-only {
+    width: 80px;
+    height: 80px;
+    margin-top: -40px;
+  }
+}
+
+.pictureSquare {
+  border-radius: 16px;
+}
+
+.name {
+  margin: 12px 0 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 4px;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.factStrong {
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-weight: 500;
+}
+
+.factIcon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.dot {
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.more {
+  color: var(--foreground-brand-primary, #1b4dff);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.tags {
+  margin-top: 12px;
+}
+
+/* TagsList's chips at their full text width. */
+.tag.tag {
+  max-width: none;
+}
+
+.about {
+  max-width: 760px; /* a readable line, now that the column is full width */
+  margin-top: 12px;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+/* Whop's pair: Follow, then the main way in. */
+.presses {
+  /* Content-width presses (2026-12-04, "they should be shorter"): each as wide as its label,
+     not two equal halves of a 560px row. Phones still share the row. */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+/* Tripled: the DS Button, FollowPill and production's glossy class all set their own width. */
+.press.press.press {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  min-width: 120px;
+  margin: 0;
+
+  @media (max-width: 639px) {
+    flex: 1;
+  }
+}
+
+.tabs {
+  width: 100%;
+  margin-top: 16px;
+}
+
+/* ---- Body: tab content + the right cards ---- */
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  @include media.tablet-landscape {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1;
+  min-width: 0;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+
+  @include media.tablet-landscape {
+    width: 340px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 16px;
+  }
+}
+
+.sideCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 8px;
+  background: var(--background-base-white, #fff);
+  box-shadow:
+    0 0 1px 0 rgba(15, 23, 42, 0.12),
+    0 4px 4px 0 rgba(15, 23, 42, 0.04);
+}
+
+.sideTitle {
+  margin: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.handles.handles {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.rule {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+}
+
+.sideLines {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+}
+
+.sideLine {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sideLabel {
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+
+.sideValue {
+  margin: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.aboutLong {
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  line-height: 22px;
+
+  p + p {
+    margin-top: 8px;
+  }
+}
+
+.newsList {
+  display: flex;
+  flex-direction: column;
+}
+
+.showAll {
+  align-self: flex-start;
+  margin-top: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

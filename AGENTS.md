@@ -102,6 +102,10 @@ Interactive mocked UIs live at `/prototypes` when enabled (`PROTOTYPES_ENABLED`;
 
 To add a prototype: create `prototypes/entries/<key>/` (component + `mocks.ts`), register it in `prototypes/registry.ts`, verify `/prototypes` and `/prototypes/<key>`. Full workflow and rules: [prototypes/README.md](prototypes/README.md).
 
+## News images
+
+Use the shared `NewsImage` for Home, News and story detail. Check image results at hydration and on load or error. See [the Home spec](openspec/specs/home/spec.md).
+
 ## LabOS agent (LAB-3272)
 
 - The "Update my profile" suggestion (LAB-3501) fills the composer on the panel and full page. Only the member submits it.
@@ -118,6 +122,16 @@ To add a prototype: create `prototypes/entries/<key>/` (component + `mocks.ts`),
 - @mentions (S6, LAB-3318): `@` in the input or the + button opens `LabosAgentMentionPicker`. Search goes through `searchMentions` (C4) in `useLabosAgentMentionSearch`; keep the 300 ms wait and the current-query check. Group order, page items and `@` text rules live in `labos-agent.mentions.ts`. `toChatMentions` sends `{ type, uid }` or `{ type, page }` only, at most 5, as top-level `mentions` next to `context`; never send `label`. The backend decides which groups come back; do not hide groups in the panel by role. The placeholder uses `useIntroRequestEligibility()`, so panel tests mock that hook (the real hook calls `customFetch`). Mock words: "unavailable" gives a C4 503; a mention uid that starts with `missing` gives a C1 404 with `mentionIndex`. The no-context line is fixed panel text above the first answer, not part of `content`. Set the composer text from code only with `setComposerText` (an `input` event), so the `ChatInput` hint state stays correct.
 - Agent events (LAB-3297) go through `useLabosAgentAnalytics` in `analytics/labos-agent.analytics.ts`, with names in `LABOS_AGENT_ANALYTICS_EVENTS`. Pass `entryPoint` to `openAgent`; `LabosAgentRoot` sends the dock events. `agent-action-cancelled` fires once per card, on Cancel or when New chat discards a card that waits (`openCards`), never on a panel close (V0-R6). A newer draft for the same target in a later turn replaces older waiting cards (`replacedDraftIds`, LAB-3362): they show "Replaced by a newer draft", do not wait and send no cancel (V0-R9). While an intro card waits, `run` in `useLabosAgentChat` sends the newest one as top-level C1 `introDraft` (`currentIntroDraft` in `labos-agent.open-cards.ts`, LAB-3362); keep it out of events and logs. Never add message text, draft text, names, emails or IDs of members, teams or news to an event.
 - Behaviour spec: `openspec/specs/labos-agent/spec.md`.
+
+## Job board
+
+- Job board role facts (LAB-3515): the row and the detail pane build meta from `roleSeniorityLabel`, `formatPay` and `getRoleListedDate` in `utils/jobs.utils.ts`. Do not print "Unknown" or fall back to `lastUpdated` there. `getJobDate` stays for sorting, new counts and JSON-LD. Spec: `openspec/specs/job-board/spec.md`.
+
+## Copy controls (LAB-3480)
+
+- Copy through `useCopyToClipboard()` (`hooks/useCopyToClipboard.ts`) or `CopyButton`. Do not add a new copied timer, toast or tooltip. Labels come from `copyStateLabel`: "Copied" or "<Thing> copied", never "!", and "Copy failed". Send a copy event only when `copy()` resolves `copied`.
+- Put `CopyStatus` next to a control that is not a `CopyButton`; tests find it by `[data-copy-status]`. Spec: `openspec/specs/design-system/spec.md`.
+- A copy item in a menu keeps the menu open (`closeOnClick={false}` on a Base UI `Menu.Item`) and uses the menu's `itemCopied` class for the green tick.
 
 ## Analytics/Event Tracking Conventions
 

@@ -1,0 +1,246 @@
+@use 'styles/media';
+
+.root {
+  min-height: 100vh;
+}
+
+/* The review band sits above both versions; Current pages bring their own
+   band below it. */
+.band.band {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+}
+
+/* ---------- Member ---------- */
+
+/* Contact links at the end of the header: production's ContactDetails row,
+   separated from the bio by the header's own rhythm. */
+.headerLinks {
+  margin-top: 16px;
+}
+
+.tabs {
+  margin-top: 8px;
+}
+
+.ownerRows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ownerRow {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ownerLabel {
+  flex: 0 0 140px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.ownerValue {
+  flex: 1;
+  min-width: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.ownerAction {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* ---------- Team ---------- */
+
+.teamFacts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.factLines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+
+  /* Stacked, a group's label sits 4px over its badges, so groups need more air between them. */
+  @include media.mobile-only {
+    gap: 16px;
+  }
+}
+
+/* The label sits on the badges' centre line; badges wrap under themselves. */
+.factLine {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 20px;
+
+  @include media.mobile-only {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+}
+
+/* Production's Tag caps its width (74–154px) and ellipsizes. These are names
+   to be read, and a row holds only a few, so they show in full. */
+.fullTag.fullTag {
+  max-width: none !important;
+}
+
+.factLabel {
+  flex: 0 0 104px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+
+  /* Stacked, the 104px basis would become the label's height. */
+  @include media.mobile-only {
+    flex: none;
+  }
+}
+
+.factValue {
+  margin: 0;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+
+  @include media.mobile-only {
+    grid-template-columns: 1fr;
+  }
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.statLabel {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.statValue {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.statFocus {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+
+  .factLabel {
+    margin-right: 8px;
+  }
+}
+
+.showAll {
+  align-self: flex-start;
+  margin-top: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* No dividers between the links: when the row wraps, a divider would hang at
+   the start of the second line. Wrap spacing does the separating instead. */
+.linkWrap.linkWrap {
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+/* ---------- Team: Members + Meet, one card (TeamPeopleCard) ---------- */
+
+/* The row is a div (a press can't sit inside a link) that still opens the profile. */
+.peopleRow {
+  cursor: pointer;
+
+  /* Phone: production's MemberCardBase `.right` slot hugs its content, so each
+     row's press came out a different width. It can't take our class, so it is
+     matched by its module name. */
+  @include media.mobile-only {
+    [class*='MemberCardBase'][class*='__right'] {
+      align-self: stretch;
+    }
+  }
+}
+
+.peopleRight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  @include media.mobile-only {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+}
+
+/* The intro closes the card: it reaches the team, not one of the people above. */
+.peopleIntro {
+  margin-top: 12px;
+}
+
+/* ---- "Get in touch: Right rail" (profile-shared/GetInTouchCard) ----
+   The card sits in the rail from tablet-landscape up (where both profiles
+   draw their rail) and right under the header below it, the seat the
+   in-page contact card had. One copy per seat; CSS shows one. */
+.touchInPage.touchInPage {
+  @include media.tablet-landscape {
+    display: none;
+  }
+}
+
+.touchInRail.touchInRail {
+  display: none;
+
+  @include media.tablet-landscape {
+    display: flex;
+  }
+}
+
+/* Team rail: no gap of its own (see team-profile's `.rail`), so the card
+   keeps the 16px the rail's other stacked cards use. */
+.teamTouch {
+  margin-bottom: 16px;
+}

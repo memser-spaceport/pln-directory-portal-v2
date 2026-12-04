@@ -892,6 +892,134 @@ describe('"Went"', () => {
   });
 });
 
+describe('a link to a past event', () => {
+  const PAGE = (
+    <AllEventsPage
+      result={{ ok: true, items: upcoming() }}
+      signedIn={false}
+      viewerUid={null}
+      memberCity={undefined}
+      serverNow={NOW}
+      serverTodayIso={TODAY}
+      submitHref="https://irl.example/submit"
+    />
+  );
+  const drawer = () => screen.queryByTestId('event-drawer');
+  const address = () => new URLSearchParams(window.location.search);
+
+  it('opens Past on the event’s year, with its drawer open and its card marked', () => {
+    const steps = window.history.length;
+    renderPage({}, '/events/all?event=p-dec');
+    expect(pastTab()).toHaveAttribute('aria-selected', 'true');
+    expect(yearPicker()).toHaveAccessibleName(/2029/);
+    expect(listed()).toEqual(['p-newyear', 'p-dec']);
+    expect(drawer()).toHaveAttribute('data-uid', 'p-dec');
+    expect(card('p-dec').className).toMatch(/highlight/i);
+    expect(address().toString()).toBe('event=p-dec&when=past&year=2029');
+    act(() => jest.advanceTimersByTime(500));
+    expect(window.history.length).toBe(steps);
+    expect(analytics.onEventsWhenChanged).not.toHaveBeenCalled();
+    expect(analytics.onEventsYearChanged).not.toHaveBeenCalled();
+    expect(analytics.onEventsFiltersApplied).not.toHaveBeenCalled();
+  });
+
+  it('Back to the link keeps Past and its drawer, and switches nothing again', () => {
+    renderPage({}, '/events/all?event=p-dec');
+    const landed = window.location.pathname + window.location.search;
+    fireEvent.click(screen.getByRole('button', { name: 'Close drawer' }));
+    act(() => jest.advanceTimersByTime(500));
+    expect(address().toString()).toBe('when=past&year=2029');
+    // Back: the browser restores the landed entry's address, then fires popstate.
+    window.history.replaceState(null, '', landed);
+    act(() => void window.dispatchEvent(new PopStateEvent('popstate')));
+    act(() => jest.advanceTimersByTime(500));
+    expect(pastTab()).toHaveAttribute('aria-selected', 'true');
+    expect(drawer()).toHaveAttribute('data-uid', 'p-dec');
+    expect(window.location.pathname + window.location.search).toBe(landed);
+  });
+
+  it('previous / next step through that year’s past events, newest first', () => {
+    renderPage({}, '/events/all?event=p-newyear');
+    expect(drawer()).toHaveAttribute('data-sequence', 'p-newyear,p-dec');
+    fireEvent.click(screen.getByRole('button', { name: 'Next event' }));
+    expect(drawer()).toHaveAttribute('data-uid', 'p-dec');
+    expect(pastTab()).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('closing the drawer leaves the visitor on Past, on that year', () => {
+    renderPage({}, '/events/all?event=p-jan');
+    fireEvent.click(screen.getByRole('button', { name: 'Close drawer' }));
+    act(() => jest.advanceTimersByTime(500));
+    expect(drawer()).toBeNull();
+    expect(pastTab()).toHaveAttribute('aria-selected', 'true');
+    expect(listed()).toEqual(['p-nov', 'p-jan']);
+    expect(address().toString()).toBe('when=past&year=2030');
+  });
+
+  it('shows Live & upcoming until past events come, then Past', () => {
+    pastEvents.state = query({ isFetching: true });
+    const { rerender } = renderPage({}, '/events/all?event=p-dec');
+    expect(liveTab()).toHaveAttribute('aria-selected', 'true');
+    expect(drawer()).toHaveAttribute('data-uid', 'p-dec');
+    const steps = window.history.length;
+    pastEvents.state = query({ data: past() });
+    rerender(PAGE);
+    expect(pastTab()).toHaveAttribute('aria-selected', 'true');
+    expect(yearPicker()).toHaveAccessibleName(/2029/);
+    expect(drawer()).toHaveAttribute('data-uid', 'p-dec');
+    expect(address().toString()).toBe('event=p-dec&when=past&year=2029');
+    act(() => jest.advanceTimersByTime(500));
+    expect(window.history.length).toBe(steps);
+  });
+
+  it('a tab the visitor picked while past events loaded wins over the link', () => {
+    pastEvents.state = query({ isFetching: true });
+    const { rerender } = renderPage({}, '/events/all?event=p-dec');
+    fireEvent.click(pastTab());
+    fireEvent.click(liveTab());
+    act(() => jest.advanceTimersByTime(500));
+    pastEvents.state = query({ data: past() });
+    rerender(PAGE);
+    expect(liveTab()).toHaveAttribute('aria-selected', 'true');
+    expect(address().has('when')).toBe(false);
+  });
+
+  it('keeps the link’s view and filters, and moves a year that would hide the event', () => {
+    renderPage({}, '/events/all?view=map&mode=Online&when=past&year=2030&event=p-dec');
+    expect(address().toString()).toBe('view=map&mode=Online&when=past&year=2029&event=p-dec');
+    expect(screen.getByTestId('events-map')).toHaveAttribute('data-events', 'p-dec');
+  });
+
+  it.each([
+    ['an upcoming event', '/events/all?event=dec'],
+    ['Past with every year', '/events/all?when=past&event=p-dec'],
+    ['Calendar', '/events/all?view=calendar&event=p-dec'],
+  ])('leaves the address alone for %s', (_, url) => {
+    renderPage({}, url);
+    expect(window.location.pathname + window.location.search).toBe(url);
+  });
+
+  it('does not switch once the visitor has closed the drawer, nor when past events fail', () => {
+    pastEvents.state = query({ isFetching: true });
+    const closed = renderPage({}, '/events/all?event=p-dec');
+    fireEvent.click(screen.getByRole('button', { name: 'Close drawer' }));
+    pastEvents.state = query({ data: past() });
+    closed.rerender(PAGE);
+    expect(liveTab()).toHaveAttribute('aria-selected', 'true');
+    closed.unmount();
+
+    pastEvents.state = query({ isError: true });
+    renderPage({}, '/events/all?event=p-dec');
+    expect(liveTab()).toHaveAttribute('aria-selected', 'true');
+    expect(address().toString()).toBe('event=p-dec');
+  });
+
+  it('the embed never switches', () => {
+    renderPage({ embed: true }, '/events/embed?event=p-dec');
+    expect(address().toString()).toBe('event=p-dec');
+  });
+});
+
 describe('Calendar', () => {
   const grid = (uid: string) => document.querySelector(`[class*="boardGrid"] [data-event-uid="${uid}"]`) as HTMLElement;
 

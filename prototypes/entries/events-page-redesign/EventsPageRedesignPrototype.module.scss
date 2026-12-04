@@ -685,6 +685,89 @@
   margin-top: 8px;
 }
 
+/* ---------- Focus areas, up top (2026-12-03) ----------
+   Home's news pills (TeamNews .cat / .catActive) at this page's control size: 28px like the
+   applied-filter chips below, 14/20 type. On the page's grey the production pill's grey fill
+   vanished, so at rest it is the chips' white with a hairline; pressed is the brand fill. */
+.focusRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+
+  // Phones: one row that scrolls sideways rather than three lines of pills over the list.
+  @include media.mobile-only {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-right: -16px;
+    padding-right: 16px;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
+
+.focusPill.focusPill {
+  flex-shrink: 0;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  background: var(--background-base-white, #ffffff);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-primary, #0a0c11);
+
+  &:hover {
+    border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--background-brand-default, #1b4dff);
+    background: var(--background-brand-default, #1b4dff);
+    color: var(--foreground-base-white, #ffffff);
+  }
+}
+
+.focusCount {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--foreground-neutral-secondary, #455468);
+
+  [aria-pressed='true'] > & {
+    color: rgba(255, 255, 255, 0.8);
+  }
+}
+
+/* Between the personal read (Following) and the taxonomy, the two kinds in one row. */
+.focusDivider {
+  flex-shrink: 0;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+}
+
+.focusFollow {
+  flex-shrink: 0;
+  margin-left: 4px;
+}
+
+/* A followed city: Follow at the far end of its header. */
+.cityHeaderFollow {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
 /* Applied filters as removable chips, while the rail is closed (control chips: grey ✕, brand hover). */
 .chips {
   display: flex;
@@ -841,8 +924,8 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px 16px 16px;
+  gap: 8px;
+  padding: 20px 24px 24px; /* 12px 16px 16px, then 16/20/20, then 20/24/24 (2026-12-04) */
   min-width: 0;
 }
 
@@ -1009,6 +1092,178 @@
   }
 }
 
+/* With the side calendar (2026-12-03): the same five columns as "Browse by city" (12px gaps). The
+   timeline takes the first four, so the cards still end at the 4th tile's edge, and the calendar
+   takes the 5th. Below 1200 there is no 5th column: the calendar goes and the list is full width. */
+.listGridWithCal {
+  @include media.desktop {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: 12px;
+    align-items: start;
+
+    .listCol {
+      grid-column: span 4;
+    }
+
+    .timeline {
+      max-width: none;
+    }
+  }
+}
+
+// A pressed date lands under the nav and the sticky toolbar, like the date column's own top.
+.day {
+  scroll-margin-top: calc(80px + 77px);
+}
+
+.listMore {
+  padding: 8px 0 0 172px; // under the cards: the 140px date column + its 32px gap
+
+  @include media.mobile-only {
+    padding-left: 0;
+  }
+}
+
+.miniCalWrap {
+  display: none;
+
+  @include media.desktop {
+    display: block;
+    position: sticky;
+    top: calc(80px + 77px);
+  }
+}
+
+.miniCal {
+  padding: 16px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 12px;
+  background: var(--background-base-white, #ffffff);
+}
+
+.miniCalHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.miniCalTitle {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.miniCalSteps {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.miniCalStep {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--foreground-neutral-secondary, #455468);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+    color: var(--foreground-neutral-primary, #0a0c11);
+  }
+}
+
+.miniCalGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 2px;
+  text-align: center;
+}
+
+.miniCalWeekday {
+  font-size: 12px;
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.miniCalDay {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+/* A day with events: dark, a dot under the number, and a press. */
+.miniCalDayEvents {
+  font-weight: 600;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  cursor: pointer;
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 3px;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 50%;
+    background: var(--foreground-brand-primary, #1b4dff);
+  }
+
+  &:hover {
+    background: var(--background-brand-soft-surface, #f2f5ff);
+    color: var(--foreground-brand-primary, #1b4dff);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 1px;
+  }
+}
+
+.miniCalToday {
+  box-shadow: inset 0 0 0 1px var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+}
+
+/* The day at the top of the list. */
+.miniCalActive.miniCalActive {
+  background: var(--background-brand-default, #1b4dff);
+  color: var(--foreground-base-white, #ffffff);
+  box-shadow: none;
+
+  &::after {
+    background: var(--foreground-base-white, #ffffff);
+  }
+}
+
+.miniCalFoot {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
 .day {
   position: relative;
   display: grid;
@@ -1112,9 +1367,9 @@
 .card {
   display: flex;
   align-items: flex-start;
-  gap: 16px;
+  gap: 24px;
   width: 100%;
-  padding: 14px 16px;
+  padding: 24px; /* 14px 16px, then 20px, then 24px (2026-12-04, "add more space into events cards") */
   border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
   border-radius: 12px;
   background: var(--background-base-white, #ffffff);
@@ -1147,7 +1402,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -1244,4 +1499,49 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+// The city tile's abstract art (events-shared/CityArt) fills the thumb box.
+.cityArt {
+  width: 100%;
+  height: 100%;
+}
+
+/* Share (2026-12-04, from the user's reference): borderless, a tray-arrow and the word, the
+   toolbar's 32px height, hugging its content ("make it normal size": a reserved width for the
+   "Link copied" state made the hover ground read as an oversized button). */
+.shareBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+  }
+}
+
+/* Calendar view: the focus area's colour on its pill, the key to the calendar's colours. A white
+   ring keeps it legible on the selected (brand-blue) pill. */
+.focusDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  box-shadow: 0 0 0 1.5px var(--background-base-white, #ffffff);
+}
+
+/* Focus-area tags (FocusTags) under a card's title: a little air above the host line. */
+.cardTags {
+  margin: 4px 0 8px;
 }

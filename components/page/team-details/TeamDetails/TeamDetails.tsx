@@ -33,6 +33,7 @@ import { Divider } from '@/components/common/profile/Divider';
 
 import { isTeamLeaderOrAdmin } from '../utils/isTeamLeaderOrAdmin';
 import { isTeamInactive } from './utils/isTeamInactive';
+import { stripEditParam } from './utils/openEditFromLink';
 
 import { RequestIntroEntry } from '@/components/page/intro-request/RequestIntroEntry';
 
@@ -53,14 +54,16 @@ interface Props {
   team: ITeam;
   initialFollowers?: ITeamFollowersResponse | null;
   isCurrentUserTeamMember?: boolean;
+  /** `?edit=profile` (LAB-3504): open the edit form on arrival when this viewer may edit the team. */
+  openEditOnLoad?: boolean;
 }
 
 export const TeamDetails = (props: Props) => {
   const team = props?.team;
-  const { initialFollowers = null, isCurrentUserTeamMember = false } = props;
+  const { initialFollowers = null, isCurrentUserTeamMember = false, openEditOnLoad = false } = props;
 
   const teamName = team?.name ?? '';
-  const { currentUser } = useCurrentUserStore();
+  const { currentUser, isEnrichedByApi } = useCurrentUserStore();
   const defaultAvatarImage = useDefaultAvatar(team?.name ?? '');
   const logo = team?.logo ?? defaultAvatarImage ?? '/icons/team-default-profile.svg';
 
@@ -111,6 +114,18 @@ export const TeamDetails = (props: Props) => {
     showFollowers ? <TeamFollowBlock team={team} initialFollowers={initialFollowers} /> : null;
 
   const [editView, setEditView] = useState(false);
+  /* `?edit=profile` waits for an answer to "may this viewer edit?". A lead's `leadingTeams` is in the cookie copy of
+     the user, so a lead opens on the first render; a directory admin's permission may arrive only with the API copy
+     (`isEnrichedByApi`, see `viewerPermissions.ts`). Once the API copy is in and the answer is still no, the viewer
+     gets the normal profile. Settled during render rather than in an effect, so the form shows without a frame of
+     the profile in between. */
+  const [editFromLinkPending, setEditFromLinkPending] = useState(openEditOnLoad);
+  if (editFromLinkPending && (hasTeamEditAccess || isEnrichedByApi)) {
+    setEditFromLinkPending(false);
+    if (hasTeamEditAccess) {
+      setEditView(true);
+    }
+  }
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const analytics = useTeamAnalytics();
@@ -164,6 +179,13 @@ export const TeamDetails = (props: Props) => {
   const handleDeleteCancel = () => {
     setIsDeleteModalOpen(false);
   };
+
+  /* The param leaves the address once handled, so a reload shows the normal profile. */
+  useEffect(() => {
+    if (openEditOnLoad && !editFromLinkPending) {
+      stripEditParam();
+    }
+  }, [openEditOnLoad, editFromLinkPending]);
 
   useEffect(() => {
     if (!editView) {

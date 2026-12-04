@@ -748,7 +748,8 @@ function buildFaqCategories(kpiWeights: KpiWeightEntry[] | undefined): FAQCatego
                 The clearing price is the asking price of the last bidder whose bid is accepted before the buyback pool
                 is exhausted. In other words, the highest price among all accepted bids. It is applied to all accepted
                 bids, up to the value of that bid. Bids at or below the clearing price are accepted; bids above are not.
-                The last accepted bid may be partially filled if the pool runs out.
+                Bids at the clearing price may be partially filled on a pro-rata basis if the remaining pool cannot
+                cover their full value.
               </p>
               <p style={{ marginBottom: '12px' }}>
                 Any changes to auction rules will be communicated at least 24 hours before an auction window opens.
@@ -760,23 +761,48 @@ function buildFaqCategories(kpiWeights: KpiWeightEntry[] | undefined): FAQCatego
           question: 'How are bids accepted?',
           answer: (
             <div>
-              <p style={{ marginBottom: '12px' }}>Bids are selected when they fall at or below the clearing price.</p>
+              <p style={{ marginBottom: '12px' }}>
+                Bids are accepted when their price is at or below the clearing price.
+              </p>
               <ol style={{ paddingLeft: '24px', marginBottom: '12px', listStyleType: 'lower-alpha' }}>
                 <li style={{ marginBottom: '4px' }}>
-                  Bids below the clearing price → filled up to their full bid value.
+                  Bids below the clearing price are accepted up to their full bid value.
                 </li>
                 <li>
-                  Bids at the clearing price → may be partially filled if the buyback pool runs out. In that case, each
-                  bid is filled only up to its total bid value (PLAA × bid price).
+                  Bids at the clearing price may be partially filled on a pro-rata basis if the remaining pool cannot
+                  cover their full value. The pro-rata split is in proportion to the PLAA each bid offered (see
+                  &ldquo;What happens if several bids are tied at the clearing price?&rdquo;).
                 </li>
               </ol>
               <p style={{ marginBottom: '12px' }}>
-                Each accepted bidder receives payment using the clearing price up to their total bid value. This means
-                that for example, if you bid 5 PLAA at $18 (total bid value $90) and the clearing price was $20, you
-                would only be able to redeem 4 PLAA for $72 (5 x $18 / $20) because your fill cannot exceed your
-                original bid value and only whole PLAA are accepted.
+                Every accepted bid is paid at the clearing price, up to its total bid value, in whole PLAA. For example,
+                if you bid 5 PLAA at $18 (total bid value $90) and the clearing price is $20, you redeem 4 PLAA for $80:
+                $90 ÷ $20 is 4.5, rounded down to 4 whole PLAA.
               </p>
               <p>Any changes to auction rules will be communicated at least 24 hours before an auction window opens.</p>
+            </div>
+          ),
+        },
+        {
+          question: 'What happens if several bids are tied at the clearing price?',
+          answer: (
+            <div>
+              <p style={{ marginBottom: '12px' }}>
+                If more than one bid is at the clearing price and the remaining buyback pool cannot cover their full
+                value, those bids are partially filled on a pro-rata basis: the remaining pool is split in proportion to
+                the PLAA each bid offered.
+              </p>
+              <p style={{ marginBottom: '12px' }}>
+                Each tied bid is still capped at its total bid value (PLAA × bid price), and only whole PLAA are
+                accepted, so fills are rounded down to the nearest whole PLAA.
+              </p>
+              <p>
+                <strong>Example:</strong> after all bids below the clearing price of $10 are filled, $1,000 of the pool
+                remains. Two bids are tied at $10: Bid A offers 300 PLAA and Bid B offers 200 PLAA, 500 PLAA in total.
+                Bid A offered 60% of the tied PLAA, so it receives 60% of the remaining $1,000: $600, redeeming 60 PLAA.
+                Bid B receives 40%: $400, redeeming 40 PLAA. Neither bidder redeems their full offer, and the PLAA not
+                redeemed stays in their account.
+              </p>
             </div>
           ),
         },
@@ -788,7 +814,7 @@ function buildFaqCategories(kpiWeights: KpiWeightEntry[] | undefined): FAQCatego
         {
           question: 'Do earlier bids have an advantage?',
           answer:
-            'No. Because this is a batch auction, timing of bids does not determine the winning bids. All bids are processed together when the auction closes.',
+            'No. Because this is a batch auction, timing of bids does not determine which bids are accepted. All bids are processed together when the auction closes.',
         },
         {
           question: 'Do I get paid the price I bid?',
@@ -800,9 +826,9 @@ function buildFaqCategories(kpiWeights: KpiWeightEntry[] | undefined): FAQCatego
               <p>
                 If your bid is accepted, you receive up to the total dollar value of your bid. When the clearing price
                 is higher than your bid price, this means you may redeem fewer PLAA, but the total cash amount you
-                receive stays within your bid&apos;s total value. In some cases, if multiple bids are accepted at the
-                clearing price and the buyback pool is fully used, those bids may be partially filled, again capped by
-                each bid&apos;s total value.
+                receive stays within your bid&apos;s total value. If the remaining pool cannot cover the full value of
+                bids at the clearing price, those bids are partially filled on a pro-rata basis, in proportion to the
+                PLAA each bid offered. Each fill is still capped at that bid&apos;s total value.
               </p>
             </div>
           ),
@@ -859,7 +885,7 @@ function buildFaqCategories(kpiWeights: KpiWeightEntry[] | undefined): FAQCatego
         {
           question: 'When do I receive payment for the PLAA redeemed?',
           answer:
-            'Payments will be processed as soon as reasonably practicable after auction winners are notified of their accepted bids and Surus receives any payment information required to complete settlement.',
+            'Payments will be processed as soon as reasonably practicable after accepted bidders are notified and Surus receives any payment information required to complete settlement.',
         },
       ],
     },

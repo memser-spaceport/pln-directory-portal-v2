@@ -331,7 +331,11 @@ describe('EventsMap', () => {
     expect(eventMarker('Dubai event 2').title).toBe('Dubai event 2, Dec 12');
     const at = (uid: string) => ['--dx', '--dy'].map((v) => eventPin(uid).style.getPropertyValue(v)).join(',');
     expect(new Set(['dub1', 'dub2', 'dub3'].map(at)).size).toBe(3);
-    expect(eventPin('dub1').querySelector('[data-testid="event-image-placeholder"]')).not.toBeNull();
+    // LAB-3540: an event with no photo shows its cover, not the grey placeholder.
+    expect(eventPin('dub1').querySelector('[data-testid="event-cover"]')).not.toBeNull();
+    expect(eventPin('dub1').querySelector('[data-testid="event-image-placeholder"]')).toBeNull();
+    // LAB-3540 section 2: each pin has its event's colour dot; grey with no focus area.
+    expect(eventPin('dub1').querySelector('[data-focus-dot="#8897ae"]')).not.toBeNull();
 
     act(() => eventMarker('Dubai event 2').press?.());
     expect(onOpen).toHaveBeenCalledWith('dub2');

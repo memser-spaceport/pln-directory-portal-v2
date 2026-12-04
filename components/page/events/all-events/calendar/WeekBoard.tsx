@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import type { CSSProperties } from 'react';
 
 import { EventImage } from '@/components/page/events/EventImage/EventImage';
+import { useFocusColor } from '@/components/page/events/focus-areas/FocusPreferContext';
 import { GoingPill, WENT_LABEL } from '@/components/page/events/GoingPill/GoingPill';
 import { GoingFaces } from '@/components/page/events/all-events/GoingFaces';
 import { prefetchIntent } from '@/components/page/events/prefetchIntent';
@@ -128,18 +129,25 @@ function cardHandlers(e: AllEventsItem, { onOpen, onPrepare }: CalendarCardProps
   };
 }
 
+/** A card's focus area colour (LAB-3540 section 2): a 10% wash over white (1a is 10% opacity in hex). */
+const focusWash = (color: string): CSSProperties => ({
+  background: `linear-gradient(${color}1a, ${color}1a), var(--background-base-white, #ffffff)`,
+});
+
 /** A multi-day event: one card across its days. */
 function SpanCard({ event, style, ...cards }: CalendarCardProps & { event: AllEventsItem; style?: CSSProperties }) {
   const past = cards.pastUids.has(event.uid);
+  const color = useFocusColor(event.focusAreas);
   return (
     <button
       type="button"
       data-event-uid={event.uid}
       className={clsx(k.span, event.uid === cards.highlightUid && k.cardHighlight)}
-      style={style}
+      style={{ ...style, ...focusWash(color) }}
+      data-focus-color={color}
       {...cardHandlers(event, cards)}
     >
-      <EventImage src={event.picture} className={k.spanThumb} />
+      <EventImage src={event.picture} className={k.spanThumb} cover={event} />
       <span className={k.spanText}>
         <span className={k.cardTitle}>{event.name}</span>
         <span className={k.cardMeta}>
@@ -156,11 +164,14 @@ function SpanCard({ event, style, ...cards }: CalendarCardProps & { event: AllEv
 function DayCard({ event, ...cards }: CalendarCardProps & { event: AllEventsItem }) {
   const [first, ...rest] = event.tags;
   const past = cards.pastUids.has(event.uid);
+  const color = useFocusColor(event.focusAreas);
   return (
     <button
       type="button"
       data-event-uid={event.uid}
       className={clsx(k.card, event.uid === cards.highlightUid && k.cardHighlight)}
+      style={focusWash(color)}
+      data-focus-color={color}
       {...cardHandlers(event, cards)}
     >
       <span className={k.cardTitle}>{event.name}</span>

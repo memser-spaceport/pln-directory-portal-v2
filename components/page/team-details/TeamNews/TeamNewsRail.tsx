@@ -23,6 +23,7 @@ import { TeamNewsModal } from './TeamNewsModal';
 import { mergeUpvoteOverlay, type TeamNewsUpvoteOverlay } from './teamNewsUpvoteOverlay';
 import { useTeamNewsUpvoteOverlay } from './useTeamNewsUpvoteOverlay';
 import { NewsEmptyCard, PostNewsButton, PostNewsModal, type PostNewsSubmission } from './PostNewsModal';
+import { stripPostParam } from './openPostFromLink';
 
 import s from './TeamNewsRail.module.scss';
 import postStyles from './PostNewsModal/PostNewsModal.module.scss';
@@ -36,6 +37,8 @@ interface TeamNewsRailProps {
   isCurrentUserTeamMember?: boolean;
   teamStatus?: TeamStatus | null;
   memberUid?: string;
+  /** `?post=news` (LAB-3534): open the post form on arrival when this viewer may post. */
+  openPostOnLoad?: boolean;
 }
 
 export { mergeUpvoteOverlay };
@@ -51,6 +54,7 @@ export function TeamNewsRail({
   isCurrentUserTeamMember = false,
   teamStatus = 'ACTIVE',
   memberUid,
+  openPostOnLoad = false,
 }: TeamNewsRailProps) {
   const [modalState, setModalState] = useState<NewsModalState>({ kind: 'none' });
   const [composeOpen, setComposeOpen] = useState(false);
@@ -60,7 +64,7 @@ export function TeamNewsRail({
   const railListRef = useRef<HTMLDivElement>(null);
 
   const isMobile = useIsMobile();
-  const { currentUser, isHydrated } = useCurrentUserStore();
+  const { currentUser, isHydrated, isEnrichedByApi } = useCurrentUserStore();
   const {
     onTeamNewsCardClicked,
     onTeamNewsViewAllClicked,
@@ -82,6 +86,25 @@ export function TeamNewsRail({
   const canPostNow =
     teamStatus !== 'INACTIVE' &&
     (canPost || (isHydrated && !!currentUser?.uid && (isAdminUser(currentUser) || isCurrentUserTeamMember)));
+
+  /* `?post=news` waits for an answer to "may this viewer post?", like `?edit=profile` in `TeamDetails`. A team
+     member's answer is in the server hint, so the form opens on the first render; a directory admin's may arrive only
+     with the API copy of the user (`isEnrichedByApi`). Once that copy is in and the answer is still no, the viewer
+     gets the normal profile. Settled during render, so the form shows without a frame of the profile first. */
+  const [postFromLinkPending, setPostFromLinkPending] = useState(openPostOnLoad);
+  if (postFromLinkPending && (canPostNow || isEnrichedByApi)) {
+    setPostFromLinkPending(false);
+    if (canPostNow) {
+      setComposeOpen(true);
+    }
+  }
+
+  /* The param leaves the address once handled, so a reload shows the normal profile. */
+  useEffect(() => {
+    if (openPostOnLoad && !postFromLinkPending) {
+      stripPostParam();
+    }
+  }, [openPostOnLoad, postFromLinkPending]);
 
   useEffect(() => {
     setItems(initialData.items);

@@ -23,12 +23,17 @@ const desktop = (sheet: string, selector: string) =>
     (m) => m[1],
   ).join('\n');
 
-it.each(['.timeline', '.skeletonDay'])('%s ends at the 4th city tile from 1200px, with no cap below', (selector) => {
+it.each(['.timeline', '.skeletonDay'])('%s ends at the 4th of 5 columns from 1200px, with no cap below', (selector) => {
   expect(desktop(page, selector)).toContain(LIST_WIDTH);
   expect(rules(page, selector).match(/max-width/g)).toHaveLength(1);
-  // The formula stands on the city row's 5 columns and 12px gaps.
-  expect(rules(page, '.cityRow')).toContain('grid-template-columns: repeat(5, minmax(0, 1fr));');
-  expect(rules(page, '.cityRow')).toContain('gap: 12px;');
+});
+
+it('LAB-3540: the list takes 4 of 5 columns with 12px gaps, and the side calendar the 5th', () => {
+  expect(desktop(page, '.listGrid')).toContain('grid-template-columns: repeat(5, minmax(0, 1fr));');
+  expect(desktop(page, '.listGrid')).toContain('column-gap: 12px;');
+  expect(desktop(page, '.listCol')).toContain('grid-column: span 4;');
+  // In the grid the column sets the width, so the timeline drops its own cap.
+  expect(page).toMatch(/\.listGrid \.timeline \{\s*max-width: none;/);
 });
 
 it('sets the date column at 14/20', () => {

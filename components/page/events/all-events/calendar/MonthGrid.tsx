@@ -1,6 +1,8 @@
 import clsx from 'clsx';
 
+import { useFocusPreferred } from '@/components/page/events/focus-areas/FocusPreferContext';
 import { prefetchIntent } from '@/components/page/events/prefetchIntent';
+import { focusAreaColor } from '@/services/events/focus-areas';
 import type { AllEventsItem } from '@/services/events/all-events.types';
 
 import type { CalendarCardProps } from './WeekBoard';
@@ -8,8 +10,9 @@ import { WEEKDAYS, byStart, dayNumber, eventsBetween, longDay, monthWeeks, spanC
 import k from './Calendar.module.scss';
 
 /**
- * Month: the events app's grid, brought back. Monday-first weeks, one tinted bar per event per week across its days,
- * the topic colour on the bar's left edge where the event starts. A day number opens that week in Week.
+ * Month: the events app's grid, brought back. Monday-first weeks, one tinted bar per event per week across its days.
+ * The bar takes its focus area's colour (LAB-3540 section 2): a 12% fill, and the full colour on its left edge where the
+ * event starts. A day number opens that week in Week.
  */
 export function MonthGrid({
   events,
@@ -23,6 +26,7 @@ export function MonthGrid({
   todayIso: string;
   onOpenWeek: (isoDay: string) => void;
 }) {
+  const preferred = useFocusPreferred();
   const weeks = monthWeeks(month);
   const inMonth = (isoDay: string) => Number(isoDay.slice(5, 7)) - 1 === month.month;
 
@@ -82,6 +86,7 @@ export function MonthGrid({
             {bars.map((e, row) => {
               const { start, end } = spanColumns(e, monday);
               const starts = e.startDay >= monday;
+              const color = focusAreaColor(e.focusAreas, preferred);
               return (
                 <button
                   key={e.uid}
@@ -91,8 +96,11 @@ export function MonthGrid({
                   style={{
                     gridColumn: `${start + 1} / ${end + 2}`,
                     gridRow: row + 2,
-                    borderLeftColor: starts ? undefined : 'transparent',
+                    // 1f is 12% opacity in hex.
+                    background: `${color}1f`,
+                    borderLeftColor: starts ? color : 'transparent',
                   }}
+                  data-focus-color={color}
                   title={e.name}
                   onClick={() => cards.onOpen(e.uid)}
                   {...prefetchIntent(() => cards.onPrepare(e.uid))}

@@ -3,6 +3,7 @@ import '@testing-library/jest-dom';
 import { render, screen, within } from '@testing-library/react';
 
 import { eventResponse } from '@/components/page/events/EventDrawer/EventDrawer.fixtures';
+import { DrawerCoverProvider } from '@/components/page/events/EventDrawer/DrawerCover';
 import { EventSummary } from '@/components/page/events/EventDrawer/EventSummary';
 import { toEventDetail } from '@/services/events/event-drawer.mappers';
 import type { EventDetailResponse } from '@/services/events/event-drawer.types';
@@ -152,5 +153,35 @@ describe('LAB-3456: the website and the registration link', () => {
     render(<EventSummary ended event={stored({}, { websiteUrl: 'https://example.com', registrationUrl: REG })} />);
     expect(screen.getByTestId('event-link-row')).toBeInTheDocument();
     expect(screen.queryByTestId('event-registration-row')).not.toBeInTheDocument();
+  });
+});
+
+describe('LAB-3540 section 4: the thumbnail of an event with no picture', () => {
+  const noPicture = () => ({ ...stored({}), image: null, focusAreas: ['FA4'] });
+
+  it('is the generated cover on All Events, in the focus area’s colours', () => {
+    const { container } = render(
+      <DrawerCoverProvider value>
+        <EventSummary event={noPicture()} />
+      </DrawerCoverProvider>,
+    );
+    expect(screen.getByTestId('event-cover')).toHaveAttribute('data-cover', '#e0457b');
+    expect(container.querySelector('img')).toBeNull();
+  });
+
+  it('is nothing on the pages that share the drawer', () => {
+    render(<EventSummary event={noPicture()} />);
+    expect(screen.queryByTestId('event-cover')).toBeNull();
+    expect(screen.queryByTestId('event-image-placeholder')).toBeNull();
+  });
+
+  it('a picture stays the picture, with the cover on', () => {
+    const { container } = render(
+      <DrawerCoverProvider value>
+        <EventSummary event={{ ...noPicture(), image: 'https://img.example/e.png' }} />
+      </DrawerCoverProvider>,
+    );
+    expect(container.querySelector('img')).toHaveAttribute('src', 'https://img.example/e.png');
+    expect(screen.queryByTestId('event-cover')).toBeNull();
   });
 });

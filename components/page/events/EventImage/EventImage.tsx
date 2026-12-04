@@ -1,14 +1,35 @@
+'use client';
+
 import clsx from 'clsx';
+
+import { FOCUS_AREA_COVERS, leadFocusArea } from '@/services/events/focus-areas';
+import { EventCover } from '@/components/page/events/EventCover/EventCover';
+import { useFocusPreferred } from '@/components/page/events/focus-areas/FocusPreferContext';
 
 import s from './EventImage.module.scss';
 
 /**
- * An event's picture, or the brand placeholder when it has none (LAB-3247, from the prototype's
- * `events-shared/EventImage`): the PL gradient with a white calendar. `className` sizes it; the slot never collapses,
- * so a card keeps its layout with or without a picture.
+ * An event's picture, or art when it has none. `className` sizes it; the slot never collapses, so a card keeps its
+ * layout with or without a picture.
+ * - With `cover` (the All Events page, LAB-3540 section 4): the generated cover, seeded by the event's uid, in its focus
+ *   area's colours (a filtered area first), else in brand blue and green.
+ * - Without it (LAB-3247): the brand placeholder, the PL gradient with a white calendar.
  */
-export function EventImage({ src, className }: { src: string | null | undefined; className?: string }) {
+export function EventImage({
+  src,
+  className,
+  cover,
+}: {
+  src: string | null | undefined;
+  className?: string;
+  cover?: { uid: string; focusAreas: string[] };
+}) {
+  const preferred = useFocusPreferred();
   if (src) return <img className={className} src={src} alt="" draggable={false} loading="lazy" />;
+  if (cover) {
+    const lead = leadFocusArea(cover.focusAreas, preferred);
+    return <EventCover seed={cover.uid} colors={lead ? FOCUS_AREA_COVERS[lead] : undefined} className={className} />;
+  }
   return (
     <span className={clsx(className, s.placeholder)} aria-hidden data-testid="event-image-placeholder">
       <svg viewBox="0 0 24 24" fill="none" className={s.mark}>

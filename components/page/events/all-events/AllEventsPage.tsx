@@ -14,6 +14,7 @@ import { MobileFilterWrapper } from '@/components/common/filters/MobileFilterWra
 import { toast } from '@/components/core/ToastContainer';
 import DashboardPagesLayout from '@/components/core/dashboard-pages-layout/DashboardPagesLayout';
 import type { EventGoingNotice } from '@/components/page/events/EventDrawer/EventDrawerView';
+import { DrawerCoverProvider } from '@/components/page/events/EventDrawer/DrawerCover';
 import { eventGoingToastText } from '@/components/page/events/EventDrawer/toast';
 import { encodeFilterValues } from '@/services/filters';
 import { useIsBelowTabletLandscape } from '@/hooks/useIsBelowTabletLandscape';
@@ -22,13 +23,17 @@ import {
   EVENTS_EMBED_PATH,
   FILTER_PARAMS,
   MONTH_PARAM,
+  RECENT_PAST_COUNT,
   WHEN_PARAM,
   WHEN_PAST,
+  YEAR_ALL,
   YEAR_PARAM,
+  YEAR_RECENT,
   allEventsEventHref,
   type FilterParam,
   countAppliedFilters,
   embedQuery,
+  facetOptions,
   filterEvents,
   filterValues,
   isFilterParam,
@@ -41,6 +46,7 @@ import {
   sharedZone,
   pastYears,
   readFilters,
+  readPastYear,
   readYear,
   sortPast,
   topCities,
@@ -52,21 +58,25 @@ import { useMyPastEventUids } from '@/services/events/hooks/useMyPastEventUids';
 import { useMyUpcomingEventUids } from '@/services/events/hooks/useMyUpcomingEventUids';
 import { usePastEvents } from '@/services/events/hooks/usePastEvents';
 import { useSeenEvents } from '@/services/events/hooks/useSeenEvents';
-import { EVENTS_LIST_PATH } from '@/utils/constants';
+import { EVENTS_LIST_PATH, PAGE_ROUTES } from '@/utils/constants';
 import { HAS_EVENTS_MAP } from '@/utils/events-page';
+
+import { FocusPills } from '@/components/page/events/focus-areas/FocusPills';
+import { FocusPreferProvider } from '@/components/page/events/focus-areas/FocusPreferContext';
 
 import { usePastLinkLanding } from './usePastLinkLanding/usePastLinkLanding';
 import { AllEventsFilterRail, AppliedChips, appliedChips } from './AllEventsFilters';
 import { EventsCalendar, type CalendarJump } from './calendar/EventsCalendar';
 import { parseMonthKey, type CalMode } from './calendar/weeks';
 import { AllEventsHeader } from './AllEventsHeader';
-import { CityBand, CityHeader } from './CityBand';
+import { CityHeader } from './CityHeader';
 import { EmbedModal, embedFrameTitle, embedScopeLine } from './EmbedModal';
 import { EventsToolbar, VIEW_LABEL } from './EventsToolbar';
 import { ListView } from './ListView';
 import { EventsMap } from './map/EventsMap';
 import { LocationDialog, type LocationDialogFrom } from './LocationDialog';
-import { AddLocationRow, NearYou, NoNearbyEventsRow } from './NearYou';
+import { NearYouCard } from './NearYouCard/NearYouCard';
+import { ShareMenu } from './ShareMenu';
 import { EventsEmpty, EventsError, EventsSkeleton } from './states';
 import type { AllEventsView } from './icons';
 import type { EventsWhen } from './WhenSwitch';
@@ -99,8 +109,8 @@ export interface AllEventsPageProps {
   submitInApp?: boolean;
   /**
    * The embed (LAB-3352, `/events/embed`), framed by another site: the view only, with the filters from its address,
-   * and "All events on PL Directory ↗" under it. No page header, Near you, Browse by city, toolbar, filters or member
-   * parts. An event opens its drawer in the embed, signed out (LAB-3392).
+   * and "All events on PL Directory ↗" under it. No page header, toolbar, focus area pills, filters, side calendar,
+   * Near you or member parts. An event opens its drawer in the embed, signed out (LAB-3392).
    */
   embed?: boolean;
   /** The embed's `details=labos` (LAB-3392): an event opens on LabOS in a new tab instead of in the embed's drawer. */
@@ -360,16 +370,25 @@ export function AllEventsPage({
   }, [openUid, touched, cardsReady]);
 
   const visibleLive = useMemo(() => filterEvents(liveItems, filters, goingUids), [liveItems, filters, goingUids]);
-  // Past's year: kept in the address on the other tab and in Calendar, where it means nothing.
+  // Past's year: kept in the address on the other tab and in Calendar, where it means nothing. With no year Past shows
+  // its most recent events ("Most recent", LAB-3540); `year=all` every year.
+  const pastYear = past ? readPastYear(params) : YEAR_ALL;
   const year = past ? readYear(params) : null;
   const years = useMemo(() => pastYears(pastItems), [pastItems]);
-  const visiblePast = useMemo(
+  // Every past event under the filters and the year: Past's count and the city header's.
+  const pastMatching = useMemo(
     () => filterEvents(inYear(pastItems, year), filters, wentUids),
     [pastItems, year, filters, wentUids],
   );
+  const visiblePast = useMemo(
+    () => (pastYear === YEAR_RECENT ? pastMatching.slice(0, RECENT_PAST_COUNT) : pastMatching),
+    [pastYear, pastMatching],
+  );
   const visible = past ? visiblePast : visibleLive;
   // Calendar's past days come from the same events, oldest first.
-  const visibleCalendar = useMemo(() => [...[...visiblePast].reverse(), ...visibleLive], [visiblePast, visibleLive]);
+  const visibleCalendar = useMemo(() => [...[...pastMatching].reverse(), ...visibleLive], [pastMatching, visibleLive]);
+  // Past events "Most recent" leaves out: the list's foot offers them.
+  const pastMore = past ? pastMatching.length - visiblePast.length : 0;
   // Filtered to the events the viewer went to, Past needs to know which they are.
   const wentQueries = signedIn && filters.going ? [pastQuery, wentQuery] : [pastQuery];
   // A query that is switched off has nothing to wait for.
@@ -382,23 +401,24 @@ export function AllEventsPage({
   const calendarShown = view === 'calendar' && (visibleCalendar.length > 0 || pastLoading);
   const retryPast = () => wentQueries.filter((query) => query.isError).forEach((query) => void query.refetch());
 
-  const cities = useMemo(() => topCities(liveItems), [liveItems]);
   // The city header's dates and zone follow the same filtered events as its count.
   const visibleCities = useMemo(() => topCities(visibleLive), [visibleLive]);
   // The rail's options, and its "Events I'm going to" count, come from the events in scope.
-  const railEvents = past ? inYear(pastItems, year) : liveItems;
+  const railEvents = useMemo(() => (past ? inYear(pastItems, year) : liveItems), [past, pastItems, year, liveItems]);
+  // The pills count the events of the tab on show, as the rail's Focus area options do.
+  const focusCounts = useMemo(
+    () => new Map(facetOptions(railEvents, 'focus').map((option) => [option.value, option.count])),
+    [railEvents],
+  );
   const railGoingUids = past ? wentUids : goingUids;
   const goingCount = signedIn ? railEvents.filter((item) => railGoingUids.has(item.uid)).length : null;
 
   // List view's own top (Polina's prototype, 2026-11-20; LAB-3374, LAB-3375): Calendar and Map lead with the view
-  // itself. In List, a chosen city shows its header; otherwise Near you or the Add location row, for a signed-in member
-  // on the plain landing (nothing filtered), then Browse by city and the dated list's heading.
+  // itself. In List, a chosen city shows its header. The Near you card (LAB-3540 section 0.1) is under the side
+  // calendar, for a signed-in member on Live & upcoming with no city picked; Browse by city and the list heading are gone.
   const listTop = view === 'list';
-  const plainLanding = listTop && filterCount === 0;
-  const near = signedIn && plainLanding ? nearYou(liveItems, memberCity) : null;
-  const askLocation = signedIn && plainLanding && memberCity === null && !!viewerUid;
-  // A place with no upcoming event: a row to change it, where Near you would be (LAB-3394).
-  const noNearby = signedIn && plainLanding && !near && typeof memberCity === 'string' && !!viewerUid;
+  const nearShown = signedIn && listTop && !past && !filters.city.length && !!viewerUid && memberCity !== undefined;
+  const near = nearShown ? nearYou(liveItems, memberCity) : null;
   // The location dialog (LAB-3394), and which row opened it.
   const [locationFrom, setLocationFrom] = useState<LocationDialogFrom | null>(null);
   const openLocation = (from: LocationDialogFrom) => {
@@ -444,8 +464,8 @@ export function AllEventsPage({
   const sequence = useMemo(() => {
     if (past) return visiblePast.map((item) => item.uid);
     const live = groupByDay(visibleLive, todayIso).flatMap((day) => day.events.map((item) => item.uid));
-    return view === 'calendar' ? [...visiblePast.map((item) => item.uid).reverse(), ...live] : live;
-  }, [past, view, visiblePast, visibleLive, todayIso]);
+    return view === 'calendar' ? [...pastMatching.map((item) => item.uid).reverse(), ...live] : live;
+  }, [past, view, visiblePast, pastMatching, visibleLive, todayIso]);
   useEffect(() => {
     if (!openUid) return;
     const at = sequence.indexOf(openUid);
@@ -501,18 +521,27 @@ export function AllEventsPage({
   const listRef = useRef<HTMLDivElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const yearPicked = useRef(false);
-  const setYear = (next: string | null) => {
-    if (next === year) return;
+  /**
+   * `recent` (no `year`), `all` or a year. `events-year-changed` keeps its contract (a year or `all`): "Most recent"
+   * records nothing until a new value is approved.
+   */
+  const setYear = (next: string) => {
+    if (next === pastYear) return;
     yearPicked.current = view === 'list';
-    setParam(YEAR_PARAM, next ?? undefined);
-    analytics.onEventsYearChanged({ year: next ?? 'all', view });
+    setParam(YEAR_PARAM, next === YEAR_RECENT ? undefined : next);
+    if (next !== YEAR_RECENT) analytics.onEventsYearChanged({ year: next, view });
+  };
+  /** "Show all N past events" under the recent list: every year, and the list stays where it is. */
+  const showEveryYear = () => {
+    setParam(YEAR_PARAM, YEAR_ALL);
+    analytics.onEventsYearChanged({ year: YEAR_ALL, view });
   };
   // Another year is another list: it opens at its top. Only a pick does that, not Back, Forward or the Map.
   useLayoutEffect(() => {
     if (!yearPicked.current) return;
     yearPicked.current = false;
     backToTop(listRef.current, toolbarRef.current);
-  }, [year]);
+  }, [pastYear]);
   const setCalMode = (mode: CalMode) => {
     if (mode === calMode) return;
     setParam('cal', mode);
@@ -525,10 +554,11 @@ export function AllEventsPage({
   const onCityPicked = (city: string) => analytics.onEventsCitySelected({ city, from: 'filter' });
   /** Clears the filters only: the view and an open drawer stay. Each filter that was set is recorded as emptied. */
   const clearFilters = () => clearFiltersAnd();
-  const clearFiltersAnd = (...more: string[]) => {
+  const clearFiltersAnd = (edit?: (next: URLSearchParams) => void) => {
     const cleared = FILTER_PARAMS.filter((key) => params.has(key));
     const next = new URLSearchParams(params);
-    [...FILTER_PARAMS, ...more].forEach((key) => next.delete(key));
+    FILTER_PARAMS.forEach((key) => next.delete(key));
+    edit?.(next);
     if (cleared.includes('city')) dropMonthOnCityChangeRef.current(next);
     setAllParams(next);
     cleared.forEach((key) => {
@@ -538,28 +568,50 @@ export function AllEventsPage({
     });
   };
 
-  /** "Show all events" on Past: its year too, so the press always leads to a list. */
+  /** "Show all events" on Past: every filter off and every year (`year=all`), so the press always leads to a list. */
   const showAllPast = () => {
-    clearFiltersAnd(YEAR_PARAM);
-    if (year) analytics.onEventsYearChanged({ year: 'all', view });
+    clearFiltersAnd((next) => next.set(YEAR_PARAM, YEAR_ALL));
+    if (pastYear !== YEAR_ALL) analytics.onEventsYearChanged({ year: YEAR_ALL, view });
   };
 
   // Embed (LAB-3365): the dialog with a preview, the iframe code, Copy link and Copy code. It embeds what the page
   // shows: the view, the calendar mode in use (also when the address has none) and the filters the link carries.
   const [embedOpen, setEmbedOpen] = useState(false);
+  // The dialog opens from a Share menu item, which leaves with the menu: focus goes back to Share on close. This runs
+  // after the dialog's own return of focus.
+  const shareRef = useRef<HTMLButtonElement>(null);
+  const embedWasOpen = useRef(false);
+  useEffect(() => {
+    if (embedOpen) embedWasOpen.current = true;
+    else if (embedWasOpen.current) {
+      embedWasOpen.current = false;
+      shareRef.current?.focus();
+    }
+  }, [embedOpen]);
   const embedParams = new URLSearchParams(params);
   if (view === 'list') embedParams.delete('view');
   else embedParams.set('view', view);
   if (view === 'calendar') embedParams.set('cal', calMode);
   else embedParams.delete('cal');
   if (!past) embedParams.delete(WHEN_PARAM);
-  if (!year) embedParams.delete(YEAR_PARAM);
+  // No `year` is "Most recent", in the embed too; `year=all` and a year stay.
+  if (!past || pastYear === YEAR_RECENT) embedParams.delete(YEAR_PARAM);
   const embedLinkQuery = embedQuery(embedParams);
   const embedPath = `${EVENTS_EMBED_PATH}${embedLinkQuery ? `?${embedLinkQuery}` : ''}`;
   // Every applied value but "Events I'm going to", which the link does not carry; a scoped city counts too.
   const embedLabels = appliedChips(embedParams, null)
     .filter((chip) => chip.key !== 'going')
     .map((chip) => chip.label);
+  // Copy link in the Share menu (LAB-3540 section 3): this view on the full page, with every filter it has. Unlike the
+  // embed, it keeps "Events I'm going to" (`going=true`): only a signed-in member can turn it on, and it narrows the
+  // list to the reader's own events, so a signed-out reader sees none until they sign in. It drops the open event.
+  const shareLink = () => {
+    const shared = new URLSearchParams(embedLinkQuery);
+    if (filters.going) shared.set('going', 'true');
+    if (view === 'calendar' && parseMonthKey(monthParam)) shared.set(MONTH_PARAM, monthParam as string);
+    const query = shared.toString();
+    return `${window.location.origin}${EVENTS_LIST_PATH}${query ? `?${query}` : ''}`;
+  };
   const onEmbedCopied = (what: 'link' | 'code', details: EmbedDetails) => {
     const props = { view, filters_count: countAppliedFilters(new URLSearchParams(embedLinkQuery)), details };
     if (what === 'code') analytics.onEventsEmbedCodeCopied(props);
@@ -646,11 +698,33 @@ export function AllEventsPage({
         // Who went needs a signed-in member, and the embed never opens it (LAB-3392): there the faces stay the card's.
         onOpenPeople={past && signedIn && !embed ? (uid) => open(uid, 'attendees') : undefined}
         onClear={past ? showAllPast : clearFilters}
+        calendar={!embed}
+        aside={
+          nearShown ? (
+            <NearYouCard
+              city={near?.city ?? memberCity ?? null}
+              events={near?.events ?? []}
+              onOpen={open}
+              onPrepare={prepare}
+              onSeeAll={(city) => setCity(city, 'near-you')}
+              onLocation={openLocation}
+              profileHref={`${PAGE_ROUTES.MEMBERS}/${viewerUid}`}
+            />
+          ) : undefined
+        }
+        foot={
+          pastMore > 0 ? (
+            <div className={s.listMore}>
+              <button type="button" className={s.listMoreBtn} onClick={showEveryYear}>
+                Show all {pastMatching.length} past events
+              </button>
+            </div>
+          ) : undefined
+        }
       />
     );
 
-  // Past has no Near you, Browse by city or heading: they answer "what can I go to?". A chosen city keeps its header,
-  // once its events are known.
+  // A chosen city keeps its header, once its events are known.
   const listBands =
     !listTop || (past && (!scopedCity || !pastLoaded)) ? null : scopedCity ? (
       <div className={s.listBands}>
@@ -658,38 +732,14 @@ export function AllEventsPage({
           city={scopedCity}
           summary={
             past
-              ? pastCitySummary(scopedCity, visiblePast)
+              ? pastCitySummary(scopedCity, pastMatching)
               : visibleCities.find((c) => c.city.toLowerCase() === scopedCity.toLowerCase())
           }
-          eventCount={visible.length}
-          zone={sharedZone(visible)}
+          eventCount={past ? pastMatching.length : visible.length}
+          zone={sharedZone(past ? pastMatching : visible)}
           pastAsOf={past ? todayIso : undefined}
           onBack={() => setCity(null, 'tile')}
         />
-      </div>
-    ) : near || askLocation || noNearby || cities.length > 0 ? (
-      <div className={s.listBands}>
-        {near && (
-          <NearYou
-            city={near.city}
-            events={near.events}
-            todayIso={todayIso}
-            goingUids={goingUids}
-            liveUids={liveUids}
-            onOpen={open}
-            onPrepare={prepare}
-            onSeeAll={() => setCity(near.city, 'near-you')}
-            onChangeLocation={() => openLocation('change')}
-          />
-        )}
-        {askLocation && <AddLocationRow onAdd={() => openLocation('add')} />}
-        {noNearby && <NoNearbyEventsRow city={memberCity} onChange={() => openLocation('no-events')} />}
-        {cities.length > 0 && (
-          <CityBand cities={cities} selected={filters.city} onPick={(city) => setCity(city, 'tile')} />
-        )}
-        <h3 className={clsx(s.sectionTitle, s.listHeading)}>
-          {filterCount ? 'Matching events' : 'All live & upcoming'}
-        </h3>
       </div>
     ) : null;
 
@@ -715,16 +765,25 @@ export function AllEventsPage({
               ref={toolbarRef}
               count={visibleLive.length}
               when={when}
-              pastCount={pastLoaded ? visiblePast.length : null}
+              pastCount={pastLoaded ? pastMatching.length : null}
               onWhenChange={setWhen}
-              yearPicker={past && pastQuery.data ? <YearPicker years={years} year={year} onChange={setYear} /> : null}
+              yearPicker={
+                past && pastQuery.data ? <YearPicker years={years} year={pastYear} onChange={setYear} /> : null
+              }
               filterCount={filterCount}
               railOpen={railOpen}
               onToggleRail={() => setRailOpen((v) => !v)}
               views={AVAILABLE_VIEWS}
               view={view}
               onViewChange={setView}
-              onShare={() => setEmbedOpen(true)}
+              share={<ShareMenu getLink={shareLink} onEmbed={() => setEmbedOpen(true)} triggerRef={shareRef} />}
+            />
+
+            {/* The focus area pills (LAB-3540 section 1): the Focus area filter, in every view. */}
+            <FocusPills
+              counts={focusCounts}
+              selected={filters.focus}
+              onChange={(codes) => setParam('focus', codes.length ? encodeFilterValues(codes) : undefined)}
             />
 
             {/* Phones and tablets: the directory's Filters pill and bottom sheet (it hides itself from 1024px). */}
@@ -782,7 +841,7 @@ export function AllEventsPage({
     if (parseMonthKey(monthParam)) footParams.set(MONTH_PARAM, monthParam as string);
     const query = footParams.toString();
     return (
-      <>
+      <FocusPreferProvider value={filters.focus}>
         <FilterStoreUrlSync key={popCount} store={useAllEventsFilterStore} strategy="history" />
         <div className={s.embedPage}>
           {result.ok ? viewBody : <EventsError onRetry={() => router.refresh()} />}
@@ -796,21 +855,23 @@ export function AllEventsPage({
           </a>
         </div>
         {embedDrawer && (
-          <EventDrawer
-            embed
-            eventUid={openUid}
-            source="embed"
-            onClose={closeDrawer}
-            sequence={sequence}
-            onNavigate={open}
-          />
+          <DrawerCoverProvider value>
+            <EventDrawer
+              embed
+              eventUid={openUid}
+              source="embed"
+              onClose={closeDrawer}
+              sequence={sequence}
+              onNavigate={open}
+            />
+          </DrawerCoverProvider>
         )}
-      </>
+      </FocusPreferProvider>
     );
   }
 
   return (
-    <>
+    <FocusPreferProvider value={filters.focus}>
       <FilterStoreUrlSync key={popCount} store={useAllEventsFilterStore} strategy="history" />
       <div className={s.shell}>
         <DashboardPagesLayout
@@ -831,15 +892,18 @@ export function AllEventsPage({
           content={content}
         />
       </div>
-      <EventDrawer
-        eventUid={openUid}
-        source="all-events"
-        initialStep={drawerOn === 'attendees' ? 'attendees' : undefined}
-        onClose={closeDrawer}
-        onGoing={openUid ? onGoing(openUid) : undefined}
-        sequence={sequence}
-        onNavigate={open}
-      />
+      {/* LAB-3540 section 4: the drawer's thumbnail is the generated cover for an event with no picture, here only. */}
+      <DrawerCoverProvider value>
+        <EventDrawer
+          eventUid={openUid}
+          source="all-events"
+          initialStep={drawerOn === 'attendees' ? 'attendees' : undefined}
+          onClose={closeDrawer}
+          onGoing={openUid ? onGoing(openUid) : undefined}
+          sequence={sequence}
+          onNavigate={open}
+        />
+      </DrawerCoverProvider>
       <EmbedModal
         isOpen={embedOpen}
         onClose={() => setEmbedOpen(false)}
@@ -857,6 +921,6 @@ export function AllEventsPage({
           onSaved={(from) => analytics.onEventsLocationSaved({ from })}
         />
       )}
-    </>
+    </FocusPreferProvider>
   );
 }

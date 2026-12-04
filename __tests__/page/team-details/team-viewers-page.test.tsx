@@ -100,7 +100,7 @@ describe('Team viewers page gate (LAB-3504)', () => {
     expect(element.props.data).toBe(DATA);
   });
 
-  it('shows the "only leads" message, with the team name, when the API refuses the visitor', async () => {
+  it('shows the "only team members" message, with the team name, when the API refuses the visitor', async () => {
     mockGetTeamViewers.mockResolvedValue({ kind: 'forbidden' });
 
     const element = await open();

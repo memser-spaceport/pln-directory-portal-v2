@@ -1,0 +1,6 @@
+/* The `#events` anchor (LAB-3534) lands below the whole header stack, which is taller on a phone (the LabOS banner
+   wraps) than the global `[id]` rule's 140px default. That rule reads `--scroll-margin-top`, so set it here rather
+   than out-specify the rule. */
+.anchor {
+  --scroll-margin-top: calc(var(--app-header-height, 120px) + 20px);
+}

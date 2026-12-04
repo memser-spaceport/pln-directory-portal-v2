@@ -76,11 +76,7 @@ describe('ActivationEmails switch', () => {
     serve(true);
     renderSwitch();
     expect(screen.getByText('Suggested-action emails')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'Occasional emails with one next step for you, like new roles that match you. At most one every 90 days.',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Occasional emails with suggested actions for you')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true'));
   });
 

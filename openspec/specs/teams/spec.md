@@ -53,7 +53,7 @@ Once `/teams` has loaded in the browser, filtering, sorting, the All and Followi
 
 ### Requirement: Team viewers page access
 
-`/teams/{uid}/viewers` SHALL exist only while `NEXT_PUBLIC_SHOW_TEAM_VIEWERS` is `true`. It SHALL be for signed-in members; a signed-out visitor SHALL go to sign-in and come back with the same `utm_*` parameters. Only the team's leads and directory admins SHALL see the viewers; anyone else SHALL see a short "only the team's leads" message. An unknown team SHALL be not found. The page SHALL NOT be indexed.
+`/teams/{uid}/viewers` SHALL exist only while `NEXT_PUBLIC_SHOW_TEAM_VIEWERS` is `true`. It SHALL be for signed-in members; a signed-out visitor SHALL go to sign-in and come back with the same `utm_*` parameters. Only the team's current members (leads included) and directory admins SHALL see the viewers; the API decides who that is. Anyone else SHALL see a short "only the team's members" message. An unknown team SHALL be not found. The page SHALL NOT be indexed.
 
 #### Scenario: Flag off
 
@@ -72,19 +72,25 @@ Once `/teams` has loaded in the browser, filtering, sorting, the All and Followi
 
 - **GIVEN** the flag is on and the signed-in member leads Acme
 - **WHEN** they open `/teams/acme/viewers`
-- **THEN** they see the list of members who viewed Acme's team profile in the last 30 days
+- **THEN** they see the list of members who viewed Acme's team profile in the last 2 weeks
 
-#### Scenario: Directory admin sees the viewers
+#### Scenario: Team member who is not a lead sees the viewers
 
-- **GIVEN** the flag is on and the signed-in member is a directory admin who does not lead Acme
+- **GIVEN** the flag is on and the signed-in member is on Acme's team but does not lead it
 - **WHEN** they open `/teams/acme/viewers`
 - **THEN** they see the list of viewers
 
-#### Scenario: Member who is not a lead or admin
+#### Scenario: Directory admin sees the viewers
 
-- **GIVEN** the flag is on and the signed-in member is not a lead of Acme and not a directory admin
+- **GIVEN** the flag is on and the signed-in member is a directory admin who is not on Acme's team
 - **WHEN** they open `/teams/acme/viewers`
-- **THEN** they see "Only Acme’s team leads can see who viewed its team profile." and a "Back to Acme" link
+- **THEN** they see the list of viewers
+
+#### Scenario: Member outside the team who is not an admin
+
+- **GIVEN** the flag is on and the signed-in member is not on Acme's team and not a directory admin
+- **WHEN** they open `/teams/acme/viewers`
+- **THEN** they see "Only Acme’s team members can see who viewed its team profile." and a "Back to Acme" link
 - **AND** no viewer's name is on the page
 
 #### Scenario: Unknown team
@@ -93,16 +99,26 @@ Once `/teams` has loaded in the browser, filtering, sorting, the All and Followi
 - **WHEN** a signed-in member opens `/teams/<uid that is no team>/viewers`
 - **THEN** they get the not-found page
 
+### Requirement: Team viewers window wording
+
+The window SHALL be worded from the API's `windowDays`, the same window the F1 email uses: 14 days reads "2 weeks", so the page says "{N} members viewed {Team}’s team profile in the last 2 weeks." and "{N} viewers · last 2 weeks". A window of whole weeks SHALL be worded in weeks, any other in days.
+
+#### Scenario: The API's window is worded on the page
+
+- **GIVEN** the API answers with `windowDays` 30 and 3 viewers for Acme
+- **WHEN** its lead opens the viewers page
+- **THEN** they see "3 members viewed Acme’s team profile in the last 30 days." and "3 viewers · last 30 days"
+
 ### Requirement: Team viewers page content
 
-The viewers page SHALL match the Figma frame "F1 landing · Who viewed Acme" on desktop and mobile: a "Back to {Team}" link, the title "Who viewed {Team}", "{N} members viewed {Team}’s team profile in the last 30 days.", a list headed "{N} viewers · last 30 days" with the role mix as the API words it, one row per viewer (most recent first), and the note "Only signed-in members who opened {Team}’s team page are counted. Someone who came back counts once." Counts of 1 SHALL use the singular.
+The viewers page SHALL match the Figma frame "F1 landing · Who viewed Acme" on desktop and mobile: a "Back to {Team}" link, the title "Who viewed {Team}", "{N} members viewed {Team}’s team profile in the last 2 weeks.", a list headed "{N} viewers · last 2 weeks" with the role mix as the API words it, one row per viewer (most recent first), and the note "Only signed-in members who opened {Team}’s team page are counted. Someone who came back counts once." Counts of 1 SHALL use the singular.
 
 #### Scenario: Three viewers, one an investor, everything missing
 
-- **GIVEN** Acme had 3 different viewers in the last 30 days: an investor who viewed twice, 2 days ago last; a founder 6 days ago; an engineer 12 days ago
+- **GIVEN** Acme had 3 different viewers in the last 2 weeks: an investor who viewed twice, 2 days ago last; a founder 6 days ago; an engineer 12 days ago
 - **AND** Acme has no focus areas, no upcoming events and no deal
 - **WHEN** its lead opens the viewers page
-- **THEN** they see "3 members viewed Acme’s team profile in the last 30 days." and "3 viewers · last 30 days" with "1 investor · 1 founder · 1 engineer"
+- **THEN** they see "3 members viewed Acme’s team profile in the last 2 weeks." and "3 viewers · last 2 weeks" with "1 investor · 1 founder · 1 engineer"
 - **AND** the first row shows the investor with an Investor badge and "Viewed 2 times · last 2 days ago"
 - **AND** the second row shows "Viewed 6 days ago"
 - **AND** the missing card lists Focus areas, Events you’re going to and Deals for network teams
@@ -133,15 +149,32 @@ The viewers page SHALL show a "Missing from your team profile" card that lists o
 - **WHEN** its lead opens the viewers page
 - **THEN** there is no "Missing from your team profile" card
 
+### Requirement: Missing card only for viewers who may edit the team
+
+The "Missing from your team profile" card and its button SHALL show only to a viewer who may edit the team: its leads and directory admins, the same rule as `?edit=profile`. Other team members SHALL see the viewers with no card.
+
+#### Scenario: Team member who is not a lead
+
+- **GIVEN** a signed-in member of Acme who does not lead it, and something is missing
+- **WHEN** they open the viewers page
+- **THEN** they see the viewers
+- **AND** there is no "Missing from your team profile" card and no "Keep your team profile up to date" button
+
+#### Scenario: Directory admin
+
+- **GIVEN** a signed-in directory admin who is not on Acme's team, and something is missing
+- **WHEN** they open the viewers page
+- **THEN** they see the "Missing from your team profile" card once their admin role has loaded
+
 ### Requirement: Team viewers page states
 
 With no viewers the page SHALL say so and show an empty list. When the viewers cannot be loaded it SHALL say so and offer "Try again". On a phone it SHALL be one column.
 
 #### Scenario: No viewers
 
-- **GIVEN** nobody counted viewed Acme's team profile in the last 30 days
+- **GIVEN** nobody counted viewed Acme's team profile in the last 2 weeks
 - **WHEN** its lead opens the viewers page
-- **THEN** they see "No members viewed Acme’s team profile in the last 30 days." and an empty list headed "0 viewers · last 30 days"
+- **THEN** they see "No members viewed Acme’s team profile in the last 2 weeks." and an empty list headed "0 viewers · last 2 weeks"
 
 #### Scenario: The viewers cannot be loaded
 
@@ -214,6 +247,37 @@ The viewers page SHALL send `team-viewers-page-viewed` once per load when the li
 - **GIVEN** the lead opened the edit form from `?edit=profile` and closed it
 - **WHEN** they reload the page
 - **THEN** the normal profile shows, not the edit form
+
+### Requirement: Team profile opens the news post form from a link
+
+`/teams/{uid}?post=news` SHALL open the team news post form for a viewer who may post team news (the team's members and directory admins, active teams only). A signed-out visitor SHALL go to sign-in and come back with `post=news` and the same `utm_*` parameters. Anyone else SHALL see the normal profile. Once handled, `post` SHALL leave the address (the `utm_*` parameters stay). Opening from the link SHALL NOT send `team-news-create-clicked`.
+
+#### Scenario: Lead clicks "Post team updates" in the email
+
+- **GIVEN** Acme's lead is signed in
+- **WHEN** they open `/teams/acme?post=news&utm_source=activation_email`
+- **THEN** Acme's profile shows the news post form
+- **AND** the address becomes `/teams/acme?utm_source=activation_email`
+
+#### Scenario: Directory admin
+
+- **GIVEN** a signed-in directory admin who is not on Acme's team
+- **WHEN** they open `/teams/acme?post=news`
+- **THEN** the news post form opens once their admin role has loaded
+
+#### Scenario: Signed-out lead
+
+- **GIVEN** Acme's lead is signed out
+- **WHEN** they open `/teams/acme?post=news`
+- **THEN** they are asked to sign in
+- **AND** after signing in Acme's profile opens with the news post form
+
+#### Scenario: Member who may not post
+
+- **GIVEN** a signed-in member who is not on Acme's team and not an admin
+- **WHEN** they open `/teams/acme?post=news`
+- **THEN** they see Acme's normal profile with no post form
+- **AND** `post` is removed from the address
 
 ### Requirement: Opening a team profile records a view
 

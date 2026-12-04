@@ -1,0 +1,2 @@
+- [x] Add the hook, the live region and the copy button props, with tests.
+- [x] Run npm run lint and focused npm run test suites.

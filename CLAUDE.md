@@ -115,6 +115,7 @@ Copy `.env.example` to `.env` for local setup. Key env vars: `DIRECTORY_API_URL`
 - Prettier: single quotes, 120 char print width
 - Client-only components for the root layout are `dynamic(..., { ssr: false })` exports in `app/ClientDynamics.tsx` (a `'use client'` module; `ssr: false` is not allowed in Server Components)
 - React Query hooks follow the pattern: fetcher function + `useQuery`/`useMutation` wrapper with query keys from domain constants
+- Copy controls use `useCopyToClipboard()` (`hooks/useCopyToClipboard.ts`) or `CopyButton` (`@/components/ui/CopyButton`), with `CopyStatus` as the live region. No hand-rolled copied timers, toasts or tooltips. Rule: `openspec/specs/design-system/spec.md` (LAB-3480)
 
 ## Agent skills
 

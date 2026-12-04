@@ -4,6 +4,8 @@ import { PropsWithChildren } from 'react';
 import s from './DetailsSection.module.scss';
 
 interface Props {
+  /** An anchor for links like `#events`. */
+  id?: string;
   editView?: boolean;
   missingData?: boolean;
   missingDataAlert?: boolean;
@@ -15,10 +17,11 @@ interface Props {
 }
 
 export function DetailsSection(props: PropsWithChildren<Props>) {
-  const { children, editView, missingData, missingDataAlert, classes } = props;
+  const { id, children, editView, missingData, missingDataAlert, classes } = props;
 
   return (
     <div
+      id={id}
       className={clsx(s.root, classes?.root, {
         [s.editView]: editView,
         [s.missingData]: missingData,

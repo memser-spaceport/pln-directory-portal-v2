@@ -413,6 +413,13 @@ With the flag off nothing SHALL change. The previous Home's cards and its story 
 - **WHEN** its card or dialog renders
 - **THEN** the frame shows the brand gradient tile and no broken image
 
+#### Scenario: The image fails before the page hydrates
+
+- **GIVEN** a story whose image request fails before the server-rendered page hydrates (LAB-3536)
+- **WHEN** the card or dialog hydrates
+- **THEN** the frame shows the brand gradient tile and no broken image
+- **AND** an image that loaded before hydration stays as it is
+
 #### Scenario: Story without an image
 
 - **GIVEN** a story with no `imageUrl`

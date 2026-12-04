@@ -102,6 +102,10 @@ Interactive mocked UIs live at `/prototypes` when enabled (`PROTOTYPES_ENABLED`;
 
 To add a prototype: create `prototypes/entries/<key>/` (component + `mocks.ts`), register it in `prototypes/registry.ts`, verify `/prototypes` and `/prototypes/<key>`. Full workflow and rules: [prototypes/README.md](prototypes/README.md).
 
+## News images
+
+Use the shared `NewsImage` for Home, News and story detail. Check image results at hydration and on load or error. See [the Home spec](openspec/specs/home/spec.md).
+
 ## LabOS agent (LAB-3272)
 
 - The "Update my profile" suggestion (LAB-3501) fills the composer on the panel and full page. Only the member submits it.
@@ -122,6 +126,11 @@ To add a prototype: create `prototypes/entries/<key>/` (component + `mocks.ts`),
 ## Job board
 
 - Job board role facts (LAB-3515): the row and the detail pane build meta from `roleSeniorityLabel`, `formatPay` and `getRoleListedDate` in `utils/jobs.utils.ts`. Do not print "Unknown" or fall back to `lastUpdated` there. `getJobDate` stays for sorting, new counts and JSON-LD. Spec: `openspec/specs/job-board/spec.md`.
+
+## Copy controls (LAB-3480)
+
+- Copy through `useCopyToClipboard()` (`hooks/useCopyToClipboard.ts`) or `CopyButton`. Do not add a new copied timer, toast or tooltip. Labels come from `copyStateLabel`: "Copied" or "<Thing> copied", never "!", and "Copy failed". Send a copy event only when `copy()` resolves `copied`.
+- Put `CopyStatus` next to a control that is not a `CopyButton`; tests find it by `[data-copy-status]`. Spec: `openspec/specs/design-system/spec.md`.
 
 ## Analytics/Event Tracking Conventions
 

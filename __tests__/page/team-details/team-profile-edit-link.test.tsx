@@ -48,6 +48,7 @@ jest.mock('@/services/events/profile-events.service', () => ({
 
 import TeamPage from '@/app/teams/[id]/page';
 import { TeamDetails } from '@/components/page/team-details/TeamDetails';
+import { TeamNewsRail } from '@/components/page/team-details/TeamNews/TeamNewsRail';
 
 const SIGNED_OUT = { userInfo: {}, isLoggedIn: '', authToken: '' };
 const SIGNED_IN = { userInfo: { uid: 'lead-1', leadingTeams: ['team-1'] }, isLoggedIn: true, authToken: 'token-1' };
@@ -110,5 +111,38 @@ describe('Team profile ?edit=profile on the server (LAB-3504)', () => {
 
     expect(mockRedirect).not.toHaveBeenCalled();
     expect(details.props).toMatchObject({ openEditOnLoad: false });
+  });
+});
+
+describe('Team profile ?post=news on the server (LAB-3534)', () => {
+  it('sends a signed-out visitor to sign-in, back to the post link with its utm and nothing else', async () => {
+    mockCookies.mockReturnValue(SIGNED_OUT);
+
+    await expect(
+      open({ post: 'news', utm_source: 'activation_email', utm_campaign: 'f1', backTo: '/x' }),
+    ).rejects.toThrow('NEXT_REDIRECT');
+
+    expect(mockRedirect).toHaveBeenCalledWith(
+      `/members?backlink=${encodeURIComponent('/teams/team-1?post=news&utm_source=activation_email&utm_campaign=f1')}#login`,
+    );
+  });
+
+  it('asks the news rail to open the post form for a signed-in visitor', async () => {
+    mockCookies.mockReturnValue(SIGNED_IN);
+
+    const [rail] = findAll(await open({ post: 'news' }), TeamNewsRail);
+
+    expect(mockRedirect).not.toHaveBeenCalled();
+    expect(rail.props).toMatchObject({ openPostOnLoad: true });
+  });
+
+  it('ignores another `post` value, and a visit without one', async () => {
+    mockCookies.mockReturnValue(SIGNED_IN);
+
+    const [other] = findAll(await open({ post: 'deal' }), TeamNewsRail);
+    const [plain] = findAll(await open({}), TeamNewsRail);
+
+    expect(other.props).toMatchObject({ openPostOnLoad: false });
+    expect(plain.props).toMatchObject({ openPostOnLoad: false });
   });
 });

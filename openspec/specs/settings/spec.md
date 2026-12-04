@@ -39,7 +39,7 @@ The "Turn them back on" button SHALL send the same token to the API to turn acti
 
 ### Requirement: Activation-email switch in email preferences
 
-`/settings/email` SHALL show every signed-in member a "Suggested-action emails" switch with its current value. The switch SHALL be disabled until the value has loaded. Changing it SHALL save the new value for the member.
+`/settings/email` SHALL show every signed-in member a "Suggested-action emails" switch with its current value and the text "Occasional emails with suggested actions for you" under it. The switch SHALL be disabled until the value has loaded. Changing it SHALL save the new value for the member.
 
 #### Scenario: Turned back on in settings
 

@@ -1,9 +1,9 @@
 /**
  * LAB-3504: the team viewers page, Figma "F1 landing · Who viewed Acme" (13404:1192).
- * The view gets the API answer the server page fetched; this checks what a lead sees and what it sends to PostHog.
+ * The view gets the API answer the server page fetched; this checks what a team member sees and what it sends to PostHog.
  */
 import '@testing-library/jest-dom';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import type { TeamViewersResponse } from '@/services/teams/team-viewers.service';
 
@@ -22,6 +22,20 @@ const mockAnalytics = {
 jest.mock('@/analytics/teams.analytics', () => ({ useTeamAnalytics: () => mockAnalytics }));
 
 import { TeamViewersMessage, TeamViewersView } from '@/components/page/team-details/TeamViewers';
+import { useCurrentUserStore } from '@/services/auth/store';
+import type { IUserInfo } from '@/types/shared.types';
+
+/* The signed-in viewer, as the user store holds them. Acme's lead by default: the card tests below are theirs. */
+const LEAD = { uid: 'lead-1', leadingTeams: ['team-acme'] } as IUserInfo;
+const MEMBER = { uid: 'member-1', leadingTeams: [] } as IUserInfo;
+const OTHER_LEAD = { uid: 'lead-2', leadingTeams: ['team-other'] } as IUserInfo;
+const ADMIN = {
+  uid: 'admin-1',
+  leadingTeams: [],
+  rbac: { effectivePermissions: [{ code: 'directory.admin.full' }] },
+} as unknown as IUserInfo;
+const signedInAs = (currentUser: IUserInfo | null, isEnrichedByApi = false) =>
+  useCurrentUserStore.setState({ currentUser, isHydrated: !!currentUser, isEnrichedByApi });
 
 const NOW = new Date('2026-12-02T12:00:00Z');
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
@@ -29,7 +43,7 @@ const daysAgo = (days: number) => new Date(NOW.getTime() - days * 24 * 60 * 60 *
 /** The Figma example: three viewers, one an investor, everything missing. */
 const ACME: TeamViewersResponse = {
   team: { uid: 'team-acme', name: 'Acme', logoUrl: null },
-  windowDays: 30,
+  windowDays: 14,
   total: 3,
   roleMix: [
     { role: 'investor', count: 1 },
@@ -78,6 +92,7 @@ beforeEach(() => {
   mockSearchParams.current = new URLSearchParams();
   Object.values(mockAnalytics).forEach((fn) => fn.mockClear());
   mockRefresh.mockClear();
+  signedInAs(LEAD);
 });
 
 afterEach(() => {
@@ -91,8 +106,8 @@ describe('Team viewers page (LAB-3504)', () => {
     render(<TeamViewersView data={ACME} />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Who viewed Acme' })).toBeInTheDocument();
-    expect(screen.getByText('3 members viewed Acme’s team profile in the last 30 days.')).toBeInTheDocument();
-    expect(screen.getByText('3 viewers · last 30 days')).toBeInTheDocument();
+    expect(screen.getByText('3 members viewed Acme’s team profile in the last 2 weeks.')).toBeInTheDocument();
+    expect(screen.getByText('3 viewers · last 2 weeks')).toBeInTheDocument();
     expect(screen.getByText('1 investor · 1 founder · 1 engineer')).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -156,15 +171,22 @@ describe('Team viewers page (LAB-3504)', () => {
   it('uses the singular for one viewer', () => {
     render(<TeamViewersView data={{ ...ACME, total: 1, roleMixLabel: '1 investor', viewers: [ACME.viewers[0]] }} />);
 
-    expect(screen.getByText('1 member viewed Acme’s team profile in the last 30 days.')).toBeInTheDocument();
-    expect(screen.getByText('1 viewer · last 30 days')).toBeInTheDocument();
+    expect(screen.getByText('1 member viewed Acme’s team profile in the last 2 weeks.')).toBeInTheDocument();
+    expect(screen.getByText('1 viewer · last 2 weeks')).toBeInTheDocument();
+  });
+
+  it('words the window from the API’s windowDays, so the page and the email cannot drift (LAB-3534)', () => {
+    render(<TeamViewersView data={{ ...ACME, windowDays: 30 }} />);
+
+    expect(screen.getByText('3 members viewed Acme’s team profile in the last 30 days.')).toBeInTheDocument();
+    expect(screen.getByText('3 viewers · last 30 days')).toBeInTheDocument();
   });
 
   it('says so when nobody viewed the team, with no role mix', () => {
     render(<TeamViewersView data={{ ...ACME, total: 0, roleMix: [], roleMixLabel: '', viewers: [] }} />);
 
-    expect(screen.getByText('No members viewed Acme’s team profile in the last 30 days.')).toBeInTheDocument();
-    expect(screen.getByText('0 viewers · last 30 days')).toBeInTheDocument();
+    expect(screen.getByText('No members viewed Acme’s team profile in the last 2 weeks.')).toBeInTheDocument();
+    expect(screen.getByText('0 viewers · last 2 weeks')).toBeInTheDocument();
     expect(screen.getByText('When signed-in members open Acme’s team page, they show up here.')).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Viewers' })).queryAllByRole('link')).toHaveLength(0);
   });
@@ -219,12 +241,61 @@ describe('Team viewers page (LAB-3504)', () => {
   });
 });
 
+describe('Missing card only for viewers who may edit the team (LAB-3534)', () => {
+  const card = () => screen.queryByRole('region', { name: 'Missing from your team profile' });
+  const editButton = () => screen.queryByRole('link', { name: 'Keep your team profile up to date' });
+
+  it('shows a team member who is not a lead the viewers, but no card and no edit button', () => {
+    signedInAs(MEMBER, true);
+    render(<TeamViewersView data={ACME} />);
+
+    expect(rows()).toHaveLength(3);
+    expect(card()).not.toBeInTheDocument();
+    expect(editButton()).not.toBeInTheDocument();
+  });
+
+  it('gives a lead of another team no card either', () => {
+    signedInAs(OTHER_LEAD, true);
+    render(<TeamViewersView data={ACME} />);
+
+    expect(card()).not.toBeInTheDocument();
+  });
+
+  it('shows no card before the store knows the viewer', () => {
+    signedInAs(null);
+    render(<TeamViewersView data={ACME} />);
+
+    expect(rows()).toHaveLength(3);
+    expect(card()).not.toBeInTheDocument();
+  });
+
+  it('shows the card to a directory admin once their role is in the store', () => {
+    signedInAs({ ...ADMIN, rbac: undefined } as IUserInfo);
+    render(<TeamViewersView data={ACME} />);
+    expect(card()).not.toBeInTheDocument();
+
+    act(() => signedInAs(ADMIN, true));
+
+    expect(card()).toBeInTheDocument();
+    expect(editButton()).toHaveAttribute('href', '/teams/team-acme?edit=profile');
+  });
+
+  it('still sends page viewed with the missing fields for a non-lead member', () => {
+    signedInAs(MEMBER, true);
+    render(<TeamViewersView data={ACME} />);
+
+    expect(mockAnalytics.onTeamViewersPageViewed).toHaveBeenCalledWith(
+      expect.objectContaining({ missing: ['focusAreas', 'events', 'deals'] }),
+    );
+  });
+});
+
 describe('Team viewers page without a list (LAB-3504)', () => {
-  it('tells a member who is not a lead that only leads can see it, and names nobody', () => {
+  it('tells a visitor outside the team that only its members can see it, and names nobody (LAB-3534)', () => {
     render(<TeamViewersMessage teamUid="team-acme" teamName="Acme" kind="forbidden" />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Who viewed Acme' })).toBeInTheDocument();
-    expect(screen.getByText('Only Acme’s team leads can see who viewed its team profile.')).toBeInTheDocument();
+    expect(screen.getByText('Only Acme’s team members can see who viewed its team profile.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Back to Acme/ })).toHaveAttribute('href', '/teams/team-acme');
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
     expect(mockAnalytics.onTeamViewersPageViewed).not.toHaveBeenCalled();

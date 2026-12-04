@@ -1,7 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import s from './NewsImage.module.scss';
 import { NEWS_IMAGE_SIZES } from './newsImageSources';
@@ -36,10 +36,16 @@ export function NewsImage(props: NewsImageProps) {
 }
 
 function NewsImageFrame({ src, srcSet, variant, className }: NewsImageProps) {
-  // The gradient is the frame's own background, behind the image rather than instead of it: an SSR'd image that
-  // settles before hydration (so onLoad/onError never fire) still covers it when loaded, and a failed one with alt=""
-  // draws nothing over it.
+  // The gradient is the frame's own background, behind the image rather than instead of it, so a loaded image covers
+  // it and the frame never shows an empty grey box.
   const [state, setState] = useState<LoadState>('loading');
+
+  // LAB-3536: the server HTML has the <img>, so the browser can finish the request before React hydrates. Then
+  // onLoad/onError never fire, and a failed image stays in the frame. Browsers draw their broken-image icon for a
+  // sized <img>, also with alt="". So when the <img> attaches, read an image that already settled: no pixels = failed.
+  const readSettledImage = useCallback((img: HTMLImageElement | null) => {
+    if (img?.complete) setState(img.naturalWidth > 0 ? 'loaded' : 'failed');
+  }, []);
 
   return (
     <span className={clsx(s.frame, s.still, s[variant], state !== 'loaded' && s.pending, className)} data-state={state}>
@@ -48,6 +54,7 @@ function NewsImageFrame({ src, srcSet, variant, className }: NewsImageProps) {
       ) : (
         // LAB-3135: with resized copies the browser picks one by `sizes`; without them `src` is the stored URL.
         <img
+          ref={readSettledImage}
           className={s.img}
           src={src}
           srcSet={srcSet}

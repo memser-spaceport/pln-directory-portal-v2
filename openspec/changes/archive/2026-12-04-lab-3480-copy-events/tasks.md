@@ -1,0 +1,2 @@
+- [x] Move the drawer Copy link and the Embed Copy link and Copy code onto the shared hook, with tests.
+- [x] Run npm run lint and focused npm run test suites.

@@ -2,11 +2,12 @@
 
 import clsx from 'clsx';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import btn from '@/components/common/Button/Button.module.scss';
 import { CaretLeftIcon, CaretRightIcon, CheckIcon, CloseIcon } from '@/components/icons';
+import { CopyStatus } from '@/components/ui/CopyStatus';
+import { copyStateLabel, useCopyToClipboard } from '@/hooks/useCopyToClipboard';
 
 import { ChainIcon } from './EventSummary';
 import e from './EventDrawer.module.scss';
@@ -22,6 +23,7 @@ export interface DrawerToolbarProps {
   showStepper: boolean;
   onNavigate: (uid: string, direction: 'previous' | 'next') => void;
   onClose: () => void;
+  /** Runs after the clipboard took the link. A refused copy shows "Copy failed" and does not call it. */
   onCopied?: () => void;
 }
 
@@ -43,27 +45,14 @@ export function DrawerToolbar({
   onClose,
   onCopied,
 }: DrawerToolbarProps) {
-  const [copied, setCopied] = useState(false);
-  // The toolbar mounts afresh with each event (the drawer keys its body by event), so "Copied" never carries over.
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
+  // LAB-3480: the shared copied state (2 s). The toolbar mounts afresh with each event (the drawer keys its body by
+  // event), so "Copied" never carries over.
+  const { state: copyState, copy: copyText } = useCopyToClipboard();
+  const copied = copyState === 'copied';
 
   const copy = async () => {
     if (!eventUid) return;
-    try {
-      await navigator.clipboard.writeText(eventShareUrl(eventUid));
-    } catch {
-      // The clipboard can be refused (insecure origin, permissions); the label still confirms the press.
-    }
-    setCopied(true);
-    onCopied?.();
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), 2000);
+    if ((await copyText(eventShareUrl(eventUid))) === 'copied') onCopied?.();
   };
 
   return (
@@ -77,12 +66,13 @@ export function DrawerToolbar({
             size="xs"
             className={e.btn}
             onClick={copy}
-            aria-label={copied ? 'Link copied' : 'Copy link'}
+            aria-label={copyStateLabel(copyState, 'Copy link', 'Link copied')}
           >
             {copied ? <CheckIcon width={14} height={14} /> : <ChainIcon size={14} />}
-            <span className={e.btnLabelWide}>{copied ? 'Copied' : 'Copy link'}</span>
+            <span className={e.btnLabelWide}>{copyStateLabel(copyState, 'Copy link')}</span>
           </Button>
         )}
+        {eventUid && <CopyStatus state={copyState} label={copyStateLabel(copyState, 'Copy link', 'Link copied')} />}
         {eventUid && editHref && (
           <Link href={editHref} className={clsx(btn.root, btn.xs, btn.border, btn.neutral, e.btn)}>
             Edit

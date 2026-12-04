@@ -796,7 +796,28 @@ describe('EventDrawerView (LAB-3216)', () => {
       });
       expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/events/all?event=labweek-lisbon`);
       expect(screen.getByRole('button', { name: 'Link copied' })).toHaveTextContent('Copied');
+      expect(screen.getByTestId('event-drawer-toolbar').querySelector('[data-copy-status]')).toHaveTextContent(
+        'Link copied',
+      );
       expect(onLinkCopied).toHaveBeenCalledTimes(1);
+    });
+
+    it('LAB-3480: a refused copy says "Copy failed" on the button and records no copy', async () => {
+      const writeText = jest.fn(async () => {
+        throw new Error('denied');
+      });
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+      const onLinkCopied = jest.fn();
+      render(<Harness onLinkCopied={onLinkCopied} />);
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+      });
+      expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/events/all?event=labweek-lisbon`);
+      expect(screen.getByRole('button', { name: 'Copy failed' })).toHaveTextContent('Copy failed');
+      expect(screen.getByTestId('event-drawer-toolbar').querySelector('[data-copy-status]')).toHaveTextContent(
+        'Copy failed',
+      );
+      expect(onLinkCopied).not.toHaveBeenCalled();
     });
 
     it('has no "Open in PL Events" even with the app address and the event id (LAB-3420)', () => {

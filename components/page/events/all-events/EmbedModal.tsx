@@ -6,8 +6,9 @@ import type { EmbedDetails } from '@/analytics/events.analytics';
 import { Button } from '@/components/common/Button';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Modal } from '@/components/common/Modal';
-import { toast } from '@/components/core/ToastContainer';
 import { CloseIcon } from '@/components/icons';
+import { CopyStatus } from '@/components/ui/CopyStatus';
+import { copyStateLabel, useCopyToClipboard } from '@/hooks/useCopyToClipboard';
 import { withEmbedDetails } from '@/services/events/all-events.filters';
 import m from '@/components/page/deals/SubmitDealModal/SubmitDealModal.module.scss';
 
@@ -15,8 +16,8 @@ import type { CalMode } from './calendar/weeks';
 import type { AllEventsView } from './icons';
 import s from './EmbedModal.module.scss';
 
-/** How long "Link copied" / "Code copied" stays on the pressed button. */
-export const COPIED_MS = 2000;
+/** The line under the code after a refused copy: the code is selected, so the member can copy it (LAB-3480 rule 6). */
+const COPY_MANUAL_HINT = 'Press Ctrl+C or ⌘C to copy it.';
 
 /**
  * "List view · Lisbon", "Month calendar · All live & upcoming events", "Map view · All past events": what the embed
@@ -61,8 +62,9 @@ type Copied = 'link' | 'code';
  * code, and Copy link / Copy code. The page is the editor for what it shows (filter it, then embed it); the one option
  * is where an event's details open (LAB-3392): in the embed by default, or on LabOS in a new tab (`details=labos`).
  *
- * Ours, not in the prototype: a refused clipboard shows an error toast and leaves the button as it was (the prototype
- * says "copied" anyway); the code has `loading="lazy"`; focus goes back to the Embed button on close.
+ * Ours, not in the prototype: a refused clipboard says "Copy failed" on the pressed button (LAB-3480; the prototype
+ * says "copied" anyway). For the code, it also selects the code and says "Press Ctrl+C or ⌘C to copy it." The code has
+ * `loading="lazy"`; focus goes back to the Embed button on close.
  */
 export function EmbedModal({
   isOpen,
@@ -86,21 +88,25 @@ export function EmbedModal({
 }) {
   // Not kept between openings: each embed starts from the default.
   const [onLabOs, setOnLabOs] = useState(false);
+  const [manualCode, setManualCode] = useState(false);
   const [wasOpen, setWasOpen] = useState(isOpen);
   if (wasOpen !== isOpen) {
     setWasOpen(isOpen);
-    if (!isOpen) setOnLabOs(false);
+    if (!isOpen) {
+      setOnLabOs(false);
+      setManualCode(false);
+    }
   }
   const fullLink = withEmbedDetails(link, onLabOs);
   const code = embedCode(fullLink, frameTitle);
-  const [copied, setCopied] = useState<Copied | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
+  // LAB-3480: the shared copied state, one key per button (2 s, restarts on each copy, clears on unmount).
+  const { stateOf, copy: copyText } = useCopyToClipboard<Copied>();
+  const linkLabel = copyStateLabel(stateOf('link'), 'Copy link', 'Link copied');
+  const codeLabel = copyStateLabel(stateOf('code'), 'Copy code', 'Code copied');
+  const announced = stateOf('link') !== 'idle' ? linkLabel : codeLabel;
+  const announcedState = stateOf('link') !== 'idle' ? stateOf('link') : stateOf('code');
+  // After a refused code copy, the code stays selected with the manual line until the next press or close.
+  const codeRef = useRef<HTMLPreElement>(null);
 
   // Focus moves into the dialog on open and back to what opened it (the Embed button) on close.
   const closeBtn = useRef<HTMLButtonElement>(null);
@@ -115,17 +121,24 @@ export function EmbedModal({
     returnTo.current = null;
   }, [isOpen]);
 
+  // Only the newest press may show the manual line: a code copy that settles after a newer press does nothing.
+  const lastPress = useRef(0);
   const copy = async (what: Copied) => {
-    try {
-      await navigator.clipboard.writeText(what === 'code' ? code : fullLink);
-    } catch {
-      toast.error(what === 'code' ? 'Could not copy the code' : 'Could not copy the link');
+    const press = ++lastPress.current;
+    setManualCode(false);
+    const result = await copyText(what === 'code' ? code : fullLink, what);
+    if (result === 'copied') {
+      onCopied(what, onLabOs ? 'labos' : 'embed');
       return;
     }
-    setCopied(what);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(null), COPIED_MS);
-    onCopied(what, onLabOs ? 'labos' : 'embed');
+    if (what !== 'code' || press !== lastPress.current || !codeRef.current) return;
+    setManualCode(true);
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    const range = document.createRange();
+    range.selectNodeContents(codeRef.current);
+    selection?.addRange(range);
+    codeRef.current.focus();
   };
 
   return (
@@ -158,9 +171,10 @@ export function EmbedModal({
             <span className={m.fieldLabel} id="events-embed-code-label">
               Embed code
             </span>
-            <pre className={s.code} aria-labelledby="events-embed-code-label" tabIndex={0}>
+            <pre ref={codeRef} className={s.code} aria-labelledby="events-embed-code-label" tabIndex={0}>
               {code}
             </pre>
+            {manualCode && <span className={m.helperText}>{COPY_MANUAL_HINT}</span>}
             <span className={m.helperText}>
               New events that match appear on their own. Change <code>height</code> to fit your page.
             </span>
@@ -181,11 +195,12 @@ export function EmbedModal({
 
         <div className={m.footer}>
           <button type="button" className={s.linkBtn} onClick={() => void copy('link')}>
-            {copied === 'link' ? 'Link copied' : 'Copy link'}
+            {linkLabel}
           </button>
+          <CopyStatus state={announcedState} label={announced} />
           <div className={m.footerActions}>
             <Button style="fill" variant="primary" size="s" onClick={() => void copy('code')}>
-              {copied === 'code' ? 'Code copied' : 'Copy code'}
+              {codeLabel}
             </Button>
           </div>
         </div>

@@ -1,0 +1,1957 @@
+@use 'styles/media';
+
+// LAB-3484 researcher directory v2. Production pieces carry their own styles:
+// SpvTopBar, Button, Badge, Input, Drawer, Modal and the SubmitDealModal chrome.
+// This file holds the page layout, cards, focus tiles, drawer body and stepper.
+
+$text: var(--foreground-neutral-primary, #0a0c11);
+$text-2: var(--foreground-neutral-secondary, #455468);
+$text-3: var(--foreground-neutral-tertiary, #8897ae);
+$brand: var(--foreground-brand-primary, #1b4dff);
+$border: var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+$border-hover: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+$hover-bg: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+$brand-soft: var(--background-brand-subtle, #eef2ff);
+$error: var(--foreground-error-primary, #d21a0e);
+
+// plrd.org's page: white, full-width bands, hairlines, a lot of air. Our font,
+// their rhythm: uppercase eyebrows, large light headings, pills, soft cards.
+$tint: var(--background-neutral-secondary, #f8fafc);
+$ink: var(--foreground-neutral-primary, #0a0c11);
+$card-shadow:
+  0 1px 2px rgba(14, 15, 17, 0.03),
+  0 4px 16px -8px rgba(14, 15, 17, 0.06);
+
+.page {
+  min-height: 100vh;
+  padding-bottom: 96px;
+  background: var(--background-neutral-primary, #fff);
+  color: $text;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.band {
+  padding: 56px 16px;
+
+  @include media.tablet-landscape {
+    padding: 88px 24px;
+  }
+}
+
+.bandTint {
+  border-top: 1px solid $border;
+  border-bottom: 1px solid $border;
+  background: $tint;
+}
+
+.bandInner {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: $text-2;
+}
+
+.sectionHead {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sectionEyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 1.9px;
+  text-transform: uppercase;
+  color: $brand;
+}
+
+.bandTitle {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 34px;
+  letter-spacing: -0.8px;
+
+  @include media.tablet-landscape {
+    font-size: 36px;
+    line-height: 40px;
+    letter-spacing: -1px;
+  }
+}
+
+// The DS Button, a little taller and wider than size l, arrow after the label. Rectangular (8px), like every button here.
+.pill.pill {
+  gap: 8px;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.arrowLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  color: $ink;
+  text-decoration: none;
+
+  svg {
+    transition: transform 0.15s;
+  }
+
+  &:hover svg {
+    transform: translateX(2px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $brand;
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+}
+
+// Dark closing band, as plrd ends its page: one sentence and a white pill.
+.closing {
+  padding: 64px 16px;
+  background: $ink;
+  color: var(--Neutral-White, #fff);
+
+  @include media.tablet-landscape {
+    padding: 96px 24px;
+  }
+}
+
+.closingInner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 640px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.closingTitle {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 34px;
+  letter-spacing: -0.8px;
+  text-wrap: balance;
+
+  @include media.tablet-landscape {
+    font-size: 40px;
+    line-height: 46px;
+    letter-spacing: -1.2px;
+  }
+}
+
+.closingLead {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.closingPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  margin-top: 8px;
+  padding: 0 24px;
+  border: none;
+  border-radius: 8px;
+  background: var(--Neutral-White, #fff);
+  font-size: 15px;
+  font-weight: 600;
+  color: $ink;
+  cursor: pointer;
+  transition: background 0.15s;
+
+  svg {
+    transition: transform 0.15s;
+  }
+
+  &:hover {
+    background: var(--background-neutral-secondary, #f8fafc);
+
+    svg {
+      transform: translateX(2px);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--Neutral-White, #fff);
+    outline-offset: 3px;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// Hero: a full-width band, not a boxed card. The PL gradient's two stops
+// (#427DFF → #44D5BB) as low glows behind the orbit, on white.
+.heroBand {
+  position: relative;
+  overflow: hidden;
+  // plrd's hero is plain white; one faint glow stays behind the orbit only.
+  background:
+    radial-gradient(440px 340px at 80% 50%, rgba(66, 125, 255, 0.08), transparent 70%),
+    var(--background-neutral-primary, #fff);
+}
+
+.heroInner {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: center;
+  gap: 40px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 48px 16px 56px;
+
+  @include media.tablet-landscape {
+    padding: 72px 24px;
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: minmax(0, 1fr) 480px;
+    gap: 48px;
+    padding: 64px 24px;
+  }
+}
+
+.heroCopy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+// plrd's headline scale (52/55, tight tracking, light weight), in our font.
+.heroTitle {
+  max-width: 600px;
+  margin: 0;
+  font-size: 36px;
+  font-weight: 500;
+  line-height: 40px;
+  letter-spacing: -1.2px;
+  text-wrap: balance;
+
+  @include media.tablet-landscape {
+    font-size: 52px;
+    line-height: 56px;
+    letter-spacing: -1.8px;
+  }
+}
+
+.heroLead {
+  max-width: 500px;
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: $text-2;
+
+  @include media.tablet-landscape {
+    font-size: 18px;
+    line-height: 28px;
+  }
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+  width: 100%;
+  margin-top: 12px;
+}
+
+// Phone: the orbit becomes a facepile and a count under the action.
+.heroFacepile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  @media (min-width: 1024px) {
+    display: none;
+  }
+}
+
+.facepile {
+  display: inline-flex;
+}
+
+.facepileItem.facepileItem {
+  border: 2px solid var(--background-neutral-primary, #fff);
+
+  & + & {
+    margin-left: -8px;
+  }
+}
+
+// The orbit: every researcher's face on two faint rings, the count at the core.
+.orbit {
+  position: relative;
+  display: none;
+  width: 480px;
+  height: 480px;
+
+  @media (min-width: 1024px) {
+    display: block;
+  }
+}
+
+.ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border: 1px solid $border;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.ringInner {
+  width: 236px;
+  height: 236px;
+}
+
+.ringOuter {
+  width: 412px;
+  height: 412px;
+  border-style: dashed;
+}
+
+.orbitCore {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 152px;
+  height: 152px;
+  // The PL gradient (#427DFF → #44D5BB) at full strength on the ring, where
+  // there is no text, and as a pale wash under the logo and count, which stay
+  // dark for contrast (design-thinking lesson 59).
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background:
+    linear-gradient(135deg, rgba(66, 125, 255, 0.14), rgba(68, 213, 187, 0.18)) padding-box,
+    linear-gradient(var(--background-neutral-primary, #fff), var(--background-neutral-primary, #fff)) padding-box,
+    linear-gradient(135deg, #427dff, #44d5bb) border-box;
+  box-shadow: 0 16px 40px -16px rgba(27, 77, 255, 0.2);
+  transform: translate(-50%, -50%);
+}
+
+// AppLogo ships at 48px; CSS beats its width/height attributes.
+.orbitLogo {
+  display: flex;
+  margin-bottom: 6px;
+
+  svg {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.orbitCount {
+  font-size: 14px;
+  line-height: 20px;
+  color: $text-2;
+
+  strong {
+    font-weight: 600;
+    color: $text;
+  }
+}
+
+.orbitCoreSub {
+  font-size: 12px;
+  line-height: 16px;
+  color: $text-3;
+}
+
+.orbitFace {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  animation: orbitIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  &:focus-visible {
+    outline: none;
+
+    .orbitAvatar {
+      outline: 2px solid $brand;
+      outline-offset: 2px;
+    }
+  }
+
+  &:hover,
+  &:focus-visible {
+    z-index: 2;
+
+    .orbitAvatar {
+      transform: scale(1.08);
+      box-shadow: 0 10px 24px -10px rgba(14, 15, 17, 0.24);
+    }
+
+    .orbitName {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  }
+}
+
+.orbitAvatar.orbitAvatar {
+  width: 52px;
+  height: 52px;
+  border: 3px solid var(--background-neutral-primary, #fff);
+  box-shadow: 0 6px 16px -8px rgba(14, 15, 17, 0.14);
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+
+.orbitFaceBig .orbitAvatar.orbitAvatar {
+  width: 64px;
+  height: 64px;
+  font-size: 20px;
+}
+
+// The name, on hover or focus, as a dark label under the face.
+.orbitName {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--Neutral-White, #fff);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -4px);
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+}
+
+@keyframes orbitIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbitFace {
+    animation: none;
+  }
+
+  .orbitAvatar.orbitAvatar,
+  .orbitName {
+    transition: none;
+  }
+}
+
+.footerWrap {
+  max-width: 1120px;
+  margin: 40px auto 0;
+  padding: 0 16px;
+
+  @include media.tablet-landscape {
+    padding: 0 24px;
+  }
+}
+
+.btnFlex {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  @media (max-width: 639px) {
+    width: 100%;
+  }
+}
+
+.heroNote {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: $text-2;
+}
+
+// Sections
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.blockHead,
+.listHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.blockTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.4px;
+}
+
+.count {
+  font-weight: 400;
+  color: $text-3;
+}
+
+.textButton {
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: $brand;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.search {
+  width: 100%;
+
+  @include media.tablet-landscape {
+    width: 320px;
+  }
+}
+
+// Focus tiles: control chips, so they hover in brand blue.
+// On a phone the four tiles were a 470px stack, so a tap filtered a list below
+// the fold. They are one swipeable row there instead (Peerlist, Polywork keep
+// topic filters to one line); the next tile peeks to say the row scrolls.
+.focusGrid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 78%;
+  gap: 12px;
+  margin: 0 -16px;
+  padding: 2px 16px 4px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 16px;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  > * {
+    scroll-snap-align: start;
+  }
+
+  @media (min-width: 640px) {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(2, 1fr);
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.focusTile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+  border: 1px solid $border;
+  border-radius: 16px;
+  background: var(--background-neutral-primary, #fff);
+  box-shadow: $card-shadow;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+
+  &:hover {
+    border-color: $brand;
+    box-shadow: 0 16px 32px -16px rgba(27, 77, 255, 0.16);
+    transform: translateY(-2px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover {
+      transform: none;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid $brand;
+    outline-offset: 2px;
+  }
+}
+
+.focusTileOn {
+  border-color: $brand;
+  background: $brand-soft;
+}
+
+// plrd numbers its steps (01 Diagnose); the tiles take the same index.
+.focusIndex {
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 1.2px;
+  color: $text-3;
+  font-variant-numeric: tabular-nums;
+}
+
+.focusName {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -0.3px;
+  color: $text;
+}
+
+.focusCount {
+  font-size: 14px;
+  line-height: 20px;
+  color: $text-2;
+
+  strong {
+    font-weight: 600;
+    color: $text;
+  }
+}
+
+.focusBar {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: $hover-bg;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: $brand;
+  }
+}
+
+.focusTopics {
+  font-size: 13px;
+  line-height: 18px;
+  color: $text-2;
+}
+
+// The tile's press, said at rest: brand ink and an arrow, pinned to the tile's
+// floor so a row of tiles lines its actions up. The arrow nudges on hover.
+.focusAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: $brand;
+
+  svg {
+    flex-shrink: 0;
+    transition: transform 0.15s;
+  }
+
+  .focusTile:hover & svg:last-child {
+    transform: translateX(2px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    svg {
+      transition: none;
+    }
+  }
+}
+
+// Researcher cards
+.cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: 900px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.card {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 20px;
+  border: 1px solid $border;
+  border-radius: 16px;
+  background: var(--background-neutral-primary, #fff);
+  box-shadow: $card-shadow;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+
+  &:hover {
+    border-color: $border-hover;
+    box-shadow: 0 16px 32px -16px rgba(14, 15, 17, 0.12);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $brand;
+    outline-offset: 2px;
+  }
+}
+
+.avatar,
+.avatarSmall,
+.avatarLarge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: $brand-soft;
+  font-weight: 600;
+  color: $brand;
+}
+
+.avatar {
+  width: 48px;
+  height: 48px;
+  font-size: 16px;
+}
+
+.avatarSmall {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+
+.avatarLarge {
+  width: 64px;
+  height: 64px;
+  font-size: 20px;
+}
+
+.avatarPhoto {
+  overflow: hidden;
+  background: $hover-bg;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cardName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+  color: $text;
+}
+
+.cardRole {
+  font-size: 14px;
+  line-height: 20px;
+  color: $text-2;
+}
+
+.cardLine {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: $text;
+}
+
+// Preview only: the line someone has not written yet.
+.cardLinePending {
+  font-weight: 400;
+  color: $text-3;
+}
+
+// The walkthrough's preview draws the card as a picture, not a control.
+.cardStatic {
+  cursor: default;
+
+  &:hover {
+    border-color: $border;
+  }
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.meta {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: $text-2;
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 24px;
+  border: 1px dashed $border-hover;
+  border-radius: 12px;
+  background: var(--background-neutral-primary, #fff);
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+// Profile drawer
+.drawer {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+// Slack / hilos: a slim bar that names the panel and holds the close, pinned while the body scrolls.
+.drawerBar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 16px 0 24px;
+  border-bottom: 1px solid $border;
+  background: var(--background-neutral-primary, #fff);
+}
+
+.drawerBarTitle {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: $text-2;
+}
+
+.drawerBody {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 28px 16px 48px;
+
+  @media (min-width: 640px) {
+    padding: 32px 32px 48px;
+  }
+}
+
+// Identity stacked under the photo, as Circle and Slack draw it.
+.drawerHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.drawerPhoto.drawerPhoto {
+  width: 80px;
+  height: 80px;
+  margin-bottom: 12px;
+  font-size: 24px;
+}
+
+.drawerName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -0.4px;
+}
+
+.drawerRole {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: $text-2;
+}
+
+// Square / hilos: label and value on one line each, hairlines between.
+.facts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border-top: 1px solid $border;
+}
+
+.fact {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid $border;
+  font-size: 14px;
+  line-height: 20px;
+
+  dt {
+    color: $text-3;
+  }
+
+  dd {
+    margin: 0;
+    color: $text;
+  }
+}
+
+.factLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: $brand;
+  text-decoration: none;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.drawerTabs.drawerTabs {
+  margin-bottom: -4px;
+}
+
+// The tab strip is the divider, so the first section under it drops its own.
+.drawerTabs + .section {
+  padding-top: 0;
+  border-top: none;
+}
+
+.closeButton {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--transparent-dark-8, rgba(14, 15, 17, 0.08));
+  }
+
+  &:focus-visible {
+    outline: 2px solid $brand;
+  }
+}
+
+.inlineLink {
+  color: $brand;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid $border;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.currentCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  border: 1px solid $border;
+  border-radius: 12px;
+  background: $tint;
+}
+
+.currentTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 26px;
+}
+
+.body {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: $text-2;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.empty {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: $text-2;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workMain {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.workTitle {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 22px;
+  color: $text;
+  text-decoration: none;
+
+  &:hover {
+    color: $brand;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $brand;
+    outline-offset: 2px;
+  }
+}
+
+// The outbound mark rides the title's last line, in the meta grey, brand on hover.
+.workOut {
+  display: inline-flex;
+  margin-left: 4px;
+  vertical-align: -2px;
+  color: $text-3;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .workTitle:hover & {
+    color: $brand;
+  }
+}
+
+// "With Hana Sato, R. Lindqvist" under a work, as paper listings read.
+.workAuthors {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: $text-2;
+}
+
+.inlinePerson {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: $brand;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $brand;
+    outline-offset: 1px;
+  }
+}
+
+.personRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.personText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.personName {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  color: $brand;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.personNameStatic {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.relation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: $text;
+}
+
+// Join walkthrough (inside SubmitDealModal's chrome)
+// Full screen on a phone: drop the overlay's gutter.
+.joinOverlay.joinOverlay {
+  @media (max-width: 639px) {
+    padding: 0;
+  }
+}
+
+.joinRoot.joinRoot {
+  @media (max-width: 639px) {
+    width: 100%;
+    max-width: 100%;
+    max-height: 100dvh;
+    height: 100dvh;
+    border-radius: 0;
+  }
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 16px 24px 0;
+  list-style: none;
+}
+
+.stepItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: $text-2;
+}
+
+.stepBar {
+  height: 4px;
+  border-radius: 2px;
+  background: $hover-bg;
+}
+
+.stepDone .stepBar,
+.stepActive .stepBar {
+  background: $brand;
+}
+
+.stepActive {
+  font-weight: 600;
+  color: $text;
+}
+
+.stepLabel {
+  @media (max-width: 389px) {
+    font-size: 11px;
+  }
+}
+
+.reuseNote {
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: $hover-bg;
+  font-size: 14px;
+  line-height: 20px;
+  color: $text-2;
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+// Control chips hover in brand blue (kit: two chip families).
+.chip {
+  padding: 8px 12px;
+  border: 1px solid $border;
+  border-radius: 9999px;
+  background: var(--background-neutral-primary, #fff);
+  font-size: 14px;
+  line-height: 20px;
+  color: $text;
+  cursor: pointer;
+
+  &:hover {
+    border-color: $brand;
+    color: $brand;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $brand;
+    outline-offset: 2px;
+  }
+}
+
+.chipOn {
+  border-color: $brand;
+  background: $brand-soft;
+  color: $brand;
+  font-weight: 500;
+}
+
+.optional {
+  font-weight: 400;
+  color: $text-3;
+}
+
+// Helper or error on the left, the character count on the right of the same line.
+.fieldFoot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.counter {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  color: $text-3;
+}
+
+// Walkthrough: the directory card, drawn as you fill it in.
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid $border;
+}
+
+.previewTitle {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: $text-2;
+}
+
+.error {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: $error;
+}
+
+// On a phone, the footer's pair fills the row (kit lesson 36). The right
+// padding keeps the pair clear of the prototype comment button (56px, fixed
+// 16px from the corner), which the shared shell draws over every prototype.
+.joinFooter.joinFooter {
+  justify-content: flex-end;
+
+  @media (max-width: 639px) {
+    padding-right: 80px;
+
+    > * {
+      flex: 1;
+    }
+  }
+}
+
+// Prototype preview bar
+.previewBar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100vw - 32px);
+  padding: 6px;
+  border-radius: 9999px;
+  background: var(--foreground-neutral-primary, #0a0c11);
+  transform: translateX(-50%);
+  box-shadow: 0 8px 24px var(--transparent-dark-16, rgba(14, 15, 17, 0.16));
+
+  // Pinned left on a phone, clear of the prototype comment button.
+  @media (max-width: 479px) {
+    left: 16px;
+    transform: none;
+  }
+}
+
+.previewLabel {
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  white-space: nowrap;
+
+  @media (max-width: 479px) {
+    display: none;
+  }
+}
+
+.previewBtn {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--Neutral-White, #fff);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--transparent-light-12, rgba(255, 255, 255, 0.12));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--Neutral-White, #fff);
+  }
+
+  @media (max-width: 479px) {
+    padding: 6px 10px;
+  }
+}
+
+.previewBtnOn {
+  background: var(--Neutral-White, #fff);
+  color: var(--foreground-neutral-primary, #0a0c11);
+
+  &:hover {
+    background: var(--Neutral-White, #fff);
+  }
+}
+
+// All researchers page
+.allBand.allBand {
+  padding-top: 40px;
+
+  @include media.tablet-landscape {
+    padding-top: 56px;
+  }
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: $text-2;
+  cursor: pointer;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover {
+    color: $text;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $brand;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.allTitle {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 38px;
+  letter-spacing: -1px;
+
+  @include media.tablet-landscape {
+    font-size: 44px;
+    line-height: 50px;
+    letter-spacing: -1.4px;
+  }
+}
+
+.allControls {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  @media (min-width: 1024px) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+// The area tabs scroll sideways on a phone rather than wrap into a block.
+.areaTabs.areaTabs {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.resultCount {
+  margin: -16px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: $text-3;
+}
+
+// Public work in the drawer: one hairline-separated list, as a paper list reads,
+// instead of a gap that leaves the rows floating.
+.workList.workList {
+  gap: 0;
+}
+
+.workRow {
+  padding: 16px 0;
+  border-bottom: 1px solid $border;
+
+  &:first-child {
+    padding-top: 4px;
+  }
+
+  &:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+}
+
+// ── All researchers: the members directory (values from researcher-directory v1,
+// which transcribes production's members toolbar, rail and card).
+.dir {
+  border-top: 1px solid $border;
+}
+
+// Production's rail sits under an 80px app header; this page's top bar is 64px.
+.dirRail.dirRail {
+  @media (min-width: 1024px) {
+    position: sticky;
+    top: 64px;
+    align-self: flex-start;
+    height: calc(100vh - 64px);
+  }
+}
+
+.dirFilters {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.dirFiltersHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 16px 20px;
+  border-bottom: 1px solid $border;
+}
+
+.dirFiltersTitle {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: $text;
+}
+
+.dirClear {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: $brand;
+  cursor: pointer;
+}
+
+.dirFiltersBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 20px 20px;
+}
+
+.dirFilterRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+.dirFilterLabel {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: $text-2;
+}
+
+.dirFilterCount {
+  font-size: 12px;
+  line-height: 16px;
+  color: $text-3;
+  font-variant-numeric: tabular-nums;
+}
+
+.dirBack.dirBack {
+  margin: 16px 16px 0;
+
+  @media (min-width: 1024px) {
+    margin: 0 40px;
+  }
+}
+
+.dirToolbar.dirToolbar {
+  align-items: center;
+  gap: 16px;
+}
+
+.dirToolbarLeft {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.dirTitle {
+  display: flex;
+  flex-shrink: 0;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.dirTitleText {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 40px;
+  color: $text;
+}
+
+.dirTitleCount {
+  font-size: 14px;
+  line-height: 20px;
+  color: $text-3;
+}
+
+.dirSearch {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  max-width: 400px;
+  height: 40px;
+  padding: 8px 12px;
+  border: 1px solid $border;
+  border-radius: 8px;
+  background: var(--background-base-white, #fff);
+  color: $text-3;
+
+  &:focus-within {
+    border-color: $brand;
+  }
+}
+
+.dirSearchInput {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 14px;
+  line-height: 20px;
+  color: $text;
+
+  &::placeholder {
+    color: $text-3;
+  }
+}
+
+.dirCard {
+  position: relative;
+  display: flex;
+}
+
+.dirCardRoot {
+  height: 100%;
+}
+
+.dirDetails {
+  flex: 1;
+}
+
+// The stretched name: its ::after covers the card, so the whole card opens the profile.
+.dirCardOpen {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      outline: 2px solid $brand;
+      outline-offset: 2px;
+      border-radius: 12px;
+    }
+  }
+}
+
+.dirResearch {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid $border;
+}
+
+.dirTags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+// Above the stretched button, so a tag filters instead of opening the profile.
+.dirTag {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+}
+
+.dirMeta {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: $text-3;
+  text-align: center;
+}
+
+.dirEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 64px 16px;
+  text-align: center;
+}
+
+.dirEmptyText {
+  font-size: 14px;
+  line-height: 20px;
+  color: $text-3;
+}
+
+// Production hides this toolbar below 960px and swaps in its mobile bar, which this
+// prototype doesn't carry; keep title, search and sort, wrapped, on small screens.
+.dirToolbar.dirToolbar {
+  @media (max-width: 959px) {
+    display: flex;
+    flex-wrap: wrap;
+    height: auto;
+    position: static;
+    border-bottom: none;
+    background: transparent;
+
+    .dirToolbarLeft {
+      flex-wrap: wrap;
+      flex-basis: 100%;
+    }
+
+    .dirSearch {
+      flex-basis: 100%;
+      max-width: none;
+    }
+  }
+}
+
+// The intro press under the identity: a step below the role line.
+.drawerIntro.drawerIntro {
+  margin-top: 12px;
+}
+
+// Second group in the review bar ("Profile: Drawer | Page"), set off from the first.
+.previewLabelGap {
+  margin-left: 8px;
+  padding-left: 12px;
+  border-left: 1px solid var(--transparent-light-12, rgba(255, 255, 255, 0.12));
+}
+
+// ── Researcher profile page (member profile layout)
+.pageColumn.pageColumn {
+  width: 100%;
+  padding-top: 24px;
+
+  @media (min-width: 960px) {
+    width: 900px;
+  }
+}
+
+.pageBack.pageBack {
+  margin-bottom: 12px;
+}
+
+// The focus area leads the tags, in the role badges' slot (production's `.funds` paint is enum-locked to roles).
+.pageFocusTag {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--background-brand-soft-surface, #f2f5ff);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: $brand;
+  white-space: nowrap;
+}
+
+.pageCurrentTitle {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: $text;
+}
+
+.pageMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: $text-3;
+}
+
+// Two or three topics, not five skills: whole words, no 80px cap.
+.pageTag.pageTag {
+  max-width: none;
+}
+
+// Two groups no longer fit one line on a phone: wrap, one group a line.
+@media (max-width: 479px) {
+  .previewBar.previewBar {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: max-content;
+    border-radius: 20px;
+  }
+
+  .previewLabelGap.previewLabelGap {
+    display: inline;
+    flex-basis: 100%;
+    margin: 4px 0 0;
+    padding: 4px 0 0;
+    border-left: none;
+    border-top: 1px solid var(--transparent-light-12, rgba(255, 255, 255, 0.12));
+    text-align: center;
+  }
+}
+
+// profile-simplified's tab strip under the Meet card.
+.profileTabs {
+  margin-top: 8px;
+}
+
+.relatedList {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Cover presses at their own width: the Hero's grid made each half of 560px.
+.coverPresses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  grid-column: 1 / -1;
+}
+
+.coverPress.coverPress.coverPress {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  min-width: 120px;
+  margin: 0;
+
+  @media (max-width: 639px) {
+    flex: 1;
+  }
+}

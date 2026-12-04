@@ -40,6 +40,8 @@ import type { ListingMeta, ListingStatus } from './listings';
 import { ConfirmDialog } from '@/components/core/ConfirmDialog/ConfirmDialog';
 
 interface JobReferRoleRowProps {
+  /** Replaces the Apply press's DS button classes (`profile-simplified`: the glossy primary). */
+  applyClassName?: string;
   role: IJobRole;
   teamId: string;
   teamName: string;
@@ -192,6 +194,7 @@ export function JobReferRoleRow(props: JobReferRoleRowProps) {
     onToggleSave,
     ownListing,
     manage,
+    applyClassName,
   } = props;
   /** The listing as its owner sees it, however the owner's controls are drawn. */
   const owned = manage?.meta ?? ownListing;
@@ -397,7 +400,7 @@ export function JobReferRoleRow(props: JobReferRoleRowProps) {
                  tab, middle-click, copy address). `Button` renders a <button>
                  and nesting one inside an <a> is invalid. */
                   <a
-                    className={clsx(btn.root, btn.small, btn.fill, btn.primary, js.applyButton)}
+                    className={clsx(applyClassName ?? [btn.root, btn.small, btn.fill, btn.primary], js.applyButton)}
                     aria-label={`Apply to ${roleTitle}`}
                     {...linkProps}
                   >

@@ -76,10 +76,19 @@ export function MonthYearPicker({
         setOpen(next);
       }}
     >
-      <Popover.Trigger className={clsx(sd.trigger, s.yearPicker, k.monthTrigger)} aria-label={`${label}: go to a month`}>
+      <Popover.Trigger
+        className={clsx(sd.trigger, s.yearPicker, k.monthTrigger)}
+        aria-label={`${label}: go to a month`}
+      >
         {label}
         <svg className={sd.caret} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
-          <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M4 6L8 10L12 6"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       </Popover.Trigger>
       <Popover.Portal>
@@ -90,7 +99,9 @@ export function MonthYearPicker({
               maxDetail="year"
               minDetail="year"
               activeStartDate={new Date(shownYear, 0, 1)}
-              onActiveStartDateChange={({ activeStartDate }) => activeStartDate && setShownYear(activeStartDate.getFullYear())}
+              onActiveStartDateChange={({ activeStartDate }) =>
+                activeStartDate && setShownYear(activeStartDate.getFullYear())
+              }
               value={new Date(year, month, 1)}
               prev2Label={null}
               next2Label={null}

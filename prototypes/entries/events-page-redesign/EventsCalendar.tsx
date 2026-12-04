@@ -37,6 +37,7 @@ import c from '../event-drawer-redesign/EventsCalendarPage.module.scss';
 import { startTime, timeLine } from '../event-drawer-redesign/format';
 
 import { DETAILS, addDays, at, iso, zoneOf, type CalEvent } from './mocks';
+import { useFocusColor, useFocusPalette } from './FocusColor';
 import { EventImage } from '../events-shared/EventImage';
 import { GoingTag } from '../events-shared/GoingTag';
 import k from './EventsCalendar.module.scss';
@@ -214,11 +215,7 @@ export function EventsCalendar({
           <MonthYearPicker
             year={mode === 'month' ? month.year : at(day).getFullYear()}
             month={mode === 'month' ? month.month : at(day).getMonth()}
-            label={
-              mode === 'month'
-                ? label
-                : at(day).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-            }
+            label={mode === 'month' ? label : at(day).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
             events={events}
             onPick={(year, m) => {
               setMonth({ year, month: m });
@@ -427,7 +424,7 @@ function EventBar({
   const dayIndex = (d: string) => (at(d).getDay() + 6) % 7;
   const startCol = event.startDate < from ? 0 : dayIndex(event.startDate);
   const endCol = event.endDate > to ? 6 : dayIndex(event.endDate);
-  const color = detail.tags[0]?.color ?? '#1E88E5';
+  const color = useFocusColor(event.uid);
   const starts = event.startDate >= from;
 
   return (
@@ -579,15 +576,17 @@ function SpanCard({
   onOpen,
 }: CardProps & { event: CalEvent; style?: CSSProperties }) {
   const detail = DETAILS[event.uid];
+  const color = useFocusColor(event.uid);
+  const palette = useFocusPalette(event.uid);
   return (
     <button
       type="button"
       data-event-uid={event.uid}
       className={clsx(k.span, event.uid === highlightUid && k.cardHighlight)}
-      style={{ ...style, ...tint(event) }}
+      style={{ ...style, ...tint(color) }}
       onClick={() => onOpen(event.uid)}
     >
-      <EventImage uid={event.uid} className={k.spanThumb} />
+      <EventImage uid={event.uid} className={k.spanThumb} palette={palette} />
       <span className={k.spanText}>
         <span className={k.cardTitle}>{event.name}</span>
         <span className={k.cardMeta}>
@@ -603,6 +602,7 @@ function SpanCard({
 /** A one-day event: title, first topic + "+n", local time, place with its zone. */
 function DayCard({ event, goingUids, highlightUid, onOpen }: CardProps & { event: CalEvent }) {
   const detail = DETAILS[event.uid];
+  const color = useFocusColor(event.uid);
   const tags = detail.tags;
   const zone = zoneOf(detail);
   return (
@@ -610,7 +610,7 @@ function DayCard({ event, goingUids, highlightUid, onOpen }: CardProps & { event
       type="button"
       data-event-uid={event.uid}
       className={clsx(k.card, event.uid === highlightUid && k.cardHighlight)}
-      style={tint(event)}
+      style={tint(color)}
       onClick={() => onOpen(event.uid)}
     >
       <span className={k.cardTitle}>{event.name}</span>
@@ -631,11 +631,10 @@ function DayCard({ event, goingUids, highlightUid, onOpen }: CardProps & { event
   );
 }
 
-/** The first topic's colour as a faint wash. The coloured left edge was removed 2026-11-17. */
-function tint(e: CalEvent) {
-  const color = DETAILS[e.uid].tags[0]?.color ?? '#1E88E5';
+/** The focus area's colour as a wash (10%, up from 6% on 2026-12-04 so areas tell apart). The coloured left edge was removed 2026-11-17. */
+function tint(color: string) {
   return {
-    background: `linear-gradient(${color}0f, ${color}0f), var(--background-base-white, #ffffff)`,
+    background: `linear-gradient(${color}1a, ${color}1a), var(--background-base-white, #ffffff)`,
   };
 }
 

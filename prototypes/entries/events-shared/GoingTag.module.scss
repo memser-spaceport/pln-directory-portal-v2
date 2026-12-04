@@ -23,6 +23,18 @@
   white-space: nowrap;
 }
 
+// In a row: the same pill, quiet. The darker success fallback (#067647, production's other value for
+// the token) keeps 12px green text above 4.5:1 on the tint; #0a9952 would be ~3.6:1.
+.soft {
+  background: var(--background-success-subtle, #ecfdf3);
+  font-weight: 500;
+  color: var(--foreground-success-primary, #067647);
+
+  .mark {
+    color: inherit;
+  }
+}
+
 // On a picture: a soft lift and a thin white ring, so it reads on dark and green images too.
 .onImage {
   position: absolute;

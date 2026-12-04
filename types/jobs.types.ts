@@ -68,6 +68,9 @@ export interface IJobTeam {
   /** "portfolio" when the team has the PL Portfolio affiliation, else "network". On the board list's groups;
    *  absent elsewhere (e.g. the /for-you groups), where the card shows no tag. */
   teamType?: 'portfolio' | 'network';
+  /** Set when the group is a source board listed under the host team (e.g. "MetaMask" under ConsenSys):
+   *  `name` is the board's, `uid` is the host team's, and there is no team page. */
+  boardGroup?: string | null;
   logoUrl: string | null;
   focusAreas: string[];
   subFocusAreas: string[];

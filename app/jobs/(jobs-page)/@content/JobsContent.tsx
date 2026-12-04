@@ -16,7 +16,7 @@ import { useMemberTeamUids } from '@/components/page/jobs/hooks/useMemberTeamUid
 import { useCreateJobAlert } from '@/services/job-alerts/hooks/useCreateJobAlert';
 import { useJobAlertMatch } from '@/services/job-alerts/hooks/useJobAlertMatch';
 import { PENDING_SAVE_STORAGE_KEY } from '@/services/job-alerts/constants';
-import { filterStateFromURL } from '@/utils/jobs.utils';
+import { filterStateFromURL, jobGroupKey } from '@/utils/jobs.utils';
 import { jobAlertFilterStateFromURL, hasActiveFilters, filterStateToURLSearchParams } from '@/utils/job-alerts.utils';
 import { SortDropdown } from '@/components/common/filters/SortDropdown/SortDropdown';
 import { JOBS_SORT_OPTIONS, SHOW_JOB_BOARD_APPLY } from '@/services/jobs/constants';
@@ -405,7 +405,7 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
           <div className={s.list}>
             {groups.map((group, groupIndex) => (
               <TeamGroupCard
-                key={group.team.uid}
+                key={jobGroupKey(group.team)}
                 group={group}
                 groupIndex={groupIndex}
                 onOpenTeamNews={openTeamNews}

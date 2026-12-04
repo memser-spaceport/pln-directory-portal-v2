@@ -16,9 +16,15 @@ import {
 import { EventDrawer, eventGoingToastText } from '@/components/page/events/EventDrawer';
 import { usePrefetchEventDetail } from '@/services/events/hooks/useEventDrawerQueries';
 import type { TeamPastEvent, TeamProfileDemoDay, TeamProfileEvent } from '@/services/events/profile-events.types';
+import { useScrollToHashOnArrival } from '@/hooks/useScrollToHashOnArrival';
+
+import s from './TeamEventsSection.module.scss';
 
 /** Cards per group before "Show all N", as on the member profile. */
 export const VISIBLE_TEAM_EVENTS_PER_GROUP = 4;
+
+/** The section's anchor: the F1 email's Events link is `/teams/{uid}#events` (LAB-3534). */
+export const TEAM_EVENTS_ANCHOR = 'events';
 
 export interface TeamEventsSectionProps {
   /** For the titles, group labels and card feet: "Lighthouse is going to", "3 from Lighthouse". */
@@ -55,7 +61,11 @@ export function TeamEventsSection(props: TeamEventsSectionProps) {
   const hasUpcoming = upcoming.length > 0;
   const hasPast = past.length > 0;
   const isEmpty = !hasUpcoming && !hasPast;
-  if (isEmpty && !headerAction) return null;
+  const isDrawn = !isEmpty || !!headerAction;
+  /* Opened with `#events`: the section often mounts after the browser looked for it (a signed-in viewer's events load
+     on the client), so it brings itself into view. With no section drawn the link lands on the profile's top. */
+  useScrollToHashOnArrival(TEAM_EVENTS_ANCHOR, isDrawn);
+  if (!isDrawn) return null;
 
   // Group labels only when both groups are in the section; one group is the section itself.
   const withLabels = hasUpcoming && hasPast;
@@ -66,7 +76,7 @@ export function TeamEventsSection(props: TeamEventsSectionProps) {
   const pastShown = allPast ? past : past.slice(0, VISIBLE_TEAM_EVENTS_PER_GROUP);
 
   return (
-    <DetailsSection>
+    <DetailsSection id={TEAM_EVENTS_ANCHOR} classes={{ root: s.anchor }}>
       <DetailsSectionHeader title={title}>{headerAction}</DetailsSectionHeader>
 
       <EventCardsPanel withLabels={withLabels}>

@@ -49,9 +49,7 @@ export const ActivationEmails = ({ userInfo }: { userInfo: IUserInfo }) => {
               </Switch.Thumb>
             </Switch.Root>
           </label>
-          <div className={s.desc}>
-            Occasional emails with one next step for you, like new roles that match you. At most one every 90 days.
-          </div>
+          <div className={s.desc}>Occasional emails with suggested actions for you</div>
         </div>
       </div>
     </div>

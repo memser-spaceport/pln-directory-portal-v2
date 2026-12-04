@@ -14,8 +14,8 @@ interface Props {
 }
 
 /**
- * The page without a list: a visitor who is not one of the team's leads or a
- * directory admin, or a failed load. Neither names a viewer or sends an event.
+ * The page without a list: a visitor who is not a member of the team or a
+ * directory admin (LAB-3534), or a failed load. Neither names a viewer or sends an event.
  * States not in Figma (LAB-3504 design; Polina reviews).
  */
 export function TeamViewersMessage({ teamUid, teamName, kind }: Props) {
@@ -27,7 +27,7 @@ export function TeamViewersMessage({ teamUid, teamName, kind }: Props) {
         <TeamViewersHeader
           teamUid={teamUid}
           teamName={teamName}
-          subtitle={`Only ${teamName}’s team leads can see who viewed its team profile.`}
+          subtitle={`Only ${teamName}’s team members can see who viewed its team profile.`}
         />
       </div>
     );

@@ -359,6 +359,22 @@ With the event drawer flag on, a team profile SHALL show an Events section in pl
 - **WHEN** a signed-in member opens the team profile
 - **THEN** the section is titled "Events", with "<Team> is going to" and "Contributions"
 
+### Requirement: The team Events section is a link target
+
+The team profile's Events section SHALL carry `id="events"`. Opened with `#events` (the F1 email's Events link), the page SHALL scroll to the section once it is drawn, also when it appears after the page loaded, and SHALL keep it in view while the content above settles, for up to 5 seconds or until the reader scrolls. The section SHALL land just below the whole header stack, on a phone too. With no Events section drawn, the page SHALL open at its top.
+
+#### Scenario: Lead opens the Events link from the email
+
+- **GIVEN** Acme has past events and the flag is on
+- **WHEN** its lead opens `/teams/acme?utm_source=activation_email#events`
+- **THEN** the page opens scrolled to the Events section, below the site header
+
+#### Scenario: Team with no events
+
+- **GIVEN** Acme has no events and the viewer cannot add one
+- **WHEN** they open `/teams/acme#events`
+- **THEN** the profile opens at its top
+
 ### Requirement: A team's upcoming events come from its members
 
 A team's upcoming events SHALL be the events its current members are going to and show on their profiles. Each card's foot SHALL read "N from <team>", with up to three of those members' faces. The team's own roles at the event (Host, Speaker, Sponsor) SHALL show after the city. The upcoming group SHALL have no menu or empty state. It SHALL be shown to signed-in members only.

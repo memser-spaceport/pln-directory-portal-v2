@@ -15,11 +15,11 @@ type PageProps = {
 };
 
 /**
- * Who viewed a team's profile in the last 30 days (LAB-3504), opened from the
+ * Who viewed a team's profile in the last 2 weeks (LAB-3504, LAB-3534), opened from the
  * F1 email's "See who viewed {Team}" link.
  *
  * An unknown team never reaches this page: `app/teams/[id]/layout.tsx` answers
- * 404 first. Who may see the list (the team's leads and directory admins) is
+ * 404 first. Who may see the list (the team's members and directory admins, LAB-3534) is
  * the API's call, not the page's: the `userInfo` cookie often carries no
  * permissions, so a page-side check would turn admins away.
  *

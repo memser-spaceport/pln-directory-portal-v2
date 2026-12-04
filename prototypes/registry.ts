@@ -19,6 +19,16 @@ export const prototypeRegistry: PrototypeEntry[] = [
     load: () => import('./entries/template/TemplatePrototype'),
   },
   {
+    key: 'lab-3488-team-event-attendance',
+    status: 'ideation',
+    version: 1,
+    title: 'LAB-3488 / LAB-3511 / LAB-3512 Team event attendance and submit',
+    description:
+      'Team leads and admins get two doors in the team Events header: "Submit event" (a new event) and "Add event" (an existing event). Add event picks an event, then "Who from <team> is going?" adds and removes members in one checklist; "Manage attendance" in a card\u2019s \u22ef menu opens it again. The submit form starts with the member\u2019s host name, email and a proposed Host team field. After Submit Event, one step offers attendance: the team checklist from a team profile, "Are you going?" from the own profile. Mock data only.',
+    category: 'Cross-product',
+    load: () => import('./entries/lab-3488-team-event-attendance/Lab3488Prototype'),
+  },
+  {
     key: 'lab-3386-invite',
     status: 'ideation',
     version: 1,

@@ -119,6 +119,10 @@ To add a prototype: create `prototypes/entries/<key>/` (component + `mocks.ts`),
 - Agent events (LAB-3297) go through `useLabosAgentAnalytics` in `analytics/labos-agent.analytics.ts`, with names in `LABOS_AGENT_ANALYTICS_EVENTS`. Pass `entryPoint` to `openAgent`; `LabosAgentRoot` sends the dock events. `agent-action-cancelled` fires once per card, on Cancel or when New chat discards a card that waits (`openCards`), never on a panel close (V0-R6). A newer draft for the same target in a later turn replaces older waiting cards (`replacedDraftIds`, LAB-3362): they show "Replaced by a newer draft", do not wait and send no cancel (V0-R9). While an intro card waits, `run` in `useLabosAgentChat` sends the newest one as top-level C1 `introDraft` (`currentIntroDraft` in `labos-agent.open-cards.ts`, LAB-3362); keep it out of events and logs. Never add message text, draft text, names, emails or IDs of members, teams or news to an event.
 - Behaviour spec: `openspec/specs/labos-agent/spec.md`.
 
+## Job board
+
+- Job board role facts (LAB-3515): the row and the detail pane build meta from `roleSeniorityLabel`, `formatPay` and `getRoleListedDate` in `utils/jobs.utils.ts`. Do not print "Unknown" or fall back to `lastUpdated` there. `getJobDate` stays for sorting, new counts and JSON-LD. Spec: `openspec/specs/job-board/spec.md`.
+
 ## Analytics/Event Tracking Conventions
 
 - **Event names:** kebab-case in format `{domain}-{action}` or `{domain}-{context}-{action}` (e.g., `job-clicked`, `jobs-page-viewed`, `jobs-filters-applied`)

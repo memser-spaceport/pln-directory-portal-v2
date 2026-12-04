@@ -43,7 +43,7 @@ interface RailProps {
   past?: boolean;
   /** Phones: the sheet's own close. */
   onClose?: () => void;
-  /** Desktop: the rail is closed by default; its header carries the way to close it again. */
+  /** Desktop: the rail starts open; its header carries the way to close it. */
   onHide?: () => void;
   /** Clears the filters only, so the view and an open drawer stay. */
   onClear: () => void;

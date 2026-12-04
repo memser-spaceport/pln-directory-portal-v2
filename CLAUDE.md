@@ -98,6 +98,8 @@ The in-app agent (LAB-3272) lives in `services/labos-agent/` and `components/cor
 
 Replaced intro drafts (LAB-3362, V0-R9): a newer draft for the same target in a later turn replaces older waiting cards (`replacedDraftIds` in `labos-agent.open-cards.ts`). They show "Replaced by a newer draft" with no Send or Cancel, are not in `openCards` or `currentIntroDraft`, and send no `agent-action-cancelled`.
 
+Job board role facts (LAB-3515): the row and the detail pane build meta from `roleSeniorityLabel`, `formatPay` and `getRoleListedDate` in `utils/jobs.utils.ts`. Do not print "Unknown" or fall back to `lastUpdated` there. `getJobDate` stays for sorting, new counts and JSON-LD. Spec: `openspec/specs/job-board/spec.md`.
+
 ### Path Aliases
 
 `@/*` maps to the project root (configured in `tsconfig.json`). Use `@/components/...`, `@/services/...`, `@/utils/...`, etc.

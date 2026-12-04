@@ -9,10 +9,11 @@ import { PAGE_ROUTES } from '@/utils/constants';
 import { isBlankHtml, normalizeJobDescriptionHtml, sanitizeJobDescriptionHtml } from '@/utils/html';
 import type { IJobRole, IJobTeam } from '@/types/jobs.types';
 import {
+  formatPay,
   formatRelativeDays,
-  getJobDate,
+  getRoleListedDate,
   isNew,
-  seniorityDisplayLabel,
+  roleSeniorityLabel,
   teamInitials,
   workplaceTypeDisplayLabel,
 } from '@/utils/jobs.utils';
@@ -117,7 +118,8 @@ export function JobDetailPane(props: JobDetailPaneProps) {
 
   const focusTags = useGetFocusTags(team ?? NO_TEAM);
 
-  const date = role ? getJobDate(role) : null;
+  /* Posted, else first detected; null hides the clock rather than inventing a date. */
+  const date = role ? getRoleListedDate(role) : null;
   /* One gate for every way out. `null` rather than a separate flag beside each
      link: a href that does not exist cannot be rendered by a branch someone adds
      later without noticing this rule. */
@@ -125,10 +127,12 @@ export function JobDetailPane(props: JobDetailPaneProps) {
 
   const meta = role
     ? [
-        role.seniority ? seniorityDisplayLabel(role.seniority) : null,
+        roleSeniorityLabel(role.seniority),
         role.roleCategory,
-        role.location.length ? role.location.join(', ') : null,
+        (role.location ?? []).filter(Boolean).join(', ') || null,
         role.workMode ? workplaceTypeDisplayLabel(role.workMode) : null,
+        formatPay(role.pay),
+        role.equityNote?.trim() || null,
       ].filter(Boolean)
     : [];
 
@@ -194,12 +198,12 @@ export function JobDetailPane(props: JobDetailPaneProps) {
 
             <div className={d.stampRow}>
               {date && isNew(date) && !applied && <span className={rr.newBadge}>● New</span>}
-              {date && (
+              {(applied && appliedAt) || date ? (
                 <span className={clsx(rr.relative, d.stampTone)}>
                   <ClockIcon />
-                  {applied && appliedAt ? `Applied ${formatRelativeDays(appliedAt)}` : formatRelativeDays(date)}
+                  {applied && appliedAt ? `Applied ${formatRelativeDays(appliedAt)}` : formatRelativeDays(date!)}
                 </span>
-              )}
+              ) : null}
               {/* Only alongside a description. With nothing to read in the
                     panel the link is the whole point, and it gets the empty
                     state below instead of a stamp in a metadata row. */}

@@ -27,6 +27,9 @@ const mockHome = {
   onFocusAreaClicked: jest.fn(),
   onSeeAllClicked: jest.fn(),
 };
+// The Home post-news button reads team logos; keep next/server out of jsdom.
+jest.mock('@/services/teams.service', () => ({ getTeam: jest.fn() }));
+
 jest.mock('@/analytics/home.analytics', () => ({ useHomeAnalytics: () => mockHome }));
 const mockAuth: Record<string, jest.Mock> = {};
 jest.mock('@/analytics/auth.analytics', () => ({
@@ -107,6 +110,7 @@ const events: IHomeEvents = {
       name: 'LabWeek Lisbon',
       startDate: '2026-11-03T09:00:00.000Z',
       endDate: '2026-11-07T18:00:00.000Z',
+      timezone: null,
       location: 'Lisbon',
     },
     {
@@ -114,6 +118,7 @@ const events: IHomeEvents = {
       name: 'libp2p Day',
       startDate: '2026-11-20T09:00:00.000Z',
       endDate: '2026-11-20T18:00:00.000Z',
+      timezone: null,
       location: 'Berlin',
     },
   ],

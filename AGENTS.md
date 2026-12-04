@@ -15,7 +15,7 @@ Treat this repository as a **Next.js frontend monolith** using the App Router.
 - **Data fetching/cache:** native `fetch`, Next cache controls (`cache`, `next.tags`), TanStack Query (`@tanstack/react-query` v5)
 - **State:** Zustand (`^5`); URL query state with `nuqs`
 - **Validation/Form:** Zod, Yup, React Hook Form
-- **Testing:** Jest 29 (`npm test`, jsdom); Storybook 9 stories run as Vitest 3 browser tests (Playwright, Chromium) via `vitest.config.ts`
+- **Testing:** Jest 29 (`npm test`, jsdom; ESM-only packages such as `react-calendar` are transformed via `ESM_PACKAGES` in `jest.config.ts`); Storybook 9 stories run as Vitest 3 browser tests (Playwright, Chromium) via `vitest.config.ts`
 - **Lint/Format:** ESLint 9 flat config in `eslint.config.mjs` (`eslint-config-next/core-web-vitals`, Storybook plugin; ignores `pl-design-system/`), Prettier (`singleQuote: true`, `printWidth: 120`)
 
 ## Directory Map
@@ -101,6 +101,37 @@ Treat this repository as a **Next.js frontend monolith** using the App Router.
 Interactive mocked UIs live at `/prototypes` when enabled (`PROTOTYPES_ENABLED`; on in development by default, off in production). All prototype code stays under `prototypes/`; do not change production `components/`, `services/`, or feature routes to build one.
 
 To add a prototype: create `prototypes/entries/<key>/` (component + `mocks.ts`), register it in `prototypes/registry.ts`, verify `/prototypes` and `/prototypes/<key>`. Full workflow and rules: [prototypes/README.md](prototypes/README.md).
+
+## News images
+
+Use the shared `NewsImage` for Home, News and story detail. Check image results at hydration and on load or error. See [the Home spec](openspec/specs/home/spec.md).
+
+## LabOS agent (LAB-3272)
+
+- The "Update my profile" suggestion (LAB-3501) fills the composer on the panel and full page. Only the member submits it.
+- Open the agent only through `openAgent({ context })` from `useOpenAgent()` (`services/labos-agent/store.ts`). `LabosAgentRoot` mounts the one panel, client-only, through `app/ClientDynamics.tsx`.
+- The store keeps one chat per context (`chatKey`), so closing the panel keeps the chat. Do not keep turns in component state.
+- `AskAgentButton` and the panel show only when `useLabosAgentAccess()` is true: the local gate, a signed-in member and `GET /v1/labos-agent/access`.
+- The local gate is on by default (`LABOS_AGENT_ENABLED_BY_DEFAULT` in `services/labos-agent/constants.ts`, LAB-3344). `GET /v1/labos-agent/access` decides for each member. To hide the agent in one browser, set `localStorage['labos-agent'] = 'off'`. Tests that need the gate off set `'off'`.
+- Chat goes through `getLabosAgentClient()`. It calls C1 by default. Set `localStorage['labos-agent-api'] = 'mock'` to use the mock (`labos-agent.mock.ts`); the panel then shows "Mock answers". No env vars.
+- Action cards (S2): each C1 proposal shows a `LabosAgentActionCard`. Only Confirm calls C2 (`confirmAction`) to save; never save from the chat. Card state lives in `turn.cards` in the store. Mock words: "edit profile", "edit team", "forbidden" (403), "save fails" (Retry). A second C2 call on one mock proposal gets a 409 with the stored `status`.
+- Keep the guard in `decide` (`useLabosAgentChat.ts`). It reads the store, so two calls in one tick send one C2 request. `labos-agent.decide.test.ts` fails without it.
+- Show HTML fields (`bio`, `longDescription`, experience `description`) as text with `htmlToPlainText` from `utils/html`. Never render a card value as HTML.
+- Intro drafts (S3, LAB-3300): "Ask the agent" sits in `RequestIntroEntry` and shows only when `useIntroRequestEligibility().canRequest` and `useLabosAgentAccess()` are true. It opens the agent with `{ page: 'intro', introTarget }` and a `prefill` message. Each C1 draft shows a `LabosAgentDraftCard`. Only its Send calls C3 (`createIntroRequest`) with exactly `{ type, targetId, text }`; never send from the chat. Keep the store guard in `sendDraft`. Error texts live in `labos-agent.drafts.ts`. Card events use the LAB-3296 intro events with `source: 'agent'`; the dialog keeps `source: 'modal'`. Mock: intro context gives a draft, "not eligible" refuses, a target uid that starts with `missing` gives a 404.
+- Corner and Ctrl/⌘ J (S5, LAB-3302): for a member with agent access, `GlobalFeedback` draws `LabosAgentCorner` (Agent and Feedback tabs) in the place of `FeedbackFabButton`. Do not add a second floating button. The page context comes from `pageContextFromLocation` (`labos-agent.page-context.ts`); add a page there and in its test table. `toChatContext` sends `member`, `team`, `job` and `profile` with their ids only (contract section 9); a C1 404 `MEMBER_NOT_FOUND`, `TEAM_NOT_FOUND` or `JOB_NOT_FOUND` shows `PAGE_NOT_FOUND_TEXT`. The chip ✕ sets `readsPage` to false, and C1 then gets no `context`. Ctrl/⌘ J listens only for members with agent access (`useLabosAgentShortcut`); keep the text-field and dialog checks. A dialog blocks the agent unless it has the `data-labos-agent-passthrough` marker (`labos-agent.dialogs.ts`); only `NewsDetailModal` has it. Do not add the marker to a dialog that is not a page to read. `GlobalFeedback` shows nothing while `useLabosAgentAccessState()` is `'unknown'`. After a page 404, the chat gets `pageUnreadable` and the text comes back once only (`textRestored`).
+- @mentions (S6, LAB-3318): `@` in the input or the + button opens `LabosAgentMentionPicker`. Search goes through `searchMentions` (C4) in `useLabosAgentMentionSearch`; keep the 300 ms wait and the current-query check. Group order, page items and `@` text rules live in `labos-agent.mentions.ts`. `toChatMentions` sends `{ type, uid }` or `{ type, page }` only, at most 5, as top-level `mentions` next to `context`; never send `label`. The backend decides which groups come back; do not hide groups in the panel by role. The placeholder uses `useIntroRequestEligibility()`, so panel tests mock that hook (the real hook calls `customFetch`). Mock words: "unavailable" gives a C4 503; a mention uid that starts with `missing` gives a C1 404 with `mentionIndex`. The no-context line is fixed panel text above the first answer, not part of `content`. Set the composer text from code only with `setComposerText` (an `input` event), so the `ChatInput` hint state stays correct.
+- Agent events (LAB-3297) go through `useLabosAgentAnalytics` in `analytics/labos-agent.analytics.ts`, with names in `LABOS_AGENT_ANALYTICS_EVENTS`. Pass `entryPoint` to `openAgent`; `LabosAgentRoot` sends the dock events. `agent-action-cancelled` fires once per card, on Cancel or when New chat discards a card that waits (`openCards`), never on a panel close (V0-R6). A newer draft for the same target in a later turn replaces older waiting cards (`replacedDraftIds`, LAB-3362): they show "Replaced by a newer draft", do not wait and send no cancel (V0-R9). While an intro card waits, `run` in `useLabosAgentChat` sends the newest one as top-level C1 `introDraft` (`currentIntroDraft` in `labos-agent.open-cards.ts`, LAB-3362); keep it out of events and logs. Never add message text, draft text, names, emails or IDs of members, teams or news to an event.
+- Behaviour spec: `openspec/specs/labos-agent/spec.md`.
+
+## Job board
+
+- Job board role facts (LAB-3515): the row and the detail pane build meta from `roleSeniorityLabel`, `formatPay` and `getRoleListedDate` in `utils/jobs.utils.ts`. Do not print "Unknown" or fall back to `lastUpdated` there. `getJobDate` stays for sorting, new counts and JSON-LD. Spec: `openspec/specs/job-board/spec.md`.
+
+## Copy controls (LAB-3480)
+
+- Copy through `useCopyToClipboard()` (`hooks/useCopyToClipboard.ts`) or `CopyButton`. Do not add a new copied timer, toast or tooltip. Labels come from `copyStateLabel`: "Copied" or "<Thing> copied", never "!", and "Copy failed". Send a copy event only when `copy()` resolves `copied`.
+- Put `CopyStatus` next to a control that is not a `CopyButton`; tests find it by `[data-copy-status]`. Spec: `openspec/specs/design-system/spec.md`.
+- A copy item in a menu keeps the menu open (`closeOnClick={false}` on a Base UI `Menu.Item`) and uses the menu's `itemCopied` class for the green tick.
 
 ## Analytics/Event Tracking Conventions
 

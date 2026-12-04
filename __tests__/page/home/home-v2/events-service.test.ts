@@ -52,12 +52,21 @@ describe('getUpcomingEvents', () => {
           name: 'libp2p Day',
           startDate: row.startDate,
           endDate: row.endDate,
+          timezone: null,
           location: 'Lisbon',
           locationUid: null,
         },
       ],
       total: 7,
     });
+  });
+
+  it("carries the event's time zone, so the rail reads its days as All Events does", async () => {
+    global.fetch = respond([{ ...row, timezone: 'Asia/Tokyo' }], { total: '1' });
+
+    const { events } = await getUpcomingEvents({ days: 30, limit: 3 });
+
+    expect(events[0].timezone).toBe('Asia/Tokyo');
   });
 
   it('carries the gathering uid, so a row can open the event drawer (LAB-3220)', async () => {

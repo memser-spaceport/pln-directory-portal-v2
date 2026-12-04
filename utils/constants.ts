@@ -315,6 +315,7 @@ export const SETTINGS_ANALYTICS_EVENTS = {
   SETTINGS_SUBSCRIBE_TO_DEMO_DAY_UPDATES_CHANGE: 'settings-subscribe-to-demo-day-updates-change',
   SETTINGS_DEMO_DAY_UPDATES_NOTIFICATION_TOGGLE_CLICKED: 'settings-demo-day-updates-notification-toggle-clicked',
   SETTINGS_SUGGESTED_CANDIDATES_EMAIL_TOGGLE_CLICKED: 'settings-suggested-candidates-email-toggle-clicked',
+  SETTINGS_ACTIVATION_EMAILS_TOGGLE_CLICKED: 'settings-activation-emails-toggle-clicked',
   // News preferences (LAB-2941)
   SETTINGS_NEWS_PREFERENCES_OPENED: 'settings-news-preferences-opened',
   SETTINGS_NEWS_PREFERENCES_TAG_TOGGLED: 'settings-news-preferences-tag-toggled',
@@ -459,6 +460,10 @@ export const TEAMS_ANALYTICS_EVENTS = {
   TEAM_PAGINATION_OPTION_CLICKED: 'team-pagination-option-clicked',
   TEAM_EDIT_BY_LEAD: 'team-edit-by-lead',
   TEAM_EDIT_BY_ADMIN: 'team-edit-by-admin',
+  // Team viewers page, /teams/{uid}/viewers (LAB-3504)
+  TEAM_VIEWERS_PAGE_VIEWED: 'team-viewers-page-viewed',
+  TEAM_VIEWERS_MEMBER_CLICKED: 'team-viewers-member-clicked',
+  TEAM_VIEWERS_UPDATE_PROFILE_CLICKED: 'team-viewers-update-profile-clicked',
   TEAM_DETAIL_ABOUT_SHOW_MORE_CLICKED: 'team-detail-about-show-more-clicked',
   TEAM_DETAIL_ABOUT_SHOW_LESS_CLICKED: 'team-detail-show-less-clicked',
   TEAM_DETAIL_ABOUT_EDIT_CLICKED: 'team-detail-edit-clicked',
@@ -829,6 +834,26 @@ export const INTRO_REQUEST_ANALYTICS_EVENTS = {
   ASK_SUBMITTED: 'ask-submitted',
 };
 
+/** LabOS agent v0 events (LAB-3297, Dana's S0 spec with the v0 addendum). Lengths, counts and enums only. */
+export const LABOS_AGENT_ANALYTICS_EVENTS = {
+  DOCK_OPENED: 'agent-dock-opened',
+  DOCK_CLOSED: 'agent-dock-closed',
+  MESSAGE_SENT: 'agent-message-sent',
+  ANSWER_SHOWN: 'agent-answer-shown',
+  ANSWER_FAILED: 'agent-answer-failed',
+  SOURCE_CLICKED: 'agent-source-clicked',
+  ACTION_PROPOSED: 'agent-action-proposed',
+  ACTION_CONFIRMED: 'agent-action-confirmed',
+  ACTION_CANCELLED: 'agent-action-cancelled',
+  ACTION_FAILED: 'agent-action-failed',
+  /** LAB-3429: the "AI agent chat" header action. The name keeps the code name (`ai-search`). */
+  OPEN_AI_SEARCH_CLICKED: 'agent-open-ai-search-clicked',
+  /** LAB-3429: the member resized the agent slot (a drag, a key, or a reset). */
+  PANEL_RESIZED: 'agent-panel-resized',
+  /** LAB-3485: the member opened an answer's sources list (the "N sources" pill). */
+  SOURCES_OPENED: 'agent-sources-opened',
+};
+
 export const AFFINITY_ANALYTICS_EVENTS = {
   RELATIONSHIP_REFRESH_CLICKED: 'affinity-relationship-refresh-clicked',
   RELATIONSHIP_REFRESH_SUCCEEDED: 'affinity-relationship-refresh-succeeded',
@@ -894,11 +919,25 @@ export const ALL_EVENTS_ANALYTICS = {
   // LAB-3365: Copy code in the Embed dialog.
   ON_EVENTS_EMBED_CODE_COPIED: 'events-embed-code-copied',
   ON_EVENTS_VIEW_CHANGED: 'events-view-changed',
+  // LAB-3418: Live & upcoming | Past.
+  ON_EVENTS_WHEN_CHANGED: 'events-when-changed',
+  // LAB-3418: Past's year.
+  ON_EVENTS_YEAR_CHANGED: 'events-year-changed',
   ON_EVENTS_FILTERS_APPLIED: 'events-filters-applied',
   ON_EVENTS_CITY_SELECTED: 'events-city-selected',
   // LAB-3394: setting the location from Near you.
   ON_EVENTS_LOCATION_DIALOG_OPENED: 'events-location-dialog-opened',
   ON_EVENTS_LOCATION_SAVED: 'events-location-saved',
+};
+
+/** Submitting and managing events in LabOS: the submit form, the edit page and My Submissions. */
+export const EVENTS_SUBMIT_ANALYTICS = {
+  ON_EVENTS_SUBMIT_FORM_OPENED: 'events-submit-form-opened',
+  ON_EVENTS_SUBMIT_FORM_SUBMITTED: 'events-submit-form-submitted',
+  ON_EVENTS_SUBMIT_FORM_FAILED: 'events-submit-form-failed',
+  ON_EVENTS_MY_SUBMISSIONS_OPENED: 'events-my-submissions-opened',
+  ON_EVENTS_EVENT_EDITED: 'events-event-edited',
+  ON_EVENTS_EVENT_DELETED: 'events-event-deleted',
 };
 
 export const EVENTS_ANALYTICS = {

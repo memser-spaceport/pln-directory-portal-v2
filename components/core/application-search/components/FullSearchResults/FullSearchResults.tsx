@@ -8,6 +8,7 @@ import { useFullApplicationSearch } from '@/services/search/hooks/useFullApplica
 import { FoundItem, SearchResult } from '@/services/search/types';
 import { SearchCategories } from '@/components/core/application-search/components/SearchCategories';
 import { NothingFound } from '@/components/core/application-search/components/NothingFound';
+import { InviteThemCopy } from '@/components/common/InviteThemCopy';
 
 interface Props {
   searchTerm: string;
@@ -18,6 +19,8 @@ interface Props {
   setActiveCategory: (category: keyof SearchResult | null) => void;
   mode?: 'regular' | 'ai';
   onToggleMode?: (mode: 'regular' | 'ai') => void;
+  /** LAB-3398 R16: a signed-in viewer sees "Invite them." when the search has no results. */
+  isLoggedIn?: boolean;
 }
 
 export const FullSearchResults = ({
@@ -29,8 +32,9 @@ export const FullSearchResults = ({
   setActiveCategory,
   mode,
   onToggleMode,
+  isLoggedIn,
 }: Props) => {
-  const { data, isLoading } = useFullApplicationSearch(searchTerm);
+  const { data, isLoading, isError } = useFullApplicationSearch(searchTerm);
 
   const totalFound =
     (data?.teams?.length ?? 0) +
@@ -86,7 +90,19 @@ export const FullSearchResults = ({
     }
 
     if (!totalFound && searchTerm) {
-      return <NothingFound onClick={onTryAiSearch} searchTerm={searchTerm} />;
+      return (
+        <>
+          <NothingFound onClick={onTryAiSearch} searchTerm={searchTerm} />
+          {isLoggedIn && !!data && !isError && (
+            <InviteThemCopy className={s.invite} testId="search-invite" onClick={onClose} />
+          )}
+        </>
+      );
+    }
+
+    // LAB-3398 R16: the Members tab stays visible at 0, so it gets the same invite copy.
+    if (isLoggedIn && activeCategory === 'members' && !data?.members?.length) {
+      return <InviteThemCopy className={s.invite} testId="search-invite" onClick={onClose} />;
     }
 
     return sortedData.map((item) => {

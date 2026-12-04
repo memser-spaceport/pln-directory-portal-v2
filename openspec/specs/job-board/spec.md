@@ -37,6 +37,32 @@ The board SHALL accept `?job=<uid>` on `/jobs`. The link preview metadata SHALL 
 - **THEN** the page title is `<role title> at <team name> (<location>) | Protocol Labs Jobs`, with the location part left out when the role has none
 - **AND** the canonical URL is `/jobs/openings/R`
 
+### Requirement: Share links carry the sharer's invite code
+
+The share items on a role row (Share on LinkedIn, Share on X and Copy link, in the row menu and in a lead's ⋯ Share submenu) SHALL add the signed-in sharer's LAB-3396 invite code as `ref=<code>` after the existing UTM fields (LAB-3398). LinkedIn and X SHALL share `/jobs/openings/<uid>?utm_source=job_refer_share&utm_medium=<linkedin|x>&ref=<code>`. Copy link SHALL copy `/jobs?job=<uid>&utm_source=job_refer_share&utm_medium=copy_link&ref=<code>`. The menu SHALL read the code from `GET /v1/members/me/invite-link` only after it opens. While that first read runs, the three share items SHALL be disabled. A signed-out sharer SHALL cause no invite request, and the links SHALL stay without `ref`. After a failed read, the items SHALL be enabled and the links SHALL stay without `ref`. The menu text and the Refer flow SHALL not change. The change SHALL add no analytics events. The job pages SHALL ignore `ref`; sign-up credit belongs to LAB-3396.
+
+#### Scenario: Signed-in sharer with a code
+
+- **GIVEN** a signed-in member whose invite code is `C`
+- **WHEN** they press Copy link on role `R`
+- **THEN** the clipboard gets `<site>/jobs?job=R&utm_source=job_refer_share&utm_medium=copy_link&ref=C`
+
+#### Scenario: Fast press while the code loads
+
+- **GIVEN** a signed-in member opens the share menu for the first time
+- **WHEN** they press an item before the code read ends
+- **THEN** the item is disabled, and nothing is shared or copied
+
+#### Scenario: Signed-out sharer
+
+- **WHEN** a signed-out visitor shares role `R` on LinkedIn
+- **THEN** the app makes no invite request, and the shared link is `/jobs/openings/R?utm_source=job_refer_share&utm_medium=linkedin`
+
+#### Scenario: The code read fails
+
+- **WHEN** the invite link request fails
+- **THEN** the share items are enabled, and the links have no `ref`
+
 ### Requirement: The board's server page is small
 
 The server render of `/jobs` SHALL carry, for each role, what the board's rows show and no description: the descriptions were 85% of a 1.58 MB page for 171 roles, and Googlebot reads only the first 2 MB of a page (LAB-3254). The server HTML SHALL still link every role on page 1 to `/jobs/openings/<uid>`. A role sent without its description SHALL say so (`descriptionOmitted`), and the role's drawer SHALL fetch the description by uid, showing "Loading the description…" until it lands and the usual empty state only when the role has none. The permalink page `/jobs/openings/<uid>` SHALL keep the full description and its `JobPosting` data.
@@ -120,6 +146,33 @@ A row for a role the member has applied to SHALL say so. "Applied" SHALL take pr
 - **GIVEN** a signed-in member has applied to role `R`
 - **WHEN** the board lists role `R`
 - **THEN** the row time label reads "Applied <relative time>" (for example "Applied 2d ago"), also when the role is saved
+
+### Requirement: Role facts on the card and detail pane
+
+The role row and the job detail pane SHALL show only the facts the source stated (LAB-3515). The row meta SHALL read seniority, category, location, then pay. The pane meta SHALL read seniority, category, location, work mode, pay, then the equity note. A missing part SHALL leave no empty separator. A seniority of "Unknown", or no seniority, SHALL show nothing. Pay SHALL show the range with currency and period in compact form (`formatPay` in `utils/jobs.utils.ts`), and one amount when min equals max. The posting-age time label SHALL use the posted date, else the first-detected date, and SHALL not show when the role has neither. This rule SHALL not replace the "Applied" and "Saved" time labels, which keep their own dates.
+
+#### Scenario: Role with pay
+
+- **GIVEN** a role with pay 180000 to 220000 USD per year
+- **WHEN** the board lists the role
+- **THEN** the row meta ends with "$180K – $220K / year" after the location
+
+#### Scenario: Currency without its own symbol
+
+- **GIVEN** a role with pay 120000 to 150000 CHF per year
+- **THEN** the pay reads "CHF 120K – 150K / year"
+
+#### Scenario: Role without pay or seniority
+
+- **GIVEN** a role with no pay and seniority "Unknown"
+- **WHEN** the board lists the role or the pane opens it
+- **THEN** the meta shows no pay part, no seniority and no empty separator
+
+#### Scenario: Role without a posted date
+
+- **GIVEN** a role with no posted date and a first-detected date
+- **THEN** the time label uses the first-detected date
+- **AND** a role with neither date shows no time label
 
 ### Requirement: Where Apply goes
 

@@ -9,7 +9,8 @@ import {
   type IntroRequestEventContext,
 } from '@/analytics/intro-requests.analytics';
 import { Button } from '@/components/common/Button';
-import { useCanRequestIntro } from '@/services/intro-requests/hooks/useCanRequestIntro';
+import { AskAgentButton } from '@/components/core/labos-agent/AskAgentButton/AskAgentButton';
+import { useIntroRequestEligibility } from '@/services/intro-requests/hooks/useIntroRequestEligibility';
 import type { IntroRequestTargetType } from '@/services/intro-requests/intro-requests.service';
 import {
   claimIntroRequestShown,
@@ -22,6 +23,9 @@ import {
 
 import { RequestIntroDialog } from './RequestIntroDialog';
 
+/** The first message for the agent (contract 8.1). The member can change it before they send. */
+export const introAgentPrefill = (targetName: string) => `Help me write an intro request to ${targetName}.`;
+
 import s from './RequestIntroEntry.module.scss';
 
 interface Props {
@@ -31,10 +35,12 @@ interface Props {
   className?: string;
   /** Where the control sits. Defaults to the member or team page header. */
   entryPoint?: IntroRequestEntryPoint;
+  /** Show "Ask the agent" next to the button (LAB-3300). The team page header turns it off. Defaults to true. */
+  showAskAgent?: boolean;
 }
 
-export function RequestIntroEntry({ type, targetId, targetName, className, entryPoint }: Props) {
-  const canRequest = useCanRequestIntro();
+export function RequestIntroEntry({ type, targetId, targetName, className, entryPoint, showAskAgent = true }: Props) {
+  const { canRequest } = useIntroRequestEligibility();
   const [open, setOpen] = useState(false);
   const { onButtonShown, onDialogOpened } = useIntroRequestAnalytics();
   const shownForRef = useRef<string | null>(null);
@@ -95,10 +101,26 @@ export function RequestIntroEntry({ type, targetId, targetName, className, entry
           </span>
         </span>
       ) : (
-        <Button style="fill" variant="primary" size="xs" className={clsx(s.button, className)} onClick={openDialog}>
-          <EnvelopeIcon />
-          Request an intro
-        </Button>
+        <>
+          <Button style="fill" variant="primary" size="xs" className={clsx(s.button, className)} onClick={openDialog}>
+            <EnvelopeIcon />
+            Request an intro
+          </Button>
+          {/* LAB-3300: only for a member who can request intros (above) and who is inside the agent gate (in the button). */}
+          {showAskAgent && (
+            <AskAgentButton
+              className={s.askAgent}
+              label="Ask the agent"
+              context={{
+                page: 'intro',
+                introTarget: { type: targetType, uid: targetId },
+                label: `Intro to ${targetName}`,
+                entryPoint: resolvedEntryPoint,
+              }}
+              prefill={introAgentPrefill(targetName)}
+            />
+          )}
+        </>
       )}
       {open && (
         <RequestIntroDialog

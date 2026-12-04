@@ -56,7 +56,8 @@
   color: var(--foreground-neutral-secondary, #455468);
   cursor: pointer;
 
-  &:hover {
+  &:hover,
+  &:focus {
     color: var(--foreground-brand-primary, #1b4dff);
     text-decoration: underline;
   }

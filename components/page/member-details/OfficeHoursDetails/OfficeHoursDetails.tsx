@@ -18,6 +18,7 @@ import { isAdminUser } from '@/utils/user/isAdminUser';
 import { useOfficeHoursAccess } from '@/services/access-control/hooks/useOfficeHoursAccess';
 
 import { useIsOfficeHoursLinkValid } from '../hooks/useIsOfficeHoursLinkValid';
+import { RequestTimeSection } from './components/RequestTimeSection';
 
 interface Props {
   member: IMember;
@@ -57,7 +58,7 @@ export const OfficeHoursDetails = ({ isLoggedIn, userInfo, member }: Props) => {
   }
 
   if (!isEditable && !member?.officeHours) {
-    return null;
+    return <RequestTimeSection member={member} userInfo={userInfo} />;
   }
 
   if (!v2CanView) {

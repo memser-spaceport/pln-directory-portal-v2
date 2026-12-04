@@ -23,6 +23,7 @@ Protocol Labs Directory frontend — a Next.js 16.4.6 (App Router) application f
 ### App Router Structure (`app/`)
 
 Uses Next.js App Router with route groups. The homepage is the root page (`/`, `app/page.tsx`); the old `/home` redirects to it (`utils/home-redirects.js`). Key routes:
+
 - `/`, `/members`, `/teams`, `/projects`, `/events`, `/forum`, `/jobs` — main listing pages
 - `/members/[id]`, `/teams/[id]`, `/projects/[id]` — detail pages
 - `/settings`, `/notifications`, `/sign-up`, `/ai-search` (AI Search; old `/husky` URLs redirect) — utility pages
@@ -43,12 +44,14 @@ Next 16 request APIs are async: `await cookies()` / `await headers()`, and page/
 ### State Management
 
 Two patterns coexist:
+
 1. **Zustand stores** (`services/*/store.ts`) — lightweight client state (user profile image, filter state). Filter stores use a generic factory `createFilterStore()` from `services/filters/`.
 2. **React Query** (`@tanstack/react-query`) — server state, data fetching, and cache invalidation. Hooks live in `services/*/hooks/use*.ts`. Query keys are defined as enums in `services/*/constants.ts`. The `QueryProvider` wraps the app in `providers/QueryProvider.tsx`.
 
 ### Services Layer (`services/`)
 
 Organized by domain (members, teams, events, projects, forum, demo-day, search, notifications, etc.). Each domain typically has:
+
 - `*.service.ts` — API call functions (server-side compatible, use `fetch` directly with `process.env.DIRECTORY_API_URL`)
 - `hooks/use*.ts` — React Query hooks wrapping service functions
 - `constants.ts` — query key enums
@@ -83,9 +86,19 @@ To comment current-cycle Linear issues with related PostHog events, run the `pos
 
 ### Testing
 
-- **Jest 29** with `@testing-library/react` — tests live in `__tests__/` and mirror the source structure (e.g. `core/`, `page/`, `ui/`, `services/`, `utils/`, `hooks/`); `proxy.test.ts` covers `proxy.ts`. Jest ignores `pl-design-system/`, `prototypes/` and `design-canvas/`.
+- **Jest 29** with `@testing-library/react` — tests live in `__tests__/` and mirror the source structure (e.g. `core/`, `page/`, `ui/`, `services/`, `utils/`, `hooks/`); `proxy.test.ts` covers `proxy.ts`. Jest ignores `pl-design-system/`, `prototypes/` and `design-canvas/`. ESM-only packages (`react-calendar` and its dependencies) are transformed: add one to `ESM_PACKAGES` in `jest.config.ts` rather than mocking it.
 - **Storybook 9 + Vitest 3** — `vitest.config.ts` runs Storybook stories as browser tests via Playwright (Chromium)
 - Global mocks for `next/navigation`, `next/image`, `next/cache`, `@tanstack/react-query`, `nuqs`, `react-quill-new`, and `quill-image-uploader` are in `jest.setup.js`
+
+### LabOS agent
+
+The "Update my profile" suggestion (LAB-3501) fills the composer on the panel and full page. Only the member submits it.
+
+The in-app agent (LAB-3272) lives in `services/labos-agent/` and `components/core/labos-agent/`. Open it only with `openAgent({ context })` from `useOpenAgent()`. The local gate is on by default (LAB-3344), and `GET /v1/labos-agent/access` decides for each member; `localStorage['labos-agent'] = 'off'` turns it off in one browser. Chat calls C1 by default; `localStorage['labos-agent-api'] = 'mock'` uses the mock client and shows "Mock answers" in the panel. The store keeps one chat per context, so closing the panel keeps the chat. `LabosAgentRoot` mounts through `app/ClientDynamics.tsx`. Each C1 proposal shows an action card; only its Confirm calls C2 (`POST /v1/labos-agent/actions/confirm`) to save, and card state lives with the turn in the store. The guard in `decide` stops a second C2 call; HTML fields show as plain text through `htmlToPlainText` (`utils/html`); a 409 `PROPOSAL_CLOSED` shows its stored `status`. Intro drafts (S3): "Ask the agent" next to "Request an intro" opens the agent with `page: 'intro'`; each C1 draft shows a draft card whose Send calls the existing `createIntroRequest` (C3) with `{ type, targetId, text }` only, and whose events use the intro funnel events with `source: 'agent'`. S5 (LAB-3302): for members with agent access, `GlobalFeedback` shows `LabosAgentCorner` (Agent and Feedback tabs) instead of the feedback button, Ctrl/⌘ J toggles the agent, and `pageContextFromLocation` gives the page context, `toChatContext` sends `member`, `team`, `job` or `profile` with its id (contract section 9), and the chip ✕ removes the C1 `context`. Only a dialog with the `data-labos-agent-passthrough` marker (the news story) lets the agent open over it; other dialogs block it. `GlobalFeedback` waits for agent access (`'unknown'`) before it shows the corner or the feedback button. S6 (LAB-3318): `@` or the + button opens `LabosAgentMentionPicker`, which searches C4 (`searchMentions`, 300 ms wait); picked items become chips, and C1 gets them as top-level `mentions` (`type` with `uid` or `page`, at most 5). Agent events (LAB-3297): `useLabosAgentAnalytics` sends the 10 v0 `agent-*` events; the store `session` holds the `conversationId` of each dock session, `openAgent` takes `entryPoint`, and `useLabosAgentDockEvents` in `LabosAgentRoot` sends the dock open and close events. A close sends no `agent-action-cancelled`; Cancel or New chat does (V0-R6). While an intro card waits, each C1 message carries the newest one as top-level `introDraft` (`currentIntroDraft`, LAB-3362); its text never goes into an event or a log. Events hold only lengths, counts, booleans and enums. Specs: `openspec/specs/labos-agent/spec.md`, `openspec/specs/intro-requests/spec.md`, `openspec/specs/feedback/spec.md`.
+
+Replaced intro drafts (LAB-3362, V0-R9): a newer draft for the same target in a later turn replaces older waiting cards (`replacedDraftIds` in `labos-agent.open-cards.ts`). They show "Replaced by a newer draft" with no Send or Cancel, are not in `openCards` or `currentIntroDraft`, and send no `agent-action-cancelled`.
+
+Job board role facts (LAB-3515): the row and the detail pane build meta from `roleSeniorityLabel`, `formatPay` and `getRoleListedDate` in `utils/jobs.utils.ts`. Do not print "Unknown" or fall back to `lastUpdated` there. `getJobDate` stays for sorting, new counts and JSON-LD. Spec: `openspec/specs/job-board/spec.md`.
 
 ### Path Aliases
 
@@ -102,6 +115,7 @@ Copy `.env.example` to `.env` for local setup. Key env vars: `DIRECTORY_API_URL`
 - Prettier: single quotes, 120 char print width
 - Client-only components for the root layout are `dynamic(..., { ssr: false })` exports in `app/ClientDynamics.tsx` (a `'use client'` module; `ssr: false` is not allowed in Server Components)
 - React Query hooks follow the pattern: fetcher function + `useQuery`/`useMutation` wrapper with query keys from domain constants
+- Copy controls use `useCopyToClipboard()` (`hooks/useCopyToClipboard.ts`) or `CopyButton` (`@/components/ui/CopyButton`), with `CopyStatus` as the live region. No hand-rolled copied timers, toasts or tooltips. Rule: `openspec/specs/design-system/spec.md` (LAB-3480)
 
 ## Agent skills
 

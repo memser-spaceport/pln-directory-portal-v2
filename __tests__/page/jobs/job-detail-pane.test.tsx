@@ -352,4 +352,35 @@ describe('the job detail pane', () => {
     expect(screen.getByText('Fetched posting body')).toBeInTheDocument();
     expect(screen.queryByText('Loading the description…')).not.toBeInTheDocument();
   });
+  describe('meta line', () => {
+    it('adds pay, then the equity note, after the work mode', () => {
+      renderPane({
+        role: role({
+          seniority: 'Senior (L4)',
+          pay: { min: 165000, max: 250000, currency: 'USD', period: 'year' },
+          equityNote: 'Offers Equity',
+        }),
+      });
+
+      expect(
+        screen.getByText('Senior · Engineering · Berlin · Remote · $165K – $250K / year · Offers Equity'),
+      ).toBeInTheDocument();
+    });
+
+    it('skips an Unknown seniority and the parts the source did not state', () => {
+      renderPane({ role: role({ seniority: 'Unknown', location: [], workMode: null, pay: null, equityNote: null }) });
+
+      expect(screen.getByText('Engineering')).toBeInTheDocument();
+      expect(screen.queryByText(/Unknown/)).not.toBeInTheDocument();
+    });
+
+    it('falls back to the first-detected date, and shows no clock without either date', () => {
+      const { unmount } = renderPane({ role: role({ postedDate: null, detectionDate: new Date().toISOString() }) });
+      expect(screen.getByText('today')).toBeInTheDocument();
+      unmount();
+
+      renderPane({ role: role({ postedDate: null, detectionDate: null }) });
+      expect(screen.queryByText(/ago|today/)).not.toBeInTheDocument();
+    });
+  });
 });

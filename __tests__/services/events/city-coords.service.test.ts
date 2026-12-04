@@ -26,16 +26,18 @@ describe('toCityCoords', () => {
   it('keys each gathering by its city, fixes known-wrong cities and drops the rest', () => {
     const coords = toCityCoords([
       { location: 'Bangkok', latitude: '15.8700° N', longitude: '100.9925° E' },
-      { location: 'San Francisco', latitude: '37.7749° N', longitude: '122.4194° W' },
+      // Prod's San Francisco row, longitude sign lost (LAB-3446).
+      { location: 'San Francisco', latitude: '37.78', longitude: '122.42' },
       { location: 'london', latitude: '51.51', longitude: '-0.13' },
       { location: 'Berlin', latitude: '51.2277', longitude: '6.7735' },
       { location: 'Lisbon', latitude: '39.07', longitude: '-77.48' },
       { location: 'Others', latitude: '38.85', longitude: '-77.40' },
       { location: 'South India', latitude: null, longitude: null },
+      { location: 'chicago', latitude: '0.00', longitude: '0.00' },
     ]);
     expect(coords).toEqual({
       bangkok: [15.87, 100.9925],
-      'san francisco': [37.7749, -122.4194],
+      'san francisco': CITY_COORD_FIXES['san francisco'],
       london: [51.51, -0.13],
       berlin: CITY_COORD_FIXES.berlin,
       lisbon: CITY_COORD_FIXES.lisbon,

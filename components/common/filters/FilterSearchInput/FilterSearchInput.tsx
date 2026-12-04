@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useDebounce } from 'react-use';
 
 import type { FilterStoreHook } from '@/services/filters/types';
@@ -27,6 +27,8 @@ export function FilterSearchInput(props: Props) {
   const { filterStore, label, placeholder, paramKey = 'search', debounceMs = 700 } = props;
 
   const { params, setParam } = filterStore();
+  const paramsRef = useRef(params);
+  paramsRef.current = params;
   const [inputValue, setInputValue] = useState('');
   const [debouncedValue, setDebouncedValue] = useState('');
   const [isInitialized, setIsInitialized] = useState(false);
@@ -56,7 +58,10 @@ export function FilterSearchInput(props: Props) {
     if (!isInitialized) return;
 
     const trimmed = debouncedValue.trim();
-    setParam(paramKey, trimmed === '' ? undefined : trimmed);
+    const next = trimmed === '' ? undefined : trimmed;
+    const current = paramsRef.current.get(paramKey) ?? undefined;
+    if (current === next) return;
+    setParam(paramKey, next);
   }, [debouncedValue, setParam, paramKey, isInitialized]);
 
   const handleClear = () => {

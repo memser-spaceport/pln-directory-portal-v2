@@ -201,6 +201,14 @@
   }
 }
 
+.scheduleButton {
+  width: 100%;
+
+  @include media.tablet-landscape {
+    width: fit-content;
+  }
+}
+
 .subtext {
   color: var(--foreground-neutral-tertiary, #8897ae);
   text-align: center;

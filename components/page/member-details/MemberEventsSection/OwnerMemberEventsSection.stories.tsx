@@ -27,6 +27,7 @@ const catalogueEvent = (uid: string, name: string, location: string, startDate: 
     location,
     startDate,
     endDate,
+    timezone: null,
     logo: '',
     flag: '',
     websiteUrl: '',

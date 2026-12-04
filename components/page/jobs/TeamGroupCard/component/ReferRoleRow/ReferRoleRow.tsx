@@ -15,7 +15,7 @@ import type { IJobRole, IJobTeam } from '@/types/jobs.types';
 import type { JobDetailTarget } from '@/components/page/jobs/hooks/useJobApplyFlow';
 import { canSeeOriginalPosting } from '@/services/jobs/job-board-viewer';
 import { jobOpeningPath } from '@/services/jobs/job-detail-link';
-import { formatRelativeDays, getJobDate, isNew, seniorityDisplayLabel } from '@/utils/jobs.utils';
+import { formatPay, formatRelativeDays, getRoleListedDate, isNew, roleSeniorityLabel } from '@/utils/jobs.utils';
 
 import { jobApplyQueryParams } from './constants';
 
@@ -164,17 +164,18 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
 
   const { location, seniority, roleTitle, applyUrl, roleCategory } = role;
 
-  const date = getJobDate(role);
-  const relative = formatRelativeDays(date);
-  const showNew = isNew(date);
+  /* Posted, else first detected. Neither means no clock: the row does not invent a date. */
+  const date = getRoleListedDate(role);
+  const relative = date ? formatRelativeDays(date) : '';
+  const showNew = date ? isNew(date) : false;
   const savedRelative = save?.savedScope && savedJob ? `Saved ${formatRelativeDays(savedJob.savedAt)}` : null;
   /* Applied outranks saved: a role you both kept and sent is, to you, sent. */
   const clockLabel = application ? `Applied ${formatRelativeDays(application.appliedAt)}` : (savedRelative ?? relative);
-  const locationDisplay = isEmpty(location) ? null : location.join(', ');
+  const locations = (location ?? []).filter(Boolean);
+  const locationDisplay = isEmpty(locations) ? null : locations.join(', ');
 
-  const metaParts = [seniority ? seniorityDisplayLabel(seniority) : null, roleCategory, locationDisplay].filter(
-    Boolean,
-  );
+  /* Each part only when the source stated it, so a missing part leaves no empty separator. */
+  const metaParts = [roleSeniorityLabel(seniority), roleCategory, locationDisplay, formatPay(role.pay)].filter(Boolean);
 
   // Not every posting has a destination. Without one there is nothing to open, so the
   // row drops the title link and the arrow rather than rendering an <a> with no href:
@@ -263,6 +264,7 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
               onRefer={onRefer}
               onViewJob={viewJob ?? undefined}
               postingHref={showPosting && hasApplyUrl ? (linkProps.href as string) : undefined}
+              memberUid={currentUser?.uid}
             />
           ) : inAppApply ? (
             /* Quiet text button: with a filled Apply in the row, the two are not
@@ -276,7 +278,9 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
             </Button>
           )}
 
-          {!ownsListing && <ReferMenu role={role} teamId={teamId} teamName={teamName} source={source} />}
+          {!ownsListing && (
+            <ReferMenu role={role} teamId={teamId} teamName={teamName} source={source} memberUid={currentUser?.uid} />
+          )}
 
           {save && (
             <SaveRoleButton

@@ -46,6 +46,22 @@ The server HTML of a member profile SHALL contain only what a signed-out visitor
 - **WHEN** a client without cookies requests `/members/<uid>`
 - **THEN** the HTML contains neither the email address nor the hidden handles
 
+### Requirement: Contact details follow the member's visibility switch
+
+An approved signed-in member SHALL see another member's email, LinkedIn, Telegram, GitHub, Discord, X, Bluesky, and GitHub projects when that member's visibility switch is on. A contact flag that was never saved SHALL count as on. When the switch is off, those values SHALL be omitted for other members. Signed-out visitors SHALL keep the blurred panel, and those values SHALL stay out of the public HTML. A Job Aspirant SHALL get no contact section on someone else's profile. Office hours SHALL stay outside this switch.
+
+#### Scenario: Switch on, including flags that were never saved
+
+- **GIVEN** a member whose preferences object has no contact flags, so the visibility switch reads as on
+- **WHEN** an approved signed-in member opens that profile
+- **THEN** they see the email, LinkedIn, Telegram, GitHub, Discord, X, Bluesky, and GitHub projects
+
+#### Scenario: Switch off
+
+- **GIVEN** a member whose contact flags are false
+- **WHEN** an approved signed-in member opens that profile
+- **THEN** the email, LinkedIn, Telegram, GitHub, Discord, X, Bluesky, and GitHub projects are omitted
+
 ### Requirement: An unknown profile answers "not found"
 
 A member, team or project profile SHALL answer HTTP 404 with the not-found page when the directory API reports the id as not found.
@@ -175,7 +191,7 @@ With the event drawer flag on, a member profile SHALL show one Events section in
 
 ### Requirement: The Events section's title and group labels
 
-The section SHALL always be titled "Events" (LAB-3230). Each group present SHALL have its label: "<First name> is going to" (or "You're going to" for the owner) and "Past events" (LAB-3234). With neither group, the section SHALL be absent.
+The section SHALL always be titled "Events" (LAB-3230). Each group present SHALL have its label: "<First name> is going to" (or "You're going to" for the owner) and "Past events" (LAB-3234). The going label SHALL appear only above upcoming cards: an upcoming group that shows the owner's empty state has no label. With neither group, the section SHALL be absent.
 
 #### Scenario: Only past events
 
@@ -200,6 +216,8 @@ Each upcoming event SHALL be a grey card in one column, every card the section's
 - up to three faces and "N going";
 - "You're going too" when the viewer is also going.
 
+The date tile and the date range SHALL be read in the event's own time zone: the one the event has, otherwise its gathering's, otherwise UTC, as on All Events.
+
 Pressing the card's title SHALL open the event drawer on that event. Upcoming events SHALL be soonest first.
 
 #### Scenario: Viewer going to the same event
@@ -215,7 +233,7 @@ Pressing the card's title SHALL open the event drawer on that event. Upcoming ev
 
 ### Requirement: Past event cards
 
-Each past event SHALL be the same grey card, in the same single column. The date tile shows the month and year, followed by the event name, the city and any role that isn't plain attendance. The city SHALL be the event location's text up to its first comma, and absent when there is none. Past cards SHALL be newest first and SHALL NOT be links.
+Each past event SHALL be the same grey card, in the same single column. The date tile shows the month and year, read in the event's time zone as on upcoming cards (a Demo Day's in UTC), followed by the event name, the city and any role that isn't plain attendance. The city SHALL be the event location's text up to its first comma, and absent when there is none. Past cards SHALL be newest first and SHALL NOT be links.
 
 #### Scenario: Past event with a role
 
@@ -287,6 +305,7 @@ On their own profile, a member with permission to mark attendance SHALL have "Ad
 - **GIVEN** the owner has no upcoming events
 - **WHEN** they open their profile
 - **THEN** the upcoming group reads "No upcoming events on your profile yet." with an "Add event" button
+- **AND** the section does not say "You're going to"
 
 ### Requirement: The owner manages an upcoming event
 
@@ -340,9 +359,25 @@ With the event drawer flag on, a team profile SHALL show an Events section in pl
 - **WHEN** a signed-in member opens the team profile
 - **THEN** the section is titled "Events", with "<Team> is going to" and "Contributions"
 
+### Requirement: The team Events section is a link target
+
+The team profile's Events section SHALL carry `id="events"`. Opened with `#events` (the F1 email's Events link), the page SHALL scroll to the section once it is drawn, also when it appears after the page loaded, and SHALL keep it in view while the content above settles, for up to 5 seconds or until the reader scrolls. The section SHALL land just below the whole header stack, on a phone too. With no Events section drawn, the page SHALL open at its top.
+
+#### Scenario: Lead opens the Events link from the email
+
+- **GIVEN** Acme has past events and the flag is on
+- **WHEN** its lead opens `/teams/acme?utm_source=activation_email#events`
+- **THEN** the page opens scrolled to the Events section, below the site header
+
+#### Scenario: Team with no events
+
+- **GIVEN** Acme has no events and the viewer cannot add one
+- **WHEN** they open `/teams/acme#events`
+- **THEN** the profile opens at its top
+
 ### Requirement: A team's upcoming events come from its members
 
-A team's upcoming events SHALL be the events its current members are going to and show on their profiles. Each card's foot SHALL read "N from <team>", with up to three of those members' faces. The team's own roles at the event (Host, Speaker, Sponsor) SHALL show after the city. The upcoming group SHALL have no Add event, menu or empty state. It SHALL be shown to signed-in members only.
+A team's upcoming events SHALL be the events its current members are going to and show on their profiles. Each card's foot SHALL read "N from <team>", with up to three of those members' faces. The team's own roles at the event (Host, Speaker, Sponsor) SHALL show after the city. The upcoming group SHALL have no menu or empty state. It SHALL be shown to signed-in members only.
 
 #### Scenario: Three teammates going
 
@@ -354,6 +389,23 @@ A team's upcoming events SHALL be the events its current members are going to an
 
 - **WHEN** a signed-out visitor opens a team profile
 - **THEN** the Events section shows past events only
+
+### Requirement: Team leads and admins add an event from the team profile
+
+With the event drawer flag (`NEXT_PUBLIC_SHOW_EVENT_DRAWER`) and the LabOS event form (`NEXT_PUBLIC_EVENTS_LOCAL_SUBMIT`) on, the team profile's Events section SHALL have "Add event" in its header for a lead of that team and for a directory admin. It SHALL open the event form (`/events/submit?team=<team uid>`), whose back control then reads "Back to team" and returns to this team. Nobody else SHALL see it: not a lead of another team, a regular member or a signed-out visitor. For a team with no events, a lead or admin SHALL still get the section, titled "Events", with "Add event". The event is not linked to the team; team host and sponsor rules are still to be decided. The link is the only gate: the form itself is open to any signed-in member, as from the events page.
+
+#### Scenario: A lead of the team
+
+- **GIVEN** a member who leads Lighthouse
+- **WHEN** they open the Lighthouse profile and press "Add event"
+- **THEN** the event form opens
+- **AND** its "Back to team" returns to the Lighthouse profile
+
+#### Scenario: Anyone else
+
+- **GIVEN** a lead of another team, a regular member or a signed-out visitor
+- **WHEN** they open the Lighthouse profile
+- **THEN** the Events section has no "Add event"
 
 ### Requirement: Demo Day leads a team's Contributions
 

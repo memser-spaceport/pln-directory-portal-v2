@@ -4,11 +4,12 @@ import clsx from 'clsx';
 import { useMemo, useState } from 'react';
 
 import { Modal } from '@/components/common/Modal/Modal';
-import { eventDay, eventMonth, eventRange } from '@/components/page/home/HomeV2/utils/upcomingEvents';
 import home from '@/components/page/home/HomeV2/HomeV2.module.scss';
 import { CloseIcon } from '@/components/core/UpdatesPanel/IrlGatheringModal/icons';
 import m from '@/components/core/UpdatesPanel/IrlGatheringModal/IrlGatheringModal.module.scss';
 import { useUpcomingEvents, type UpcomingEventsParams } from '@/services/events/hooks/useUpcomingEvents';
+import { eventTile } from '@/services/events/event-labels/eventTile';
+import { eventRangeText } from '@/services/events/event-labels/eventRangeText';
 
 import s from './OwnerControls.module.scss';
 
@@ -87,13 +88,14 @@ export function AddEventPicker({
         </div>
         <ul className={clsx(home.roleList, s.pickList)} aria-label="Upcoming events">
           {rows.map((event) => {
-            const range = eventRange(event.startDate, event.endDate);
+            const range = eventRangeText(event);
+            const tile = eventTile(event.startDate, event.timezone);
             const city = cityOf(event.location);
             return (
               <li key={event.uid} className={clsx(home.roleRow, home.jobRow, home.eventRow, s.pickRow)}>
                 <span className={home.dateTile} aria-hidden>
-                  <span className={home.dateMonth}>{eventMonth(event.startDate)}</span>
-                  <span className={home.dateDay}>{eventDay(event.startDate)}</span>
+                  <span className={home.dateMonth}>{tile.month}</span>
+                  <span className={home.dateDay}>{tile.day}</span>
                 </span>
                 <span className={home.jobText}>
                   <button

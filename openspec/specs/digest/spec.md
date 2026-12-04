@@ -280,7 +280,7 @@ After the stories and before the forum posts, the page SHALL show "More from the
 
 ### Requirement: Upcoming events
 
-After More from the network and before the forum posts, the page SHALL show "Upcoming events" with the subtitle "The next four weeks in the network" and one row per item of the page's `events`, in the order given. A row SHALL show Home's date tile, the name, when and where ("Fri · Lisbon" for a one-day event, "Nov 30–Dec 2 · Lisbon" for a longer one, "Online" for a virtual one, in UTC), "N going" when the count is above zero, and the event's logo when it has one. As on Home's rail: with the event drawer flag on and a signed-in member, a row SHALL open the event drawer over the page (source `digest`) and show "You're going" on events the member goes to; otherwise a row SHALL link to the event in the All Events calendar. The section SHALL end with "See all N events" ("See all 1 event" for one), linking to All Events. With no events the section SHALL NOT show.
+After More from the network and before the forum posts, the page SHALL show "Upcoming events" with the subtitle "The next four weeks in the network" and one row per item of the page's `events`, in the order given. A row SHALL show Home's date tile, the name, when and where ("Fri · Lisbon" for a one-day event, "Nov 30–Dec 2 · Lisbon" for a longer one, "Online" for a virtual one), "N going" when the count is above zero, and the event's logo when it has one. The tile and the days SHALL be read in the event's own time zone: the one the event has, otherwise its gathering's, otherwise UTC, as on All Events. As on Home's rail: with the event drawer flag on and a signed-in member, a row SHALL open the event drawer over the page (source `digest`) and show "You're going" on events the member goes to; otherwise a row SHALL link to the event in the All Events calendar. The section SHALL end with "See all N events" ("See all 1 event" for one), linking to All Events. With no events the section SHALL NOT show.
 
 #### Scenario: Signed-out reader
 
@@ -410,3 +410,28 @@ The page SHALL record these PostHog events, none carrying the link token:
 
 - **WHEN** the reader unsubscribes from the main button
 - **THEN** `digest-email-unsubscribed` is recorded with `via: 'main-button'` and no token
+
+### Requirement: Copy link with the reader's invite code
+
+For a signed-in reader with a code, the page SHALL show "Copy link" beside the dateline (LAB-3398 R1). It SHALL read the reader's code from `GET /v1/members/me/invite-link`. It SHALL copy `<site>/digest?issue=<issue id>&ref=<invite code>` with no other parameters, hash, token, or reader state (R13). The button SHALL show "Copied" for 2 seconds after success (R12). If the clipboard write fails, the page SHALL show a selected read-only link (R14). The page SHALL send no new events. The route `/digest` SHALL ignore `ref` (R11).
+
+#### Scenario: Signed out
+
+- **WHEN** the reader is signed out or signs out
+- **THEN** the page shows no Copy link and does not call the API
+
+#### Scenario: No code
+
+- **WHEN** the code request has not finished or fails
+- **THEN** the page shows no Copy link
+
+#### Scenario: A switch of account
+
+- **WHEN** a different member signs in on the same page
+- **THEN** Copy link uses the new member's code, never the earlier one
+
+#### Scenario: A visitor opens a shared link
+
+- **GIVEN** a signed-out visitor
+- **WHEN** they open `/digest?issue=<issue id>&ref=<code>`
+- **THEN** the page reads the issue with no session, as for `/digest?issue=<issue id>`

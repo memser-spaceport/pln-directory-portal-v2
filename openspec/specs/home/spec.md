@@ -101,6 +101,8 @@ Each event SHALL open All Events with that event's details open (`/events/all?em
 
 With the event drawer flag on, an event row SHALL instead open the event drawer on that event, over Home, for signed-in members and, since LAB-3271, for signed-out visitors. The row asks nothing itself. Once a signed-in member is going to that event, the row's arrow SHALL be replaced by "Going". `home-event-clicked` SHALL keep firing on a row press.
 
+Each event row's date tile and its date range ("Nov 30–Dec 2", only for an event over several days) SHALL be read in the event's own time zone: the one the event has, otherwise its gathering's, otherwise UTC, as on All Events. A one-day event SHALL show no range, also when it ends after midnight UTC.
+
 Each event row SHALL show "N going" after the location when N is 1 or more (LAB-3271). N counts everyone going to the event. With N = 0, or when the API sends no count, the row SHALL show no count. The count comes from `goingCount` on `GET /v1/irl/events/upcoming` (backend PR memser-spaceport/pln-directory-portal#3725). Invite-only events send `null`, and the row SHALL show no count.
 
 #### Scenario: Events this month
@@ -159,6 +161,18 @@ Each event row SHALL show "N going" after the location when N is 1 or more (LAB-
 - **WHEN** they open `/`
 - **THEN** the rail shows its events with no "Going" marks
 - **AND** pressing an event still opens the event drawer
+
+#### Scenario: An event west of UTC
+
+- **GIVEN** an event on Dec 10, 10:00 AM – 5:00 PM in America/Los_Angeles
+- **WHEN** a member opens `/`
+- **THEN** its row shows the tile "DEC 10" and no date range
+
+#### Scenario: An event east of UTC
+
+- **GIVEN** an event from Nov 30, 12:00 AM to Dec 4 in Asia/Singapore (UTC+8)
+- **WHEN** a member opens `/`
+- **THEN** its row shows the tile "NOV 30" and "Nov 30–Dec 4"
 
 ### Requirement: Focus-area cards
 
@@ -231,6 +245,44 @@ Under the focus-area cards, the signed-in Home SHALL show a full-width white ban
 - **GIVEN** a signed-in member on `/` with the flag on
 - **WHEN** they scroll past "Browse by focus area"
 - **THEN** they see the portfolio map, the PL entities and the investor logos, in that order
+
+### Requirement: Post news from the Home for team leads
+
+On the signed-in Home, a team lead SHALL see "Post news" at the end of the Network Updates header, after the search icon (LAB-3342, design LAB-3316). A team lead is a member whose `leadingTeams` in the client user info is not empty. The button SHALL be the team page's `PostNewsButton`, 30px high on desktop, with no one-time "New" tip. Under 640px, it SHALL be at the end of the title row, 32px high, and scroll with the page. There SHALL be no floating button.
+
+A member who leads no team, an admin who leads no team and a signed-out visitor SHALL see no button and no empty gap. The header then keeps only the search.
+
+The press SHALL open the team page's `PostNewsModal`:
+
+- Lead of one team: the form is for that team.
+- Lead of several teams: "Post as" is on top of the form (the LAB-3202 pattern). It starts on the lead's main team, else the first lead team. The options and the chosen value show the team logo.
+
+While the post is sent, Post SHALL read "Posting…" and Cancel SHALL be off. After success, the form SHALL close, a toast SHALL say "Posted as <team>. It’s on the network feed now.", and the new story SHALL be first in the stream until the next page load. On failure, the form SHALL stay open with the text. A duplicate link SHALL show on the Link field. Any other failure SHALL show the service's message in an error toast.
+
+#### Scenario: A lead of one team posts
+
+- **GIVEN** a member who leads one team, on the signed-in Home
+- **WHEN** they press "Post news", fill the form and press Post
+- **THEN** the form shows "Posting…" with Cancel off, then closes
+- **AND** a toast confirms, and the new story is first in the stream
+
+#### Scenario: A lead of several teams
+
+- **GIVEN** a member who leads two teams, one of them their main team
+- **WHEN** they press "Post news"
+- **THEN** the form shows "Post as" on the main team, with each team's logo
+- **AND** the post goes to the team they choose
+
+#### Scenario: Not a lead
+
+- **GIVEN** a signed-in member or admin who leads no team
+- **WHEN** they open the Home
+- **THEN** the Network Updates header shows only the search, with no gap
+
+#### Scenario: The post fails
+
+- **WHEN** the publish call fails
+- **THEN** the form stays open with the text, and the error shows
 
 ### Requirement: One stream of news and forum posts
 
@@ -360,6 +412,13 @@ With the flag off nothing SHALL change. The previous Home's cards and its story 
 - **GIVEN** a story whose `imageUrl` returns an error
 - **WHEN** its card or dialog renders
 - **THEN** the frame shows the brand gradient tile and no broken image
+
+#### Scenario: The image fails before the page hydrates
+
+- **GIVEN** a story whose image request fails before the server-rendered page hydrates (LAB-3536)
+- **WHEN** the card or dialog hydrates
+- **THEN** the frame shows the brand gradient tile and no broken image
+- **AND** an image that loaded before hydration stays as it is
 
 #### Scenario: Story without an image
 

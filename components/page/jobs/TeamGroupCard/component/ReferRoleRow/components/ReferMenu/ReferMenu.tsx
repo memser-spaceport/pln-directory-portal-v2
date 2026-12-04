@@ -2,8 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { CopyStatus } from '@/components/ui/CopyStatus';
+import { copyStateLabel, useCopyToClipboard } from '@/hooks/useCopyToClipboard';
 import { useJobsAnalytics, type JobReferShareNetwork, type JobSurface } from '@/analytics/jobs.analytics';
 import { jobBoardShareUrl, jobDetailShareUrl } from '@/services/jobs/job-detail-link';
+import { useMyInviteLink } from '@/services/members/hooks/useMyInviteLink';
 import type { IJobRole } from '@/types/jobs.types';
 
 import { LinkIcon, CheckIcon, ShareIcon } from './components/Icons';
@@ -15,6 +18,8 @@ interface ReferMenuProps {
   teamId: string;
   teamName: string;
   source: JobSurface;
+  /** The signed-in viewer. Undefined while signed out: then no invite request and no `ref`. */
+  memberUid?: string;
 }
 
 /**
@@ -26,15 +31,26 @@ interface ReferMenuProps {
  * points at the board deep link (`/jobs?job=<uid>`) instead, so a pasted link
  * opens the role on the board — see `jobBoardShareUrl` for why.
  *
+ * A signed-in sharer's links also carry their invite code as `ref` (LAB-3398).
+ * The code is read only after the menu opens, so the board loads no invite link.
+ * While that first read is in flight the three items are disabled, so a fast
+ * press cannot share a link without the code. Signed out, or after a failed
+ * read, the links stay as before.
+ *
  * NOTE: TeamNews's NewsShareMenu is the hardened adaptation of this component
  * (base-ui Menu, encoded intents, cleared copy timer) — a third share surface
  * should extract from there, not copy this one again.
  */
-export function ReferMenu({ role, teamId, teamName, source }: ReferMenuProps) {
+export function ReferMenu({ role, teamId, teamName, source, memberUid }: ReferMenuProps) {
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  // LAB-3480: the shared copied state (2 s, restarts on each copy, clears on unmount).
+  const { state: copyState, copy } = useCopyToClipboard();
+  const copied = copyState === 'copied';
+  const copyLabel = copyStateLabel(copyState, 'Copy link', 'Link copied');
   const wrapRef = useRef<HTMLDivElement>(null);
   const analytics = useJobsAnalytics();
+  const { data: invite, isLoading: codePending } = useMyInviteLink(open ? memberUid : undefined);
+  const inviteCode = memberUid ? invite?.inviteCode : undefined;
 
   const referBase = {
     job_id: role.uid,
@@ -62,7 +78,7 @@ export function ReferMenu({ role, teamId, teamName, source }: ReferMenuProps) {
     };
   }, [open]);
 
-  const getJobLink = (channel: JobReferShareNetwork) => jobDetailShareUrl(role.uid, channel);
+  const getJobLink = (channel: JobReferShareNetwork) => jobDetailShareUrl(role.uid, channel, inviteCode);
 
   const share = (network: 'linkedin' | 'x') => {
     const url = getJobLink(network);
@@ -81,14 +97,9 @@ export function ReferMenu({ role, teamId, teamName, source }: ReferMenuProps) {
   };
 
   const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(jobBoardShareUrl(role.uid, 'copy_link'));
-      analytics.onJobReferShared({ ...referBase, network: 'copy_link' });
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // clipboard may be blocked in some contexts — no-op for the prototype
-    }
+    // A refused clipboard shows "Copy failed" on the item and sends no share event. The link is the same either way.
+    const result = await copy(jobBoardShareUrl(role.uid, 'copy_link', inviteCode));
+    if (result === 'copied') analytics.onJobReferShared({ ...referBase, network: 'copy_link' });
   };
 
   const toggleMenu = () => {
@@ -107,11 +118,25 @@ export function ReferMenu({ role, teamId, teamName, source }: ReferMenuProps) {
       {open && (
         <div className={s.popover} role="menu">
           <p className={s.popoverTitle}>Refer someone</p>
-          <button type="button" className={s.item} role="menuitem" onClick={() => share('linkedin')}>
+          <button
+            type="button"
+            className={s.item}
+            role="menuitem"
+            disabled={codePending}
+            aria-busy={codePending || undefined}
+            onClick={() => share('linkedin')}
+          >
             <img src="/icons/social-linkedin.svg" alt="" width={18} height={18} aria-hidden="true" />
             Share on LinkedIn
           </button>
-          <button type="button" className={s.item} role="menuitem" onClick={() => share('x')}>
+          <button
+            type="button"
+            className={s.item}
+            role="menuitem"
+            disabled={codePending}
+            aria-busy={codePending || undefined}
+            onClick={() => share('x')}
+          >
             <img src="/icons/social-x.svg" alt="" width={18} height={18} aria-hidden="true" />
             Share on X
           </button>
@@ -119,11 +144,14 @@ export function ReferMenu({ role, teamId, teamName, source }: ReferMenuProps) {
             type="button"
             className={`${s.item} ${copied ? s.itemCopied : ''}`}
             role="menuitem"
+            disabled={codePending}
+            aria-busy={codePending || undefined}
             onClick={copyLink}
           >
             {copied ? <CheckIcon /> : <LinkIcon />}
-            {copied ? 'Link copied!' : 'Copy link'}
+            {copyLabel}
           </button>
+          <CopyStatus state={copyState} label={copyLabel} />
         </div>
       )}
     </div>

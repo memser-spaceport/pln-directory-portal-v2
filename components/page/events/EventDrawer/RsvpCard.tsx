@@ -37,9 +37,9 @@ export interface RsvpCardProps {
   onOpenPlans: () => void;
 }
 
-const members = (n: number) => `${n} ${n === 1 ? 'member' : 'members'}`;
+export const members = (n: number) => `${n} ${n === 1 ? 'member' : 'members'}`;
 
-function Facepile({ faces }: { faces: EventPersonResponse[] }) {
+export function Facepile({ faces }: { faces: EventPersonResponse[] }) {
   if (!faces.length) return null;
   return (
     <span className={r.facepile} aria-hidden>
@@ -117,7 +117,16 @@ export function RsvpCard({
           {goingText}
         </span>
       ) : (
-        <button type="button" className={r.goingLink} onClick={onOpenAttendees}>
+        <button
+          type="button"
+          className={r.goingLink}
+          onClick={onOpenAttendees}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              onOpenAttendees();
+            }
+          }}
+        >
           <Facepile faces={faces} />
           {goingText}
         </button>

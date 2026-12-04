@@ -46,12 +46,35 @@ import layoutStyles from './TeamProfileLayout.module.scss';
 import { JsonLdScript } from '@/components/core/json-ld/JsonLdScript';
 import { buildTeamJsonLd } from '@/services/seo/entity-jsonld';
 import { MemberSignalViewTracker } from '@/components/core/MemberSignalViewTracker';
+import { signInReturnLink } from '@/components/page/team-details/utils/signInReturnLink';
+import { EDIT_PROFILE_PARAM } from '@/components/page/team-details/TeamDetails/utils/openEditFromLink';
+import { POST_NEWS_PARAM } from '@/components/page/team-details/TeamNews/openPostFromLink';
+import { TeamPageViewRecorder } from '@/components/page/team-details/TeamPageViewRecorder';
 
-async function Page(props: { params: Promise<ITeamDetailParams>; searchParams: Promise<{ backTo?: string }> }) {
+async function Page(props: {
+  params: Promise<ITeamDetailParams>;
+  searchParams: Promise<{ backTo?: string; edit?: string | string[] } & Record<string, string | string[] | undefined>>;
+}) {
   const searchParams = await props.searchParams;
   const params = await props.params;
   const teamId: string = params?.id;
   const backTo = searchParams?.backTo || '/teams';
+
+  /* `?edit=profile` opens the team's edit form (LAB-3504: the F1 email's "Keep your team profile up to date").
+     Signed out, sign in first and come back to the same link; who may edit is decided in `TeamDetails`, where the
+     user store knows directory admins. `?post=news` opens the news post form the same way (LAB-3534: the F1 email's
+     "Post team updates"); who may post is decided in `TeamNewsRail`. */
+  const openEditOnLoad = searchParams?.edit === EDIT_PROFILE_PARAM;
+  const openPostOnLoad = searchParams?.post === POST_NEWS_PARAM;
+  if (openEditOnLoad || openPostOnLoad) {
+    const { isLoggedIn: signedIn } = await getCookiesFromHeaders();
+    if (!signedIn) {
+      redirect(
+        signInReturnLink(`${PAGE_ROUTES.TEAMS}/${encodeURIComponent(teamId)}`, searchParams, ['edit', 'post']),
+        RedirectType.replace,
+      );
+    }
+  }
   const {
     team,
     members,
@@ -118,12 +141,18 @@ async function Page(props: { params: Promise<ITeamDetailParams>; searchParams: P
     <UnsavedEditsPageGuard>
       <JsonLdScript data={buildTeamJsonLd({ ...team, id: team.id || teamId, name: team.name ?? '' })} />
       <MemberSignalViewTracker entityType="team" entityId={team.id || teamId} />
+      <TeamPageViewRecorder teamUid={team.id || teamId} />
       <BackButton to={backTo} />
       <div className={styles?.teamDetail__container}>
         {/* Details */}
         <div className={styles?.teamDetail__Container__details}>
           {showAiGeneratedTeamProfileBanner && <AiGeneratedTeamProfileBanner team={team} />}
-          <TeamDetails team={team} initialFollowers={followers} isCurrentUserTeamMember={isCurrentUserTeamMember} />
+          <TeamDetails
+            team={team}
+            initialFollowers={followers}
+            isCurrentUserTeamMember={isCurrentUserTeamMember}
+            openEditOnLoad={openEditOnLoad}
+          />
         </div>
 
         {isLoggedIn && team?.isFund && <TeamInvestorDetails team={team} isLoggedIn={isLoggedIn} />}
@@ -199,6 +228,7 @@ async function Page(props: { params: Promise<ITeamDetailParams>; searchParams: P
           isCurrentUserTeamMember={!!isCurrentUserTeamMember}
           teamStatus={team.status}
           memberUid={userInfo?.uid}
+          openPostOnLoad={openPostOnLoad}
         />
       </div>
     );

@@ -65,6 +65,9 @@ export interface IJobRole {
 export interface IJobTeam {
   uid: string;
   name: string;
+  /** "portfolio" when the team has the PL Portfolio affiliation, else "network". On the board list's groups;
+   *  absent elsewhere (e.g. the /for-you groups), where the card shows no tag. */
+  teamType?: 'portfolio' | 'network';
   logoUrl: string | null;
   focusAreas: string[];
   subFocusAreas: string[];
@@ -125,6 +128,11 @@ export interface IJobsFiltersResponse {
   focus: IJobsFacetTreeItem[];
   location: IJobsFacetItem[];
   workMode: IJobsFacetItem[];
+  /** Counted without the teamType filter. */
+  teamType?: IJobsFacetItem[];
+  /** Currencies and periods of roles with public pay, for the pay filter's options. */
+  payCurrency?: IJobsFacetItem[];
+  payPeriod?: IJobsFacetItem[];
   // number of saved jobs
   saved?: number;
 }

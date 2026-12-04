@@ -390,14 +390,14 @@ A team's upcoming events SHALL be the events its current members are going to an
 - **WHEN** a signed-out visitor opens a team profile
 - **THEN** the Events section shows past events only
 
-### Requirement: Team leads and admins add an event from the team profile
+### Requirement: Team leads and admins submit an event from the team profile
 
-With the event drawer flag (`NEXT_PUBLIC_SHOW_EVENT_DRAWER`) and the LabOS event form (`NEXT_PUBLIC_EVENTS_LOCAL_SUBMIT`) on, the team profile's Events section SHALL have "Add event" in its header for a lead of that team and for a directory admin. It SHALL open the event form (`/events/submit?team=<team uid>`), whose back control then reads "Back to team" and returns to this team. Nobody else SHALL see it: not a lead of another team, a regular member or a signed-out visitor. For a team with no events, a lead or admin SHALL still get the section, titled "Events", with "Add event". The event is not linked to the team; team host and sponsor rules are still to be decided. The link is the only gate: the form itself is open to any signed-in member, as from the events page.
+With the event drawer flag (`NEXT_PUBLIC_SHOW_EVENT_DRAWER`) and the LabOS event form (`NEXT_PUBLIC_EVENTS_LOCAL_SUBMIT`) on, the team profile's Events section SHALL have "Submit event" in its header for a lead of that team and for a directory admin, before "Add event". It SHALL open the event form (`/events/submit?team=<team uid>`), whose back control then reads "Back to team" and returns to this team. Nobody else SHALL see it: not a lead of another team, a regular member or a signed-out visitor. For a team with no events, a lead or admin SHALL still get the section, titled "Events", with "Submit event" and "Add event". The event is not linked to the team; team host and sponsor rules are still to be decided. The link is the only gate: the form itself is open to any signed-in member, as from the events page. With the LabOS event form off, a lead or admin SHALL get "Add event" only.
 
 #### Scenario: A lead of the team
 
 - **GIVEN** a member who leads Lighthouse
-- **WHEN** they open the Lighthouse profile and press "Add event"
+- **WHEN** they open the Lighthouse profile and press "Submit event"
 - **THEN** the event form opens
 - **AND** its "Back to team" returns to the Lighthouse profile
 
@@ -405,7 +405,37 @@ With the event drawer flag (`NEXT_PUBLIC_SHOW_EVENT_DRAWER`) and the LabOS event
 
 - **GIVEN** a lead of another team, a regular member or a signed-out visitor
 - **WHEN** they open the Lighthouse profile
-- **THEN** the Events section has no "Add event"
+- **THEN** the Events section has neither "Submit event" nor "Add event"
+
+### Requirement: Team leads and admins say who from the team is going to an event
+
+With the event drawer flag on, the team profile's Events section SHALL have "Add event" in its header for a lead of that team and for a directory admin (LAB-3488), after "Submit event" when that is shown. It SHALL open "Add an event <team> is going to": the own-profile picker, which leaves out the team's upcoming events and, when none are left, reads "<team> is already on every upcoming event we know of." Choosing an event SHALL open "Who from <team> is going?" in the same dialog: the event's date and city, then one row per current member of the team, sorted by name, with a checkbox, the viewer's row marked "(you)". The members, and the boxes that start checked (the team's members going to that event), come from `GET /v1/teams/:uid/events/:eventUid/attendance`; while that loads the step says "Loading who's going…", and if it fails, "We couldn't load who's going." A member going with a role (host, speaker, sponsor) or an association on that event SHALL be checked and locked: their box can't be unchecked, as this step never removes such rows. "Back" SHALL return to the picker in the same dialog, and choosing an event again starts from that event's list. "Save" SHALL stay off until the selection differs from the loaded one, read "Saving…" while it saves, and send the full list of checked members (`PUT` on the same path): checked members are marked going to that event, unchecked members who were going are removed from that event only. While a save runs, Escape, the backdrop and the close button SHALL NOT close the step. On success the step SHALL close with a toast — "Added 2 people to <event>.", "Removed 1 person from <event>.", "Added 2 people and removed 1 person on <event>." or, when nothing changed, "Saved who's going." — and the profile's events refresh. A failed save SHALL keep the step open with the selection and say "We couldn't save who's going. Your selection is kept. Try again." The member profile's own "Add event" picker keeps its copy.
+
+#### Scenario: A lead adds a teammate to an event
+
+- **GIVEN** a member who leads Lighthouse, and Molly from Lighthouse is going to IPFS Camp
+- **WHEN** they press "Add event", choose IPFS Camp, check Ana and press "Save"
+- **THEN** the step opened with Molly checked
+- **AND** the save sends Molly and Ana
+- **AND** a toast reads "Added 1 person to IPFS Camp." and the step closes
+
+#### Scenario: The save fails
+
+- **GIVEN** the "Who from Lighthouse is going?" step with a changed selection
+- **WHEN** "Save" fails
+- **THEN** the step stays open with the same boxes checked
+- **AND** it reads "We couldn't save who's going. Your selection is kept. Try again."
+
+#### Scenario: A member going with a role is locked
+
+- **GIVEN** Sam from Lighthouse is a speaker at IPFS Camp
+- **WHEN** a lead opens "Who from Lighthouse is going?" for IPFS Camp
+- **THEN** Sam's box is checked and can't be unchecked
+
+#### Scenario: Back to the picker
+
+- **WHEN** a lead presses "Back" in "Who from Lighthouse is going?"
+- **THEN** "Add an event Lighthouse is going to" is open again
 
 ### Requirement: Demo Day leads a team's Contributions
 

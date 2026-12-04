@@ -1,0 +1,25 @@
+.memberList {
+  margin: 0;
+  padding: 0 8px;
+  list-style: none;
+}
+
+/* MemberMultiSelect draws rows in a virtual list (absolute); here they flow. */
+.memberRow.memberRow {
+  position: static;
+  height: 48px;
+  border-radius: 8px;
+}
+
+.boxSlot {
+  display: inline-flex;
+  align-items: center;
+}
+
+.you {
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.disabledRow.disabledRow {
+  cursor: default;
+}

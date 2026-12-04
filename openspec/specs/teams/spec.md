@@ -139,6 +139,23 @@ The viewers page SHALL show a "Missing from your team profile" card that lists o
 - **WHEN** its lead opens the viewers page
 - **THEN** there is no "Missing from your team profile" card
 
+### Requirement: Missing card only for viewers who may edit the team
+
+The "Missing from your team profile" card and its button SHALL show only to a viewer who may edit the team: its leads and directory admins, the same rule as `?edit=profile`. Other team members SHALL see the viewers with no card.
+
+#### Scenario: Team member who is not a lead
+
+- **GIVEN** a signed-in member of Acme who does not lead it, and something is missing
+- **WHEN** they open the viewers page
+- **THEN** they see the viewers
+- **AND** there is no "Missing from your team profile" card and no "Keep your team profile up to date" button
+
+#### Scenario: Directory admin
+
+- **GIVEN** a signed-in directory admin who is not on Acme's team, and something is missing
+- **WHEN** they open the viewers page
+- **THEN** they see the "Missing from your team profile" card once their admin role has loaded
+
 ### Requirement: Team viewers page states
 
 With no viewers the page SHALL say so and show an empty list. When the viewers cannot be loaded it SHALL say so and offer "Try again". On a phone it SHALL be one column.

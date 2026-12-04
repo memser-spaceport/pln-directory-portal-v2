@@ -4,7 +4,9 @@ import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 import { useTeamAnalytics } from '@/analytics/teams.analytics';
+import { useCurrentUserStore } from '@/services/auth/store';
 import type { TeamViewersResponse } from '@/services/teams/team-viewers.service';
+import { isTeamLeaderOrAdmin } from '@/components/page/team-details/utils/isTeamLeaderOrAdmin';
 
 import { MissingFieldsCard } from './MissingFieldsCard';
 import { TeamViewersHeader } from './TeamViewersHeader';
@@ -27,6 +29,12 @@ export function TeamViewersView({ data }: Props) {
   const missing = knownMissingFields(data.missing);
   const analytics = useTeamAnalytics();
   const searchParams = useSearchParams();
+  /* The "Missing from your team profile" card is a way into the edit form, so it is only for a viewer who may edit
+     the team: the rule `TeamDetails` applies to `?edit=profile` (LAB-3534). Every team member sees the list; a
+     non-lead member gets no card. The store holds the cookie copy before the first paint, so a lead sees the card
+     at once; a directory admin's permission may arrive only with the API copy, and the card appears then. */
+  const { currentUser } = useCurrentUserStore();
+  const canEditTeam = isTeamLeaderOrAdmin(currentUser, team.uid);
 
   /* Once per page load. `useTeamAnalytics` hands back new functions every render, so the guard is a ref. */
   const viewedSent = useRef(false);
@@ -80,7 +88,7 @@ export function TeamViewersView({ data }: Props) {
         </p>
       </div>
 
-      {missing.length > 0 && (
+      {canEditTeam && missing.length > 0 && (
         <aside className={s.rail}>
           <MissingFieldsCard
             teamUid={team.uid}

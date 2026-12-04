@@ -38,7 +38,7 @@ export type TeamViewersResult =
 
 /**
  * Who viewed a team's profile in the last 30 days (LAB-3504). The API answers
- * 200 to the team's leads and directory admins, 403 to anyone else, and 404 for
+ * 200 to the team's current members and directory admins (LAB-3534), 403 to anyone else, and 404 for
  * an unknown team or while its own switch is off.
  *
  * Server-side, with the visitor's token: the page renders the list only for a

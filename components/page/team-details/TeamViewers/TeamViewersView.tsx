@@ -18,8 +18,8 @@ interface Props {
 }
 
 /**
- * Who viewed a team's profile in the last 30 days (LAB-3504), for its leads and
- * directory admins. Figma "F1 landing · Who viewed Acme" (13404:1192). The
+ * Who viewed a team's profile in the last 30 days (LAB-3504), for its members
+ * (LAB-3534) and directory admins. Figma "F1 landing · Who viewed Acme" (13404:1192). The
  * page reaches here only with a list the API allowed this visitor to see.
  */
 export function TeamViewersView({ data }: Props) {

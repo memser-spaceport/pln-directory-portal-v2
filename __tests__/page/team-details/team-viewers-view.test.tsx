@@ -1,6 +1,6 @@
 /**
  * LAB-3504: the team viewers page, Figma "F1 landing · Who viewed Acme" (13404:1192).
- * The view gets the API answer the server page fetched; this checks what a lead sees and what it sends to PostHog.
+ * The view gets the API answer the server page fetched; this checks what a team member sees and what it sends to PostHog.
  */
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, within } from '@testing-library/react';
@@ -220,11 +220,11 @@ describe('Team viewers page (LAB-3504)', () => {
 });
 
 describe('Team viewers page without a list (LAB-3504)', () => {
-  it('tells a member who is not a lead that only leads can see it, and names nobody', () => {
+  it('tells a visitor outside the team that only its members can see it, and names nobody (LAB-3534)', () => {
     render(<TeamViewersMessage teamUid="team-acme" teamName="Acme" kind="forbidden" />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Who viewed Acme' })).toBeInTheDocument();
-    expect(screen.getByText('Only Acme’s team leads can see who viewed its team profile.')).toBeInTheDocument();
+    expect(screen.getByText('Only Acme’s team members can see who viewed its team profile.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Back to Acme/ })).toHaveAttribute('href', '/teams/team-acme');
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
     expect(mockAnalytics.onTeamViewersPageViewed).not.toHaveBeenCalled();

@@ -53,7 +53,7 @@ Once `/teams` has loaded in the browser, filtering, sorting, the All and Followi
 
 ### Requirement: Team viewers page access
 
-`/teams/{uid}/viewers` SHALL exist only while `NEXT_PUBLIC_SHOW_TEAM_VIEWERS` is `true`. It SHALL be for signed-in members; a signed-out visitor SHALL go to sign-in and come back with the same `utm_*` parameters. Only the team's leads and directory admins SHALL see the viewers; anyone else SHALL see a short "only the team's leads" message. An unknown team SHALL be not found. The page SHALL NOT be indexed.
+`/teams/{uid}/viewers` SHALL exist only while `NEXT_PUBLIC_SHOW_TEAM_VIEWERS` is `true`. It SHALL be for signed-in members; a signed-out visitor SHALL go to sign-in and come back with the same `utm_*` parameters. Only the team's current members (leads included) and directory admins SHALL see the viewers; the API decides who that is. Anyone else SHALL see a short "only the team's members" message. An unknown team SHALL be not found. The page SHALL NOT be indexed.
 
 #### Scenario: Flag off
 
@@ -74,17 +74,23 @@ Once `/teams` has loaded in the browser, filtering, sorting, the All and Followi
 - **WHEN** they open `/teams/acme/viewers`
 - **THEN** they see the list of members who viewed Acme's team profile in the last 30 days
 
-#### Scenario: Directory admin sees the viewers
+#### Scenario: Team member who is not a lead sees the viewers
 
-- **GIVEN** the flag is on and the signed-in member is a directory admin who does not lead Acme
+- **GIVEN** the flag is on and the signed-in member is on Acme's team but does not lead it
 - **WHEN** they open `/teams/acme/viewers`
 - **THEN** they see the list of viewers
 
-#### Scenario: Member who is not a lead or admin
+#### Scenario: Directory admin sees the viewers
 
-- **GIVEN** the flag is on and the signed-in member is not a lead of Acme and not a directory admin
+- **GIVEN** the flag is on and the signed-in member is a directory admin who is not on Acme's team
 - **WHEN** they open `/teams/acme/viewers`
-- **THEN** they see "Only Acme’s team leads can see who viewed its team profile." and a "Back to Acme" link
+- **THEN** they see the list of viewers
+
+#### Scenario: Member outside the team who is not an admin
+
+- **GIVEN** the flag is on and the signed-in member is not on Acme's team and not a directory admin
+- **WHEN** they open `/teams/acme/viewers`
+- **THEN** they see "Only Acme’s team members can see who viewed its team profile." and a "Back to Acme" link
 - **AND** no viewer's name is on the page
 
 #### Scenario: Unknown team
@@ -214,6 +220,37 @@ The viewers page SHALL send `team-viewers-page-viewed` once per load when the li
 - **GIVEN** the lead opened the edit form from `?edit=profile` and closed it
 - **WHEN** they reload the page
 - **THEN** the normal profile shows, not the edit form
+
+### Requirement: Team profile opens the news post form from a link
+
+`/teams/{uid}?post=news` SHALL open the team news post form for a viewer who may post team news (the team's members and directory admins, active teams only). A signed-out visitor SHALL go to sign-in and come back with `post=news` and the same `utm_*` parameters. Anyone else SHALL see the normal profile. Once handled, `post` SHALL leave the address (the `utm_*` parameters stay). Opening from the link SHALL NOT send `team-news-create-clicked`.
+
+#### Scenario: Lead clicks "Post team updates" in the email
+
+- **GIVEN** Acme's lead is signed in
+- **WHEN** they open `/teams/acme?post=news&utm_source=activation_email`
+- **THEN** Acme's profile shows the news post form
+- **AND** the address becomes `/teams/acme?utm_source=activation_email`
+
+#### Scenario: Directory admin
+
+- **GIVEN** a signed-in directory admin who is not on Acme's team
+- **WHEN** they open `/teams/acme?post=news`
+- **THEN** the news post form opens once their admin role has loaded
+
+#### Scenario: Signed-out lead
+
+- **GIVEN** Acme's lead is signed out
+- **WHEN** they open `/teams/acme?post=news`
+- **THEN** they are asked to sign in
+- **AND** after signing in Acme's profile opens with the news post form
+
+#### Scenario: Member who may not post
+
+- **GIVEN** a signed-in member who is not on Acme's team and not an admin
+- **WHEN** they open `/teams/acme?post=news`
+- **THEN** they see Acme's normal profile with no post form
+- **AND** `post` is removed from the address
 
 ### Requirement: Opening a team profile records a view
 

@@ -84,7 +84,11 @@ export const VIEWERS: Record<ViewerKey, Viewer> = {
     lead: true,
     teamLead: 'Maya Chen',
     teamChanges: [
-      { field: 'Short description', from: 'GPU marketplace for researchers', to: 'Verifiable GPU compute for open AI research' },
+      {
+        field: 'Short description',
+        from: 'GPU marketplace for researchers',
+        to: 'Verifiable GPU compute for open AI research',
+      },
       { field: 'Funding stage', from: 'Pre-seed', to: 'Seed' },
       { field: 'Industry tags', from: 'Compute', to: 'Compute, AI, Verifiable computing' },
       { field: 'Team size', from: '1–10', to: '11–50' },
@@ -192,8 +196,7 @@ export const itemPrompts = (item: AgentItem): Prompt[] => {
 export const intro = (v: Viewer) => {
   if (v.portfolio)
     return `You lead ${v.team}, a portfolio team, so I can ask the PL Venture team for intros, update your profile and ${v.team}’s, and post its news.`;
-  if (v.lead)
-    return `You lead ${v.team}, so I can update your profile and ${v.team}’s, and post its news.`;
+  if (v.lead) return `You lead ${v.team}, so I can update your profile and ${v.team}’s, and post its news.`;
   return `I can update your profile, draft forum posts, and send ${v.teamLead} changes for ${v.team}.`;
 };
 
@@ -235,7 +238,8 @@ const ASK_TIMING_RE =
 const FEEDBACK_RE =
   /\b(feedback|bug|broken|doesn'?t work|does not work|isn'?t working|not working|report a problem|error|confusing|annoying|forgets?|can'?t find|missing)\b/i;
 const TEAM_NEWS_RE = /\b(team news|news post|post (our |team |the )?news|share news|publish news)\b/i;
-const ABOUT_ITEM_RE = /\b(summar\w*|this (story|thread|post|news|page|event|team)|tell me about|what is|what's|who at|who should|talk to|explain)\b/i;
+const ABOUT_ITEM_RE =
+  /\b(summar\w*|this (story|thread|post|news|page|event|team)|tell me about|what is|what's|who at|who should|talk to|explain)\b/i;
 
 const hostOf = (url: string) => url.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
 
@@ -271,7 +275,11 @@ export function createScript(v: Viewer, getContext: () => ScriptContext) {
             sendTo={v.lead ? undefined : v.teamLead}
             viewHref={`/teams/${v.teamUid}`}
             viewLabel="View team profile"
-            doneLabel={v.lead ? `Updated ${v.team}’s team profile.` : `Sent to ${v.teamLead}. Nothing changes until they approve.`}
+            doneLabel={
+              v.lead
+                ? `Updated ${v.team}’s team profile.`
+                : `Sent to ${v.teamLead}. Nothing changes until they approve.`
+            }
           />
         )),
       ],
@@ -375,7 +383,9 @@ export function createScript(v: Viewer, getContext: () => ScriptContext) {
           {
             kind: 'text',
             text: `Ana Reyes posted this for ${item.by ?? item.label} and lists office hours on partnerships, so she’s the one to ask. ${
-              v.portfolio ? 'Want me to ask the PL Venture team for an intro?' : 'You can book their office hours from the team profile.'
+              v.portfolio
+                ? 'Want me to ask the PL Venture team for an intro?'
+                : 'You can book their office hours from the team profile.'
             }`,
           },
           ...(v.portfolio
@@ -456,7 +466,9 @@ export function createScript(v: Viewer, getContext: () => ScriptContext) {
       awaitingTeamLink = true;
       return {
         steps: [`Read ${v.team}’s team profile`],
-        blocks: [{ kind: 'text', text: 'Which page should I read? Paste a link to your site, a launch post or a deck.' }],
+        blocks: [
+          { kind: 'text', text: 'Which page should I read? Paste a link to your site, a launch post or a deck.' },
+        ],
       };
     }
 
@@ -506,7 +518,10 @@ export function createScript(v: Viewer, getContext: () => ScriptContext) {
         blocks: [
           {
             kind: 'text',
-            text: changes.length === 1 ? 'One field changes on your profile:' : `${changes.length} fields change on your profile:`,
+            text:
+              changes.length === 1
+                ? 'One field changes on your profile:'
+                : `${changes.length} fields change on your profile:`,
           },
           custom(() => (
             <ChangesCard
@@ -636,7 +651,13 @@ function RequestCard({ viewer, body }: { viewer: Viewer; body: string }) {
         <span className={v0.label}>To</span>
         <span className={v0.recipient}>PL Venture team</span>
       </div>
-      <textarea className={v0.field} value={text} rows={6} aria-label="Your request" onChange={(e) => setText(e.target.value)} />
+      <textarea
+        className={v0.field}
+        value={text}
+        rows={6}
+        aria-label="Your request"
+        onChange={(e) => setText(e.target.value)}
+      />
       <p className={v0.note}>
         Sent with your profile and {viewer.team}’s. They’ll reply to {viewer.email}.
       </p>
@@ -756,10 +777,27 @@ function PostDraftCard({ title: initialTitle, body: initialBody }: { title: stri
 
   return (
     <div className={v0.card}>
-      <input className={clsx(v0.field, v0.titleField)} value={title} aria-label="Title" onChange={(e) => setTitle(e.target.value)} />
-      <textarea className={v0.field} value={body} rows={7} aria-label="Post" onChange={(e) => setBody(e.target.value)} />
+      <input
+        className={clsx(v0.field, v0.titleField)}
+        value={title}
+        aria-label="Title"
+        onChange={(e) => setTitle(e.target.value)}
+      />
+      <textarea
+        className={v0.field}
+        value={body}
+        rows={7}
+        aria-label="Post"
+        onChange={(e) => setBody(e.target.value)}
+      />
       <div className={agentCss.actions}>
-        <Button size="xs" style="fill" variant="primary" disabled={!title.trim() || !body.trim()} onClick={() => setState('posted')}>
+        <Button
+          size="xs"
+          style="fill"
+          variant="primary"
+          disabled={!title.trim() || !body.trim()}
+          onClick={() => setState('posted')}
+        >
           Post to forum
         </Button>
         <Button size="xs" style="border" variant="neutral" onClick={() => setState('dismissed')}>
@@ -811,8 +849,19 @@ function TeamNewsCard({ viewer, sendTo }: { viewer: Viewer; sendTo?: string }) {
       <div className={s.pillsRow}>
         <KindPills options={NEWS_TYPES} value={type} onChange={(o) => setType(o.value)} aria-labelledby={undefined} />
       </div>
-      <input className={clsx(v0.field, v0.titleField)} value={title} aria-label="Headline" onChange={(e) => setTitle(e.target.value)} />
-      <textarea className={v0.field} value={summary} rows={5} aria-label="Summary" onChange={(e) => setSummary(e.target.value)} />
+      <input
+        className={clsx(v0.field, v0.titleField)}
+        value={title}
+        aria-label="Headline"
+        onChange={(e) => setTitle(e.target.value)}
+      />
+      <textarea
+        className={v0.field}
+        value={summary}
+        rows={5}
+        aria-label="Summary"
+        onChange={(e) => setSummary(e.target.value)}
+      />
       <div className={agentCss.actions}>
         <Button size="xs" style="fill" variant="primary" disabled={!title.trim()} onClick={() => setState('done')}>
           {sendTo ? `Send to ${sendTo.split(' ')[0]}` : `Post to ${viewer.team} news`}
@@ -835,7 +884,17 @@ const FEEDBACK_KINDS = [
  * Feedback, as an agent action: the LabOS feedback form's essentials (Kind pills, the note, the page it's
  * about, a screenshot) on one card, filled from what the member typed. Goes only on Send.
  */
-function FeedbackCard({ viewer, page, body, kind: initialKind }: { viewer: Viewer; page: AgentItem; body: string; kind: string }) {
+function FeedbackCard({
+  viewer,
+  page,
+  body,
+  kind: initialKind,
+}: {
+  viewer: Viewer;
+  page: AgentItem;
+  body: string;
+  kind: string;
+}) {
   const [kind, setKind] = useState(initialKind);
   const [text, setText] = useState(body);
   const [shot, setShot] = useState(true);
@@ -846,8 +905,8 @@ function FeedbackCard({ viewer, page, body, kind: initialKind }: { viewer: Viewe
   if (state === 'sent')
     return (
       <Receipt>
-        Sent to the LabOS team as a {FEEDBACK_KINDS.find((k) => k.value === kind)?.label.toLowerCase()} about {page.label}. Replies
-        go to {viewer.email}.
+        Sent to the LabOS team as a {FEEDBACK_KINDS.find((k) => k.value === kind)?.label.toLowerCase()} about{' '}
+        {page.label}. Replies go to {viewer.email}.
       </Receipt>
     );
 
@@ -860,7 +919,13 @@ function FeedbackCard({ viewer, page, body, kind: initialKind }: { viewer: Viewe
       <div className={s.pillsRow}>
         <KindPills options={FEEDBACK_KINDS} value={kind} onChange={(o) => setKind(o.value)} />
       </div>
-      <textarea className={v0.field} value={text} rows={4} aria-label="Your feedback" onChange={(e) => setText(e.target.value)} />
+      <textarea
+        className={v0.field}
+        value={text}
+        rows={4}
+        aria-label="Your feedback"
+        onChange={(e) => setText(e.target.value)}
+      />
       <div className={s.attached}>
         <span className={s.attachedPage}>
           <ItemGlyph item={page} />
@@ -892,7 +957,13 @@ function CommentCard({ on, body }: { on: string; body: string }) {
   if (state === 'posted') return <Receipt>Commented on “{on}”.</Receipt>;
   return (
     <div className={v0.card}>
-      <textarea className={v0.field} value={text} rows={4} aria-label="Comment" onChange={(e) => setText(e.target.value)} />
+      <textarea
+        className={v0.field}
+        value={text}
+        rows={4}
+        aria-label="Comment"
+        onChange={(e) => setText(e.target.value)}
+      />
       <div className={agentCss.actions}>
         <Button size="xs" style="fill" variant="primary" disabled={!text.trim()} onClick={() => setState('posted')}>
           Post comment

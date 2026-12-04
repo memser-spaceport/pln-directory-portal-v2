@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import isEmpty from 'lodash/isEmpty';
 
 import type { IMember } from '@/types/members.types';
@@ -20,6 +21,10 @@ import s from '@/components/page/team-details/TeamMembers/components/TeamMembers
 interface Props {
   team: ITeam;
   members: IMember[];
+  /** The roster's full size when `members` is a slice (`profile-simplified`). */
+  total?: number;
+  /** Rendered inside the card, under the list ("Show all N members"). */
+  footer?: ReactNode;
 }
 
 /**
@@ -30,14 +35,14 @@ interface Props {
  * the clean `TeamMembersViewCard` leaf and production scss. `hasEditAccess` is
  * hardcoded false (approved-but-not-lead viewer).
  */
-export function TeamMembersView({ team, members }: Props) {
+export function TeamMembersView({ team, members, total, footer }: Props) {
   const teamId = team?.id;
   const membersCount = members?.length || 0;
   const noMembers = isEmpty(members);
 
   return (
     <DetailsSection>
-      <DetailsSectionHeader title={noMembers ? 'Members' : `Members (${membersCount})`} />
+      <DetailsSectionHeader title={noMembers ? 'Members' : `Members (${total ?? membersCount})`} />
 
       {noMembers ? (
         <DetailsSectionGreyContentContainer>
@@ -58,6 +63,7 @@ export function TeamMembersView({ team, members }: Props) {
           ))}
         </div>
       )}
+      {footer}
     </DetailsSection>
   );
 }

@@ -15,6 +15,7 @@ import { CommentButton } from '../newsfeed-v0/FeedActions';
 import { ForumPostModal } from '../newsfeed-v0/ForumPostModal';
 import type { FeedComment, ForumPost } from '../newsfeed-v0/mocks';
 import { ShareMenu } from '../newsfeed-v0/ShareMenu';
+import { CopyIssueLink } from './CopyIssueLink';
 import { PostNewsModal } from '../team-profile/PostNewsModal';
 
 import logoLattice from './assets/logo-lattice-compute.svg';
@@ -338,10 +339,15 @@ export default function DigestWebPrototype() {
             )}
 
             {/* Web only: which issue this is (Medium Daily Digest / Substack's dateline). */}
+            {/* Copy link: beside the dateline on desktop, under it on phones. Sharing the digest is
+                copying its public link (see CopyIssueLink). */}
             {!isEmail && (
-              <p className={s.issueLine}>
-                Weekly digest · {formatIssueDate(issueId)} · {DIGEST_STORIES.length} stories
-              </p>
+              <div className={s.issueRow}>
+                <p className={s.issueLine}>
+                  Weekly digest · {formatIssueDate(issueId)} · {DIGEST_STORIES.length} stories
+                </p>
+                <CopyIssueLink issueId={issueId} />
+              </div>
             )}
 
             <header className={s.intro}>

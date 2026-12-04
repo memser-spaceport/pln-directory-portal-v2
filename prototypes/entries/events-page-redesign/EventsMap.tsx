@@ -23,7 +23,8 @@ import { CloseIcon } from '@/components/icons';
 
 import { venueOf } from '../event-drawer-redesign/format';
 
-import { DETAILS, spanLabel, type CalEvent } from './mocks';
+import { DETAILS, focusColor, spanLabel, type CalEvent } from './mocks';
+import { FocusDot, focusPalette, useFocusPrefer } from './FocusColor';
 import { EventImage } from '../events-shared/EventImage';
 import { GoingTag } from '../events-shared/GoingTag';
 import m from './EventsMap.module.scss';
@@ -109,6 +110,7 @@ export function EventsMap({
   /** Switches to List with the same filters, where the off-map events are. */
   onShowList: () => void;
 }) {
+  const prefer = useFocusPrefer();
   const onlineCount = events.filter((e) => DETAILS[e.uid].mode === 'Virtual').length;
   const noPlaceCount = events.filter((e) => DETAILS[e.uid].mode !== 'Virtual' && !CITY_COORDS[e.city]).length;
   const offMap = onlineCount + noPlaceCount;
@@ -358,8 +360,10 @@ export function EventsMap({
                 onClick={() => (single ? onOpen(first.uid, p.events) : setSelected(selected === p.key ? null : p.key))}
               >
                 <span className={m.venuePhoto}>
-                  <EventImage uid={first.uid} className={m.venueFill} />
+                  <EventImage uid={first.uid} className={m.venueFill} palette={focusPalette(first.uid, prefer)} />
                 </span>
+                {/* The first event's focus area (2026-12-04): the colour key, as on every view. */}
+                <FocusDot color={focusColor(first.uid, prefer)} className={m.venueFocus} />
                 {!single && <span className={m.venueCount}>{p.events.length}</span>}
               </button>
             );
@@ -439,7 +443,10 @@ export function EventsMap({
                     onClick={() => onOpen(e.uid, open.events)}
                   >
                     <span className={m.cardDate}>{spanLabel(e.startDate, e.endDate)}</span>
-                    <span className={m.cardName}>{e.name}</span>
+                    <span className={m.cardName}>
+                      <FocusDot color={focusColor(e.uid, prefer)} className={m.cardFocus} />
+                      {e.name}
+                    </span>
                     {goingUids.has(e.uid) && <GoingTag />}
                   </button>
                 </li>

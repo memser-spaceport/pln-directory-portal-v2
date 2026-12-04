@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 
-import { COPIED_MS, useCopyToClipboard } from '@/hooks/useCopyToClipboard';
+import { COPIED_MS, copyStateLabel, useCopyToClipboard } from '@/hooks/useCopyToClipboard';
 
 function setClipboard(writeText?: jest.Mock) {
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: writeText ? { writeText } : undefined });
@@ -73,5 +73,12 @@ describe('useCopyToClipboard (LAB-3480)', () => {
     expect(clearSpy).toHaveBeenCalledWith(timer);
     setSpy.mockRestore();
     clearSpy.mockRestore();
+  });
+
+  it('labels each state, without "!"', () => {
+    expect(copyStateLabel('idle', 'Copy link', 'Link copied')).toBe('Copy link');
+    expect(copyStateLabel('copied', 'Copy link', 'Link copied')).toBe('Link copied');
+    expect(copyStateLabel('copied', 'Copy')).toBe('Copied');
+    expect(copyStateLabel('failed', 'Copy link', 'Link copied')).toBe('Copy failed');
   });
 });

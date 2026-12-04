@@ -140,15 +140,50 @@ describe('NewsShareMenu', () => {
     fireEvent.click(copyItem());
     await act(async () => {});
     act(() => {
-      jest.advanceTimersByTime(1000);
+      jest.advanceTimersByTime(1500);
     });
     fireEvent.click(copyItem());
     await act(async () => {});
     act(() => {
-      jest.advanceTimersByTime(1000); // old timer would have expired at 1500ms total
+      jest.advanceTimersByTime(1500); // old timer would have expired at 2000ms total
     });
 
     expect(screen.getByRole('menuitem', { name: /Link copied/ })).toBeInTheDocument();
     jest.useRealTimers();
+  });
+
+  it('LAB-3480: "Link copied" lasts 2 s with the menu open, and is announced', async () => {
+    jest.useFakeTimers();
+    render(<NewsShareMenu item={item} source="home" />);
+    openMenu();
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }));
+    await act(async () => {});
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(document.querySelector('[data-copy-status]')).toHaveTextContent('Link copied');
+    expect(screen.queryByText(/opied!/)).toBeNull();
+    act(() => {
+      jest.advanceTimersByTime(1999);
+    });
+    expect(screen.getByRole('menuitem', { name: /Link copied/ })).toBeInTheDocument();
+    act(() => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(screen.getByRole('menuitem', { name: 'Copy link' })).toBeInTheDocument();
+    jest.useRealTimers();
+  });
+
+  it('LAB-3480: a refused copy says "Copy failed" and sends no share event', async () => {
+    writeText.mockRejectedValueOnce(new Error('denied'));
+    render(<NewsShareMenu item={item} source="home" />);
+    openMenu();
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }));
+    await act(async () => {});
+
+    expect(writeText).toHaveBeenCalledWith(CANONICAL);
+    expect(screen.getByRole('menuitem', { name: 'Copy failed' })).toBeInTheDocument();
+    expect(document.querySelector('[data-copy-status]')).toHaveTextContent('Copy failed');
+    expect(mockOnShared).not.toHaveBeenCalled();
   });
 });

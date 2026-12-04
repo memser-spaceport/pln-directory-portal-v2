@@ -17,13 +17,30 @@ export function knownMissingFields(missing: readonly string[] | null | undefined
   return MISSING_ORDER.filter((field) => set.has(field));
 }
 
-export function membersViewedLine(total: number, teamName: string): string {
-  if (total === 0) return `No members viewed ${teamName}’s team profile in the last 30 days.`;
-  return `${total} ${total === 1 ? 'member' : 'members'} viewed ${teamName}’s team profile in the last 30 days.`;
+/** The F1 window (LAB-3534): the API sends it as `windowDays`; this is only for a body without a usable one. */
+export const DEFAULT_VIEWERS_WINDOW_DAYS = 14;
+
+/**
+ * The window as the F1 email words it, from the API's `windowDays`, so the page and the email cannot drift:
+ * 14 → "2 weeks", 7 → "week", 30 → "30 days", 1 → "day". Reads after "in the last" and "last".
+ */
+export function viewersWindowLabel(windowDays: number | null | undefined): string {
+  const days =
+    typeof windowDays === 'number' && Number.isInteger(windowDays) && windowDays > 0
+      ? windowDays
+      : DEFAULT_VIEWERS_WINDOW_DAYS;
+  if (days % 7 === 0) return days === 7 ? 'week' : `${days / 7} weeks`;
+  return days === 1 ? 'day' : `${days} days`;
 }
 
-export function viewersHeading(total: number): string {
-  return `${total} ${total === 1 ? 'viewer' : 'viewers'} · last 30 days`;
+export function membersViewedLine(total: number, teamName: string, windowDays: number | null | undefined): string {
+  const window = viewersWindowLabel(windowDays);
+  if (total === 0) return `No members viewed ${teamName}’s team profile in the last ${window}.`;
+  return `${total} ${total === 1 ? 'member' : 'members'} viewed ${teamName}’s team profile in the last ${window}.`;
+}
+
+export function viewersHeading(total: number, windowDays: number | null | undefined): string {
+  return `${total} ${total === 1 ? 'viewer' : 'viewers'} · last ${viewersWindowLabel(windowDays)}`;
 }
 
 /** "2 days ago". '' for an unreadable date; "just now" for a date ahead of this clock. */

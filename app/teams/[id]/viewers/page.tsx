@@ -15,7 +15,7 @@ type PageProps = {
 };
 
 /**
- * Who viewed a team's profile in the last 30 days (LAB-3504), opened from the
+ * Who viewed a team's profile in the last 2 weeks (LAB-3504, LAB-3534), opened from the
  * F1 email's "See who viewed {Team}" link.
  *
  * An unknown team never reaches this page: `app/teams/[id]/layout.tsx` answers

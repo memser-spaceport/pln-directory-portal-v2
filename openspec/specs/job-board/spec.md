@@ -137,6 +137,50 @@ The board SHALL show a "Saved" filter, with a count, to signed-in members only. 
 - **WHEN** the board lists a saved role that the member has not applied to
 - **THEN** the row time label reads "Saved <relative time>" (for example "Saved 3d ago") instead of the posting age
 
+### Requirement: Team type, posted within and pay filters
+
+The board's filter panel, on wide and narrow screens, SHALL offer three more filters, each kept in the URL under the API's own param names:
+
+- **Team type** (`teamType=portfolio|network`): one choice of Any, Portfolio or Network, with counts from the `teamType` facet. Portfolio teams have the "PL Portfolio" affiliation.
+- **Posted within** (`windowDays=7|30|90`): one choice of Any time, 7, 30 or 90 days, with the help text "Uses the date the team posted the role, or the date we first found it if the team didn't give one."
+- **Pay** (`payMin`, `payCurrency`, `payPeriod`): a whole-number minimum with a currency and a period, whose options come from the search-only `payCurrency` and `payPeriod` facets, most common first. The three params SHALL be set together when an amount is applied and removed together when it is cleared. The section SHALL be hidden when there are no currencies and no pay filter is set.
+
+Each SHALL count as one filter on the applied-filters badge, be removed by Clear All, and fire the filters-applied event with `filter_type` `team_type`, `posted_within` or `pay`. The board SHALL drop an invalid or partial value from the URL before calling the API, so a hand-edited link never puts the board on its error state. Job alerts SHALL NOT store these filters.
+
+#### Scenario: Pay is set only as a whole
+
+- **GIVEN** the pay filter with no amount
+- **WHEN** the member picks a currency
+- **THEN** the URL has no pay params
+- **WHEN** the member enters 150000 and leaves the field
+- **THEN** the URL has `payMin=150000`, `payCurrency` and `payPeriod` together
+
+#### Scenario: A partial pay link
+
+- **GIVEN** a link with `payMin=150000&payPeriod=year` and no currency
+- **WHEN** the board loads
+- **THEN** the board lists roles with no pay filter
+
+### Requirement: Team type tag on the team card
+
+A board team card SHALL show a small "Portfolio" or "Network" tag next to the team name, from `team.teamType`. A card whose team has no type SHALL show no tag.
+
+#### Scenario: A team without a type
+
+- **GIVEN** a team group whose team has no `teamType`, as on the For you groups
+- **WHEN** its card renders
+- **THEN** no tag shows next to the team name
+
+### Requirement: Clear filters in the empty state
+
+When the board matches no roles and a filter other than the sort is set, the empty state SHALL show a "Clear filters" button next to its job-alert prompt. It SHALL remove every board filter, as Clear All does, and fire the filters-cleared event.
+
+#### Scenario: Only a team type filter is set
+
+- **GIVEN** the board with only `teamType=portfolio` and no roles match
+- **WHEN** the member presses "Clear filters"
+- **THEN** the URL has no filter params and the full board shows
+
 ### Requirement: Applied state on a role row
 
 A row for a role the member has applied to SHALL say so. "Applied" SHALL take priority over "Saved" in the row time label.

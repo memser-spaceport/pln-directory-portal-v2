@@ -9,7 +9,7 @@ import { useToggle } from 'react-use';
 
 import type { IJobRole, IJobTeam, IJobTeamGroup } from '@/types/jobs.types';
 import { PAGE_ROUTES } from '@/utils/constants';
-import { getJobDate, isNew, teamInitials } from '@/utils/jobs.utils';
+import { getJobDate, isNew, teamInitials, teamTypeDisplayLabel } from '@/utils/jobs.utils';
 import { TagsList } from '@/components/common/profile/TagsList';
 
 import { TeamNewsCountChip } from '@/components/page/team-news/TeamNewsCountChip';
@@ -82,6 +82,7 @@ function TeamGroupCardImpl({
   const newCount = roles.filter((r) => isNew(getJobDate(r))).length;
 
   const focusTags = useGetFocusTags(team);
+  const teamTypeLabel = teamTypeDisplayLabel(team.teamType);
   /* Protocol Labs is both the team whose card wears the brand hairline and the
      only team offering the open-role signal in Phase 1 — one test, read twice,
      so the two can never disagree about which card is PL's. */
@@ -116,6 +117,11 @@ function TeamGroupCardImpl({
                 {team.name}
               </Link>
             </h3>
+            {teamTypeLabel && (
+              <span className={s.teamTypeTag} data-testid="team-type-tag">
+                {teamTypeLabel}
+              </span>
+            )}
             {onOpenTeamNews && (
               <TeamNewsCountChip teamUid={team.uid} teamName={team.name} source="job-board" onOpen={onOpenTeamNews} />
             )}

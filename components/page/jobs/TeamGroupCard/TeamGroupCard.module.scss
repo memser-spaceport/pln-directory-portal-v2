@@ -120,6 +120,20 @@
   min-width: 0;
 }
 
+.teamTypeTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
 .teamName {
   margin: 0;
   color: #0f172a;

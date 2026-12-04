@@ -128,6 +128,7 @@ Use the shared `NewsImage` for Home, News and story detail. Check image results 
 - Copy through `useCopyToClipboard()` (`hooks/useCopyToClipboard.ts`) or `CopyButton`. Do not add a new copied timer, toast or tooltip. Labels come from `copyStateLabel`: "Copied" or "<Thing> copied", never "!", and "Copy failed". Send a copy event only when `copy()` resolves `copied`.
 - Put `CopyStatus` next to a control that is not a `CopyButton`; tests find it by `[data-copy-status]`. Spec: `openspec/specs/design-system/spec.md`.
 - A copy item in a menu keeps the menu open (`closeOnClick={false}` on a Base UI `Menu.Item`) and uses the menu's `itemCopied` class for the green tick.
+- When one hook serves two buttons, pass a key (`copy(text, 'code')`, `stateOf('code')`). When a field shows the copied text, a refused copy selects it and shows "Press Ctrl+C or ⌘C to copy it." (see `EmbedModal`).
 
 ## Analytics/Event Tracking Conventions
 

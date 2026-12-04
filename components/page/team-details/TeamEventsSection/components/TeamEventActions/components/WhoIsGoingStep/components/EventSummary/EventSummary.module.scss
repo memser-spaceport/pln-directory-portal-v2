@@ -1,0 +1,10 @@
+@use 'styles/media';
+
+.eventSummary.eventSummary {
+  margin: 0 24px 8px;
+  cursor: default;
+
+  @include media.mobile-only {
+    margin: 0 16px 8px;
+  }
+}

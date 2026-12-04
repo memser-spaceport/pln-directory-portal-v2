@@ -3,7 +3,7 @@
  * The view gets the API answer the server page fetched; this checks what a team member sees and what it sends to PostHog.
  */
 import '@testing-library/jest-dom';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import type { TeamViewersResponse } from '@/services/teams/team-viewers.service';
 
@@ -22,6 +22,20 @@ const mockAnalytics = {
 jest.mock('@/analytics/teams.analytics', () => ({ useTeamAnalytics: () => mockAnalytics }));
 
 import { TeamViewersMessage, TeamViewersView } from '@/components/page/team-details/TeamViewers';
+import { useCurrentUserStore } from '@/services/auth/store';
+import type { IUserInfo } from '@/types/shared.types';
+
+/* The signed-in viewer, as the user store holds them. Acme's lead by default: the card tests below are theirs. */
+const LEAD = { uid: 'lead-1', leadingTeams: ['team-acme'] } as IUserInfo;
+const MEMBER = { uid: 'member-1', leadingTeams: [] } as IUserInfo;
+const OTHER_LEAD = { uid: 'lead-2', leadingTeams: ['team-other'] } as IUserInfo;
+const ADMIN = {
+  uid: 'admin-1',
+  leadingTeams: [],
+  rbac: { effectivePermissions: [{ code: 'directory.admin.full' }] },
+} as unknown as IUserInfo;
+const signedInAs = (currentUser: IUserInfo | null, isEnrichedByApi = false) =>
+  useCurrentUserStore.setState({ currentUser, isHydrated: !!currentUser, isEnrichedByApi });
 
 const NOW = new Date('2026-12-02T12:00:00Z');
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
@@ -78,6 +92,7 @@ beforeEach(() => {
   mockSearchParams.current = new URLSearchParams();
   Object.values(mockAnalytics).forEach((fn) => fn.mockClear());
   mockRefresh.mockClear();
+  signedInAs(LEAD);
 });
 
 afterEach(() => {
@@ -216,6 +231,55 @@ describe('Team viewers page (LAB-3504)', () => {
       teamUid: 'team-acme',
       missing: ['focusAreas', 'events', 'deals'],
     });
+  });
+});
+
+describe('Missing card only for viewers who may edit the team (LAB-3534)', () => {
+  const card = () => screen.queryByRole('region', { name: 'Missing from your team profile' });
+  const editButton = () => screen.queryByRole('link', { name: 'Keep your team profile up to date' });
+
+  it('shows a team member who is not a lead the viewers, but no card and no edit button', () => {
+    signedInAs(MEMBER, true);
+    render(<TeamViewersView data={ACME} />);
+
+    expect(rows()).toHaveLength(3);
+    expect(card()).not.toBeInTheDocument();
+    expect(editButton()).not.toBeInTheDocument();
+  });
+
+  it('gives a lead of another team no card either', () => {
+    signedInAs(OTHER_LEAD, true);
+    render(<TeamViewersView data={ACME} />);
+
+    expect(card()).not.toBeInTheDocument();
+  });
+
+  it('shows no card before the store knows the viewer', () => {
+    signedInAs(null);
+    render(<TeamViewersView data={ACME} />);
+
+    expect(rows()).toHaveLength(3);
+    expect(card()).not.toBeInTheDocument();
+  });
+
+  it('shows the card to a directory admin once their role is in the store', () => {
+    signedInAs({ ...ADMIN, rbac: undefined } as IUserInfo);
+    render(<TeamViewersView data={ACME} />);
+    expect(card()).not.toBeInTheDocument();
+
+    act(() => signedInAs(ADMIN, true));
+
+    expect(card()).toBeInTheDocument();
+    expect(editButton()).toHaveAttribute('href', '/teams/team-acme?edit=profile');
+  });
+
+  it('still sends page viewed with the missing fields for a non-lead member', () => {
+    signedInAs(MEMBER, true);
+    render(<TeamViewersView data={ACME} />);
+
+    expect(mockAnalytics.onTeamViewersPageViewed).toHaveBeenCalledWith(
+      expect.objectContaining({ missing: ['focusAreas', 'events', 'deals'] }),
+    );
   });
 });
 

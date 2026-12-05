@@ -885,6 +885,16 @@ export const prototypeRegistry: PrototypeEntry[] = [
     category: 'Agents',
     load: () => import('./entries/lab-3054-design-the-connect-step-tabs-o/DesignTheConnectStepTabsOPrototype'),
   },
+  {
+    key: 'lab-3261-portfolio-recap',
+    status: 'ideation',
+    version: 1,
+    title: 'LAB-3261 2026 portfolio review',
+    description:
+      'A chromeless 2026 portfolio review with a one-line lede, public milestones, network context, public updates by type and the full portfolio grid. Figures come from a static Nov 12, 2026 recap snapshot of company-level public updates. No member data, top ten, scores or ranks.',
+    category: 'Cross-product',
+    load: () => import('./entries/lab-3261-portfolio-recap/PortfolioRecapPrototype'),
+  },
   // TODO: prototype not built yet — folder entries/warm-intros-side-drawer-improvements/ is missing.
   // Re-enable this entry once WarmIntrosSideDrawerPrototype.tsx exists (the import below breaks the build otherwise).
   // {

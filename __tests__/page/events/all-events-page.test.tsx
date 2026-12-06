@@ -1100,18 +1100,49 @@ describe('Embed dialog (LAB-3352, LAB-3365)', () => {
     expect(within(dialog()).getByRole('button', { name: 'Copy link' })).toBeInTheDocument();
   });
 
-  it('says so when the clipboard is blocked, keeps the labels and records nothing', async () => {
+  it('LAB-3480: says "Copy failed" on the pressed button, no toast, selects the code and records nothing', async () => {
     writeText.mockRejectedValue(new Error('denied'));
     renderPage();
     openDialog();
     await press('Copy link');
-    expect(toast.error).toHaveBeenCalledWith('Could not copy the link');
-    await press('Copy code');
-    expect(toast.error).toHaveBeenCalledWith('Could not copy the code');
-    expect(within(dialog()).getByRole('button', { name: 'Copy link' })).toBeInTheDocument();
+    expect(within(dialog()).getByRole('button', { name: 'Copy failed' })).toBeInTheDocument();
     expect(within(dialog()).getByRole('button', { name: 'Copy code' })).toBeInTheDocument();
+    expect(within(dialog()).queryByText('Press Ctrl+C or ⌘C to copy it.')).not.toBeInTheDocument();
+    await press('Copy code');
+    expect(within(dialog()).getByRole('button', { name: 'Copy link' })).toBeInTheDocument();
+    expect(within(dialog()).getByRole('button', { name: 'Copy failed' })).toBeInTheDocument();
+    expect(dialog().querySelector('[data-copy-status]')).toHaveTextContent('Copy failed');
+    expect(within(dialog()).getByText('Press Ctrl+C or ⌘C to copy it.')).toBeInTheDocument();
+    expect(window.getSelection()?.toString()).toBe(code());
+    expect(toast.error).not.toHaveBeenCalled();
     expect(analytics.onEventsEmbedLinkCopied).not.toHaveBeenCalled();
     expect(analytics.onEventsEmbedCodeCopied).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(2000));
+    expect(within(dialog()).getByRole('button', { name: 'Copy code' })).toBeInTheDocument();
+  });
+
+  it('LAB-3480: a later refused Copy link removes the code hint', async () => {
+    writeText.mockRejectedValue(new Error('denied'));
+    renderPage();
+    openDialog();
+    await press('Copy code');
+    expect(within(dialog()).getByText('Press Ctrl+C or ⌘C to copy it.')).toBeInTheDocument();
+    await press('Copy link');
+    expect(within(dialog()).getByRole('button', { name: 'Copy failed' })).toBeInTheDocument();
+    expect(within(dialog()).queryByText('Press Ctrl+C or ⌘C to copy it.')).not.toBeInTheDocument();
+  });
+
+  it('LAB-3480: a refused Copy code that settles after a newer Copy link shows no hint', async () => {
+    let refuseCode: (e: Error) => void = () => {};
+    writeText
+      .mockImplementationOnce(() => new Promise((_, reject) => (refuseCode = reject)))
+      .mockRejectedValueOnce(new Error('denied'));
+    renderPage();
+    openDialog();
+    act(() => fireEvent.click(within(dialog()).getByRole('button', { name: 'Copy code' })));
+    await press('Copy link');
+    await act(async () => refuseCode(new Error('late')));
+    expect(within(dialog()).queryByText('Press Ctrl+C or ⌘C to copy it.')).not.toBeInTheDocument();
   });
 
   it('closes on Escape and on Close, gives focus back to Embed and keeps the view', () => {

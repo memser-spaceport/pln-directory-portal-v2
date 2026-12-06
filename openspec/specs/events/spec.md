@@ -27,7 +27,7 @@ The event drawer SHALL be available only when the build flag `NEXT_PUBLIC_SHOW_E
 
 The drawer SHALL follow the redesigned drawer prototype (LAB-3361, `prototypes/entries/event-drawer-redesign`): 640px wide, the full width on a narrow screen. It SHALL open on one event and show, top to bottom:
 
-1. A toolbar that stays at the top while the drawer scrolls (LAB-3361). On the left: "Copy link", which copies `/events/all?event=<uid>` on the current site and reads "Copied" for two seconds (only its icon on a phone). The drawer SHALL NOT show "Open in PL Events" or another link to the PL events app, also in the embed, because the event data will move to LabOS (LAB-3420). On the right: previous and next, when the page that opened the drawer passes a list of more than one event (see the All Events requirement); then Close.
+1. A toolbar that stays at the top while the drawer scrolls (LAB-3361). On the left: "Copy link", which copies `/events/all?event=<uid>` on the current site and reads "Copied" with a tick for two seconds (only its icon on a phone), or "Copy failed" when the browser refuses the clipboard (LAB-3480). The drawer SHALL NOT show "Open in PL Events" or another link to the PL events app, also in the embed, because the event data will move to LabOS (LAB-3420). On the right: previous and next, when the page that opened the drawer passes a list of more than one event (see the All Events requirement); then Close.
 2. The event's picture as a 56px thumbnail when it has one, beside the title and "Hosted by <hosts>" ("A and B", "A, B and C"). Hosts are names, not links.
 3. A date row: a tile with the month and day, then the day ("Thursday, November 19", or "Tue, Dec 1 – Sat, Dec 5" for an event across days) and the time with its zone ("6:00 PM – 9:00 PM · UTC−5"), all in the event's own time zone: the one the event has, otherwise its gathering's, otherwise UTC (LAB-3404). Once the event has ended, a day in a year other than the current one SHALL carry its year (LAB-3418): "Tuesday, November 4, 2025", "Mon, Jun 30 – Fri, Jul 4, 2025", and over New Year a year on each end, "Tue, Dec 30, 2025 – Fri, Jan 2, 2026". Both years are read in the line's own time zone. An event that has not ended SHALL carry no year, and the line SHALL NOT change while the drawer is open. An event whose end is before its start SHALL be on its first day, as on its card, and neither the day nor the time SHALL read backwards. When the dates can't be read, the row SHALL show the events app's date line instead.
 4. A place row with a pin tile: the address for an in-person event; "Online" with "Link sent after you register" for an online event ("Online event" once it has ended); the address with "Hybrid, also online" under it for a hybrid event (LAB-3283). When the event has a map link (the events service's `location_url`) and an address, the place text and its arrow SHALL be one link that opens the map in a new tab, as on the PL events app (LAB-3324). An event without a map link, or whose map link is not an `http` or `https` address, SHALL show the place as plain text with no arrow. "Online" SHALL never link to a map.
@@ -393,7 +393,7 @@ The drawer SHALL record these PostHog events, each with `event_uid`:
 - `event-not-going-marked`, on "Mark as not going";
 - `event-plans-saved`, with `roles`;
 - `event-attendees-opened`;
-- `event-drawer-link-copied`, on "Copy link" (LAB-3361);
+- `event-drawer-link-copied`, when "Copy link" puts the link on the clipboard (LAB-3361; not on a refused copy since LAB-3480);
 - `event-drawer-stepped`, on previous or next, with `direction` (`previous` or `next`) and `source`; its `event_uid` is the event it moved to (LAB-3361).
 
 #### Scenario: Going from Home
@@ -1083,7 +1083,7 @@ The dialog SHALL show:
 - a live preview: `/events/embed` with that query, 320px high, loaded only while the dialog is open;
 - "Embed code": one line, `<iframe src="<link>" width="100%" height="640" style="border: 1px solid #e2e8f0; border-radius: 12px;" title="<title>" allow="clipboard-write" loading="lazy"></iframe>`, whose title is "Protocol Labs events: " and the filter labels joined by " · ", or "Protocol Labs events" with none; `&`, `"` and `<` escaped; with the line "New events that match appear on their own. Change height to fit your page.";
 - the checkbox "Open event details on LabOS", unticked whenever the dialog opens, with the line "In a new tab. Otherwise they open inside the embed, with a link to RSVP on LabOS." Ticked, the preview, the code and the copied link SHALL end with `details=labos` (LAB-3392);
-- Copy link (a text button, left) and Copy code (primary, right). Each copies its text and reads "Link copied" / "Code copied" for 2 seconds; a second press starts the 2 seconds again. When the browser refuses the clipboard, a toast SHALL say "Could not copy the link" / "Could not copy the code", the button SHALL keep its label and nothing SHALL be recorded.
+- Copy link (a text button, left) and Copy code (primary, right). Each copies its text and reads "Link copied" / "Code copied" for 2 seconds; a second press starts the 2 seconds again. When the browser refuses the clipboard, the pressed button SHALL read "Copy failed" for 2 seconds, no toast SHALL show and nothing SHALL be recorded. For Copy code, the dialog SHALL also select the embed code and show "Press Ctrl+C or ⌘C to copy it." under it (LAB-3480).
 
 Escape, Close and the backdrop SHALL close the dialog, focus SHALL go back to the Embed button, and the page SHALL keep its view and filters.
 
@@ -1630,3 +1630,19 @@ The page SHALL send `events-submit-form-opened`; `events-submit-form-submitted` 
 - **GIVEN** a signed-in member
 - **WHEN** their submission is published
 - **THEN** `events-submit-form-submitted` is sent with result `approved`
+
+### Requirement: Events copy controls use the shared copied state
+
+The drawer's Copy link and the Embed dialog's Copy link and Copy code SHALL use the shared copied state of the design system (LAB-3480): `useCopyToClipboard`, 2 seconds, "Copy failed" on a refused copy, and a polite live region. The text-only Embed buttons SHALL NOT get an icon. The copied links, the code and the events SHALL NOT change; an event SHALL go out only when the copy succeeds.
+
+#### Scenario: The drawer link is refused
+
+- **GIVEN** an open event drawer and a browser that refuses the clipboard
+- **WHEN** the viewer presses "Copy link"
+- **THEN** the button reads "Copy failed" with its link icon, the live region reads "Copy failed", and `event-drawer-link-copied` does not go out
+
+#### Scenario: The embed code is refused
+
+- **GIVEN** the Embed dialog and a browser that refuses the clipboard
+- **WHEN** the member presses "Copy code"
+- **THEN** the button reads "Copy failed" for 2 seconds, the embed code is selected, "Press Ctrl+C or ⌘C to copy it." shows under it, no toast shows, and `events-embed-code-copied` does not go out

@@ -55,6 +55,12 @@ describe('MemberAgentFromLink (LAB-3547)', () => {
     expect(state.session?.entryPoint).toBe('activation-email');
   });
 
+  it('puts "Update my profile: " in the composer, as the "Update my profile" chip does', () => {
+    render(<MemberAgentFromLink profileUid="m-alex" />);
+
+    expect(useLabosAgentStore.getState().prefill).toBe('Update my profile: ');
+  });
+
   it('drops only `agent` from the address bar, keeping the utm fields, so a reload shows the plain profile', () => {
     render(<MemberAgentFromLink profileUid="m-alex" />);
 

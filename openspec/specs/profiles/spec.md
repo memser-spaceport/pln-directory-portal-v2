@@ -531,7 +531,7 @@ The page SHALL send `member-viewers-page-viewed` once per load (`memberUid`, `vi
 
 ### Requirement: The agent link opens the agent on the own profile
 
-`/members/<uid>?agent=profile` (the M1 email's agent link, LAB-3547 R8; the parameter is the lead's assumption for open question 4) SHALL open the LabOS agent once with `{ page: 'profile', label: 'Your profile' }` and `entryPoint` `activation-email`, when the signed-in member is that member and has agent access (`useLabosAgentAccess`). Then it SHALL drop `agent` from the address bar and keep the other params. On another member's profile it SHALL not open the agent.
+`/members/<uid>?agent=profile` (the M1 email's agent link, LAB-3547 R8; the parameter is the lead's assumption for open question 4) SHALL open the LabOS agent once with `{ page: 'profile', label: 'Your profile' }`, the composer prefilled with "Update my profile: " (the text of the "Update my profile" prompt chip; the member adds what to update and sends it) and `entryPoint` `activation-email`, when the signed-in member is that member and has agent access (`useLabosAgentAccess`). Then it SHALL drop `agent` from the address bar and keep the other params. On another member's profile it SHALL not open the agent.
 
 #### Scenario: Alex follows the agent link
 

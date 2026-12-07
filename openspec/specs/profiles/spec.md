@@ -504,7 +504,7 @@ When a signed-in member opens `/members/<uid>` of another member, the page SHALL
 
 ### Requirement: Member viewers page content
 
-The page SHALL be built like the team viewers page (no design of its own) with member copy: "Who viewed your profile", "{N} members viewed your profile in the last 30 days." (window from `windowDays`), the heading "{N} viewers · last 30 days", the role mix, one row per viewer (name, Investor tag, role · team, views, last viewed) linking to their profile, and the counting note. With no viewer it SHALL say "When signed-in members open your profile, they show up here."
+The page SHALL be built like the team viewers page (no design of its own) with member copy: "Who viewed your profile", "{N} members viewed your profile in the last 30 days." (window from `windowDays`), the heading "{N} viewers · last 30 days" (no role-mix line on the page; the M1 email keeps it), one row per viewer (name, Investor tag, role · team, views, last viewed) linking to their profile, and the counting note. With no viewer it SHALL say "When signed-in members open your profile, they show up here."
 
 #### Scenario: Alex has three viewers
 

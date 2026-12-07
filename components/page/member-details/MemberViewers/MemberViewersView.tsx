@@ -24,7 +24,7 @@ interface Props {
  * visitor to see, so the missing-fields card needs no edit check of its own.
  */
 export function MemberViewersView({ data }: Props) {
-  const { member, total, roleMixLabel, viewers, windowDays } = data;
+  const { member, total, viewers, windowDays } = data;
   const missing = knownMemberMissingFields(data.missing);
   const analytics = useMemberAnalytics();
   const searchParams = useSearchParams();
@@ -57,7 +57,6 @@ export function MemberViewersView({ data }: Props) {
         <section className={s.list} aria-label="Viewers">
           <div className={s.listHeader}>
             <h2 className={s.listTitle}>{viewersHeading(total, windowDays)}</h2>
-            {roleMixLabel && <p className={s.roleMix}>{roleMixLabel}</p>}
           </div>
           {viewers.length > 0 ? (
             <ul className={s.rows}>

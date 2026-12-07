@@ -87,13 +87,13 @@ const rows = () => within(screen.getByRole('region', { name: 'Viewers' })).getAl
 const card = () => screen.queryByRole('region', { name: 'Missing from your profile' });
 
 describe('Member viewers page (LAB-3547)', () => {
-  it('shows the title, the 30-day counts, the role mix and one row per viewer, latest first', () => {
+  it('shows the title, the 30-day counts and one row per viewer, latest first', () => {
     render(<MemberViewersView data={ALEX} />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Who viewed your profile' })).toBeInTheDocument();
     expect(screen.getByText('3 members viewed your profile in the last 30 days.')).toBeInTheDocument();
     expect(screen.getByText('3 viewers · last 30 days')).toBeInTheDocument();
-    expect(screen.getByText('2 founders · 1 investor')).toBeInTheDocument();
+    expect(screen.queryByText('2 founders · 1 investor')).not.toBeInTheDocument();
     expect(
       screen.getByText(
         'Only signed-in members who opened your profile are counted. Someone who came back counts once.',

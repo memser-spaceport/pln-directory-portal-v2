@@ -281,7 +281,7 @@ The viewers page SHALL send `team-viewers-page-viewed` once per load when the li
 
 ### Requirement: Opening a team profile records a view
 
-When a signed-in member opens a team's profile page (`/teams/<uid>`), the browser SHALL send one `POST /v1/teams/<uid>/views` for that team per page load, with the member's token and the uid the page resolved (not an Airtable id from the URL). Signed-out visitors SHALL send nothing. The request SHALL NOT delay the page, show an error, retry, or sign the member out. The team's applicants and fundraising pages SHALL NOT record a view.
+When a signed-in member opens a team's profile page (`/teams/<uid>`), the browser SHALL send one `POST /v1/teams/<uid>/views` for that team per page load, with the member's token and the uid the page resolved (not an Airtable id from the URL). A signed-out visitor SHALL send the same call without a token, with the first-party cookie `plVisitorId` (a random UUID, 90 days, created on first use) in the header `X-Visitor-Id` (LAB-3554); with no id the browser SHALL send nothing. The request SHALL NOT delay the page, show an error, retry, or sign the member out. The team's applicants and fundraising pages SHALL NOT record a view.
 
 #### Scenario: Signed-in member opens a team profile
 
@@ -300,7 +300,7 @@ When a signed-in member opens a team's profile page (`/teams/<uid>`), the browse
 
 - **GIVEN** a visitor with no session
 - **WHEN** they open `/teams/<uid>`
-- **THEN** the browser sends no view request
+- **THEN** the browser sends one `POST /v1/teams/<uid>/views` with no token and the visitor id in `X-Visitor-Id`, creating the `plVisitorId` cookie if it is missing
 
 #### Scenario: The view request fails
 

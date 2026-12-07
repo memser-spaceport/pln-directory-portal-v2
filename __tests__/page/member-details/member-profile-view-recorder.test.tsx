@@ -11,7 +11,7 @@ function setCookie(name: string, value: string) {
   document.cookie = `${name}=${value}; path=/`;
 }
 function clearCookies() {
-  for (const name of ['sessionExpiresAt', 'authToken', 'userInfo']) {
+  for (const name of ['sessionExpiresAt', 'authToken', 'userInfo', 'plVisitorId']) {
     document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
   }
 }
@@ -100,11 +100,20 @@ describe('MemberProfileViewRecorder (LAB-3546)', () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
-  it('a signed-out visitor sends no request at all', async () => {
+  it('a signed-out visitor posts once with the visitor id header and no token (LAB-3554)', async () => {
+    Object.defineProperty(global.crypto, 'randomUUID', {
+      value: () => '3f2b8c1e-5d4a-4b7e-9a10-2c6d8e0f1a23',
+      configurable: true,
+    });
+
     render(<MemberProfileViewRecorder profileUid="profile-1" />);
     await flush();
 
-    expect(mockFetch).not.toHaveBeenCalled();
+    expect(viewPosts()).toHaveLength(1);
+    const [url, init] = viewPosts()[0];
+    expect(url).toBe(`${API}/v1/members/profile-1/views`);
+    expect(init.headers['X-Visitor-Id']).toBe('3f2b8c1e-5d4a-4b7e-9a10-2c6d8e0f1a23');
+    expect(init.headers.Authorization).toBeUndefined();
   });
 
   it('a failed request throws nothing and shows nothing', async () => {

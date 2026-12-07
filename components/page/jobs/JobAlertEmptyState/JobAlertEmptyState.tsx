@@ -12,6 +12,32 @@ import type { IJobAlertFilterState } from '@/types/job-alerts.types';
 import { hasActiveFilters } from '@/utils/job-alerts.utils';
 import s from './JobAlertEmptyState.module.scss';
 import { useLoginRedirect } from '@/components/core/login/utils';
+import { useJobsFilterCount, useJobsFilterStore } from '@/services/jobs/store';
+
+/**
+ * Clears every board filter, as Clear All does. Shown whenever a board filter is set, including the ones
+ * job alerts don't cover (team type, posted within, pay).
+ */
+function ClearFiltersButton() {
+  const filterCount = useJobsFilterCount();
+  const clearParams = useJobsFilterStore((state) => state.clearParams);
+  const analytics = useJobsAnalytics();
+
+  if (filterCount === 0) return null;
+
+  return (
+    <button
+      type="button"
+      className={s.secondaryButton}
+      onClick={() => {
+        clearParams();
+        analytics.onJobsFiltersCleared({ result_count: 0, filter_state: {} });
+      }}
+    >
+      Clear filters
+    </button>
+  );
+}
 
 interface JobAlertEmptyStateProps {
   filterState: IJobAlertFilterState;
@@ -41,6 +67,7 @@ export default function JobAlertEmptyState({ filterState, isLoggedIn }: JobAlert
       <div className={s.empty}>
         <h2 className={s.title}>No roles match yet.</h2>
         <p className={s.subtitle}>Try adjusting your filters or come back soon — new roles are added every week.</p>
+        <ClearFiltersButton />
       </div>
     );
   }
@@ -50,11 +77,13 @@ export default function JobAlertEmptyState({ filterState, isLoggedIn }: JobAlert
       <div className={s.empty}>
         <h2 className={s.title}>No roles match yet.</h2>
         <p className={s.subtitle}>
-          Your job alert is set for these filters (&quot;{userAlert.name}&quot;). We&apos;ll email you the moment one shows up.
+          Your job alert is set for these filters (&quot;{userAlert.name}&quot;). We&apos;ll email you the moment one
+          shows up.
         </p>
         <Link href="/settings/job-alerts" className={s.manageLink}>
           Manage alert →
         </Link>
+        <ClearFiltersButton />
       </div>
     );
   }
@@ -83,14 +112,10 @@ export default function JobAlertEmptyState({ filterState, isLoggedIn }: JobAlert
         <p className={s.subtitle}>
           These filters differ from your job alert. Update it to receive emails for the new filter combo.
         </p>
-        <button
-          type="button"
-          className={s.primaryButton}
-          onClick={handleUpdate}
-          disabled={updateMutation.isPending}
-        >
+        <button type="button" className={s.primaryButton} onClick={handleUpdate} disabled={updateMutation.isPending}>
           {updateMutation.isPending ? 'Updating…' : 'Update job alert'}
         </button>
+        <ClearFiltersButton />
       </div>
     );
   }
@@ -130,15 +155,13 @@ export default function JobAlertEmptyState({ filterState, isLoggedIn }: JobAlert
   return (
     <div className={s.empty}>
       <h2 className={s.title}>No roles match yet.</h2>
-      <p className={s.subtitle}>Want to know when one does? We&apos;ll email you weekly when new roles match these filters.</p>
-      <button
-        type="button"
-        className={s.primaryButton}
-        onClick={handleSet}
-        disabled={createMutation.isPending}
-      >
+      <p className={s.subtitle}>
+        Want to know when one does? We&apos;ll email you weekly when new roles match these filters.
+      </p>
+      <button type="button" className={s.primaryButton} onClick={handleSet} disabled={createMutation.isPending}>
         {createMutation.isPending ? 'Setting…' : 'Set job alert'}
       </button>
+      <ClearFiltersButton />
     </div>
   );
 }

@@ -175,7 +175,8 @@ export function JobDetailPane(props: JobDetailPaneProps) {
                     survives, so it looks inert. Its side effect is not inert:
                     `backTo` would repoint the profile's Back button at the job
                     board, a page they never came from. Plain text there. */}
-                {source === 'team-profile' ? (
+                {/* A board group (e.g. MetaMask under ConsenSys) has no team page either. */}
+                {source === 'team-profile' || team.boardGroup ? (
                   <span className={d.teamName}>{team.name}</span>
                 ) : (
                   <Link

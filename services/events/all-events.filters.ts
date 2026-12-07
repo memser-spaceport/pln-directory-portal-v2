@@ -3,7 +3,7 @@ import { decodeFilterValues } from '@/services/filters';
 import type { AllEventsItem } from './all-events.types';
 import type { EventMode } from './event-drawer.types';
 import { ACCESS_COPY } from './event-facts';
-import { focusAreaName } from './focus-areas';
+import { FOCUS_AREA_CODES, focusAreaName } from './focus-areas';
 
 /*
  * The All Events page's pure views over the loaded events (LAB-3247, design D4): filtering, day groups, cities and
@@ -105,11 +105,12 @@ export function filterValues(key: FilterParam, value: string | null | undefined)
 }
 
 /**
- * The rail's lists of values, in the prototype's order. Focus area holds the events portal's focus area codes and Topic
- * every other tag (LAB-3404). Access, Focus area, Topic and Host come from the event's details, which the events service fills by its details sync; an event without
- * them simply has no value there.
+ * The rail's lists of values, in the prototype's order (LAB-3540 section 0.4): Focus area, Host, City, Topic, Mode,
+ * Access type. Focus area holds the events portal's focus area codes and Topic every other tag (LAB-3404). Access,
+ * Focus area, Topic and Host come from the event's details, which the events service fills by its details sync; an
+ * event without them simply has no value there.
  */
-export const FACET_KEYS = ['mode', 'access', 'focus', 'topic', 'city', 'host'] as const;
+export const FACET_KEYS = ['focus', 'host', 'city', 'topic', 'mode', 'access'] as const;
 export type FacetKey = (typeof FACET_KEYS)[number];
 const isFacetKey = (key: string): key is FacetKey => (FACET_KEYS as readonly string[]).includes(key);
 
@@ -176,12 +177,18 @@ export function facetLabel(key: FacetKey, value: string): string {
   return value;
 }
 
-/** A facet's options with how many events carry each, most first. */
+/**
+ * A facet's options with how many events carry each, most first. Focus areas keep the events portal's order instead,
+ * as the pill row has them (LAB-3540).
+ */
 export function facetOptions(items: AllEventsItem[], key: FacetKey) {
   const counts = new Map<string, number>();
   items.forEach((item) => facetValues(item, key).forEach((v) => counts.set(v, (counts.get(v) ?? 0) + 1)));
-  return Array.from(counts, ([value, count]) => ({ value, count, disabled: false })).sort(
-    (a, b) => b.count - a.count || facetLabel(key, a.value).localeCompare(facetLabel(key, b.value)),
+  const rank = (value: string) => FOCUS_AREA_CODES.indexOf(value);
+  return Array.from(counts, ([value, count]) => ({ value, count, disabled: false })).sort((a, b) =>
+    key === 'focus'
+      ? rank(a.value) - rank(b.value)
+      : b.count - a.count || facetLabel(key, a.value).localeCompare(facetLabel(key, b.value)),
   );
 }
 
@@ -252,6 +259,18 @@ const yearOf = (isoDay: string) => isoDay.slice(0, 4);
 export function readYear(params: URLSearchParams): string | null {
   const year = params.get(YEAR_PARAM) ?? '';
   return /^\d{4}$/.test(year) ? year : null;
+}
+
+/** `?year=all`: Past with every year (LAB-3540). */
+export const YEAR_ALL = 'all';
+/** No `year`: Past opens on its most recent events, "Most recent" in the year menu (LAB-3540 section 8). */
+export const YEAR_RECENT = 'recent';
+/** How many events "Most recent" shows. */
+export const RECENT_PAST_COUNT = 10;
+
+/** Past's choice in the year menu: a year, `all`, else `recent` (no `year`, or one that is not 4 digits). */
+export function readPastYear(params: URLSearchParams): string {
+  return readYear(params) ?? (params.get(YEAR_PARAM) === YEAR_ALL ? YEAR_ALL : YEAR_RECENT);
 }
 
 /** The years that have a past event, newest first. An event's year is that of its first day, as the list groups it. */

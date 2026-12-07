@@ -20,3 +20,48 @@ export function focusAreaName(value: string): string {
   const code = toFocusAreaCode(value);
   return code ? FOCUS_AREA_NAMES[code] : value;
 }
+
+/** The four codes in the events portal's order, the order of the pill row and the Focus area filter (LAB-3540). */
+export const FOCUS_AREA_CODES = Object.keys(FOCUS_AREA_NAMES);
+
+/**
+ * Each focus area's colour (LAB-3540 section 2): the calendar bars and cards, the map dots, the pill dots and the tags.
+ * Page constants, not design-system tokens yet. PL Infra is not a focus area (section 0.4).
+ */
+export const FOCUS_AREA_COLORS: Record<string, string> = {
+  FA1: '#e8890c',
+  FA2: '#0a9952',
+  FA3: '#7b4dff',
+  FA4: '#e0457b',
+};
+
+/** The colour of an event with no focus area. */
+export const NO_FOCUS_AREA_COLOR = '#8897ae';
+
+/** The generated cover's base and shape colours for each focus area (LAB-3540 section 4). */
+export const FOCUS_AREA_COVERS: Record<string, [string, string]> = {
+  FA1: ['#e8890c', '#ff4d4d'],
+  FA2: ['#0a9952', '#b8f04c'],
+  FA3: ['#5a1dff', '#ff4d8d'],
+  FA4: ['#e0457b', '#7b4dff'],
+};
+
+/** The known focus area codes of an event, without repeats, in its own order. */
+const knownCodes = (codes: string[]): string[] =>
+  Array.from(new Set(codes.map(toFocusAreaCode).filter((code): code is string => !!code)));
+
+/** The event's areas with the ones the page is filtered to first (LAB-3540 section 3). */
+export function sortFocusAreas(codes: string[], preferred: string[] = []): string[] {
+  const known = knownCodes(codes);
+  return [...known.filter((code) => preferred.includes(code)), ...known.filter((code) => !preferred.includes(code))];
+}
+
+/** The area that colours an event: the first one the page is filtered to, else its first area; null with none. */
+export const leadFocusArea = (codes: string[], preferred: string[] = []): string | null =>
+  sortFocusAreas(codes, preferred)[0] ?? null;
+
+/** The event's colour under the page's focus filter; grey with no focus area. */
+export function focusAreaColor(codes: string[], preferred: string[] = []): string {
+  const lead = leadFocusArea(codes, preferred);
+  return lead ? FOCUS_AREA_COLORS[lead] : NO_FOCUS_AREA_COLOR;
+}

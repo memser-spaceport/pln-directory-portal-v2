@@ -1,5 +1,13 @@
 import type { AllEventsItem } from '@/services/events/all-events.types';
-import { WHEN_PARAM, WHEN_PAST, YEAR_PARAM, readYear } from '@/services/events/all-events.filters';
+import {
+  RECENT_PAST_COUNT,
+  WHEN_PARAM,
+  WHEN_PAST,
+  YEAR_ALL,
+  YEAR_PARAM,
+  YEAR_RECENT,
+  readPastYear,
+} from '@/services/events/all-events.filters';
 
 export function pastLinkParams(address: URLSearchParams, pastItems: AllEventsItem[]): URLSearchParams | null {
   const uid = address.get('event');
@@ -11,9 +19,14 @@ export function pastLinkParams(address: URLSearchParams, pastItems: AllEventsIte
 
   // Past groups an event under the year of its first day.
   const year = linked.startDay.slice(0, 4);
-  const shownYear = readYear(address);
+  const shownYear = readPastYear(address);
+  // "Most recent" (LAB-3540) shows the event only when it is one of the latest ones; `pastItems` is newest first.
+  const inRecent = pastItems.slice(0, RECENT_PAST_COUNT).includes(linked);
 
-  if (address.get(WHEN_PARAM) === WHEN_PAST && (shownYear === null || shownYear === year)) {
+  if (
+    address.get(WHEN_PARAM) === WHEN_PAST &&
+    (shownYear === YEAR_ALL || shownYear === year || (shownYear === YEAR_RECENT && inRecent))
+  ) {
     return null;
   }
 

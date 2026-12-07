@@ -301,15 +301,6 @@ describe('the Live pill (LAB-3425)', () => {
     expect(screen.getByRole('button', { name: /^Live 9:00 AM UTC\+0 ?On now/ })).toBeInTheDocument();
   });
 
-  it('starts the time line of a Near you tile under way', () => {
-    render3(signedIn('Lisbon'));
-    const near = screen.getByRole('region', { name: 'Near you in Lisbon' });
-    const tile = (uid: string) => near.querySelector(`[data-event-uid="${uid}"]`) as HTMLElement;
-    expect(within(tile('now')).getByText('Live').parentElement).toHaveTextContent(/^Live Today · 9:00 AM$/);
-    expect(within(tile('fest')).getByText('Live').parentElement).toHaveTextContent(/^Live Today · Day 3 of 5$/);
-    expect(within(tile('soon')).queryByText('Live')).toBeNull();
-  });
-
   it('shows in the embed’s List too', () => {
     render3({ embed: true }, '/events/embed');
     expect(live().sort()).toEqual(['fest', 'now']);
@@ -446,93 +437,78 @@ describe('the switches are tabs (LAB-3425)', () => {
   });
 });
 
-describe('Near you', () => {
-  it('shows the 3 soonest events in the member’s city', () => {
+describe('Near you (LAB-3540 section 0.1)', () => {
+  const nearCard = (city: string) => screen.getByRole('region', { name: `Near you in ${city}` });
+  const rows = (region: HTMLElement) =>
+    Array.from(region.querySelectorAll('[data-event-uid]')).map((t) => t.getAttribute('data-event-uid'));
+
+  it('shows the 3 soonest events in the member’s city under the side calendar, as date tiles', () => {
     renderPage(signedIn('lisbon, portugal'));
-    const near = screen.getByRole('region', { name: 'Near you in Lisbon' });
-    const tiles = Array.from(near.querySelectorAll('[data-event-uid]')).map((t) => t.getAttribute('data-event-uid'));
-    expect(tiles).toEqual(['lis1', 'lis2', 'lis3']);
+    const near = nearCard('Lisbon');
+    expect(rows(near)).toEqual(['lis1', 'lis2', 'lis3']);
+    const calendar = screen.getByRole('navigation', { name: 'Jump to a date' });
+    expect(calendar.compareDocumentPosition(near) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(near).getByRole('button', { name: /Lisbon event 1/ })).toBeInTheDocument();
   });
 
-  it('carries what the List card does, for the phone layout: the host, and one Going pill in the foot', () => {
-    going.uids = ['dai'];
-    renderPage(signedIn('Bangalore'));
-    const tile = screen
-      .getByRole('region', { name: 'Near you in Bangalore' })
-      .querySelector('[data-event-uid="dai"]') as HTMLElement;
-    expect(within(tile).getByText('By Protocol Labs')).toBeInTheDocument();
-    expect(within(tile).getAllByText('Going')).toHaveLength(1);
-    expect(within(tile).getByText('Going').parentElement).toContainElement(within(tile).getByText('3 going'));
-  });
-
-  it('has no host line for an event with no host', () => {
+  it('opens an event from its row, and "All Lisbon events" picks the city', () => {
     renderPage(signedIn('Lisbon'));
-    const near = screen.getByRole('region', { name: 'Near you in Lisbon' });
-    expect(within(near).queryByText(/^By\b/)).toBeNull();
+    fireEvent.click(within(nearCard('Lisbon')).getByRole('button', { name: /Lisbon event 1/ }));
+    expect(storeParams().get('event')).toBe('lis1');
+    fireEvent.click(within(nearCard('Lisbon')).getByRole('button', { name: 'All Lisbon events' }));
+    expect(storeParams().get('city')).toBe('Lisbon');
+    expect(analytics.onEventsCitySelected).toHaveBeenCalledWith({ city: 'Lisbon', from: 'near-you' });
   });
 
-  it('asks a member with no location to add one, in the location dialog (LAB-3394)', () => {
+  it('asks a member with no location to add one on their profile (LAB-3540 section 0.1)', () => {
     renderPage(signedIn(null));
-    expect(screen.getByText('See events near you.')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: 'Your location' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Add location' }));
-    const dialog = screen.getByRole('dialog', { name: 'Your location' });
-    expect(dialog).toHaveAttribute('data-from', 'add');
-    expect(dialog).toHaveAttribute('data-uid', 'm1');
-    expect(analytics.onEventsLocationDialogOpened).toHaveBeenCalledWith({ from: 'add' });
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    const near = screen.getByRole('region', { name: 'Events near you' });
+    expect(within(near).getByText('See events near you')).toBeInTheDocument();
+    expect(within(near).getByRole('link', { name: 'Add location' })).toHaveAttribute('href', '/members/m1');
+    expect(within(near).queryByRole('button', { name: 'Add location' })).toBeNull();
     expect(screen.queryByRole('dialog', { name: 'Your location' })).toBeNull();
   });
 
   it('lets a member with a location change it from beside the heading (LAB-3394)', () => {
     renderPage(signedIn('Lisbon'));
-    const near = screen.getByRole('region', { name: 'Near you in Lisbon' });
-    fireEvent.click(within(near).getByRole('button', { name: 'Change your location' }));
+    fireEvent.click(within(nearCard('Lisbon')).getByRole('button', { name: 'Change your location' }));
     expect(screen.getByRole('dialog', { name: 'Your location' })).toHaveAttribute('data-from', 'change');
     expect(analytics.onEventsLocationDialogOpened).toHaveBeenCalledWith({ from: 'change' });
   });
 
-  it('offers to change a location with no upcoming event in it, where Near you would be (LAB-3394)', () => {
+  it('offers to change a location with no upcoming event in it (LAB-3394)', () => {
     renderPage(signedIn('Reykjavik'));
-    expect(screen.queryByText(/Near you in/)).toBeNull();
-    expect(screen.queryByText('See events near you.')).toBeNull();
-    expect(screen.getByText('No upcoming events near Reykjavik.')).toBeInTheDocument();
-    // Two wordings, one shown at a time (CSS): phones have no Browse by city to point at (LAB-3391).
-    expect(screen.getByText('Browse other cities below, or change your location.')).toHaveClass('fromTablet');
-    expect(screen.getByText('Choose another city in Filters, or change your location.')).toHaveClass('onPhones');
-    fireEvent.click(screen.getByRole('button', { name: 'Change location' }));
+    const near = nearCard('Reykjavik');
+    expect(within(near).getByText('Nothing coming up in Reykjavik yet.')).toBeInTheDocument();
+    expect(within(near).queryByRole('button', { name: 'Change your location' })).toBeNull();
+    fireEvent.click(within(near).getByRole('button', { name: 'Change location' }));
     expect(screen.getByRole('dialog', { name: 'Your location' })).toHaveAttribute('data-from', 'no-events');
   });
 
-  it('shows the no-events row on the plain List only', () => {
-    renderPage(signedIn('Reykjavik'), '/events/all?mode=Online');
-    expect(screen.queryByText('No upcoming events near Reykjavik.')).toBeNull();
-  });
-
-  it('shows on the plain List only: not in Calendar or Map, not with a filter (Polina, 2026-11-20; LAB-3375)', () => {
+  it('shows on List’s Live & upcoming with no city picked: with other filters, not in Calendar or Past', () => {
     const { unmount } = renderPage(signedIn('Lisbon'));
-    expect(screen.getByRole('region', { name: 'Near you in Lisbon' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'All live & upcoming' })).toBeInTheDocument();
+    expect(nearCard('Lisbon')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Calendar/ }));
     expect(screen.queryByRole('region', { name: 'Near you in Lisbon' })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Browse by city' })).toBeNull();
     unmount();
 
-    const filtered = renderPage(signedIn('Lisbon'), '/events/all?mode=Online');
-    expect(screen.queryByRole('region', { name: 'Near you in Lisbon' })).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Browse by city' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Matching events' })).toBeInTheDocument();
+    const filtered = renderPage(signedIn('Lisbon'), '/events/all?mode=Hybrid');
+    expect(nearCard('Lisbon')).toBeInTheDocument();
     filtered.unmount();
 
+    const past = renderPage(signedIn('Lisbon'), '/events/all?when=past');
+    expect(screen.queryByRole('region', { name: 'Near you in Lisbon' })).toBeNull();
+    past.unmount();
+
     renderPage(signedIn(null), '/events/all?view=calendar');
-    expect(screen.queryByText('See events near you.')).toBeNull();
+    expect(screen.queryByText('See events near you')).toBeNull();
   });
 
-  it('puts the toolbar above the List bands (LAB-3374)', () => {
+  it('has no location section above the list, no Browse by city and no list heading', () => {
     renderPage(signedIn('Lisbon'));
-    const toolbar = screen.getByRole('tablist', { name: 'When' });
-    const near = screen.getByRole('region', { name: 'Near you in Lisbon' });
-    expect(toolbar.compareDocumentPosition(near) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Browse by city' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'All live & upcoming' })).toBeNull();
+    expect(nearCard('Lisbon').closest('.sidePane')).not.toBeNull();
   });
 
   it('shows a chosen city as a chip in Calendar, where the city header does not show', () => {
@@ -546,36 +522,28 @@ describe('Near you', () => {
     expect(screen.queryByText(/Near you in/)).toBeNull();
   });
 
-  it('shows neither to a signed-out visitor, and never asks for their going events', () => {
+  it('shows nothing to a signed-out visitor, and never asks for their going events', () => {
     renderPage();
     expect(screen.queryByText(/Near you in/)).toBeNull();
-    expect(screen.queryByText('See events near you.')).toBeNull();
-    expect(screen.queryByText(/No upcoming events near/)).toBeNull();
+    expect(screen.queryByText('See events near you')).toBeNull();
     expect(going.enabled.every((e) => e === false)).toBe(true);
   });
 });
 
-describe('Browse by city', () => {
-  it('carries the class that hides it on phones, where a city is chosen in Filters (LAB-3391)', () => {
-    renderPage();
-    expect(screen.getByRole('region', { name: 'Browse by city' })).toHaveClass('citySection');
-  });
-
-  it('opens every city in place, scopes the page to one and leaves it again', () => {
-    renderPage();
-    fireEvent.click(screen.getByRole('button', { name: 'All 7 cities' }));
-    fireEvent.click(screen.getByRole('button', { name: /^Dubai/ }));
-
+describe('the city header (LAB-3540 section 5)', () => {
+  it('scopes the page to one city with gradient art and its code, and leaves it again', () => {
+    renderPage({}, '/events/all?city=Dubai');
     expect(screen.getByRole('heading', { name: 'Dubai' })).toBeInTheDocument();
+    expect(screen.getByText('DUB')).toBeInTheDocument();
+    expect(screen.getByText('DUB').closest('[data-testid="event-cover"]')).not.toBeNull();
     expect(toolbarCount()).toBe('Live & upcoming 1');
     expect(screen.getByText(/1 live & upcoming event · Dec 10 · Times in Dubai time \(UTC\+0\)/)).toBeInTheDocument();
     expect(screen.queryByText('Lisbon event 1')).toBeNull();
-    expect(storeParams().get('city')).toBe('Dubai');
-    expect(analytics.onEventsCitySelected).toHaveBeenCalledWith({ city: 'Dubai', from: 'tile' });
 
     fireEvent.click(screen.getByRole('button', { name: 'All cities' }));
     expect(storeParams().get('city')).toBeNull();
-    expect(screen.getByText('Lisbon event 1')).toBeInTheDocument();
+    expect(analytics.onEventsCitySelected).not.toHaveBeenCalled();
+    expect(screen.getAllByText('Lisbon event 1').length).toBeGreaterThan(0);
   });
 });
 
@@ -615,9 +583,9 @@ describe('filters', () => {
     ];
     const { unmount } = renderPage({ result: { ok: true, items: detailed } });
     let rail = document.getElementById('events-filters') as HTMLElement;
-    const titles = ['Access type', 'Focus area', 'Topic', 'City', 'Host'];
+    const titles = ['Focus area', 'Host', 'City', 'Topic', 'Access type'];
     titles.forEach((title) => expect(within(rail).getByText(title)).toBeInTheDocument());
-    // The prototype's order: Mode, Access type, Focus area, City, Host; Topic after Focus area (LAB-3404).
+    // LAB-3540 section 0.4: Search, Focus area, Host, City, Topic, Mode, Access type, then Show.
     const text = rail.textContent ?? '';
     expect(titles.map((t) => text.indexOf(t))).toEqual([...titles.map((t) => text.indexOf(t))].sort((x, y) => x - y));
     // LAB-3404: names, never codes.
@@ -651,9 +619,12 @@ describe('filters', () => {
     expect(within(rail).queryByText('Free')).toBeNull();
   });
 
-  it('a focus area chip shows the name and the link keeps the code (LAB-3404)', () => {
+  it('a focus area shows as its pressed pill, not a chip, and the link keeps the code (LAB-3404, LAB-3540)', () => {
     renderPage({}, '/events/all?focus=FA4');
-    fireEvent.click(screen.getByRole('button', { name: 'Remove filter Neurotech' }));
+    fireEvent.click(filtersDoor());
+    expect(screen.queryByRole('button', { name: 'Remove filter Neurotech' })).toBeNull();
+    const pills = screen.getByRole('group', { name: 'Focus areas' });
+    fireEvent.click(within(pills).getByRole('button', { name: /^Neurotech/, pressed: true }));
     expect(storeParams().get('focus')).toBeNull();
   });
 
@@ -805,7 +776,8 @@ describe('analytics', () => {
 
   it('records a filter the member changes, once it settles', async () => {
     renderPage();
-    fireEvent.click(screen.getByRole('button', { name: /^Paris/ }));
+    // Browse by city is gone (LAB-3540); the store is what the rail's City filter writes.
+    act(() => useAllEventsFilterStore.getState().setParam('city', 'Paris'));
     act(() => jest.advanceTimersByTime(400));
     await waitFor(() =>
       expect(analytics.onEventsFiltersApplied).toHaveBeenCalledWith({ key: 'city', values: ['Paris'] }),
@@ -915,7 +887,8 @@ describe('Calendar', () => {
 describe('review fixes', () => {
   it('still records a filter change when the member opens an event right after', async () => {
     renderPage();
-    fireEvent.click(screen.getByRole('button', { name: /^Paris/ }));
+    // Browse by city is gone (LAB-3540); the store is what the rail's City filter writes.
+    act(() => useAllEventsFilterStore.getState().setParam('city', 'Paris'));
     fireEvent.click(card('Paris meetup'));
     expect(storeParams().get('event')).toBe('paris');
     act(() => jest.advanceTimersByTime(400));
@@ -960,10 +933,13 @@ describe('Embed dialog (LAB-3352, LAB-3365)', () => {
     writeText.mockReset().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
   });
-  const embedBtn = () => screen.getByRole('button', { name: 'Embed' });
+  // Embed is in the Share menu since LAB-3540 (section 0.2).
+  const shareBtn = () => screen.getByRole('button', { name: 'Share' });
   const dialog = () => screen.getByRole('dialog', { name: 'Embed these events' });
   const openDialog = () => {
-    fireEvent.click(embedBtn());
+    fireEvent.click(shareBtn());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Embed on a website' }));
+    act(() => jest.advanceTimersByTime(0));
     return dialog();
   };
   const preview = () => dialog().querySelector('iframe') as HTMLIFrameElement;
@@ -971,10 +947,10 @@ describe('Embed dialog (LAB-3352, LAB-3365)', () => {
   const press = (name: string) => act(async () => fireEvent.click(within(dialog()).getByRole('button', { name })));
   const copiedUrl = () => new URL(writeText.mock.calls[0][0]);
 
-  it('sits after the List / Calendar / Map switch (Polina, 2026-11-20)', () => {
+  it('sits after the List / Calendar / Map switch (Polina, 2026-11-20), as Share', () => {
     renderPage();
     const tablist = screen.getByRole('tablist', { name: 'View' });
-    expect(tablist.compareDocumentPosition(embedBtn()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tablist.compareDocumentPosition(shareBtn()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('opens the dialog instead of copying', () => {
@@ -1114,15 +1090,15 @@ describe('Embed dialog (LAB-3352, LAB-3365)', () => {
     expect(analytics.onEventsEmbedCodeCopied).not.toHaveBeenCalled();
   });
 
-  it('closes on Escape and on Close, gives focus back to Embed and keeps the view', () => {
+  it('closes on Escape and on Close, gives focus back to Share and keeps the view', () => {
     renderPage({}, '/events/all?view=calendar&cal=week');
-    embedBtn().focus();
+    shareBtn().focus();
     openDialog();
     expect(within(dialog()).getByRole('button', { name: 'Close' })).toHaveFocus();
     fireEvent.keyDown(document, { key: 'Escape' });
     act(() => jest.advanceTimersByTime(300));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(embedBtn()).toHaveFocus();
+    expect(shareBtn()).toHaveFocus();
     openDialog();
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Close' }));
     act(() => jest.advanceTimersByTime(300));
@@ -1148,7 +1124,9 @@ describe('the embed (LAB-3352)', () => {
     expect(screen.queryByRole('heading', { name: 'Browse by city' })).toBeNull();
     expect(screen.queryByRole('heading', { name: /^Coming up/ })).toBeNull();
     expect(screen.queryByRole('tablist', { name: 'When' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Embed' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Focus areas' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Jump to a date' })).toBeNull();
     expect(screen.queryByRole('tab', { name: /Calendar/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Filters/ })).toBeNull();
     expect(card('DAI Summit')).toBeInTheDocument();
@@ -1354,5 +1332,179 @@ describe('Calendar defaults, past days and faces (LAB-3353)', () => {
     expect(within(card('span')).getByText('2 going')).toBeInTheDocument();
     expect(card('none').textContent).not.toMatch(/going/);
     expect(card('hidden').textContent).not.toMatch(/going/);
+  });
+});
+
+/*
+ * LAB-3540: the focus area pills and colours, tags and covers, Share → Copy link, and the side calendar.
+ * Four events: AI on Dec 2 and Dec 3, Neurotech + AI on Dec 4, and one with no focus area on Dec 5.
+ */
+describe('LAB-3540', () => {
+  const focusItems = () => [
+    item({ uid: 'ai1', name: 'AI one', focusAreas: ['FA3'], startDay: '2030-12-02', endDay: '2030-12-02' }),
+    item({ uid: 'ai2', name: 'AI two', focusAreas: ['FA3'], startDay: '2030-12-03', endDay: '2030-12-03' }),
+    item({ uid: 'both', name: 'Both areas', focusAreas: ['FA3', 'FA4'], startDay: '2030-12-04', endDay: '2030-12-04' }),
+    item({ uid: 'none', name: 'No area', startDay: '2030-12-05', endDay: '2030-12-05' }),
+  ];
+  const renderFocus = (url = '/events/all', over: Partial<AllEventsPageProps> = {}) =>
+    renderPage({ result: { ok: true, items: focusItems() }, ...over }, url);
+  const pills = () => screen.getByRole('group', { name: 'Focus areas' });
+  const pill = (name: RegExp) => within(pills()).getByRole('button', { name });
+  const shown = () =>
+    Array.from(document.querySelectorAll('[data-event-uid]'), (el) => el.getAttribute('data-event-uid'));
+  const tags = (name: string) =>
+    Array.from(within(card(name)).getByTestId('event-focus-tags').children, (el) => el.textContent);
+
+  describe('the focus area pills (section 1)', () => {
+    it('lists "All focus areas", then each area with events in code order, with counts', () => {
+      renderFocus();
+      expect(
+        within(pills())
+          .getAllByRole('button')
+          .map((b) => b.textContent),
+      ).toEqual(['All focus areas', 'AI & Robotics 3', 'Neurotech 1']);
+      expect(pill(/^All focus areas/)).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('filter the list, keep `?focus=`, match the rail and add areas; "All focus areas" clears them', () => {
+      renderFocus();
+      fireEvent.click(pill(/^Neurotech/));
+      expect(storeParams().get('focus')).toBe('FA4');
+      expect(shown()).toEqual(['both']);
+      expect(pill(/^Neurotech/)).toHaveAttribute('aria-pressed', 'true');
+      expect(pill(/^All focus areas/)).toHaveAttribute('aria-pressed', 'false');
+      // The pills are the Focus area filter: the rail shows the same value checked.
+      const rail = document.getElementById('events-filters') as HTMLElement;
+      expect(within(rail).getByRole('checkbox', { name: /Neurotech/ })).toBeChecked();
+
+      fireEvent.click(pill(/^AI & Robotics/));
+      expect(storeParams().get('focus')).toBe('FA3|FA4');
+      expect(shown()).toEqual(['ai1', 'ai2', 'both']);
+
+      fireEvent.click(pill(/^All focus areas/));
+      expect(storeParams().get('focus')).toBeNull();
+      expect(shown()).toEqual(['ai1', 'ai2', 'both', 'none']);
+    });
+
+    it('a `?focus=` link opens filtered, in Calendar too', () => {
+      renderFocus('/events/all?view=calendar&cal=month&focus=FA4');
+      expect(pill(/^Neurotech/)).toHaveAttribute('aria-pressed', 'true');
+      const calendar = screen.getByTestId('events-calendar');
+      expect(calendar.querySelector('[data-event-uid="both"]')).not.toBeNull();
+      expect(calendar.querySelector('[data-event-uid="ai1"]')).toBeNull();
+    });
+  });
+
+  describe('colours (section 2)', () => {
+    it('a month bar takes its area’s colour, grey with none, and a filtered area first', () => {
+      const page = renderFocus('/events/all?view=calendar&cal=month');
+      const bar = (uid: string) =>
+        screen.getByTestId('events-calendar').querySelector(`[data-event-uid="${uid}"]`) as HTMLElement;
+      expect(bar('ai1')).toHaveAttribute('data-focus-color', '#7b4dff');
+      expect(bar('none')).toHaveAttribute('data-focus-color', '#8897ae');
+      expect(bar('both')).toHaveAttribute('data-focus-color', '#7b4dff');
+      page.unmount();
+      renderFocus('/events/all?view=calendar&cal=month&focus=FA4');
+      expect(bar('both')).toHaveAttribute('data-focus-color', '#e0457b');
+    });
+
+    it('a week card has the same rule', () => {
+      renderFocus('/events/all?view=calendar&cal=week&focus=FA4');
+      // Today is Sunday Dec 1, the last day of its week; the events are in the next one.
+      fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
+      const week = screen.getByTestId('events-calendar');
+      expect(week.querySelector('[data-event-uid="both"]')).toHaveAttribute('data-focus-color', '#e0457b');
+    });
+  });
+
+  describe('cards (sections 3, 4 and 7)', () => {
+    it('show every focus area as a tag, the filtered one first', () => {
+      const page = renderFocus();
+      expect(tags('Both areas')).toEqual(['AI & Robotics', 'Neurotech']);
+      expect(within(card('No area')).queryByTestId('event-focus-tags')).toBeNull();
+      page.unmount();
+      renderFocus('/events/all?focus=FA4');
+      expect(tags('Both areas')).toEqual(['Neurotech', 'AI & Robotics']);
+    });
+
+    it('an event with no photo has a generated cover, the same on every visit', () => {
+      const cover = () => within(card('AI one')).getByTestId('event-cover').getAttribute('data-cover');
+      const page = renderFocus();
+      const first = cover();
+      expect(within(card('AI one')).queryByTestId('event-image-placeholder')).toBeNull();
+      page.unmount();
+      renderFocus();
+      expect(cover()).toBe(first);
+    });
+  });
+
+  describe('Share → Copy link (section 3)', () => {
+    const writeText = jest.fn();
+    beforeEach(() => {
+      writeText.mockReset().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    });
+
+    it.each([
+      ['signed out', {}],
+      ['signed in', signedIn('Lisbon')],
+    ])('copies this view with its filters, %s, and says "Link copied"', async (_who, over) => {
+      renderFocus('/events/all?view=calendar&cal=month&focus=FA3&month=2031-01&event=ai1', over);
+      fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+      expect(screen.getByText('Share this view')).toBeInTheDocument();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }));
+      });
+      // The open event is not part of the view.
+      expect(writeText).toHaveBeenCalledWith(
+        `${window.location.origin}/events/all?view=calendar&cal=month&focus=FA3&month=2031-01`,
+      );
+      expect(screen.getByRole('menuitem', { name: 'Link copied' })).toBeInTheDocument();
+      expect(analytics.onEventsEmbedLinkCopied).not.toHaveBeenCalled();
+    });
+
+    it('keeps "Events I\'m going to" for a signed-in member, which the Embed link drops', async () => {
+      going.uids = ['ai1'];
+      renderFocus('/events/all?going=true&focus=FA3', signedIn('Lisbon'));
+      fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }));
+      });
+      expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/events/all?focus=FA3&going=true`);
+    });
+
+    it('a signed-out visitor on that link sees no event and the chip to remove, as before', () => {
+      renderFocus('/events/all?going=true&focus=FA3');
+      expect(screen.getByText('No live or upcoming events match')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Remove filter Events I'm going to/i })).toBeInTheDocument();
+    });
+  });
+
+  describe('the side calendar (section 0.1)', () => {
+    it('marks the list’s days, the top day current, and a day press scrolls the list to it', () => {
+      const scrollIntoView = jest.fn();
+      Element.prototype.scrollIntoView = scrollIntoView;
+      // jsdom lays nothing out: put every day below the top line, so the first day is at the top.
+      const rect = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ bottom: 100 } as DOMRect);
+      renderFocus();
+      const nav = screen.getByRole('navigation', { name: 'Jump to a date' });
+      expect(within(nav).getByText('December 2030')).toBeInTheDocument();
+      expect(
+        within(nav)
+          .getAllByRole('button', { name: /December/ })
+          .map((b) => b.textContent),
+      ).toEqual(['2', '3', '4', '5']);
+      expect(within(nav).getByRole('button', { name: 'Monday, December 2' })).toHaveAttribute('aria-current', 'date');
+      fireEvent.click(within(nav).getByRole('button', { name: 'Wednesday, December 4' }));
+      expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+      expect(scrollIntoView.mock.contexts[0]).toBe(document.querySelector('[data-list-day="2030-12-04"]'));
+      expect(within(nav).getByText('4 days with events this month')).toBeInTheDocument();
+      rect.mockRestore();
+    });
+
+    it('is not in the embed', () => {
+      renderFocus('/events/embed', { embed: true });
+      expect(screen.queryByRole('navigation', { name: 'Jump to a date' })).toBeNull();
+    });
   });
 });

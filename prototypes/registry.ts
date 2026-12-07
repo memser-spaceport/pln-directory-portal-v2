@@ -19,6 +19,15 @@ export const prototypeRegistry: PrototypeEntry[] = [
     load: () => import('./entries/template/TemplatePrototype'),
   },
   {
+    key: 'lab-3560-directory-discovery',
+    status: 'ideation',
+    version: 1,
+    title: 'LAB-3560 Find members and teams',
+    description: 'Compare impact order and collections on the Members and Teams lists. Fictional data only.',
+    category: 'Cross-product',
+    load: () => import('./entries/lab-3560-directory-discovery/DirectoryDiscoveryPrototype'),
+  },
+  {
     key: 'lab-3488-team-event-attendance',
     status: 'ideation',
     version: 1,

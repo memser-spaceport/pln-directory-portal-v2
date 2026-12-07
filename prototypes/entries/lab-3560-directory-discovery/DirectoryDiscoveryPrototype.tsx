@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { Tabs } from '@/components/common/Tabs/Tabs';
 import memberCard from '@/components/page/members/MemberCard/MemberCard.module.scss';
 import teamCard from '@/components/page/teams/TeamList/components/TeamGridView/TeamGridView.module.scss';
@@ -10,6 +10,10 @@ import s from './DirectoryDiscovery.module.scss';
 type Page = 'Members' | 'Teams';
 type Mode = 'Impact order' | 'Collections';
 type Result = { id: string; name: string; detail: string; sub?: string; tier: Tier; collections: Collection[] };
+
+const subscribeToMount = () => () => {};
+const getClientMount = () => true;
+const getServerMount = () => false;
 
 const memberResults: Result[] = people.map((person) => {
   const team = teams.find((item) => item.id === person.teamId)!;
@@ -54,13 +58,12 @@ function ResultCard({ result, page }: { result: Result; page: Page }) {
 }
 
 export default function DirectoryDiscoveryPrototype() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(subscribeToMount, getClientMount, getServerMount);
   const [page, setPage] = useState<Page>('Members');
   const [mode, setMode] = useState<Mode>('Impact order');
   const [collection, setCollection] = useState<Collection | null>(null);
   const [query, setQuery] = useState('');
   const queryInput = useRef<HTMLInputElement>(null);
-  useEffect(() => setMounted(true), []);
 
   if (!mounted) return <div className={s.mountGate} />;
 

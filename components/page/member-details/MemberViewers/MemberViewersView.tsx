@@ -10,6 +10,7 @@ import { ViewerRow } from '@/components/page/team-details/TeamViewers/ViewerRow'
 
 import { MemberMissingFieldsCard } from './MemberMissingFieldsCard';
 import { MemberViewersHeader } from './MemberViewersHeader';
+import { OutsideNetworkRow } from './OutsideNetworkRow';
 import { knownMemberMissingFields, profileViewersLine } from './copy';
 
 import s from '@/components/page/team-details/TeamViewers/TeamViewers.module.scss';
@@ -24,7 +25,8 @@ interface Props {
  * visitor to see, so the missing-fields card needs no edit check of its own.
  */
 export function MemberViewersView({ data }: Props) {
-  const { member, total, viewers, windowDays } = data;
+  const { member, total, viewers, windowDays, outsideNetwork } = data;
+  const outsideCount = outsideNetwork.count;
   const missing = knownMemberMissingFields(data.missing);
   const analytics = useMemberAnalytics();
   const searchParams = useSearchParams();
@@ -50,7 +52,7 @@ export function MemberViewersView({ data }: Props) {
         memberUid={member.uid}
         backLabel="your profile"
         title="Who viewed your profile"
-        subtitle={profileViewersLine(total, windowDays)}
+        subtitle={profileViewersLine(total, windowDays, outsideCount)}
       />
 
       <div className={s.main}>
@@ -58,7 +60,7 @@ export function MemberViewersView({ data }: Props) {
           <div className={s.listHeader}>
             <h2 className={s.listTitle}>{viewersHeading(total, windowDays)}</h2>
           </div>
-          {viewers.length > 0 ? (
+          {viewers.length > 0 || outsideCount > 0 ? (
             <ul className={s.rows}>
               {viewers.map((viewer, index) => (
                 <ViewerRow
@@ -74,6 +76,7 @@ export function MemberViewersView({ data }: Props) {
                   }
                 />
               ))}
+              {outsideCount > 0 && <OutsideNetworkRow outsideNetwork={outsideNetwork} />}
             </ul>
           ) : (
             <p className={s.emptyLine}>When signed-in members open your profile, they show up here.</p>

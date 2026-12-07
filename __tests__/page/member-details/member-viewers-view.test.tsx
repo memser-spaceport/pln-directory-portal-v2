@@ -69,7 +69,20 @@ const ALEX: MemberViewersResponse = {
     },
   ],
   missing: ['bio', 'skills', 'officeHours'],
+  outsideNetwork: { count: 0, lastViewedAt: null },
 };
+
+/** Alex's three members plus `count` signed-out visitors (LAB-3555): `total` counts both. */
+const withVisitors = (count: number, lastViewedAt: string | null = daysAgo(1)): MemberViewersResponse => ({
+  ...ALEX,
+  total: ALEX.viewers.length + count,
+  outsideNetwork: { count, lastViewedAt },
+});
+
+const visitorsRow = () =>
+  within(screen.getByRole('region', { name: 'Viewers' }))
+    .getAllByRole('listitem')
+    .find((item) => item.textContent?.includes('outside the network'));
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -163,6 +176,77 @@ describe('Member viewers page (LAB-3547)', () => {
 
     expect(screen.getByText('1 member viewed your profile in the last 30 days.')).toBeInTheDocument();
     expect(screen.getByText('1 viewer · last 30 days')).toBeInTheDocument();
+  });
+
+  it('has no visitors row and words the line as before when nobody signed out viewed (LAB-3555)', () => {
+    render(<MemberViewersView data={ALEX} />);
+
+    expect(visitorsRow()).toBeUndefined();
+    expect(screen.queryByText(/outside the network/)).not.toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Viewers' })).getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('counts signed-out visitors in the line and the heading, with one row after the members (LAB-3555)', () => {
+    render(<MemberViewersView data={withVisitors(12)} />);
+
+    expect(
+      screen.getByText('3 members and 12 visitors outside the network viewed your profile in the last 30 days.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('15 viewers · last 30 days')).toBeInTheDocument();
+
+    const items = within(screen.getByRole('region', { name: 'Viewers' })).getAllByRole('listitem');
+    expect(items).toHaveLength(4);
+    const row = items[3];
+    expect(row).toBe(visitorsRow());
+    expect(within(row).getByText('12 visitors outside the network')).toBeInTheDocument();
+    expect(within(row).getByText("Viewed without signing in, so names aren't shown.")).toBeInTheDocument();
+    expect(within(row).getByText('Last visit 1 day ago')).toBeInTheDocument();
+    expect(rows()).toHaveLength(3);
+  });
+
+  it('names nobody in the visitors row and links nowhere (LAB-3555)', () => {
+    render(<MemberViewersView data={withVisitors(2)} />);
+
+    const row = visitorsRow()!;
+    expect(within(row).queryByRole('link')).not.toBeInTheDocument();
+    expect(row.querySelector('a, button')).toBeNull();
+    expect(row.textContent).not.toMatch(/Alex|Daniel|Sara|Wei/);
+  });
+
+  it('shows only the visitors when no member viewed, with no empty line (LAB-3555)', () => {
+    render(
+      <MemberViewersView
+        data={{ ...ALEX, total: 4, roleMix: [], viewers: [], outsideNetwork: { count: 4, lastViewedAt: daysAgo(3) } }}
+      />,
+    );
+
+    expect(
+      screen.getByText('4 visitors outside the network viewed your profile in the last 30 days.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('4 viewers · last 30 days')).toBeInTheDocument();
+    expect(within(visitorsRow()!).getByText('Last visit 3 days ago')).toBeInTheDocument();
+    expect(screen.queryByText('When signed-in members open your profile, they show up here.')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Viewers' })).queryAllByRole('link')).toHaveLength(0);
+  });
+
+  it('uses the singular for one member and one visitor (LAB-3555)', () => {
+    render(
+      <MemberViewersView
+        data={{ ...ALEX, total: 2, viewers: [ALEX.viewers[0]], outsideNetwork: { count: 1, lastViewedAt: daysAgo(2) } }}
+      />,
+    );
+
+    expect(
+      screen.getByText('1 member and 1 visitor outside the network viewed your profile in the last 30 days.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('2 viewers · last 30 days')).toBeInTheDocument();
+    expect(within(visitorsRow()!).getByText('1 visitor outside the network')).toBeInTheDocument();
+  });
+
+  it('leaves out the last visit when its date is missing (LAB-3555)', () => {
+    render(<MemberViewersView data={withVisitors(2, null)} />);
+
+    expect(within(visitorsRow()!).queryByText(/Last visit/)).not.toBeInTheDocument();
   });
 
   it('sends page viewed once, with counts and the email’s utm, and no names', () => {

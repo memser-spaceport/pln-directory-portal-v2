@@ -23,6 +23,9 @@ export enum MembersQueryKeys {
   GET_MY_INVITE_LINK = 'GET_MY_INVITE_LINK',
 }
 
+/** The member viewers page, `/members/{uid}/viewers` (LAB-3547). Off: the route is a 404. */
+export const SHOW_MEMBER_VIEWERS: boolean = process.env.NEXT_PUBLIC_SHOW_MEMBER_VIEWERS === 'true';
+
 /* (`SHOW_CV_IMPORT` lived here, gating the CV importer on both of its hosts —
     the apply flow's profile step and the member profile page. It is gone because
     the feature is permanent: the drop area, the resting "Your CV" card and the

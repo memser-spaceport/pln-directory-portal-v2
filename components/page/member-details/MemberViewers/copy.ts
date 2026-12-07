@@ -1,0 +1,24 @@
+import type { MemberMissingField } from '@/services/members/member-viewers.service';
+import { viewersWindowLabel } from '@/components/page/team-details/TeamViewers/copy';
+
+/** Labels for the missing fields, in the order the card lists them (the M1 email's "Bio · Skills · Office hours"). */
+export const MEMBER_MISSING_FIELD_LABELS: Record<MemberMissingField, string> = {
+  bio: 'Bio',
+  skills: 'Skills',
+  officeHours: 'Office hours',
+};
+
+const MISSING_ORDER: MemberMissingField[] = ['bio', 'skills', 'officeHours'];
+
+/** The missing fields the page knows, in card order, without repeats. Unknown keys from a newer API are skipped. */
+export function knownMemberMissingFields(missing: readonly string[] | null | undefined): MemberMissingField[] {
+  const set = new Set(missing ?? []);
+  return MISSING_ORDER.filter((field) => set.has(field));
+}
+
+/** The line under the title, worded from the API's `windowDays` (30 → "30 days"). */
+export function profileViewersLine(total: number, windowDays: number | null | undefined): string {
+  const window = viewersWindowLabel(windowDays);
+  if (total === 0) return `No members viewed your profile in the last ${window}.`;
+  return `${total} ${total === 1 ? 'member' : 'members'} viewed your profile in the last ${window}.`;
+}

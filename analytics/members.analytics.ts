@@ -758,7 +758,35 @@ export const useMemberAnalytics = () => {
     });
   }
 
+  /* Member viewers page (LAB-3547). Counts, uids and flags only: never a viewer's name. */
+  function onMemberViewersPageViewed(params: {
+    memberUid: string;
+    viewerCount: number;
+    investorCount: number;
+    missing: string[];
+    utm_source: string | null;
+    utm_campaign: string | null;
+  }) {
+    captureEvent(MEMBER_ANALYTICS_EVENTS.MEMBER_VIEWERS_PAGE_VIEWED, params);
+  }
+
+  function onMemberViewersMemberClicked(params: {
+    memberUid: string;
+    viewerUid: string;
+    position: number;
+    isInvestor: boolean;
+  }) {
+    captureEvent(MEMBER_ANALYTICS_EVENTS.MEMBER_VIEWERS_MEMBER_CLICKED, params);
+  }
+
+  function onMemberViewersUpdateProfileClicked(params: { memberUid: string; missing: string[] }) {
+    captureEvent(MEMBER_ANALYTICS_EVENTS.MEMBER_VIEWERS_UPDATE_PROFILE_CLICKED, params);
+  }
+
   return {
+    onMemberViewersPageViewed,
+    onMemberViewersMemberClicked,
+    onMemberViewersUpdateProfileClicked,
     onOfficeHourClicked,
     onProjectContributionEditClicked,
     onProjectContributionAddlicked,

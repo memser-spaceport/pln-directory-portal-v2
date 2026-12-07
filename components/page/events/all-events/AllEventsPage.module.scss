@@ -237,33 +237,54 @@
 
 /* ---------- Toolbar ---------- */
 
-// Sticky under the site header while the events scroll, so the views and
-// Filters stay in reach (2026-11-18). White ground so the cards pass under it; phones use the
-// mobile filter bar instead.
-.toolbar {
+// The controls that stay in view while the events scroll, so the views, Filters and the focus area pills stay in reach
+// (2026-11-18; the pills joined them in LAB-3550). From 640px: the toolbar and the pills, sticky under the site header
+// as one bar, on the page's grey so the cards pass under it, with the toolbar's old rule under the pills. On phones the
+// toolbar scrolls away, and `.pinned` keeps the pills with the Filters bar.
+.controls {
   position: sticky;
   top: var(--app-header-height, 80px);
   // One under the site header (.layout__header, 5): at 5 too it came later in the page and painted over the header's
   // menus (More, search results, account). The year and month menus portal to the body, so they don't depend on it.
   z-index: 4;
+  margin-top: 28px;
+  padding-bottom: 12px;
+  background: var(--background-neutral-subtle, #f1f5f9);
+  border-bottom: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+
+  // Phones: no box of its own, so `.pinned` sticks against the page.
+  @include media.mobile-only {
+    display: contents;
+  }
+}
+
+// Phones: the focus area pills and the Filters bar, sticky under the site header together (LAB-3550). Edge to edge on
+// the page's grey, so the cards pass under it.
+.pinned {
+  @include media.mobile-only {
+    position: sticky;
+    top: var(--app-header-height, 80px);
+    z-index: 4;
+    margin: 0 -16px;
+    padding: 12px 16px 0;
+    background: var(--background-neutral-subtle, #f1f5f9);
+  }
+}
+
+// The When switch, Past's year and, from 1024px, Filters, the view switch and Share: the top row of `.controls`.
+.toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 28px;
   padding-top: 12px;
   padding-bottom: 16px;
-  background: var(--background-neutral-subtle, #f1f5f9);
-  border-bottom: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
   flex-wrap: wrap;
 
   @include media.mobile-only {
     margin-top: 20px;
     position: relative;
-    top: auto;
-    z-index: auto;
     padding-bottom: 0;
-    border-bottom: none;
   }
 }
 
@@ -486,6 +507,11 @@
 /* Phones and tablets: the directory's Filters pill + sheet; it hides itself from 1024px. */
 .mobileFilters {
   margin-top: 8px;
+
+  // Its bar hides itself from 1024px: no empty gap in the sticky controls (LAB-3550).
+  @include media.breakpoint-1024 {
+    margin-top: 0;
+  }
 }
 
 /* Applied filters as removable chips, while the rail is closed (control chips: grey ✕, brand hover). */
@@ -730,7 +756,7 @@
 
   @include media.desktop {
     position: sticky;
-    top: calc(var(--app-header-height, 80px) + 77px);
+    top: calc(var(--app-header-height, 80px) + var(--events-controls-height, 101px) + 16px);
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -776,7 +802,7 @@
   column-gap: 32px;
   padding-bottom: 24px;
   // A date picked in the side calendar lands under the site header and the sticky toolbar, as the date column's top.
-  scroll-margin-top: calc(var(--app-header-height, 80px) + 77px);
+  scroll-margin-top: calc(var(--app-header-height, 80px) + var(--events-controls-height, 101px) + 16px);
 
   // The dotted line, running through every day.
   &::before {
@@ -818,7 +844,9 @@
 
 .dayHeading {
   position: sticky;
-  top: calc(var(--app-header-height, 80px) + 77px); // under the header and the sticky Coming up bar (61) + 16
+  // Under the header and the sticky controls (LAB-3550: measured by the page; 101px for the toolbar and one row of
+  // pills until it is) + 16.
+  top: calc(var(--app-header-height, 80px) + var(--events-controls-height, 101px) + 16px);
   align-self: start;
   display: flex;
   flex-direction: column;

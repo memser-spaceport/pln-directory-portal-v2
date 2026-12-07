@@ -1,0 +1,120 @@
+import { StrictMode } from 'react';
+import { act, render } from '@testing-library/react';
+import '@testing-library/jest-dom';
+
+import { MemberProfileViewRecorder } from '@/components/page/member-details/MemberProfileViewRecorder';
+
+const mockFetch = jest.fn();
+const API = 'https://api.test';
+
+function setCookie(name: string, value: string) {
+  document.cookie = `${name}=${value}; path=/`;
+}
+function clearCookies() {
+  for (const name of ['sessionExpiresAt', 'authToken', 'userInfo']) {
+    document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+  }
+}
+function signIn() {
+  setCookie('sessionExpiresAt', String(Math.floor(Date.now() / 1000) + 3600));
+  setCookie('userInfo', encodeURIComponent(JSON.stringify({ uid: 'viewer-1' })));
+  setCookie('authToken', encodeURIComponent(JSON.stringify('token-1')));
+}
+/** Lets the service's awaits (credentials, then fetch) settle. */
+async function flush() {
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+}
+const viewPosts = () => mockFetch.mock.calls.filter(([url]) => String(url).endsWith('/views'));
+
+const originalApi = process.env.DIRECTORY_API_URL;
+beforeAll(() => {
+  process.env.DIRECTORY_API_URL = API;
+});
+afterAll(() => {
+  process.env.DIRECTORY_API_URL = originalApi;
+});
+beforeEach(() => {
+  jest.clearAllMocks();
+  clearCookies();
+  mockFetch.mockResolvedValue({ ok: true, status: 204 });
+  global.fetch = mockFetch;
+});
+
+describe('MemberProfileViewRecorder (LAB-3546)', () => {
+  it('a signed-in member opening a profile posts one view for that profile and renders nothing', async () => {
+    signIn();
+
+    const { container } = render(<MemberProfileViewRecorder profileUid="profile-1" />);
+    await flush();
+
+    expect(container).toBeEmptyDOMElement();
+    expect(viewPosts()).toHaveLength(1);
+    expect(viewPosts()[0]).toEqual([
+      `${API}/v1/members/profile-1/views`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer token-1' },
+        keepalive: true,
+      },
+    ]);
+  });
+
+  it('Strict Mode runs the effect twice but still posts once', async () => {
+    signIn();
+
+    render(
+      <StrictMode>
+        <MemberProfileViewRecorder profileUid="profile-1" />
+      </StrictMode>,
+    );
+    await flush();
+
+    expect(viewPosts()).toHaveLength(1);
+  });
+
+  it('a re-render of the same profile does not post again; another profile posts for that profile', async () => {
+    signIn();
+
+    const { rerender } = render(<MemberProfileViewRecorder profileUid="profile-1" />);
+    await flush();
+    rerender(<MemberProfileViewRecorder profileUid="profile-1" />);
+    await flush();
+    expect(viewPosts()).toHaveLength(1);
+
+    rerender(<MemberProfileViewRecorder profileUid="profile-2" />);
+    await flush();
+
+    expect(viewPosts()).toHaveLength(2);
+    expect(viewPosts()[1][0]).toBe(`${API}/v1/members/profile-2/views`);
+  });
+
+  it('a member on their own profile sends no request', async () => {
+    signIn();
+
+    render(<MemberProfileViewRecorder profileUid="viewer-1" />);
+    await flush();
+
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('a signed-out visitor sends no request at all', async () => {
+    render(<MemberProfileViewRecorder profileUid="profile-1" />);
+    await flush();
+
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('a failed request throws nothing and shows nothing', async () => {
+    signIn();
+    mockFetch.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    const { container } = render(<MemberProfileViewRecorder profileUid="profile-1" />);
+    await flush();
+
+    expect(viewPosts()).toHaveLength(1);
+    expect(container).toBeEmptyDOMElement();
+  });
+});

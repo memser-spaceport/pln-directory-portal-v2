@@ -65,32 +65,53 @@ describe('modal behaviour', () => {
 });
 
 describe('required fields', () => {
-  it('blocks submit until title and description pass', () => {
+  it('says what is missing instead of sending an empty form', () => {
     const { onSubmit } = renderForm();
-    expect(submitButton()).toBeDisabled();
-
-    fireEvent.change(screen.getByLabelText(/^Title$/), { target: { value: 'A good clear title' } });
-    expect(submitButton()).toBeDisabled();
-
-    fireEvent.change(screen.getByLabelText(/Describe the new feature/), { target: { value: 'too short' } });
-    expect(submitButton()).toBeDisabled();
-
-    fireEvent.change(screen.getByLabelText(/Describe the new feature/), {
-      target: { value: 'This description is comfortably longer than twenty characters.' },
-    });
     expect(submitButton()).toBeEnabled();
 
     fireEvent.click(submitButton());
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText('Give your idea a title.')).toBeInTheDocument();
+    expect(screen.getByText(/at least 20 characters/)).toBeInTheDocument();
+  });
+
+  it('says why a short description is refused', () => {
+    const { onSubmit } = renderForm();
+    fireEvent.change(screen.getByLabelText(/^Title$/), { target: { value: 'A good clear title' } });
+    fireEvent.change(screen.getByLabelText(/Describe the new feature/), { target: { value: 'too short' } });
+
+    fireEvent.click(submitButton());
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText(/at least 20 characters/)).toBeInTheDocument();
+  });
+
+  it('sends the form once title and description pass', () => {
+    const { onSubmit } = renderForm();
+    fillValid();
+
+    fireEvent.click(submitButton());
+
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it('rejects a title under 5 characters', () => {
-    renderForm();
+    const { onSubmit } = renderForm();
     fireEvent.change(screen.getByLabelText(/^Title$/), { target: { value: 'abc' } });
     fireEvent.change(screen.getByLabelText(/Describe the new feature/), {
       target: { value: 'This description is comfortably longer than twenty characters.' },
     });
-    expect(submitButton()).toBeDisabled();
+
+    fireEvent.click(submitButton());
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText(/Titles are at least 5 characters/)).toBeInTheDocument();
+  });
+
+  it('is locked while the form is being sent', () => {
+    renderForm({ isSubmitting: true });
+    expect(screen.getByRole('button', { name: /Submit|Sending/ })).toBeDisabled();
   });
 });
 
@@ -168,21 +189,25 @@ describe('screenshot rules', () => {
 });
 
 describe('link validation', () => {
-  it('rejects a link that is not https', () => {
-    renderForm();
+  it('rejects a link that is not https, and says why', () => {
+    const { onSubmit } = renderForm();
     fillValid();
     fireEvent.change(screen.getByLabelText(/^Link/), { target: { value: 'http://example.com' } });
-    expect(submitButton()).toBeDisabled();
+    fireEvent.click(submitButton());
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText('Links must start with https://')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/^Link/), { target: { value: 'https://example.com' } });
-    expect(submitButton()).toBeEnabled();
+    fireEvent.click(submitButton());
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it('rejects a javascript: link', () => {
-    renderForm();
+    const { onSubmit } = renderForm();
     fillValid();
     fireEvent.change(screen.getByLabelText(/^Link/), { target: { value: 'javascript:alert(1)' } });
-    expect(submitButton()).toBeDisabled();
+    fireEvent.click(submitButton());
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });
 

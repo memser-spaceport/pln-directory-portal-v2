@@ -38,6 +38,7 @@ export default function ItemDetail({
   onEdit,
   commentPending,
   votesRemaining,
+  votePending,
   onLoadMoreComments,
   loadingMoreComments,
 }: {
@@ -46,7 +47,7 @@ export default function ItemDetail({
   isAdmin: boolean;
   currentMemberUid?: string;
   onVote: () => void;
-  onComment: (body: string) => void;
+  onComment: (body: string, onPosted: () => void) => void;
   onDeleteComment: (commentId: string) => void;
   onHideComment: (commentId: string, hidden: boolean) => void;
   onMove: (toStatus: FeedbackStatus, note?: string, duplicateOfId?: string) => void;
@@ -55,6 +56,7 @@ export default function ItemDetail({
   onEdit?: () => void;
   commentPending?: boolean;
   votesRemaining?: number;
+  votePending?: boolean;
   onLoadMoreComments?: () => void;
   loadingMoreComments?: boolean;
 }) {
@@ -117,7 +119,7 @@ export default function ItemDetail({
           </p>
         )}
 
-        <VoteButton item={item} onToggle={onVote} votesRemaining={votesRemaining} />
+        <VoteButton item={item} onToggle={onVote} votesRemaining={votesRemaining} pending={votePending} />
       </div>
 
       {item.status_events && item.status_events.length > 0 && (
@@ -221,8 +223,7 @@ export default function ItemDetail({
             onSubmit={(event) => {
               event.preventDefault();
               if (!draft.trim()) return;
-              onComment(draft.trim());
-              setDraft('');
+              onComment(draft.trim(), () => setDraft(''));
             }}
           >
             <label className="fb-sr-only" htmlFor="fb-comment-input">

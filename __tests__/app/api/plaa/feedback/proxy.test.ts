@@ -93,13 +93,26 @@ describe('responses pass through unchanged', () => {
     expect(response.status).toBe(404);
   });
 
-  it.each([403, 409, 422, 500])('passes %i through', async (status) => {
-    upstreamReplies({ error: 'nope' }, { status });
+  it.each([403, 409, 422])('passes %i through with the message the member needs', async (status) => {
+    upstreamReplies({ message: 'You have used all 5 upvotes' }, { status });
     const response = await PUT(
       makeRequest('http://portal/api/plaa/feedback/items/abc/vote', { method: 'PUT', headers: AUTH }),
       context(['items', 'abc', 'vote']),
     );
     expect(response.status).toBe(status);
+    expect(await response.json()).toEqual({ message: 'You have used all 5 upvotes' });
+  });
+
+  it.each([500, 503])('hides the details of a %i from the browser', async (status) => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    upstreamReplies({ message: 'relation "feedback_vote" does not exist', stack: 'at Prisma...' }, { status });
+    const response = await PUT(
+      makeRequest('http://portal/api/plaa/feedback/items/abc/vote', { method: 'PUT', headers: AUTH }),
+      context(['items', 'abc', 'vote']),
+    );
+    expect(response.status).toBe(502);
+    const body = JSON.stringify(await response.json());
+    expect(body).not.toMatch(/relation|Prisma/);
   });
 
   it('keeps Retry-After on a 429 so the UI can say when to come back', async () => {

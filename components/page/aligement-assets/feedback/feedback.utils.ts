@@ -17,9 +17,9 @@ export function canVote(status: FeedbackStatus): boolean {
 }
 
 export function voteDisabledReason(status: FeedbackStatus): string {
-  if (status === 'completed') return 'This one shipped — voting is closed.';
-  if (status === 'declined') return "This one won't be built — voting is closed.";
-  if (status === 'duplicate') return 'Merged into another item — vote there instead.';
+  if (status === 'completed') return 'This one shipped. Voting is closed.';
+  if (status === 'declined') return "This one won't be built. Voting is closed.";
+  if (status === 'duplicate') return 'Merged into another item. Vote there instead.';
   return '';
 }
 

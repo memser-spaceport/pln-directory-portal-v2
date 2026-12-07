@@ -1,5 +1,6 @@
 const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const MAX_BYTES = 5 * 1024 * 1024;
+const REENCODE_QUALITY = 0.92;
 
 export function validateScreenshotFile(file: File): string | null {
   if (!ALLOWED_TYPES.includes(file.type)) {
@@ -27,11 +28,10 @@ export async function stripImageMetadata(file: File): Promise<File> {
     context.drawImage(bitmap, 0, 0);
     bitmap.close?.();
 
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, file.type, REENCODE_QUALITY));
     if (!blob) return file;
 
-    const name = file.name.replace(/\.[^.]+$/, '') + '.png';
-    return new File([blob], name, { type: 'image/png', lastModified: Date.now() });
+    return new File([blob], file.name, { type: file.type, lastModified: Date.now() });
   } catch {
     return file;
   }

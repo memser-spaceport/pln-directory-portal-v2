@@ -89,7 +89,7 @@ export default function FeedbackForm({
           : null,
     description:
       description.trim().length < DESCRIPTION_MIN
-        ? `Add a bit more detail — at least ${DESCRIPTION_MIN} characters.`
+        ? `Add a bit more detail: at least ${DESCRIPTION_MIN} characters.`
         : null,
     link: linkUrl && !linkUrl.startsWith('https://') ? 'Links must start with https://' : null,
   };
@@ -160,7 +160,13 @@ export default function FeedbackForm({
         setFileError(problem);
         return;
       }
-      accepted.push(await stripImageMetadata(file));
+      const stripped = await stripImageMetadata(file);
+      const strippedProblem = validateScreenshotFile(stripped);
+      if (strippedProblem) {
+        setFileError(strippedProblem);
+        return;
+      }
+      accepted.push(stripped);
     }
     setScreenshots((current) => [...current, ...accepted]);
   }
@@ -359,7 +365,7 @@ export default function FeedbackForm({
             <button type="button" className="fb-btn fb-btn--ghost" onClick={requestClose}>
               Cancel
             </button>
-            <button type="submit" className="fb-btn fb-btn--primary" disabled={!isValid || isSubmitting}>
+            <button type="submit" className="fb-btn fb-btn--primary" disabled={isSubmitting}>
               {editing ? (isSubmitting ? 'Saving…' : 'Save') : isSubmitting ? 'Sending…' : 'Submit'}
             </button>
           </div>

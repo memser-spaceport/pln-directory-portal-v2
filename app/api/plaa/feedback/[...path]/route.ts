@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { plaaUpstreamUrl } from '../../_upstream';
+import { upstreamError } from '../../_errors';
 import { isFeedbackBoardEnabled } from '@/components/page/aligement-assets/feedback/feedback.utils';
 
 const FORWARDED_QUERY = ['type', 'status', 'sort', 'mine', 'cursor', 'limit', 'per_column'] as const;
@@ -49,6 +50,8 @@ async function proxy(request: NextRequest, path: string[]): Promise<NextResponse
       ...(hasBody ? { body: Buffer.from(await request.arrayBuffer()) } : {}),
       cache: 'no-store',
     });
+
+    if (upstream.status >= 500) return upstreamError(upstream.status);
 
     const response =
       upstream.status === 204

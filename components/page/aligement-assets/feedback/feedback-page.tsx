@@ -91,18 +91,27 @@ export default function FeedbackPage() {
   const adminUpdate = useAdminUpdate();
 
   const handleVote = (item: FeedbackItem) => {
-    analytics[item.has_voted ? 'onUnvoted' : 'onVoted'](item.type, item.status);
-    vote.mutate({ id: item.id, voted: item.has_voted });
+    vote.mutate(
+      { id: item.id, voted: item.has_voted },
+      { onSuccess: () => analytics[item.has_voted ? 'onUnvoted' : 'onVoted'](item.type, item.status) },
+    );
   };
+  const pendingVoteId = vote.isPending ? vote.variables?.id : undefined;
 
   const handleMove = (id: string, toStatus: FeedbackStatus, note?: string, duplicateOfId?: string) => {
     const from = findStatus(id);
-    changeStatus.mutate({ id, toStatus, note, duplicateOfId });
-    analytics.onStatusChanged(from, toStatus, Boolean(note));
+    changeStatus.mutate(
+      { id, toStatus, note, duplicateOfId },
+      { onSuccess: () => analytics.onStatusChanged(from, toStatus, Boolean(note)) },
+    );
   };
 
   function findStatus(id: string): string {
-    const all = [...(listQuery.data?.items ?? []), ...Object.values(roadmapQuery.data ?? {}).flat()];
+    const all = [
+      ...(listQuery.data?.items ?? []),
+      ...(triageQuery.data?.items ?? []),
+      ...Object.values(roadmapQuery.data ?? {}).flat(),
+    ];
     return all.find((item) => item.id === id)?.status ?? 'unknown';
   }
 
@@ -239,6 +248,7 @@ export default function FeedbackPage() {
               onVote={handleVote}
               onMove={handleMove}
               votesRemaining={voteBudget?.remaining}
+              pendingVoteId={pendingVoteId}
             />
           )
         ) : tab === 'triage' ? (
@@ -266,6 +276,7 @@ export default function FeedbackPage() {
             items={listQuery.data?.items ?? []}
             onVote={handleVote}
             votesRemaining={voteBudget?.remaining}
+            pendingVoteId={pendingVoteId}
             showPrivateMarker={tab === 'mine'}
             onLoadMore={listQuery.hasMore ? listQuery.loadMore : undefined}
             loadingMore={listQuery.isLoadingMore}

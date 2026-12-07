@@ -76,20 +76,29 @@ export default function ItemDetailContainer({ id }: { id: string }) {
         currentMemberUid={currentMemberUid}
         commentPending={addComment.isPending}
         votesRemaining={me?.vote_budget.remaining}
-        onVote={() => {
-          analytics[item.has_voted ? 'onUnvoted' : 'onVoted'](item.type, item.status);
-          vote.mutate({ id: item.id, voted: item.has_voted });
-        }}
-        onComment={(body) => {
-          addComment.mutate(body);
-          analytics.onCommentPosted(item.type);
-        }}
+        votePending={vote.isPending}
+        onVote={() =>
+          vote.mutate(
+            { id: item.id, voted: item.has_voted },
+            { onSuccess: () => analytics[item.has_voted ? 'onUnvoted' : 'onVoted'](item.type, item.status) },
+          )
+        }
+        onComment={(body, onPosted) =>
+          addComment.mutate(body, {
+            onSuccess: () => {
+              onPosted();
+              analytics.onCommentPosted(item.type);
+            },
+          })
+        }
         onDeleteComment={(commentId) => deleteComment.mutate(commentId)}
         onHideComment={(commentId, hidden) => hideComment.mutate({ commentId, hidden })}
-        onMove={(toStatus: FeedbackStatus, note?: string, duplicateOfId?: string) => {
-          changeStatus.mutate({ id: item.id, toStatus, note, duplicateOfId });
-          analytics.onStatusChanged(item.status, toStatus, Boolean(note));
-        }}
+        onMove={(toStatus: FeedbackStatus, note?: string, duplicateOfId?: string) =>
+          changeStatus.mutate(
+            { id: item.id, toStatus, note, duplicateOfId },
+            { onSuccess: () => analytics.onStatusChanged(item.status, toStatus, Boolean(note)) },
+          )
+        }
         onRetryLinear={() => retryLinear.mutate(item.id)}
         onAdminUpdate={(change) => adminUpdate.mutate({ id: item.id, ...change })}
         onEdit={() => {

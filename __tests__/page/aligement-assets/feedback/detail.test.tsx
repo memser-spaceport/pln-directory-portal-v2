@@ -160,13 +160,12 @@ describe('comments', () => {
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
   });
 
-  it('posts a comment and clears the composer', () => {
+  it('posts a comment', () => {
     const handlers = renderDetail();
     fireEvent.change(screen.getByLabelText('Add a comment'), { target: { value: 'Good idea' } });
     fireEvent.click(screen.getByRole('button', { name: 'Post' }));
 
-    expect(handlers.onComment).toHaveBeenCalledWith('Good idea');
-    expect(screen.getByLabelText('Add a comment')).toHaveValue('');
+    expect(handlers.onComment).toHaveBeenCalledWith('Good idea', expect.any(Function));
   });
 
   it('will not post whitespace', () => {

@@ -11,6 +11,7 @@ import {
   FeedbackMe,
   FeedbackStatus,
   FeedbackType,
+  RoadmapResponse,
 } from './feedback.types';
 
 export const FeedbackQueryKeys = {
@@ -28,6 +29,9 @@ const ROADMAP_API_MAX_PER_COLUMN = 50;
 
 type Page<T> = { items: T[]; next_cursor: string | null };
 type ListPages = InfiniteData<FeedbackListResponse, string | undefined>;
+
+const toastError = (fallback: string) => (error: Error) =>
+  toast.error(error instanceof Error && error.message ? error.message : fallback);
 
 function usePaged<T>(queryKey: unknown[], fetchPage: (cursor?: string) => Promise<Page<T>>, enabled = true) {
   const query = useInfiniteQuery({
@@ -135,10 +139,12 @@ export function useVote() {
 
     onMutate: async ({ id, voted }) => {
       await queryClient.cancelQueries({ queryKey: [FeedbackQueryKeys.LIST] });
+      await queryClient.cancelQueries({ queryKey: [FeedbackQueryKeys.ROADMAP] });
       await queryClient.cancelQueries({ queryKey: [FeedbackQueryKeys.ITEM, id] });
       await queryClient.cancelQueries({ queryKey: [FeedbackQueryKeys.ME] });
 
       const previousLists = queryClient.getQueriesData<ListPages>({ queryKey: [FeedbackQueryKeys.LIST] });
+      const previousRoadmaps = queryClient.getQueriesData<RoadmapResponse>({ queryKey: [FeedbackQueryKeys.ROADMAP] });
       const previousItem = queryClient.getQueryData<FeedbackItem>([FeedbackQueryKeys.ITEM, id]);
       const previousMe = queryClient.getQueryData<FeedbackMe>([FeedbackQueryKeys.ME]);
       const delta = voted ? -1 : 1;
@@ -162,14 +168,22 @@ export function useVote() {
       queryClient.setQueriesData<ListPages>({ queryKey: [FeedbackQueryKeys.LIST] }, (old) =>
         old ? { ...old, pages: old.pages.map((page) => ({ ...page, items: page.items.map(patch) })) } : old,
       );
+      queryClient.setQueriesData<RoadmapResponse>({ queryKey: [FeedbackQueryKeys.ROADMAP] }, (old) =>
+        old
+          ? (Object.fromEntries(
+              Object.entries(old).map(([column, items]) => [column, items.map(patch)]),
+            ) as RoadmapResponse)
+          : old,
+      );
       queryClient.setQueryData<FeedbackItem>([FeedbackQueryKeys.ITEM, id], (old) => (old ? patch(old) : old));
 
-      return { previousLists, previousItem, previousMe, id };
+      return { previousLists, previousRoadmaps, previousItem, previousMe, id };
     },
 
     onError: (error, _variables, context) => {
-      toast.error(error instanceof Error && error.message ? error.message : 'Your vote was not saved. Try again.');
+      toastError('Your vote was not saved. Try again.')(error);
       context?.previousLists?.forEach(([key, data]) => queryClient.setQueryData(key, data));
+      context?.previousRoadmaps?.forEach(([key, data]) => queryClient.setQueryData(key, data));
       if (context?.previousItem) {
         queryClient.setQueryData([FeedbackQueryKeys.ITEM, context.id], context.previousItem);
       }
@@ -189,30 +203,38 @@ export function useVote() {
 }
 
 export function useAddComment(itemId: string) {
-  const queryClient = useQueryClient();
+  const refresh = useRefreshComments(itemId);
   return useMutation({
     mutationFn: (body: string) => feedbackApi.addComment(itemId, body),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [FeedbackQueryKeys.COMMENTS, itemId] });
-      void queryClient.invalidateQueries({ queryKey: [FeedbackQueryKeys.ITEM, itemId] });
-    },
+    onSuccess: refresh,
+    onError: toastError('Your comment was not posted. Try again.'),
   });
 }
 
-export function useDeleteComment(itemId: string) {
+function useRefreshComments(itemId: string) {
   const queryClient = useQueryClient();
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: [FeedbackQueryKeys.COMMENTS, itemId] });
+    void queryClient.invalidateQueries({ queryKey: [FeedbackQueryKeys.ITEM, itemId] });
+  };
+}
+
+export function useDeleteComment(itemId: string) {
+  const refresh = useRefreshComments(itemId);
   return useMutation({
     mutationFn: (commentId: string) => feedbackApi.deleteComment(commentId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [FeedbackQueryKeys.COMMENTS, itemId] }),
+    onSuccess: refresh,
+    onError: toastError('The comment was not deleted. Try again.'),
   });
 }
 
 export function useHideComment(itemId: string) {
-  const queryClient = useQueryClient();
+  const refresh = useRefreshComments(itemId);
   return useMutation({
     mutationFn: ({ commentId, hidden }: { commentId: string; hidden: boolean }) =>
       feedbackApi.hideComment(commentId, hidden),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [FeedbackQueryKeys.COMMENTS, itemId] }),
+    onSuccess: refresh,
+    onError: toastError('That change was not saved. Try again.'),
   });
 }
 
@@ -231,6 +253,7 @@ export function useChangeStatus() {
       duplicateOfId?: string;
     }) => feedbackApi.changeStatus(id, toStatus, note, duplicateOfId),
     onSuccess: (_data, variables) => invalidate(variables.id),
+    onError: toastError('The status was not changed. Try again.'),
   });
 }
 
@@ -248,8 +271,7 @@ export function useAdminUpdate() {
       removed?: boolean;
     }) => feedbackApi.adminUpdate(id, body),
     onSuccess: (_data, variables) => invalidate(variables.id),
-    onError: (error) =>
-      toast.error(error instanceof Error && error.message ? error.message : 'That change was not saved. Try again.'),
+    onError: toastError('That change was not saved. Try again.'),
   });
 }
 
@@ -258,5 +280,6 @@ export function useRetryLinear() {
   return useMutation({
     mutationFn: (id: string) => feedbackApi.retryLinear(id),
     onSuccess: (_data, id) => invalidate(id),
+    onError: toastError('The Linear retry did not start. Try again.'),
   });
 }

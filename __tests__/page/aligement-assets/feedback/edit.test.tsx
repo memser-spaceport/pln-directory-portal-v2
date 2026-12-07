@@ -141,9 +141,10 @@ describe('the form when it edits an item', () => {
     const { onSubmit } = renderEditForm();
 
     fireEvent.change(screen.getByLabelText(/^Title$/), { target: { value: 'abc' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText(/Titles are at least 5 characters/)).toBeInTheDocument();
   });
 
   it('closes without asking when nothing was changed', () => {

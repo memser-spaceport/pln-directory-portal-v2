@@ -6,8 +6,13 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { InfiniteData } from '@tanstack/react-query';
 import {
   FeedbackQueryKeys,
+  useAddComment,
   useAdminUpdate,
+  useChangeStatus,
   useCreateFeedback,
+  useDeleteComment,
+  useHideComment,
+  useRetryLinear,
   useFeedbackComments,
   useFeedbackItem,
   useFeedbackList,
@@ -19,7 +24,7 @@ import {
 import { feedbackApi } from '@/services/plaa/feedback/feedback.api';
 import { ROADMAP_PAGE_SIZE } from '@/components/page/aligement-assets/feedback/roadmap-board';
 import { toast } from '@/components/core/ToastContainer';
-import type { FeedbackItem, FeedbackListResponse } from '@/services/plaa/feedback/feedback.types';
+import type { FeedbackItem, FeedbackListResponse, RoadmapResponse } from '@/services/plaa/feedback/feedback.types';
 
 jest.mock('@/services/plaa/feedback/feedback.api', () => ({
   feedbackApi: {
@@ -33,6 +38,11 @@ jest.mock('@/services/plaa/feedback/feedback.api', () => ({
     adminUpdate: jest.fn(),
     update: jest.fn(),
     item: jest.fn(),
+    addComment: jest.fn(),
+    deleteComment: jest.fn(),
+    hideComment: jest.fn(),
+    changeStatus: jest.fn(),
+    retryLinear: jest.fn(),
   },
 }));
 
@@ -301,5 +311,97 @@ describe("an author's edit", () => {
 
     await waitFor(() => expect(result.current.shown.data?.title).toBe('A better title'));
     expect(feedbackApi.update).toHaveBeenCalledWith(ITEM_ID, { title: 'A better title', importance: null });
+  });
+});
+
+describe('a vote on the roadmap', () => {
+  it('shows on the roadmap card before the request resolves, so a second click removes it', async () => {
+    let release: (value: unknown) => void = () => undefined;
+    (feedbackApi.addVote as jest.Mock).mockReturnValue(new Promise((resolve) => (release = resolve)));
+    const { queryClient, wrapper } = newClient();
+    const roadmapKey = [FeedbackQueryKeys.ROADMAP, 50];
+    queryClient.setQueryData<RoadmapResponse>(roadmapKey, {
+      under_review: [baseItem()],
+      todo: [],
+      in_progress: [],
+      completed: [],
+    });
+    const { result } = renderHook(() => useVote(), { wrapper });
+
+    act(() => {
+      result.current.mutate({ id: ITEM_ID, voted: false });
+    });
+
+    await waitFor(() =>
+      expect(queryClient.getQueryData<RoadmapResponse>(roadmapKey)!.under_review[0]).toMatchObject({
+        has_voted: true,
+        vote_count: 6,
+      }),
+    );
+    act(() => release({ vote_count: 6, has_voted: true, budget: { limit: 5, used: 1, remaining: 4 } }));
+  });
+
+  it('is rolled back on the roadmap card when the request fails', async () => {
+    (feedbackApi.addVote as jest.Mock).mockRejectedValue(new Error('upstream down'));
+    const { queryClient, wrapper } = newClient();
+    const roadmapKey = [FeedbackQueryKeys.ROADMAP, 50];
+    queryClient.setQueryData<RoadmapResponse>(roadmapKey, {
+      under_review: [baseItem()],
+      todo: [],
+      in_progress: [],
+      completed: [],
+    });
+    const { result } = renderHook(() => useVote(), { wrapper });
+
+    act(() => {
+      result.current.mutate({ id: ITEM_ID, voted: false });
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(queryClient.getQueryData<RoadmapResponse>(roadmapKey)!.under_review[0]).toMatchObject({
+      has_voted: false,
+      vote_count: 5,
+    });
+  });
+});
+
+describe('an action that fails', () => {
+  const failing = new Error('The API said no.');
+
+  it.each([
+    ['a status move', () => useChangeStatus(), 'changeStatus', { id: ITEM_ID, toStatus: 'todo' }],
+    ['a Linear retry', () => useRetryLinear(), 'retryLinear', ITEM_ID],
+    ['a comment delete', () => useDeleteComment(ITEM_ID), 'deleteComment', 'comment-1'],
+    ['a comment hide', () => useHideComment(ITEM_ID), 'hideComment', { commentId: 'comment-1', hidden: true }],
+    ['a new comment', () => useAddComment(ITEM_ID), 'addComment', 'A comment.'],
+  ] as const)('tells the member why %s was not saved', async (_name, hook, method, variables) => {
+    (feedbackApi[method] as jest.Mock).mockRejectedValue(failing);
+    const { result } = renderHook(hook as () => { mutate: (value: unknown) => void }, {
+      wrapper: newClient().wrapper,
+    });
+
+    act(() => {
+      result.current.mutate(variables);
+    });
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('The API said no.'));
+  });
+});
+
+describe('the comment count', () => {
+  it.each([
+    ['deleted', () => useDeleteComment(ITEM_ID), 'deleteComment', 'comment-1'],
+    ['hidden', () => useHideComment(ITEM_ID), 'hideComment', { commentId: 'comment-1', hidden: true }],
+  ] as const)('is asked for again after a comment is %s', async (_name, hook, method, variables) => {
+    (feedbackApi[method] as jest.Mock).mockResolvedValue(undefined);
+    const { queryClient, wrapper } = newClient();
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+    const { result } = renderHook(hook as () => { mutate: (value: unknown) => void }, { wrapper });
+
+    act(() => {
+      result.current.mutate(variables);
+    });
+
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: [FeedbackQueryKeys.ITEM, ITEM_ID] }));
   });
 });

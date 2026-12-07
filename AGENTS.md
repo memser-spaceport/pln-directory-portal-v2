@@ -43,7 +43,7 @@ Treat this repository as a **Next.js frontend monolith** using the App Router.
 - `analytics/`: tracking/event helpers
 - `schema/`: Zod form schemas
 - `styles/`: global SCSS (`colors.scss`, `media.scss`, `mixins.scss`)
-- `__tests__/`: Jest tests
+- `__tests__/`: Jest tests; files in any `__fixtures__/` folder are shared test data, not tests (ignored in `jest.config.ts`)
 - `stories/`: Storybook stories
 - `public/`: static assets
 - `prototypes/`: isolated AI UI previews (mocked data only); see [prototypes/README.md](prototypes/README.md)

@@ -19,7 +19,6 @@ import {
 } from '@/services/plaa/feedback/useFeedback';
 import FeedbackForm from './feedback-form';
 import ItemDetail from './item-detail';
-import FeedbackStyles from './feedback-styles';
 import { ErrorState, LoadingRows } from './feedback-bits';
 
 export default function ItemDetailContainer({ id }: { id: string }) {
@@ -43,7 +42,6 @@ export default function ItemDetailContainer({ id }: { id: string }) {
     return (
       <div className="fb-page">
         <LoadingRows rows={3} />
-        <FeedbackStyles />
       </div>
     );
   }
@@ -52,7 +50,6 @@ export default function ItemDetailContainer({ id }: { id: string }) {
     return (
       <div className="fb-page">
         <ErrorState onRetry={() => itemQuery.refetch()} />
-        <FeedbackStyles />
       </div>
     );
   }
@@ -109,8 +106,6 @@ export default function ItemDetailContainer({ id }: { id: string }) {
           }
         />
       )}
-
-      <FeedbackStyles />
     </div>
   );
 }

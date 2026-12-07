@@ -1,7 +1,6 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import FeedbackStyles from './feedback-styles';
 
 export default function FeedbackGuestCta() {
   const router = useRouter();
@@ -21,7 +20,6 @@ export default function FeedbackGuestCta() {
           Sign in
         </button>
       </div>
-      <FeedbackStyles />
     </div>
   );
 }

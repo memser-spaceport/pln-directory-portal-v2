@@ -93,14 +93,29 @@ describe('responses pass through unchanged', () => {
     expect(response.status).toBe(404);
   });
 
-  it.each([403, 409, 422])('passes %i through with the message the member needs', async (status) => {
-    upstreamReplies({ message: 'You have used all 5 upvotes' }, { status });
+  it.each([
+    [409, "You've used all 5 of your upvotes. Remove one to vote for this instead."],
+    [403, 'This is available to PL Alignment Asset members only'],
+    [422, 'Screenshot 2 is larger than 5 MB'],
+    [429, "You've posted a lot of comments in the last hour. Try again later."],
+  ])('passes a %i through with the message the member needs', async (status, message) => {
+    upstreamReplies({ message, statusCode: status }, { status });
     const response = await PUT(
       makeRequest('http://portal/api/plaa/feedback/items/abc/vote', { method: 'PUT', headers: AUTH }),
       context(['items', 'abc', 'vote']),
     );
     expect(response.status).toBe(status);
-    expect(await response.json()).toEqual({ message: 'You have used all 5 upvotes' });
+    expect(await response.json()).toEqual({ message });
+  });
+
+  it('replaces a 4xx message that is not meant for members with a plain one', async () => {
+    upstreamReplies({ message: 'Problem validating token. Please try again later.', statusCode: 400 }, { status: 400 });
+    const response = await PUT(
+      makeRequest('http://portal/api/plaa/feedback/items/abc/vote', { method: 'PUT', headers: AUTH }),
+      context(['items', 'abc', 'vote']),
+    );
+    expect(response.status).toBe(400);
+    expect(JSON.stringify(await response.json())).not.toMatch(/validating token/);
   });
 
   it.each([500, 503])('hides the details of a %i from the browser', async (status) => {

@@ -1,12 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { plaaUpstreamUrl } from '../../_upstream';
-import { upstreamError } from '../../_errors';
+import { feedbackUpstreamError } from '../../_errors';
 import { resolveAuthHeader } from '../../_auth';
 import { isFeedbackBoardEnabled } from '@/components/page/aligement-assets/feedback/feedback.utils';
 
 const FORWARDED_QUERY = ['type', 'status', 'sort', 'mine', 'cursor', 'limit', 'per_column'] as const;
-
-const PASSTHROUGH_RESPONSE_HEADERS = ['retry-after'];
 
 export const dynamic = 'force-dynamic';
 
@@ -52,17 +50,15 @@ async function proxy(request: NextRequest, path: string[]): Promise<NextResponse
       cache: 'no-store',
     });
 
-    if (upstream.status >= 500) return upstreamError(upstream.status);
+    if (!upstream.ok) {
+      return feedbackUpstreamError(upstream.status, await readJson(upstream), upstream.headers.get('retry-after'));
+    }
 
     const response =
       upstream.status === 204
         ? new NextResponse(null, { status: 204 })
         : NextResponse.json(await readJson(upstream), { status: upstream.status });
 
-    for (const header of PASSTHROUGH_RESPONSE_HEADERS) {
-      const value = upstream.headers.get(header);
-      if (value) response.headers.set(header, value);
-    }
     response.headers.set('Cache-Control', 'private, no-store');
     return response;
   } catch (error) {

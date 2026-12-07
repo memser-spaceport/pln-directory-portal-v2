@@ -19,8 +19,7 @@ import FeedbackForm, { FeedbackFormValues } from './feedback-form';
 import IdeasList from './ideas-list';
 import RoadmapBoard from './roadmap-board';
 import TriageList from './triage-list';
-import { ErrorState, LoadingRows } from './feedback-bits';
-import FeedbackStyles from './feedback-styles';
+import { QueryPanel } from './feedback-bits';
 
 type Tab = 'ideas' | 'roadmap' | 'mine' | 'triage';
 
@@ -217,52 +216,48 @@ export default function FeedbackPage() {
 
       <div className="fb-panel" role="tabpanel" id="fb-tabpanel" aria-labelledby={`fb-tab-${tab}`} tabIndex={-1}>
         {tab === 'roadmap' ? (
-          roadmapQuery.isLoading ? (
-            <LoadingRows />
-          ) : roadmapQuery.isError ? (
-            <ErrorState onRetry={() => roadmapQuery.refetch()} />
-          ) : (
-            <RoadmapBoard
-              roadmap={roadmapQuery.data ?? { under_review: [], todo: [], in_progress: [], completed: [] }}
-              isAdmin={isAdmin}
-              onVote={handleVote}
-              onMove={handleMove}
-              votesRemaining={voteBudget?.remaining}
-            />
-          )
+          <QueryPanel query={roadmapQuery}>
+            {() => (
+              <RoadmapBoard
+                roadmap={roadmapQuery.data ?? { under_review: [], todo: [], in_progress: [], completed: [] }}
+                isAdmin={isAdmin}
+                onVote={handleVote}
+                onMove={handleMove}
+                votesRemaining={voteBudget?.remaining}
+              />
+            )}
+          </QueryPanel>
         ) : tab === 'triage' ? (
-          triageQuery.isLoading ? (
-            <LoadingRows />
-          ) : triageQuery.isError ? (
-            <ErrorState onRetry={() => triageQuery.refetch()} />
-          ) : (
-            <TriageList
-              items={triageQuery.data?.items ?? []}
-              onMove={handleMove}
-              onRetryLinear={(id) => retryLinear.mutate({ id })}
-              onAdminUpdate={(id, update) => adminUpdate.mutate({ id, ...update })}
-              retryingId={retryLinear.isPending ? retryLinear.variables?.id : undefined}
-              onLoadMore={triageQuery.hasMore ? triageQuery.loadMore : undefined}
-              loadingMore={triageQuery.isLoadingMore}
-            />
-          )
-        ) : listQuery.isLoading ? (
-          <LoadingRows />
-        ) : listQuery.isError ? (
-          <ErrorState onRetry={() => listQuery.refetch()} />
+          <QueryPanel query={triageQuery}>
+            {() => (
+              <TriageList
+                items={triageQuery.data?.items ?? []}
+                onMove={handleMove}
+                onRetryLinear={(id) => retryLinear.mutate({ id })}
+                onAdminUpdate={(id, update) => adminUpdate.mutate({ id, ...update })}
+                retryingId={retryLinear.isPending ? retryLinear.variables?.id : undefined}
+                onLoadMore={triageQuery.hasMore ? triageQuery.loadMore : undefined}
+                loadingMore={triageQuery.isLoadingMore}
+              />
+            )}
+          </QueryPanel>
         ) : (
-          <IdeasList
-            items={listQuery.data?.items ?? []}
-            onVote={handleVote}
-            votesRemaining={voteBudget?.remaining}
-            showPrivateMarker={tab === 'mine'}
-            onLoadMore={listQuery.hasMore ? listQuery.loadMore : undefined}
-            loadingMore={listQuery.isLoadingMore}
-            emptyMessage={
-              tab === 'mine' ? "You haven't submitted anything yet." : 'No ideas yet. Be the first to suggest one.'
-            }
-            emptyAction={giveFeedbackButton}
-          />
+          <QueryPanel query={listQuery}>
+            {() => (
+              <IdeasList
+                items={listQuery.data?.items ?? []}
+                onVote={handleVote}
+                votesRemaining={voteBudget?.remaining}
+                showPrivateMarker={tab === 'mine'}
+                onLoadMore={listQuery.hasMore ? listQuery.loadMore : undefined}
+                loadingMore={listQuery.isLoadingMore}
+                emptyMessage={
+                  tab === 'mine' ? "You haven't submitted anything yet." : 'No ideas yet. Be the first to suggest one.'
+                }
+                emptyAction={giveFeedbackButton}
+              />
+            )}
+          </QueryPanel>
         )}
       </div>
 
@@ -275,8 +270,6 @@ export default function FeedbackPage() {
           sourcePath={pathname}
         />
       )}
-
-      <FeedbackStyles />
     </div>
   );
 }

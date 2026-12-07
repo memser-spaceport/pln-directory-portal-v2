@@ -93,6 +93,20 @@ export function LoadingRows({ rows = 4 }: { rows?: number }) {
   );
 }
 
+export function QueryPanel({
+  query,
+  rows,
+  children,
+}: {
+  query: { isLoading: boolean; isError: boolean; refetch: () => unknown };
+  rows?: number;
+  children: () => React.ReactNode;
+}) {
+  if (query.isLoading) return <LoadingRows rows={rows} />;
+  if (query.isError) return <ErrorState onRetry={() => query.refetch()} />;
+  return <>{children()}</>;
+}
+
 export function ErrorState({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="fb-empty" role="alert">

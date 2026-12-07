@@ -1,17 +1,8 @@
 'use client';
 
 import { getInitials } from '../leaderboard/leaderboard.mapper';
+import { avatarColorFor } from '../avatar-color';
 import type { FeedbackAuthor } from '@/services/plaa/feedback/feedback.types';
-
-export const AVATAR_COLORS = ['#F2792B', '#8B5CF6', '#13A89E', '#048746', '#365A83', '#D6418B'];
-
-function colorFor(uid: string): string {
-  let hash = 0;
-  for (let i = 0; i < uid.length; i += 1) {
-    hash = (hash * 31 + uid.charCodeAt(i)) >>> 0;
-  }
-  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
-}
 
 export default function MemberDisplay({
   author,
@@ -28,7 +19,7 @@ export default function MemberDisplay({
     <span className="fb-member">
       <span
         className="fb-member__avatar"
-        style={{ background: colorFor(author.member_uid), width: dimension, height: dimension }}
+        style={{ background: avatarColorFor(author.member_uid), width: dimension, height: dimension }}
         aria-hidden="true"
       >
         {getInitials(author.display_name)}

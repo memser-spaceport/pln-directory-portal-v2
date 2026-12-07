@@ -1,11 +1,13 @@
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
-import BoardPage from '@/app/alignment-asset/feedback/page';
-import ItemPage from '@/app/alignment-asset/feedback/[id]/page';
+import { notFound } from 'next/navigation';
+import FeedbackLayout from '@/app/alignment-asset/feedback/layout';
 
 const mockPush = jest.fn();
 jest.mock('next/navigation', () => ({
-  notFound: jest.fn(),
+  notFound: jest.fn(() => {
+    throw new Error('NEXT_NOT_FOUND');
+  }),
   useRouter: () => ({ push: mockPush }),
 }));
 
@@ -14,58 +16,43 @@ jest.mock('@/utils/next-helpers', () => ({
   getCookiesFromHeaders: () => mockCookies(),
 }));
 
-jest.mock('@/components/page/aligement-assets/feedback/feedback-page', () => ({
-  __esModule: true,
-  default: () => <div data-testid="board" />,
-}));
-jest.mock('@/components/page/aligement-assets/feedback/item-detail-container', () => ({
-  __esModule: true,
-  default: () => <div data-testid="item" />,
-}));
-
-const itemParams = { params: Promise.resolve({ id: 'item-1' }) };
+const page = <div data-testid="feedback-page" />;
 
 beforeEach(() => {
   process.env.NEXT_PUBLIC_PLAA_FEEDBACK_BOARD = 'true';
-  mockPush.mockClear();
+  jest.clearAllMocks();
 });
 
-describe('a signed-out visitor', () => {
-  beforeEach(() => mockCookies.mockResolvedValue({ isLoggedIn: false }));
+describe('every feedback page', () => {
+  it('is not found while the board flag is off', async () => {
+    process.env.NEXT_PUBLIC_PLAA_FEEDBACK_BOARD = 'false';
+    mockCookies.mockResolvedValue({ isLoggedIn: true });
 
-  it('is asked to sign in on the board, and the board does not load', async () => {
-    render(await BoardPage());
-
-    expect(screen.getByRole('heading', { name: /Sign in/ })).toBeInTheDocument();
-    expect(screen.queryByTestId('board')).not.toBeInTheDocument();
+    await expect(FeedbackLayout({ children: page })).rejects.toThrow('NEXT_NOT_FOUND');
+    expect(notFound).toHaveBeenCalled();
   });
 
-  it('is asked to sign in on an item page, and the item does not load', async () => {
-    render(await ItemPage(itemParams));
+  it('asks a signed-out visitor to sign in, and does not load the page', async () => {
+    mockCookies.mockResolvedValue({ isLoggedIn: false });
+    render(await FeedbackLayout({ children: page }));
 
     expect(screen.getByRole('heading', { name: /Sign in/ })).toBeInTheDocument();
-    expect(screen.queryByTestId('item')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('feedback-page')).not.toBeInTheDocument();
   });
 
   it('opens the sign-in dialog from the prompt', async () => {
-    render(await BoardPage());
+    mockCookies.mockResolvedValue({ isLoggedIn: false });
+    render(await FeedbackLayout({ children: page }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
     expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/#login$/), { scroll: false });
   });
-});
 
-describe('a signed-in member', () => {
-  beforeEach(() => mockCookies.mockResolvedValue({ isLoggedIn: true }));
+  it('shows the page to a signed-in member', async () => {
+    mockCookies.mockResolvedValue({ isLoggedIn: true });
+    render(await FeedbackLayout({ children: page }));
 
-  it('sees the board', async () => {
-    render(await BoardPage());
-    expect(screen.getByTestId('board')).toBeInTheDocument();
-  });
-
-  it('sees the item', async () => {
-    render(await ItemPage(itemParams));
-    expect(screen.getByTestId('item')).toBeInTheDocument();
+    expect(screen.getByTestId('feedback-page')).toBeInTheDocument();
   });
 });

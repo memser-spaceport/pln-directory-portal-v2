@@ -2,7 +2,13 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { FeedbackComment, FeedbackItem, FeedbackStatus, STATUS_LABELS } from '@/services/plaa/feedback/feedback.types';
+import {
+  FeedbackComment,
+  FeedbackItem,
+  FeedbackStatus,
+  FeedbackStatusEvent,
+  STATUS_LABELS,
+} from '@/services/plaa/feedback/feedback.types';
 import MemberDisplay from './member-display';
 import AdminActions, { AdminUpdate } from './admin-actions';
 import MoveToMenu from './move-to-menu';
@@ -10,6 +16,12 @@ import { LoadMore, StatusBadge, TypeBadge, VoteButton } from './feedback-bits';
 import { formatDate, relativeAge } from './feedback.utils';
 
 const COMMENT_MAX = 2000;
+
+function timelineLabel(event: FeedbackStatusEvent): string {
+  if (!event.from_status) return 'Submitted';
+  if (event.from_status === event.to_status) return 'Merged a duplicate into this item';
+  return `Moved to ${STATUS_LABELS[event.to_status]}`;
+}
 
 export default function ItemDetail({
   item,
@@ -117,10 +129,12 @@ export default function ItemDetail({
                 <span className="fb-timeline__dot" aria-hidden="true" />
                 <div>
                   <p className="fb-timeline__label">
-                    {event.from_status ? `Moved to ${STATUS_LABELS[event.to_status]}` : 'Submitted'}
+                    {timelineLabel(event)}
                     <span className="fb-timeline__date"> · {formatDate(event.created_at)}</span>
                   </p>
-                  {event.note && <p className="fb-timeline__note">{event.note}</p>}
+                  {event.note && event.note !== timelineLabel(event) && (
+                    <p className="fb-timeline__note">{event.note}</p>
+                  )}
                 </div>
               </li>
             ))}

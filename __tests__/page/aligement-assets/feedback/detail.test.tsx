@@ -97,6 +97,35 @@ describe('status timeline', () => {
     expect(timeline).toHaveTextContent('Queued for November');
   });
 
+  it('shows a merged duplicate as a merge, not as a move to the same status', () => {
+    renderDetail({
+      item: item({
+        status: 'todo',
+        status_events: [
+          {
+            from_status: 'todo',
+            to_status: 'todo',
+            note: 'Merged a duplicate into this item',
+            created_at: '2026-10-21T10:00:00.000Z',
+          },
+          {
+            from_status: 'todo',
+            to_status: 'todo',
+            note: 'Same ask as the export idea',
+            created_at: '2026-10-22T10:00:00.000Z',
+          },
+        ],
+      }),
+    });
+
+    const rows = within(screen.getByLabelText('Status timeline')).getAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent(/^Merged a duplicate into this item · /);
+    expect(rows[0]).not.toHaveTextContent('Moved to');
+    expect(rows[0].textContent?.match(/Merged a duplicate/g)).toHaveLength(1);
+    expect(rows[1]).toHaveTextContent('Merged a duplicate into this item');
+    expect(rows[1]).toHaveTextContent('Same ask as the export idea');
+  });
+
   it('renders no timeline section when there are no events', () => {
     renderDetail();
     expect(screen.queryByLabelText('Status timeline')).not.toBeInTheDocument();

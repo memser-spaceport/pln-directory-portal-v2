@@ -133,6 +133,30 @@ Each viewer row SHALL show the avatar, the name, an Investor badge for investors
 - **WHEN** they click a viewer's row
 - **THEN** that member's profile opens
 
+### Requirement: Team viewers outside the network
+
+When the API's `outsideNetwork.count` (V, signed-out visitors, LAB-3556) is above 0, the line SHALL read "{M} members and {V} visitors outside the network viewed {Team}’s team profile in the last 2 weeks." with M = `total` - V (singular for 1; with M = 0 only the visitors part), the heading SHALL count `total`, the role mix SHALL stay, and one row SHALL follow the member rows (no empty line). With V = 0, or an API without `outsideNetwork`, the page SHALL read as before.
+
+#### Scenario: Three members and twelve visitors
+
+- **WHEN** Acme's lead opens the viewers page with three member viewers and twelve signed-out visitors
+- **THEN** they see "3 members and 12 visitors outside the network viewed Acme’s team profile in the last 2 weeks." and "15 viewers · last 2 weeks"
+
+#### Scenario: Only visitors
+
+- **WHEN** Acme had no member viewer and four signed-out visitors
+- **THEN** the line reads "4 visitors outside the network viewed Acme’s team profile in the last 2 weeks." and the empty line is not shown
+
+### Requirement: Team viewers outside-network row and note
+
+The row SHALL show a neutral person avatar, "{V} visitors outside the network", "Viewed without signing in, so names aren't shown." and "Last visit {time}" (left out with no date), the same row as the member viewers page. It SHALL name nobody and SHALL not be a link or a button. With V above 0 the note SHALL read "Everyone who opened {Team}’s team page is counted, signed in or not. Someone who came back counts once."
+
+#### Scenario: Visitors row
+
+- **WHEN** Acme has 12 signed-out visitors, the latest a day ago
+- **THEN** the last row reads "12 visitors outside the network", "Viewed without signing in, so names aren't shown." and "Last visit 1 day ago", and it opens nothing
+- **AND** the note no longer says only signed-in members are counted
+
 ### Requirement: Missing from your team profile card
 
 The viewers page SHALL show a "Missing from your team profile" card that lists only the team's empty fields, in this order: "Focus areas", "Events you’re going to", "Deals for network teams", with a "Keep your team profile up to date" button that opens the team profile in edit mode. With nothing missing there SHALL be no card.

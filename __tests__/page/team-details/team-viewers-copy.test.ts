@@ -1,10 +1,13 @@
 import {
   initials,
   knownMissingFields,
+  lastVisitLine,
   membersViewedLine,
+  outsideNetworkTitle,
   roleAndTeam,
   timeAgo,
   viewedLine,
+  viewersCountedNote,
   viewersHeading,
   viewersWindowLabel,
 } from '@/components/page/team-details/TeamViewers/copy';
@@ -66,5 +69,35 @@ describe('team viewers copy (LAB-3504)', () => {
   it('keeps the card order and skips keys it does not know', () => {
     expect(knownMissingFields(['deals', 'nope', 'focusAreas', 'deals'])).toEqual(['focusAreas', 'deals']);
     expect(knownMissingFields(undefined)).toEqual([]);
+  });
+
+  it('counts signed-out visitors in the line, singular for 1, members left out when there are none (LAB-3556)', () => {
+    expect(membersViewedLine(15, 'Acme', 14, 12)).toBe(
+      '3 members and 12 visitors outside the network viewed Acme’s team profile in the last 2 weeks.',
+    );
+    expect(membersViewedLine(2, 'Acme', 14, 1)).toBe(
+      '1 member and 1 visitor outside the network viewed Acme’s team profile in the last 2 weeks.',
+    );
+    expect(membersViewedLine(4, 'Acme', 30, 4)).toBe(
+      '4 visitors outside the network viewed Acme’s team profile in the last 30 days.',
+    );
+    expect(membersViewedLine(3, 'Acme', 14, 0)).toBe('3 members viewed Acme’s team profile in the last 2 weeks.');
+  });
+
+  it('words the visitors row and its last visit (LAB-3556)', () => {
+    expect(outsideNetworkTitle(1)).toBe('1 visitor outside the network');
+    expect(outsideNetworkTitle(12)).toBe('12 visitors outside the network');
+    expect(lastVisitLine('2026-12-01T12:00:00Z', NOW)).toBe('Last visit 1 day ago');
+    expect(lastVisitLine(null, NOW)).toBe('');
+    expect(lastVisitLine('not a date', NOW)).toBe('');
+  });
+
+  it('says only signed-in members are counted only while there are no visitors (LAB-3556)', () => {
+    expect(viewersCountedNote('Acme')).toBe(
+      'Only signed-in members who opened Acme’s team page are counted. Someone who came back counts once.',
+    );
+    expect(viewersCountedNote('Acme', 2)).toBe(
+      'Everyone who opened Acme’s team page is counted, signed in or not. Someone who came back counts once.',
+    );
   });
 });

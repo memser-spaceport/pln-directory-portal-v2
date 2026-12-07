@@ -530,14 +530,15 @@ When the API's `outsideNetwork.count` (V, signed-out visitors, LAB-3555) is abov
 - **WHEN** Alex has no member viewer and four signed-out visitors
 - **THEN** the line reads "4 visitors outside the network viewed your profile in the last 30 days." and the empty line is not shown
 
-### Requirement: Member viewers outside-network row
+### Requirement: Member viewers outside-network row and note
 
-The row SHALL show a neutral person avatar, "{V} visitors outside the network" ("1 visitor outside the network"), "Viewed without signing in, so names aren't shown." and "Last visit {time}" from `outsideNetwork.lastViewedAt` (left out when there is no date). It SHALL name nobody and SHALL not be a link or a button.
+The row SHALL show a neutral person avatar, "{V} visitors outside the network" ("1 visitor outside the network"), "Viewed without signing in, so names aren't shown." and "Last visit {time}" from `outsideNetwork.lastViewedAt` (left out when there is no date). It SHALL name nobody and SHALL not be a link or a button. With V above 0 the note SHALL read "Everyone who opened your profile is counted, signed in or not. Someone who came back counts once."
 
 #### Scenario: Visitors row
 
 - **WHEN** Alex has 12 signed-out visitors, the latest a day ago
 - **THEN** the last row reads "12 visitors outside the network", "Viewed without signing in, so names aren't shown." and "Last visit 1 day ago", and it opens nothing
+- **AND** the note no longer says only signed-in members are counted
 
 ### Requirement: Member viewers missing-fields card
 

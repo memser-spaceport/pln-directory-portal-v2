@@ -6,12 +6,12 @@ import { useSearchParams } from 'next/navigation';
 import { useMemberAnalytics } from '@/analytics/members.analytics';
 import type { MemberViewersResponse } from '@/services/members/member-viewers.service';
 import { viewersHeading } from '@/components/page/team-details/TeamViewers/copy';
+import { OutsideNetworkRow } from '@/components/page/team-details/TeamViewers/OutsideNetworkRow';
 import { ViewerRow } from '@/components/page/team-details/TeamViewers/ViewerRow';
 
 import { MemberMissingFieldsCard } from './MemberMissingFieldsCard';
 import { MemberViewersHeader } from './MemberViewersHeader';
-import { OutsideNetworkRow } from './OutsideNetworkRow';
-import { knownMemberMissingFields, profileViewersLine } from './copy';
+import { knownMemberMissingFields, profileCountedNote, profileViewersLine } from './copy';
 
 import s from '@/components/page/team-details/TeamViewers/TeamViewers.module.scss';
 
@@ -83,9 +83,7 @@ export function MemberViewersView({ data }: Props) {
           )}
         </section>
 
-        <p className={s.note}>
-          Only signed-in members who opened your profile are counted. Someone who came back counts once.
-        </p>
+        <p className={s.note}>{profileCountedNote(outsideCount)}</p>
       </div>
 
       {missing.length > 0 && (

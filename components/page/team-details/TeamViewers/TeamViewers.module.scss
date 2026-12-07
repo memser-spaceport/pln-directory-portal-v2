@@ -191,7 +191,7 @@ a.row:focus-visible {
   color: $secondary;
 }
 
-// The signed-out visitors row (member viewers, LAB-3555): a grey disc with a user glyph.
+// The signed-out visitors row (member and team viewers, LAB-3555/3556): a grey disc with a user glyph.
 .avatarNeutral {
   background: var(--background-neutral-subtle, #f1f5f9);
 }

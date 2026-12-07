@@ -1,4 +1,9 @@
-import type { TeamViewer, TeamViewerRole } from '@/services/teams/team-viewers.service';
+import {
+  readOutsideNetwork,
+  type OutsideNetworkViewers,
+  type TeamViewer,
+  type TeamViewerRole,
+} from '@/services/teams/team-viewers.service';
 import { getHeader } from '@/utils/common.utils';
 
 /** One member who viewed the profile in the window. The same shape as an F1 team viewer (contract `TeamViewer`). */
@@ -22,23 +27,6 @@ export interface MemberViewersResponse {
   outsideNetwork: OutsideNetworkViewers;
   /** Profile fields that are empty, in display order. */
   missing: MemberMissingField[];
-}
-
-/** Distinct signed-out visitors in the window (LAB-3555), counted by visitor id. */
-export interface OutsideNetworkViewers {
-  count: number;
-  /** Their latest visit; null when `count` is 0. */
-  lastViewedAt: string | null;
-}
-
-const NO_OUTSIDE_VIEWERS: OutsideNetworkViewers = { count: 0, lastViewedAt: null };
-
-/** The API's `outsideNetwork`, or no visitors when it is missing or not the contract (an API from before LAB-3555). */
-function readOutsideNetwork(value: unknown): OutsideNetworkViewers {
-  if (!value || typeof value !== 'object') return NO_OUTSIDE_VIEWERS;
-  const { count, lastViewedAt } = value as Partial<OutsideNetworkViewers>;
-  if (typeof count !== 'number' || !Number.isInteger(count) || count <= 0) return NO_OUTSIDE_VIEWERS;
-  return { count, lastViewedAt: typeof lastViewedAt === 'string' ? lastViewedAt : null };
 }
 
 export type MemberViewersResult =

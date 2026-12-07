@@ -33,10 +33,37 @@ export function viewersWindowLabel(windowDays: number | null | undefined): strin
   return days === 1 ? 'day' : `${days} days`;
 }
 
-export function membersViewedLine(total: number, teamName: string, windowDays: number | null | undefined): string {
+/**
+ * The line under the title. `outsideCount` signed-out visitors are part of `total` (LAB-3556); with none the line
+ * names members only, as before.
+ */
+export function membersViewedLine(
+  total: number,
+  teamName: string,
+  windowDays: number | null | undefined,
+  outsideCount = 0,
+): string {
   const window = viewersWindowLabel(windowDays);
-  if (total === 0) return `No members viewed ${teamName}’s team profile in the last ${window}.`;
-  return `${total} ${total === 1 ? 'member' : 'members'} viewed ${teamName}’s team profile in the last ${window}.`;
+  const visitors = Math.max(0, outsideCount);
+  if (visitors === 0) {
+    if (total === 0) return `No members viewed ${teamName}’s team profile in the last ${window}.`;
+    return `${total} ${total === 1 ? 'member' : 'members'} viewed ${teamName}’s team profile in the last ${window}.`;
+  }
+  const members = Math.max(0, total - visitors);
+  const visitorPart = outsideNetworkTitle(visitors);
+  if (members === 0) return `${visitorPart} viewed ${teamName}’s team profile in the last ${window}.`;
+  return `${members} ${members === 1 ? 'member' : 'members'} and ${visitorPart} viewed ${teamName}’s team profile in the last ${window}.`;
+}
+
+/**
+ * The note under the list. With signed-out visitors counted (LAB-3556) it can no longer say only signed-in members
+ * are; that wording waits for design.
+ */
+export function viewersCountedNote(teamName: string, outsideCount = 0): string {
+  if (outsideCount > 0) {
+    return `Everyone who opened ${teamName}’s team page is counted, signed in or not. Someone who came back counts once.`;
+  }
+  return `Only signed-in members who opened ${teamName}’s team page are counted. Someone who came back counts once.`;
 }
 
 export function viewersHeading(total: number, windowDays: number | null | undefined): string {
@@ -49,6 +76,19 @@ export function timeAgo(iso: string, now: Date = new Date()): string {
   if (Number.isNaN(date.getTime())) return '';
   if (date.getTime() > now.getTime()) return 'just now';
   return formatDistanceStrict(date, now, { addSuffix: true });
+}
+
+/** The title of the one row for all signed-out visitors (LAB-3555 members, LAB-3556 teams). */
+export function outsideNetworkTitle(count: number): string {
+  return `${count} ${count === 1 ? 'visitor' : 'visitors'} outside the network`;
+}
+
+export const OUTSIDE_NETWORK_LINE = "Viewed without signing in, so names aren't shown.";
+
+/** "Last visit 2 days ago"; '' when the date is missing or unreadable. */
+export function lastVisitLine(lastViewedAt: string | null, now?: Date): string {
+  const when = lastViewedAt ? timeAgo(lastViewedAt, now) : '';
+  return when ? `Last visit ${when}` : '';
 }
 
 /** "Viewed 2 times · last 2 days ago" for a repeat viewer, "Viewed 6 days ago" for one view. */

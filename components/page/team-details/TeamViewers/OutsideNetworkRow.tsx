@@ -1,16 +1,16 @@
-import type { OutsideNetworkViewers } from '@/services/members/member-viewers.service';
+import type { OutsideNetworkViewers } from '@/services/teams/team-viewers.service';
 
 import { OUTSIDE_NETWORK_LINE, lastVisitLine, outsideNetworkTitle } from './copy';
 
-import s from '@/components/page/team-details/TeamViewers/TeamViewers.module.scss';
+import s from './TeamViewers.module.scss';
 
 interface Props {
   outsideNetwork: OutsideNetworkViewers;
 }
 
 /**
- * One row for every signed-out visitor (LAB-3555), after the member rows. Styled as a viewer row with a neutral
- * avatar; it names nobody and opens nothing.
+ * One row for every signed-out visitor, after the member rows, on the member (LAB-3555) and team (LAB-3556) viewers
+ * pages. Styled as a viewer row with a neutral avatar; it names nobody and opens nothing.
  */
 export function OutsideNetworkRow({ outsideNetwork }: Props) {
   const lastVisit = lastVisitLine(outsideNetwork.lastViewedAt);

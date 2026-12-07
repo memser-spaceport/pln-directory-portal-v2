@@ -32,3 +32,14 @@ export function profileViewersLine(total: number, windowDays: number | null | un
   if (members === 0) return `${visitorPart} viewed your profile in the last ${window}.`;
   return `${members} ${members === 1 ? 'member' : 'members'} and ${visitorPart} viewed your profile in the last ${window}.`;
 }
+
+/**
+ * The note under the list. With signed-out visitors counted (LAB-3555) it can no longer say only signed-in members
+ * are; worded like the team page's note (LAB-3556), and that wording waits for design.
+ */
+export function profileCountedNote(outsideCount = 0): string {
+  if (outsideCount > 0) {
+    return 'Everyone who opened your profile is counted, signed in or not. Someone who came back counts once.';
+  }
+  return 'Only signed-in members who opened your profile are counted. Someone who came back counts once.';
+}

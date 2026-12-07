@@ -204,6 +204,22 @@ describe('Member viewers page (LAB-3547)', () => {
     expect(rows()).toHaveLength(3);
   });
 
+  it('no longer says only signed-in members are counted when visitors are counted (LAB-3556)', () => {
+    const onlySignedIn =
+      'Only signed-in members who opened your profile are counted. Someone who came back counts once.';
+    const { rerender } = render(<MemberViewersView data={ALEX} />);
+    expect(screen.getByText(onlySignedIn)).toBeInTheDocument();
+
+    rerender(<MemberViewersView data={withVisitors(2)} />);
+
+    expect(screen.queryByText(onlySignedIn)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Everyone who opened your profile is counted, signed in or not. Someone who came back counts once.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('names nobody in the visitors row and links nowhere (LAB-3555)', () => {
     render(<MemberViewersView data={withVisitors(2)} />);
 

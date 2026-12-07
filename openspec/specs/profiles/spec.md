@@ -474,7 +474,7 @@ The Public badge SHALL match what a logged-out visitor gets: the member record t
 
 ### Requirement: A signed-in view of another member's profile is recorded
 
-When a signed-in member opens `/members/<uid>` of another member, the page SHALL send one `POST /v1/members/<uid>/views` per page load (LAB-3546, data for the M1 "Who viewed your profile" email). The call SHALL send nothing for a signed-out visitor or on the member's own profile, SHALL not run on profile subpages, and SHALL never block, delay, error or sign out the page. Nothing visible changes.
+When someone opens `/members/<uid>` of a member, the page SHALL send one `POST /v1/members/<uid>/views` per page load (LAB-3546, data for the M1 "Who viewed your profile" email). A signed-in member sends their token. A signed-out visitor sends no token and the first-party cookie `plVisitorId` (a random UUID, 90 days, created on first use) in the header `X-Visitor-Id` (LAB-3554); with no id the browser sends nothing. The call SHALL send nothing on the member's own profile, SHALL not run on profile subpages, and SHALL never block, delay, error or sign out the page. Nothing visible changes.
 
 #### Scenario: Member opens another member's profile
 
@@ -482,9 +482,14 @@ When a signed-in member opens `/members/<uid>` of another member, the page SHALL
 - **WHEN** they open another member's profile
 - **THEN** one view is recorded for that profile and the page shows no change
 
-#### Scenario: Signed-out visitor or own profile
+#### Scenario: Signed-out visitor
 
-- **WHEN** a signed-out visitor opens a profile, or a member opens their own profile
+- **WHEN** a signed-out visitor opens a profile
+- **THEN** one view is sent with `X-Visitor-Id` and no token
+
+#### Scenario: Own profile
+
+- **WHEN** a member opens their own profile
 - **THEN** no request is sent
 
 ### Requirement: Member viewers page access

@@ -6,6 +6,7 @@ import { JsonLdScript } from '@/components/core/json-ld/JsonLdScript';
 import { buildMemberJsonLd } from '@/services/seo/entity-jsonld';
 import { MemberSignalViewTracker } from '@/components/core/MemberSignalViewTracker';
 import { MemberProfileViewRecorder } from '@/components/page/member-details/MemberProfileViewRecorder';
+import { MemberAgentFromLink } from '@/components/page/member-details/MemberAgentFromLink';
 import { getMemberEventsPublic } from '@/services/events/profile-events.service';
 import { SHOW_EVENT_DRAWER } from '@/utils/event-drawer';
 
@@ -33,6 +34,7 @@ export default async function MemberPage({ params }: PageProps) {
       <>
         <MemberSignalViewTracker entityType="member" entityId={id} />
         <MemberProfileViewRecorder profileUid={id} />
+        <MemberAgentFromLink profileUid={id} />
         <MemberDetailsPage memberId={id} />
       </>
     );

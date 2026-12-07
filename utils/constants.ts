@@ -647,6 +647,11 @@ export const MEMBER_ANALYTICS_EVENTS = {
   MEMBER_DETAIL_PRIMARY_ROLE_SELECTED: 'member-detail-primary-role-selected',
   MEMBER_DETAIL_PRIMARY_TEAM_SELECTED: 'member-detail-primary-team-selected',
 
+  // Member viewers page, /members/{uid}/viewers (LAB-3547)
+  MEMBER_VIEWERS_PAGE_VIEWED: 'member-viewers-page-viewed',
+  MEMBER_VIEWERS_MEMBER_CLICKED: 'member-viewers-member-clicked',
+  MEMBER_VIEWERS_UPDATE_PROFILE_CLICKED: 'member-viewers-update-profile-clicked',
+
   // Signup actions
   SIGNUP_ADD_TEAM_DROPDOWN_CLICKED: 'signup-add-team-dropdown-clicked',
 };

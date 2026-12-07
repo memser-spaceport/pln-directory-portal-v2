@@ -486,3 +486,60 @@ When a signed-in member opens `/members/<uid>` of another member, the page SHALL
 
 - **WHEN** a signed-out visitor opens a profile, or a member opens their own profile
 - **THEN** no request is sent
+
+### Requirement: Member viewers page access
+
+`/members/<uid>/viewers` (LAB-3547, the M1 email's "See who viewed you") SHALL be a 404 while `NEXT_PUBLIC_SHOW_MEMBER_VIEWERS` is not `true`. A signed-out visitor SHALL go to sign-in and come back, keeping only the `utm_*` fields. The page SHALL fetch `GET /v1/members/<uid>/viewers` on the server with the visitor's token and show the list only on a 200 (that member only; directory admins get 403). An API 404 SHALL be a 404. The page SHALL be `noindex`; its title names no one.
+
+#### Scenario: Another member opens the page
+
+- **GIVEN** a signed-in member who is not Alex
+- **WHEN** they open Alex's viewers page
+- **THEN** they see "Only Alex can see who viewed their profile." and no viewer
+
+#### Scenario: Signed-out visitor from the email
+
+- **WHEN** a signed-out visitor opens `/members/<uid>/viewers?utm_campaign=m1`
+- **THEN** they go to sign-in and come back to the same page with the utm fields
+
+### Requirement: Member viewers page content
+
+The page SHALL be built like the team viewers page (no design of its own) with member copy: "Who viewed your profile", "{N} members viewed your profile in the last 30 days." (window from `windowDays`), the heading "{N} viewers · last 30 days", the role mix, one row per viewer (name, Investor tag, role · team, views, last viewed) linking to their profile, and the counting note. With no viewer it SHALL say "When signed-in members open your profile, they show up here."
+
+#### Scenario: Alex has three viewers
+
+- **WHEN** Alex opens their viewers page with three viewers
+- **THEN** they see "3 members viewed your profile in the last 30 days." and three rows, latest view first
+
+### Requirement: Member viewers missing-fields card
+
+The page SHALL show "Missing from your profile" with only the empty fields the API lists, in the order Bio, Skills, Office hours, and SHALL skip keys it does not know. With no empty field it SHALL show no card. "Keep your profile up to date" SHALL link to the member's own profile, where each section has its edit.
+
+#### Scenario: Nothing is missing
+
+- **WHEN** the API lists no missing field
+- **THEN** the page shows no "Missing from your profile" card
+
+### Requirement: Member viewers page analytics
+
+The page SHALL send `member-viewers-page-viewed` once per load (`memberUid`, `viewerCount`, `investorCount`, `missing`, `utm_source`, `utm_campaign`), `member-viewers-member-clicked` on a row (`memberUid`, `viewerUid`, `position`, `isInvestor`) and `member-viewers-update-profile-clicked` on the card button (`memberUid`, `missing`). No event SHALL carry a name. The 403 and error states SHALL send no event.
+
+#### Scenario: Alex opens the page from the email
+
+- **WHEN** Alex opens the page from the M1 email
+- **THEN** one `member-viewers-page-viewed` goes out with `utm_campaign` `m1` and no names
+
+### Requirement: The agent link opens the agent on the own profile
+
+`/members/<uid>?agent=profile` (the M1 email's agent link, LAB-3547 R8; the parameter is the lead's assumption for open question 4) SHALL open the LabOS agent once with `{ page: 'profile', label: 'Your profile' }` and `entryPoint` `activation-email`, when the signed-in member is that member and has agent access (`useLabosAgentAccess`). Then it SHALL drop `agent` from the address bar and keep the other params. On another member's profile it SHALL not open the agent.
+
+#### Scenario: Alex follows the agent link
+
+- **GIVEN** Alex is signed in and has agent access
+- **WHEN** Alex opens `/members/<alex uid>?agent=profile`
+- **THEN** the agent opens with the chip "Your profile", and a reload shows the plain profile
+
+#### Scenario: Someone else's profile
+
+- **WHEN** a member opens `/members/<other uid>?agent=profile`
+- **THEN** the agent does not open

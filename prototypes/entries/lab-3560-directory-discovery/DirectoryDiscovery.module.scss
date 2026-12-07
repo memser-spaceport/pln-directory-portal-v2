@@ -9,6 +9,7 @@
   min-height: 100vh;
   background: var(--canvas);
   color: var(--ink);
+  font-family: Inter, 'Inter Fallback', system-ui, sans-serif;
 
   button:focus-visible,
   input:focus-visible {

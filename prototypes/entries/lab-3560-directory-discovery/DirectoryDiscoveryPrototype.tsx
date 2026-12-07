@@ -100,7 +100,7 @@ export default function DirectoryDiscoveryPrototype() {
           </div>
         </div>
       </div>
-      <main className={s.content}>
+      <div className={s.content}>
         <header className={s.heading}>
           <h1>Directory</h1>
           <Tabs
@@ -186,7 +186,7 @@ export default function DirectoryDiscoveryPrototype() {
               ))
           )}
         </section>
-      </main>
+      </div>
     </div>
   );
 }

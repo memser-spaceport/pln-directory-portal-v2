@@ -35,8 +35,8 @@ const config: Config = {
     '<rootDir>/pl-design-system/',
     '<rootDir>/prototypes/',
     '<rootDir>/design-canvas/',
-    '/__fixtures__/',
   ],
+  testMatch: ['**/*.(test|spec).[jt]s?(x)'],
   silent: true,
   // Add more setup options before each test is run
   // setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],

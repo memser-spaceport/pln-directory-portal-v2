@@ -1,6 +1,6 @@
 import { kudosUpstreamError } from '@/app/api/plaa/_errors';
 import { NextRequest, NextResponse } from 'next/server';
-import { resolveAuthHeader } from '../../_auth';
+import { resolveAuthHeader } from '../../../_auth';
 import { plaaUpstreamUrl } from '../../../_upstream';
 
 type RouteContext = {

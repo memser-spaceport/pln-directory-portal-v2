@@ -3,21 +3,9 @@
 import { Trophy } from '@phosphor-icons/react';
 import { getInitials } from './leaderboard.mapper';
 import type { LeaderboardRow } from './leaderboard.types';
+import { PLAA_AVATAR_COLORS } from '../avatar-color';
 
 const MEDALS = ['#E8A53D', '#9CA8B8', '#C8884B'];
-
-const AVATAR_COLORS = [
-  '#F2792B',
-  '#8B5CF6',
-  '#13A89E',
-  '#048746',
-  '#365A83',
-  '#D6418B',
-  '#159A8A',
-  '#334155',
-  '#2C4A6D',
-  '#E8A53D',
-];
 
 interface LeaderboardTableProps {
   readonly caption: string;
@@ -59,7 +47,10 @@ export default function LeaderboardTable({ caption, rows, error }: LeaderboardTa
                 >
                   {row.rank}
                 </span>
-                <span className="lb-avatar" style={{ background: AVATAR_COLORS[index % AVATAR_COLORS.length] }}>
+                <span
+                  className="lb-avatar"
+                  style={{ background: PLAA_AVATAR_COLORS[index % PLAA_AVATAR_COLORS.length] }}
+                >
                   {getInitials(row.name)}
                 </span>
                 <div className="lb-name-col lb-name">{row.name}</div>

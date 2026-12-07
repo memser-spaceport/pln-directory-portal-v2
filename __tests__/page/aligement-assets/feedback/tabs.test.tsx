@@ -32,6 +32,7 @@ jest.mock('@/services/plaa/feedback/useFeedback', () => ({
   useFeedbackRoadmap: () => ({ data: mockRoadmap(), isLoading: false, isError: false, refetch: jest.fn() }),
   useFeedbackTriage: () => ({ data: { items: [] }, isLoading: false, isError: false, refetch: jest.fn() }),
   useVote: () => ({ mutate: jest.fn() }),
+  useVotePending: () => false,
   useCreateFeedback: () => ({ mutate: jest.fn(), isPending: false, error: null }),
   useChangeStatus: () => ({ mutate: jest.fn() }),
   useRetryLinear: () => ({ mutate: jest.fn(), isPending: false, variables: undefined }),

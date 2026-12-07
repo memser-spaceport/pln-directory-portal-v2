@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { FeedbackStatus, STATUS_LABELS } from '@/services/plaa/feedback/feedback.types';
-import { FEEDBACK_STATUS_ORDER } from './status-order';
+import { FeedbackStatus, ROADMAP_COLUMNS, STATUS_LABELS } from '@/services/plaa/feedback/feedback.types';
+
+const STATUS_ORDER: FeedbackStatus[] = [...ROADMAP_COLUMNS, 'declined', 'duplicate'];
 
 export default function MoveToMenu({
   currentStatus,
@@ -54,7 +55,7 @@ export default function MoveToMenu({
 
       {open && (
         <div className="fb-moveto__panel" role="group" aria-label="Move this item">
-          {FEEDBACK_STATUS_ORDER.filter((status) => status !== currentStatus).map((status) => (
+          {STATUS_ORDER.filter((status) => status !== currentStatus).map((status) => (
             <button
               key={status}
               type="button"

@@ -33,6 +33,7 @@ jest.mock('@/services/plaa/feedback/useFeedback', () => {
     useFeedbackItem: () => ({ data: fixture({ id: 'card-9', title: 'A card' }), isLoading: false, isError: false }),
     useFeedbackComments: () => ({ data: { items: [] }, hasMore: false, isLoadingMore: false, loadMore: jest.fn() }),
     useVote: idle,
+    useVotePending: () => false,
     useCreateFeedback: idle,
     useChangeStatus: idle,
     useRetryLinear: idle,

@@ -81,7 +81,7 @@ export default function FeedbackPage() {
   );
 
   const listQuery = useFeedbackList(listParams);
-  const roadmapQuery = useFeedbackRoadmap();
+  const roadmapQuery = useFeedbackRoadmap(tab === 'roadmap');
   const triageQuery = useFeedbackTriage(isAdmin && tab === 'triage');
 
   const vote = useVote();
@@ -90,30 +90,10 @@ export default function FeedbackPage() {
   const retryLinear = useRetryLinear();
   const adminUpdate = useAdminUpdate();
 
-  const handleVote = (item: FeedbackItem) => {
-    vote.mutate(
-      { id: item.id, voted: item.has_voted },
-      { onSuccess: () => analytics[item.has_voted ? 'onUnvoted' : 'onVoted'](item.type, item.status) },
-    );
-  };
-  const pendingVoteId = vote.isPending ? vote.variables?.id : undefined;
+  const handleVote = (item: FeedbackItem) => vote.mutate(item);
 
-  const handleMove = (id: string, toStatus: FeedbackStatus, note?: string, duplicateOfId?: string) => {
-    const from = findStatus(id);
-    changeStatus.mutate(
-      { id, toStatus, note, duplicateOfId },
-      { onSuccess: () => analytics.onStatusChanged(from, toStatus, Boolean(note)) },
-    );
-  };
-
-  function findStatus(id: string): string {
-    const all = [
-      ...(listQuery.data?.items ?? []),
-      ...(triageQuery.data?.items ?? []),
-      ...Object.values(roadmapQuery.data ?? {}).flat(),
-    ];
-    return all.find((item) => item.id === id)?.status ?? 'unknown';
-  }
+  const handleMove = (item: FeedbackItem, toStatus: FeedbackStatus, note?: string, duplicateOfId?: string) =>
+    changeStatus.mutate({ id: item.id, fromStatus: item.status, toStatus, note, duplicateOfId });
 
   const handleSubmit = (values: FeedbackFormValues) => {
     create.mutate(values, {
@@ -248,7 +228,6 @@ export default function FeedbackPage() {
               onVote={handleVote}
               onMove={handleMove}
               votesRemaining={voteBudget?.remaining}
-              pendingVoteId={pendingVoteId}
             />
           )
         ) : tab === 'triage' ? (
@@ -260,9 +239,9 @@ export default function FeedbackPage() {
             <TriageList
               items={triageQuery.data?.items ?? []}
               onMove={handleMove}
-              onRetryLinear={(id) => retryLinear.mutate(id)}
+              onRetryLinear={(id) => retryLinear.mutate({ id })}
               onAdminUpdate={(id, update) => adminUpdate.mutate({ id, ...update })}
-              retryingId={retryLinear.isPending ? retryLinear.variables : undefined}
+              retryingId={retryLinear.isPending ? retryLinear.variables?.id : undefined}
               onLoadMore={triageQuery.hasMore ? triageQuery.loadMore : undefined}
               loadingMore={triageQuery.isLoadingMore}
             />
@@ -276,7 +255,6 @@ export default function FeedbackPage() {
             items={listQuery.data?.items ?? []}
             onVote={handleVote}
             votesRemaining={voteBudget?.remaining}
-            pendingVoteId={pendingVoteId}
             showPrivateMarker={tab === 'mine'}
             onLoadMore={listQuery.hasMore ? listQuery.loadMore : undefined}
             loadingMore={listQuery.isLoadingMore}

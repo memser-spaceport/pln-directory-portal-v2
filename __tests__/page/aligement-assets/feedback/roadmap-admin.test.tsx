@@ -109,7 +109,7 @@ describe('admin Move to', () => {
     fireEvent.click(screen.getByTestId('fb-card-a-moveto-in_progress'));
     fireEvent.click(screen.getByTestId('fb-card-a-moveto-confirm'));
 
-    expect(onMove).toHaveBeenCalledWith('a', 'in_progress', undefined, undefined);
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), 'in_progress', undefined, undefined);
   });
 
   it('will not decline without a public note', () => {
@@ -123,7 +123,7 @@ describe('admin Move to', () => {
     expect(screen.getByTestId('fb-card-a-moveto-confirm')).toBeEnabled();
 
     fireEvent.click(screen.getByTestId('fb-card-a-moveto-confirm'));
-    expect(onMove).toHaveBeenCalledWith('a', 'declined', 'Out of scope', undefined);
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), 'declined', 'Out of scope', undefined);
   });
 
   it('will not mark a duplicate without a canonical id', () => {
@@ -135,7 +135,7 @@ describe('admin Move to', () => {
 
     fireEvent.change(screen.getByTestId('fb-card-a-moveto-canonical'), { target: { value: 'canon-id' } });
     fireEvent.click(screen.getByTestId('fb-card-a-moveto-confirm'));
-    expect(onMove).toHaveBeenCalledWith('a', 'duplicate', undefined, 'canon-id');
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), 'duplicate', undefined, 'canon-id');
   });
 
   it('never offers the status the card is already in', () => {

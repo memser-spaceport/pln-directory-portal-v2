@@ -42,6 +42,7 @@ jest.mock('@/services/plaa/feedback/useFeedback', () => {
     useChangeStatus: () => ({ mutate: mockChangeStatus, isPending: false }),
     useRetryLinear: idle,
     useAdminUpdate: idle,
+    useVotePending: (id: string) => id === 'card-1',
   };
 });
 
@@ -62,7 +63,7 @@ describe('a vote that is still being saved', () => {
   const card = item({ id: 'card-1', title: 'Pending card' });
 
   it('locks its button in the ideas list', () => {
-    render(<IdeasList items={[card]} onVote={jest.fn()} votesRemaining={5} pendingVoteId="card-1" emptyMessage="" />);
+    render(<IdeasList items={[card]} onVote={jest.fn()} votesRemaining={5} emptyMessage="" />);
     expect(screen.getByTestId('fb-vote-card-1')).toBeDisabled();
   });
 
@@ -74,7 +75,6 @@ describe('a vote that is still being saved', () => {
         onVote={jest.fn()}
         onMove={jest.fn()}
         votesRemaining={5}
-        pendingVoteId="card-1"
       />,
     );
     expect(screen.getByTestId('fb-vote-card-1')).toBeDisabled();
@@ -86,7 +86,6 @@ describe('a vote that is still being saved', () => {
         item={card}
         comments={[]}
         isAdmin={false}
-        votePending
         onVote={jest.fn()}
         onComment={jest.fn()}
         onDeleteComment={jest.fn()}
@@ -105,7 +104,6 @@ describe('a vote that is still being saved', () => {
         items={[card, item({ id: 'card-2', title: 'Other card' })]}
         onVote={jest.fn()}
         votesRemaining={5}
-        pendingVoteId="card-1"
         emptyMessage=""
       />,
     );
@@ -150,7 +148,7 @@ describe('a comment that is being posted', () => {
   });
 });
 
-describe('board analytics', () => {
+describe('a status move from the board', () => {
   function moveFromTriage() {
     render(<FeedbackPage />);
     fireEvent.click(screen.getByTestId('fb-triage-card-9-moveto'));
@@ -158,18 +156,11 @@ describe('board analytics', () => {
     fireEvent.click(screen.getByTestId('fb-triage-card-9-moveto-confirm'));
   }
 
-  it('records a status move from the Triage tab with the status it came from', () => {
-    mockChangeStatus.mockImplementation((_variables, options?: { onSuccess?: () => void }) => options?.onSuccess?.());
+  it('sends a status move from the Triage tab with the status it came from', () => {
     moveFromTriage();
 
-    expect(mockAnalytics.onStatusChanged).toHaveBeenCalledWith('under_review', 'todo', false);
-  });
-
-  it('does not record a status move that was not saved', () => {
-    mockChangeStatus.mockImplementation(() => undefined);
-    moveFromTriage();
-
-    expect(mockChangeStatus).toHaveBeenCalled();
-    expect(mockAnalytics.onStatusChanged).not.toHaveBeenCalled();
+    expect(mockChangeStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'card-9', fromStatus: 'under_review', toStatus: 'todo' }),
+    );
   });
 });

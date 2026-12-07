@@ -20,6 +20,7 @@ import {
   useFeedbackTriage,
   useUpdateFeedback,
   useVote,
+  useVotePending,
 } from '@/services/plaa/feedback/useFeedback';
 import { feedbackApi } from '@/services/plaa/feedback/feedback.api';
 import { ROADMAP_PAGE_SIZE } from '@/components/page/aligement-assets/feedback/roadmap-board';
@@ -45,6 +46,14 @@ jest.mock('@/services/plaa/feedback/feedback.api', () => ({
     retryLinear: jest.fn(),
   },
 }));
+
+const mockAnalytics = {
+  onVoted: jest.fn(),
+  onUnvoted: jest.fn(),
+  onStatusChanged: jest.fn(),
+  onCommentPosted: jest.fn(),
+};
+jest.mock('@/analytics/plaa-feedback.analytics', () => ({ usePlaaFeedbackAnalytics: () => mockAnalytics }));
 
 jest.mock('@/components/core/ToastContainer', () => ({
   toast: { success: jest.fn(), error: jest.fn() },
@@ -120,7 +129,7 @@ describe('optimistic vote', () => {
     const { result, readList, readItem } = setup(baseItem());
 
     act(() => {
-      result.current.mutate({ id: ITEM_ID, voted: false });
+      result.current.mutate(baseItem());
     });
 
     await waitFor(() => expect(readList().vote_count).toBe(6));
@@ -136,7 +145,7 @@ describe('optimistic vote', () => {
     const { result, readList, readItem } = setup(baseItem());
 
     act(() => {
-      result.current.mutate({ id: ITEM_ID, voted: false });
+      result.current.mutate(baseItem());
     });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
@@ -151,7 +160,7 @@ describe('optimistic vote', () => {
     const { result, readList } = setup(baseItem({ has_voted: true, vote_count: 5 }));
 
     act(() => {
-      result.current.mutate({ id: ITEM_ID, voted: true });
+      result.current.mutate(baseItem({ has_voted: true }));
     });
 
     await waitFor(() => expect(readList().vote_count).toBe(4));
@@ -168,7 +177,7 @@ describe('optimistic vote', () => {
     const { result } = renderHook(() => useVote(), { wrapper });
 
     act(() => {
-      result.current.mutate({ id: ITEM_ID, voted: false });
+      result.current.mutate(baseItem());
     });
 
     await waitFor(() => expect(readPages(queryClient)[0][0].vote_count).toBe(6));
@@ -184,7 +193,7 @@ describe('optimistic vote', () => {
     const { result } = renderHook(() => useVote(), { wrapper });
 
     act(() => {
-      result.current.mutate({ id: ITEM_ID, voted: false });
+      result.current.mutate(baseItem());
     });
 
     await waitFor(() => expect(readPages(queryClient)[1][0].vote_count).toBe(6));
@@ -197,7 +206,7 @@ describe('optimistic vote', () => {
     const { result } = setup(baseItem());
 
     act(() => {
-      result.current.mutate({ id: ITEM_ID, voted: false });
+      result.current.mutate(baseItem());
     });
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('You have used all of your upvotes.'));
@@ -238,7 +247,7 @@ describe('lists load a page at a time', () => {
       in_progress: [],
       completed: [],
     });
-    renderHook(() => useFeedbackRoadmap(), { wrapper: newClient().wrapper });
+    renderHook(() => useFeedbackRoadmap(true), { wrapper: newClient().wrapper });
 
     await waitFor(() => expect(feedbackApi.roadmap).toHaveBeenCalled());
     expect((feedbackApi.roadmap as jest.Mock).mock.calls[0][0]).toBeGreaterThan(ROADMAP_PAGE_SIZE);
@@ -329,7 +338,7 @@ describe('a vote on the roadmap', () => {
     const { result } = renderHook(() => useVote(), { wrapper });
 
     act(() => {
-      result.current.mutate({ id: ITEM_ID, voted: false });
+      result.current.mutate(baseItem());
     });
 
     await waitFor(() =>
@@ -354,7 +363,7 @@ describe('a vote on the roadmap', () => {
     const { result } = renderHook(() => useVote(), { wrapper });
 
     act(() => {
-      result.current.mutate({ id: ITEM_ID, voted: false });
+      result.current.mutate(baseItem());
     });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
@@ -369,8 +378,13 @@ describe('an action that fails', () => {
   const failing = new Error('The API said no.');
 
   it.each([
-    ['a status move', () => useChangeStatus(), 'changeStatus', { id: ITEM_ID, toStatus: 'todo' }],
-    ['a Linear retry', () => useRetryLinear(), 'retryLinear', ITEM_ID],
+    [
+      'a status move',
+      () => useChangeStatus(),
+      'changeStatus',
+      { id: ITEM_ID, fromStatus: 'under_review', toStatus: 'todo' },
+    ],
+    ['a Linear retry', () => useRetryLinear(), 'retryLinear', { id: ITEM_ID }],
     ['a comment delete', () => useDeleteComment(ITEM_ID), 'deleteComment', 'comment-1'],
     ['a comment hide', () => useHideComment(ITEM_ID), 'hideComment', { commentId: 'comment-1', hidden: true }],
     ['a new comment', () => useAddComment(ITEM_ID), 'addComment', 'A comment.'],
@@ -403,5 +417,74 @@ describe('the comment count', () => {
     });
 
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: [FeedbackQueryKeys.ITEM, ITEM_ID] }));
+  });
+});
+
+describe('analytics for a board action', () => {
+  it('records a vote once it is saved', async () => {
+    (feedbackApi.addVote as jest.Mock).mockResolvedValue({ budget: { limit: 5, used: 1, remaining: 4 } });
+    const { result } = renderHook(() => useVote(), { wrapper: newClient().wrapper });
+
+    act(() => {
+      result.current.mutate(baseItem());
+    });
+
+    await waitFor(() => expect(mockAnalytics.onVoted).toHaveBeenCalledWith('feature', 'under_review'));
+  });
+
+  it('does not record a vote that failed', async () => {
+    (feedbackApi.addVote as jest.Mock).mockRejectedValue(new Error('upstream down'));
+    const { result } = renderHook(() => useVote(), { wrapper: newClient().wrapper });
+
+    act(() => {
+      result.current.mutate(baseItem());
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(mockAnalytics.onVoted).not.toHaveBeenCalled();
+  });
+
+  it('records a status move with the status it came from, once it is saved', async () => {
+    (feedbackApi.changeStatus as jest.Mock).mockResolvedValue(baseItem({ status: 'todo' }));
+    const { result } = renderHook(() => useChangeStatus(), { wrapper: newClient().wrapper });
+
+    act(() => {
+      result.current.mutate({ id: ITEM_ID, fromStatus: 'under_review', toStatus: 'todo', note: 'Next sprint' });
+    });
+
+    await waitFor(() => expect(mockAnalytics.onStatusChanged).toHaveBeenCalledWith('under_review', 'todo', true));
+  });
+
+  it('records a comment once it is posted', async () => {
+    (feedbackApi.addComment as jest.Mock).mockResolvedValue({});
+    const { result } = renderHook(() => useAddComment(ITEM_ID, 'bug'), { wrapper: newClient().wrapper });
+
+    act(() => {
+      result.current.mutate('A comment.');
+    });
+
+    await waitFor(() => expect(mockAnalytics.onCommentPosted).toHaveBeenCalledWith('bug'));
+  });
+});
+
+describe('a vote in progress', () => {
+  it('is pending for its own item only, until it is saved', async () => {
+    let release: (value: unknown) => void = () => undefined;
+    (feedbackApi.addVote as jest.Mock).mockReturnValue(new Promise((resolve) => (release = resolve)));
+    const { wrapper } = newClient();
+    const { result } = renderHook(
+      () => ({ vote: useVote(), mine: useVotePending(ITEM_ID), other: useVotePending('item-2') }),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.vote.mutate(baseItem());
+    });
+
+    await waitFor(() => expect(result.current.mine).toBe(true));
+    expect(result.current.other).toBe(false);
+
+    act(() => release({ budget: { limit: 5, used: 1, remaining: 4 } }));
+    await waitFor(() => expect(result.current.mine).toBe(false));
   });
 });

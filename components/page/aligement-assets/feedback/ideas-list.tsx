@@ -13,7 +13,6 @@ export default function IdeasList({
   emptyAction,
   showPrivateMarker,
   votesRemaining,
-  pendingVoteId,
   onLoadMore,
   loadingMore,
 }: {
@@ -22,7 +21,6 @@ export default function IdeasList({
   emptyMessage: string;
   emptyAction?: React.ReactNode;
   votesRemaining?: number;
-  pendingVoteId?: string;
   showPrivateMarker?: boolean;
   onLoadMore?: () => void;
   loadingMore?: boolean;
@@ -36,12 +34,7 @@ export default function IdeasList({
       <ul className="fb-list">
         {items.map((item) => (
           <li key={item.id} className="fb-row">
-            <VoteButton
-              item={item}
-              onToggle={() => onVote(item)}
-              votesRemaining={votesRemaining}
-              pending={pendingVoteId === item.id}
-            />
+            <VoteButton item={item} onToggle={() => onVote(item)} votesRemaining={votesRemaining} />
 
             <div className="fb-row__main">
               <Link href={`/alignment-asset/feedback/${item.id}`} className="fb-row__title">

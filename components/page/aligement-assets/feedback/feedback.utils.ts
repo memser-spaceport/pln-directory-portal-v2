@@ -1,4 +1,5 @@
 import { FeedbackStatus, STATUS_LABELS, VOTABLE_STATUSES } from '@/services/plaa/feedback/feedback.types';
+import { formatTimeAgo } from '@/utils/formatTimeAgo';
 
 export function isFeedbackBoardEnabled(): boolean {
   return process.env.NEXT_PUBLIC_PLAA_FEEDBACK_BOARD === 'true';
@@ -23,17 +24,12 @@ export function voteDisabledReason(status: FeedbackStatus): string {
   return '';
 }
 
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
+const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 
-export function relativeAge(iso: string, now: number = Date.now()): string {
-  const elapsed = now - new Date(iso).getTime();
+export function relativeAge(iso: string): string {
+  const elapsed = Date.now() - new Date(iso).getTime();
   if (Number.isNaN(elapsed)) return '';
-  if (elapsed < MINUTE) return 'just now';
-  if (elapsed < HOUR) return `${Math.floor(elapsed / MINUTE)}m ago`;
-  if (elapsed < DAY) return `${Math.floor(elapsed / HOUR)}h ago`;
-  if (elapsed < 30 * DAY) return `${Math.floor(elapsed / DAY)}d ago`;
+  if (elapsed < MONTH_MS) return formatTimeAgo(iso);
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 

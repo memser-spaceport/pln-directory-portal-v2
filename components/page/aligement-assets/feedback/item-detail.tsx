@@ -38,7 +38,6 @@ export default function ItemDetail({
   onEdit,
   commentPending,
   votesRemaining,
-  votePending,
   onLoadMoreComments,
   loadingMoreComments,
 }: {
@@ -56,7 +55,6 @@ export default function ItemDetail({
   onEdit?: () => void;
   commentPending?: boolean;
   votesRemaining?: number;
-  votePending?: boolean;
   onLoadMoreComments?: () => void;
   loadingMoreComments?: boolean;
 }) {
@@ -119,7 +117,7 @@ export default function ItemDetail({
           </p>
         )}
 
-        <VoteButton item={item} onToggle={onVote} votesRemaining={votesRemaining} pending={votePending} />
+        <VoteButton item={item} onToggle={onVote} votesRemaining={votesRemaining} />
       </div>
 
       {item.status_events && item.status_events.length > 0 && (

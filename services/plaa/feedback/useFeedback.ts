@@ -1,7 +1,15 @@
 'use client';
 
-import { InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  InfiniteData,
+  useInfiniteQuery,
+  useIsMutating,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { toast } from '@/components/core/ToastContainer';
+import { usePlaaFeedbackAnalytics } from '@/analytics/plaa-feedback.analytics';
 import { feedbackApi } from './feedback.api';
 import {
   CreateFeedbackInput,
@@ -71,10 +79,11 @@ export function useFeedbackItem(id: string | undefined) {
   });
 }
 
-export function useFeedbackRoadmap(perColumn = ROADMAP_API_MAX_PER_COLUMN) {
+export function useFeedbackRoadmap(enabled: boolean) {
   return useQuery({
-    queryKey: [FeedbackQueryKeys.ROADMAP, perColumn],
-    queryFn: () => feedbackApi.roadmap(perColumn),
+    enabled,
+    queryKey: [FeedbackQueryKeys.ROADMAP, ROADMAP_API_MAX_PER_COLUMN],
+    queryFn: () => feedbackApi.roadmap(ROADMAP_API_MAX_PER_COLUMN),
     ...VIEWER_SPECIFIC,
   });
 }
@@ -112,41 +121,96 @@ export function useCreateFeedback() {
   });
 }
 
-export function useUpdateFeedback() {
+type BoardUpdate = {
+  id: string;
+  title?: string;
+  description?: string;
+  importance?: string | null;
+  link_url?: string | null;
+};
+type AdminChange = { id: string; type?: FeedbackType; title?: string; is_public?: boolean; removed?: boolean };
+type StatusChange = {
+  id: string;
+  fromStatus: FeedbackStatus;
+  toStatus: FeedbackStatus;
+  note?: string;
+  duplicateOfId?: string;
+};
+
+function useBoardMutation<V extends { id: string }, R>(
+  mutationFn: (variables: V) => Promise<R>,
+  errorMessage?: string,
+  onDone?: (variables: V) => void,
+) {
   const invalidate = useInvalidateBoard();
   return useMutation({
-    mutationFn: ({
-      id,
-      ...body
-    }: {
-      id: string;
-      title?: string;
-      description?: string;
-      importance?: string | null;
-      link_url?: string | null;
-    }) => feedbackApi.update(id, body),
-    onSuccess: (_data, variables) => invalidate(variables.id),
+    mutationFn,
+    onSuccess: (_data: R, variables: V) => {
+      invalidate(variables.id);
+      onDone?.(variables);
+    },
+    ...(errorMessage ? { onError: toastError(errorMessage) } : {}),
   });
+}
+
+export function useUpdateFeedback() {
+  return useBoardMutation(({ id, ...body }: BoardUpdate) => feedbackApi.update(id, body));
+}
+
+export function useChangeStatus() {
+  const analytics = usePlaaFeedbackAnalytics();
+  return useBoardMutation(
+    ({ id, toStatus, note, duplicateOfId }: StatusChange) =>
+      feedbackApi.changeStatus(id, toStatus, note, duplicateOfId),
+    'The status was not changed. Try again.',
+    ({ fromStatus, toStatus, note }) => analytics.onStatusChanged(fromStatus, toStatus, Boolean(note)),
+  );
+}
+
+export function useAdminUpdate() {
+  return useBoardMutation(
+    ({ id, ...body }: AdminChange) => feedbackApi.adminUpdate(id, body),
+    'That change was not saved. Try again.',
+  );
+}
+
+export function useRetryLinear() {
+  return useBoardMutation(
+    ({ id }: { id: string }) => feedbackApi.retryLinear(id),
+    'The Linear retry did not start. Try again.',
+  );
+}
+
+const VOTE_MUTATION_KEY = ['plaa-feedback-vote'];
+
+export function useVotePending(itemId: string): boolean {
+  return (
+    useIsMutating({
+      mutationKey: VOTE_MUTATION_KEY,
+      predicate: (mutation) => (mutation.state.variables as FeedbackItem | undefined)?.id === itemId,
+    }) > 0
+  );
 }
 
 export function useVote() {
   const queryClient = useQueryClient();
   const invalidate = useInvalidateBoard();
+  const analytics = usePlaaFeedbackAnalytics();
 
   return useMutation({
-    mutationFn: ({ id, voted }: { id: string; voted: boolean }) =>
-      voted ? feedbackApi.removeVote(id) : feedbackApi.addVote(id),
+    mutationKey: VOTE_MUTATION_KEY,
+    mutationFn: (item: FeedbackItem) =>
+      item.has_voted ? feedbackApi.removeVote(item.id) : feedbackApi.addVote(item.id),
 
-    onMutate: async ({ id, voted }) => {
-      await queryClient.cancelQueries({ queryKey: [FeedbackQueryKeys.LIST] });
-      await queryClient.cancelQueries({ queryKey: [FeedbackQueryKeys.ROADMAP] });
-      await queryClient.cancelQueries({ queryKey: [FeedbackQueryKeys.ITEM, id] });
-      await queryClient.cancelQueries({ queryKey: [FeedbackQueryKeys.ME] });
-
-      const previousLists = queryClient.getQueriesData<ListPages>({ queryKey: [FeedbackQueryKeys.LIST] });
-      const previousRoadmaps = queryClient.getQueriesData<RoadmapResponse>({ queryKey: [FeedbackQueryKeys.ROADMAP] });
-      const previousItem = queryClient.getQueryData<FeedbackItem>([FeedbackQueryKeys.ITEM, id]);
-      const previousMe = queryClient.getQueryData<FeedbackMe>([FeedbackQueryKeys.ME]);
+    onMutate: async ({ id, has_voted: voted }: FeedbackItem) => {
+      const keys = [
+        [FeedbackQueryKeys.LIST],
+        [FeedbackQueryKeys.ROADMAP],
+        [FeedbackQueryKeys.ITEM, id],
+        [FeedbackQueryKeys.ME],
+      ];
+      await Promise.all(keys.map((queryKey) => queryClient.cancelQueries({ queryKey })));
+      const previous = keys.flatMap((queryKey) => queryClient.getQueriesData({ queryKey }));
       const delta = voted ? -1 : 1;
 
       queryClient.setQueryData<FeedbackMe>([FeedbackQueryKeys.ME], (old) =>
@@ -177,109 +241,65 @@ export function useVote() {
       );
       queryClient.setQueryData<FeedbackItem>([FeedbackQueryKeys.ITEM, id], (old) => (old ? patch(old) : old));
 
-      return { previousLists, previousRoadmaps, previousItem, previousMe, id };
+      return { previous };
     },
 
-    onError: (error, _variables, context) => {
+    onError: (error, _item, context) => {
       toastError('Your vote was not saved. Try again.')(error);
-      context?.previousLists?.forEach(([key, data]) => queryClient.setQueryData(key, data));
-      context?.previousRoadmaps?.forEach(([key, data]) => queryClient.setQueryData(key, data));
-      if (context?.previousItem) {
-        queryClient.setQueryData([FeedbackQueryKeys.ITEM, context.id], context.previousItem);
-      }
-      if (context?.previousMe) {
-        queryClient.setQueryData([FeedbackQueryKeys.ME], context.previousMe);
-      }
+      context?.previous.forEach(([key, data]) => queryClient.setQueryData(key, data));
     },
 
-    onSuccess: (data) => {
+    onSuccess: (data, item) => {
       queryClient.setQueryData<FeedbackMe>([FeedbackQueryKeys.ME], (old) =>
         old ? { ...old, vote_budget: data.budget } : old,
       );
+      analytics[item.has_voted ? 'onUnvoted' : 'onVoted'](item.type, item.status);
     },
 
-    onSettled: (_data, _error, variables) => invalidate(variables.id),
+    onSettled: (_data, _error, item) => invalidate(item.id),
   });
 }
 
-export function useAddComment(itemId: string) {
-  const refresh = useRefreshComments(itemId);
-  return useMutation({
-    mutationFn: (body: string) => feedbackApi.addComment(itemId, body),
-    onSuccess: refresh,
-    onError: toastError('Your comment was not posted. Try again.'),
-  });
-}
-
-function useRefreshComments(itemId: string) {
+function useCommentMutation<V>(
+  itemId: string,
+  mutationFn: (variables: V) => Promise<unknown>,
+  errorMessage: string,
+  onDone?: () => void,
+) {
   const queryClient = useQueryClient();
-  return () => {
-    void queryClient.invalidateQueries({ queryKey: [FeedbackQueryKeys.COMMENTS, itemId] });
-    void queryClient.invalidateQueries({ queryKey: [FeedbackQueryKeys.ITEM, itemId] });
-  };
+  return useMutation({
+    mutationFn,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [FeedbackQueryKeys.COMMENTS, itemId] });
+      void queryClient.invalidateQueries({ queryKey: [FeedbackQueryKeys.ITEM, itemId] });
+      onDone?.();
+    },
+    onError: toastError(errorMessage),
+  });
+}
+
+export function useAddComment(itemId: string, itemType?: FeedbackType) {
+  const analytics = usePlaaFeedbackAnalytics();
+  return useCommentMutation(
+    itemId,
+    (body: string) => feedbackApi.addComment(itemId, body),
+    'Your comment was not posted. Try again.',
+    () => itemType && analytics.onCommentPosted(itemType),
+  );
 }
 
 export function useDeleteComment(itemId: string) {
-  const refresh = useRefreshComments(itemId);
-  return useMutation({
-    mutationFn: (commentId: string) => feedbackApi.deleteComment(commentId),
-    onSuccess: refresh,
-    onError: toastError('The comment was not deleted. Try again.'),
-  });
+  return useCommentMutation(
+    itemId,
+    (commentId: string) => feedbackApi.deleteComment(commentId),
+    'The comment was not deleted. Try again.',
+  );
 }
 
 export function useHideComment(itemId: string) {
-  const refresh = useRefreshComments(itemId);
-  return useMutation({
-    mutationFn: ({ commentId, hidden }: { commentId: string; hidden: boolean }) =>
-      feedbackApi.hideComment(commentId, hidden),
-    onSuccess: refresh,
-    onError: toastError('That change was not saved. Try again.'),
-  });
-}
-
-export function useChangeStatus() {
-  const invalidate = useInvalidateBoard();
-  return useMutation({
-    mutationFn: ({
-      id,
-      toStatus,
-      note,
-      duplicateOfId,
-    }: {
-      id: string;
-      toStatus: FeedbackStatus;
-      note?: string;
-      duplicateOfId?: string;
-    }) => feedbackApi.changeStatus(id, toStatus, note, duplicateOfId),
-    onSuccess: (_data, variables) => invalidate(variables.id),
-    onError: toastError('The status was not changed. Try again.'),
-  });
-}
-
-export function useAdminUpdate() {
-  const invalidate = useInvalidateBoard();
-  return useMutation({
-    mutationFn: ({
-      id,
-      ...body
-    }: {
-      id: string;
-      type?: FeedbackType;
-      title?: string;
-      is_public?: boolean;
-      removed?: boolean;
-    }) => feedbackApi.adminUpdate(id, body),
-    onSuccess: (_data, variables) => invalidate(variables.id),
-    onError: toastError('That change was not saved. Try again.'),
-  });
-}
-
-export function useRetryLinear() {
-  const invalidate = useInvalidateBoard();
-  return useMutation({
-    mutationFn: (id: string) => feedbackApi.retryLinear(id),
-    onSuccess: (_data, id) => invalidate(id),
-    onError: toastError('The Linear retry did not start. Try again.'),
-  });
+  return useCommentMutation(
+    itemId,
+    ({ commentId, hidden }: { commentId: string; hidden: boolean }) => feedbackApi.hideComment(commentId, hidden),
+    'That change was not saved. Try again.',
+  );
 }

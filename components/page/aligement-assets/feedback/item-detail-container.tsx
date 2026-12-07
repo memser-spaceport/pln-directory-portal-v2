@@ -17,14 +17,12 @@ import {
   useUpdateFeedback,
   useVote,
 } from '@/services/plaa/feedback/useFeedback';
-import { usePlaaFeedbackAnalytics } from '@/analytics/plaa-feedback.analytics';
 import FeedbackForm from './feedback-form';
 import ItemDetail from './item-detail';
 import FeedbackStyles from './feedback-styles';
 import { ErrorState, LoadingRows } from './feedback-bits';
 
 export default function ItemDetailContainer({ id }: { id: string }) {
-  const analytics = usePlaaFeedbackAnalytics();
   const { data: me } = useFeedbackMe();
   const currentMemberUid = useCurrentUserStore((state) => state.currentUser?.uid);
 
@@ -32,7 +30,7 @@ export default function ItemDetailContainer({ id }: { id: string }) {
   const commentsQuery = useFeedbackComments(id);
 
   const vote = useVote();
-  const addComment = useAddComment(id);
+  const addComment = useAddComment(id, itemQuery.data?.type);
   const deleteComment = useDeleteComment(id);
   const hideComment = useHideComment(id);
   const changeStatus = useChangeStatus();
@@ -76,30 +74,14 @@ export default function ItemDetailContainer({ id }: { id: string }) {
         currentMemberUid={currentMemberUid}
         commentPending={addComment.isPending}
         votesRemaining={me?.vote_budget.remaining}
-        votePending={vote.isPending}
-        onVote={() =>
-          vote.mutate(
-            { id: item.id, voted: item.has_voted },
-            { onSuccess: () => analytics[item.has_voted ? 'onUnvoted' : 'onVoted'](item.type, item.status) },
-          )
-        }
-        onComment={(body, onPosted) =>
-          addComment.mutate(body, {
-            onSuccess: () => {
-              onPosted();
-              analytics.onCommentPosted(item.type);
-            },
-          })
-        }
+        onVote={() => vote.mutate(item)}
+        onComment={(body, onPosted) => addComment.mutate(body, { onSuccess: onPosted })}
         onDeleteComment={(commentId) => deleteComment.mutate(commentId)}
         onHideComment={(commentId, hidden) => hideComment.mutate({ commentId, hidden })}
         onMove={(toStatus: FeedbackStatus, note?: string, duplicateOfId?: string) =>
-          changeStatus.mutate(
-            { id: item.id, toStatus, note, duplicateOfId },
-            { onSuccess: () => analytics.onStatusChanged(item.status, toStatus, Boolean(note)) },
-          )
+          changeStatus.mutate({ id: item.id, fromStatus: item.status, toStatus, note, duplicateOfId })
         }
-        onRetryLinear={() => retryLinear.mutate(item.id)}
+        onRetryLinear={() => retryLinear.mutate({ id: item.id })}
         onAdminUpdate={(change) => adminUpdate.mutate({ id: item.id, ...change })}
         onEdit={() => {
           update.reset();

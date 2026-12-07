@@ -7,6 +7,7 @@ import {
   STATUS_LABELS,
   TYPE_LABELS,
 } from '@/services/plaa/feedback/feedback.types';
+import { useVotePending } from '@/services/plaa/feedback/useFeedback';
 import { canVote, voteDisabledReason } from './feedback.utils';
 
 const STATUS_TONE: Record<FeedbackStatus, string> = {
@@ -29,14 +30,13 @@ export function TypeBadge({ type }: { type: FeedbackType }) {
 export function VoteButton({
   item,
   onToggle,
-  pending,
   votesRemaining,
 }: {
   item: FeedbackItem;
   onToggle: () => void;
-  pending?: boolean;
   votesRemaining?: number;
 }) {
+  const pending = useVotePending(item.id);
   const votable = canVote(item.status);
   const outOfVotes = !item.has_voted && votesRemaining === 0;
   const reason = !votable

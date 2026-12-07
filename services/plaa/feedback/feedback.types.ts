@@ -2,7 +2,7 @@ export type FeedbackType = 'feature' | 'bug' | 'improvement';
 
 export type FeedbackStatus = 'under_review' | 'todo' | 'in_progress' | 'completed' | 'declined' | 'duplicate';
 
-export type LinearStatus = 'pending' | 'created' | 'failed';
+type LinearStatus = 'pending' | 'created' | 'failed';
 
 export const VOTABLE_STATUSES: FeedbackStatus[] = ['under_review', 'todo', 'in_progress'];
 
@@ -103,7 +103,6 @@ export interface FeedbackListParams {
   sort?: 'top' | 'new';
   mine?: boolean;
   cursor?: string;
-  limit?: number;
 }
 
 export interface VoteBudget {

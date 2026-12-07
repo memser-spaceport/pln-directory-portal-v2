@@ -24,6 +24,7 @@ jest.mock('@/services/plaa/feedback/useFeedback', () => {
     useFeedbackItem: () => mockItem(),
     useFeedbackComments: () => ({ data: { items: [] }, hasMore: false, isLoadingMore: false, loadMore: jest.fn() }),
     useVote: idle,
+    useVotePending: () => false,
     useAddComment: idle,
     useDeleteComment: idle,
     useHideComment: idle,

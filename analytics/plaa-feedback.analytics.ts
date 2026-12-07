@@ -1,7 +1,8 @@
+import { useMemo } from 'react';
 import { usePostHog } from 'posthog-js/react';
 import { useCurrentUserStore } from '@/services/auth/store';
 
-export const PLAA_FEEDBACK_EVENTS = {
+const PLAA_FEEDBACK_EVENTS = {
   BOARD_VIEWED: 'feedback_board_viewed',
   FORM_OPENED: 'feedback_form_opened',
   SUBMITTED: 'feedback_submitted',
@@ -14,42 +15,44 @@ export const PLAA_FEEDBACK_EVENTS = {
 export const usePlaaFeedbackAnalytics = () => {
   const postHog = usePostHog();
 
-  const capture = (event: string, properties: Record<string, unknown>) => {
-    try {
-      if (!postHog?.capture) return;
-      const user = useCurrentUserStore.getState().currentUser;
-      postHog.capture(event, { ...properties, loggedInUserUid: user?.uid });
-    } catch (error) {
-      console.error('PLAA feedback analytics error:', error);
-    }
-  };
+  return useMemo(() => {
+    const capture = (event: string, properties: Record<string, unknown>) => {
+      try {
+        if (!postHog?.capture) return;
+        const user = useCurrentUserStore.getState().currentUser;
+        postHog.capture(event, { ...properties, loggedInUserUid: user?.uid });
+      } catch (error) {
+        console.error('PLAA feedback analytics error:', error);
+      }
+    };
 
-  return {
-    onBoardViewed: (tab: string) => capture(PLAA_FEEDBACK_EVENTS.BOARD_VIEWED, { tab }),
+    return {
+      onBoardViewed: (tab: string) => capture(PLAA_FEEDBACK_EVENTS.BOARD_VIEWED, { tab }),
 
-    onFormOpened: (entry: 'header' | 'empty_state') => capture(PLAA_FEEDBACK_EVENTS.FORM_OPENED, { entry }),
+      onFormOpened: (entry: 'header' | 'empty_state') => capture(PLAA_FEEDBACK_EVENTS.FORM_OPENED, { entry }),
 
-    onSubmitted: (type: string, screenshotCount: number, hasLink: boolean, hasImportance: boolean) =>
-      capture(PLAA_FEEDBACK_EVENTS.SUBMITTED, {
-        type,
-        screenshot_count: screenshotCount,
-        has_link: hasLink,
-        has_importance: hasImportance,
-      }),
+      onSubmitted: (type: string, screenshotCount: number, hasLink: boolean, hasImportance: boolean) =>
+        capture(PLAA_FEEDBACK_EVENTS.SUBMITTED, {
+          type,
+          screenshot_count: screenshotCount,
+          has_link: hasLink,
+          has_importance: hasImportance,
+        }),
 
-    onVoted: (itemType: string, itemStatus: string) =>
-      capture(PLAA_FEEDBACK_EVENTS.VOTED, { item_type: itemType, item_status: itemStatus }),
+      onVoted: (itemType: string, itemStatus: string) =>
+        capture(PLAA_FEEDBACK_EVENTS.VOTED, { item_type: itemType, item_status: itemStatus }),
 
-    onUnvoted: (itemType: string, itemStatus: string) =>
-      capture(PLAA_FEEDBACK_EVENTS.UNVOTED, { item_type: itemType, item_status: itemStatus }),
+      onUnvoted: (itemType: string, itemStatus: string) =>
+        capture(PLAA_FEEDBACK_EVENTS.UNVOTED, { item_type: itemType, item_status: itemStatus }),
 
-    onCommentPosted: (itemType: string) => capture(PLAA_FEEDBACK_EVENTS.COMMENT_POSTED, { item_type: itemType }),
+      onCommentPosted: (itemType: string) => capture(PLAA_FEEDBACK_EVENTS.COMMENT_POSTED, { item_type: itemType }),
 
-    onStatusChanged: (fromStatus: string, toStatus: string, hasNote: boolean) =>
-      capture(PLAA_FEEDBACK_EVENTS.STATUS_CHANGED, {
-        from_status: fromStatus,
-        to_status: toStatus,
-        has_note: hasNote,
-      }),
-  };
+      onStatusChanged: (fromStatus: string, toStatus: string, hasNote: boolean) =>
+        capture(PLAA_FEEDBACK_EVENTS.STATUS_CHANGED, {
+          from_status: fromStatus,
+          to_status: toStatus,
+          has_note: hasNote,
+        }),
+    };
+  }, [postHog]);
 };

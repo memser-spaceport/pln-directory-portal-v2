@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { plaaUpstreamUrl } from '../../_upstream';
 import { upstreamError } from '../../_errors';
+import { resolveAuthHeader } from '../../_auth';
 import { isFeedbackBoardEnabled } from '@/components/page/aligement-assets/feedback/feedback.utils';
 
 const FORWARDED_QUERY = ['type', 'status', 'sort', 'mine', 'cursor', 'limit', 'per_column'] as const;
@@ -14,7 +15,7 @@ async function proxy(request: NextRequest, path: string[]): Promise<NextResponse
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
 
-  const authHeader = request.headers.get('authorization');
+  const authHeader = resolveAuthHeader(request);
   if (!authHeader) {
     return NextResponse.json({ error: 'Authorization header is required' }, { status: 401 });
   }
@@ -47,7 +48,7 @@ async function proxy(request: NextRequest, path: string[]): Promise<NextResponse
     const upstream = await fetch(url, {
       method,
       headers,
-      ...(hasBody ? { body: Buffer.from(await request.arrayBuffer()) } : {}),
+      ...(hasBody ? { body: await request.arrayBuffer() } : {}),
       cache: 'no-store',
     });
 

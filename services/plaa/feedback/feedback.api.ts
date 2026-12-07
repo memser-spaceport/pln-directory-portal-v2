@@ -51,7 +51,6 @@ function listQuery(params: FeedbackListParams): string {
   if (params.sort) search.set('sort', params.sort);
   if (params.mine) search.set('mine', 'true');
   if (params.cursor) search.set('cursor', params.cursor);
-  if (params.limit) search.set('limit', String(params.limit));
   const query = search.toString();
   return query ? `?${query}` : '';
 }
@@ -63,7 +62,7 @@ export const feedbackApi = {
 
   item: (id: string) => request<FeedbackItem>(`/items/${id}`),
 
-  roadmap: (perColumn = 20) => request<RoadmapResponse>(`/roadmap?per_column=${perColumn}`),
+  roadmap: (perColumn: number) => request<RoadmapResponse>(`/roadmap?per_column=${perColumn}`),
 
   triage: (cursor?: string) =>
     request<FeedbackListResponse>(`/triage${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`),

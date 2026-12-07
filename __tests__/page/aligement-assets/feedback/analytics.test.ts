@@ -2,7 +2,8 @@ import { renderHook } from '@testing-library/react';
 import { usePlaaFeedbackAnalytics } from '@/analytics/plaa-feedback.analytics';
 
 const capture = jest.fn<void, [string, Record<string, unknown>]>();
-jest.mock('posthog-js/react', () => ({ usePostHog: () => ({ capture }) }));
+const postHog = { capture };
+jest.mock('posthog-js/react', () => ({ usePostHog: () => postHog }));
 jest.mock('@/services/auth/store', () => ({
   useCurrentUserStore: { getState: () => ({ currentUser: { uid: 'member-1' } }) },
 }));
@@ -35,5 +36,14 @@ describe('what the feedback events tell analytics', () => {
       { event: 'feedback_comment_posted', keys: ['item_type', 'loggedInUserUid'] },
       { event: 'feedback_status_changed', keys: ['from_status', 'has_note', 'loggedInUserUid', 'to_status'] },
     ]);
+  });
+});
+
+describe('the analytics hook', () => {
+  it('returns the same object on every render, so it is safe in a dependency list', () => {
+    const { result, rerender } = renderHook(() => usePlaaFeedbackAnalytics());
+    const first = result.current;
+    rerender();
+    expect(result.current).toBe(first);
   });
 });

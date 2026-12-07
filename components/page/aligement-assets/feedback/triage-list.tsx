@@ -17,7 +17,7 @@ export default function TriageList({
   loadingMore,
 }: {
   items: FeedbackItem[];
-  onMove: (id: string, toStatus: FeedbackStatus, note?: string, duplicateOfId?: string) => void;
+  onMove: (item: FeedbackItem, toStatus: FeedbackStatus, note?: string, duplicateOfId?: string) => void;
   onRetryLinear: (id: string) => void;
   onAdminUpdate: (id: string, update: AdminUpdate) => void;
   retryingId?: string;
@@ -75,7 +75,7 @@ export default function TriageList({
             <MoveToMenu
               currentStatus={item.status}
               idPrefix={`fb-triage-${item.id}`}
-              onMove={(toStatus, note, duplicateOfId) => onMove(item.id, toStatus, note, duplicateOfId)}
+              onMove={(toStatus, note, duplicateOfId) => onMove(item, toStatus, note, duplicateOfId)}
             />
             <AdminActions item={item} onUpdate={(update) => onAdminUpdate(item.id, update)} />
           </li>

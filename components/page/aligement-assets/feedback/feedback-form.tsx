@@ -153,20 +153,16 @@ export default function FeedbackForm({
       return;
     }
 
-    const accepted: File[] = [];
-    for (const file of incoming) {
-      const problem = validateScreenshotFile(file);
-      if (problem) {
-        setFileError(problem);
-        return;
-      }
-      const stripped = await stripImageMetadata(file);
-      const strippedProblem = validateScreenshotFile(stripped);
-      if (strippedProblem) {
-        setFileError(strippedProblem);
-        return;
-      }
-      accepted.push(stripped);
+    const problem = incoming.map(validateScreenshotFile).find(Boolean);
+    if (problem) {
+      setFileError(problem);
+      return;
+    }
+    const accepted = await Promise.all(incoming.map(stripImageMetadata));
+    const strippedProblem = accepted.map(validateScreenshotFile).find(Boolean);
+    if (strippedProblem) {
+      setFileError(strippedProblem);
+      return;
     }
     setScreenshots((current) => [...current, ...accepted]);
   }

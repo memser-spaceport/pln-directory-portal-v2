@@ -27,14 +27,12 @@ export default function RoadmapBoard({
   onVote,
   onMove,
   votesRemaining,
-  pendingVoteId,
 }: {
   roadmap: RoadmapResponse;
   isAdmin: boolean;
   onVote: (item: FeedbackItem) => void;
-  onMove: (id: string, toStatus: FeedbackStatus, note?: string, duplicateOfId?: string) => void;
+  onMove: (item: FeedbackItem, toStatus: FeedbackStatus, note?: string, duplicateOfId?: string) => void;
   votesRemaining?: number;
-  pendingVoteId?: string;
 }) {
   const [isNarrow, setIsNarrow] = useState(false);
   const [activeColumn, setActiveColumn] = useState<RoadmapColumn>('under_review');
@@ -106,12 +104,7 @@ export default function RoadmapBoard({
                         {item.title}
                       </Link>
                       <div className="fb-card__foot">
-                        <VoteButton
-                          item={item}
-                          onToggle={() => onVote(item)}
-                          votesRemaining={votesRemaining}
-                          pending={pendingVoteId === item.id}
-                        />
+                        <VoteButton item={item} onToggle={() => onVote(item)} votesRemaining={votesRemaining} />
                         <span className="fb-card__comments">
                           <span aria-hidden="true">💬</span> {item.comment_count}
                         </span>
@@ -119,7 +112,7 @@ export default function RoadmapBoard({
                           <MoveToMenu
                             currentStatus={item.status}
                             idPrefix={`fb-card-${item.id}`}
-                            onMove={(toStatus, note, duplicateOfId) => onMove(item.id, toStatus, note, duplicateOfId)}
+                            onMove={(toStatus, note, duplicateOfId) => onMove(item, toStatus, note, duplicateOfId)}
                           />
                         )}
                       </div>

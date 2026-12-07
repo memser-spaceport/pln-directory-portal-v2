@@ -103,9 +103,13 @@ export function AllEventsFilterRail({
         const gone = applied[key].filter((value) => !options.some((o) => o.value === value));
         const listed = [...options, ...gone.map((value) => ({ value, disabled: false }))];
         const { title, label, placeholder, searchable } = FACETS[key];
+        // Past's Host list is long, so it starts at 5 with "Show all" (LAB-3552). Its own key per tab makes the list
+        // start again on a tab switch; the picked hosts stay, because the address holds them.
+        const startShort = past && key === 'host';
         return (
           <FilterSection key={key} title={title}>
             <GenericCheckboxList
+              key={key === 'host' ? `host:${past ? 'past' : 'live'}` : key}
               label={label}
               paramKey={key}
               placeholder={placeholder}
@@ -114,6 +118,7 @@ export function AllEventsFilterRail({
               useGetDataHook={createFilterGetter(listed, { formatLabel: (o) => facetLabel(key, o.value) })}
               defaultItemsToShow={searchable ? 5 : 10}
               collapsible={searchable}
+              defaultExpanded={!startShort}
               onChange={key === 'city' ? (_, values) => values.length === 1 && onCityPicked?.(values[0]) : undefined}
             />
           </FilterSection>

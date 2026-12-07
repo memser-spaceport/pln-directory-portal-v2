@@ -1,0 +1,84 @@
+@use 'styles/media';
+
+// The popover's look comes from the jobs ReferMenu (LAB-3540 section 0.2):
+// `components/page/jobs/TeamGroupCard/component/ReferRoleRow/components/ReferMenu/ReferMenu.module.scss`.
+// AGENTS.md rule 15 keeps another feature's module out, so the values are here.
+
+// Desktop only (LAB-3540): under 1024px the phone bar carries Filters and View.
+.trigger {
+  display: none;
+  white-space: nowrap;
+
+  @include media.breakpoint-1024 {
+    display: inline-flex;
+  }
+
+  &[data-popup-open] {
+    border-color: var(--border-brand-subtle, #aebfff);
+    color: var(--foreground-brand-primary, #1b4dff);
+  }
+}
+
+.positioner {
+  outline: 0;
+  // Over the sticky toolbar (4) and the site header (5).
+  z-index: 20;
+}
+
+.popup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 216px;
+  padding: 8px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 12px;
+  background: var(--background-base-white, #ffffff);
+  box-shadow:
+    0px 4px 8px -2px rgba(15, 23, 42, 0.1),
+    0px 2px 4px -2px rgba(15, 23, 42, 0.06);
+  outline: 0;
+}
+
+.title {
+  margin: 4px 8px 6px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  outline: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+
+  &[data-highlighted] {
+    background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+  }
+
+  svg {
+    display: block;
+    flex-shrink: 0;
+  }
+}
+
+.itemCopied {
+  color: var(--foreground-success-primary, #0a9952);
+}

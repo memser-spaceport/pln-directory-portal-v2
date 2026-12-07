@@ -130,6 +130,12 @@
   flex-shrink: 0;
 }
 
+// LAB-3540 section 4: the generated cover of an event with no picture, on All Events only. No outline.
+.logoCover {
+  border: none;
+  overflow: hidden;
+}
+
 /* Thumbnail beside the title + hosts: 56px is the two lines' height (32 + 20 + 4). */
 .titleRow {
   display: flex;

@@ -37,6 +37,8 @@ const FACETS: Record<FacetKey, { title: string; label?: string; placeholder?: st
 interface RailProps {
   /** Every live and upcoming event, or every past one on Past (LAB-3418): each option's count is over these. */
   events: AllEventsItem[];
+  /** The Focus area options' events, when they are not `events`: a past month in Calendar (LAB-3540 QA). */
+  focusEvents?: AllEventsItem[];
   /** Signed in: "Events I'm going to" shows, with how many. Null signed out. */
   goingCount: number | null;
   /** On Past it reads "Events I went to" (P14); the param stays `going`. */
@@ -53,12 +55,13 @@ interface RailProps {
 
 /**
  * The left rail, built as Teams and Members build theirs: a FiltersSidePanel ("Filters", applied count, Clear All)
- * with a title-less search, then one section per filter: search, "Events I'm going to", "Featured events", Mode,
- * Access type, Focus area, Topic, City and Host. A facet with fewer than two values in the events is left out, unless
+ * with a title-less search, then one section per filter (LAB-3540 section 0.4): Focus area, Host, City, Topic, Mode,
+ * Access type, and Show last ("Events I'm going to", "Featured events"). A facet with fewer than two values in the events is left out, unless
  * it is applied. "Featured events" is left out when no event is featured, unless it is applied.
  */
 export function AllEventsFilterRail({
   events,
+  focusEvents = events,
   goingCount,
   past = false,
   onClose,
@@ -93,23 +96,8 @@ export function AllEventsFilterRail({
         />
       </FilterSection>
 
-      {(showGoing || showFeatured) && (
-        <FilterSection title="Show">
-          {showGoing && (
-            <GenericFilterToggle
-              label={goingCount ? `${goingLabel} (${goingCount})` : goingLabel}
-              paramKey="going"
-              filterStore={useAllEventsFilterStore}
-            />
-          )}
-          {showFeatured && (
-            <GenericFilterToggle label="Featured events" paramKey="featured" filterStore={useAllEventsFilterStore} />
-          )}
-        </FilterSection>
-      )}
-
       {FACET_KEYS.map((key) => {
-        const options = facetOptions(events, key);
+        const options = facetOptions(key === 'focus' ? focusEvents : events, key);
         if (options.length < 2 && !applied[key].length) return null;
         // An applied value that no event has any more still shows ticked; here so a focus area shows its name, not its code.
         const gone = applied[key].filter((value) => !options.some((o) => o.value === value));
@@ -131,6 +119,20 @@ export function AllEventsFilterRail({
           </FilterSection>
         );
       })}
+      {(showGoing || showFeatured) && (
+        <FilterSection title="Show">
+          {showGoing && (
+            <GenericFilterToggle
+              label={goingCount ? `${goingLabel} (${goingCount})` : goingLabel}
+              paramKey="going"
+              filterStore={useAllEventsFilterStore}
+            />
+          )}
+          {showFeatured && (
+            <GenericFilterToggle label="Featured events" paramKey="featured" filterStore={useAllEventsFilterStore} />
+          )}
+        </FilterSection>
+      )}
     </FiltersSidePanel>
   );
 }
@@ -145,8 +147,16 @@ interface Chip {
 /** "Events I'm going to", and on Past "Events I went to" (P14): the same filter, `?going=`, in the tense of the tab. */
 export const goingFilterLabel = (past: boolean) => (past ? 'Events I went to' : "Events I'm going to");
 
-/** Every applied filter as a chip. The city is left out when the city header already says it. */
-export function appliedChips(params: URLSearchParams, scopedCity: string | null, past = false): Chip[] {
+/**
+ * Every applied filter as a chip. The city is left out when the city header already says it. `focus: false` leaves the
+ * focus areas out too: on the page the pill row shows them (LAB-3540 section 1); the Embed dialog's scope keeps them.
+ */
+export function appliedChips(
+  params: URLSearchParams,
+  scopedCity: string | null,
+  past = false,
+  { focus = true }: { focus?: boolean } = {},
+): Chip[] {
   const f = readFilters(params);
   const chips: Chip[] = [];
   if (f.search) chips.push({ key: 'search', label: `“${f.search}”` });
@@ -154,6 +164,7 @@ export function appliedChips(params: URLSearchParams, scopedCity: string | null,
   if (f.featured) chips.push({ key: 'featured', label: 'Featured events' });
   FACET_KEYS.forEach((key) => {
     if (key === 'city' && scopedCity) return;
+    if (key === 'focus' && !focus) return;
     f[key].forEach((value) => chips.push({ key, value, label: facetLabel(key, value) }));
   });
   return chips;
@@ -176,7 +187,7 @@ export function AppliedChips({
   onClear: () => void;
 }) {
   const { setParam } = useAllEventsFilterStore();
-  const chips = appliedChips(params, scopedCity, past);
+  const chips = appliedChips(params, scopedCity, past, { focus: false });
   if (!chips.length) return null;
 
   const remove = (chip: Chip) => {

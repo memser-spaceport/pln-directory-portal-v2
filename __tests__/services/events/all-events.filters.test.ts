@@ -159,9 +159,10 @@ describe('filterEvents', () => {
 
     it('lists their options with counts; an event without details adds none', () => {
       expect(facetOptions(many, 'access').map((o) => o.value)).toEqual(['Invite only', 'Paid']);
+      // LAB-3540: focus areas keep their code order (FA1 to FA4), as the pills, not the count order.
       expect(facetOptions(many, 'focus')).toEqual([
-        { value: 'FA4', count: 2, disabled: false },
         { value: 'FA3', count: 1, disabled: false },
+        { value: 'FA4', count: 2, disabled: false },
       ]);
       expect(facetOptions(many, 'topic')).toEqual([
         { value: 'AI', count: 2, disabled: false },

@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 
 import { Badge } from '@/components/common/Badge';
 import { ArrowUpRightIcon, GlobeIcon } from '@/components/icons';
+import { EventImage } from '@/components/page/events/EventImage/EventImage';
 import { SafeHtml } from '@/components/ui/SafeHtml';
 import type { EventAccess, EventAgendaDay, EventDetail } from '@/services/events/event-drawer.types';
 import { ENDED_ACCESS_COPY } from '@/services/events/event-ended';
@@ -13,6 +14,7 @@ import { eventWhen } from '@/services/events/event-when';
 import { focusAreaName } from '@/services/events/focus-areas';
 import { plainSpaces } from '@/utils/html/plainSpaces';
 
+import { useDrawerCover } from './DrawerCover';
 import e from './EventDrawer.module.scss';
 
 const HTML_TAG = /<\/?[a-z][\s\S]*>/i;
@@ -101,13 +103,19 @@ export function EventSummary({
   const online = event.mode === 'Virtual' || (event.mode === 'Hybrid' && !event.address);
   const accessCopy = event.access && (ended ? ENDED_ACCESS_COPY : ACCESS_COPY)[event.access];
   const access = event.access && accessCopy ? { kind: event.access, ...accessCopy } : null;
+  // LAB-3540 section 4: on All Events, an event with no picture gets its generated cover.
+  const cover = useDrawerCover();
   const hasAbout = !!event.description || event.focusAreas.length > 0 || event.tags.length > 0;
 
   return (
     <>
       <section className={e.hero}>
         <div className={e.titleRow}>
-          {event.image && <img className={e.logo} src={event.image} alt="" width={56} height={56} />}
+          {event.image ? (
+            <img className={e.logo} src={event.image} alt="" width={56} height={56} />
+          ) : (
+            cover && <EventImage src={null} cover={event} className={clsx(e.logo, e.logoCover)} />
+          )}
           <div className={e.titleText}>
             <h2 className={e.title}>{event.name}</h2>
             {event.hosts.length > 0 && (

@@ -1,0 +1,12 @@
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+
+/* Tag's default caps its width at 80/150px for short topic words; "Economies & Governance" must fit on one line. */
+.tag.tag {
+  gap: 6px;
+  max-width: none;
+}

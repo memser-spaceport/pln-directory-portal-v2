@@ -471,3 +471,18 @@ The Public badge SHALL match what a logged-out visitor gets: the member record t
 
 - **WHEN** a signed-in member opens another member's profile
 - **THEN** no visibility badge is shown
+
+### Requirement: A signed-in view of another member's profile is recorded
+
+When a signed-in member opens `/members/<uid>` of another member, the page SHALL send one `POST /v1/members/<uid>/views` per page load (LAB-3546, data for the M1 "Who viewed your profile" email). The call SHALL send nothing for a signed-out visitor or on the member's own profile, SHALL not run on profile subpages, and SHALL never block, delay, error or sign out the page. Nothing visible changes.
+
+#### Scenario: Member opens another member's profile
+
+- **GIVEN** a signed-in member
+- **WHEN** they open another member's profile
+- **THEN** one view is recorded for that profile and the page shows no change
+
+#### Scenario: Signed-out visitor or own profile
+
+- **WHEN** a signed-out visitor opens a profile, or a member opens their own profile
+- **THEN** no request is sent

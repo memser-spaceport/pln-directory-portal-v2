@@ -4,7 +4,7 @@ import FeedbackForm from '@/components/page/aligement-assets/feedback/feedback-f
 import ItemDetail from '@/components/page/aligement-assets/feedback/item-detail';
 import ItemDetailContainer from '@/components/page/aligement-assets/feedback/item-detail-container';
 import { FeedbackApiError, FeedbackStatus } from '@/services/plaa/feedback/feedback.types';
-import { item } from './__fixtures__/feedback.fixtures';
+import { item, openDialogsInJsdom, pressEscape, discardPrompt } from './__fixtures__/feedback.fixtures';
 
 jest.mock('next/link', () => ({
   __esModule: true,
@@ -71,6 +71,8 @@ function renderItem(overrides: Parameters<typeof item>[0], viewer: string | unde
 }
 
 const editButton = () => screen.queryByRole('button', { name: 'Edit' });
+
+openDialogsInJsdom();
 
 describe('who may edit an item', () => {
   it('offers Edit to its author while it is under review', () => {
@@ -151,20 +153,20 @@ describe('the form when it edits an item', () => {
   it('closes without asking when nothing was changed', () => {
     const { onClose } = renderEditForm();
 
-    fireEvent.keyDown(document, { key: 'Escape' });
+    pressEscape();
 
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(discardPrompt()).toBeNull();
   });
 
   it('asks before throwing away a change', () => {
     const { onClose } = renderEditForm();
 
     fireEvent.change(screen.getByLabelText(/^Title$/), { target: { value: 'A better title' } });
-    fireEvent.keyDown(document, { key: 'Escape' });
+    pressEscape();
 
     expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(discardPrompt()).not.toBeNull();
   });
 
   it("gives the API's reason when the item can no longer be edited", () => {

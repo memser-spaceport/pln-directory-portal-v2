@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
 import FeedbackPage from '@/components/page/aligement-assets/feedback/feedback-page';
-import { emptyRoadmap, item } from './__fixtures__/feedback.fixtures';
+import { emptyRoadmap, item, openDialogsInJsdom } from './__fixtures__/feedback.fixtures';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -49,6 +49,8 @@ beforeEach(() => {
     options.onSuccess({ id: 'new-item' }),
   );
 });
+
+openDialogsInJsdom();
 
 describe('after a submission is saved', () => {
   it("takes the member to their new idea's page and closes the form", () => {

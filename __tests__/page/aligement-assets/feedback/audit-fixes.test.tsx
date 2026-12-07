@@ -3,12 +3,14 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import FeedbackForm from '@/components/page/aligement-assets/feedback/feedback-form';
 import RoadmapBoard from '@/components/page/aligement-assets/feedback/roadmap-board';
-import { item } from './__fixtures__/feedback.fixtures';
+import { item, openDialogsInJsdom } from './__fixtures__/feedback.fixtures';
 
 jest.mock('next/link', () => ({
   __esModule: true,
   default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
+
+openDialogsInJsdom();
 
 describe('tabs are associated with their panels', () => {
   function mockViewport(narrow: boolean) {
@@ -77,22 +79,5 @@ describe('modal is a modal', () => {
     unmount();
     expect(opener).toHaveFocus();
     opener.remove();
-  });
-
-  it('wraps Tab from the last control to the first, and Shift+Tab back again', () => {
-    render(<FeedbackForm onClose={jest.fn()} onSubmit={jest.fn()} isSubmitting={false} />);
-    fireEvent.change(screen.getByLabelText(/^Title$/), { target: { value: 'A good clear title' } });
-    fireEvent.change(screen.getByLabelText(/Describe the new feature/), {
-      target: { value: 'This description is comfortably longer than twenty characters.' },
-    });
-    const close = screen.getByRole('button', { name: 'Close' });
-    const submit = screen.getByRole('button', { name: /^Submit$/ });
-
-    submit.focus();
-    fireEvent.keyDown(document, { key: 'Tab' });
-    expect(close).toHaveFocus();
-
-    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
-    expect(submit).toHaveFocus();
   });
 });

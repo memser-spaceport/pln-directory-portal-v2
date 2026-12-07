@@ -1,3 +1,4 @@
+import { fireEvent, screen, within } from '@testing-library/react';
 import type {
   FeedbackComment,
   FeedbackItem,
@@ -41,3 +42,18 @@ export function comment(overrides: Partial<FeedbackComment> = {}): FeedbackComme
 }
 
 export const emptyRoadmap = { under_review: [], todo: [], in_progress: [], completed: [] };
+
+export function openDialogsInJsdom() {
+  beforeEach(() => {
+    jest.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    });
+  });
+}
+
+export const pressEscape = () => fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
+
+export const discardPrompt = () => {
+  const heading = screen.queryByRole('heading', { name: 'Discard this feedback?' });
+  return heading ? within(heading.parentElement as HTMLElement) : null;
+};

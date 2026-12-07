@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import FeedbackForm from '@/components/page/aligement-assets/feedback/feedback-form';
 import { FeedbackApiError } from '@/services/plaa/feedback/feedback.types';
+import { openDialogsInJsdom, pressEscape, discardPrompt } from './__fixtures__/feedback.fixtures';
 
 const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -29,6 +30,8 @@ function fillValid() {
   });
 }
 
+openDialogsInJsdom();
+
 describe('modal behaviour', () => {
   it('opens with focus on the type selector', () => {
     renderForm();
@@ -37,27 +40,27 @@ describe('modal behaviour', () => {
 
   it('closes on Escape when nothing has been typed', () => {
     const { onClose } = renderForm();
-    fireEvent.keyDown(document, { key: 'Escape' });
+    pressEscape();
     expect(onClose).toHaveBeenCalled();
   });
 
   it('asks before discarding unsaved text', () => {
     const { onClose } = renderForm();
     fireEvent.change(screen.getByLabelText(/^Title$/), { target: { value: 'half an idea' } });
-    fireEvent.keyDown(document, { key: 'Escape' });
+    pressEscape();
 
     expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(discardPrompt()).not.toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    fireEvent.click(discardPrompt()!.getByRole('button', { name: 'Discard' }));
     expect(onClose).toHaveBeenCalled();
   });
 
   it('keeps the draft when the discard prompt is dismissed', () => {
     const { onClose } = renderForm();
     fireEvent.change(screen.getByLabelText(/^Title$/), { target: { value: 'half an idea' } });
-    fireEvent.keyDown(document, { key: 'Escape' });
-    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    pressEscape();
+    fireEvent.click(discardPrompt()!.getByRole('button', { name: 'Cancel' }));
 
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/^Title$/)).toHaveValue('half an idea');

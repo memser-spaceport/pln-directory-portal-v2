@@ -516,6 +516,29 @@ The page SHALL be built like the team viewers page (no design of its own) with m
 - **WHEN** Alex opens their viewers page with three viewers
 - **THEN** they see "3 members viewed your profile in the last 30 days." and three rows, latest view first
 
+### Requirement: Member viewers outside the network
+
+When the API's `outsideNetwork.count` (V, signed-out visitors, LAB-3555) is above 0, the line SHALL read "{M} members and {V} visitors outside the network viewed your profile in the last 30 days." with M = `total` - V (singular for 1; with M = 0 only the visitors part), the heading SHALL count `total`, and one row SHALL follow the member rows (no empty line). With V = 0 the page SHALL read as before. An API without `outsideNetwork` SHALL read as V = 0.
+
+#### Scenario: One member and two visitors
+
+- **WHEN** Alex has one member viewer and two signed-out visitors
+- **THEN** they see "1 member and 2 visitors outside the network viewed your profile in the last 30 days." and "3 viewers · last 30 days"
+
+#### Scenario: Only visitors
+
+- **WHEN** Alex has no member viewer and four signed-out visitors
+- **THEN** the line reads "4 visitors outside the network viewed your profile in the last 30 days." and the empty line is not shown
+
+### Requirement: Member viewers outside-network row
+
+The row SHALL show a neutral person avatar, "{V} visitors outside the network" ("1 visitor outside the network"), "Viewed without signing in, so names aren't shown." and "Last visit {time}" from `outsideNetwork.lastViewedAt` (left out when there is no date). It SHALL name nobody and SHALL not be a link or a button.
+
+#### Scenario: Visitors row
+
+- **WHEN** Alex has 12 signed-out visitors, the latest a day ago
+- **THEN** the last row reads "12 visitors outside the network", "Viewed without signing in, so names aren't shown." and "Last visit 1 day ago", and it opens nothing
+
 ### Requirement: Member viewers missing-fields card
 
 The page SHALL show "Missing from your profile" with only the empty fields the API lists, in the order Bio, Skills, Office hours, and SHALL skip keys it does not know. With no empty field it SHALL show no card. "Keep your profile up to date" SHALL link to the member's own profile, where each section has its edit.

@@ -116,6 +116,16 @@ describe('MemberProfileViewRecorder (LAB-3546)', () => {
     expect(init.headers.Authorization).toBeUndefined();
   });
 
+  it('a signed-out visitor with no visitor id sends nothing and the recorder still renders nothing (LAB-3572)', async () => {
+    Object.defineProperty(global.crypto, 'randomUUID', { value: undefined, configurable: true });
+
+    const { container } = render(<MemberProfileViewRecorder profileUid="profile-1" />);
+    await flush();
+
+    expect(mockFetch).not.toHaveBeenCalled();
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('a failed request throws nothing and shows nothing', async () => {
     signIn();
     mockFetch.mockRejectedValue(new TypeError('Failed to fetch'));

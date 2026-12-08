@@ -22,7 +22,7 @@ export const COUNTED_PARAMS = [
   'mode',
   'access',
   'focus',
-  'format',
+  'topic',
   'city',
   'host',
 ];

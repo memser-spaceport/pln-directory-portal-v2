@@ -444,17 +444,24 @@
   list-style: none;
 }
 
+/* 2026-12-07 (Mobbin pass: Intercom Fin's and Klaviyo Composer's new-chat prompts). The rows were TryToSearch's
+   #f8fafc slab, which on the banner's pale-blue ground has no edge and reads as a disabled field. They now wear
+   the composer's own material (white, the subtle hairline, a 1px lift) one radius step down (12 vs the field's 16),
+   so field and prompts read as one set and each row reads as pressable at rest. The glyph sits in a soft brand
+   tile, the mark Fin and ClickUp Brain give each prompt. Hover is the soft-brand family the answer's other
+   pressables use (sources, citations, follow-ups). */
 .promptRow {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  padding: 8px;
-  border: 0;
-  border-radius: 8px;
-  /* The fill TryToSearch's suggestion rows wear (#f8fafc), as its token pair. */
-  background: var(--background-neutral-secondary, #f8fafc);
-  color: var(--foreground-neutral-secondary, #455468);
+  min-height: 48px;
+  padding: 9px 12px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 12px;
+  background: var(--background-neutral-primary, #fff);
+  box-shadow: 0 1px 2px var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+  color: var(--foreground-neutral-primary, #0a0c11);
   font: inherit;
   font-size: 14px;
   line-height: 20px;
@@ -462,31 +469,49 @@
   cursor: pointer;
   transition:
     background-color 0.15s ease,
+    border-color 0.15s ease,
     color 0.15s ease;
 
   &:hover {
-    background: var(--background-neutral-hover, #f1f5f9);
-    color: var(--foreground-neutral-primary, #0a0c11);
+    border-color: var(--border-brand-subtle, #aebfff);
+    background: var(--background-brand-soft-surface, #f2f5ff);
+    color: var(--foreground-brand-primary, #1b4dff);
   }
 
   &:focus-visible {
     outline: 2px solid var(--foreground-brand-primary, #1b4dff);
-    outline-offset: -2px;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 
-.promptIcon {
+/* One 28px tile for both kinds of mark: the question icons (20px art) and the request glyphs (16px). */
+.promptIcon,
+.promptGlyph {
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--background-brand-soft-surface, #f2f5ff);
+}
+
+.promptIcon {
+  padding: 4px;
 }
 
 .promptGlyph {
-  flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  margin: 2px;
+  padding: 6px;
   color: var(--foreground-brand-primary, #1b4dff);
+}
+
+/* On hover the row takes the tile's tint, so the tile steps up to white to keep its edge. */
+.promptRow:hover .promptIcon,
+.promptRow:hover .promptGlyph {
+  background: var(--background-neutral-primary, #fff);
 }
 
 /* ---------- @mentions (the chat is the agent) ---------- */

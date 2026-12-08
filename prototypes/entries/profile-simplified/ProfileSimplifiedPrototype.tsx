@@ -15,7 +15,8 @@
  * - Team, simplified: `TeamDetailsView`, `TeamMembersView`,
  *   `TeamOpenRolesView`, `TeamProjectsView`, `NewsCardView` (team-profile),
  *   `TeamEventsSection` (member-events-going).
- * - Review band: member-profile's `demoSwitch*` classes.
+ * - Review bar: lab-3484-researcher-registry's black `previewBar`, pinned to
+ *   the bottom (2026-12-05; it was member-profile's `demoSwitch*` band on top).
  */
 
 import { useEffect, useState } from 'react';
@@ -24,7 +25,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import MemberProfilePrototype from '../member-profile/MemberProfilePrototype';
 import TeamProfilePrototype from '../team-profile/TeamProfilePrototype';
-import band from '../member-profile/MemberProfile.module.scss';
+import bar from '../lab-3484-researcher-registry/ResearcherRegistry.module.scss';
 import { SimplifiedMember } from './SimplifiedMember';
 import { SimplifiedTeam } from './SimplifiedTeam';
 import { CenteredMember, CenteredTeam } from './CenteredLayout';
@@ -67,8 +68,9 @@ export default function ProfileSimplifiedPrototype() {
 
   return (
     <div className={s.root}>
-      <div className={clsx(band.demoSwitch, s.band)}>
+      <div className={clsx(bar.previewBar, s.reviewBar)} role="group" aria-label="Prototype controls">
         <Switch
+          first
           label="Profile"
           value={profile}
           options={[
@@ -132,32 +134,36 @@ export default function ProfileSimplifiedPrototype() {
   );
 }
 
+/* One group in the black review bar: a grey label, then the options as
+   white-on-black pills, the picked one inverted. Groups after the first get
+   the registry's divider. */
 function Switch<T extends string>({
   label,
   value,
   options,
   onChange,
+  first = false,
 }: {
   label: string;
   value: T;
   options: [T, string][];
   onChange: (value: T) => void;
+  first?: boolean;
 }) {
   return (
-    <div className={band.demoSwitchGroup}>
-      <span className={band.demoSwitchLabel}>{label}</span>
-      <div className={band.demoSwitchRow}>
-        {options.map(([v, text]) => (
-          <button
-            key={v}
-            type="button"
-            className={clsx(band.demoSwitchBtn, { [band.active]: v === value })}
-            onClick={() => onChange(v)}
-          >
-            {text}
-          </button>
-        ))}
-      </div>
-    </div>
+    <>
+      <span className={clsx(bar.previewLabel, !first && bar.previewLabelGap)}>{label}</span>
+      {options.map(([v, text]) => (
+        <button
+          key={v}
+          type="button"
+          aria-pressed={v === value}
+          className={clsx(bar.previewBtn, { [bar.previewBtnOn]: v === value })}
+          onClick={() => onChange(v)}
+        >
+          {text}
+        </button>
+      ))}
+    </>
   );
 }

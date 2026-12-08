@@ -81,6 +81,21 @@ export type Researcher = {
   photo?: string;
   /** Booking link (fictional). With one, the profile offers Schedule Meeting instead of Request an intro. */
   officeHours?: string;
+  /** Network teams, in the member profile's shape (production TeamsList). */
+  teams?: ResearcherTeam[];
+  /** Network projects, in the member profile's shape (production ContributionsList). */
+  projectContributions?: ResearcherProject[];
+};
+
+export type ResearcherTeam = { id: string; name: string; role: string; logo: null; mainTeam: boolean };
+export type ResearcherProject = {
+  uid: string;
+  projectUid: string;
+  role: string;
+  currentProject: boolean;
+  startDate: string;
+  endDate: string | null;
+  project: { name: string; isDeleted: false; logo: null };
 };
 
 /** Stock placeholder faces (i.pravatar.cc, as f1-who-viewed uses), chosen as calm portraits. Fictional people. */
@@ -121,7 +136,12 @@ const BASE_RESEARCHERS: Researcher[] = [
         coauthorIds: ['hana-sato'],
         otherCoauthors: ['R. Lindqvist'],
       },
-      { title: 'vc-bench: reproducible commitment benchmarks', kind: 'Code', year: 2026, coauthorIds: ['daniel-okafor'] },
+      {
+        title: 'vc-bench: reproducible commitment benchmarks',
+        kind: 'Code',
+        year: 2026,
+        coauthorIds: ['daniel-okafor'],
+      },
       { title: 'Notes on proof size and verifier time', kind: 'Technical note', year: 2025, coauthorIds: [] },
     ],
     collaborators: [
@@ -266,7 +286,8 @@ const BASE_RESEARCHERS: Researcher[] = [
     topics: ['Threshold cryptography', 'Vector commitments'],
     current: {
       title: 'Threshold signatures without a trusted dealer',
-      summary: 'Hana designs a key setup for threshold BLS that needs no trusted party. She targets bridges with many signers.',
+      summary:
+        'Hana designs a key setup for threshold BLS that needs no trusted party. She targets bridges with many signers.',
       since: '2026-01',
     },
     works: [
@@ -300,7 +321,8 @@ const BASE_RESEARCHERS: Researcher[] = [
     topics: ['Mechanism design', 'Agent-based simulation'],
     current: {
       title: 'Collateral rules for proof-of-storage markets',
-      summary: 'Mei-Lin simulates how collateral and sample rates change provider behavior. She models honest and lazy providers.',
+      summary:
+        'Mei-Lin simulates how collateral and sample rates change provider behavior. She models honest and lazy providers.',
       since: '2025-09',
     },
     works: [
@@ -362,7 +384,8 @@ const BASE_RESEARCHERS: Researcher[] = [
     topics: ['Public goods funding', 'Governance'],
     current: {
       title: 'Fair ways to judge research impact',
-      summary: 'Priya interviews funded researchers about impact reviews. She drafts a review method that they also accept.',
+      summary:
+        'Priya interviews funded researchers about impact reviews. She drafts a review method that they also accept.',
       since: '2026-06',
     },
     works: [
@@ -409,26 +432,129 @@ const BASE_RESEARCHERS: Researcher[] = [
 // first client render must agree. Older than the hand-written ten, so those lead.
 
 const FIRST = [
-  'Aiko', 'Bruno', 'Chiara', 'Dmitri', 'Elena', 'Farah', 'Gabriel', 'Ines', 'Jun', 'Kofi',
-  'Laila', 'Marco', 'Nadia', 'Oren', 'Paula', 'Quentin', 'Rosa', 'Samir', 'Tara', 'Ugo',
-  'Vera', 'Wen', 'Ximena', 'Yusuf', 'Zara', 'Anika', 'Bilal', 'Clara', 'Diego', 'Esther',
+  'Aiko',
+  'Bruno',
+  'Chiara',
+  'Dmitri',
+  'Elena',
+  'Farah',
+  'Gabriel',
+  'Ines',
+  'Jun',
+  'Kofi',
+  'Laila',
+  'Marco',
+  'Nadia',
+  'Oren',
+  'Paula',
+  'Quentin',
+  'Rosa',
+  'Samir',
+  'Tara',
+  'Ugo',
+  'Vera',
+  'Wen',
+  'Ximena',
+  'Yusuf',
+  'Zara',
+  'Anika',
+  'Bilal',
+  'Clara',
+  'Diego',
+  'Esther',
 ];
 const LAST = [
-  'Abara', 'Bergström', 'Castell', 'Dufort', 'Eklund', 'Ferraz', 'Goran', 'Halloran', 'Ivers', 'Jaramillo',
-  'Kestrel', 'Lindell', 'Moreau', 'Nakagawa', 'Okonkwo', 'Pellegrini', 'Quist', 'Rourke', 'Sandoval', 'Thorne',
-  'Umeki', 'Valdés', 'Whitcombe', 'Xu', 'Yilmaz', 'Zeller', 'Arden', 'Brisco', 'Calloway', 'Demir',
+  'Abara',
+  'Bergström',
+  'Castell',
+  'Dufort',
+  'Eklund',
+  'Ferraz',
+  'Goran',
+  'Halloran',
+  'Ivers',
+  'Jaramillo',
+  'Kestrel',
+  'Lindell',
+  'Moreau',
+  'Nakagawa',
+  'Okonkwo',
+  'Pellegrini',
+  'Quist',
+  'Rourke',
+  'Sandoval',
+  'Thorne',
+  'Umeki',
+  'Valdés',
+  'Whitcombe',
+  'Xu',
+  'Yilmaz',
+  'Zeller',
+  'Arden',
+  'Brisco',
+  'Calloway',
+  'Demir',
 ];
-const ROLES = ['Research Scientist', 'PhD Researcher', 'Research Engineer', 'Postdoctoral Researcher', 'Senior Researcher', 'Associate Professor'];
-const LABS = ['Lattice Works', 'Halden Measurement Group', 'Cobalt Proof Lab', 'Riverbend University', 'Northgate Institute', 'Open Commons Lab', 'Meridian Systems Lab', 'Ashgrove College', undefined];
-const PLACES = ['Lisbon, Portugal', 'Berlin, Germany', 'Toronto, Canada', 'Nairobi, Kenya', 'Singapore', 'Austin, USA', 'Zurich, Switzerland', 'Seoul, South Korea', 'Buenos Aires, Argentina', 'Paris, France', undefined];
+const ROLES = [
+  'Research Scientist',
+  'PhD Researcher',
+  'Research Engineer',
+  'Postdoctoral Researcher',
+  'Senior Researcher',
+  'Associate Professor',
+];
+const LABS = [
+  'Lattice Works',
+  'Halden Measurement Group',
+  'Cobalt Proof Lab',
+  'Riverbend University',
+  'Northgate Institute',
+  'Open Commons Lab',
+  'Meridian Systems Lab',
+  'Ashgrove College',
+  undefined,
+];
+const PLACES = [
+  'Lisbon, Portugal',
+  'Berlin, Germany',
+  'Toronto, Canada',
+  'Nairobi, Kenya',
+  'Singapore',
+  'Austin, USA',
+  'Zurich, Switzerland',
+  'Seoul, South Korea',
+  'Buenos Aires, Argentina',
+  'Paris, France',
+  undefined,
+];
 const FOCI: FocusKey[] = ['crypto', 'networks', 'incentives', 'governance', 'crypto', 'networks', 'incentives'];
 const KINDS: WorkKind[] = ['Paper', 'Preprint', 'Code', 'Dataset', 'Technical note'];
 
 const QUESTIONS: Record<FocusKey, string[]> = {
-  crypto: ['Smaller proofs for recursive verification', 'Commitments that survive key rotation', 'Threshold signing without a coordinator', 'Faster provers on consumer GPUs'],
-  networks: ['Where lookups stall in large DHTs', 'Cheap proofs that data is still stored', 'Measuring churn across public networks', 'Routing content without a central index'],
-  incentives: ['Fee rules that resist collusion', 'Simulating storage markets under stress', 'Auctions that small providers can join', 'Rewards that keep nodes honest over time'],
-  governance: ['How small grants change what gets built', 'Voting rules for open-source funds', 'Measuring the reach of public goods', 'Policy for shared research infrastructure'],
+  crypto: [
+    'Smaller proofs for recursive verification',
+    'Commitments that survive key rotation',
+    'Threshold signing without a coordinator',
+    'Faster provers on consumer GPUs',
+  ],
+  networks: [
+    'Where lookups stall in large DHTs',
+    'Cheap proofs that data is still stored',
+    'Measuring churn across public networks',
+    'Routing content without a central index',
+  ],
+  incentives: [
+    'Fee rules that resist collusion',
+    'Simulating storage markets under stress',
+    'Auctions that small providers can join',
+    'Rewards that keep nodes honest over time',
+  ],
+  governance: [
+    'How small grants change what gets built',
+    'Voting rules for open-source funds',
+    'Measuring the reach of public goods',
+    'Policy for shared research infrastructure',
+  ],
 };
 
 function daysBefore(base: string, days: number) {
@@ -479,13 +605,85 @@ const GENERATED: Researcher[] = Array.from({ length: 90 }, (_, i) => {
 const OFFICE_HOURS_IDS = new Set(['amara-osei', 'ravi-menon', 'lena-brandt']);
 const booking = (id: string) => `https://cal.com/${id}/30min`;
 
+/* ---- Teams and projects (fictional), as every network profile shows them ---- */
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+/** The affiliation is their primary team; independents have none. */
+const affiliationTeam = (r: Researcher): ResearcherTeam[] =>
+  r.affiliation ? [{ id: slug(r.affiliation), name: r.affiliation, role: r.role, logo: null, mainTeam: true }] : [];
+
+const EXTRA_TEAMS: Record<string, ResearcherTeam[]> = {
+  'amara-osei': [{ id: 'pl-research', name: 'PL Research Collective', role: 'Advisor', logo: null, mainTeam: false }],
+  'lena-brandt': [{ id: 'pl-research', name: 'PL Research Collective', role: 'Fellow', logo: null, mainTeam: false }],
+  'ravi-menon': [
+    { id: 'cryptoecon-lab', name: 'CryptoEcon Lab', role: 'Research Advisor', logo: null, mainTeam: false },
+  ],
+};
+
+const project = (
+  id: string,
+  name: string,
+  role: string,
+  startDate: string,
+  endDate: string | null = null,
+): ResearcherProject => ({
+  uid: `${id}-${slug(name)}`,
+  projectUid: slug(name),
+  role,
+  currentProject: endDate === null,
+  startDate: `${startDate}-01T00:00:00.000Z`,
+  endDate: endDate ? `${endDate}-01T00:00:00.000Z` : null,
+  project: { name, isDeleted: false, logo: null },
+});
+
+const BASE_PROJECTS: Record<string, ResearcherProject[]> = {
+  'amara-osei': [
+    project('amara-osei', 'Light Client Commitments', 'Research Lead', '2025-03'),
+    project('amara-osei', 'Folding Proofs Toolkit', 'Contributor', '2023-06', '2025-01'),
+  ],
+  'jonas-whitfield': [project('jonas-whitfield', 'DHT Churn Observatory', 'Lead Researcher', '2024-09')],
+  'tomas-ferreira': [project('tomas-ferreira', 'DHT Churn Observatory', 'Research Engineer', '2024-09')],
+  'lena-brandt': [
+    project('lena-brandt', 'Open Storage Research Grant', 'Co-investigator', '2026-01'),
+    project('lena-brandt', 'DHT Churn Observatory', 'Advisor', '2024-11'),
+  ],
+  'daniel-okafor': [project('daniel-okafor', 'Folding Proofs Toolkit', 'Maintainer', '2024-02')],
+  'hana-sato': [project('hana-sato', 'Light Client Commitments', 'Research Scientist', '2025-03')],
+  'mei-lin-zhao': [
+    project('mei-lin-zhao', 'Storage Collateral Markets', 'PhD Researcher', '2025-09'),
+    project('mei-lin-zhao', 'Open Storage Research Grant', 'Co-investigator', '2026-01'),
+  ],
+  'ravi-menon': [project('ravi-menon', 'Storage Collateral Markets', 'Principal Investigator', '2025-09')],
+  'priya-raman': [project('priya-raman', 'Impact Review Commons', 'Research Lead', '2025-05')],
+  'sofia-marquez': [project('sofia-marquez', 'Impact Review Commons', 'Policy Researcher', '2025-05')],
+};
+
+const FOCUS_PROJECTS: Record<FocusKey, string[]> = {
+  crypto: ['Folding Proofs Toolkit', 'Light Client Commitments'],
+  networks: ['DHT Churn Observatory', 'Gossip Bandwidth Study'],
+  incentives: ['Storage Collateral Markets', 'Retrieval Pricing Lab'],
+  governance: ['Impact Review Commons', 'Public Goods Funding Atlas'],
+};
+
+/** Generated people: one project in their focus area; every fourth has none (production shows "Not provided"). */
+const generatedProjects = (r: Researcher, i: number): ResearcherProject[] =>
+  i % 4 === 3 ? [] : [project(r.id, FOCUS_PROJECTS[r.focus][i % 2], r.role, r.current.since)];
+
 export const RESEARCHERS: Researcher[] = [
   ...BASE_RESEARCHERS.map((r) => ({
     ...r,
     photo: PHOTO_IDS[r.id] ? `https://i.pravatar.cc/160?img=${PHOTO_IDS[r.id]}` : undefined,
     officeHours: OFFICE_HOURS_IDS.has(r.id) ? booking(r.id) : undefined,
+    teams: [...affiliationTeam(r), ...(EXTRA_TEAMS[r.id] ?? [])],
+    projectContributions: BASE_PROJECTS[r.id] ?? [],
   })),
-  ...GENERATED.map((r, i) => ({ ...r, officeHours: i % 3 === 0 ? booking(r.id) : undefined })),
+  ...GENERATED.map((r, i) => ({
+    ...r,
+    officeHours: i % 3 === 0 ? booking(r.id) : undefined,
+    teams: affiliationTeam(r),
+    projectContributions: generatedProjects(r, i),
+  })),
 ];
 
 /** The visitor's LabOS identity when the preview is set to "Has a LabOS profile". Fictional. */
@@ -495,11 +693,40 @@ export const MOCK_LABOS_IDENTITY = {
   affiliation: 'Example Research Collective',
 };
 
-export type VisitorMode = 'new' | 'member';
+/**
+ * What an existing member's researcher-type LabOS profile already says (standup
+ * 2026-12-04: port it and ask them to approve it). Fictional.
+ */
+export const MOCK_PORTED: { line: string; focus: FocusKey; topics: string[] } = {
+  line: 'Cheaper storage proofs for light clients',
+  focus: 'networks',
+  topics: ['Storage proofs', 'Peer-to-peer networks'],
+};
+
+/**
+ * Works OpenAlex returns for the name (the V1 source; ORCID is optional). A name
+ * match can catch someone else's work, so the member ticks their own. Fictional.
+ */
+export const MOCK_OPENALEX_WORKS: (PublicWork & { id: string })[] = [
+  {
+    id: 'oa-1',
+    title: 'Sampling Storage Proofs at Network Scale',
+    kind: 'Paper',
+    year: 2026,
+    venue: 'Example Systems Workshop',
+    coauthorIds: [],
+  },
+  { id: 'oa-2', title: 'Light Clients Without Full Retrieval', kind: 'Preprint', year: 2025, coauthorIds: [] },
+  { id: 'oa-3', title: 'A Census of Public DHT Peers', kind: 'Dataset', year: 2024, coauthorIds: [] },
+];
+
+/** Only approved LabOS members can add research (V1). A new visitor signs in first. */
+export type VisitorMode = 'new' | 'member' | 'ported';
 
 export const VISITOR_OPTIONS: { value: VisitorMode; label: string }[] = [
   { value: 'new', label: 'New visitor' },
   { value: 'member', label: 'Has a LabOS profile' },
+  { value: 'ported', label: 'Has research on LabOS' },
 ];
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -532,4 +759,146 @@ export function initials(name: string): string {
 
 export function focusLabel(key: FocusKey): string {
   return FOCUS_AREAS.find((f) => f.key === key)?.label ?? key;
+}
+
+/**
+ * "Being discussed": topics with the most forum threads and network news in the
+ * last 30 days. Fictional. Each topic is one the directory knows, so it filters
+ * All researchers to the people who work on it.
+ */
+export type DiscussedTopic = {
+  topic: string;
+  focus: FocusKey;
+  /** Forum threads and news posts in the last 30 days. */
+  discussions: number;
+  /** The newest thread, as its title reads. */
+  latest: { title: string; date: string };
+};
+
+export const DISCUSSED_TOPICS: DiscussedTopic[] = [
+  {
+    topic: 'Folding schemes',
+    focus: 'crypto',
+    discussions: 14,
+    latest: { title: 'Is a folding prover fast enough for client-side proofs yet?', date: '2026-12-01' },
+  },
+  {
+    topic: 'Storage proofs',
+    focus: 'networks',
+    discussions: 11,
+    latest: { title: 'Proof of replication costs after the new sealing pipeline', date: '2026-11-30' },
+  },
+  {
+    topic: 'Public goods funding',
+    focus: 'governance',
+    discussions: 9,
+    latest: { title: 'What we learned from three rounds of retro funding', date: '2026-11-28' },
+  },
+  {
+    topic: 'Agent-based simulation',
+    focus: 'incentives',
+    discussions: 7,
+    latest: { title: 'Simulating fee markets with LLM agents: useful or noise?', date: '2026-11-27' },
+  },
+  {
+    topic: 'DHT',
+    focus: 'networks',
+    discussions: 5,
+    latest: { title: 'Lookup latency numbers from the November crawl', date: '2026-11-24' },
+  },
+];
+
+/** Research events from the Events page, the next few. Fictional. */
+export type ResearchEvent = {
+  id: string;
+  name: string;
+  /** The name on a hero chip. */
+  short: string;
+  /** YYYY-MM-DD; end only when it runs longer than a day. */
+  start: string;
+  end?: string;
+  place: string;
+  focus: FocusKey;
+  host: string;
+  /** How many directory researchers said they're going. */
+  going: number;
+};
+
+export const RESEARCH_EVENTS: ResearchEvent[] = [
+  {
+    id: 'neurips-retreat',
+    name: 'Research retreat at NeurIPS',
+    short: 'NeurIPS retreat',
+    start: '2026-12-07',
+    end: '2026-12-08',
+    place: 'San Diego, CA',
+    focus: 'incentives',
+    host: 'Protocol Labs Research',
+    going: 9,
+  },
+  {
+    id: 'zk-day-lisbon',
+    name: 'Zero-knowledge proofs day',
+    short: 'ZK proofs day',
+    start: '2026-12-15',
+    place: 'Lisbon, Portugal',
+    focus: 'crypto',
+    host: 'Lattice Works',
+    going: 6,
+  },
+  {
+    id: 'p2p-measurement',
+    name: 'Peer-to-peer measurement workshop',
+    short: 'P2P measurement',
+    start: '2027-01-14',
+    end: '2027-01-15',
+    place: 'Paris, France',
+    focus: 'networks',
+    host: 'Halden Measurement Group',
+    going: 5,
+  },
+  {
+    id: 'commons-summit',
+    name: 'Public goods funding summit',
+    short: 'Public goods summit',
+    start: '2027-02-03',
+    place: 'Berlin, Germany',
+    focus: 'governance',
+    host: 'Protocol Labs Research',
+    going: 4,
+  },
+  {
+    id: 'mechanism-seminar',
+    name: 'Mechanism design seminar',
+    short: 'Mechanism design seminar',
+    start: '2027-02-17',
+    place: 'Online',
+    focus: 'incentives',
+    host: 'Northgate Institute',
+    going: 11,
+  },
+  {
+    id: 'storage-proofs-meetup',
+    name: 'Storage proofs meetup',
+    short: 'Storage proofs meetup',
+    start: '2027-03-04',
+    place: 'Zurich, Switzerland',
+    focus: 'networks',
+    host: 'Meridian Systems Lab',
+    going: 3,
+  },
+];
+
+/** "Dec 7–8", "Dec 15", "Jan 14–15". */
+export function formatEventDates(start: string, end?: string): string {
+  const [, sm, sd] = start.split('-').map(Number);
+  if (!end) return `${MONTHS[sm - 1]} ${sd}`;
+  const [, em, ed] = end.split('-').map(Number);
+  return em === sm ? `${MONTHS[sm - 1]} ${sd}–${ed}` : `${MONTHS[sm - 1]} ${sd} – ${MONTHS[em - 1]} ${ed}`;
+}
+
+/** The date tile: month and day of the start. */
+export function eventDay(start: string): { month: string; day: number } {
+  const [, m, d] = start.split('-').map(Number);
+  return { month: MONTHS[m - 1], day: d };
 }

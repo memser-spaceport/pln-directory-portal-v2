@@ -1,0 +1,532 @@
+@use 'styles/media';
+
+/* Prototype routes have no pinned 80px SiteHeader; the shell's sticky rail
+   offsets against it (design lesson 10). */
+.root {
+  --app-header-height: 0px;
+}
+
+/* Full width of the content column. From 1024 the sides match the toolbar's
+   40px, so the pills, cards and grid start under the page title (lesson 13). */
+.body.body {
+  min-width: 0;
+  flex: 1;
+  padding: 8px 8px 48px;
+
+  @include media.breakpoint-1024 {
+    padding: 8px 40px 48px;
+  }
+}
+
+.cardLink {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Production's grid is fixed 176/289px columns, centred. Stretched here: the
+   columns fill the row, so the grid's edges are the page's edges. */
+.sectionGrid.sectionGrid {
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  justify-content: stretch;
+  padding: 0;
+
+  @include media.breakpoint-1024 {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+}
+
+/* ── Pills ───────────────────────────────────────────────────────── */
+
+/* Home's news pills (TeamNews .cat) at the events redesign's page size, white
+   at rest on the grey page. Chosen is the soft brand state — light fill, brand
+   border and text — rather than Home's solid fill: on a page with blue links
+   and a blue sort, a solid pill would be the loudest thing on it. */
+.pillRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+
+  // Phones: one sideways row rather than three lines of pills over the list.
+  @include media.mobile-only {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-right: -8px;
+    padding-right: 8px;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
+
+.pill.pill {
+  flex-shrink: 0;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  background: var(--background-base-white, #ffffff);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+
+  &:hover {
+    border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+    color: var(--foreground-neutral-primary, #0a0c11);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--foreground-brand-primary, #1b4dff);
+    background: var(--background-brand-subtle, #eef2ff);
+    color: var(--foreground-brand-primary, #1b4dff);
+  }
+}
+
+.pillCount {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+
+  [aria-pressed='true'] > & {
+    color: var(--foreground-brand-primary, #1b4dff);
+  }
+}
+
+/* ── Collection cards ────────────────────────────────────────────── */
+
+/* Two across from 1024: wide and short, an illustrated header over a title
+   row and three people side by side — a different object from the tall,
+   centred member cards in the grid below. */
+.collections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 40px;
+
+  @include media.breakpoint-1024 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 12px;
+  background: var(--background-base-white, #fff);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+/* The whole card opens its collection. Hover is the card's, not a person's:
+   it lifts, the cover leans in and the See all arrow moves. Hovering a person
+   lights only that row (people sit above the card's target). */
+.card:has(.cardTarget:hover) {
+  border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  box-shadow: 0 6px 20px rgba(14, 15, 17, 0.08);
+  transform: translateY(-2px);
+
+  .cardArt {
+    transform: scale(1.04);
+  }
+
+  .cardTarget {
+    text-decoration: underline;
+  }
+
+  .cardTarget svg {
+    transform: translateX(2px);
+  }
+}
+
+.card:has(.cardTarget:focus-visible) {
+  outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+  outline-offset: 2px;
+}
+
+.cardTarget {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.cardCover {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .cardArt {
+    transition: none;
+  }
+
+  .card:has(.cardTarget:hover) {
+    transform: none;
+
+    .cardArt {
+      transform: none;
+    }
+  }
+}
+
+.cardArt {
+  display: block;
+  width: 100%;
+  height: 96px;
+  transition: transform 0.3s ease;
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 20px 20px;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cardHeading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cardTitle {
+  margin: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.cardDescription {
+  margin: 0;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.people {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.person {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: -6px;
+  padding: 6px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+  }
+
+  // Phones: the face over the name, so three still fit across.
+  @include media.mobile-only {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+  }
+}
+
+.personImage {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+}
+
+.personImageSquare {
+  border-radius: 8px;
+}
+
+.personText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+}
+
+.personName,
+.personSub {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.personName {
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.personSub {
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 12px;
+  line-height: 18px;
+
+  @include media.mobile-only {
+    display: none;
+  }
+}
+
+/* A chosen pill: what the group is made of, on the white card ground but
+   with no cover — the totals line, then a row of labelled chip groups. */
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 16px 20px 20px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 12px;
+  background: var(--background-base-white, #fff);
+}
+
+.summaryStats {
+  margin: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.summaryGroups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+}
+
+.summaryGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.summaryLabel {
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.summaryItems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+
+/* Production Badge without its border, on a grey fill, with a coloured dot
+   leading the label. */
+.summaryBadge.summaryBadge {
+  gap: 6px;
+  padding: 2px 10px 2px 8px;
+  background: var(--transparent-dark-6, rgba(14, 15, 17, 0.06));
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.summaryDot.summaryDot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+}
+
+.summaryCount {
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.sectionCount {
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+  margin-left: 4px;
+}
+
+.seeAll {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--foreground-brand-primary, #1b4dff);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 24px;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  svg {
+    transition: transform 0.15s ease;
+  }
+
+  &:hover svg {
+    transform: translateX(2px);
+  }
+}
+
+/* ── The grid under the cards ────────────────────────────────────── */
+
+.tier {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  & + & {
+    margin-top: 32px;
+  }
+}
+
+/* A step under the 28px page title — the rank the newsfeed's section titles
+   use — with the count in the toolbar count's grey. */
+.tierTitle {
+  margin: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+/* ── Filter rail ─────────────────────────────────────────────────── */
+
+.filterCount {
+  margin-left: auto;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* ── Cards: the fact line ────────────────────────────────────────── */
+
+/* Member card: production's body is a centred column; the fact line closes it
+   under a hairline so it reads as the card's footer, not a fourth meta row.
+   Production fixes the card at 176/289px; here it fills its stretched column. */
+.memberCard.memberCard {
+  width: 100%;
+  height: 100%;
+}
+
+.memberDetails.memberDetails {
+  flex: 1;
+  padding-bottom: 12px;
+}
+
+.teamDetails.teamDetails {
+  display: flex;
+  flex-direction: column;
+}
+
+.facts {
+  margin: auto 0 0;
+  padding-top: 10px;
+  width: 100%;
+  border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  text-align: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* At phone width two facts crop mid-word. A cut fact is worse than one fewer
+   (lesson 26 coda), so the phone card keeps the first. */
+.facts > span:nth-child(n + 2) {
+  display: none;
+
+  @include media.breakpoint-1024 {
+    display: inline;
+  }
+}
+
+.factDot {
+  margin: 0 6px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+/* The shell's right column is a flex item, so it grows to its widest child —
+   on phones the one-line pill row, which pushed the whole page past the
+   screen. Letting it shrink keeps the pills scrolling inside the page. */
+.shrink {
+  min-width: 0;
+}
+
+/* Production fixes the rail at 100vh − 80px because its list scrolls inside
+   the page. Here the whole page scrolls, so the white rail stopped partway
+   down. It now runs the full height of the page, and the filters inside stay
+   pinned to the top of the screen as the list scrolls. */
+.rail.rail {
+  @include media.breakpoint-1024 {
+    height: auto;
+    align-self: stretch;
+  }
+}
+
+.railInner {
+  @include media.breakpoint-1024 {
+    position: sticky;
+    top: 0;
+    max-height: 100vh;
+    overflow-y: auto;
+  }
+}
+
+/* The members prototype's search is 4px; the Sort by dropdown beside it is 8px.
+   Softened to match, so the toolbar's two controls are one family. */
+.search.search {
+  border-radius: 8px;
+}

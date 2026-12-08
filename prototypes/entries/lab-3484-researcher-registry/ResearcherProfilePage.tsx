@@ -7,7 +7,8 @@
  * Simplified (default) — profile-simplified's member page:
  *   header card (photo, name, affiliation | role | location, tags; Current research in the bio
  *   slot), then "Meet <first name>" (member-profile's MeetCard: Office hours with Schedule Meeting
- *   and past bookings, then Intro via the PL team), then Public work | People tabs, and a right rail.
+ *   and past bookings, then Intro via the PL team), then Profile (Public work, Teams, Project
+ *   Contributions) | People | Activity tabs, and a right rail.
  * Cover — profile-simplified's "Version: Cover" (Whop frame): a left-aligned header on a cover
  *   band, two equal presses (Follow, then the main way in), tabs, then content left and
  *   "Get in touch about" + Details on the right.
@@ -22,6 +23,7 @@
  * - Contact rail   → profile-shared/GetInTouchCard (+ IntroPress, ScheduleMeetingPress)
  * - Follow         → follow-shared/FollowPill
  * - Sections, tabs → DetailsSection family, production Tabs, TagsList
+ * - Teams, projects → production TeamsList + ContributionsList (member-profile's TeamsCard, ContributionsCard)
  * Deviations: no contact links (researchers have none in this mock) — ORCID sits with the current
  * research; the rail lists researchers in the same focus area (the shared SuggestedRail links to the
  * Maya prototype); Back returns to the directory view instead of routing.
@@ -37,6 +39,10 @@ import {
   DetailsSectionGreyContentContainer,
 } from '@/components/common/profile/DetailsSection';
 import { TagsList } from '@/components/common/profile/TagsList';
+import { TeamsList } from '@/components/page/member-details/TeamsDetails/components/TeamsList';
+import { ContributionsList } from '@/components/page/member-details/ContributionsDetails/components/ContributionsList';
+import type { IMember } from '@/types/members.types';
+import type { IUserInfo } from '@/types/shared.types';
 import { ChevronIcon, ExternalIcon } from '@/components/page/spv-spotlight/icons';
 import { CalendarBlankIcon } from '@/components/icons';
 import { useDefaultAvatar } from '@/hooks/useDefaultAvatar';
@@ -56,12 +62,13 @@ import { FollowPill } from '../follow-shared/FollowPill';
 import { RequestIntroButton } from '../intro-shared/RequestIntroButton';
 import type { useRequestIntro } from '../intro-shared/useRequestIntro';
 import { PersonAvatar } from './PersonAvatar';
+import { ResearcherEvents, ResearcherForum } from './ResearcherActivity';
 import { collectCoauthors, relationSentence } from './ResearcherProfileDrawer';
 import { focusLabel, formatMonth, formatUpdated, type Researcher } from './mocks';
 import s from './ResearcherRegistry.module.scss';
 
 export type ProfileLayout = 'simplified' | 'cover';
-type Tab = 'work' | 'people';
+type Tab = 'work' | 'people' | 'activity';
 
 type Props = {
   researcher: Researcher;
@@ -74,7 +81,7 @@ type Props = {
 };
 
 /** Fictional, steady per person (no randomness: SSR and the client must agree). */
-const pastBookings = (r: Researcher) => (r.id.length * 7) % 23 + 3;
+const pastBookings = (r: Researcher) => ((r.id.length * 7) % 23) + 3;
 
 export const ResearcherProfilePage = (props: Props) =>
   props.layout === 'cover' ? <CoverPage {...props} /> : <SimplifiedPage {...props} />;
@@ -208,7 +215,11 @@ function HeaderCard({ r }: { r: Researcher }) {
         </div>
         <div className={clsx(h.tags, mp.mTags, mp.fullRow)}>
           <span className={s.pageFocusTag}>{focusLabel(r.focus)}</span>
-          <TagsList tags={r.topics.map((title) => ({ title }))} tagsToShow={5} classes={{ tag: clsx(mp.skillTag, s.pageTag) }} />
+          <TagsList
+            tags={r.topics.map((title) => ({ title }))}
+            tagsToShow={5}
+            classes={{ tag: clsx(mp.skillTag, s.pageTag) }}
+          />
         </div>
       </div>
       <div className={clsx(profile.bioContainer, mp.mBio, mp.bioCloser)}>
@@ -233,7 +244,13 @@ function CoverPage({ researcher: r, all, intro, onOpen, onBack, backLabel }: Pro
   const presses = r.isYou ? null : (
     /* Content-width presses ("Make buttons not so wide"): one row spanning the Hero's two-column grid. */
     <div className={s.coverPresses}>
-      <FollowPill following={follow.following} onToggle={follow.toggle} name={r.name} size="s" className={s.coverPress} />
+      <FollowPill
+        following={follow.following}
+        onToggle={follow.toggle}
+        name={r.name}
+        size="s"
+        className={s.coverPress}
+      />
       {r.officeHours ? (
         <SchedulePress r={r} size="s" className={s.coverPress} />
       ) : (
@@ -398,8 +415,10 @@ function ProfileTabs({
       value={tab}
       onValueChange={(v) => setTab(v as Tab)}
       tabs={[
-        { value: 'work', label: 'Public work', badge: r.works.length ? String(r.works.length) : undefined },
+        /* "Profile", as on the member profile: Public work, then Teams and Project Contributions. */
+        { value: 'work', label: 'Profile' },
         { value: 'people', label: 'People', badge: people ? String(people) : undefined },
+        { value: 'activity', label: 'Activity' },
       ]}
       classes={{ root: className }}
     />
@@ -422,56 +441,68 @@ function TabContent({
     .map((c) => ({ ...c, person: all.find((p) => p.id === c.id) }))
     .filter((c): c is typeof c & { person: Researcher } => !!c.person);
 
+  if (tab === 'activity') {
+    return (
+      <>
+        <ResearcherEvents r={r} all={all} frame="page" />
+        <ResearcherForum key={r.id} r={r} frame="page" />
+      </>
+    );
+  }
+
   if (tab === 'work') {
     return (
-      <DetailsSection classes={{ root: mp.card }}>
-        <DetailsSectionHeader title="Public work" />
-        <DetailsSectionGreyContentContainer>
-          {r.works.length === 0 ? (
-            <p className={s.empty}>No public work yet.</p>
-          ) : (
-            <ul className={clsx(s.rows, s.workList)}>
-              {r.works.map((w) => {
-                const inDirectory = w.coauthorIds
-                  .map((id) => all.find((p) => p.id === id))
-                  .filter((p): p is Researcher => !!p);
-                const authors = [
-                  ...inDirectory.map((p) => (
-                    <button key={p.id} type="button" className={s.inlinePerson} onClick={() => onOpen(p.id)}>
-                      {p.name}
-                    </button>
-                  )),
-                  ...(w.otherCoauthors ?? []).map((n) => <span key={n}>{n}</span>),
-                ];
-                return (
-                  <li key={w.title} className={s.workRow}>
-                    <div className={s.workMain}>
-                      <a className={s.workTitle} href="#" onClick={(e) => e.preventDefault()}>
-                        {w.title}
-                        <span className={s.workOut} aria-hidden>
-                          <ExternalIcon />
-                        </span>
-                      </a>
-                      <p className={s.meta}>{[w.kind, w.venue, w.year].filter(Boolean).join(' · ')}</p>
-                      {authors.length > 0 && (
-                        <p className={s.workAuthors}>
-                          With{' '}
-                          {authors.map((node, i) => (
-                            <React.Fragment key={i}>
-                              {node}
-                              {i < authors.length - 1 ? ', ' : ''}
-                            </React.Fragment>
-                          ))}
-                        </p>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </DetailsSectionGreyContentContainer>
-      </DetailsSection>
+      <>
+        <DetailsSection classes={{ root: mp.card }}>
+          <DetailsSectionHeader title={r.works.length ? `Public work (${r.works.length})` : 'Public work'} />
+          <DetailsSectionGreyContentContainer>
+            {r.works.length === 0 ? (
+              <p className={s.empty}>No public work yet.</p>
+            ) : (
+              <ul className={clsx(s.rows, s.workList)}>
+                {r.works.map((w) => {
+                  const inDirectory = w.coauthorIds
+                    .map((id) => all.find((p) => p.id === id))
+                    .filter((p): p is Researcher => !!p);
+                  const authors = [
+                    ...inDirectory.map((p) => (
+                      <button key={p.id} type="button" className={s.inlinePerson} onClick={() => onOpen(p.id)}>
+                        {p.name}
+                      </button>
+                    )),
+                    ...(w.otherCoauthors ?? []).map((n) => <span key={n}>{n}</span>),
+                  ];
+                  return (
+                    <li key={w.title} className={s.workRow}>
+                      <div className={s.workMain}>
+                        <a className={s.workTitle} href="#" onClick={(e) => e.preventDefault()}>
+                          {w.title}
+                          <span className={s.workOut} aria-hidden>
+                            <ExternalIcon />
+                          </span>
+                        </a>
+                        <p className={s.meta}>{[w.kind, w.venue, w.year].filter(Boolean).join(' · ')}</p>
+                        {authors.length > 0 && (
+                          <p className={s.workAuthors}>
+                            With{' '}
+                            {authors.map((node, i) => (
+                              <React.Fragment key={i}>
+                                {node}
+                                {i < authors.length - 1 ? ', ' : ''}
+                              </React.Fragment>
+                            ))}
+                          </p>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </DetailsSectionGreyContentContainer>
+        </DetailsSection>
+        <TeamsAndProjects r={r} />
+      </>
     );
   }
 
@@ -486,7 +517,11 @@ function TabContent({
             <ul className={s.rows}>
               {coauthors.map((c) => (
                 <li key={c.key} className={s.personRow}>
-                  <PersonAvatar name={c.name} photo={c.id ? all.find((p) => p.id === c.id)?.photo : undefined} size="small" />
+                  <PersonAvatar
+                    name={c.name}
+                    photo={c.id ? all.find((p) => p.id === c.id)?.photo : undefined}
+                    size="small"
+                  />
                   <div className={s.personText}>
                     {c.id ? (
                       <button type="button" className={s.personName} onClick={() => onOpen(c.id!)}>
@@ -522,9 +557,7 @@ function TabContent({
                       {c.person.name}
                     </button>
                     <p className={s.relation}>
-                      <Badge variant="brand" noBorder>
-                        {c.relation}
-                      </Badge>
+                      <Badge variant="brand">{c.relation}</Badge>
                       <span>{relationSentence(r.name, c.person.name, c.relation)}</span>
                     </p>
                     <p className={s.meta}>{c.context}</p>
@@ -534,6 +567,31 @@ function TabContent({
             </ul>
           )}
         </DetailsSectionGreyContentContainer>
+      </DetailsSection>
+    </>
+  );
+}
+
+/* The member profile's Teams and Project Contributions sections (member-profile's TeamsCard and
+   ContributionsCard): production's lists, read-only, fed the researcher as a member. */
+const VIEWER = { uid: 'viewer', name: 'Viewer', email: 'viewer@pl.org' } as unknown as IUserInfo;
+
+function TeamsAndProjects({ r }: { r: Researcher }) {
+  const member = {
+    uid: r.id,
+    name: r.name,
+    teams: r.teams ?? [],
+    projectContributions: r.projectContributions ?? [],
+  } as unknown as IMember;
+  const teamCount = r.teams?.length ?? 0;
+  return (
+    <>
+      <DetailsSection classes={{ root: mp.card }}>
+        <DetailsSectionHeader title={teamCount ? `Teams (${teamCount})` : 'Teams'} />
+        <TeamsList member={member} userInfo={VIEWER} isEditable={false} onEdit={() => {}} />
+      </DetailsSection>
+      <DetailsSection classes={{ root: mp.card }}>
+        <ContributionsList member={member} userInfo={VIEWER} isEditable={false} onAdd={() => {}} onEdit={() => {}} />
       </DetailsSection>
     </>
   );

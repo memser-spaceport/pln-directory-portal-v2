@@ -8,9 +8,10 @@ import { FocusDot } from './FocusDot';
 import s from './FocusPills.module.scss';
 
 /**
- * The focus area pill row under the All Events toolbar (LAB-3540 section 1): "All focus areas", then each area with
- * events in the tab on show, with its count and its colour dot. Multi-select: a pill adds or removes its area, and "All
- * focus areas" clears them. It is the Focus area filter itself, so the page keeps it in `?focus=`.
+ * The focus area pill row under the All Events toolbar (LAB-3540 section 1): "All focus areas", then all four areas,
+ * each with its count in the tab on show and its colour dot. An area with no events keeps its pill with a 0 count
+ * (LAB-3550): there are only four, so a pick can show the empty state. Multi-select: a pill adds or removes its area,
+ * and "All focus areas" clears them. It is the Focus area filter itself, so the page keeps it in `?focus=`.
  */
 export function FocusPills({
   counts,
@@ -23,8 +24,6 @@ export function FocusPills({
   selected: string[];
   onChange: (codes: string[]) => void;
 }) {
-  const shown = FOCUS_AREA_CODES.filter((code) => (counts.get(code) ?? 0) > 0 || selected.includes(code));
-  if (!shown.length) return null;
   const toggle = (code: string) =>
     onChange(
       selected.includes(code)
@@ -41,7 +40,7 @@ export function FocusPills({
       >
         All focus areas
       </button>
-      {shown.map((code) => {
+      {FOCUS_AREA_CODES.map((code) => {
         const on = selected.includes(code);
         return (
           <button

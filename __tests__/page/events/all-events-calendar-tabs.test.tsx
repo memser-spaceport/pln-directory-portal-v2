@@ -752,8 +752,21 @@ describe('the focus area choices follow the tab (LAB-3540 QA)', () => {
     );
   const LIVE_AREAS = ['Digital Human Rights', 'Economies & Governance'];
   const PAST_AREAS = ['AI & Robotics', 'Neurotech'];
-  const LIVE_PILLS = ['All focus areas', 'Digital Human Rights 1', 'Economies & Governance 1'];
-  const PAST_PILLS = ['All focus areas', 'AI & Robotics 2', 'Neurotech 1'];
+  // All four areas keep their pill, at 0 with no event (LAB-3550).
+  const LIVE_PILLS = [
+    'All focus areas',
+    'Digital Human Rights 1',
+    'Economies & Governance 1',
+    'AI & Robotics 0',
+    'Neurotech 0',
+  ];
+  const PAST_PILLS = [
+    'All focus areas',
+    'Digital Human Rights 0',
+    'Economies & Governance 0',
+    'AI & Robotics 2',
+    'Neurotech 1',
+  ];
 
   it('a past month shows the past events’ areas and counts, in the pills and the rail, and this month the live ones', () => {
     renderPage(MONTH, { result: { ok: true, items: live() } });
@@ -789,7 +802,7 @@ describe('the focus area choices follow the tab (LAB-3540 QA)', () => {
     renderPage(`${MONTH}&focus=FA1`, { result: { ok: true, items: live() } });
     press('Previous month');
     expect(selected()).toBe('past');
-    expect(pills()).toEqual(['All focus areas', 'Digital Human Rights 0', 'AI & Robotics 2', 'Neurotech 1']);
+    expect(pills()).toEqual(PAST_PILLS);
     expect(within(rail()).getByRole('checkbox', { name: /Digital Human Rights/ })).toBeChecked();
   });
 });

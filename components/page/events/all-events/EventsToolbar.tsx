@@ -11,7 +11,7 @@ export const VIEW_LABEL: Record<AllEventsView, string> = { list: 'List', calenda
 
 /**
  * The When switch in every view (LAB-3418; in Calendar too since LAB-3460, where its tab follows the month or week on
- * show) and Past's year beside it, the rail's door with the applied count, and the view switch. Sticky under the site header on desktop; under 1024px the
+ * show) and Past's year beside it, the rail's door with the applied count, and the view switch. The page keeps it in view with the focus area pills (LAB-3550); under 1024px the
  * phone bar (MobileFilterWrapper) carries Filters and the view instead. The view switch only shows when more than one
  * view is available. Share (LAB-3540) comes after it, from 1024px.
  */

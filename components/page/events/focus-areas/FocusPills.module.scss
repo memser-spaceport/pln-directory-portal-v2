@@ -2,17 +2,17 @@
 
 // The Home news filter pills (TeamNews `.cat`, LAB-3540 section 1) at 28px with 14px text. The values come from
 // `components/page/home/TeamNews/TeamNews.module.scss`; AGENTS.md rule 15 keeps another feature's module out.
+// The row sits in the page's sticky controls (LAB-3550): the page sets the space around it.
 .row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 16px;
 
-  // Phones: one row that scrolls sideways.
+  // Phones: one row that scrolls sideways, edge to edge.
   @include media.mobile-only {
     flex-wrap: nowrap;
     overflow-x: auto;
-    margin: 12px -16px 0;
+    margin: 0 -16px;
     padding: 0 16px 2px;
     scrollbar-width: none;
 

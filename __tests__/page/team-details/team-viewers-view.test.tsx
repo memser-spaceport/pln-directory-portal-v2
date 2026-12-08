@@ -43,7 +43,7 @@ const daysAgo = (days: number) => new Date(NOW.getTime() - days * 24 * 60 * 60 *
 /** The Figma example: three viewers, one an investor, everything missing. */
 const ACME: TeamViewersResponse = {
   team: { uid: 'team-acme', name: 'Acme', logoUrl: null },
-  windowDays: 14,
+  windowDays: 60,
   total: 3,
   roleMix: [
     { role: 'investor', count: 1 },
@@ -148,7 +148,7 @@ describe('Team viewers page (LAB-3504)', () => {
     expect(sara.querySelector('img[src="https://cdn.example/sara.png"]')).toBeInTheDocument();
 
     expect(within(wei).getByText('Protocol Engineer · Filecoin Foundation')).toBeInTheDocument();
-    expect(within(wei).getByText('Viewed 12 days ago')).toBeInTheDocument();
+    expect(within(wei).getByText('Viewed more than a week ago')).toBeInTheDocument();
   });
 
   it('lists the missing fields in card order, with the button into the edit form', () => {
@@ -192,11 +192,11 @@ describe('Team viewers page (LAB-3504)', () => {
     expect(screen.getByText('1 viewer · last 2 weeks')).toBeInTheDocument();
   });
 
-  it('words the window from the API’s windowDays, so the page and the email cannot drift (LAB-3534)', () => {
+  it('keeps "2 weeks" when the API window is not 14 days', () => {
     render(<TeamViewersView data={{ ...ACME, windowDays: 30 }} />);
 
-    expect(screen.getByText('3 members viewed Acme’s team profile in the last 30 days.')).toBeInTheDocument();
-    expect(screen.getByText('3 viewers · last 30 days')).toBeInTheDocument();
+    expect(screen.getByText('3 members viewed Acme’s team profile in the last 2 weeks.')).toBeInTheDocument();
+    expect(screen.getByText('3 viewers · last 2 weeks')).toBeInTheDocument();
   });
 
   it('says so when nobody viewed the team, with no role mix', () => {

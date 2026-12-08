@@ -3,6 +3,7 @@ import Error from '@/components/core/error';
 import { TeamContactInfo } from '@/components/page/team-details/TeamContactInfo';
 import Funding from '@/components/page/team-details/funding';
 import { TeamDetails } from '@/components/page/team-details/TeamDetails';
+import { TeamPageViewRecorder } from '@/components/page/team-details/TeamPageViewRecorder';
 import { getMembers } from '@/services/members.service';
 import { getAllTeams, getTeam, getTeamUIDByAirtableId } from '@/services/teams.service';
 import { IMember } from '@/types/members.types';
@@ -45,6 +46,7 @@ async function Page(props: { params: Promise<ITeamDetailParams> }) {
 
   return (
     <>
+      <TeamPageViewRecorder teamUid={teamId} />
       <div className={styles?.fundraisingDetail}>
         <BackButton to={`/teams/${teamId}`} />
         <div className={styles?.fundraisingDetail__container}>

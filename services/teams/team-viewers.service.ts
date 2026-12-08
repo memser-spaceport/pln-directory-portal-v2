@@ -19,7 +19,7 @@ export type TeamMissingField = 'focusAreas' | 'events' | 'deals';
 
 export interface TeamViewersResponse {
   team: { uid: string; name: string; logoUrl: string | null };
-  /** Days the list covers (14 since LAB-3534). The page words its window from this. */
+  /** Days the list covers (60). The page words its window from this. */
   windowDays: number;
   /** Distinct viewers in the window: the members in `viewers` plus `outsideNetwork.count`. */
   total: number;

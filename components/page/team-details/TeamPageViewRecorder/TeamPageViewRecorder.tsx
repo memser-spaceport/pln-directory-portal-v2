@@ -8,7 +8,7 @@ interface Props {
 }
 
 /**
- * Records one team view per load of a team's profile page (LAB-3507). Renders nothing. The ref keeps
+ * Records one team view per load of a team page (LAB-3507). Renders nothing. The ref keeps
  * Strict Mode's second effect run from posting again; another team's uid posts for that team.
  * `recordTeamView` sends nothing without a session and swallows every failure.
  */

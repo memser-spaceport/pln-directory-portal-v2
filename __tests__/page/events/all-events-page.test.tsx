@@ -1356,13 +1356,19 @@ describe('LAB-3540', () => {
     Array.from(within(card(name)).getByTestId('event-focus-tags').children, (el) => el.textContent);
 
   describe('the focus area pills (section 1)', () => {
-    it('lists "All focus areas", then each area with events in code order, with counts', () => {
+    it('lists "All focus areas", then all four areas in code order, with counts (0 too, LAB-3550)', () => {
       renderFocus();
       expect(
         within(pills())
           .getAllByRole('button')
           .map((b) => b.textContent),
-      ).toEqual(['All focus areas', 'AI & Robotics 3', 'Neurotech 1']);
+      ).toEqual([
+        'All focus areas',
+        'Digital Human Rights 0',
+        'Economies & Governance 0',
+        'AI & Robotics 3',
+        'Neurotech 1',
+      ]);
       expect(pill(/^All focus areas/)).toHaveAttribute('aria-pressed', 'true');
     });
 
@@ -1392,6 +1398,63 @@ describe('LAB-3540', () => {
       const calendar = screen.getByTestId('events-calendar');
       expect(calendar.querySelector('[data-event-uid="both"]')).not.toBeNull();
       expect(calendar.querySelector('[data-event-uid="ai1"]')).toBeNull();
+    });
+  });
+
+  /** LAB-3550: all four focus area pills, also with no match, in the sticky controls. */
+  describe('all four focus area pills (LAB-3550)', () => {
+    const ALL_FOUR = ['Digital Human Rights', 'Economies & Governance', 'AI & Robotics', 'Neurotech'];
+    const names = () =>
+      within(pills())
+        .getAllByRole('button')
+        .map((b) => b.textContent?.replace(/ \d+$/, ''));
+
+    it('AC1: Live & upcoming and Past show all four, also an area with no match', () => {
+      renderFocus();
+      expect(names()).toEqual(['All focus areas', ...ALL_FOUR]);
+      expect(pill(/^Digital Human Rights/)).toHaveTextContent('Digital Human Rights 0');
+
+      // Past has no events here (the hook mock): every area keeps its pill, at 0.
+      fireEvent.click(screen.getByRole('tab', { name: /^Past/ }));
+      expect(names()).toEqual(['All focus areas', ...ALL_FOUR]);
+      expect(
+        within(pills())
+          .getAllByRole('button')
+          .slice(1)
+          .map((b) => b.textContent),
+      ).toEqual(ALL_FOUR.map((name) => `${name} 0`));
+    });
+
+    it('AC1: with no event in any area, the row still shows all four', () => {
+      renderPage({ result: { ok: true, items: [focusItems()[3]] } });
+      expect(names()).toEqual(['All focus areas', ...ALL_FOUR]);
+    });
+
+    it('AC2: only an area with no match shows the empty state, and its pill stays on', () => {
+      renderFocus();
+      fireEvent.click(pill(/^Economies & Governance/));
+      expect(storeParams().get('focus')).toBe('FA2');
+      expect(shown()).toEqual([]);
+      expect(screen.getByText('No live or upcoming events match')).toBeInTheDocument();
+      expect(pill(/^Economies & Governance/)).toHaveAttribute('aria-pressed', 'true');
+      expect(names()).toEqual(['All focus areas', ...ALL_FOUR]);
+    });
+
+    it('AC4: a shared link with two areas, one with no match, opens with both on', () => {
+      renderFocus('/events/all?focus=FA1|FA4');
+      expect(pill(/^Digital Human Rights/)).toHaveAttribute('aria-pressed', 'true');
+      expect(pill(/^Neurotech/)).toHaveAttribute('aria-pressed', 'true');
+      expect(pill(/^AI & Robotics/)).toHaveAttribute('aria-pressed', 'false');
+      expect(pill(/^All focus areas/)).toHaveAttribute('aria-pressed', 'false');
+      expect(shown()).toEqual(['both']);
+    });
+
+    it('AC3: the pills sit in the sticky controls with the toolbar and the Filters bar', () => {
+      renderFocus();
+      const controls = screen.getByTestId('events-sticky-controls');
+      expect(controls).toContainElement(pills());
+      expect(controls).toContainElement(screen.getByRole('tablist', { name: 'When' }));
+      expect(controls).toContainElement(screen.getByRole('button', { name: 'Share' }));
     });
   });
 

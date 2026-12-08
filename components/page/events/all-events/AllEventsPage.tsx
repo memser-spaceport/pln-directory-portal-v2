@@ -132,11 +132,23 @@ const noopSubscribe = () => () => {};
 const addressMonth = () =>
   typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get(MONTH_PARAM);
 
+/**
+ * The height of the controls that stay in view (LAB-3550): from 640px the toolbar with the focus area pills, and on
+ * phones the pills with the Filters bar. 0 when neither is sticky (jsdom, or the page before its styles load).
+ */
+function stuckHeight(...blocks: (HTMLElement | null)[]) {
+  // On phones `.controls` keeps `position: sticky` but has `display: contents`, so it has no box.
+  const stuck = blocks.find((el) => {
+    const style = el && getComputedStyle(el);
+    return style?.position === 'sticky' && style.display !== 'contents';
+  });
+  return stuck ? stuck.offsetHeight : 0;
+}
+
 /** Takes the visitor to the top of the list, under the bars that stay in view, when they are past it. */
-function backToTop(list: HTMLElement | null, toolbar: HTMLElement | null) {
-  if (!list || !toolbar) return;
-  // The toolbar stays in view from 640px, and can take two rows with the rail open.
-  const bar = getComputedStyle(toolbar).position === 'sticky' ? toolbar.offsetHeight : 0;
+function backToTop(list: HTMLElement | null, bar: number) {
+  if (!list) return;
+  // The controls can take more rows with the rail open, or the pills on a narrow screen.
   list.style.setProperty('--events-toolbar-height', `${bar}px`);
   const room = parseFloat(getComputedStyle(list).scrollMarginTop) || 0;
   // At once, for everyone: what is under the bars is another list, and a smooth run would load the photos on its way.
@@ -525,7 +537,9 @@ export function AllEventsPage({
     analytics.onEventsWhenChanged({ when: next, view });
   };
   const listRef = useRef<HTMLDivElement>(null);
-  const toolbarRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const pinnedRef = useRef<HTMLDivElement>(null);
   const yearPicked = useRef(false);
   /**
    * `recent` (no `year`), `all` or a year. `events-year-changed` keeps its contract (a year or `all`): "Most recent"
@@ -546,8 +560,27 @@ export function AllEventsPage({
   useLayoutEffect(() => {
     if (!yearPicked.current) return;
     yearPicked.current = false;
-    backToTop(listRef.current, toolbarRef.current);
+    backToTop(listRef.current, stuckHeight(controlsRef.current, pinnedRef.current));
   }, [pastYear]);
+  // The date column and the side calendar stick under the controls, so they follow the controls' measured height
+  // (LAB-3550: the pills joined them, and wrap on narrow screens).
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const measure = () => {
+      const bar = stuckHeight(controlsRef.current, pinnedRef.current);
+      if (bar) container.style.setProperty('--events-controls-height', `${bar}px`);
+      else container.style.removeProperty('--events-controls-height');
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    [controlsRef.current, pinnedRef.current].forEach((el) => el && observer?.observe(el));
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
+  }, [result.ok]);
   const setCalMode = (mode: CalMode) => {
     if (mode === calMode) return;
     setParam('cal', mode);
@@ -751,7 +784,7 @@ export function AllEventsPage({
 
   const content = (
     <div className={s.page}>
-      <div className={s.container}>
+      <div className={s.container} ref={containerRef}>
         <AllEventsHeader
           submitHref={submitHref}
           submitInApp={submitInApp}
@@ -766,54 +799,59 @@ export function AllEventsPage({
         ) : (
           <>
             {/* The toolbar sits right under the header (Polina, 2026-11-20): the city bands belong to List view, so a view
-                switch changes only what is under it and the switch never moves under the pointer. */}
-            <EventsToolbar
-              ref={toolbarRef}
-              count={visibleLive.length}
-              when={when}
-              pastCount={pastLoaded ? pastMatching.length : null}
-              onWhenChange={setWhen}
-              yearPicker={
-                past && pastQuery.data ? <YearPicker years={years} year={pastYear} onChange={setYear} /> : null
-              }
-              filterCount={filterCount}
-              railOpen={railOpen}
-              onToggleRail={() => setRailOpen((v) => !v)}
-              views={AVAILABLE_VIEWS}
-              view={view}
-              onViewChange={setView}
-              share={<ShareMenu getLink={shareLink} onEmbed={() => setEmbedOpen(true)} triggerRef={shareRef} />}
-            />
+                switch changes only what is under it and the switch never moves under the pointer. The toolbar and the
+                focus area pills stay in view together (LAB-3550): from 640px as one bar under the navbar; on phones the
+                toolbar scrolls away, and the pills stay with the Filters bar. */}
+            <div className={s.controls} ref={controlsRef} data-testid="events-sticky-controls">
+              <EventsToolbar
+                count={visibleLive.length}
+                when={when}
+                pastCount={pastLoaded ? pastMatching.length : null}
+                onWhenChange={setWhen}
+                yearPicker={
+                  past && pastQuery.data ? <YearPicker years={years} year={pastYear} onChange={setYear} /> : null
+                }
+                filterCount={filterCount}
+                railOpen={railOpen}
+                onToggleRail={() => setRailOpen((v) => !v)}
+                views={AVAILABLE_VIEWS}
+                view={view}
+                onViewChange={setView}
+                share={<ShareMenu getLink={shareLink} onEmbed={() => setEmbedOpen(true)} triggerRef={shareRef} />}
+              />
 
-            {/* The focus area pills (LAB-3540 section 1): the Focus area filter, in every view. */}
-            <FocusPills
-              counts={focusCounts}
-              selected={filters.focus}
-              onChange={(codes) => setParam('focus', codes.length ? encodeFilterValues(codes) : undefined)}
-            />
-
-            {/* Phones and tablets: the directory's Filters pill and bottom sheet (it hides itself from 1024px). */}
-            <div className={s.mobileFilters}>
-              <div className={s.mobileBar}>
-                <MobileFilterWrapper
-                  filterCount={filterCount}
-                  currentSort={view}
-                  sortOptions={viewOptions}
-                  sortByLabel="View:"
-                  onSortChange={(v) => setView(v as AllEventsView)}
-                  onClearFilters={clearFilters}
-                  renderFilter={(onClose) => (
-                    <AllEventsFilterRail
-                      events={railEvents}
-                      focusEvents={focusEvents}
-                      goingCount={goingCount}
-                      past={past}
-                      onClose={onClose}
-                      onClear={clearFilters}
-                      onCityPicked={onCityPicked}
-                    />
-                  )}
+              <div className={s.pinned} ref={pinnedRef}>
+                {/* The focus area pills (LAB-3540 section 1): the Focus area filter, in every view, all four (LAB-3550). */}
+                <FocusPills
+                  counts={focusCounts}
+                  selected={filters.focus}
+                  onChange={(codes) => setParam('focus', codes.length ? encodeFilterValues(codes) : undefined)}
                 />
+
+                {/* Phones and tablets: the directory's Filters pill and bottom sheet (it hides itself from 1024px). */}
+                <div className={s.mobileFilters}>
+                  <div className={s.mobileBar}>
+                    <MobileFilterWrapper
+                      filterCount={filterCount}
+                      currentSort={view}
+                      sortOptions={viewOptions}
+                      sortByLabel="View:"
+                      onSortChange={(v) => setView(v as AllEventsView)}
+                      onClearFilters={clearFilters}
+                      renderFilter={(onClose) => (
+                        <AllEventsFilterRail
+                          events={railEvents}
+                          focusEvents={focusEvents}
+                          goingCount={goingCount}
+                          past={past}
+                          onClose={onClose}
+                          onClear={clearFilters}
+                          onCityPicked={onCityPicked}
+                        />
+                      )}
+                    />
+                  </div>
+                </div>
               </div>
             </div>
 

@@ -115,7 +115,7 @@ Copy `.env.example` to `.env` for local setup. Key env vars: `DIRECTORY_API_URL`
 - Prettier: single quotes, 120 char print width
 - Client-only components for the root layout are `dynamic(..., { ssr: false })` exports in `app/ClientDynamics.tsx` (a `'use client'` module; `ssr: false` is not allowed in Server Components)
 - React Query hooks follow the pattern: fetcher function + `useQuery`/`useMutation` wrapper with query keys from domain constants
-- All Events (LAB-3540): focus area colours and covers come from `services/events/focus-areas.ts`; the pills write `?focus=`; Share holds Copy link and Embed; Past with no `year` shows the 10 most recent, `year=all` every year; the drawer cover needs `DrawerCoverProvider`. Spec: `openspec/specs/events/spec.md`
+- All Events (LAB-3540): focus area colours and covers come from `services/events/focus-areas.ts`; the pills write `?focus=`, show all four areas (0 too) and stick with the toolbar (LAB-3550, `--events-controls-height`); Share holds Copy link and Embed; Past with no `year` shows the 10 most recent, `year=all` every year; the drawer cover needs `DrawerCoverProvider`. Spec: `openspec/specs/events/spec.md`
 - Copy controls use `useCopyToClipboard()` (`hooks/useCopyToClipboard.ts`) or `CopyButton` (`@/components/ui/CopyButton`), with `CopyStatus` as the live region. No hand-rolled copied timers, toasts or tooltips. Rule: `openspec/specs/design-system/spec.md` (LAB-3480)
 
 ## Agent skills

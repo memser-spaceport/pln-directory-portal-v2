@@ -1,0 +1,428 @@
+@use 'styles/media';
+
+// LAB-3484 v4 Variant C (Agent mode). Token pairs from prototypes/CLAUDE.md §4
+// and ResearcherRegistry.module.scss. Badge and Button carry their own styles.
+
+$text: var(--foreground-neutral-primary, #0a0c11);
+$text-2: var(--foreground-neutral-secondary, #455468);
+$text-3: var(--foreground-neutral-tertiary, #8897ae);
+$brand: var(--foreground-brand-primary, #1b4dff);
+$brand-soft: var(--background-brand-subtle, #eef2ff);
+$border: var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+$border-muted: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+$hover-bg: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+$tint: var(--background-neutral-secondary, #f8fafc);
+$error: var(--foreground-error-primary, #d21a0e);
+$error-soft: var(--background-error-subtle, rgba(210, 26, 14, 0.06));
+
+.root {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 40px 16px 96px;
+  color: $text;
+
+  @include media.tablet-landscape {
+    padding: 56px 24px 96px;
+  }
+}
+
+.header {
+  margin-bottom: 32px;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: $text-3;
+}
+
+.title {
+  margin: 0;
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 500;
+}
+
+.lede {
+  margin: 8px 0 0;
+  max-width: 640px;
+  font-size: 16px;
+  line-height: 24px;
+  color: $text-2;
+}
+
+.layout {
+  display: grid;
+  gap: 24px;
+
+  @include media.desktop {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    align-items: start;
+  }
+}
+
+// Board: a matrix. Rows are bottlenecks, columns are statuses.
+$grid: 180px repeat(5, minmax(150px, 1fr));
+
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-x: auto;
+}
+
+.laneHead {
+  display: none;
+
+  @include media.tablet-landscape {
+    display: grid;
+    grid-template-columns: $grid;
+    gap: 8px;
+    min-width: 960px;
+    padding: 0 8px;
+  }
+}
+
+.laneLabel {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: $text-3;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.row {
+  display: grid;
+  gap: 8px;
+  padding: 12px 8px;
+  border: 1px solid $border;
+  border-radius: 12px;
+  background: $tint;
+
+  @include media.tablet-landscape {
+    grid-template-columns: $grid;
+    min-width: 960px;
+  }
+}
+
+.rowHead {
+  padding: 4px;
+}
+
+.rowTitle {
+  margin: 4px 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.rowSummary {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: $text-2;
+}
+
+.lane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 48px;
+}
+
+.laneMobile {
+  font-size: 12px;
+  line-height: 16px;
+  color: $text-3;
+
+  @include media.tablet-landscape {
+    display: none;
+  }
+}
+
+.empty {
+  font-size: 14px;
+  line-height: 20px;
+  color: $text-3;
+}
+
+.card {
+  padding: 12px;
+  border: 1px solid $border;
+  border-radius: 8px;
+  background: var(--background-neutral-primary, #fff);
+}
+
+.expiry {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: $brand;
+}
+
+.attempt {
+  margin-top: 8px;
+  padding: 8px;
+  border-left: 2px solid $error;
+  border-radius: 4px;
+  background: $error-soft;
+}
+
+.attemptLabel {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: $error;
+}
+
+.later {
+  padding: 0 6px;
+  border: 1px dashed $border-muted;
+  border-radius: 4px;
+  color: $text-3;
+}
+
+.editBox {
+  width: 100%;
+  min-height: 64px;
+  margin: 6px 0 2px;
+  padding: 8px;
+  border: 1px solid $border-muted;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  color: $text;
+  resize: vertical;
+}
+
+.toolGroups {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.groupLabel {
+  margin: 0 0 4px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: $text-3;
+}
+
+.toolList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  code {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: $tint;
+    font-size: 12px;
+    line-height: 16px;
+    color: $text;
+  }
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cardId {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 16px;
+  color: $text-3;
+}
+
+.cardTitle {
+  margin: 8px 0 4px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.cardNote {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: $text-2;
+}
+
+.failure {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+
+  dt {
+    font-weight: 600;
+    color: $text;
+  }
+
+  dd {
+    margin: 0 0 4px;
+    color: $text-2;
+  }
+}
+
+.by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: $text-3;
+}
+
+.byKind {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: $hover-bg;
+  font-weight: 600;
+  color: $text-2;
+}
+
+.byAgent {
+  background: $brand-soft;
+  color: $brand;
+}
+
+// Side panels
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.panel {
+  padding: 16px;
+  border: 1px solid $border;
+  border-radius: 12px;
+  background: var(--background-neutral-primary, #fff);
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.panelHint {
+  margin: 4px 0 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: $text-2;
+}
+
+.change {
+  padding: 12px 0;
+  border-top: 1px solid $border;
+}
+
+.changeMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: $text-3;
+}
+
+.changeText {
+  margin: 6px 0 2px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.changeEvidence {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: $text-2;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+// DS Button is inline-block (PROTOTYPING-GUIDE).
+.btn {
+  display: inline-flex;
+  align-items: center;
+}
+
+.log {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid $border;
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 12px;
+    line-height: 16px;
+    color: $text-2;
+  }
+}
+
+.logTitle {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.code {
+  max-height: 360px;
+  margin: 8px 0 0;
+  padding: 12px;
+  overflow: auto;
+  border-radius: 8px;
+  background: $tint;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 16px;
+  color: $text;
+  white-space: pre;
+}

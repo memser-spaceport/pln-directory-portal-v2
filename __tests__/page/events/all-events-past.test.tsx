@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { hydrateRoot } from 'react-dom/client';
 
 import { EventRows } from '@/components/page/events/all-events/map/EventRows';
+import { FocusPreferProvider } from '@/components/page/events/focus-areas/FocusPreferContext';
 import { AllEventsPage, type AllEventsPageProps } from '@/components/page/events/all-events/AllEventsPage';
 import { useAllEventsFilterStore } from '@/services/events/all-events-filters.store';
 import { pastLandingQuery } from '@/services/events/all-events.filters';
@@ -272,7 +273,7 @@ describe('the When switch', () => {
   it('the toolbar’s other controls stay on both tabs', () => {
     renderPage();
     const controls = () =>
-      [filtersDoor(), screen.getByRole('tablist', { name: 'View' }), screen.getByRole('button', { name: 'Embed' })].map(
+      [filtersDoor(), screen.getByRole('tablist', { name: 'View' }), screen.getByRole('button', { name: 'Share' })].map(
         (el) => el.isConnected,
       );
     expect(controls()).toEqual([true, true, true]);
@@ -301,7 +302,8 @@ describe('the When switch', () => {
     expect(within(filtersDoor()).getByText('2')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Remove filter past/i })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Show all events' }));
-    expect(storeParams().toString()).toBe('when=past');
+    // LAB-3540: and every year.
+    expect(storeParams().toString()).toBe('when=past&year=all');
     expect(listed()).toEqual(NEWEST_FIRST);
   });
 });
@@ -337,15 +339,15 @@ describe('what is past', () => {
     expect(listed().filter((uid) => uid === 'now')).toHaveLength(1);
   });
 
-  it('Near you, the rail and Browse by city follow: an ended event is not in what is coming up', () => {
+  it('Near you and the rail follow: an ended event is not in what is coming up', () => {
     renderPage(MEMBER);
-    expect(screen.getByRole('region', { name: 'Near you in Lisbon' })).toBeInTheDocument();
-    const cities = () => screen.getByRole('region', { name: 'Browse by city' });
-    expect(within(cities()).getByRole('button', { name: /^Lisbon/ })).toBeInTheDocument();
+    const near = () => screen.getByRole('region', { name: 'Near you in Lisbon' });
+    expect(near().querySelector('[data-event-uid="now"]')).not.toBeNull();
+    expect(within(rail()).getByText('Lisbon')).toBeInTheDocument();
     act(() => jest.advanceTimersByTime(30_000));
-    expect(within(cities()).queryByRole('button', { name: /^Lisbon/ })).toBeNull();
-    expect(screen.queryByRole('region', { name: /^Near you/ })).toBeNull();
-    expect(screen.getByText(/No upcoming events/)).toBeInTheDocument();
+    expect(near().querySelector('[data-event-uid="now"]')).toBeNull();
+    expect(within(near()).getByText('Nothing coming up in Lisbon yet.')).toBeInTheDocument();
+    expect(within(rail()).queryByText('Lisbon')).toBeNull();
   });
 
   describe('an event that has begun is in one of the two tabs, whichever list loads or goes stale', () => {
@@ -620,14 +622,48 @@ describe('the Past list', () => {
     expect(within(card('p-newyear')).getByText('9:00 AM UTC+0 · Day 1 of 5')).toBeInTheDocument();
   });
 
-  it('has no Near you, Add location, Browse by city or list heading', () => {
+  it('has no Near you card; Live & upcoming has it (LAB-3540 section 0.1)', () => {
     renderPage(MEMBER, PAST);
     expect(screen.queryByRole('region', { name: /Near you/ })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Browse by city' })).toBeNull();
-    expect(screen.queryByText('All live & upcoming')).toBeNull();
     fireEvent.click(liveTab());
     expect(screen.getByRole('region', { name: 'Near you in Lisbon' })).toBeInTheDocument();
-    expect(screen.getByText('All live & upcoming')).toBeInTheDocument();
+  });
+
+  describe('"Most recent" (LAB-3540 section 8)', () => {
+    // 12 past events, one a day from Nov 1 to Nov 12, 2030.
+    const twelve = () =>
+      Array.from({ length: 12 }, (_, i) => on(`p${i + 1}`, `2030-11-${String(i + 1).padStart(2, '0')}`)).reverse();
+    const uids = (n: number) =>
+      twelve()
+        .slice(0, n)
+        .map((e) => e.uid);
+
+    it('shows the 10 newest, counts all 12, and "Show all 12 past events" opens every year', () => {
+      pastEvents.state = query({ data: twelve() });
+      renderPage({}, PAST);
+      expect(listed()).toEqual(uids(10));
+      expect(tabTexts()).toEqual(['Live & upcoming 3', 'Past 12']);
+      fireEvent.click(screen.getByRole('button', { name: 'Show all 12 past events' }));
+      expect(storeParams().get('year')).toBe('all');
+      expect(listed()).toEqual(uids(12));
+      expect(screen.queryByRole('button', { name: /^Show all \d+ past events/ })).toBeNull();
+      expect(analytics.onEventsYearChanged).toHaveBeenCalledWith({ year: 'all', view: 'list' });
+    });
+
+    it('a filter narrows the 10, and with 10 or fewer matches there is no "Show all"', () => {
+      pastEvents.state = query({ data: twelve() });
+      renderPage({}, '/events/all?when=past&search=p1');
+      // p1, p10, p11 and p12 match.
+      expect(listed()).toEqual(['p12', 'p11', 'p10', 'p1']);
+      expect(screen.queryByRole('button', { name: /^Show all \d+ past events/ })).toBeNull();
+    });
+
+    it('the Map shows the same 10', () => {
+      pastEvents.state = query({ data: twelve() });
+      renderPage({}, '/events/all?when=past&view=map');
+      expect(screen.getByTestId('events-map')).toHaveAttribute('data-events', uids(10).join(','));
+    });
   });
 
   it('asks a member with no location for none on Past', () => {
@@ -1146,7 +1182,9 @@ describe('Calendar', () => {
 
 describe('Embed', () => {
   const scope = async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Embed' }));
+    // LAB-3540: Embed is in the Share menu.
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Embed on a website' }));
     await act(async () => void jest.advanceTimersByTime(500));
     const dialog = screen.getByRole('dialog');
     return { dialog, src: dialog.querySelector('iframe')?.getAttribute('src') };
@@ -1209,10 +1247,10 @@ describe('Embed', () => {
 });
 
 describe('the year', () => {
-  it('"All years", then each year with a past event by its first day, newest first', async () => {
+  it('"Most recent" (LAB-3540 section 8), "All years", then each year with a past event by its first day', async () => {
     renderPage({}, PAST);
-    expect(yearPicker()).toHaveTextContent('All years');
-    expect(await yearOptions()).toEqual(['All years', '2030', '2029']);
+    expect(yearPicker()).toHaveTextContent('Most recent');
+    expect(await yearOptions()).toEqual(['Most recent', 'All years', '2030', '2029']);
   });
 
   it('is there only on Past in List and Map', () => {
@@ -1246,10 +1284,17 @@ describe('the year', () => {
     expect(analytics.onEventsYearChanged.mock.calls).toEqual([[{ year: '2029', view: 'list' }]]);
     expect(analytics.onEventsFiltersApplied).not.toHaveBeenCalled();
 
+    // LAB-3540: no year is "Most recent", so "All years" is `year=all`.
     await pickYear('All years');
-    expect(storeParams().has('year')).toBe(false);
+    expect(storeParams().get('year')).toBe('all');
     expect(listed()).toEqual(['p-jan', 'p-newyear']);
     expect(analytics.onEventsYearChanged).toHaveBeenLastCalledWith({ year: 'all', view: 'list' });
+
+    // "Most recent" has no approved analytics value yet (LAB-3540): it records nothing.
+    await pickYear('Most recent');
+    expect(storeParams().has('year')).toBe(false);
+    expect(analytics.onEventsYearChanged).toHaveBeenCalledTimes(2);
+    expect(analytics.onEventsYearChanged.mock.calls.flat().map((c) => c.year)).not.toContain('recent');
   });
 
   it('goes by the first day: an event over New Year is in the year it began', () => {
@@ -1287,24 +1332,24 @@ describe('the year', () => {
     expect(within(rail()).getByText('Events I went to (1)')).toBeInTheDocument();
   });
 
-  it('"Show all events" clears it too, with or without filters', () => {
+  it('"Show all events" picks every year (`year=all`), with or without filters', () => {
     const page = renderPage({}, '/events/all?when=past&year=2019');
     fireEvent.click(screen.getByRole('button', { name: 'Show all events' }));
-    expect(storeParams().toString()).toBe('when=past');
+    expect(storeParams().toString()).toBe('when=past&year=all');
     expect(listed()).toEqual(NEWEST_FIRST);
     expect(analytics.onEventsYearChanged).toHaveBeenCalledWith({ year: 'all', view: 'list' });
     page.unmount();
 
     const map = renderPage({}, '/events/all?when=past&view=map&year=2029&search=zzz');
     fireEvent.click(screen.getByRole('button', { name: 'Show all events' }));
-    expect(storeParams().toString()).toBe('when=past&view=map');
+    expect(storeParams().toString()).toBe('when=past&view=map&year=all');
     map.unmount();
   });
 
   it('its options are not narrowed by the other filters', async () => {
     renderPage({}, '/events/all?when=past&year=2029&search=zzz');
     expect(yearPicker()).toHaveTextContent('2029');
-    expect(await yearOptions()).toEqual(['All years', '2030', '2029']);
+    expect(await yearOptions()).toEqual(['Most recent', 'All years', '2030', '2029']);
   });
 
   it('is no applied filter: not counted, and kept by Clear filters', () => {
@@ -1331,8 +1376,14 @@ describe('the year', () => {
     expect(card('now')).not.toBeNull();
   });
 
-  it.each(['all', '20', '20299', '2029x'])('ignores `year=%s`', (value) => {
+  it.each(['20', '20299', '2029x'])('ignores `year=%s`', (value) => {
     renderPage({}, `/events/all?when=past&year=${value}`);
+    expect(listed()).toEqual(NEWEST_FIRST);
+    expect(yearPicker()).toHaveTextContent('Most recent');
+  });
+
+  it('`year=all` is "All years" (LAB-3540 section 8)', () => {
+    renderPage({}, '/events/all?when=past&year=all');
     expect(listed()).toEqual(NEWEST_FIRST);
     expect(yearPicker()).toHaveTextContent('All years');
   });
@@ -1341,12 +1392,14 @@ describe('the year', () => {
     renderPage({}, '/events/all?when=past&year=2019');
     expect(screen.getByText('No past events match')).toBeInTheDocument();
     expect(yearPicker()).toHaveTextContent('2019');
-    expect(await yearOptions()).toEqual(['All years', '2030', '2029', '2019']);
+    expect(await yearOptions()).toEqual(['Most recent', 'All years', '2030', '2029', '2019']);
   });
 
   it('the embed link carries it, and the embed shows that year', async () => {
     const page = renderPage({}, '/events/all?when=past&year=2029');
-    fireEvent.click(screen.getByRole('button', { name: 'Embed' }));
+    // LAB-3540: Embed is in the Share menu.
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Embed on a website' }));
     await act(async () => void jest.advanceTimersByTime(500));
     expect(screen.getByRole('dialog').querySelector('iframe')).toHaveAttribute(
       'src',
@@ -1386,7 +1439,8 @@ describe('picking a year on a scrolled list', () => {
         const bar = parseFloat((el as HTMLElement).style.getPropertyValue('--events-toolbar-height')) || 0;
         return Object.assign(Object.create(style), { scrollMarginTop: `${80 + bar + 24}px` });
       }
-      return /toolbar$|toolbar /.test(el.className) ? Object.assign(Object.create(style), { position }) : style;
+      // The toolbar and the pills stick as one block, `.controls` (LAB-3550).
+      return /controls$|controls /.test(el.className) ? Object.assign(Object.create(style), { position }) : style;
     });
   });
   afterEach(() => {
@@ -1412,7 +1466,7 @@ describe('picking a year on a scrolled list', () => {
     expect(listedThen).toEqual([['p-newyear', 'p-dec']]);
   });
 
-  it('keeps clear of the toolbar, as tall as it is, where it stays in view', async () => {
+  it('keeps clear of the toolbar and the pills, as tall as they are, where they stay in view', async () => {
     renderPage({}, PAST);
     await pickYear('2029');
     expect(layout().style.getPropertyValue('--events-toolbar-height')).toBe('63px');
@@ -1487,9 +1541,9 @@ describe('photos load near the screen only', () => {
     expectLazy(card('p-photos'), 3, 2);
   });
 
-  it('on a Near you tile', () => {
+  it('not on a Near you row: it shows a date tile, no photo (LAB-3540 section 0.1)', () => {
     renderPage({ ...MEMBER, result: { ok: true, items: [on('near', '2030-12-03', withPhotos())] } });
-    expectLazy(screen.getByRole('region', { name: 'Near you in Lisbon' }), 3, 2);
+    expect(screen.getByRole('region', { name: 'Near you in Lisbon' }).querySelector('img')).toBeNull();
   });
 
   it('on a Week card and a card across days', () => {
@@ -1500,6 +1554,23 @@ describe('photos load near the screen only', () => {
     renderPage({ result: { ok: true, items } }, '/events/all?view=calendar&cal=week');
     expectLazy(card('one'), 3, 0);
     expectLazy(card('span'), 3, 0);
+  });
+
+  it('a row under the Map has its colour dot, a filtered area first (LAB-3540 section 2)', () => {
+    const rows = (preferred: string[]) =>
+      render(
+        <FocusPreferProvider value={preferred}>
+          <EventRows
+            events={[on('row', '2030-11-12', { focusAreas: ['FA3', 'FA4'] })]}
+            pastAsOf={TODAY}
+            goingUids={new Set()}
+            onOpen={jest.fn()}
+            onPrepare={jest.fn()}
+          />
+        </FocusPreferProvider>,
+      ).container;
+    expect(rows([]).querySelector('[data-focus-dot]')).toHaveAttribute('data-focus-dot', '#7b4dff');
+    expect(rows(['FA4']).querySelector('[data-focus-dot]')).toHaveAttribute('data-focus-dot', '#e0457b');
   });
 
   it('on a row under the Map', () => {
@@ -1587,7 +1658,8 @@ describe('a link to Past is Past from its first paint', () => {
       liveTab().textContent?.trim(),
     ];
     const served = drawn();
-    expect(served).toEqual(['true', '2', ['In person', 'Paris'], 'Live & upcoming 0']);
+    // LAB-3540 section 0.4: City comes before Mode in the rail, so its chip comes first too.
+    expect(served).toEqual(['true', '2', ['Paris', 'In person'], 'Live & upcoming 0']);
     await hydrate(url);
     expect(drawn()).toEqual(served);
   });
@@ -1682,11 +1754,12 @@ describe('the address', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Show all events' }));
       settle();
     };
+    // LAB-3540: "Show all events" picks every year too.
     showAll();
-    expect(window.location.search).toBe(PLAIN);
+    expect(window.location.search).toBe(`${PLAIN}&year=all`);
     goBackTo(`/events/embed${PLAIN}&search=zzz`);
     showAll();
-    expect(window.location.search).toBe(PLAIN);
+    expect(window.location.search).toBe(`${PLAIN}&year=all`);
     expect(listed()).toEqual(NEWEST_FIRST);
   });
 

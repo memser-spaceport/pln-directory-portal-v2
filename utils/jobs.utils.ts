@@ -7,6 +7,27 @@ const WORKPLACE_TYPE_LABELS: Record<string, string> = {
   hybrid: 'Hybrid',
 };
 
+const TEAM_TYPE_LABELS: Record<string, string> = {
+  portfolio: 'Portfolio',
+  network: 'Network',
+};
+
+/** "Portfolio" or "Network" for a team type, or null for a missing or unknown one. */
+export const teamTypeDisplayLabel = (raw: string | null | undefined): string | null =>
+  (raw && TEAM_TYPE_LABELS[raw]) || null;
+
+const PAY_PERIOD_FILTER_LABELS: Record<string, string> = {
+  year: 'per year',
+  month: 'per month',
+  hour: 'per hour',
+};
+
+/** A group's identity on the board. A board group shares its host team's uid, so the uid alone is not unique. */
+export const jobGroupKey = (team: { uid: string; boardGroup?: string | null }): string =>
+  team.boardGroup ? `${team.uid}:${team.boardGroup}` : team.uid;
+
+export const payPeriodFilterLabel = (raw: string): string => PAY_PERIOD_FILTER_LABELS[raw] ?? raw;
+
 export const workplaceTypeDisplayLabel = (raw: string): string => WORKPLACE_TYPE_LABELS[raw] ?? raw;
 
 export const buildWorkplaceTypeFacetItems = (workMode?: IJobsFacetItem[]): IJobsFacetItem[] => {
@@ -104,7 +125,7 @@ export const sortSeniorityValues = (items: IJobsFacetItem[]): IJobsFacetItem[] =
 export const filterStateFromURL = (searchParams: ReadonlyURLSearchParams | URLSearchParams): Record<string, string> => {
   const out: Record<string, string> = {};
   const sp = searchParams as URLSearchParams;
-  for (const key of ['q', 'sort']) {
+  for (const key of ['q', 'sort', 'teamType', 'windowDays', 'payMin', 'payCurrency', 'payPeriod']) {
     const value = sp.get(key);
     if (value) out[key] = value;
   }

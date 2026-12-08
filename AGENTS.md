@@ -127,6 +127,20 @@ Use the shared `NewsImage` for Home, News and story detail. Check image results 
 
 - Job board role facts (LAB-3515): the row and the detail pane build meta from `roleSeniorityLabel`, `formatPay` and `getRoleListedDate` in `utils/jobs.utils.ts`. Do not print "Unknown" or fall back to `lastUpdated` there. `getJobDate` stays for sorting, new counts and JSON-LD. Spec: `openspec/specs/job-board/spec.md`.
 
+## All Events page (LAB-3540)
+
+- Focus area codes, names, colours and covers live in `services/events/focus-areas.ts`. Use `focusAreaColor` or `useFocusColor`; do not add colours in components.
+- The page wraps its views in `FocusPreferProvider` with the codes in `?focus=`. A filtered area comes first in tags and sets the colour of a multi-area event.
+- The focus area pills (`components/page/events/focus-areas/FocusPills`) are the Focus area filter. They write `?focus=`; the chips leave focus out. Their choices and the rail's Focus area come from `focusEvents`: past events on a past Calendar month (`calPast`).
+- The pills always show all four areas, with 0 for an area with no events (LAB-3550). Do not hide a pill by its count.
+- The toolbar and the pills stick together in `.controls` from 640px. On phones `.controls` is `display: contents`, and `.pinned` sticks the pills with the Filters bar. Sticky offsets use `--events-controls-height`, which the page measures. Do not add a fixed toolbar height.
+- Use `EventCover` (or `EventImage` with `cover`) for an event with no photo. Seed it with the event uid, so the art is stable.
+- The drawer shows the cover only inside `DrawerCoverProvider` (`EventDrawer/DrawerCover.tsx`). Only All Events turns it on. Other pages keep no thumbnail.
+- Share (`all-events/ShareMenu`) opens Copy link and the Embed dialog. Copy link uses the Embed link's query on `/events/all`, plus `month` in Calendar and `going=true`.
+- Past with no `year` is "Most recent" (10 events). `year=all` is every year. Read it with `readPastYear`. "Most recent" sends no `events-year-changed` value.
+- Near you: "Add location" links to `/members/<uid>`. "Change" opens the location dialog.
+- Spec: `openspec/specs/events/spec.md`.
+
 ## Copy controls (LAB-3480)
 
 - Copy through `useCopyToClipboard()` (`hooks/useCopyToClipboard.ts`) or `CopyButton`. Do not add a new copied timer, toast or tooltip. Labels come from `copyStateLabel`: "Copied" or "<Thing> copied", never "!", and "Copy failed". Send a copy event only when `copy()` resolves `copied`.

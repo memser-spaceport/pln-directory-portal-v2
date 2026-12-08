@@ -35,7 +35,10 @@ export interface TeamEventsSectionProps {
   /** Demo Days first, then the team's past events newest first. */
   past: (TeamProfileDemoDay | TeamPastEvent)[];
   pastTotal: number;
-  /** The header's right side: "Add event" for the team's leads and admins. With it, the section is drawn even empty. */
+  /**
+   * The header's right side: "Submit event" and "Add event" for the team's leads and admins. With it, the section is
+   * drawn even empty.
+   */
   headerAction?: ReactNode;
 }
 

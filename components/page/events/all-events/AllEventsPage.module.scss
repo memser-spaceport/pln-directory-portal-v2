@@ -160,268 +160,39 @@
   }
 }
 
-/* ---------- Sections above the list (Near you, Browse by city) ---------- */
+/* ---------- City header ---------- */
 
-.section {
-  margin-top: 32px;
-}
-
-.sectionHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.sectionTitle {
-  margin: 0 0 12px;
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
-
-  .sectionHead & {
-    margin: 0;
-  }
-}
-
-.sectionLink {
-  padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
-  color: var(--foreground-brand-primary, #1b4dff);
-  cursor: pointer;
-  white-space: nowrap;
-
-  &:hover {
-    text-decoration: underline;
-  }
-}
-
-// "Near you in Lisbon · Change" (LAB-3394): the heading and a quiet text button beside it; "All Lisbon events" stays
-// the section's one link on the right.
-.nearTitle {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  column-gap: 8px;
-  min-width: 0;
-}
-
-.changeLocation {
-  padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
-  color: var(--foreground-neutral-secondary, #455468);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--foreground-neutral-primary, #0a0c11);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
-    outline-offset: 2px;
-    border-radius: 2px;
-  }
-}
-
-// No location, or no event in it: one white row (the city tiles' card), pin + sentence + the press.
-.askLocation {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
-  border-radius: 12px;
-  background: var(--background-base-white, #ffffff);
-
-  @include media.mobile-only {
-    flex-wrap: wrap;
-  }
-}
-
-.askLocationIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: var(--background-neutral-subtle, #f1f5f9);
-  color: var(--foreground-neutral-secondary, #455468);
-
-  svg {
-    margin: 0;
-    width: 18px;
-    height: 18px;
-  }
-}
-
-.askLocationText {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--foreground-neutral-secondary, #455468);
-
-  strong {
-    font-weight: 500;
-    color: var(--foreground-neutral-primary, #0a0c11);
-  }
-
-  @include media.mobile-only {
-    flex-basis: calc(100% - 48px);
-  }
-}
-
-.askLocationBtn {
-  flex-shrink: 0;
-  text-decoration: none;
-
-  @include media.mobile-only {
-    width: 100%;
-    justify-content: center;
-  }
-}
-
-.sectionEmpty {
-  margin: 0;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--foreground-neutral-secondary, #455468);
-}
-
-/* Browse by city: Luma Discover's tiles (a picture, the city, a count). Phones choose a city in Filters (LAB-3391). */
-.citySection {
-  @include media.mobile-only {
-    display: none;
-  }
-}
-
-// The no-events row's two wordings: from 640px it points at Browse by city, on phones at Filters.
-.fromTablet {
-  @include media.mobile-only {
-    display: none;
-  }
-}
-
-.onPhones {
-  display: none;
-
-  @include media.mobile-only {
-    display: inline;
-  }
-}
-
-.cityRow {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
-
-  @include media.tablet-landscape-only {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  @include media.tablet-portrait-only {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.cityCard {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 8px;
-  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
-  border-radius: 12px;
-  background: var(--background-base-white, #ffffff);
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  transition: border-color 0.15s ease;
-
-  &:hover {
-    border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
-    outline-offset: 2px;
-  }
-}
-
-.cityCardActive,
-.cityCardActive:hover {
-  border-color: var(--border-brand-subtle, #aebfff);
-  background: var(--background-brand-soft-surface, #f2f5ff);
-}
-
-.cityThumb {
-  flex-shrink: 0;
-  width: 48px;
-  height: 48px;
-  overflow: hidden;
-  border-radius: 8px;
-  background: var(--background-neutral-subtle, #f1f5f9);
-
-  img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    filter: grayscale(0.35);
-  }
-}
-
-// On the page's own grey, which the small tile's background would vanish into: a white tile, as the cards.
-.cityThumbLarge {
-  width: 64px;
-  height: 64px;
-  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
-  background: var(--background-neutral-primary, #ffffff);
-}
-
-.cityText {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.cityName {
-  overflow: hidden;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.cityMeta {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--foreground-neutral-secondary, #455468);
-  white-space: nowrap;
-}
-
-/* A city chosen: the band becomes where you are and the way back. The dated list follows it with no heading between. */
+/* A city chosen: the top of the list becomes where you are and the way back. The dated list follows it with no heading
+   between. */
 .cityHeader {
   // The list starts right under the header, as in the prototype (P13).
   margin-top: 24px;
+}
+
+// The list's top band: the layout's 24px is the gap above it.
+.listBands > :first-child {
+  margin-top: 0;
+}
+
+.listBands {
+  margin-bottom: 24px;
+}
+
+// The city's gradient art with its three-letter code (LAB-3540 section 5): 64px, as the old picture.
+.cityArt {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+}
+
+.cityCode {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(10, 12, 17, 0.25);
 }
 
 .back {
@@ -466,33 +237,54 @@
 
 /* ---------- Toolbar ---------- */
 
-// Sticky under the site header while the events scroll, so the views and
-// Filters stay in reach (2026-11-18). White ground so the cards pass under it; phones use the
-// mobile filter bar instead.
-.toolbar {
+// The controls that stay in view while the events scroll, so the views, Filters and the focus area pills stay in reach
+// (2026-11-18; the pills joined them in LAB-3550). From 640px: the toolbar and the pills, sticky under the site header
+// as one bar, on the page's grey so the cards pass under it, with the toolbar's old rule under the pills. On phones the
+// toolbar scrolls away, and `.pinned` keeps the pills with the Filters bar.
+.controls {
   position: sticky;
   top: var(--app-header-height, 80px);
   // One under the site header (.layout__header, 5): at 5 too it came later in the page and painted over the header's
   // menus (More, search results, account). The year and month menus portal to the body, so they don't depend on it.
   z-index: 4;
+  margin-top: 28px;
+  padding-bottom: 12px;
+  background: var(--background-neutral-subtle, #f1f5f9);
+  border-bottom: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+
+  // Phones: no box of its own, so `.pinned` sticks against the page.
+  @include media.mobile-only {
+    display: contents;
+  }
+}
+
+// Phones: the focus area pills and the Filters bar, sticky under the site header together (LAB-3550). Edge to edge on
+// the page's grey, so the cards pass under it.
+.pinned {
+  @include media.mobile-only {
+    position: sticky;
+    top: var(--app-header-height, 80px);
+    z-index: 4;
+    margin: 0 -16px;
+    padding: 12px 16px 0;
+    background: var(--background-neutral-subtle, #f1f5f9);
+  }
+}
+
+// The When switch, Past's year and, from 1024px, Filters, the view switch and Share: the top row of `.controls`.
+.toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 28px;
   padding-top: 12px;
   padding-bottom: 16px;
-  background: var(--background-neutral-subtle, #f1f5f9);
-  border-bottom: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
   flex-wrap: wrap;
 
   @include media.mobile-only {
     margin-top: 20px;
     position: relative;
-    top: auto;
-    z-index: auto;
     padding-bottom: 0;
-    border-bottom: none;
   }
 }
 
@@ -526,11 +318,6 @@
     right: 0;
     bottom: 0;
   }
-}
-
-/* Embed: with `filtersBtn`, the same bordered control, shown at every width (the phone bar has no room). */
-.shareBtn {
-  white-space: nowrap;
 }
 
 /* The embed (LAB-3352, the prototype's `?embed=1`): the view alone on the page's grey, then a link to the full page.
@@ -720,6 +507,11 @@
 /* Phones and tablets: the directory's Filters pill + sheet; it hides itself from 1024px. */
 .mobileFilters {
   margin-top: 8px;
+
+  // Its bar hides itself from 1024px: no empty gap in the sticky controls (LAB-3550).
+  @include media.breakpoint-1024 {
+    margin-top: 0;
+  }
 }
 
 /* Applied filters as removable chips, while the rail is closed (control chips: grey ✕, brand hover). */
@@ -808,118 +600,9 @@
   box-shadow: 0 0 0 1px var(--foreground-brand-primary, #1b4dff);
 }
 
-/* ---------- Tiles (default view) ---------- */
+/* ---------- Card parts ---------- */
 
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
-  gap: 16px;
-
-  @include media.mobile-only {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-}
-
-.tile {
-  position: relative; // for the Going pill
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
-  border-radius: 12px;
-  background: var(--background-base-white, #ffffff);
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
-
-  &:hover {
-    border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
-  }
-
-  &:hover .tileTitle {
-    text-decoration: underline;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
-    outline-offset: 2px;
-  }
-}
-
-.tileImage {
-  position: relative;
-  display: block;
-  aspect-ratio: 16 / 9;
-  // A box sized by aspect-ratio still grows to fit its content while overflow is visible, so a portrait banner made
-  // the tile (and, through the grid, its whole row) taller than 16:9. Hidden overflow keeps the 16:9 slot; the
-  // picture is cropped by object-fit: cover.
-  overflow: hidden;
-  background: var(--background-neutral-subtle, #f1f5f9);
-
-  img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-}
-
-.tileBody {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 16px 16px;
-  min-width: 0;
-}
-
-.tileWhen {
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
-  color: var(--foreground-neutral-secondary, #455468);
-}
-
-.tileTitle {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
-  color: var(--foreground-neutral-primary, #0a0c11);
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-
-.tileMeta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--foreground-neutral-secondary, #455468);
-
-  .pin {
-    margin-top: 0;
-  }
-}
-
-.ellipsis {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-/* Shared by tiles and list cards. */
+/* The list card's foot: the faces, the count, the access note. */
 .cardFoot {
   display: flex;
   align-items: center;
@@ -1027,8 +710,8 @@
    A date column (day over weekday, sticky while its events scroll), a dotted timeline with a
    dot per day, and the day's cards beside it. */
 
-// On desktop the cards end at the right edge of the 4th Browse by city tile: 4 of `.cityRow`'s 5 columns and the 3 gaps
-// between them (LAB-3424 section 7). Below 1200px, where that row has 3 columns, they fill the width.
+// On desktop the cards end at the right edge of the 4th of 5 columns with 12px gaps (LAB-3424 section 7). With the side
+// calendar (LAB-3540) the 5th column is the calendar's, and `.listGrid` sets the width. Below 1200px they fill it.
 @mixin list-width {
   @include media.desktop {
     max-width: calc((100% - 4 * 12px) * 4 / 5 + 3 * 12px);
@@ -1043,12 +726,83 @@
   @include list-width;
 }
 
+/* With the side calendar (LAB-3540, the prototype of 2026-12-03): five columns with 12px gaps. The list takes the first
+   four, so the cards end where they did, and the calendar the 5th. Below 1200px there is no 5th column: the calendar
+   goes and the list is full width. */
+.listGrid {
+  @include media.desktop {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: 12px;
+    align-items: start;
+
+    .timeline {
+      max-width: none;
+    }
+  }
+}
+
+.listCol {
+  min-width: 0;
+
+  @include media.desktop {
+    grid-column: span 4;
+  }
+}
+
+// The side calendar, then the Near you card: sticky under the site header and the toolbar, as the date column.
+.sidePane {
+  display: none;
+
+  @include media.desktop {
+    position: sticky;
+    top: calc(var(--app-header-height, 80px) + var(--events-controls-height, 101px) + 16px);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+}
+
+// "Show all N past events" under the recent list: under the cards, past the 140px date column and its 32px gap.
+.listMore {
+  padding: 8px 0 0 172px;
+
+  @include media.mobile-only {
+    padding-left: 0;
+  }
+}
+
+.listMoreBtn {
+  padding: 8px 14px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 8px;
+  background: var(--background-base-white, #ffffff);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+}
+
 .day {
   position: relative;
   display: grid;
   grid-template-columns: 140px minmax(0, 1fr);
   column-gap: 32px;
   padding-bottom: 24px;
+  // A date picked in the side calendar lands under the site header and the sticky toolbar, as the date column's top.
+  scroll-margin-top: calc(var(--app-header-height, 80px) + var(--events-controls-height, 101px) + 16px);
 
   // The dotted line, running through every day.
   &::before {
@@ -1090,7 +844,9 @@
 
 .dayHeading {
   position: sticky;
-  top: calc(var(--app-header-height, 80px) + 77px); // under the header and the sticky Coming up bar (61) + 16
+  // Under the header and the sticky controls (LAB-3550: measured by the page; 101px for the toolbar and one row of
+  // pills until it is) + 16.
+  top: calc(var(--app-header-height, 80px) + var(--events-controls-height, 101px) + 16px);
   align-self: start;
   display: flex;
   flex-direction: column;
@@ -1141,12 +897,13 @@
   }
 }
 
+// Roomier (LAB-3540 section 7): 24px inside, 24px between the text and the picture, 6px between lines.
 .card {
   display: flex;
   align-items: flex-start;
-  gap: 16px;
+  gap: 24px;
   width: 100%;
-  padding: 14px 16px;
+  padding: 24px;
   border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
   border-radius: 12px;
   background: var(--background-base-white, #ffffff);
@@ -1179,8 +936,13 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
   min-width: 0;
+}
+
+// The focus area tags: 4px above them and 8px under them, with the 6px line gap.
+.cardTags.cardTags {
+  margin: -2px 0 2px;
 }
 
 .cardWhen {
@@ -1209,7 +971,6 @@
 }
 
 .cardTitle {
-  margin-bottom: 4px;
   font-size: 18px;
   line-height: 24px;
   font-weight: 600;
@@ -1246,82 +1007,6 @@
   }
 }
 
-/* Near you on a phone: a row you swipe, so the list stays within reach. */
-.nearTiles {
-  @include media.mobile-only {
-    display: flex;
-    overflow-x: auto;
-    margin: 0 -16px;
-    padding: 0 16px 4px;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 16px; // else the snap eats the row's inset and the first card touches the screen edge
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-      display: none;
-    }
-
-    // The List card on phones (Polina, 2026-11-24): the same sizes as `.card`, the picture on the right. The host
-    // and place keep to one line, the title to two, so the list stays within reach.
-    > .tile {
-      flex: 0 0 85%;
-      flex-direction: row-reverse;
-      align-items: flex-start;
-      gap: 12px;
-      padding: 12px;
-      scroll-snap-align: start;
-    }
-
-    .tileImage {
-      flex: 0 0 64px;
-      width: 64px;
-      height: 64px;
-      aspect-ratio: auto;
-      border-radius: 8px;
-    }
-
-    .tileBody {
-      gap: 2px;
-      padding: 0;
-    }
-
-    .tileTitle {
-      margin-bottom: 4px;
-      font-size: 18px;
-    }
-  }
-}
-
-// The host line is the phone card's; a tile has none.
-.tileHost {
-  display: none;
-
-  @include media.mobile-only {
-    display: flex;
-  }
-
-  .hostFaces {
-    margin-top: 0;
-  }
-}
-
-// The Going pill floats on a tile's picture (GoingPill's `onImage`); the phone card has it in the foot.
-.tile .tilePill {
-  @include media.mobile-only {
-    position: static;
-    box-shadow: none;
-  }
-}
-
-// With the pill on the picture, a foot that holds nothing else takes no room.
-.tile .cardFoot:has(> .tilePill:only-child) {
-  display: contents;
-
-  @include media.mobile-only {
-    display: flex;
-  }
-}
-
 /* Phones: production's MobileFilterWrapper sticky bar, on the page's own bluish grey (#f1f5f9), so it reads as part
    of the page, not a band. Kept grey over the white bar LAB-3317 first asked for (decided 2026-11-19). The wrapper is
    display: contents so the bar's sticky still works against the page. */
@@ -1344,14 +1029,6 @@
 // The view switch's glyphs take the label's ink (secondary at rest, primary when active/hovered).
 .viewIcon {
   flex-shrink: 0;
-}
-
-// The tile's picture or its placeholder (events-shared/EventImage), filling the 16:9 slot.
-.tileFill {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 /* ---------- Loading and error (new in production; the prototype had mock data) ---------- */
@@ -1411,20 +1088,6 @@
   }
 }
 
-.cityThumbMark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  color: var(--foreground-neutral-secondary, #455468);
-
-  svg {
-    width: 20px;
-    height: 20px;
-  }
-}
-
 .srOnly {
   position: absolute;
   width: 1px;
@@ -1438,22 +1101,4 @@
   color: inherit;
   font-weight: 500;
   text-decoration: underline;
-}
-
-// List view's bands (Near you, Browse by city, the city header) sit under the toolbar (Polina, 2026-11-20): the
-// layout's 24px is the gap above the first one.
-.listBands > :first-child {
-  margin-top: 0;
-}
-
-// "All live & upcoming" / "Matching events": the dated list's own heading, a section title like the bands'.
-.listHeading.listHeading {
-  margin: 32px 0 12px;
-}
-
-// Phones hide Browse by city, so with nothing above it the heading is the first band there.
-.listBands > .citySection:first-child + .listHeading {
-  @include media.mobile-only {
-    margin-top: 0;
-  }
 }

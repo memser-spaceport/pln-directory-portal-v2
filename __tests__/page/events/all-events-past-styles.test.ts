@@ -73,8 +73,9 @@ it('on phones the year goes under the switch, on the row Embed is on, so the bar
   expect(phone('.toolbarStart')).toContain('min-height: 74px;'); // The switch, 8px and a 32px control.
   expect(phone('.toolbarStart')).toContain('min-width: 0;');
   expect(phone('.toolbarActions')).toMatch(/position: absolute;\s*right: 0;\s*bottom: 0;/);
-  // Embed is placed in the bar, which doesn't take the sticky offset with it.
-  expect(phone('.toolbar')).toMatch(/position: relative;\s*top: auto;/);
+  // Embed is placed in the bar. The bar is not sticky on its own (LAB-3550: `.controls` and `.pinned` stick).
+  expect(phone('.toolbar')).toMatch(/position: relative;/);
+  expect(rule('.toolbar')).not.toMatch(/sticky/);
 });
 
 it('the year is dressed as the Filters button, with a focus ring', () => {

@@ -1,0 +1,8 @@
+// The Suggested Actions header carries the Experimental tag beside its name. Production's header is a
+// centred column; as a row it keeps the name at the left edge. Doubled class beats the imported module.
+.headerWithTag.headerWithTag {
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+}

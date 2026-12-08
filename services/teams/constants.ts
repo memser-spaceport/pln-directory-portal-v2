@@ -6,4 +6,4 @@ export enum TeamsQueryKeys {
 }
 
 /** The team viewers page, `/teams/{uid}/viewers` (LAB-3504). Off: the route is a 404. */
-export const SHOW_TEAM_VIEWERS: boolean = process.env.NEXT_PUBLIC_SHOW_TEAM_VIEWERS === 'true';
+export const SHOW_TEAM_VIEWERS: boolean = process.env.NEXT_PUBLIC_SHOW_TEAM_VIEWERS !== 'false';

@@ -1,0 +1,19 @@
+@use 'styles/media';
+
+/* Desktop: a right-aligned pair that hugs its labels. Phone: two equal halves. */
+.stepFooter.stepFooter {
+  justify-content: flex-end;
+  gap: 12px;
+
+  @include media.mobile-only {
+    > * {
+      flex: 1 1 0;
+    }
+  }
+}
+
+.footerButton.footerButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

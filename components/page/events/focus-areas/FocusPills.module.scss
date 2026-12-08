@@ -1,0 +1,73 @@
+@use 'styles/media';
+
+// The Home news filter pills (TeamNews `.cat`, LAB-3540 section 1) at 28px with 14px text. The values come from
+// `components/page/home/TeamNews/TeamNews.module.scss`; AGENTS.md rule 15 keeps another feature's module out.
+// The row sits in the page's sticky controls (LAB-3550): the page sets the space around it.
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  // Phones: one row that scrolls sideways, edge to edge.
+  @include media.mobile-only {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 -16px;
+    padding: 0 16px 2px;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
+
+.pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 9999px;
+  background: rgba(14, 15, 17, 0.06);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+  color: var(--foreground-neutral-secondary, #455468);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+
+  &:hover {
+    color: var(--foreground-neutral-primary, #0a0c11);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+}
+
+// The selected pill has the brand fill.
+.active,
+.active:hover {
+  background: var(--background-brand-default, #1b4dff);
+  color: var(--foreground-base-white, #ffffff);
+}
+
+// A white ring keeps the dot clear on the brand fill.
+.active .dot {
+  box-shadow: 0 0 0 1.5px var(--foreground-base-white, #ffffff);
+}
+
+.count {
+  font-size: 12px;
+  line-height: 16px;
+  opacity: 0.8;
+}

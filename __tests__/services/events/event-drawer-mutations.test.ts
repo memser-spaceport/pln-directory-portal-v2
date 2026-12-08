@@ -90,6 +90,7 @@ describe('"Add your plans" is one PATCH for the drawer\'s event (LAB-3234)', () 
       EventsQueryKeys.MY_GATHERING_PLANS,
       EventsQueryKeys.MEMBER_EVENTS,
       EventsQueryKeys.TEAM_EVENTS,
+      EventsQueryKeys.TEAM_EVENT_ATTENDANCE,
       EventsQueryKeys.MY_UPCOMING_EVENT_UIDS,
     ]);
     expect(

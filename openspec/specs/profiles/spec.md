@@ -390,14 +390,14 @@ A team's upcoming events SHALL be the events its current members are going to an
 - **WHEN** a signed-out visitor opens a team profile
 - **THEN** the Events section shows past events only
 
-### Requirement: Team leads and admins add an event from the team profile
+### Requirement: Team leads and admins submit an event from the team profile
 
-With the event drawer flag (`NEXT_PUBLIC_SHOW_EVENT_DRAWER`) and the LabOS event form (`NEXT_PUBLIC_EVENTS_LOCAL_SUBMIT`) on, the team profile's Events section SHALL have "Add event" in its header for a lead of that team and for a directory admin. It SHALL open the event form (`/events/submit?team=<team uid>`), whose back control then reads "Back to team" and returns to this team. Nobody else SHALL see it: not a lead of another team, a regular member or a signed-out visitor. For a team with no events, a lead or admin SHALL still get the section, titled "Events", with "Add event". The event is not linked to the team; team host and sponsor rules are still to be decided. The link is the only gate: the form itself is open to any signed-in member, as from the events page.
+With the event drawer flag (`NEXT_PUBLIC_SHOW_EVENT_DRAWER`) and the LabOS event form (`NEXT_PUBLIC_EVENTS_LOCAL_SUBMIT`) on, the team profile's Events section SHALL have "Submit event" in its header for a lead of that team and for a directory admin, before "Add event". It SHALL open the event form (`/events/submit?team=<team uid>`), whose back control then reads "Back to team" and returns to this team. Nobody else SHALL see it: not a lead of another team, a regular member or a signed-out visitor. For a team with no events, a lead or admin SHALL still get the section, titled "Events", with "Submit event" and "Add event". The event is not linked to the team; team host and sponsor rules are still to be decided. The link is the only gate: the form itself is open to any signed-in member, as from the events page. With the LabOS event form off, a lead or admin SHALL get "Add event" only.
 
 #### Scenario: A lead of the team
 
 - **GIVEN** a member who leads Lighthouse
-- **WHEN** they open the Lighthouse profile and press "Add event"
+- **WHEN** they open the Lighthouse profile and press "Submit event"
 - **THEN** the event form opens
 - **AND** its "Back to team" returns to the Lighthouse profile
 
@@ -405,7 +405,37 @@ With the event drawer flag (`NEXT_PUBLIC_SHOW_EVENT_DRAWER`) and the LabOS event
 
 - **GIVEN** a lead of another team, a regular member or a signed-out visitor
 - **WHEN** they open the Lighthouse profile
-- **THEN** the Events section has no "Add event"
+- **THEN** the Events section has neither "Submit event" nor "Add event"
+
+### Requirement: Team leads and admins say who from the team is going to an event
+
+With the event drawer flag on, the team profile's Events section SHALL have "Add event" in its header for a lead of that team and for a directory admin (LAB-3488), after "Submit event" when that is shown. It SHALL open "Add an event <team> is going to": the own-profile picker, which leaves out the team's upcoming events and, when none are left, reads "<team> is already on every upcoming event we know of." Choosing an event SHALL open "Who from <team> is going?" in the same dialog: the event's date and city, then one row per current member of the team, sorted by name, with a checkbox, the viewer's row marked "(you)". The members, and the boxes that start checked (the team's members going to that event), come from `GET /v1/teams/:uid/events/:eventUid/attendance`; while that loads the step says "Loading who's going…", and if it fails, "We couldn't load who's going." A member going with a role (host, speaker, sponsor) or an association on that event SHALL be checked and locked: their box can't be unchecked, as this step never removes such rows. "Back" SHALL return to the picker in the same dialog, and choosing an event again starts from that event's list. "Save" SHALL stay off until the selection differs from the loaded one, read "Saving…" while it saves, and send the full list of checked members (`PUT` on the same path): checked members are marked going to that event, unchecked members who were going are removed from that event only. While a save runs, Escape, the backdrop and the close button SHALL NOT close the step. On success the step SHALL close with a toast — "Added 2 people to <event>.", "Removed 1 person from <event>.", "Added 2 people and removed 1 person on <event>." or, when nothing changed, "Saved who's going." — and the profile's events refresh. A failed save SHALL keep the step open with the selection and say "We couldn't save who's going. Your selection is kept. Try again." The member profile's own "Add event" picker keeps its copy.
+
+#### Scenario: A lead adds a teammate to an event
+
+- **GIVEN** a member who leads Lighthouse, and Molly from Lighthouse is going to IPFS Camp
+- **WHEN** they press "Add event", choose IPFS Camp, check Ana and press "Save"
+- **THEN** the step opened with Molly checked
+- **AND** the save sends Molly and Ana
+- **AND** a toast reads "Added 1 person to IPFS Camp." and the step closes
+
+#### Scenario: The save fails
+
+- **GIVEN** the "Who from Lighthouse is going?" step with a changed selection
+- **WHEN** "Save" fails
+- **THEN** the step stays open with the same boxes checked
+- **AND** it reads "We couldn't save who's going. Your selection is kept. Try again."
+
+#### Scenario: A member going with a role is locked
+
+- **GIVEN** Sam from Lighthouse is a speaker at IPFS Camp
+- **WHEN** a lead opens "Who from Lighthouse is going?" for IPFS Camp
+- **THEN** Sam's box is checked and can't be unchecked
+
+#### Scenario: Back to the picker
+
+- **WHEN** a lead presses "Back" in "Who from Lighthouse is going?"
+- **THEN** "Add an event Lighthouse is going to" is open again
 
 ### Requirement: Demo Day leads a team's Contributions
 
@@ -441,3 +471,110 @@ The Public badge SHALL match what a logged-out visitor gets: the member record t
 
 - **WHEN** a signed-in member opens another member's profile
 - **THEN** no visibility badge is shown
+
+### Requirement: A signed-in or signed-out view of another member's profile is recorded
+
+When someone opens `/members/<uid>` of a member, the page SHALL send one `POST /v1/members/<uid>/views` per page load (LAB-3546, data for the M1 "Who viewed your profile" email). A signed-in member sends their token. A signed-out visitor sends no token and the first-party cookie `plVisitorId` (a random UUID, 90 days, created on first use) in the header `X-Visitor-Id` (LAB-3554); with no id, including when the browser does not keep the cookie, the browser sends nothing (LAB-3572). The call SHALL send nothing on the member's own profile, SHALL not run on profile subpages, and SHALL never block, delay, error or sign out the page. Nothing visible changes.
+
+#### Scenario: Member opens another member's profile
+
+- **GIVEN** a signed-in member
+- **WHEN** they open another member's profile
+- **THEN** one view is recorded for that profile and the page shows no change
+
+#### Scenario: Signed-out visitor
+
+- **WHEN** a signed-out visitor opens a profile
+- **THEN** one view is sent with `X-Visitor-Id` and no token
+
+#### Scenario: Signed-out visitor whose browser blocks cookies
+
+- **GIVEN** a signed-out visitor whose browser does not keep the `plVisitorId` cookie
+- **WHEN** they open a profile
+- **THEN** no view is sent and the page loads as before
+
+#### Scenario: Own profile
+
+- **WHEN** a member opens their own profile
+- **THEN** no request is sent
+
+### Requirement: Member viewers page access
+
+`/members/<uid>/viewers` (LAB-3547, the M1 email's "See who viewed you") SHALL be a 404 while `NEXT_PUBLIC_SHOW_MEMBER_VIEWERS` is `false` (on by default). A signed-out visitor SHALL go to sign-in and come back, keeping only the `utm_*` fields. The page SHALL fetch `GET /v1/members/<uid>/viewers` on the server with the visitor's token and show the list only on a 200 (that member only; directory admins get 403). An API 404 SHALL be a 404. The page SHALL be `noindex`; its title names no one.
+
+#### Scenario: Another member opens the page
+
+- **GIVEN** a signed-in member who is not Alex
+- **WHEN** they open Alex's viewers page
+- **THEN** they see "Only Alex can see who viewed their profile." and no viewer
+
+#### Scenario: Signed-out visitor from the email
+
+- **WHEN** a signed-out visitor opens `/members/<uid>/viewers?utm_campaign=m1`
+- **THEN** they go to sign-in and come back to the same page with the utm fields
+
+### Requirement: Member viewers page content
+
+The page SHALL be built like the team viewers page (no design of its own) with member copy: "Who viewed your profile", "{N} members viewed your profile in the last 30 days." (window from `windowDays`), the heading "{N} viewers · last 30 days" (no role-mix line on the page; the M1 email keeps it), one row per viewer (name, Investor tag, role · team, views, last viewed) linking to their profile, and the counting note. With no viewer it SHALL say "When signed-in members open your profile, they show up here."
+
+#### Scenario: Alex has three viewers
+
+- **WHEN** Alex opens their viewers page with three viewers
+- **THEN** they see "3 members viewed your profile in the last 30 days." and three rows, latest view first
+
+### Requirement: Member viewers outside the network
+
+When the API's `outsideNetwork.count` (V, signed-out visitors, LAB-3555) is above 0, the line SHALL read "{M} members and {V} visitors outside the network viewed your profile in the last 30 days." with M = `total` - V (singular for 1; with M = 0 only the visitors part), the heading SHALL count `total`, and one row SHALL follow the member rows (no empty line). With V = 0 the page SHALL read as before. An API without `outsideNetwork` SHALL read as V = 0.
+
+#### Scenario: One member and two visitors
+
+- **WHEN** Alex has one member viewer and two signed-out visitors
+- **THEN** they see "1 member and 2 visitors outside the network viewed your profile in the last 30 days." and "3 viewers · last 30 days"
+
+#### Scenario: Only visitors
+
+- **WHEN** Alex has no member viewer and four signed-out visitors
+- **THEN** the line reads "4 visitors outside the network viewed your profile in the last 30 days." and the empty line is not shown
+
+### Requirement: Member viewers outside-network row and note
+
+The row SHALL show a neutral person avatar, "{V} visitors outside the network" ("1 visitor outside the network"), "Viewed without signing in, so names aren't shown." and "Last visit {time}" from `outsideNetwork.lastViewedAt` (left out when there is no date). It SHALL name nobody and SHALL not be a link or a button. With V above 0 the note SHALL read "Everyone who opened your profile is counted, signed in or not. Someone who came back counts once."
+
+#### Scenario: Visitors row
+
+- **WHEN** Alex has 12 signed-out visitors, the latest a day ago
+- **THEN** the last row reads "12 visitors outside the network", "Viewed without signing in, so names aren't shown." and "Last visit 1 day ago", and it opens nothing
+- **AND** the note no longer says only signed-in members are counted
+
+### Requirement: Member viewers missing-fields card
+
+The page SHALL show "Missing from your profile" with only the empty fields the API lists, in the order Bio, Skills, Office hours, and SHALL skip keys it does not know. With no empty field it SHALL show no card. "Keep your profile up to date" SHALL link to the member's own profile, where each section has its edit.
+
+#### Scenario: Nothing is missing
+
+- **WHEN** the API lists no missing field
+- **THEN** the page shows no "Missing from your profile" card
+
+### Requirement: Member viewers page analytics
+
+The page SHALL send `member-viewers-page-viewed` once per load (`memberUid`, `viewerCount`, `investorCount`, `missing`, `utm_source`, `utm_campaign`), `member-viewers-member-clicked` on a row (`memberUid`, `viewerUid`, `position`, `isInvestor`) and `member-viewers-update-profile-clicked` on the card button (`memberUid`, `missing`). No event SHALL carry a name. The 403 and error states SHALL send no event.
+
+#### Scenario: Alex opens the page from the email
+
+- **WHEN** Alex opens the page from the M1 email
+- **THEN** one `member-viewers-page-viewed` goes out with `utm_campaign` `m1` and no names
+
+### Requirement: The agent link opens the agent on the own profile
+
+`/members/<uid>?agent=profile` (the M1 email's agent link, LAB-3547 R8; the parameter is the lead's assumption for open question 4) SHALL open the LabOS agent once with `{ page: 'profile', label: 'Your profile' }`, the composer prefilled with "Update my profile: " (the text of the "Update my profile" prompt chip; the member adds what to update and sends it) and `entryPoint` `activation-email`, when the signed-in member is that member and has agent access (`useLabosAgentAccess`). Then it SHALL drop `agent` from the address bar and keep the other params. On another member's profile it SHALL not open the agent.
+
+#### Scenario: Alex follows the agent link
+
+- **GIVEN** Alex is signed in and has agent access
+- **WHEN** Alex opens `/members/<alex uid>?agent=profile`
+- **THEN** the agent opens with the chip "Your profile", and a reload shows the plain profile
+
+#### Scenario: Someone else's profile
+
+- **WHEN** a member opens `/members/<other uid>?agent=profile`
+- **THEN** the agent does not open

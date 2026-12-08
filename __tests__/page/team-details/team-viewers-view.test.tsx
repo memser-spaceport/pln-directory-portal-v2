@@ -84,7 +84,24 @@ const ACME: TeamViewersResponse = {
     },
   ],
   missing: ['focusAreas', 'events', 'deals'],
+  outsideNetwork: { count: 0, lastViewedAt: null },
 };
+
+/** Acme's three members plus `count` signed-out visitors (LAB-3556): `total` counts both. */
+const withVisitors = (count: number, lastViewedAt: string | null = daysAgo(1)): TeamViewersResponse => ({
+  ...ACME,
+  total: ACME.viewers.length + count,
+  roleMixLabel: `1 investor · 1 founder · 1 engineer · ${count} outside the network`,
+  outsideNetwork: { count, lastViewedAt },
+});
+
+const ONLY_SIGNED_IN_NOTE =
+  'Only signed-in members who opened Acme’s team page are counted. Someone who came back counts once.';
+
+const visitorsRow = () =>
+  within(screen.getByRole('region', { name: 'Viewers' }))
+    .getAllByRole('listitem')
+    .find((item) => item.textContent?.includes('visitors outside') || item.textContent?.includes('visitor outside'));
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -238,6 +255,109 @@ describe('Team viewers page (LAB-3504)', () => {
       teamUid: 'team-acme',
       missing: ['focusAreas', 'events', 'deals'],
     });
+  });
+});
+
+describe('Team viewers outside the network (LAB-3556)', () => {
+  it('has no visitors row and reads exactly as before when nobody signed out viewed', () => {
+    render(<TeamViewersView data={ACME} />);
+
+    expect(visitorsRow()).toBeUndefined();
+    expect(screen.queryByText(/outside the network/)).not.toBeInTheDocument();
+    expect(screen.getByText('3 members viewed Acme’s team profile in the last 2 weeks.')).toBeInTheDocument();
+    expect(screen.getByText(ONLY_SIGNED_IN_NOTE)).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Viewers' })).getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('counts visitors in the line and the heading, keeps the role mix, and adds one row after the members', () => {
+    render(<TeamViewersView data={withVisitors(12)} />);
+
+    expect(
+      screen.getByText('3 members and 12 visitors outside the network viewed Acme’s team profile in the last 2 weeks.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('15 viewers · last 2 weeks')).toBeInTheDocument();
+    expect(screen.getByText('1 investor · 1 founder · 1 engineer · 12 outside the network')).toBeInTheDocument();
+
+    const items = within(screen.getByRole('region', { name: 'Viewers' })).getAllByRole('listitem');
+    expect(items).toHaveLength(4);
+    const row = items[3];
+    expect(row).toBe(visitorsRow());
+    expect(within(row).getByText('12 visitors outside the network')).toBeInTheDocument();
+    expect(within(row).getByText("Viewed without signing in, so names aren't shown.")).toBeInTheDocument();
+    expect(within(row).getByText('Last visit 1 day ago')).toBeInTheDocument();
+    expect(rows()).toHaveLength(3);
+  });
+
+  it('names nobody in the visitors row and links nowhere', () => {
+    render(<TeamViewersView data={withVisitors(2)} />);
+
+    const row = visitorsRow()!;
+    expect(row.querySelector('a, button')).toBeNull();
+    expect(row.textContent).not.toMatch(/Acme|Daniel|Sara|Wei/);
+  });
+
+  it('no longer says only signed-in members are counted', () => {
+    render(<TeamViewersView data={withVisitors(2)} />);
+
+    expect(screen.queryByText(ONLY_SIGNED_IN_NOTE)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Everyone who opened Acme’s team page is counted, signed in or not. Someone who came back counts once.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('shows only the visitors when no member viewed, with no empty line', () => {
+    render(
+      <TeamViewersView
+        data={{
+          ...ACME,
+          total: 4,
+          roleMix: [],
+          roleMixLabel: '4 outside the network',
+          viewers: [],
+          outsideNetwork: { count: 4, lastViewedAt: daysAgo(3) },
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText('4 visitors outside the network viewed Acme’s team profile in the last 2 weeks.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('4 viewers · last 2 weeks')).toBeInTheDocument();
+    expect(within(visitorsRow()!).getByText('Last visit 3 days ago')).toBeInTheDocument();
+    expect(
+      screen.queryByText('When signed-in members open Acme’s team page, they show up here.'),
+    ).not.toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Viewers' })).queryAllByRole('link')).toHaveLength(0);
+  });
+
+  it('uses the singular for one member and one visitor', () => {
+    render(
+      <TeamViewersView
+        data={{ ...ACME, total: 2, viewers: [ACME.viewers[0]], outsideNetwork: { count: 1, lastViewedAt: daysAgo(2) } }}
+      />,
+    );
+
+    expect(
+      screen.getByText('1 member and 1 visitor outside the network viewed Acme’s team profile in the last 2 weeks.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('2 viewers · last 2 weeks')).toBeInTheDocument();
+    expect(within(visitorsRow()!).getByText('1 visitor outside the network')).toBeInTheDocument();
+  });
+
+  it('leaves out the last visit when its date is missing', () => {
+    render(<TeamViewersView data={withVisitors(2, null)} />);
+
+    expect(within(visitorsRow()!).queryByText(/Last visit/)).not.toBeInTheDocument();
+  });
+
+  it('sends the total, visitors included, as the viewer count', () => {
+    render(<TeamViewersView data={withVisitors(12)} />);
+
+    expect(mockAnalytics.onTeamViewersPageViewed).toHaveBeenCalledWith(
+      expect.objectContaining({ viewerCount: 15, investorCount: 1 }),
+    );
   });
 });
 

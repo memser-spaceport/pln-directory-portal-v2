@@ -113,9 +113,13 @@
     justify-content: flex-start;
   }
 
-  .issueLine {
+  // The dateline's row (date + Share digest) carries the old line's edge and air.
+  .issueRow {
     margin: 0 0 8px;
     padding: 0 16px;
+  }
+
+  .issueLine {
     text-align: left;
   }
 
@@ -220,9 +224,23 @@
 }
 
 // The issue's dateline under the logo (Medium Daily Digest, Substack).
-.issueLine {
+// Dateline + Share digest, on the greeting's left edge: one row on desktop; Share drops
+// under the date on phones.
+.issueRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin: -4px 0 16px;
-  text-align: center;
+
+  @include mobile-only {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}
+
+.issueLine {
+  margin: 0;
   font-size: 12px;
   line-height: 16px;
   font-weight: 600;

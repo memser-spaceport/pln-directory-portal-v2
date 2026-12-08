@@ -420,7 +420,9 @@ export type LabosAgentEntryPoint =
   | 'corner'
   | 'shortcut'
   | 'ai-search-page'
-  | 'launch-bar';
+  | 'launch-bar'
+  /** LAB-3547: the M1 email's agent link, `/members/<own uid>?agent=profile` (`MemberAgentFromLink`). */
+  | 'activation-email';
 
 /** LAB-3457: where the agent runs. `panel` is the dock, `page` is AI agent chat (`/ai-search`). */
 export type LabosAgentSurface = 'panel' | 'page';

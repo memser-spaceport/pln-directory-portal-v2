@@ -3,7 +3,7 @@ import type { ReactNode, Ref } from 'react';
 
 import FilterCount from '@/components/ui/filter-count';
 
-import { EmbedIcon, SlidersIcon, ViewIcon, type AllEventsView } from './icons';
+import { SlidersIcon, ViewIcon, type AllEventsView } from './icons';
 import s from './AllEventsPage.module.scss';
 import { WhenSwitch, type EventsWhen } from './WhenSwitch';
 
@@ -11,9 +11,9 @@ export const VIEW_LABEL: Record<AllEventsView, string> = { list: 'List', calenda
 
 /**
  * The When switch in every view (LAB-3418; in Calendar too since LAB-3460, where its tab follows the month or week on
- * show) and Past's year beside it, the rail's door with the applied count, and the view switch. Sticky under the site header on desktop; under 1024px the
+ * show) and Past's year beside it, the rail's door with the applied count, and the view switch. The page keeps it in view with the focus area pills (LAB-3550); under 1024px the
  * phone bar (MobileFilterWrapper) carries Filters and the view instead. The view switch only shows when more than one
- * view is available. Embed (LAB-3352) shows at every width, when `onShare` is given.
+ * view is available. Share (LAB-3540) comes after it, from 1024px.
  */
 export function EventsToolbar({
   ref,
@@ -28,7 +28,7 @@ export function EventsToolbar({
   views,
   view,
   onViewChange,
-  onShare,
+  share,
 }: {
   ref?: Ref<HTMLDivElement>;
   /** The live and upcoming events under the filters. */
@@ -45,8 +45,8 @@ export function EventsToolbar({
   views: AllEventsView[];
   view: AllEventsView;
   onViewChange: (view: AllEventsView) => void;
-  /** Opens the Embed dialog for this view and its filters (LAB-3365); absent in the embed itself. */
-  onShare?: () => void;
+  /** The Share menu for this view and its filters (LAB-3540): Copy link and Embed on a website. */
+  share?: ReactNode;
 }) {
   return (
     <div ref={ref} className={s.toolbar}>
@@ -85,13 +85,8 @@ export function EventsToolbar({
             </div>
           )}
         </div>
-        {/* After the view switch, as in Polina's design: it embeds what the view and filters show. */}
-        {onShare && (
-          <button type="button" className={clsx(s.filtersBtn, s.shareBtn)} onClick={onShare}>
-            <EmbedIcon />
-            Embed
-          </button>
-        )}
+        {/* After the view switch, as in Polina's design: it shares what the view and filters show. */}
+        {share}
       </div>
     </div>
   );

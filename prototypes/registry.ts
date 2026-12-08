@@ -262,7 +262,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
     version: 3,
     title: 'Member profile — Follow',
     description:
-      'The member-ask-ai page with Follow for a person. The header cluster reads Ask AI · Follow · one contact press (Schedule Meeting with office hours, Request an intro as the primary without — never both); Follow is the team page\'s own FollowPill, turning into "Following ✓" with the same green receipt. Following a member ranks their forum posts and their teams\' news first in For You and the Monday digest. The Ask AI questions stay a strip under the bio, two chips on a phone. The intro\'s sent state is a line of text, "✓ Intro requested", so the cluster never shows two grey check-pills that mean different things. On a phone the cluster stacks: Ask AI badge, the contact press, Follow. A visitor sees no follower count: that is the member\'s own number. The review band\'s Actions switch compares where Follow and the contact press stand: In header, Under bio, In sections (Schedule Meeting on the Office Hours card; without office hours, Request an intro in Contact Details under a line saying the PL team makes it), Under badges, and Under badges + Bio section (the bio moves to its own card).',
+      "The member-ask-ai page with Follow for a person. The header cluster reads Ask AI · Follow · one contact press (Schedule Meeting with office hours, Request an intro as the primary without — never both); Follow is the team page's own FollowPill, turning into \"Following ✓\" with the same green receipt. Following a member ranks their forum posts and their teams' news first in For You and the Monday digest. The Ask AI questions stay a strip under the bio, two chips on a phone. The intro's sent state is a line of text, \"✓ Intro requested\", so the cluster never shows two grey check-pills that mean different things. On a phone the cluster stacks: Ask AI badge, the contact press, Follow. A visitor sees no follower count: that is the member's own number. The review band's Actions switch compares where Follow and the contact press stand: In header, Under bio, In sections (Schedule Meeting on the Office Hours card; without office hours, Request an intro in Contact Details under a line saying the PL team makes it), Under badges, and Under badges + Bio section (the bio moves to its own card).",
     category: 'Members',
     load: () => import('./entries/member-follow/MemberFollowPrototype'),
   },
@@ -275,6 +275,46 @@ export const prototypeRegistry: PrototypeEntry[] = [
       "IRL Gatherings is admin-only since 2026-11-05, so a member marks attendance and sees who is going in the gathering modal, opened from their profile or Home. The profile's Events section is one section: upcoming cards above Contributions, past cards with month, year, city and any role beyond attendance. The Profile switch (?profile=team) shows it adapted for the team profile in place of the Contributions tiles: upcoming is what the team's members are going to (\"3 from Protocol Labs\" with their faces, the team's own Host / Sponsor / Speaker role), with no Add event or menu since members add events from their own profile, and Contributions lists the team's past events with Demo Day among them. The member section moves under Office Hours while there are plans; upcoming plans are for signed-in members only. An event opens as the PL events app's detail drawer. The owner gets Add event, Edit details, Hide from my profile and Remove. Marking is shared with homepage for the session.",
     category: 'Members',
     load: () => import('./entries/member-events-going/MemberEventsGoingPrototype'),
+  },
+  {
+    key: 'lab-3484-researcher-registry',
+    status: 'ideation',
+    version: 3,
+    title: 'LAB-3484 Researcher directory v2',
+    description:
+      'A standalone page with no LabOS nav, laid out like plrd.org in our own font and components: uppercase eyebrows over large light headings, rectangular buttons, full-width bands (a tinted one behind the focus-area cards, a dark closing band with the same action) and cards with a hairline border and a very soft shadow. The hero: an eyebrow, the H1 saying what the directory is for, a glossy Add your research button with a Browse all researchers link beside it, and every researcher’s photo on an orbit around the count, each opening that profile (a facepile on a phone). Photos replace initials wherever a person is drawn; a new profile keeps initials. Focus-area cards show researcher and public-work counts and top topics, and open All researchers filtered to that area; on a phone they are one swipeable row. Below them, the ten most recently updated researchers with View all 100 researchers. All researchers is the members directory, as in researcher-directory v1: a filter rail (Focus area, Topics, Affiliation, Public work, each with counts), a toolbar with title, count, search and sort, and the production member card with topics (a topic click filters) and recency. 100 fictional researchers, about half with a photo. A researcher profile drawer has a title bar, the photo and identity with one contact press: Schedule Meeting when the researcher keeps office hours (about a third do), else the glossy Request an intro (the shared intro-shared modal and toast); never both, none on your own profile, a facts list (focus area, location, ORCID iD, updated), then Overview (current research), Public work (hairline-divided, each with its authors and an outbound mark) and People (co-authors with a count of shared works, research collaborators with a named relation) tabs. The review bar’s Profile switch (Drawer | Page) opens a profile instead as its own page, with a Layout switch. Simplified (default) is profile-simplified’s member page: header card (focus area and topics, Current research in the bio slot), a Meet <first name> card (Office hours with Schedule Meeting and past bookings when kept, then Intro via the PL team, bordered beside a booking and glossy alone), Public work | People tabs, and a rail of researchers in the same focus area. Cover is profile-simplified’s cover frame: header on a cover band, Follow beside Schedule Meeting or Request an intro, tabs, then content left and Get in touch about plus Details right. Back returns to the same view and filters. Add your research is a three-step mock walkthrough: name and email; current research (with a character count), focus area and topic; optional affiliation, public work and ORCID iD. Steps 2 and 3 preview the directory card as you fill it in. Preview as Has a LabOS profile to start with the name and email from a mock profile. Eligibility, visibility, auth and data sources are TBD. Fictional mock data only; nothing is saved.',
+    category: 'Members',
+    load: () => import('./entries/lab-3484-researcher-registry/ResearcherRegistryPrototype'),
+  },
+  {
+    key: 'researcher-directory',
+    status: 'ideation',
+    version: 1,
+    title: 'Researcher directory',
+    description:
+      'LAB-3484. Where a member looks for a peer to work with. Each card leads with the researcher’s current research question and topics, then methods, then one reason to get in touch (looking for, open problem, or can help with), and a count of public works. Filters are Topics, Methods & tools, Open to contact about, and Public work. The default sort is Recently updated, because recency mattered in the collaborator-search study. Clicking a topic tag on a card filters by it. There is no impact metric, because the studies found no agreement on one. A card opens the Research profile prototype. All data is mocked.',
+    category: 'Members',
+    load: () => import('./entries/researcher-directory/ResearcherDirectoryPrototype'),
+  },
+  {
+    key: 'researcher-profile',
+    status: 'ideation',
+    version: 2,
+    title: 'Research profile',
+    description:
+      'LAB-3484, with evidence in LAB-3482. A profile that helps a peer decide whether to get in touch. It is not a CV. The LabOS identity and affiliation are reused from the member profile, with the same avatar as the directory card. The main column comes first with current research: one research question, a green “Updated …” status, then topics and methods. Selected work follows: one to three links, each with a type icon, title, type, year and the site it lives on. The profile links to the work and does not copy it. A right rail stays in view on desktop, following the profile layouts of Dribbble, Contra and Confluence found on Mobbin. Its “Get in touch about” card lists an open problem, what they can help with and what they are looking for as icon rows, then the contact press the other profiles use: Schedule Meeting when the researcher has office hours, Request an intro when not. The Layout switch (?layout=profile) tries the alternative: no separate page and no link out to the LabOS member profile; the research fields live on the member profile itself, in the profile-simplified Cover frame, with a Research tab (Current research with methods and tools, Selected work) beside Profile, the topics as the header tags, Follow plus the contact press under the header, and Get in touch about plus Details (ORCID, location, last update) on the right. A Links card holds ORCID (optional) and the LabOS member profile. On phones the rail stacks under the work. A prototype bar switches researcher (?id=), including Tomás Ferreira, whose profile has only the required fields. It also switches between Current work first and Publication first (?order=publication) for the planned comparison sessions.',
+    category: 'Members',
+    load: () => import('./entries/researcher-profile/ResearcherProfilePrototype'),
+  },
+  {
+    key: 'profile-simplified',
+    status: 'ideation',
+    version: 1,
+    title: 'Profile simplification — member + team',
+    description:
+      'The member and team profiles as they are today (Current renders the member-profile and team-profile entries unchanged) beside a simplified version built from the same sections. Member: Contact Details becomes a row of links at the end of the header; the page splits into Profile (Teams, Experience, Contributions, Repositories) and Activity (Events with past gatherings folded in, Forum, Team updates) tabs; on her own profile, CV, job search status and verification sit in one "Only visible to you" card; the rail keeps only suggestions. Team: Contact Details stays its own section, as today; Membership Source, Community Affiliations and Focus Areas move into the header as three labelled lines; Fund Details becomes three numbers and a line; Members and Meet <team> are one card, first under the header: members with office hours carry Schedule Meeting on their own row, Request an intro closes the card, and the list shows leads first and stops at three with Show all; then Open roles, Projects, Events. Switches: Profile (?profile=team), Version (?version=current), Viewer (?viewer=owner). The Get in touch switch (?contact=rail) tries the research profile\'s rail card on both: In page keeps the contact card under the header; Right rail moves it to a "Get in touch about" card at the top of the rail (open problem, can help with, looking for, then Schedule Meeting with Request an intro under it for a member, Request an intro alone for a team, whose office hours stay on its members\' rows). On a phone the card sits under the header. Version Cover (?version=centered) tries a social-profile frame (reference: Whop): a left-aligned header on a cover band, two equal presses under it (Follow, then Schedule Meeting for a member or Request an intro for a team), tabs, then the content on the left and Get in touch about plus a Details card on the right; the member intro moves into the Get in touch card, and team news becomes a tab.',
+    category: 'Members',
+    load: () => import('./entries/profile-simplified/ProfileSimplifiedPrototype'),
   },
   {
     key: 'job-board',
@@ -487,6 +527,16 @@ export const prototypeRegistry: PrototypeEntry[] = [
     load: () => import('./entries/help-feedback-menu/HelpFeedbackMenuPrototype'),
   },
   {
+    key: 'microinteractions',
+    status: 'progress',
+    version: 1,
+    title: 'Microinteractions — four small motions',
+    description:
+      'Four motions from microinteractions.dev, each shown today-vs-proposed on the real component it would ship on: the tab indicator slides (common/Tabs already does; the work is moving the snapping tab rows onto it), labels swap without the button changing width (Copy link, Follow with hover Unfollow, I’m interested, Save), a › that becomes → on Home’s “See all” links, and hold-to-confirm replacing the confirm dialog on team news ⋯ › Remove. Includes a ×4 slow-motion switch for review.',
+    category: 'Cross-product',
+    load: () => import('./entries/microinteractions/MicrointeractionsPrototype'),
+  },
+  {
     key: 'labos-feedback-button',
     status: 'dev',
     version: 1,
@@ -645,6 +695,36 @@ export const prototypeRegistry: PrototypeEntry[] = [
       'The weekly digest email as a page, every story open in full. A More / Less like this press in the email lands here, scrolled to that story, with the receipt inside its card (Undo beside it) and the rest of the digest untouched. Try ?story=starknet-l1&feedback=more or ?story=op-token&feedback=less; the buttons on the page work too.',
     category: 'Newsfeed',
     load: () => import('./entries/digest-web/DigestWebPrototype'),
+  },
+  {
+    key: 'activation-emails',
+    status: 'ideation',
+    version: 1,
+    title: 'Activation emails — team profile drop-offs',
+    description:
+      'On hold for a separate pilot. T1 and T2: two one-action emails for people who viewed a team page, clicked Contact or a member, and never came back (39 and 40 people from October; 77% and 73% gone). Switch between the default 30-day send and the 3-day test, and whether the member has office hours. The footer matches the digest: Manage preferences and Unsubscribe, which opens a confirmation page.',
+    category: 'Teams',
+    load: () => import('./entries/activation-emails/ActivationEmailsPrototype'),
+  },
+  {
+    key: 'activation-emails-unsubscribe',
+    status: 'ideation',
+    version: 1,
+    title: 'Activation emails — unsubscribe in Settings',
+    description:
+      'Settings › Email Preferences with a new Suggested Actions (experimental) card: one switch for the activation emails. The emails’ footer matches the digest: Manage preferences lands here, and Unsubscribe opens a confirmation page.',
+    category: 'Teams',
+    load: () => import('./entries/activation-emails-unsubscribe/ActivationEmailsUnsubscribePrototype'),
+  },
+  {
+    key: 'f1-who-viewed',
+    status: 'ideation',
+    version: 1,
+    title: 'F1 landing — Who viewed Acme',
+    description:
+      'The page the founder activation email F1 (Who viewed your team) opens from “See who viewed Acme”. The email names no one; here the team lead sees the 3 members who viewed Acme in the last 30 days (Investor tagged, how often and when), and what viewers saw as empty, with Keep your team profile up to date.',
+    category: 'Teams',
+    load: () => import('./entries/f1-who-viewed/F1WhoViewedPrototype'),
   },
   {
     key: 'home-v2-style-refresh',

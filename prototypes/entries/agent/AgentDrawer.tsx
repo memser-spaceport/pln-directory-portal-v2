@@ -19,7 +19,6 @@
 import clsx from 'clsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-
 import dw from '../labos-feedback-button/feedback/FeedbackDrawer.module.scss';
 
 import type { AgentReply } from '../home-v2-b/agentScript';
@@ -29,6 +28,7 @@ import { PageFeedbackDrawer, usePageFeedback } from '../labos-feedback-button/fe
 
 import { AgentChat } from './AgentChat';
 import { AgentHistory } from './AgentHistory';
+import { AgentMark } from './AgentMark';
 import s from './Agent.module.scss';
 import type { AgentItem } from './items';
 import {
@@ -253,7 +253,10 @@ export function AgentDrawer({
     /* The member's role travels too, so AI agent chat knows which of these were actions the agent took
        (they arrive as the agent's finished cards, never run again). */
     const role = (Object.keys(VIEWERS) as ViewerKey[]).find((k) => VIEWERS[k] === viewer);
-    const extra: Record<string, string> = { ...(scoped ? aiSearchScope : {}), ...(role && role !== 'founder' ? { role } : {}) };
+    const extra: Record<string, string> = {
+      ...(scoped ? aiSearchScope : {}),
+      ...(role && role !== 'founder' ? { role } : {}),
+    };
     window.open(aiSearchUrl(questions, Object.keys(extra).length ? extra : undefined), '_blank', 'noopener');
     return true;
   };
@@ -357,7 +360,7 @@ export function AgentDrawer({
         intro={item ? `I’m reading “${item.label}”. Ask me about it, or take it out below.` : intro(viewer)}
         prompts={prompts}
         placeholder={placeholder(viewer)}
-        headTitle={<SlotTabs active="agent" onSelect={selectTab} />}
+        headTitle={<SlotTabs active="agent" onSelect={selectTab} agentGlyph={<AgentMark />} />}
         headExtra={<AgentHistory chats={history(viewer)} onOpenChat={openPastChat} />}
         reading={reading}
         page={page}
@@ -379,14 +382,19 @@ export function AgentDrawer({
       <style>{`@media (min-width: 960px) { .${dw.panelNarrow}.${dw.panelNarrow}.${dw.panelNarrow} { width: var(--agent-w, 600px); } }`}</style>
 
       {/* Closed: Agent | Feedback on one floating pill. Hidden (not unmounted) while either is open. */}
-      <AgentCorner slotOpen={open || feedback.isOpen} onOpenAgent={openAgent} onOpenFeedback={openFeedback} />
+      <AgentCorner
+        slotOpen={open || feedback.isOpen}
+        onOpenAgent={openAgent}
+        onOpenFeedback={openFeedback}
+        agentGlyph={<AgentMark />}
+      />
 
       <PageFeedbackDrawer
         isOpen={feedback.isOpen}
         onClose={feedback.close}
         page={{ name: page.label, path: page.path ?? '/' }}
         viewer={{ uid: `viewer-${viewer.key}`, name: viewer.name, email: viewer.email }}
-        headerTabs={<SlotTabs active="feedback" onSelect={selectTab} />}
+        headerTabs={<SlotTabs active="feedback" onSelect={selectTab} agentGlyph={<AgentMark />} />}
         instant
       />
     </>

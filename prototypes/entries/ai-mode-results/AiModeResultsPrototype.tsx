@@ -21,6 +21,8 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
+import { AiMarkOverride } from '@/prototypes/components/AiSearchIcon/AiSearchIcon';
+import { AgentMark } from '../agent/AgentMark';
 import { PrototypeNavBar } from '../nav-shared/PrototypeNavBar';
 import { newThreadId, seedThreads, type ChatThread } from '../ai-mode/threads';
 import { makeTurn } from '../ai-search/AnswerPanel';
@@ -60,14 +62,11 @@ export default function AiModeResultsPrototype() {
   const setThreads = signedIn ? setSaved : setVisit;
 
   /* The review band's "Opens on" puts the page in a starting state. */
-  const openOn = useCallback(
-    (next: Start, list: ChatThread[]) => {
-      setStart(next);
-      setShared(next === 'shared' ? sharedChat() : null);
-      setActiveId(next === 'chat' ? (list[0]?.id ?? null) : null);
-    },
-    [],
-  );
+  const openOn = useCallback((next: Start, list: ChatThread[]) => {
+    setStart(next);
+    setShared(next === 'shared' ? sharedChat() : null);
+    setActiveId(next === 'chat' ? (list[0]?.id ?? null) : null);
+  }, []);
 
   const switchViewer = (next: Viewer) => {
     setViewer(next);
@@ -118,7 +117,7 @@ export default function AiModeResultsPrototype() {
   const shownId = shared?.thread.id ?? activeId;
 
   return (
-    <>
+    <AiMarkOverride.Provider value={renderAgentMark}>
       <PrototypeNavBar
         hasUnreadNews={false}
         newsHref="/prototypes/homepage?state=signed-in"
@@ -241,6 +240,12 @@ export default function AiModeResultsPrototype() {
         onSignUp={() => switchViewer('in')}
         answers={answers}
       />
-    </>
+    </AiMarkOverride.Provider>
   );
+}
+
+/* AI agent chat is the agent (2026-11-26), so the page wears the agent's mark wherever it showed the AI search
+   glyph: the rail's heading, the thinking status, the header's AI badge (user, 2026-12-01). */
+function renderAgentMark({ size, className }: { size?: number; className?: string }) {
+  return <AgentMark size={size} className={className} />;
 }

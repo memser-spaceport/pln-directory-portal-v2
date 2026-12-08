@@ -47,16 +47,26 @@ jest.mock('@/components/page/team-details/TeamViewers', () => ({
 
 import Page, { generateMetadata } from '@/app/teams/[id]/viewers/page';
 import { TeamViewersMessage, TeamViewersView } from '@/components/page/team-details/TeamViewers';
+import { TeamPageViewRecorder } from '@/components/page/team-details/TeamPageViewRecorder';
 
 const SIGNED_IN = { isLoggedIn: true, authToken: 'token-1', userInfo: { uid: 'u1' } };
 const SIGNED_OUT = { isLoggedIn: '', authToken: undefined, userInfo: {} };
 const DATA = { team: { uid: 'team-acme', name: 'Acme', logoUrl: null }, viewers: [] };
 
-const open = async (searchParams: Record<string, string | string[]> = {}) =>
+const page = async (searchParams: Record<string, string | string[]> = {}) =>
   (await Page({
     params: Promise.resolve({ id: 'team-acme' }),
     searchParams: Promise.resolve(searchParams),
-  })) as ReactElement<Record<string, unknown>>;
+  })) as ReactElement<{ children: ReactElement<Record<string, unknown>>[] }>;
+
+/* A shown page mounts the view recorder (LAB-3507) next to the view; `open` returns the view or the message. */
+const open = async (searchParams: Record<string, string | string[]> = {}) => {
+  const children = [].concat((await page(searchParams)).props.children as never) as ReactElement<
+    Record<string, unknown>
+  >[];
+  expect(children.some((child) => child.type === TeamPageViewRecorder)).toBe(true);
+  return children.find((child) => child.type !== TeamPageViewRecorder) as ReactElement<Record<string, unknown>>;
+};
 
 beforeEach(() => {
   flag.on = true;

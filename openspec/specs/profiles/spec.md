@@ -471,3 +471,110 @@ The Public badge SHALL match what a logged-out visitor gets: the member record t
 
 - **WHEN** a signed-in member opens another member's profile
 - **THEN** no visibility badge is shown
+
+### Requirement: A signed-in or signed-out view of another member's profile is recorded
+
+When someone opens `/members/<uid>` of a member, the page SHALL send one `POST /v1/members/<uid>/views` per page load (LAB-3546, data for the M1 "Who viewed your profile" email). A signed-in member sends their token. A signed-out visitor sends no token and the first-party cookie `plVisitorId` (a random UUID, 90 days, created on first use) in the header `X-Visitor-Id` (LAB-3554); with no id, including when the browser does not keep the cookie, the browser sends nothing (LAB-3572). The call SHALL send nothing on the member's own profile, SHALL not run on profile subpages, and SHALL never block, delay, error or sign out the page. Nothing visible changes.
+
+#### Scenario: Member opens another member's profile
+
+- **GIVEN** a signed-in member
+- **WHEN** they open another member's profile
+- **THEN** one view is recorded for that profile and the page shows no change
+
+#### Scenario: Signed-out visitor
+
+- **WHEN** a signed-out visitor opens a profile
+- **THEN** one view is sent with `X-Visitor-Id` and no token
+
+#### Scenario: Signed-out visitor whose browser blocks cookies
+
+- **GIVEN** a signed-out visitor whose browser does not keep the `plVisitorId` cookie
+- **WHEN** they open a profile
+- **THEN** no view is sent and the page loads as before
+
+#### Scenario: Own profile
+
+- **WHEN** a member opens their own profile
+- **THEN** no request is sent
+
+### Requirement: Member viewers page access
+
+`/members/<uid>/viewers` (LAB-3547, the M1 email's "See who viewed you") SHALL be a 404 while `NEXT_PUBLIC_SHOW_MEMBER_VIEWERS` is `false` (on by default). A signed-out visitor SHALL go to sign-in and come back, keeping only the `utm_*` fields. The page SHALL fetch `GET /v1/members/<uid>/viewers` on the server with the visitor's token and show the list only on a 200 (that member only; directory admins get 403). An API 404 SHALL be a 404. The page SHALL be `noindex`; its title names no one.
+
+#### Scenario: Another member opens the page
+
+- **GIVEN** a signed-in member who is not Alex
+- **WHEN** they open Alex's viewers page
+- **THEN** they see "Only Alex can see who viewed their profile." and no viewer
+
+#### Scenario: Signed-out visitor from the email
+
+- **WHEN** a signed-out visitor opens `/members/<uid>/viewers?utm_campaign=m1`
+- **THEN** they go to sign-in and come back to the same page with the utm fields
+
+### Requirement: Member viewers page content
+
+The page SHALL be built like the team viewers page (no design of its own) with member copy: "Who viewed your profile", "{N} members viewed your profile in the last 30 days." (window from `windowDays`), the heading "{N} viewers · last 30 days" (no role-mix line on the page; the M1 email keeps it), one row per viewer (name, Investor tag, role · team, views, last viewed) linking to their profile, and the counting note. With no viewer it SHALL say "When signed-in members open your profile, they show up here."
+
+#### Scenario: Alex has three viewers
+
+- **WHEN** Alex opens their viewers page with three viewers
+- **THEN** they see "3 members viewed your profile in the last 30 days." and three rows, latest view first
+
+### Requirement: Member viewers outside the network
+
+When the API's `outsideNetwork.count` (V, signed-out visitors, LAB-3555) is above 0, the line SHALL read "{M} members and {V} visitors outside the network viewed your profile in the last 30 days." with M = `total` - V (singular for 1; with M = 0 only the visitors part), the heading SHALL count `total`, and one row SHALL follow the member rows (no empty line). With V = 0 the page SHALL read as before. An API without `outsideNetwork` SHALL read as V = 0.
+
+#### Scenario: One member and two visitors
+
+- **WHEN** Alex has one member viewer and two signed-out visitors
+- **THEN** they see "1 member and 2 visitors outside the network viewed your profile in the last 30 days." and "3 viewers · last 30 days"
+
+#### Scenario: Only visitors
+
+- **WHEN** Alex has no member viewer and four signed-out visitors
+- **THEN** the line reads "4 visitors outside the network viewed your profile in the last 30 days." and the empty line is not shown
+
+### Requirement: Member viewers outside-network row and note
+
+The row SHALL show a neutral person avatar, "{V} visitors outside the network" ("1 visitor outside the network"), "Viewed without signing in, so names aren't shown." and "Last visit {time}" from `outsideNetwork.lastViewedAt` (left out when there is no date). It SHALL name nobody and SHALL not be a link or a button. With V above 0 the note SHALL read "Everyone who opened your profile is counted, signed in or not. Someone who came back counts once."
+
+#### Scenario: Visitors row
+
+- **WHEN** Alex has 12 signed-out visitors, the latest a day ago
+- **THEN** the last row reads "12 visitors outside the network", "Viewed without signing in, so names aren't shown." and "Last visit 1 day ago", and it opens nothing
+- **AND** the note no longer says only signed-in members are counted
+
+### Requirement: Member viewers missing-fields card
+
+The page SHALL show "Missing from your profile" with only the empty fields the API lists, in the order Bio, Skills, Office hours, and SHALL skip keys it does not know. With no empty field it SHALL show no card. "Keep your profile up to date" SHALL link to the member's own profile, where each section has its edit.
+
+#### Scenario: Nothing is missing
+
+- **WHEN** the API lists no missing field
+- **THEN** the page shows no "Missing from your profile" card
+
+### Requirement: Member viewers page analytics
+
+The page SHALL send `member-viewers-page-viewed` once per load (`memberUid`, `viewerCount`, `investorCount`, `missing`, `utm_source`, `utm_campaign`), `member-viewers-member-clicked` on a row (`memberUid`, `viewerUid`, `position`, `isInvestor`) and `member-viewers-update-profile-clicked` on the card button (`memberUid`, `missing`). No event SHALL carry a name. The 403 and error states SHALL send no event.
+
+#### Scenario: Alex opens the page from the email
+
+- **WHEN** Alex opens the page from the M1 email
+- **THEN** one `member-viewers-page-viewed` goes out with `utm_campaign` `m1` and no names
+
+### Requirement: The agent link opens the agent on the own profile
+
+`/members/<uid>?agent=profile` (the M1 email's agent link, LAB-3547 R8; the parameter is the lead's assumption for open question 4) SHALL open the LabOS agent once with `{ page: 'profile', label: 'Your profile' }`, the composer prefilled with "Update my profile: " (the text of the "Update my profile" prompt chip; the member adds what to update and sends it) and `entryPoint` `activation-email`, when the signed-in member is that member and has agent access (`useLabosAgentAccess`). Then it SHALL drop `agent` from the address bar and keep the other params. On another member's profile it SHALL not open the agent.
+
+#### Scenario: Alex follows the agent link
+
+- **GIVEN** Alex is signed in and has agent access
+- **WHEN** Alex opens `/members/<alex uid>?agent=profile`
+- **THEN** the agent opens with the chip "Your profile", and a reload shows the plain profile
+
+#### Scenario: Someone else's profile
+
+- **WHEN** a member opens `/members/<other uid>?agent=profile`
+- **THEN** the agent does not open

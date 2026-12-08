@@ -53,11 +53,11 @@ Once `/teams` has loaded in the browser, filtering, sorting, the All and Followi
 
 ### Requirement: Team viewers page access
 
-`/teams/{uid}/viewers` SHALL exist only while `NEXT_PUBLIC_SHOW_TEAM_VIEWERS` is `true`. It SHALL be for signed-in members; a signed-out visitor SHALL go to sign-in and come back with the same `utm_*` parameters. Only the team's current members (leads included) and directory admins SHALL see the viewers; the API decides who that is. Anyone else SHALL see a short "only the team's members" message. An unknown team SHALL be not found. The page SHALL NOT be indexed.
+`/teams/{uid}/viewers` SHALL exist unless `NEXT_PUBLIC_SHOW_TEAM_VIEWERS` is `false` (on by default). It SHALL be for signed-in members; a signed-out visitor SHALL go to sign-in and come back with the same `utm_*` parameters. Only the team's current members (leads included) and directory admins SHALL see the viewers; the API decides who that is. Anyone else SHALL see a short "only the team's members" message. An unknown team SHALL be not found. The page SHALL NOT be indexed.
 
 #### Scenario: Flag off
 
-- **GIVEN** `NEXT_PUBLIC_SHOW_TEAM_VIEWERS` is not `true`
+- **GIVEN** `NEXT_PUBLIC_SHOW_TEAM_VIEWERS` is `false`
 - **WHEN** anyone opens `/teams/acme/viewers`
 - **THEN** they get the not-found page
 
@@ -132,6 +132,30 @@ Each viewer row SHALL show the avatar, the name, an Investor badge for investors
 - **GIVEN** the lead is on the viewers page
 - **WHEN** they click a viewer's row
 - **THEN** that member's profile opens
+
+### Requirement: Team viewers outside the network
+
+When the API's `outsideNetwork.count` (V, signed-out visitors, LAB-3556) is above 0, the line SHALL read "{M} members and {V} visitors outside the network viewed {Team}’s team profile in the last 2 weeks." with M = `total` - V (singular for 1; with M = 0 only the visitors part), the heading SHALL count `total`, the role mix SHALL stay, and one row SHALL follow the member rows (no empty line). With V = 0, or an API without `outsideNetwork`, the page SHALL read as before.
+
+#### Scenario: Three members and twelve visitors
+
+- **WHEN** Acme's lead opens the viewers page with three member viewers and twelve signed-out visitors
+- **THEN** they see "3 members and 12 visitors outside the network viewed Acme’s team profile in the last 2 weeks." and "15 viewers · last 2 weeks"
+
+#### Scenario: Only visitors
+
+- **WHEN** Acme had no member viewer and four signed-out visitors
+- **THEN** the line reads "4 visitors outside the network viewed Acme’s team profile in the last 2 weeks." and the empty line is not shown
+
+### Requirement: Team viewers outside-network row and note
+
+The row SHALL show a neutral person avatar, "{V} visitors outside the network", "Viewed without signing in, so names aren't shown." and "Last visit {time}" (left out with no date), the same row as the member viewers page. It SHALL name nobody and SHALL not be a link or a button. With V above 0 the note SHALL read "Everyone who opened {Team}’s team page is counted, signed in or not. Someone who came back counts once."
+
+#### Scenario: Visitors row
+
+- **WHEN** Acme has 12 signed-out visitors, the latest a day ago
+- **THEN** the last row reads "12 visitors outside the network", "Viewed without signing in, so names aren't shown." and "Last visit 1 day ago", and it opens nothing
+- **AND** the note no longer says only signed-in members are counted
 
 ### Requirement: Missing from your team profile card
 
@@ -281,7 +305,7 @@ The viewers page SHALL send `team-viewers-page-viewed` once per load when the li
 
 ### Requirement: Opening a team profile records a view
 
-When a signed-in member opens a team's profile page (`/teams/<uid>`), the browser SHALL send one `POST /v1/teams/<uid>/views` for that team per page load, with the member's token and the uid the page resolved (not an Airtable id from the URL). Signed-out visitors SHALL send nothing. The request SHALL NOT delay the page, show an error, retry, or sign the member out. The team's applicants and fundraising pages SHALL NOT record a view.
+When a signed-in member opens a team's profile page (`/teams/<uid>`), the browser SHALL send one `POST /v1/teams/<uid>/views` for that team per page load, with the member's token and the uid the page resolved (not an Airtable id from the URL). A signed-out visitor SHALL send the same call without a token, with the first-party cookie `plVisitorId` (a random UUID, 90 days, created on first use) in the header `X-Visitor-Id` (LAB-3554); with no id, including when the browser does not keep the cookie, the browser SHALL send nothing (LAB-3572). The request SHALL NOT delay the page, show an error, retry, or sign the member out. The team's applicants and fundraising pages SHALL NOT record a view.
 
 #### Scenario: Signed-in member opens a team profile
 
@@ -300,7 +324,13 @@ When a signed-in member opens a team's profile page (`/teams/<uid>`), the browse
 
 - **GIVEN** a visitor with no session
 - **WHEN** they open `/teams/<uid>`
-- **THEN** the browser sends no view request
+- **THEN** the browser sends one `POST /v1/teams/<uid>/views` with no token and the visitor id in `X-Visitor-Id`, creating the `plVisitorId` cookie if it is missing
+
+#### Scenario: Signed-out visitor whose browser blocks cookies
+
+- **GIVEN** a visitor with no session whose browser does not keep the `plVisitorId` cookie
+- **WHEN** they open `/teams/<uid>`
+- **THEN** the browser sends no view request and the page loads as before
 
 #### Scenario: The view request fails
 

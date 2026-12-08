@@ -1,57 +1,29 @@
-import clsx from 'clsx';
 import Link from 'next/link';
 
-import btn from '@/components/common/Button/Button.module.scss';
+import { ArrowBackIcon } from '@/components/icons';
 
 import s from './AllEventsPage.module.scss';
 
 /**
- * The title, one line about the page, "My Submissions" for a signed-in member, and "Submit an event". The server
- * passes the links: with events submitted in LabOS, "Submit an event" opens the LabOS form in the same tab
- * (`submitInApp`); otherwise it opens the submission portal in a new tab.
- *
- * On phones (Polina, 2026-11-24) "Submit an event" sits in the title row, so the actions take no row of their own.
- * The page has no link to the PL events app (LAB-3420): the event data will move here soon.
+ * The title, one line about the page and, for a signed-in member with events submitted in LabOS, "My Submissions" on
+ * the description's line, with an arrow (the prototype of 2026-12-08). "Submit an event" is in the sticky bars
+ * (LAB-3576), not here. The page has no link to the PL events app (LAB-3420): the event data will move here soon.
  */
-export function AllEventsHeader({
-  submitHref,
-  submitInApp = false,
-  mySubmissionsHref,
-  onSubmitClick,
-}: {
-  submitHref: string;
-  /** The submit link stays in LabOS: same tab. */
-  submitInApp?: boolean;
-  /** The member's own submissions. Left out for a signed-out visitor and while events are not submitted in LabOS. */
-  mySubmissionsHref?: string;
-  onSubmitClick?: () => void;
-}) {
+export function AllEventsHeader({ mySubmissionsHref }: { mySubmissionsHref?: string }) {
   return (
     <header className={s.header}>
       <div className={s.headerText}>
         <h1 className={s.title}>Events</h1>
         <p className={s.lede}>Meetups and conferences across the Protocol Labs network.</p>
       </div>
-      <div className={s.headerActions}>
-        {mySubmissionsHref && (
+      {mySubmissionsHref && (
+        <div className={s.headerActions}>
           <Link href={mySubmissionsHref} className={s.textLink}>
             My Submissions
+            <ArrowBackIcon aria-hidden className={s.textLinkIcon} />
           </Link>
-        )}
-        {/* The DS Button's classes on the link itself: a <button> inside an <a> is two controls. */}
-        <a
-          href={submitHref}
-          {...(submitInApp ? {} : { target: '_blank', rel: 'noreferrer' })}
-          className={clsx(btn.root, btn.small, btn.border, btn.neutral, s.btn)}
-          onClick={onSubmitClick}
-        >
-          <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden>
-            <path d="M9 3.75V14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            <path d="M3.75 9H14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-          Submit an event
-        </a>
-      </div>
+        </div>
+      )}
     </header>
   );
 }

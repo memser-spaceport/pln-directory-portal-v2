@@ -186,6 +186,12 @@ const storeParams = () => useAllEventsFilterStore.getState().params;
 const card = (name: string) => screen.getByRole('button', { name: new RegExp(name) });
 /** The toolbar's door; the phone bar has a "Filters" button of its own. */
 const filtersDoor = () => document.querySelector('[aria-controls="events-filters"]') as HTMLElement;
+/** The rail, opened from "More filters" if it is closed (it starts closed since LAB-3576). */
+const openRail = () => {
+  const door = document.querySelector('[aria-controls="events-filters"]') as HTMLElement;
+  if (!document.getElementById('events-filters')) fireEvent.click(door);
+  return document.getElementById('events-filters') as HTMLElement;
+};
 /** The Live & upcoming tab's count (LAB-3418), in every view (Calendar too since LAB-3460). */
 const toolbarCount = () => screen.getByRole('tab', { name: /^Live & upcoming/ }).textContent;
 
@@ -210,15 +216,44 @@ describe('header and List', () => {
     expect(within(header).getByText('Meetups and conferences across the Protocol Labs network.')).toBeInTheDocument();
     expect(header).not.toHaveTextContent(/office hours/i);
     expect(within(header).queryByRole('link', { name: /Open PL Events/ })).toBeNull();
-    expect(within(header).getAllByRole('link')).toHaveLength(1);
+    // "Submit an event" left the header for the sticky bars (LAB-3576), and is for a signed-in member only.
+    expect(within(header).queryAllByRole('link')).toHaveLength(0);
     expect(screen.queryByRole('link', { name: /PL Events/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Submit an event/ })).toBeNull();
     expect(analytics.onGoToEventsButtonClicked).not.toHaveBeenCalled();
-    expect(screen.getByRole('link', { name: /Submit an event/ })).toHaveAttribute(
-      'href',
-      'https://irl.example/auth/labos?returnUrl=%2Fevents%2Fadd',
-    );
     expect(container.querySelector('iframe')).toBeNull();
     expect(toolbarCount()).toBe('Live & upcoming 11');
+  });
+
+  it('gives a signed-in member "Submit an event" in the toolbar and the Filters bar, to the portal in a new tab (LAB-3576)', () => {
+    const { container } = renderPage(signedIn('Berlin'));
+    const header = container.querySelector('header') as HTMLElement;
+    expect(within(header).queryByRole('link', { name: /Submit an event/ })).toBeNull();
+    const head = screen.getByTestId('events-sticky-controls');
+    const links = within(head).getAllByRole('link', { name: 'Submit an event' });
+    // One for 1024px and up (the toolbar), one below it (the Filters bar); CSS shows one.
+    expect(links).toHaveLength(2);
+    expect(links[0].closest('[data-events-toolbar]')).not.toBeNull();
+    expect(links[1].closest('[data-events-filterbar]')).not.toBeNull();
+    links.forEach((link) => {
+      expect(link).toHaveAttribute('href', 'https://irl.example/auth/labos?returnUrl=%2Fevents%2Fadd');
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link.className).toMatch(/fill/);
+      expect(link.className).toMatch(/primary/);
+    });
+    fireEvent.click(links[0]);
+    expect(analytics.onSubmitEventButtonClicked).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the LabOS form in the same tab, with "My Submissions" in the header (LAB-3576)', () => {
+    const { container } = renderPage({ ...signedIn('Berlin'), submitHref: '/events/submit', submitInApp: true });
+    const header = container.querySelector('header') as HTMLElement;
+    expect(within(header).getByRole('link', { name: 'My Submissions' })).toHaveAttribute('href', '/events/mine');
+    const link = within(screen.getByTestId('events-sticky-controls')).getAllByRole('link', {
+      name: 'Submit an event',
+    })[0];
+    expect(link).toHaveAttribute('href', '/events/submit');
+    expect(link).not.toHaveAttribute('target');
   });
 
   it('reads a multi-day card in its own zone, with host, place and faces', () => {
@@ -511,10 +546,12 @@ describe('Near you (LAB-3540 section 0.1)', () => {
     expect(nearCard('Lisbon').closest('.sidePane')).not.toBeNull();
   });
 
-  it('shows a chosen city as a chip in Calendar, where the city header does not show', () => {
+  it('shows a chosen city as its pressed location pill in Calendar, where the city header does not show (LAB-3576)', () => {
     renderPage(signedIn('Lisbon'), '/events/all?view=calendar&city=Dubai');
     expect(screen.queryByRole('heading', { name: 'Dubai' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Remove filter Dubai' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove filter Dubai' })).toBeNull();
+    const location = screen.getByRole('group', { name: 'Location' });
+    expect(within(location).getByRole('button', { name: /^Dubai/, pressed: true })).toBeInTheDocument();
   });
 
   it('gives way to the city header when a city is chosen', () => {
@@ -550,7 +587,7 @@ describe('the city header (LAB-3540 section 5)', () => {
 describe('filters', () => {
   it('shows the rail on desktop, and the toolbar closes and opens it', () => {
     renderPage(signedIn('Berlin'));
-    const rail = document.getElementById('events-filters') as HTMLElement;
+    const rail = openRail();
     expect(within(rail).getByText('Search events')).toBeInTheDocument();
     expect(within(rail).getByText("Events I'm going to")).toBeInTheDocument();
     expect(within(rail).getByText('Mode')).toBeInTheDocument();
@@ -563,7 +600,7 @@ describe('filters', () => {
 
   it('leaves out a facet with one value, and the going switch when signed out', () => {
     renderPage({ result: { ok: true, items: [item({ uid: 'a' }), item({ uid: 'b', city: 'Dubai' })] } });
-    const rail = document.getElementById('events-filters') as HTMLElement;
+    const rail = openRail();
     expect(within(rail).queryByText('Mode')).toBeNull();
     expect(within(rail).getByText('City')).toBeInTheDocument();
     expect(within(rail).queryByText("Events I'm going to")).toBeNull();
@@ -582,7 +619,7 @@ describe('filters', () => {
       }),
     ];
     const { unmount } = renderPage({ result: { ok: true, items: detailed } });
-    let rail = document.getElementById('events-filters') as HTMLElement;
+    let rail = openRail();
     const titles = ['Focus area', 'Host', 'City', 'Topic', 'Access type'];
     titles.forEach((title) => expect(within(rail).getByText(title)).toBeInTheDocument());
     // LAB-3540 section 0.4: Search, Focus area, Host, City, Topic, Mode, Access type, then Show.
@@ -594,7 +631,7 @@ describe('filters', () => {
     unmount();
 
     renderPage();
-    rail = document.getElementById('events-filters') as HTMLElement;
+    rail = openRail();
     ['Access type', 'Focus area', 'Topic'].forEach((title) => expect(within(rail).queryByText(title)).toBeNull());
   });
 
@@ -614,7 +651,7 @@ describe('filters', () => {
     expect(screen.getByRole('button', { name: 'Remove filter RSVP' })).toBeInTheDocument();
     // The card names how you get in only when it isn't the usual RSVP.
     expect(screen.queryByText('RSVP to save your spot')).toBeNull();
-    const rail = document.getElementById('events-filters') as HTMLElement;
+    const rail = openRail();
     expect(within(rail).getByText('RSVP')).toBeInTheDocument();
     expect(within(rail).queryByText('Free')).toBeNull();
   });
@@ -630,17 +667,71 @@ describe('filters', () => {
 
   it('an applied focus area no event has still shows its name in the rail (LAB-3404)', () => {
     renderPage({}, '/events/all?focus=FA2');
-    const rail = document.getElementById('events-filters') as HTMLElement;
+    const rail = openRail();
     expect(within(rail).getByText('Economies & Governance')).toBeInTheDocument();
     expect(rail.textContent).not.toMatch(/FA\d/);
   });
 
   it('removes one chip and the count follows', () => {
-    renderPage({}, '/events/all?mode=Hybrid&city=Dubai|Lisbon');
+    renderPage({}, '/events/all?mode=Hybrid&host=Protocol Labs|Filecoin Foundation');
     expect(within(filtersDoor()).getByText('3')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove filter Dubai' }));
-    expect(storeParams().get('city')).toBe('Lisbon');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove filter Protocol Labs' }));
+    expect(storeParams().get('host')).toBe('Filecoin Foundation');
     expect(within(filtersDoor()).getByText('2')).toBeInTheDocument();
+  });
+
+  it('"More filters" counts what the pill rows do not show, on the toolbar and the phone bar alike (LAB-3576)', () => {
+    renderPage({}, '/events/all?mode=Hybrid&city=Dubai|Lisbon&focus=FA4');
+    expect(filtersDoor()).toHaveTextContent('More filters1');
+    expect(screen.queryByRole('button', { name: /^Remove filter (Dubai|Lisbon|Neurotech)/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Remove filter Hybrid' })).toBeInTheDocument();
+  });
+
+  it('the location pills are the City filter: in-person and hybrid cities of the tab, busiest first (LAB-3576)', () => {
+    const items = [
+      item({ uid: 'a', city: 'Dubai', mode: 'In-Person' }),
+      item({ uid: 'b', city: 'Lisbon', mode: 'Hybrid' }),
+      item({ uid: 'c', city: 'Lisbon', mode: 'In-Person' }),
+      item({ uid: 'd', city: 'Online town', mode: 'Virtual' }),
+    ];
+    renderPage({ result: { ok: true, items } });
+    const location = screen.getByRole('group', { name: 'Location' });
+    expect(
+      within(location)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['All locations', 'Lisbon 2', 'Dubai 1']);
+    fireEvent.click(within(location).getByRole('button', { name: /^Dubai/ }));
+    expect(storeParams().get('city')).toBe('Dubai');
+    expect(analytics.onEventsCitySelected).toHaveBeenCalledWith({ city: 'Dubai', from: 'pill' });
+    expect(toolbarCount()).toBe('Live & upcoming 1');
+    // A city picked from a pill is no chip and no "More filters" count.
+    expect(screen.queryByRole('button', { name: 'Remove filter Dubai' })).toBeNull();
+    expect(within(filtersDoor()).queryByText('1')).toBeNull();
+  });
+
+  it('the chips show only what the pill rows do not: ?focus=FA4&city=Lisbon&mode=Online (LAB-3576)', () => {
+    renderPage({}, '/events/all?focus=FA4&city=Lisbon&mode=Online');
+    const chips = screen.getAllByRole('button', { name: /^Remove filter/ }).map((b) => b.getAttribute('aria-label'));
+    expect(chips).toEqual(['Remove filter Online']);
+    expect(within(filtersDoor()).getByText('1')).toBeInTheDocument();
+    // The rail's City follows the pill.
+    expect(within(openRail()).getByRole('checkbox', { name: /Lisbon/ })).toBeChecked();
+  });
+
+  it('the embed has no sticky head, pill rows or "Submit an event" (LAB-3576)', () => {
+    renderPage({ ...signedIn('Lisbon'), embed: true }, '/events/embed');
+    expect(screen.queryByTestId('events-sticky-controls')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Location' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Submit an event' })).toBeNull();
+  });
+
+  it('starts with the rail closed; "More filters" opens it (LAB-3576)', () => {
+    renderPage();
+    expect(document.getElementById('events-filters')).toBeNull();
+    expect(filtersDoor()).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(filtersDoor());
+    expect(document.getElementById('events-filters')).not.toBeNull();
   });
 
   it('shows only the events the member is going to', () => {
@@ -1380,7 +1471,7 @@ describe('LAB-3540', () => {
       expect(pill(/^Neurotech/)).toHaveAttribute('aria-pressed', 'true');
       expect(pill(/^All focus areas/)).toHaveAttribute('aria-pressed', 'false');
       // The pills are the Focus area filter: the rail shows the same value checked.
-      const rail = document.getElementById('events-filters') as HTMLElement;
+      const rail = openRail();
       expect(within(rail).getByRole('checkbox', { name: /Neurotech/ })).toBeChecked();
 
       fireEvent.click(pill(/^AI & Robotics/));

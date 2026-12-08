@@ -197,7 +197,11 @@ const listed = () =>
 const card = (uid: string) => document.querySelector(`[data-event-uid="${uid}"]`) as HTMLElement;
 const headings = () => Array.from(document.querySelectorAll('ol h3')).map((el) => el.textContent);
 const filtersDoor = () => document.querySelector('[aria-controls="events-filters"]') as HTMLElement;
-const rail = () => document.getElementById('events-filters') as HTMLElement;
+/** The rail, opened from "More filters" if it is closed (it starts closed since LAB-3576). */
+const rail = () => {
+  if (!document.getElementById('events-filters')) fireEvent.click(filtersDoor());
+  return document.getElementById('events-filters') as HTMLElement;
+};
 const yearPicker = () => screen.queryByRole('button', { name: /^Year: / });
 async function pickYear(name: string) {
   fireEvent.click(yearPicker() as HTMLElement);
@@ -298,8 +302,9 @@ describe('the When switch', () => {
   });
 
   it('`when` is no applied filter: not counted, and kept by Clear all and Show all events', () => {
-    renderPage({}, '/events/all?when=past&mode=Online&city=Paris');
-    expect(within(filtersDoor()).getByText('2')).toBeInTheDocument();
+    renderPage({}, '/events/all?when=past&mode=Online&city=Paris&focus=FA4');
+    // "More filters" counts what the pill rows don't show (LAB-3576): Mode, not City or Focus area.
+    expect(within(filtersDoor()).getByText('1')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Remove filter past/i })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Show all events' }));
     // LAB-3540: and every year.
@@ -587,9 +592,10 @@ describe('loading past events', () => {
     expect(pastTab().querySelector('[class*="scopeSlot"]')).not.toBeNull();
     fireEvent.click(pastTab());
     expect(screen.getByText("Events couldn't load")).toBeInTheDocument();
-    // No city header there, so the city is a chip.
+    // No city header there, so the city shows as its pressed location pill (LAB-3576), at 0.
     expect(screen.queryByRole('heading', { name: 'Lisbon' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Remove filter Lisbon' })).toBeInTheDocument();
+    const location = screen.getByRole('group', { name: 'Location' });
+    expect(within(location).getByRole('button', { name: /^Lisbon/, pressed: true })).toHaveTextContent('Lisbon 0');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(pastEvents.state.refetch).toHaveBeenCalledTimes(1);
   });
@@ -1419,28 +1425,41 @@ describe('the year', () => {
 describe('picking a year on a scrolled list', () => {
   const scroll = jest.fn();
   const rect = { list: 0 };
-  let position = 'sticky';
   const layout = () => document.querySelector('[class*="layout"]') as HTMLElement;
+  /** The sticky head's resting bottom, as the page measures it onto an ancestor of the list (LAB-3576). */
+  const stuck = (el: HTMLElement | null) => {
+    for (; el; el = el.parentElement) {
+      const value = el.style.getPropertyValue('--events-stuck');
+      if (value) return parseFloat(value);
+    }
+    return null;
+  };
   beforeEach(() => {
     scroll.mockClear();
     rect.list = -5000;
-    position = 'sticky';
     Element.prototype.scrollIntoView = scroll;
+    // From 1024px the head sticks right under the site header.
+    jest.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === '(min-width: 1024px)',
+          addEventListener: jest.fn(),
+          removeEventListener: jest.fn(),
+          addListener: jest.fn(),
+          removeListener: jest.fn(),
+        }) as unknown as MediaQueryList,
+    );
     jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       const top = this === layout() ? rect.list : 0;
       return { x: 0, y: top, top, left: 0, right: 0, bottom: top, width: 0, height: 0 } as DOMRect;
     });
     jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(63);
     const real = window.getComputedStyle;
-    // jsdom applies no stylesheet: the list's room is the header's 80px, the toolbar's height and 24px.
+    // jsdom applies no stylesheet: the list's room is the sticky head's measured bottom and 24px.
     jest.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
       const style = real(el, pseudo);
-      if ((el as HTMLElement) === layout()) {
-        const bar = parseFloat((el as HTMLElement).style.getPropertyValue('--events-toolbar-height')) || 0;
-        return Object.assign(Object.create(style), { scrollMarginTop: `${80 + bar + 24}px` });
-      }
-      // The toolbar and the pills stick as one block, `.controls` (LAB-3550).
-      return /controls$|controls /.test(el.className) ? Object.assign(Object.create(style), { position }) : style;
+      if ((el as HTMLElement) !== layout()) return style;
+      return Object.assign(Object.create(style), { scrollMarginTop: `${(stuck(el as HTMLElement) ?? 80) + 24}px` });
     });
   });
   afterEach(() => {
@@ -1466,13 +1485,12 @@ describe('picking a year on a scrolled list', () => {
     expect(listedThen).toEqual([['p-newyear', 'p-dec']]);
   });
 
-  it('keeps clear of the toolbar and the pills, as tall as they are, where they stay in view', async () => {
+  it('keeps clear of the sticky head, as tall as it is (LAB-3576)', async () => {
     renderPage({}, PAST);
+    // The site header's 80px and the head's 63px.
+    expect(stuck(layout())).toBe(143);
     await pickYear('2029');
-    expect(layout().style.getPropertyValue('--events-toolbar-height')).toBe('63px');
-    position = 'relative';
-    await pickYear('All years');
-    expect(layout().style.getPropertyValue('--events-toolbar-height')).toBe('0px');
+    expect(scroll).toHaveBeenCalledTimes(1);
   });
 
   it('stays put when the top of the list is in view', async () => {
@@ -1648,18 +1666,22 @@ describe('a link to Past is Past from its first paint', () => {
   });
 
   it('in the Map, with the filters’ count and chips', async () => {
-    const url = `${PAST}&view=map&city=Paris&mode=In person`;
+    const url = `${PAST}&view=map&city=Paris&mode=In person&access=Paid`;
     serve(url);
     expectPast();
     const drawn = () => [
       screen.getByRole('tab', { name: 'Map' }).getAttribute('aria-selected'),
       within(filtersDoor()).getByText('2').textContent,
       screen.getAllByRole('button', { name: /^Remove filter/ }).map((el) => el.textContent),
+      within(screen.getByRole('group', { name: 'Location' }))
+        .getAllByRole('button', { pressed: true })
+        .map((el) => el.textContent),
       liveTab().textContent?.trim(),
     ];
     const served = drawn();
-    // LAB-3540 section 0.4: City comes before Mode in the rail, so its chip comes first too.
-    expect(served).toEqual(['true', '2', ['Paris', 'In person'], 'Live & upcoming 0']);
+    // LAB-3540 section 0.4: Mode comes before Access type in the rail, so its chip comes first too. The city is its
+    // pressed location pill (LAB-3576), not a chip or a count.
+    expect(served).toEqual(['true', '2', ['In person', 'Paid'], ['Paris 0'], 'Live & upcoming 0']);
     await hydrate(url);
     expect(drawn()).toEqual(served);
   });

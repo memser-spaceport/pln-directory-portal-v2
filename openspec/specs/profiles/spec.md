@@ -500,7 +500,7 @@ When someone opens `/members/<uid>` of a member, the page SHALL send one `POST /
 
 ### Requirement: Member viewers page access
 
-`/members/<uid>/viewers` (LAB-3547, the M1 email's "See who viewed you") SHALL be a 404 while `NEXT_PUBLIC_SHOW_MEMBER_VIEWERS` is not `true`. A signed-out visitor SHALL go to sign-in and come back, keeping only the `utm_*` fields. The page SHALL fetch `GET /v1/members/<uid>/viewers` on the server with the visitor's token and show the list only on a 200 (that member only; directory admins get 403). An API 404 SHALL be a 404. The page SHALL be `noindex`; its title names no one.
+`/members/<uid>/viewers` (LAB-3547, the M1 email's "See who viewed you") SHALL be a 404 while `NEXT_PUBLIC_SHOW_MEMBER_VIEWERS` is `false` (on by default). A signed-out visitor SHALL go to sign-in and come back, keeping only the `utm_*` fields. The page SHALL fetch `GET /v1/members/<uid>/viewers` on the server with the visitor's token and show the list only on a 200 (that member only; directory admins get 403). An API 404 SHALL be a 404. The page SHALL be `noindex`; its title names no one.
 
 #### Scenario: Another member opens the page
 

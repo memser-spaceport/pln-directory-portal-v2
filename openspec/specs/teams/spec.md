@@ -53,11 +53,11 @@ Once `/teams` has loaded in the browser, filtering, sorting, the All and Followi
 
 ### Requirement: Team viewers page access
 
-`/teams/{uid}/viewers` SHALL exist only while `NEXT_PUBLIC_SHOW_TEAM_VIEWERS` is `true`. It SHALL be for signed-in members; a signed-out visitor SHALL go to sign-in and come back with the same `utm_*` parameters. Only the team's current members (leads included) and directory admins SHALL see the viewers; the API decides who that is. Anyone else SHALL see a short "only the team's members" message. An unknown team SHALL be not found. The page SHALL NOT be indexed.
+`/teams/{uid}/viewers` SHALL exist unless `NEXT_PUBLIC_SHOW_TEAM_VIEWERS` is `false` (on by default). It SHALL be for signed-in members; a signed-out visitor SHALL go to sign-in and come back with the same `utm_*` parameters. Only the team's current members (leads included) and directory admins SHALL see the viewers; the API decides who that is. Anyone else SHALL see a short "only the team's members" message. An unknown team SHALL be not found. The page SHALL NOT be indexed.
 
 #### Scenario: Flag off
 
-- **GIVEN** `NEXT_PUBLIC_SHOW_TEAM_VIEWERS` is not `true`
+- **GIVEN** `NEXT_PUBLIC_SHOW_TEAM_VIEWERS` is `false`
 - **WHEN** anyone opens `/teams/acme/viewers`
 - **THEN** they get the not-found page
 

@@ -64,6 +64,11 @@ interface RoleOwnerMenuProps {
   postingHref?: string;
   /** Opens the row's Refer modal — the row owns it, this only asks. */
   onRefer: () => void;
+  onApprove?: () => void;
+  onReject?: () => void;
+  onEdit?: () => void;
+  onMarkInactive?: () => void;
+  onBringBack?: () => void;
   /** The signed-in viewer. Undefined while signed out: then no invite request and no `ref`. */
   memberUid?: string;
 }
@@ -101,6 +106,11 @@ export function RoleOwnerMenu({
   onViewJob,
   postingHref,
   onRefer,
+  onApprove,
+  onReject,
+  onEdit,
+  onMarkInactive,
+  onBringBack,
   memberUid,
 }: RoleOwnerMenuProps) {
   const [open, setOpen] = useState(false);
@@ -166,6 +176,31 @@ export function RoleOwnerMenu({
         <Menu.Positioner className={menu.positioner} side="bottom" align="end" sideOffset={6}>
           <Menu.Popup className={menu.popup} onClick={(e) => e.stopPropagation()}>
             {origin && <div className={menu.popupTitle}>{origin}</div>}
+            {onApprove && (
+              <Menu.Item className={menu.item} onClick={onApprove}>
+                Approve
+              </Menu.Item>
+            )}
+            {onReject && (
+              <Menu.Item className={menu.item} onClick={onReject}>
+                Reject
+              </Menu.Item>
+            )}
+            {onEdit && (
+              <Menu.Item className={menu.item} onClick={onEdit}>
+                Edit
+              </Menu.Item>
+            )}
+            {onMarkInactive && (
+              <Menu.Item className={menu.item} onClick={onMarkInactive}>
+                Mark inactive
+              </Menu.Item>
+            )}
+            {onBringBack && (
+              <Menu.Item className={menu.item} onClick={onBringBack}>
+                Bring back
+              </Menu.Item>
+            )}
 
             {/* The reader's presses first, in the order the row itself used. */}
             {onViewJob ? (

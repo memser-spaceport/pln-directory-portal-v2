@@ -1,0 +1,207 @@
+import type { IJobRole, IJobTeamGroup, JobSubmissionViewStatus, RoleListing } from '@/types/jobs.types';
+import type { IUserInfo } from '@/types/shared.types';
+import { customFetch } from '@/utils/fetch-wrapper';
+import { isJobAspirantMember } from '@/components/page/member-details/job-aspirant-profile';
+import { isAdminUser } from '@/utils/user/isAdminUser';
+
+const API = `${process.env.DIRECTORY_API_URL}/v1/job-openings`;
+
+export const ROLE_SENIORITY_VALUES = [
+  'Junior (L1-L2)',
+  'Mid (L3)',
+  'Senior (L4)',
+  'Lead (L5)',
+  'Principal+ (L6-L7)',
+] as const;
+
+export const ROLE_WORK_MODES = [
+  { value: 'remote', label: 'Remote' },
+  { value: 'hybrid', label: 'Hybrid' },
+  { value: 'in-office', label: 'In office' },
+] as const;
+
+export const LISTING_STATUS_LABEL: Record<JobSubmissionViewStatus, string> = {
+  IN_REVIEW: 'In review',
+  LIVE: 'Live',
+  REJECTED: 'Rejected',
+  INACTIVE: 'Inactive',
+  CLOSED: 'Closed',
+};
+
+export interface JobSubmissionTeam {
+  uid: string;
+  name: string;
+}
+
+export interface JobSubmissionItem {
+  uid: string;
+  submissionUid: string | null;
+  jobOpeningUid: string | null;
+  teamUid: string;
+  teamName: string;
+  title: string;
+  status: JobSubmissionViewStatus;
+  roleCategory: string | null;
+  seniority: string | null;
+  workMode: string | null;
+  location: string[];
+  descriptionHtml: string | null;
+  isManual: boolean;
+  canEdit: boolean;
+  canDecide: boolean;
+  canSetInactive: boolean;
+}
+
+export interface JobSubmissionFields {
+  roleTitle: string;
+  roleCategory: string;
+  seniority: (typeof ROLE_SENIORITY_VALUES)[number];
+  workMode: (typeof ROLE_WORK_MODES)[number]['value'];
+  location: string[];
+  descriptionHtml: string;
+}
+
+export const isDirectoryAdmin = (user?: IUserInfo | null): boolean =>
+  Boolean(user?.roles?.includes('DIRECTORYADMIN')) || isAdminUser(user);
+
+export const canSubmitRole = (
+  user: IUserInfo | null | undefined,
+  teams: JobSubmissionTeam[],
+  teamUid?: string,
+): boolean => {
+  if (!user) return false;
+  if (isDirectoryAdmin(user)) return true;
+  if (user.rbac?.status !== 'APPROVED') return false;
+  if (isJobAspirantMember(user)) return false;
+  if (teamUid) return teams.some((team) => team.uid === teamUid);
+  return teams.length > 0;
+};
+
+/** Approved members and Directory Admins see the empty sentence. A Job Aspirant who is approved does too. */
+export const canSeeTeamSubmissions = (
+  user: IUserInfo | null | undefined,
+  teams: JobSubmissionTeam[],
+  teamUid: string,
+): boolean => {
+  if (!user || !teamUid) return false;
+  if (isDirectoryAdmin(user)) return true;
+  return user.rbac?.status === 'APPROVED' && teams.some((team) => team.uid === teamUid);
+};
+
+const readError = async (response: Response): Promise<string> => {
+  try {
+    const body = await response.json();
+    if (typeof body?.message === 'string') return body.message;
+    if (Array.isArray(body?.message)) return body.message.join(' ');
+  } catch {
+    /* The body was not JSON. */
+  }
+  return 'The request failed.';
+};
+
+const send = async <T>(path: string, init: RequestInit): Promise<T> => {
+  const response = await customFetch(
+    `${API}${path}`,
+    { ...init, headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) } },
+    true,
+  );
+  if (!response) throw new Error('The request failed.');
+  if (!response.ok) throw new Error(await readError(response));
+  return response.json() as Promise<T>;
+};
+
+export const fetchSubmissionTeams = async (): Promise<JobSubmissionTeam[]> => {
+  const body = await send<{ teams: JobSubmissionTeam[] }>('/submission-teams', { method: 'GET' });
+  return body.teams ?? [];
+};
+
+export const fetchSubmissions = async (): Promise<JobSubmissionItem[]> => {
+  const params = new URLSearchParams({ page: '1', limit: '100' });
+  const body = await send<{ items: JobSubmissionItem[] }>(`/submissions?${params}`, { method: 'GET' });
+  return body.items ?? [];
+};
+
+export const createSubmission = (teamUid: string, fields: JobSubmissionFields) =>
+  send<JobSubmissionItem>('/submissions', { method: 'POST', body: JSON.stringify({ teamUid, ...fields }) });
+
+export const patchSubmission = (uid: string, body: JobSubmissionFields | { status: 'APPROVED' | 'REJECTED' }) =>
+  send<JobSubmissionItem>(`/submissions/${encodeURIComponent(uid)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+
+export const setJobInactive = (uid: string, inactive: boolean) =>
+  send<JobSubmissionItem>(`/${encodeURIComponent(uid)}/inactive`, {
+    method: 'PATCH',
+    body: JSON.stringify({ inactive }),
+  });
+
+const listingOf = (item: JobSubmissionItem): RoleListing => ({
+  status: item.status,
+  submissionUid: item.submissionUid,
+  jobOpeningUid: item.jobOpeningUid,
+  canEdit: item.canEdit,
+  canDecide: item.canDecide,
+  canSetInactive: item.canSetInactive,
+});
+
+const toRole = (item: JobSubmissionItem): IJobRole => ({
+  uid: item.jobOpeningUid ?? item.uid,
+  roleTitle: item.title,
+  roleCategory: item.roleCategory,
+  seniority: item.seniority,
+  location: item.location,
+  workMode: item.workMode,
+  applyUrl: null,
+  descriptionHtml: item.descriptionHtml,
+  lastUpdated: '2000-01-01T00:00:00.000Z',
+  postedDate: null,
+  detectionDate: '2000-01-01T00:00:00.000Z',
+  isManual: item.isManual,
+  managedBy: item.isManual ? 'MANUAL' : 'ENRICHMENT',
+  listing: listingOf(item),
+});
+
+const emptyTeam = (item: JobSubmissionItem): IJobTeamGroup => ({
+  team: {
+    uid: item.teamUid,
+    name: item.teamName,
+    logoUrl: null,
+    focusAreas: [],
+    subFocusAreas: [],
+    inAppApplyAvailable: true,
+  },
+  totalRoles: 0,
+  roles: [],
+});
+
+/** Adds private rows without changing a group's public `totalRoles`. */
+export const mergePrivateRoles = (groups: IJobTeamGroup[], items: JobSubmissionItem[]): IJobTeamGroup[] => {
+  if (!Array.isArray(items) || items.length === 0) return groups;
+  const next = groups.map((group) => ({ ...group, roles: group.roles.map((role) => ({ ...role })) }));
+  const byTeam = new Map(next.map((group) => [group.team.uid, group]));
+
+  for (const item of items) {
+    const listing = listingOf(item);
+    if (item.status === 'LIVE' && item.jobOpeningUid) {
+      const group = byTeam.get(item.teamUid);
+      const role = group?.roles.find((row) => row.uid === item.jobOpeningUid);
+      if (role) role.listing = listing;
+      continue;
+    }
+    let group = byTeam.get(item.teamUid);
+    if (!group) {
+      group = emptyTeam(item);
+      next.push(group);
+      byTeam.set(item.teamUid, group);
+    }
+    const uid = item.jobOpeningUid ?? item.uid;
+    const existing = group.roles.find((row) => row.uid === uid);
+    if (existing) {
+      existing.listing = listing;
+      continue;
+    }
+    group.roles.push(toRole(item));
+  }
+  return next;
+};

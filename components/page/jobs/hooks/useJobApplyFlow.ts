@@ -214,7 +214,7 @@ export function useJobApplyFlow({ viewer, verdict, refreshVerdict, source }: Job
            already says "Apply on their site", and sending them through sign-up
            first would make that label a lie. Protocol Labs still collects the
            account: it is the one employer whose hiring this board runs. */
-        if (shouldApplyGoExternal({ viewer, verdict, team: target.team })) {
+        if (shouldApplyGoExternal({ viewer, verdict, team: target.team, isManual: target.role.isManual })) {
           analytics.onJobApplyExternalRedirected(applyBase(target));
           openExternalApply(target.role.applyUrl, source);
           return;
@@ -290,7 +290,7 @@ export function useJobApplyFlow({ viewer, verdict, refreshVerdict, source }: Job
        * is a presentation one. Logged-out is the exception, because there is no
        * verdict yet and the visitor still has to leave for a non-PL role.
        */
-      if (shouldApplyGoExternal({ viewer, verdict: access, team: target.team })) {
+      if (shouldApplyGoExternal({ viewer, verdict: access, team: target.team, isManual: target.role.isManual })) {
         analytics.onJobApplyExternalRedirected(applyBase(target));
         openExternalApply(target.role.applyUrl, source);
         return;
@@ -431,7 +431,14 @@ export function useJobApplyFlow({ viewer, verdict, refreshVerdict, source }: Job
          rejected account could reach the letter and press send. */
       if (applyRejected) return;
 
-      const at: ApplyFlowStepId = shouldApplyGoExternal({ viewer, verdict, team: target.team }) ? 'review' : 'profile';
+      const at: ApplyFlowStepId = shouldApplyGoExternal({
+        viewer,
+        verdict,
+        team: target.team,
+        isManual: target.role.isManual,
+      })
+        ? 'review'
+        : 'profile';
       /* The only dispatch that sets it. Everything else opening this flow is a
          press on a row, a deep link or a step change — none of which just made
          an account. */
@@ -446,7 +453,7 @@ export function useJobApplyFlow({ viewer, verdict, refreshVerdict, source }: Job
   const onResumeGuestSignUp = useCallback(
     (target: JobDetailTarget) => {
       if (viewer !== 'logged-out') return;
-      if (shouldApplyGoExternal({ viewer, verdict, team: target.team })) {
+      if (shouldApplyGoExternal({ viewer, verdict, team: target.team, isManual: target.role.isManual })) {
         dispatch({ type: 'OPEN_FLOW', target, at: 'review' });
         return viewStep('review', target);
       }

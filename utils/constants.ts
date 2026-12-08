@@ -77,6 +77,8 @@ export const FEEDBACK_ANALYTICS = {
 
 export const JOBS_ANALYTICS = {
   ON_JOBS_PAGE_VIEWED: 'jobs-page-viewed',
+  ON_JOB_SUBMIT_FORM_OPENED: 'job-submit-form-opened',
+  ON_JOB_SUBMIT_FORM_SUBMITTED: 'job-submit-form-submitted',
   ON_JOBS_FILTERS_APPLIED: 'jobs-filters-applied',
   ON_JOBS_FILTERS_CLEARED: 'jobs-filters-cleared',
   ON_JOBS_SEARCHED: 'jobs-searched',

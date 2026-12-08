@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, useMemo, type ReactNode } from 'react';
+import Link from 'next/link';
 import { useToggle } from 'react-use';
 
 import type { IJobTeamGroup } from '@/types/jobs.types';
@@ -53,6 +54,10 @@ interface TeamOpenRolesProps {
    * `RoleOwnerMenu`.
    */
   ownsListings?: boolean;
+  /** Opens the Job Board form for this team. */
+  showSubmit?: boolean;
+  /** Approved members and Directory Admins, when this team has no submissions. */
+  emptySubmissions?: boolean;
 }
 
 /**
@@ -80,6 +85,8 @@ export const TeamOpenRoles = memo(function TeamOpenRoles({
   apply,
   renderRoleFooter,
   ownsListings,
+  showSubmit,
+  emptySubmissions,
 }: TeamOpenRolesProps) {
   const [expanded, toggleExpanded] = useToggle(false);
   const analytics = useJobsAnalytics();
@@ -95,7 +102,7 @@ export const TeamOpenRoles = memo(function TeamOpenRoles({
     [group.roles],
   );
 
-  if (!roles.length) return null;
+  if (!roles.length && !showSubmit && !emptySubmissions) return null;
 
   const visible = expanded ? roles : roles.slice(0, ROLES_SHOWN);
 
@@ -104,7 +111,14 @@ export const TeamOpenRoles = memo(function TeamOpenRoles({
       {/* "roles", not "jobs" — the board's own count block reads "N open roles";
           "Jobs" is only the name of the page you'd land on. One count source for both
           the heading and the expander, so the two can never disagree. */}
-      <DetailsSectionHeader title={`Open roles (${roles.length})`} />
+      <DetailsSectionHeader title={`Open roles (${roles.length})`}>
+        {showSubmit && (
+          <Link href={`/jobs?submit=${encodeURIComponent(team.uid)}&teamName=${encodeURIComponent(team.name)}`}>
+            Submit a role
+          </Link>
+        )}
+      </DetailsSectionHeader>
+      {emptySubmissions && <p className={s.empty}>There are no submitted roles.</p>}
 
       <div className={s.list}>
         {visible.map((role, index) => {

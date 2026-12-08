@@ -19,6 +19,11 @@ import { PENDING_SAVE_STORAGE_KEY } from '@/services/job-alerts/constants';
 import { filterStateFromURL, jobGroupKey } from '@/utils/jobs.utils';
 import { jobAlertFilterStateFromURL, hasActiveFilters, filterStateToURLSearchParams } from '@/utils/job-alerts.utils';
 import { SortDropdown } from '@/components/common/filters/SortDropdown/SortDropdown';
+import { Button } from '@/components/common/Button';
+import { SubmitRoleModal } from '@/components/page/jobs/SubmitRoleModal/SubmitRoleModal';
+import { mergePrivateRoles } from '@/services/jobs/job-submissions';
+import { useSubmitRoleStore } from '@/services/jobs/job-submission-store';
+import { useCanSubmitRole, useJobSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
 import { JOBS_SORT_OPTIONS, SHOW_JOB_BOARD_APPLY } from '@/services/jobs/constants';
 import { withPendingApply } from '@/services/jobs/job-apply-resume';
 import { JOB_DETAIL_PARAM } from '@/services/jobs/job-detail-link';
@@ -73,10 +78,28 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
   const createMutation = useCreateJobAlert();
   const { groups, totalGroups, totalRoles, hasNextPage, fetchNextPage, isFetchingNextPage, isLoading, isError } =
     useInfiniteJobsList(serverPage);
+  const submissionQuery = useJobSubmissions(isLoggedIn);
+  const { canSubmit } = useCanSubmitRole(userInfo, isLoggedIn);
+  const openCreate = useSubmitRoleStore((state) => state.actions.openCreate);
+  const visibleGroups = useMemo(
+    () => mergePrivateRoles(groups, submissionQuery.data ?? []),
+    [groups, submissionQuery.data],
+  );
   const pendingSaveHandled = useRef(false);
   const autoApplyHandled = useRef(false);
 
   const alertFilterState = useMemo(() => jobAlertFilterStateFromURL(searchParams), [searchParams]);
+  const submitTeamUid = searchParams.get('submit');
+  useEffect(() => {
+    if (!submitTeamUid) return;
+    openCreate({ uid: submitTeamUid, name: searchParams.get('teamName') || 'Selected team' });
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('submit');
+    params.delete('teamName');
+    const qs = params.toString();
+    const path = window.location.pathname;
+    router.replace(qs ? `${path}?${qs}` : path, { scroll: false });
+  }, [openCreate, router, searchParams, submitTeamUid]);
   const hasFilters = hasActiveFilters(alertFilterState);
   const { userAlert: fetchedAlert, filtersMatchAlert } = useJobAlertMatch(alertFilterState, isLoggedIn);
   const userAlert = DEV_MOCK_ALERT ? MOCK_USER_ALERT : fetchedAlert;
@@ -101,7 +124,7 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
     source: 'job-board',
     isLoggedIn,
     userInfo,
-    groups,
+    groups: visibleGroups,
     isLoading,
     /* The board's share links are `/jobs/openings/<uid>`. `?job=` still tracks
        the open drawer on this page so a refresh restores it. */
@@ -366,19 +389,31 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
             {totalGroups === 1 ? 'team' : 'teams'})
           </span>
         </p>
+        {canSubmit && (
+          <Button type="button" size="s" onClick={() => openCreate(null)}>
+            Submit a role
+          </Button>
+        )}
       </div>
       <div className={s.mobileFilters}>
         <JobsMobileFilters isLoggedIn={isLoggedIn} />
       </div>
       <div className={s.toolbar}>
         <div className={s.titleGroup}>
-          <h1 className={s.title}>
-            Job Board{' '}
-            <span className={s.titleCount}>
-              ({totalRoles} {totalRoles === 1 ? 'role' : 'roles'} across {totalGroups}{' '}
-              {totalGroups === 1 ? 'team' : 'teams'})
-            </span>
-          </h1>
+          <div className={s.titleLine}>
+            <h1 className={s.title}>
+              Job Board{' '}
+              <span className={s.titleCount}>
+                ({totalRoles} {totalRoles === 1 ? 'role' : 'roles'} across {totalGroups}{' '}
+                {totalGroups === 1 ? 'team' : 'teams'})
+              </span>
+            </h1>
+            {canSubmit && (
+              <Button type="button" size="s" onClick={() => openCreate(null)}>
+                Submit a role
+              </Button>
+            )}
+          </div>
         </div>
         <SortDropdown options={JOBS_SORT_OPTIONS} currentSort={sort} onSortChange={onSort} sortByLabel="Sort by:" />
       </div>
@@ -391,19 +426,19 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
         <JobAlertBanner filterState={alertFilterState} resultCount={totalRoles} isLoggedIn={isLoggedIn} />
       )}
 
-      {groups.length === 0 ? (
+      {visibleGroups.length === 0 ? (
         <JobAlertEmptyState filterState={alertFilterState} isLoggedIn={isLoggedIn} />
       ) : (
         <InfiniteScroll
           scrollableTarget="body"
           loader={null}
           hasMore={hasNextPage ?? false}
-          dataLength={groups.length}
+          dataLength={visibleGroups.length}
           next={fetchNextPage}
           style={{ overflow: 'unset' }}
         >
           <div className={s.list}>
-            {groups.map((group, groupIndex) => (
+            {visibleGroups.map((group, groupIndex) => (
               <TeamGroupCard
                 key={jobGroupKey(group.team)}
                 group={group}
@@ -424,6 +459,7 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
           for the same reason the news modal is: a filter change mid-application
           must not yank an open modal. */}
       {surface.controller}
+      <SubmitRoleModal />
 
       {/* Same reason again, and it matters more here: the note is the whole
           submission and is held nowhere else, so a filter change that unmounted

@@ -25,6 +25,8 @@ import type { IUserInfo } from '@/types/shared.types';
 import type { useJobApplyFlow } from '@/components/page/jobs/hooks/useJobApplyFlow';
 import type { JobBoardViewerResult } from '@/components/page/jobs/hooks/useJobBoardViewer';
 import { canSeeOriginalPosting, canShowJobInterest, shouldApplyGoExternal } from '@/services/jobs/job-board-viewer';
+import { isDirectoryAdmin } from '@/services/jobs/job-submissions';
+import { useJobSubmissionActions } from '@/services/jobs/hooks/useJobSubmissions';
 import type { JobSignUpDetails, JobSignUpResult } from '@/components/page/jobs/JobSignUpModal/JobSignUpModal';
 
 /* Most visitors never press Apply, and logged-out visitors can only ever reach
@@ -231,7 +233,35 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
      drawer's — see `onApply`. */
   const applyGoesExternal =
     state.step === 'flow' &&
-    shouldApplyGoExternal({ viewer: viewer.viewer, verdict: viewer.verdict, team: state.target.team });
+    shouldApplyGoExternal({
+      viewer: viewer.viewer,
+      verdict: viewer.verdict,
+      team: state.target.team,
+      isManual: state.target.role.isManual,
+    });
+  const { inactive } = useJobSubmissionActions();
+  const flowRoleForHide = state.step === 'flow' ? state.target.role : null;
+  const hideStatus = flowRoleForHide?.listing?.status;
+  const canHideRole = Boolean(
+    source === 'team-profile' &&
+      flowRoleForHide &&
+      flowRoleForHide.managedBy !== 'INTEGRATION' &&
+      hideStatus !== 'IN_REVIEW' &&
+      hideStatus !== 'REJECTED' &&
+      hideStatus !== 'CLOSED' &&
+      (isDirectoryAdmin(userInfo) || (userInfo?.leadingTeams ?? []).includes(state.step === 'flow' ? state.target.teamId : '')) &&
+      (flowRoleForHide.listing ? flowRoleForHide.listing.canSetInactive : true),
+  );
+  const listingControl = canHideRole
+    ? {
+        label: hideStatus === 'INACTIVE' ? 'Bring back' : 'Mark inactive',
+        onClick: () =>
+          inactive.mutate({
+            jobUid: flowRoleForHide?.listing?.jobOpeningUid ?? flowRoleForHide?.uid ?? '',
+            inactive: hideStatus !== 'INACTIVE',
+          }),
+      }
+    : undefined;
 
   const flowRole = state.step === 'flow' ? state.target.role : null;
   const flowApplication = useRoleApplication(flowRole?.uid ?? '', {
@@ -371,6 +401,7 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
           /* Straight through to the one gate. `onApply` replaces or advances the
              step itself, so the drawer needs no close of its own here. */
           onApply={() => flow.onApply({ ...state.target }, 'detail')}
+          listingControl={listingControl}
           onSignUp={handleSignUp}
           onSignIn={handleModalSignIn}
           onProfileSaved={flow.onProfileSaved}
@@ -387,6 +418,7 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
               viewer: viewer.viewer,
               verdict: viewer.verdict,
               team: state.target.team,
+              isManual: state.target.role.isManual,
             })
               ? {
                   isInterested,

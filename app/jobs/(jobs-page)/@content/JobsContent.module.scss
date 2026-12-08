@@ -49,6 +49,13 @@
   gap: 2px;
 }
 
+.titleLine {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .title {
   font-size: 24px;
   font-weight: 700;

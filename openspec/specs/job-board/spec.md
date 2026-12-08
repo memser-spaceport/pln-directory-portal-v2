@@ -230,7 +230,15 @@ The role row and the job detail pane SHALL show only the facts the source stated
 
 ### Requirement: Where Apply goes
 
-Apply SHALL leave the site for the team's own posting when the team does not take in-app applications. For a team that is not Protocol Labs, Apply SHALL also leave the site when the viewer is signed out or not yet approved. Protocol Labs roles SHALL take applications in-app for every viewer who can reach Apply.
+Apply SHALL leave the site for the team's own posting when the team does not take in-app applications. For a team that is not Protocol Labs, Apply SHALL also leave the site when the viewer is signed out or not yet approved. Protocol Labs roles SHALL take applications in-app for every viewer who can reach Apply. A role with `isManual` true SHALL stay in LabOS. A signed-out or not-yet-approved visitor on that role SHALL use the existing Job Board sign-up or sign-in path, then continue in-app.
+
+#### Scenario: A form role has no posting
+
+- **GIVEN** a role with `isManual` true and no apply link
+- **AND** the visitor is signed out
+- **WHEN** the visitor presses Apply
+- **THEN** the Job Board sign-up or sign-in path opens
+- **AND** the team's posting does not open
 
 #### Scenario: Signed-out visitor applies to a non-Protocol Labs role
 
@@ -736,3 +744,28 @@ After a successful save of the drawer's Contact Details form, the drawer's Conta
 - **THEN** the drawer closes the form with no error
 - **AND** the Contact Details view lists the GitHub handle
 - **AND** the Repositories section refreshes and lists the repositories, or shows "No repositories to display"
+
+### Requirement: Submit a role
+
+The Job Board toolbar and a team profile Open roles header SHALL show **Submit a role** to a Directory Admin, and to an approved member who is not a Job Aspirant and who has a current team. Access level SHALL NOT hide the button. The team profile control SHALL open `/jobs?submit=<teamUid>`. The form SHALL require title, category, seniority, work mode, location, and description. It SHALL NOT ask for an apply link or pay. One current team SHALL show that team and no picker. Several teams from the Job Board SHALL list only those teams. A team profile SHALL fix that team. A Directory Admin SHALL search every team. Empty required fields SHALL block submit and show an error on the field. Success SHALL say the role was submitted and waits for review. The only events SHALL be `job-submit-form-opened` and `job-submit-form-submitted`.
+
+#### Scenario: An approved member opens the form
+
+- **GIVEN** an approved member who is not a Job Aspirant
+- **WHEN** the member presses Submit a role on the Job Board
+- **THEN** the form opens and `job-submit-form-opened` is sent
+
+### Requirement: Private role rows
+
+In review, Rejected, and Inactive rows SHALL render inside that team's group on the Job Board and on the team profile, for an approved member of the team and for a Directory Admin. A Live submission SHALL keep the normal row and show Live to those people. The public role count SHALL NOT include non-live rows. A team with no submissions SHALL NOT get an empty card on the Job Board. On the team profile, an approved member of that team, or a Directory Admin, who sees no submissions SHALL read that there are no submitted roles. A Job Aspirant who is approved SHALL see the rows and SHALL NOT see Submit a role.
+
+#### Scenario: No submissions on a team profile
+
+- **GIVEN** an approved member of a team
+- **AND** that team has no submissions
+- **WHEN** the member opens the team profile
+- **THEN** the Open roles section says there are no submitted roles
+
+### Requirement: Review, edit, hide, and restore
+
+A Directory Admin SHALL see Approve and Reject on an In review row, on the Job Board and the team profile. A team lead or a Directory Admin SHALL open Edit on a submission row. The same form SHALL save the six fields and SHALL NOT change status. Mark inactive and Bring back SHALL be in the Job Board row menu, and in the team profile role drawer, for a manual or enriched role. An integration role SHALL NOT offer hide. A non-lead SHALL NOT see Edit, Mark inactive, or Bring back.

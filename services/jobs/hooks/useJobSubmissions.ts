@@ -1,0 +1,108 @@
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { toast } from '@/components/core/ToastContainer';
+import type { IUserInfo } from '@/types/shared.types';
+
+import { JobsQueryKey } from '../constants';
+import {
+  canSeeTeamSubmissions,
+  canSubmitRole,
+  createSubmission,
+  fetchSubmissionTeams,
+  fetchSubmissions,
+  isDirectoryAdmin,
+  patchSubmission,
+  setJobInactive,
+  type JobSubmissionFields,
+  type JobSubmissionItem,
+  type JobSubmissionTeam,
+} from '../job-submissions';
+
+const enabledFor = (isLoggedIn: boolean) => isLoggedIn;
+
+const asList = <T>(value: unknown): T[] => (Array.isArray(value) ? value : []);
+
+export function useSubmissionTeams(isLoggedIn: boolean) {
+  const query = useQuery({
+    queryKey: [JobsQueryKey.SubmissionTeams],
+    queryFn: fetchSubmissionTeams,
+    enabled: enabledFor(isLoggedIn),
+    staleTime: 60_000,
+  });
+  return { ...query, data: asList<JobSubmissionTeam>(query.data) };
+}
+
+export function useJobSubmissions(isLoggedIn: boolean) {
+  const query = useQuery({
+    queryKey: [JobsQueryKey.Submissions],
+    queryFn: fetchSubmissions,
+    enabled: enabledFor(isLoggedIn),
+    staleTime: 30_000,
+  });
+  return { ...query, data: asList<JobSubmissionItem>(query.data) };
+}
+
+export function useCanSubmitRole(user: IUserInfo | null | undefined, isLoggedIn: boolean, teamUid?: string) {
+  const teams = useSubmissionTeams(isLoggedIn);
+  return {
+    canSubmit: canSubmitRole(user, teams.data ?? [], teamUid),
+    canSeeSubmissions: teamUid ? canSeeTeamSubmissions(user, teams.data ?? [], teamUid) : false,
+    teams: teams.data ?? [],
+    isAdmin: isDirectoryAdmin(user),
+  };
+}
+
+const useRefreshRoles = () => {
+  const client = useQueryClient();
+  return () => {
+    void client.invalidateQueries({ queryKey: [JobsQueryKey.Submissions] });
+    void client.invalidateQueries({ queryKey: [JobsQueryKey.List] });
+  };
+};
+
+export function useJobSubmissionActions() {
+  const refresh = useRefreshRoles();
+
+  const create = useMutation({
+    mutationFn: (input: { teamUid: string; fields: JobSubmissionFields }) =>
+      createSubmission(input.teamUid, input.fields),
+    onSuccess: refresh,
+  });
+
+  const edit = useMutation({
+    mutationFn: (input: { item: JobSubmissionItem; fields: JobSubmissionFields }) => {
+      if (!input.item.submissionUid) throw new Error('This role cannot be edited.');
+      return patchSubmission(input.item.submissionUid, input.fields);
+    },
+    onSuccess: () => {
+      refresh();
+      toast.success('Role updated.');
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const decide = useMutation({
+    mutationFn: (input: { item: JobSubmissionItem; status: 'APPROVED' | 'REJECTED' }) => {
+      if (!input.item.submissionUid) throw new Error('This role cannot be reviewed.');
+      return patchSubmission(input.item.submissionUid, { status: input.status });
+    },
+    onSuccess: (_data, input) => {
+      refresh();
+      toast.success(input.status === 'APPROVED' ? 'Role approved.' : 'Role rejected.');
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const inactive = useMutation({
+    mutationFn: (input: { jobUid: string; inactive: boolean }) => setJobInactive(input.jobUid, input.inactive),
+    onSuccess: (_data, input) => {
+      refresh();
+      toast.success(input.inactive ? 'Role is off the board.' : 'Role brought back.');
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  return { create, edit, decide, inactive };
+}

@@ -102,6 +102,16 @@
   gap: 8px;
 }
 
+.status {
+  flex: none;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #175cd3;
+  background: #eff4ff;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
 // "New" badge: shown in the action line on desktop, moved to the top-right of the
 // card (in line with the role name) on mobile. Only one renders per breakpoint.
 .newBadgeMobile {

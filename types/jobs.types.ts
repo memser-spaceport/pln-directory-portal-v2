@@ -60,6 +60,23 @@ export interface IJobRole {
    * letting both run.
    */
   viewerIsInterested?: boolean;
+  /** True when a Directory Admin approved a form submission into this row. */
+  isManual?: boolean;
+  /** Null on older crawler rows. An integration role cannot be hidden. */
+  managedBy?: 'ENRICHMENT' | 'INTEGRATION' | 'MANUAL' | null;
+  /** Present only on a row the private list added or labelled for this viewer. */
+  listing?: RoleListing;
+}
+
+export type JobSubmissionViewStatus = 'IN_REVIEW' | 'LIVE' | 'REJECTED' | 'INACTIVE' | 'CLOSED';
+
+export interface RoleListing {
+  status: JobSubmissionViewStatus;
+  submissionUid: string | null;
+  jobOpeningUid: string | null;
+  canEdit: boolean;
+  canDecide: boolean;
+  canSetInactive: boolean;
 }
 
 export interface IJobTeam {

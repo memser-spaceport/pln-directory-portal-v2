@@ -12,12 +12,18 @@ import { isTeamLeaderOrAdmin } from '@/components/page/team-details/utils/isTeam
 import { unionViewerInfo } from '@/components/page/team-details/utils/viewerPermissions';
 import { useCurrentUserStore } from '@/services/auth/store';
 
+import { SubmitRoleModal } from '@/components/page/jobs/SubmitRoleModal/SubmitRoleModal';
+import { mergePrivateRoles } from '@/services/jobs/job-submissions';
+import { useCanSubmitRole, useJobSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
+
 import { RoleApplicantsLine } from './components/RoleApplicantsLine';
 import { TeamOpenRoles } from './TeamOpenRoles';
 
 interface TeamOpenRolesSectionProps {
   /** `null` when this team isn't hiring — the section stays absent, the host does not. */
   group: IJobTeamGroup | null;
+  teamUid?: string;
+  teamName?: string;
   isLoggedIn: boolean;
   userInfo: IUserInfo | undefined;
 }
@@ -53,10 +59,26 @@ interface TeamOpenRolesSectionProps {
  */
 const SHOW_ROLE_OWNER_MENU = false;
 
-export function TeamOpenRolesSection({ group, isLoggedIn, userInfo }: TeamOpenRolesSectionProps) {
-  const groups = useMemo(() => (group ? [group] : []), [group]);
-
-  const teamUid = group?.team.uid ?? '';
+export function TeamOpenRolesSection({
+  group,
+  teamUid,
+  teamName,
+  isLoggedIn,
+  userInfo,
+}: TeamOpenRolesSectionProps) {
+  const resolvedUid = teamUid || group?.team.uid || '';
+  const resolvedName = teamName || group?.team.name || 'This team';
+  const submissionQuery = useJobSubmissions(isLoggedIn);
+  const { canSubmit, canSeeSubmissions } = useCanSubmitRole(userInfo, isLoggedIn, resolvedUid);
+  const merged = useMemo(() => {
+    const base = group ? [group] : [];
+    return mergePrivateRoles(base, (submissionQuery.data ?? []).filter((item) => item.teamUid === resolvedUid));
+  }, [group, submissionQuery.data, resolvedUid]);
+  const visibleGroup = merged[0] ?? null;
+  const groups = useMemo(() => (visibleGroup ? [visibleGroup] : []), [visibleGroup]);
+  const hasSubmissions = (submissionQuery.data ?? []).some(
+    (item) => item.teamUid === resolvedUid && item.submissionUid,
+  );
   /**
    * The applicants count line, for a lead of this team (or an admin).
    *
@@ -95,10 +117,10 @@ export function TeamOpenRolesSection({ group, isLoggedIn, userInfo }: TeamOpenRo
     team: group?.team,
   });
 
-  const ownsListings = SHOW_ROLE_OWNER_MENU && isTeamLeaderOrAdmin(viewer, teamUid);
+  const ownsListings = SHOW_ROLE_OWNER_MENU && isTeamLeaderOrAdmin(viewer, resolvedUid);
 
   const { data: counts } = useApplicantCounts({
-    teamUid,
+    teamUid: resolvedUid,
     viewerUid: viewer?.uid,
     enabled: canReadApplicantCounts,
   });
@@ -111,12 +133,12 @@ export function TeamOpenRolesSection({ group, isLoggedIn, userInfo }: TeamOpenRo
     (roleUid: string) =>
       canReadApplicantCounts ? (
         <RoleApplicantsLine
-          teamId={teamUid}
+          teamId={resolvedUid}
           roleUid={roleUid}
           count={counts?.find((count) => count.roleUid === roleUid)}
         />
       ) : null,
-    [canReadApplicantCounts, teamUid, counts],
+    [canReadApplicantCounts, resolvedUid, counts],
   );
 
   const surface = useJobApplySurface({
@@ -143,16 +165,31 @@ export function TeamOpenRolesSection({ group, isLoggedIn, userInfo }: TeamOpenRo
 
   return (
     <>
-      {group && (
+      {(visibleGroup || canSubmit || canSeeSubmissions) && (
         <TeamOpenRoles
-          group={group}
+          group={
+            visibleGroup ?? {
+              team: {
+                uid: resolvedUid,
+                name: resolvedName,
+                logoUrl: null,
+                focusAreas: [],
+                subFocusAreas: [],
+              },
+              totalRoles: 0,
+              roles: [],
+            }
+          }
           userInfo={userInfo}
           apply={surface.applyProps}
           renderRoleFooter={canReadApplicantCounts ? renderRoleFooter : undefined}
           ownsListings={ownsListings}
+          showSubmit={canSubmit}
+          emptySubmissions={canSeeSubmissions && !hasSubmissions}
         />
       )}
       {surface.controller}
+      <SubmitRoleModal />
     </>
   );
 }

@@ -472,9 +472,9 @@ The Public badge SHALL match what a logged-out visitor gets: the member record t
 - **WHEN** a signed-in member opens another member's profile
 - **THEN** no visibility badge is shown
 
-### Requirement: A signed-in view of another member's profile is recorded
+### Requirement: A signed-in or signed-out view of another member's profile is recorded
 
-When someone opens `/members/<uid>` of a member, the page SHALL send one `POST /v1/members/<uid>/views` per page load (LAB-3546, data for the M1 "Who viewed your profile" email). A signed-in member sends their token. A signed-out visitor sends no token and the first-party cookie `plVisitorId` (a random UUID, 90 days, created on first use) in the header `X-Visitor-Id` (LAB-3554); with no id the browser sends nothing. The call SHALL send nothing on the member's own profile, SHALL not run on profile subpages, and SHALL never block, delay, error or sign out the page. Nothing visible changes.
+When someone opens `/members/<uid>` of a member, the page SHALL send one `POST /v1/members/<uid>/views` per page load (LAB-3546, data for the M1 "Who viewed your profile" email). A signed-in member sends their token. A signed-out visitor sends no token and the first-party cookie `plVisitorId` (a random UUID, 90 days, created on first use) in the header `X-Visitor-Id` (LAB-3554); with no id, including when the browser does not keep the cookie, the browser sends nothing (LAB-3572). The call SHALL send nothing on the member's own profile, SHALL not run on profile subpages, and SHALL never block, delay, error or sign out the page. Nothing visible changes.
 
 #### Scenario: Member opens another member's profile
 
@@ -486,6 +486,12 @@ When someone opens `/members/<uid>` of a member, the page SHALL send one `POST /
 
 - **WHEN** a signed-out visitor opens a profile
 - **THEN** one view is sent with `X-Visitor-Id` and no token
+
+#### Scenario: Signed-out visitor whose browser blocks cookies
+
+- **GIVEN** a signed-out visitor whose browser does not keep the `plVisitorId` cookie
+- **WHEN** they open a profile
+- **THEN** no view is sent and the page loads as before
 
 #### Scenario: Own profile
 

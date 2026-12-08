@@ -58,6 +58,7 @@ $error-soft: var(--background-error-subtle, rgba(210, 26, 14, 0.06));
 
 .layout {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
 
   @include media.desktop {
@@ -99,6 +100,7 @@ $grid: 180px repeat(5, minmax(150px, 1fr));
 
 .row {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   padding: 12px 8px;
   border: 1px solid $border;

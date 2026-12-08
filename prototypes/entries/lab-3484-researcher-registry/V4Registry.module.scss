@@ -1,5 +1,6 @@
 .root {
   min-height: 100vh;
+  font-family: Inter, 'Inter Fallback', system-ui, sans-serif;
   background: var(--background-neutral-soft-surface, #f8fafc);
   color: var(--foreground-neutral-primary, #0f172a);
 }

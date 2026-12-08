@@ -13,7 +13,11 @@
  * - The profile drawer: identity, facts, then Overview / Public work / People.
  * - "Add your research" opens a three-step mock walkthrough. A LabOS member
  *   (preview bar) starts with name and email from the mock profile.
- * Eligibility, visibility, auth and data sources are TBD. Nothing is saved.
+ * V1 scope (standup 2026-12-04): the directory lists approved LabOS members, so a
+ * new visitor meets a sign-in gate; public work comes from OpenAlex (ORCID is
+ * optional); a member whose LabOS profile already holds research ("Has research
+ * on LabOS") reviews the ported profile and approves it. Visibility is TBD.
+ * Nothing is saved.
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -23,6 +27,7 @@ import { SpvFooter } from '@/components/page/spv-spotlight/SpvFooter/SpvFooter';
 import { ArrowRightIcon } from '@/components/page/spv-spotlight/icons';
 import { RegistryHero } from './RegistryHero';
 import { ResearcherCard } from './ResearcherCard';
+import { ResearchPulse, type PulseLayout } from './ResearchPulse';
 import { AllResearchersView } from './AllResearchersView';
 import { ResearcherProfileDrawer } from './ResearcherProfileDrawer';
 import { JoinWalkthrough } from './JoinWalkthrough';
@@ -57,6 +62,10 @@ export default function ResearcherRegistryPrototype() {
   const [visitor, setVisitor] = useState<VisitorMode>('new');
   const [people, setPeople] = useState<Researcher[]>(RESEARCHERS);
   const [focus, setFocus] = useState<FocusKey | null>(null);
+  /** Set when a discussed topic opened All researchers. */
+  const [topic, setTopic] = useState<string | null>(null);
+  /** Set when the hero search opened All researchers. */
+  const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
   const [joinOpen, setJoinOpen] = useState(false);
   const [announce, setAnnounce] = useState('');
@@ -67,6 +76,8 @@ export default function ResearcherRegistryPrototype() {
   const pageIntro = useRequestIntro();
 
   const you = people.find((p) => p.isYou);
+  /** A ported profile waits for its owner's approval, so the ask is to review it, not to add it. */
+  const joinLabel = visitor === 'ported' ? 'Review your research profile' : 'Add your research';
 
   const breakdown = useMemo(
     () =>
@@ -95,12 +106,24 @@ export default function ResearcherRegistryPrototype() {
   }, [profileMode, openId]);
 
   /** The page body is the scroll container in this app shell, so reset both. */
-  const goTo = (v: View, area: FocusKey | null = null) => {
+  const goTo = (v: View, area: FocusKey | null = null, t: string | null = null, q = '') => {
     setView(v);
     setFocus(area);
+    setTopic(t);
+    setQuery(q);
     document.body.scrollTo({ top: 0 });
     window.scrollTo({ top: 0 });
     setAnnounce(v === 'all' ? 'All researchers' : 'Researcher directory');
+  };
+
+  /** A hero shortcut: scroll to What researchers are discussing and mark that topic and its events. */
+  const [discussed, setDiscussed] = useState<string | null>(null);
+  /** Review switch: the discussing section as topics + events, or events only. */
+  const [pulse, setPulse] = useState<PulseLayout>('both');
+  const showDiscussed = (t: string) => {
+    setDiscussed(t);
+    document.getElementById('research-pulse')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setAnnounce(pulse === 'events' ? 'Upcoming events' : `${t}: discussions and upcoming events`);
   };
 
   const handleCreate = (r: Researcher) => {
@@ -121,19 +144,25 @@ export default function ResearcherRegistryPrototype() {
     <section className={s.closing} aria-labelledby="closing-title">
       <div className={s.closingInner}>
         <h2 id="closing-title" className={s.closingTitle}>
-          {you ? 'Keep your research up to date' : 'Doing research in the network?'}
+          {you
+            ? 'Keep your research up to date'
+            : visitor === 'ported'
+              ? 'Your research profile is ready to review'
+              : 'Doing research in the network?'}
         </h2>
         <p className={s.closingLead}>
           {you
             ? 'Your card shows what you work on now. Change it when your work moves on.'
-            : 'Add what you work on now and your public work, so other researchers can find you.'}
+            : visitor === 'ported'
+              ? 'We brought it over from your LabOS profile. Check it and approve it to appear in the directory.'
+              : 'Add what you work on now and your public work, so other researchers can find you.'}
         </p>
         <button
           type="button"
           className={s.closingPill}
           onClick={() => (you ? setOpenId(you.id) : setJoinOpen(true))}
         >
-          {you ? 'View your profile' : 'Add your research'}
+          {you ? 'View your profile' : joinLabel}
           <ArrowRightIcon />
         </button>
       </div>
@@ -145,7 +174,7 @@ export default function ResearcherRegistryPrototype() {
       <SpvTopBar
         label="Researcher directory"
         account={
-          visitor === 'member'
+          visitor !== 'new'
             ? {
                 name: MOCK_LABOS_IDENTITY.name,
                 onProfile: () => (you ? setOpenId(you.id) : setJoinOpen(true)),
@@ -177,8 +206,11 @@ export default function ResearcherRegistryPrototype() {
             focusCount={FOCUS_AREAS.length}
             you={you}
             onJoin={() => setJoinOpen(true)}
+            joinLabel={joinLabel}
             onOpen={setOpenId}
-            onBrowse={() => goTo('all')}
+            onSearch={(q) => goTo('all', null, null, q)}
+            pulse={pulse}
+            onShortcut={showDiscussed}
           />
 
           {/* plrd.org's rhythm: full-width bands, a tinted one behind the cards, a dark one to close. */}
@@ -242,6 +274,12 @@ export default function ResearcherRegistryPrototype() {
               </div>
             </section>
 
+            <ResearchPulse
+              people={people}
+              layout={pulse}
+              highlight={discussed}
+            />
+
             {closing}
           </main>
         </>
@@ -249,9 +287,11 @@ export default function ResearcherRegistryPrototype() {
         <main className={s.main}>
           {/* The members directory, for researchers: filter rail, search, sort and the member card. */}
           <AllResearchersView
-            key={focus ?? 'all'}
+            key={`${focus ?? 'all'}-${topic ?? ''}-${query}`}
             people={people}
             initialFocus={focus}
+            initialTopic={topic}
+            initialSearch={query}
             onOpen={setOpenId}
             onBack={() => goTo('landing')}
           />
@@ -278,6 +318,24 @@ export default function ResearcherRegistryPrototype() {
             onClick={() => switchVisitor(o.value)}
           >
             {o.label}
+          </button>
+        ))}
+        <span className={clsx(s.previewLabel, s.previewLabelGap)}>Discussing</span>
+        {([
+          ['both', 'Topics + events'],
+          ['events', 'Events only'],
+        ] as const).map(([v, label]) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={pulse === v}
+            className={clsx(s.previewBtn, { [s.previewBtnOn]: pulse === v })}
+            onClick={() => {
+              setPulse(v);
+              setDiscussed(null);
+            }}
+          >
+            {label}
           </button>
         ))}
         <span className={clsx(s.previewLabel, s.previewLabelGap)}>Profile</span>
@@ -317,7 +375,13 @@ export default function ResearcherRegistryPrototype() {
         <>
           <ResearcherProfileDrawer researcher={profileMode === 'drawer' ? open : null} all={people} onClose={() => setOpenId(null)} onOpen={setOpenId} />
           {pageIntro.layer}
-          <JoinWalkthrough isOpen={joinOpen} visitor={visitor} onClose={() => setJoinOpen(false)} onCreate={handleCreate} />
+          <JoinWalkthrough
+            isOpen={joinOpen}
+            visitor={visitor}
+            onClose={() => setJoinOpen(false)}
+            onCreate={handleCreate}
+            onSignIn={() => switchVisitor('member')}
+          />
         </>
       )}
     </div>

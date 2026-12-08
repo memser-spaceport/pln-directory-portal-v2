@@ -2,14 +2,16 @@
 
 .root {
   min-height: 100vh;
+  // Room under the last card for the review bar pinned 16px from the bottom.
+  padding-bottom: 72px;
 }
 
-/* The review band sits above both versions; Current pages bring their own
-   band below it. */
-.band.band {
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 12px 32px;
+/* The review bar is lab-3484-researcher-registry's black pill (`previewBar`
+   and its buttons, imported). Four groups make it wider than the registry's,
+   so on narrow screens it scrolls sideways instead of running off the edge. */
+.reviewBar.reviewBar {
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 /* ---------- Member ---------- */
@@ -50,6 +52,14 @@
   flex: 1;
   min-width: 0;
   color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+// Who sees the row, under its value.
+.ownerAudience {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
 }
 
 .ownerAction {

@@ -11,6 +11,7 @@ import { focusLabel, formatMonth, formatUpdated, type RelationKind, type Researc
 import { PersonAvatar } from './PersonAvatar';
 import { useRequestIntro } from '../intro-shared/useRequestIntro';
 import { ContactPress } from './ContactPress';
+import { ResearcherEvents, ResearcherForum } from './ResearcherActivity';
 import s from './ResearcherRegistry.module.scss';
 
 type Props = {
@@ -66,7 +67,7 @@ const PersonMark = ({ name, photo }: { name: string; photo?: string }) => (
   <PersonAvatar name={name} photo={photo} size="small" />
 );
 
-type Tab = 'overview' | 'work' | 'people';
+type Tab = 'overview' | 'people' | 'activity';
 
 /**
  * Laid out like the profile panels on Mobbin (Slack, Circle, hilos, Square):
@@ -162,8 +163,9 @@ const ProfileBody = ({
           onValueChange={(v) => setTab(v as Tab)}
           tabs={[
             { label: 'Overview', value: 'overview' },
-            { label: 'Public work', value: 'work', badge: r.works.length ? String(r.works.length) : undefined },
             { label: 'People', value: 'people', badge: peopleCount ? String(peopleCount) : undefined },
+            // Events and forum, as on the profile page's Activity tab (2026-12-04: they had sat under Overview).
+            { label: 'Activity', value: 'activity' },
           ]}
           classes={{ root: s.drawerTabs }}
         />
@@ -185,11 +187,14 @@ const ProfileBody = ({
             </div>
           </section>
         )}
+        {tab === 'activity' && <ResearcherEvents r={r} all={all} frame="drawer" />}
+        {tab === 'activity' && <ResearcherForum key={r.id} r={r} frame="drawer" />}
 
-        {tab === 'work' && (
+        {/* Public work is part of Overview, under current research (2026-12-04: it had its own tab). */}
+        {tab === 'overview' && (
           <section className={s.section} aria-labelledby="sec-work">
-            <h3 id="sec-work" className={s.srOnly}>
-              Recent public work
+            <h3 id="sec-work" className={s.sectionTitle}>
+              Public work{r.works.length > 0 && <span className={s.count}> {r.works.length}</span>}
             </h3>
             {r.works.length === 0 ? (
               <p className={s.empty}>No public work yet.</p>
@@ -289,7 +294,7 @@ const ProfileBody = ({
                         {c.person.name}
                       </button>
                       <p className={s.relation}>
-                        <Badge variant="brand" noBorder>
+                        <Badge variant="brand">
                           {c.relation}
                         </Badge>
                         <span>{relationSentence(r.name, c.person.name, c.relation)}</span>

@@ -98,6 +98,10 @@
 .header {
   display: flex;
   align-items: flex-end;
+  /* My Submissions sits on the description's line (2026-12-08, "align it with the description"):
+     the last baseline of the title block is the lede's, so the 14px link shares its text line rather
+     than its box bottom (flex-end left it ~2px off). flex-end stays as the fallback. */
+  align-items: last baseline;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
@@ -131,6 +135,15 @@
   display: flex;
   align-items: center;
   gap: 16px;
+  /* Holds only My Submissions now (2026-12-08), at every width: Submit is in the sticky bars. */
+}
+
+/* Submit at the toolbar's height (the Filters button is 32px). */
+.toolbarSubmit.toolbarSubmit {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 14px;
+  line-height: 20px;
 }
 
 // Phone: title and Submit share the first row, the lede spans under both and ends in the
@@ -162,22 +175,6 @@
     grid-column: 2;
     grid-row: 1;
   }
-
-  // Doubled: `.textLink` is declared further down and its `display: inline-flex` won otherwise,
-  // leaving the link in the title row on top of "Events".
-  .headerLink.headerLink {
-    display: none;
-  }
-}
-
-.ledeLink.ledeLink {
-  display: none;
-
-  @include media.mobile-only {
-    display: inline-flex;
-    vertical-align: bottom;
-    color: var(--foreground-brand-primary, #1b4dff);
-  }
 }
 
 .textLink {
@@ -193,6 +190,29 @@
   &:hover {
     color: var(--foreground-brand-primary, #1b4dff);
     text-decoration: underline;
+  }
+}
+
+/* A trailing arrow, "go to that page" (2026-12-08, "add an arrow on the right instead of doc
+   icon"): the DS ArrowBackIcon mirrored, since the DS has no forward arrow (ArrowUpRight means
+   leaving the site, which this link doesn't). 14px like the text, in the link's own ink. */
+.textLinkIcon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  transform: scaleX(-1);
+}
+
+/* In the header the link is plain inline text with the arrow on its line. As inline-flex its last
+   baseline came from the arrow's bottom edge (an svg has no text baseline), which put the words
+   2.5px above the description's line. */
+.headerActions .textLink {
+  display: inline;
+
+  .textLinkIcon {
+    display: inline-block;
+    margin-left: 4px;
+    vertical-align: -2px; // centres the 14px arrow on the 14px text's x-height
   }
 }
 
@@ -462,20 +482,58 @@
 
 /* ---------- Toolbar ---------- */
 
+/* The sticky head (2026-12-08): toolbar, phone filter bar, focus row and location row stick as one
+   block, so the quick filters stay in reach while the list scrolls. `top` is set inline from the
+   measurement (80 on desktop; below 1024, 56 minus the When tabs, which slide under the nav). The
+   page's grey ground so cards pass under it; a soft shadow once it floats (the R&D mock's). */
+.stickyHead {
+  position: sticky;
+  z-index: 5;
+  margin-top: 28px;
+  padding-bottom: 12px;
+  background: var(--background-neutral-subtle, #f1f5f9);
+  transition: box-shadow 0.15s ease;
+
+  @include media.mobile-only {
+    margin-top: 20px;
+  }
+
+  @media (max-width: 1023px) {
+    z-index: 4; // under the prototype nav (z 5), which the When tabs slide beneath
+  }
+
+  .toolbar,
+  .mobileFilters {
+    position: static;
+    margin-top: 0;
+  }
+
+  .mobileFilters {
+    margin-top: 8px;
+  }
+}
+
+// Floating: a soft drop under the block, so the cards read as passing beneath it.
+.stickyHeadStuck {
+  box-shadow: 0 10px 12px -10px rgba(14, 15, 17, 0.16);
+}
+
 // Sticky under the prototype nav (80px, itself sticky) while the events scroll, so the views and
 // Filters stay in reach (2026-11-18). White ground so the cards pass under it; phones use the
-// mobile filter bar instead.
+// mobile filter bar instead. Since 2026-12-08 it rides inside .stickyHead.
 .toolbar {
   position: sticky;
   top: 80px;
   z-index: 5;
   display: flex;
-  align-items: center;
+  // The When tabs sit on the bottom hairline (their underline replaces it under the active tab);
+  // the right-hand controls ride 8px above it.
+  align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
   margin-top: 28px;
   padding-top: 12px;
-  padding-bottom: 16px;
+  padding-bottom: 0;
   background: var(--background-neutral-subtle, #f1f5f9);
   border-bottom: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
   flex-wrap: wrap;
@@ -486,11 +544,17 @@
     padding-bottom: 0;
     border-bottom: none;
   }
+
+  /* Below 1024 it holds only the When tabs, and the filter bar under it is the sticky one
+     (2026-12-08); two sticky bars there overlapped. */
+  @media (max-width: 1023px) {
+    position: static;
+  }
 }
 
 .toolbarStart {
   display: flex;
-  align-items: center; // controls now (the When switch + year pill), not a title on a baseline
+  align-items: flex-end; // tabs on the hairline; the year pill rides 8px above it, level with Filters
   gap: 8px;
   min-width: 0;
 }
@@ -502,35 +566,87 @@
   font-weight: 600;
 }
 
-/* When (2026-11-25): the same DS enclosed tabs as the view switch (styles below). No glyph, so the
-   padding is even (spacing-sm); each tab carries its count in the DS badge. Doubled class: .viewBtn
-   is declared later in this file and would win the padding otherwise. */
-.scopeBtn.scopeBtn {
-  gap: 0;
-  padding: 0 12px;
-  white-space: nowrap; // "Live & upcoming" broke onto two lines on phones (2026-11-25)
+/* When (redo 2026-12-07): the DS Tabs *line* variant (pl-design-system/components/Tabs): label-sm,
+   8/16 padding, a 2px brand underline on the active tab pulled 1px down onto the toolbar's hairline.
+   It was the enclosed variant, a twin of the view switch; tabs that pick the list and a segmented
+   control that picks its display are two kinds of control. */
+.scopeTabs {
+  display: flex;
+  align-items: flex-end;
 }
 
-/* Phones (toolbarEnd is hidden under 1024, so the When switch owns the row): the switch fills the
-   row in equal halves, and the year pill wraps under it when both don't fit (narrower than ~390px)
-   instead of squeezing the labels. */
+.scopeBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px 10px;
+  margin-bottom: -1px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
+  color: var(--foreground-neutral-secondary, #455468);
+  white-space: nowrap; // "Live & upcoming" broke onto two lines on phones (2026-11-25)
+  cursor: pointer;
+  transition:
+    color 120ms,
+    border-color 120ms;
+
+  &:first-child {
+    padding-left: 0; // the first tab starts on the content edge, under the title
+  }
+
+  &:hover {
+    color: var(--foreground-neutral-primary, #0a0c11);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: -2px;
+    border-radius: 4px;
+  }
+}
+
+.scopeBtnActive,
+.scopeBtnActive:hover {
+  color: var(--foreground-brand-primary, #1b4dff);
+  border-bottom-color: var(--foreground-brand-primary, #1b4dff);
+
+  .scopeCount {
+    background: var(--background-brand-soft-surface, #f2f5ff);
+    color: var(--foreground-brand-primary, #1b4dff);
+  }
+}
+
+/* Phones (toolbarEnd is hidden under 1024, so the When tabs own the row): the tabs fill the row in
+   equal halves on their own hairline (the toolbar drops its border here), and the year pill wraps
+   under them when both don't fit instead of squeezing the labels. */
 @include media.mobile-only {
   .toolbarStart {
     flex: 1 1 100%;
     flex-wrap: wrap;
   }
 
-  .toolbarStart > .viewSwitch {
-    flex: 1 1 auto;
+  .scopeTabs {
+    flex: 1 1 100%;
+    border-bottom: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
   }
 
-  .scopeBtn {
+  .scopeBtn,
+  .scopeBtn:first-child {
     flex: 1 1 0;
     justify-content: center;
+    padding-left: 12px;
+    padding-right: 12px;
   }
 }
 
-// The DS Tabs badge, verbatim: full-round grey pill, label-xs strong (12/16 500), 6px off the label.
+// The DS Tabs badge, verbatim: full-round pill, label-xs strong (12/16 500), 6px off the label. White
+// rather than the DS's neutral-subtle, which is this page's own grey and vanished.
 .scopeCount {
   display: inline-flex;
   align-items: center;
@@ -538,7 +654,7 @@
   margin-left: 6px;
   padding: 1px 6px;
   border-radius: 999px;
-  background: var(--background-neutral-subtle, #f1f5f9);
+  background: var(--background-base-white, #ffffff);
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
@@ -549,6 +665,7 @@
 /* Past's year: SortDropdown dressed as the toolbar's Filters button (32px, muted border, primary
    ink), so the bar keeps one control height and one border. Doubled class beats the trigger's own. */
 .yearPicker.yearPicker {
+  margin-bottom: 8px;
   height: 32px;
   padding: 0 10px 0 12px;
   gap: 6px;
@@ -583,6 +700,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  padding-bottom: 8px;
 
   /* Under 1024px the MobileFilterWrapper bar carries both Filters and View. */
   @media (max-width: 1023px) {
@@ -636,8 +754,9 @@
    pl-design-system/components/Tabs): a grey track with 4px padding and gap, 6px-radius tabs in
    label-sm, white on hover, the active one white with shadow-sm. Two deviations, both forced by
    this page: the track is transparent-dark-6 (production common/Tabs pill's grey) because the DS
-   track's background-neutral-subtle IS the page's grey and vanished; and tabs are 26px (track 34px)
-   rather than the DS md 40px, to sit level with the 32px Filters / Embed buttons. */
+   track's background-neutral-subtle IS the page's grey and vanished; and tabs are 24px (track 32px)
+   rather than the DS md 40px, so the bar has one control height with the 32px Filters / Share
+   buttons (it was 34px, a 2px near-miss; 2026-12-07). Only the View switch wears this now. */
 .viewSwitch {
   display: inline-flex;
   gap: 4px;
@@ -650,7 +769,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
+  height: 24px;
   padding: 0 12px 0 10px;
   border: none;
   border-radius: 6px;
@@ -680,9 +799,174 @@
   box-shadow: var(--shadow-sm, 0px 1px 2px 0px rgba(14, 15, 17, 0.06), 0px 1px 3px 0px rgba(14, 15, 17, 0.12));
 }
 
-/* Phones and tablets: the directory's Filters pill + sheet; it hides itself from 1024px. */
+/* Phones and tablets: the directory's Filters pill + sheet, then Submit an event (2026-12-08). This
+   row is the sticky one: production's bar is sticky too, but it sat alone in this wrapper, so it had
+   no room to stick in. Hidden from 1024px, where the toolbar holds all of it. */
 .mobileFilters {
+  position: sticky;
+  /* Under the prototype nav, 56px below 1024 (measured). Not --app-header-height: it is 0 on
+     prototype routes, which parked the bar at the very top, under the nav. */
+  top: 56px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-top: 8px;
+  padding-block: 8px;
+  background: var(--background-neutral-subtle, #f1f5f9);
+
+  @include media.breakpoint-1024 {
+    display: none;
+  }
+}
+
+/* Submit at the filter bar's height (production's 28px pills), the toolbar's label. */
+.mobileSubmit.mobileSubmit {
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* The view switch's "⋯" segment (Map under More, a review option): a square tab. */
+.moreViewsBtn.moreViewsBtn {
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+}
+
+/* The share offer once filters are applied (2026-12-08): production's JobAlertShell, 16px under the
+   pill rows; the shell's own bottom margin goes, the layout below has its own. */
+.shareBanner {
+  margin-top: 16px;
+
+  > div {
+    margin-bottom: 0;
+  }
+}
+
+/* Two actions in the banner: Copy link is its primary (filled); Embed, bordered, sits before it. */
+.shareBannerEmbed {
+  @include media.mobile-only {
+    display: none;
+  }
+}
+
+/* ---------- Recent past, above the live list (2026-12-08) ----------
+   The mock's bar: a dashed full-width press that switches to the Past tab. Dashed is the product's
+   mark for a slot holding something not shown here. It sits in the cards' column (the date
+   column's 140px + 32px gap). */
+.pastBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-left: 172px; // as .listMore
+
+  @include media.desktop {
+    max-width: calc((100% - 4 * 12px) * 4 / 5 + 3 * 12px); // the timeline's own cap
+  }
+
+  @include media.mobile-only {
+    padding-left: 0;
+  }
+}
+
+// Beside the side calendar the cards drop the cap, so the bar does too: it spans the card column
+// edge to edge (2026-12-08, "stretch this past events").
+.listGridWithCal .pastBar {
+  @include media.desktop {
+    max-width: none;
+  }
+}
+
+.pastToggle {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px dashed var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  border-radius: 12px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-secondary, #455468);
+  cursor: pointer;
+
+  &:hover {
+    border-style: solid;
+    background: var(--background-base-white, #ffffff);
+    color: var(--foreground-neutral-primary, #0a0c11);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+}
+
+.timelineEnded .dayHeading {
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+// Past days' dots go quiet with their dates (the mock's light dot).
+.timelineEnded .day::after {
+  background: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+}
+
+/* A past card, as the R&D mock draws it (2026-12-08, "make past events show like this"): no fill on
+   the page's grey, a dashed outline, the picture faded to grey, the title in the secondary ink.
+   Still a press (it opens the ended drawer); hover brings back the white. */
+.cardEnded.cardEnded {
+  border-style: dashed;
+  background: transparent;
+
+  .thumb {
+    filter: grayscale(1);
+    opacity: 0.5;
+  }
+
+  .cardTitle {
+    color: var(--foreground-neutral-secondary, #455468);
+  }
+
+  &:hover {
+    background: var(--background-base-white, #ffffff);
+  }
+}
+
+/* "Today · Dec 8" (the R&D mock): a brand hairline across the list's width with the date centred
+   on it, where the past ends and what's coming starts. */
+.todayRule {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 24px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--foreground-brand-primary, #1b4dff);
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--foreground-brand-primary, #1b4dff);
+    opacity: 0.4;
+  }
+
+  @include media.desktop {
+    max-width: calc((100% - 4 * 12px) * 4 / 5 + 3 * 12px); // the timeline's own cap
+  }
+}
+
+.listGridWithCal .todayRule {
+  @include media.desktop {
+    max-width: none;
+  }
 }
 
 /* ---------- Focus areas, up top (2026-12-03) ----------
@@ -760,6 +1044,35 @@
 .focusFollow {
   flex-shrink: 0;
   margin-left: 4px;
+}
+
+/* Location (2026-12-08): the focus row's second line, 8px under it, so the two read as one block
+   of quick filters. "All locations" carries the pin, the only mark saying which row this is. */
+.locationRow.locationRow {
+  margin-top: 8px;
+
+  .pin {
+    margin-top: 0;
+    color: currentColor;
+  }
+}
+
+/* "+N cities": opens the rest in place, the Clear all link's lineage (a text press after the pills). */
+.locationMore {
+  flex-shrink: 0;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
 /* A followed city: Follow at the far end of its header. */
@@ -1092,19 +1405,16 @@
   }
 }
 
-/* With the side calendar (2026-12-03): the same five columns as "Browse by city" (12px gaps). The
-   timeline takes the first four, so the cards still end at the 4th tile's edge, and the calendar
-   takes the 5th. Below 1200 there is no 5th column: the calendar goes and the list is full width. */
+/* With the side calendar (2026-12-03). 2026-12-04: "make event card shorter and right rail with
+   calendar wider": the city tiles above are gone, so the rail no longer has to be their 5th column.
+   It is a fixed 320px (was ~210px at 1440), and the cards take the rest. Below 1200 the calendar
+   goes and the list is full width. */
 .listGridWithCal {
   @include media.desktop {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    column-gap: 12px;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    column-gap: 24px;
     align-items: start;
-
-    .listCol {
-      grid-column: span 4;
-    }
 
     .timeline {
       max-width: none;
@@ -1114,7 +1424,7 @@
 
 // A pressed date lands under the nav and the sticky toolbar, like the date column's own top.
 .day {
-  scroll-margin-top: calc(80px + 77px);
+  scroll-margin-top: calc(var(--events-stuck, 141px) + 16px); // under the sticky head (measured)
 }
 
 .listMore {
@@ -1125,13 +1435,31 @@
   }
 }
 
+/* Near you above the list where the side column is hidden (under 1200px). */
+.sideInline {
+  margin: -12px 0 16px; // cancels SidePlaces' own 12px top margin (it sits under the calendar there)
+
+  @include media.desktop {
+    display: none;
+  }
+}
+
 .miniCalWrap {
   display: none;
 
   @include media.desktop {
     display: block;
     position: sticky;
-    top: calc(80px + 77px);
+    top: calc(var(--events-stuck, 141px) + 16px); // under the sticky head (measured)
+    /* Capped to the viewport (2026-12-08: the pane now holds You're going and Who hosts too), so its
+       last card is never parked below the fold; it scrolls on its own, without a bar. */
+    max-height: calc(100dvh - var(--events-stuck, 141px) - 32px);
+    overflow-y: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 }
 
@@ -1210,7 +1538,10 @@
   font: inherit;
   font-size: 12px;
   line-height: 16px;
-  color: var(--foreground-neutral-tertiary, #8897ae);
+  /* A day with no events: the secondary ink (2026-12-08 review). The tertiary grey was 2.96:1 on the
+     white card, under AA's 4.5:1 for 12px text; the days with events still lead by weight, black ink
+     and their dot. */
+  color: var(--foreground-neutral-secondary, #455468);
 }
 
 /* A day with events: dark, a dot under the number, and a press. */
@@ -1311,7 +1642,7 @@
 
 .dayHeading {
   position: sticky;
-  top: calc(80px + 77px); // under the nav (80) and the sticky Coming up bar (61) + 16
+  top: calc(var(--events-stuck, 141px) + 16px); // under the sticky head (nav, toolbar, pill rows; measured) + 16
   align-self: start;
   display: flex;
   flex-direction: column;
@@ -1354,7 +1685,7 @@
   img {
     width: 16px;
     height: 16px;
-    border-radius: 50%;
+    border-radius: 4px; // a team mark is a rounded square (real logos since 2026-12-08)
     border: 1px solid var(--background-base-white, #ffffff);
     background: var(--background-neutral-subtle, #f1f5f9);
 
@@ -1482,6 +1813,15 @@
     background: var(--background-neutral-subtle, #f1f5f9); // the page's own grey, so the sticky bar is not a band
   }
 
+  // The row above is sticky now, so production's bar is a plain flex item in it.
+  > div {
+    position: static;
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 0;
+    padding-block: 0;
+  }
+
   // On white, the pills' faint shadow no longer draws an edge: give them the card border.
   > div button {
     border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
@@ -1544,4 +1884,175 @@
 /* Focus-area tags (FocusTags) under a card's title: a little air above the host line. */
 .cardTags {
   margin: 4px 0 8px;
+}
+
+/* A real host logo (white mark) on production's inverted tile (2026-12-08). */
+.hostFaces img.hostOnDark {
+  padding: 2px;
+  background: var(--background-neutral-inverted, #1d2939);
+  object-fit: contain;
+}
+
+/* ---------- 2026-12-08 review fixes (UI/UX pass, items 1, 2 and 4) ---------- */
+
+/* 1. Phones and tablets: the pill rows sit above the Filters bar, so sliding the block up (top, set
+   in JS while you scroll down) leaves the Filters bar under the nav and hides the rows; scrolling up
+   brings them back. The slide is a top transition, off for reduced motion. */
+@media (max-width: 1023px) {
+  .stickyHead {
+    display: flex;
+    flex-direction: column;
+    transition:
+      top 0.2s ease,
+      box-shadow 0.15s ease;
+
+    .mobileFilters {
+      order: 2;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stickyHead {
+    transition: none;
+  }
+}
+
+/* 2. Touch targets: on a touch screen every pill and text press gets a 44px-tall hit area around
+   its unchanged look (an invisible ::after). The location row steps 8px further down so the two
+   rows' hit areas meet rather than overlap. */
+@media (pointer: coarse) {
+  .focusPill.focusPill,
+  .locationMore,
+  .mobileSubmit.mobileSubmit,
+  .textLink,
+  .todayHide,
+  .mobileBar button {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -8px -4px;
+    }
+  }
+
+  .textLink::after,
+  .todayHide::after {
+    inset: -12px -8px;
+  }
+
+  .locationRow.locationRow {
+    margin-top: 16px;
+  }
+}
+
+/* 4. "Hide past events" on the Today rule, after its right-hand line: the open past's way back,
+   in view where the past ends. A quiet text press in the rule's own size. */
+.todayHide {
+  order: 1;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-secondary, #455468);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--foreground-brand-primary, #1b4dff);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+}
+
+/* ---------- Review "Header: White" (`?head=white`, 2026-12-08) ----------
+   The title, toolbar and pill rows on white, full width, over the grey list (the R&D mock). The white
+   bleeds to the page edges (the header: a spread box-shadow clipped to its own height; the sticky
+   block: a full-width ::before behind its content, which also carries the drop once it floats), so
+   the content column and every measurement stay as they are. A hairline closes the band.
+   `overflow-x: clip` keeps the full-width layers from widening the page without breaking sticky. */
+.pageHeadWhite {
+  --head-ground: var(--background-base-white, #ffffff);
+  overflow-x: clip;
+
+  .header {
+    margin-top: -32px; // covers the page's top padding, so the white starts under the nav
+    padding-top: 32px;
+    padding-bottom: 28px; // the gap that was the sticky block's top margin
+    background: var(--head-ground);
+    box-shadow: 0 0 0 100vmax var(--head-ground);
+    clip-path: inset(0 -100vmax);
+
+    @include media.mobile-only {
+      margin-top: -20px;
+      padding-top: 20px;
+      padding-bottom: 20px;
+    }
+  }
+
+  .stickyHead {
+    margin-top: 0;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    background: var(--head-ground);
+    box-shadow: none;
+
+    // The full-width white, behind the block's content (the block is its own stacking context).
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 -100vmax;
+      z-index: -1;
+      background: var(--head-ground);
+      transition: box-shadow 0.15s ease;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: -100vmax;
+      right: -100vmax;
+      bottom: 0;
+      border-bottom: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+    }
+  }
+
+  .stickyHead.stickyHeadStuck {
+    box-shadow: none;
+
+    &::before {
+      box-shadow: 0 10px 12px -10px rgba(14, 15, 17, 0.16);
+    }
+  }
+
+  // Everything inside the band that painted the page's grey takes the band's white.
+  .toolbar,
+  .mobileFilters,
+  .mobileBar > div {
+    background: var(--head-ground);
+  }
+
+  /* Pills on white: production's own grey fill (TeamNews .cat), no hairline. They were white with a
+     hairline only because the grey fill vanished on the grey page. */
+  .focusPill.focusPill {
+    border-color: transparent;
+    background: var(--background-neutral-subtle, #f1f5f9);
+
+    &:hover {
+      border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+    }
+
+    &[aria-pressed='true'] {
+      border-color: var(--background-brand-default, #1b4dff);
+      background: var(--background-brand-default, #1b4dff);
+    }
+  }
 }

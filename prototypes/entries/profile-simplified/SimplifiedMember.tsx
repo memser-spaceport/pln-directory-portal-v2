@@ -63,8 +63,8 @@ export type ContactAt = 'page' | 'rail';
  * 3. Events carries upcoming and past gatherings in one section, so IRL
  *    Contributions has no section of its own.
  * 4. On her own profile, the private items (CV, job search status,
- *    verification) sit in one "Only visible to you" card instead of being
- *    spread between public sections.
+ *    verification) sit in one "Not on your public profile" card instead of
+ *    being spread between public sections; each row says who sees it.
  * 5. The rail keeps only "You might be interested in"; team updates moved to
  *    the Activity tab.
  */
@@ -205,25 +205,37 @@ function HeaderLinks() {
   );
 }
 
-/* The private items that production spreads through the page (Your CV,
-   Verification, Job Search Status), as one card for the owner. Visitors
-   never see it. */
+/* The items that production spreads through the page (Your CV,
+   Verification, Job Search Status), as one card for the owner. Visitors to
+   the profile never see it. The card used to be called "Only visible to
+   you", but the CV is not private: it goes to the hiring team when she
+   applies or says she's interested (job-board consent line). So the title
+   only promises what holds for all three rows, that they are not on the
+   public profile, and each row says who sees it. */
 const OWNER_ROWS = [
-  { label: 'CV', value: 'maya-okonkwo-cv.pdf · updated Oct 2026', action: 'Replace' },
-  { label: 'Job search status', value: 'Open to opportunities', action: 'Edit' },
-  { label: 'Verification', value: 'Verified with LinkedIn', action: null },
+  {
+    label: 'CV',
+    value: 'maya-okonkwo-cv.pdf · updated Oct 2026',
+    audience: 'Shared with hiring teams when you apply',
+    action: 'Replace',
+  },
+  { label: 'Job search status', value: 'Open to opportunities', audience: 'Only you', action: 'Edit' },
+  { label: 'Verification', value: 'Verified with LinkedIn', audience: 'Only you', action: null },
 ];
 
 function OwnerOnlyCard() {
   return (
     <DetailsSection classes={{ root: ms.card }}>
-      <DetailsSectionHeader title="Only visible to you" />
+      <DetailsSectionHeader title="Not on your public profile" />
       <DetailsSectionGreyContentContainer>
         <ul className={s.ownerRows}>
           {OWNER_ROWS.map((row) => (
             <li key={row.label} className={s.ownerRow}>
               <span className={s.ownerLabel}>{row.label}</span>
-              <span className={s.ownerValue}>{row.value}</span>
+              <span className={s.ownerValue}>
+                {row.value}
+                <span className={s.ownerAudience}>{row.audience}</span>
+              </span>
               {row.action && (
                 <button type="button" className={s.ownerAction}>
                   {row.action}

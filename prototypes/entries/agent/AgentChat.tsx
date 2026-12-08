@@ -95,6 +95,7 @@ export function AgentChat({
   onOpenInAiSearch,
   initialThread,
   initialSend,
+  onSend,
   className,
 }: {
   open: boolean;
@@ -126,6 +127,8 @@ export function AgentChat({
   initialThread?: { text: string; reply: AgentReply }[];
   /** Sent once on mount, as if the member typed it (profile-agent-actions' request menu). */
   initialSend?: string;
+  /** Told about every message the member sends (onboarding-checklist ticks its agent tasks from it). */
+  onSend?: (text: string, reading: AgentItem[]) => void;
   className?: string;
 }) {
   const [turns, setTurns] = useState<Turn[]>(() =>
@@ -223,6 +226,7 @@ export function AgentChat({
     const agentId = nextId.current++;
     /* Outside the updater: the script keeps state, and StrictMode runs updaters twice. */
     const r = reply(text);
+    onSend?.(text, reading);
     setTurns((prev) => [
       ...prev,
       { id: userId, role: 'user', text },

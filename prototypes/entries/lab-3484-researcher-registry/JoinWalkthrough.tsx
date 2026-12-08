@@ -5,10 +5,20 @@ import clsx from 'clsx';
 import { Modal } from '@/components/common/Modal';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/form/Input';
+import { Checkbox } from '@/components/common/Checkbox';
 import { CloseIcon } from '@/components/icons';
 // The standard modal chrome (Gantry new item), which lives under deals.
 import m from '@/components/page/deals/SubmitDealModal/SubmitDealModal.module.scss';
-import { FOCUS_AREAS, MOCK_LABOS_IDENTITY, MOCK_TODAY, type FocusKey, type Researcher, type VisitorMode } from './mocks';
+import {
+  FOCUS_AREAS,
+  MOCK_LABOS_IDENTITY,
+  MOCK_OPENALEX_WORKS,
+  MOCK_PORTED,
+  MOCK_TODAY,
+  type FocusKey,
+  type Researcher,
+  type VisitorMode,
+} from './mocks';
 import { ResearcherCard } from './ResearcherCard';
 // The product's shining primary, as on the landing's Add your research.
 import glossy from '../follow-shared/FollowButton.module.scss';
@@ -19,6 +29,8 @@ type Props = {
   visitor: VisitorMode;
   onClose: () => void;
   onCreate: (r: Researcher) => void;
+  /** The gate's Sign in: the visitor becomes a LabOS member and the walkthrough starts. */
+  onSignIn: () => void;
 };
 
 const STEPS = ['About you', 'Your research', 'Optional details'] as const;
@@ -37,6 +49,8 @@ type Form = {
   workTitle: string;
   workUrl: string;
   orcid: string;
+  /** OpenAlex works the member ticked as theirs. */
+  openAlexIds: string[];
 };
 
 const EMPTY: Form = {
@@ -49,10 +63,16 @@ const EMPTY: Form = {
   workTitle: '',
   workUrl: '',
   orcid: '',
+  openAlexIds: [],
 };
 
-export const JoinWalkthrough = ({ isOpen, visitor, onClose, onCreate }: Props) => {
-  const reused = visitor === 'member';
+export const JoinWalkthrough = ({ isOpen, visitor, onClose, onCreate, onSignIn }: Props) => {
+  /** V1 lists approved LabOS members only, so a visitor without an account meets a sign-in gate first. */
+  const gated = visitor === 'new';
+  /** A researcher-type LabOS profile is ported in and the member approves it. */
+  const ported = visitor === 'ported';
+  const reused = visitor !== 'new';
+  const [requested, setRequested] = useState(false);
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<Form>(EMPTY);
   const [tried, setTried] = useState(false);
@@ -62,6 +82,7 @@ export const JoinWalkthrough = ({ isOpen, visitor, onClose, onCreate }: Props) =
     if (!isOpen) return;
     setStep(0);
     setTried(false);
+    setRequested(false);
     setForm(
       reused
         ? {
@@ -69,10 +90,11 @@ export const JoinWalkthrough = ({ isOpen, visitor, onClose, onCreate }: Props) =
             name: MOCK_LABOS_IDENTITY.name,
             email: MOCK_LABOS_IDENTITY.email,
             affiliation: MOCK_LABOS_IDENTITY.affiliation,
+            ...(ported ? { line: MOCK_PORTED.line, focus: MOCK_PORTED.focus, topics: MOCK_PORTED.topics } : {}),
           }
         : EMPTY,
     );
-  }, [isOpen, reused]);
+  }, [isOpen, reused, ported]);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -103,9 +125,12 @@ export const JoinWalkthrough = ({ isOpen, visitor, onClose, onCreate }: Props) =
     focus: form.focus ?? FOCUS_AREAS[0].key,
     topics: form.topics,
     current: { title: form.line.trim(), summary: '', since: MOCK_TODAY.slice(0, 7) },
-    works: form.workTitle.trim()
-      ? [{ title: form.workTitle.trim(), kind: 'Paper', year: Number(MOCK_TODAY.slice(0, 4)), coauthorIds: [] }]
-      : [],
+    works: [
+      ...MOCK_OPENALEX_WORKS.filter((w) => form.openAlexIds.includes(w.id)).map(({ id: _id, ...w }) => w),
+      ...(form.workTitle.trim()
+        ? [{ title: form.workTitle.trim(), kind: 'Paper' as const, year: Number(MOCK_TODAY.slice(0, 4)), coauthorIds: [] }]
+        : []),
+    ],
     collaborators: [],
     orcid: form.orcid.trim() || undefined,
     updatedAt: MOCK_TODAY,
@@ -123,6 +148,57 @@ export const JoinWalkthrough = ({ isOpen, visitor, onClose, onCreate }: Props) =
   };
 
   const area = FOCUS_AREAS.find((f) => f.key === form.focus);
+  const title = ported ? 'Review your research profile' : 'Add your research';
+
+  if (gated) {
+    return (
+      <Modal
+        isOpen={isOpen}
+        onClose={onClose}
+        overlayClassname={s.joinOverlay}
+        ariaLabelledBy="join-title"
+        lockScroll
+        inertBackground
+      >
+        <div className={clsx(m.root, s.joinRoot)}>
+          <div className={m.header}>
+            <div className={m.headerText}>
+              <h2 id="join-title" className={m.title}>
+                {title}
+              </h2>
+            </div>
+            <button type="button" className={m.closeButton} onClick={onClose} aria-label="Close">
+              <CloseIcon />
+            </button>
+          </div>
+          <div className={m.content}>
+            <p className={s.gateText}>
+              {requested
+                ? 'Account requested. We’ll email you when the PL team approves it, and then you can add your research.'
+                : 'The directory lists approved LabOS members. Sign in to add your research. New to LabOS? Sign up, and add it once the PL team approves your account.'}
+            </p>
+          </div>
+          {/* Auth copy standard: a signed-out ask offers both doors, Sign up bordered, Sign in filled. */}
+          <div className={clsx(m.footer, s.joinFooter)}>
+            {requested ? (
+              <Button style="border" variant="secondary" size="m" onClick={onClose}>
+                Close
+              </Button>
+            ) : (
+              <>
+                <Button style="border" variant="secondary" size="m" onClick={() => setRequested(true)}>
+                  Sign up
+                </Button>
+                <Button size="m" className={glossy.glossy} onClick={onSignIn}>
+                  Sign in
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      </Modal>
+    );
+  }
 
   return (
     <Modal
@@ -138,7 +214,7 @@ export const JoinWalkthrough = ({ isOpen, visitor, onClose, onCreate }: Props) =
         <div className={m.header}>
           <div className={m.headerText}>
             <h2 id="join-title" className={m.title}>
-              Add your research
+              {title}
             </h2>
             <p className={m.subtitle}>
               Step {step + 1} of {STEPS.length}: {STEPS[step]}
@@ -197,6 +273,11 @@ export const JoinWalkthrough = ({ isOpen, visitor, onClose, onCreate }: Props) =
 
             {step === 1 && (
               <>
+                {ported && (
+                  <p className={s.reuseNote}>
+                    We brought this over from your LabOS profile. Change anything that’s out of date.
+                  </p>
+                )}
                 <Field
                   label="Current research"
                   required
@@ -272,7 +353,35 @@ export const JoinWalkthrough = ({ isOpen, visitor, onClose, onCreate }: Props) =
                     autoComplete="organization"
                   />
                 </Field>
-                <Field label="Public work" htmlFor="join-work">
+                {/* OpenAlex is the V1 source for public work. It matches on name, so the member ticks their own. */}
+                <fieldset className={s.fieldset}>
+                  <legend className={m.fieldLabel}>
+                    Public work on OpenAlex <span className={s.optional}>(optional)</span>
+                  </legend>
+                  <p className={m.helperText}>Found by your name. Tick the ones that are yours.</p>
+                  <ul className={s.oaList}>
+                    {MOCK_OPENALEX_WORKS.map((w) => {
+                      const on = form.openAlexIds.includes(w.id);
+                      return (
+                        <li key={w.id}>
+                          <label className={s.oaRow}>
+                            <Checkbox
+                              checked={on}
+                              onChange={() =>
+                                set('openAlexIds', on ? form.openAlexIds.filter((x) => x !== w.id) : [...form.openAlexIds, w.id])
+                              }
+                            />
+                            <span className={s.oaText}>
+                              <span className={s.oaTitle}>{w.title}</span>
+                              <span className={s.oaMeta}>{[w.kind, w.year, w.venue].filter(Boolean).join(' · ')}</span>
+                            </span>
+                          </label>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </fieldset>
+                <Field label="Other public work" htmlFor="join-work">
                   <Input
                     id="join-work"
                     value={form.workTitle}
@@ -324,7 +433,7 @@ export const JoinWalkthrough = ({ isOpen, visitor, onClose, onCreate }: Props) =
             </Button>
           )}
           <Button size="m" className={glossy.glossy} onClick={next}>
-            {step < STEPS.length - 1 ? 'Continue' : 'Create profile'}
+            {step < STEPS.length - 1 ? 'Continue' : ported ? 'Approve profile' : 'Create profile'}
           </Button>
         </div>
       </div>

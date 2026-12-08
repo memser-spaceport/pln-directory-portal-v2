@@ -194,6 +194,7 @@ export function AgentDrawer({
   pageReadable = true,
   aiSearchScope,
   handoffFailsOnce = false,
+  onSend,
 }: {
   /** False: a page the agent may not read. The slot says "Can't read this page" and the agent starts empty. */
   pageReadable?: boolean;
@@ -214,6 +215,8 @@ export function AgentDrawer({
   openOnArrival?: boolean;
   /** Bumped by the host page to open the agent (AI agent chat's "Open the agent", Undo). */
   openSeq?: number;
+  /** Every message the member sends, with what the agent was reading (onboarding-checklist). */
+  onSend?: (text: string, reading: AgentItem[]) => void;
 }) {
   const feedback = usePageFeedback();
   const [open, setOpen] = useState(openOnArrival);
@@ -372,6 +375,7 @@ export function AgentDrawer({
         onRemove={(id) => setReading((r) => r.filter((x) => x.id !== id))}
         initialThread={pastChat ? [{ text: pastChat.chat.prompt, reply: pastChat.reply }] : undefined}
         initialSend={pastChat ? undefined : sent?.text}
+        onSend={onSend}
         /* panelOnHome's 73px header, so the Agent | Feedback tabs sit where the feedback drawer's do. */
         className={clsx(agentV0.panelOnHome, s.resizable)}
       />

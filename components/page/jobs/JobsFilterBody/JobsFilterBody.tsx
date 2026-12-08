@@ -15,21 +15,40 @@ import {
   filterStateFromURL,
   seniorityDisplayLabel,
   sortSeniorityValues,
+  teamTypeDisplayLabel,
   workplaceTypeDisplayLabel,
 } from '@/utils/jobs.utils';
 import { URL_QUERY_VALUE_SEPARATOR } from '@/utils/constants';
+import {
+  JOB_TEAM_TYPES,
+  POSTED_WITHIN_DAYS,
+  TEAM_TYPE_PARAM,
+  WINDOW_DAYS_PARAM,
+  readPayFilter,
+} from '@/services/jobs/jobsParams';
 
 import { SavedJobsFilter } from './components/SavedJobsFilter/SavedJobsFilter';
+import { ANY_OPTION_VALUE, SingleChoiceFilter } from './components/SingleChoiceFilter/SingleChoiceFilter';
+import { PayFilter } from './components/PayFilter/PayFilter';
 import { facetToFilterItems } from './utils/facetToFilterItems';
 
 import { useGetFilterValuesWithDisabledState } from './hooks/useGetFilterValuesWithDisabledState';
+
+const POSTED_WITHIN_HELP =
+  "Uses the date the team posted the role, or the date we first found it if the team didn't give one.";
+
+const POSTED_WITHIN_OPTIONS = [
+  { label: 'Any time', value: ANY_OPTION_VALUE },
+  ...POSTED_WITHIN_DAYS.map((days) => ({ label: `${days} days`, value: String(days) })),
+];
 
 interface JobsFilterBodyProps {
   isLoggedIn: boolean;
 }
 
 export function JobsFilterBody({ isLoggedIn }: JobsFilterBodyProps) {
-  const { focus, workMode, location, seniority, roleCategory } = useGetFilterValuesWithDisabledState();
+  const { focus, workMode, location, seniority, roleCategory, teamType, payCurrencies, payPeriods } =
+    useGetFilterValuesWithDisabledState();
 
   const { totalRoles } = useInfiniteJobsList();
   const { setParam, params } = useJobsFilterStore();
@@ -59,6 +78,20 @@ export function JobsFilterBody({ isLoggedIn }: JobsFilterBodyProps) {
   const getWorkplaceTypes = createFilterGetter(facetToFilterItems(buildWorkplaceTypeFacetItems(workMode)), {
     formatLabel: (item) => workplaceTypeDisplayLabel(item.value),
   });
+
+  const teamTypeOptions = useMemo(() => {
+    const counts = new Map((teamType ?? []).map((f) => [f.value, f.count]));
+    return [
+      { label: 'Any', value: ANY_OPTION_VALUE },
+      ...JOB_TEAM_TYPES.map((type) => {
+        const label = teamTypeDisplayLabel(type) ?? type;
+        const count = counts.get(type);
+        return { label: count === undefined ? label : `${label} (${count})`, value: type };
+      }),
+    ];
+  }, [teamType]);
+
+  const showPayFilter = payCurrencies.length > 0 || readPayFilter(params) !== null;
 
   const focusSelectedIds = useMemo(() => {
     const raw = params.get('focus');
@@ -99,6 +132,15 @@ export function JobsFilterBody({ isLoggedIn }: JobsFilterBodyProps) {
           <SavedJobsFilter />
         </FilterSection>
       )}
+
+      <FilterSection title="Team type">
+        <SingleChoiceFilter
+          paramKey={TEAM_TYPE_PARAM}
+          filterType="team_type"
+          ariaLabel="Team type"
+          options={teamTypeOptions}
+        />
+      </FilterSection>
 
       <FilterSection title="Role Category">
         <GenericCheckboxList
@@ -142,6 +184,21 @@ export function JobsFilterBody({ isLoggedIn }: JobsFilterBodyProps) {
           disableSorting
         />
       </FilterSection>
+
+      <FilterSection title="Posted within" description={POSTED_WITHIN_HELP}>
+        <SingleChoiceFilter
+          paramKey={WINDOW_DAYS_PARAM}
+          filterType="posted_within"
+          ariaLabel="Posted within"
+          options={POSTED_WITHIN_OPTIONS}
+        />
+      </FilterSection>
+
+      {showPayFilter && (
+        <FilterSection title="Pay">
+          <PayFilter currencies={payCurrencies} periods={payPeriods} />
+        </FilterSection>
+      )}
 
       <FilterSection title="Location">
         <GenericCheckboxList

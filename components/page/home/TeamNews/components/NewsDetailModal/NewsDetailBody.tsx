@@ -9,6 +9,7 @@ import { SafeHtml } from '@/components/ui/SafeHtml';
 import { ArrowBackIcon, CloseIcon } from '@/components/icons';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { recordMemberSignal } from '@/services/member-signals/member-signals.service';
+import { recordTeamView } from '@/services/teams/teamViews.service';
 import { FollowButton } from '@/components/ui/FollowButton';
 import { AskAgentButton } from '@/components/core/labos-agent/AskAgentButton/AskAgentButton';
 import type { TeamNewsAnalyticsSource } from '@/analytics/team-news.analytics';
@@ -99,7 +100,8 @@ export function NewsDetailBody({
   // team and member profile lists. The backend keeps one view per story per day.
   useEffect(() => {
     recordMemberSignal({ action: 'view', entityType: 'news-item', entityId: item.uid });
-  }, [item.uid]);
+    void recordTeamView(item.teamUid);
+  }, [item.uid, item.teamUid]);
 
   // Move focus into the newly rendered view — Back when the shell drilled in
   // place (the way out of where you just arrived), Close otherwise. A callback

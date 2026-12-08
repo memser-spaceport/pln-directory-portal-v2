@@ -27,6 +27,7 @@ import type { ReactElement } from 'react';
 import MemberPage from '@/app/members/[id]/page';
 import MemberDetailsPage from '@/components/page/member-details/MemberDetailsPage';
 import { JsonLdScript } from '@/components/core/json-ld/JsonLdScript';
+import { MemberProfileViewRecorder } from '@/components/page/member-details/MemberProfileViewRecorder';
 
 /** The elements the page renders at its top level, inside its fragment if it has one. */
 const topLevel = (page: ReactElement<any>): ReactElement<any>[] =>
@@ -34,6 +35,8 @@ const topLevel = (page: ReactElement<any>): ReactElement<any>[] =>
 const detailsProps = (page: ReactElement<any>) =>
   topLevel(page).find((element) => element.type === MemberDetailsPage)?.props;
 const jsonLd = (page: ReactElement<any>) => topLevel(page).find((element) => element.type === JsonLdScript);
+const viewRecorders = (page: ReactElement<any>) =>
+  topLevel(page).filter((element) => element.type === MemberProfileViewRecorder);
 
 const props = { params: Promise.resolve({ id: 'member-1' }) };
 const MEMBER = { data: { formattedData: { name: 'Ada' } } };
@@ -73,6 +76,32 @@ it('carries no structured data when the public member could not be loaded', asyn
 
   expect(detailsProps(page)).toEqual({ memberId: 'member-1', serverMember: undefined });
   expect(jsonLd(page)).toBeUndefined();
+});
+
+describe('the profile view recorder (LAB-3546, LAB-3572)', () => {
+  it('records the visit of a signed-out visitor: one recorder for the profile uid', async () => {
+    mockGetMember.mockResolvedValue(MEMBER);
+
+    const page = await MemberPage(props);
+
+    expect(viewRecorders(page).map((element) => element.props)).toEqual([{ profileUid: 'member-1' }]);
+  });
+
+  it('records the visit of a signed-out visitor even when the public member could not be loaded', async () => {
+    mockGetMember.mockResolvedValue({ error: { status: 500 } });
+
+    const page = await MemberPage(props);
+
+    expect(viewRecorders(page).map((element) => element.props)).toEqual([{ profileUid: 'member-1' }]);
+  });
+
+  it('records the visit of a signed-in viewer: one recorder for the profile uid', async () => {
+    mockIsLoggedIn = true;
+
+    const page = await MemberPage(props);
+
+    expect(viewRecorders(page).map((element) => element.props)).toEqual([{ profileUid: 'member-1' }]);
+  });
 });
 
 describe('the Events section’s past events (LAB-3217, design D5)', () => {

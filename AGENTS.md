@@ -132,6 +132,8 @@ Use the shared `NewsImage` for Home, News and story detail. Check image results 
 - Focus area codes, names, colours and covers live in `services/events/focus-areas.ts`. Use `focusAreaColor` or `useFocusColor`; do not add colours in components.
 - The page wraps its views in `FocusPreferProvider` with the codes in `?focus=`. A filtered area comes first in tags and sets the colour of a multi-area event.
 - The focus area pills (`components/page/events/focus-areas/FocusPills`) are the Focus area filter. They write `?focus=`; the chips leave focus out. Their choices and the rail's Focus area come from `focusEvents`: past events on a past Calendar month (`calPast`).
+- The pills always show all four areas, with 0 for an area with no events (LAB-3550). Do not hide a pill by its count.
+- The toolbar and the pills stick together in `.controls` from 640px. On phones `.controls` is `display: contents`, and `.pinned` sticks the pills with the Filters bar. Sticky offsets use `--events-controls-height`, which the page measures. Do not add a fixed toolbar height.
 - Use `EventCover` (or `EventImage` with `cover`) for an event with no photo. Seed it with the event uid, so the art is stable.
 - The drawer shows the cover only inside `DrawerCoverProvider` (`EventDrawer/DrawerCover.tsx`). Only All Events turns it on. Other pages keep no thumbnail.
 - Share (`all-events/ShareMenu`) opens Copy link and the Embed dialog. Copy link uses the Embed link's query on `/events/all`, plus `month` in Calendar and `going=true`.

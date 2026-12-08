@@ -9,9 +9,10 @@ import type { TeamViewersResponse } from '@/services/teams/team-viewers.service'
 import { isTeamLeaderOrAdmin } from '@/components/page/team-details/utils/isTeamLeaderOrAdmin';
 
 import { MissingFieldsCard } from './MissingFieldsCard';
+import { OutsideNetworkRow } from './OutsideNetworkRow';
 import { TeamViewersHeader } from './TeamViewersHeader';
 import { ViewerRow } from './ViewerRow';
-import { knownMissingFields, membersViewedLine, viewersHeading } from './copy';
+import { knownMissingFields, membersViewedLine, viewersCountedNote, viewersHeading } from './copy';
 
 import s from './TeamViewers.module.scss';
 
@@ -20,12 +21,13 @@ interface Props {
 }
 
 /**
- * Who viewed a team's profile in the API's window (`windowDays`, 14 days since LAB-3534), for its members
- * (LAB-3534) and directory admins. Figma "F1 landing · Who viewed Acme" (13404:1192). The
+ * Who viewed a team's profile, for its members (LAB-3534) and directory admins. The page says
+ * "the last 2 weeks". Figma "F1 landing · Who viewed Acme" (13404:1192). The
  * page reaches here only with a list the API allowed this visitor to see.
  */
 export function TeamViewersView({ data }: Props) {
-  const { team, total, roleMixLabel, viewers, windowDays } = data;
+  const { team, total, roleMixLabel, viewers, windowDays, outsideNetwork } = data;
+  const outsideCount = outsideNetwork.count;
   const missing = knownMissingFields(data.missing);
   const analytics = useTeamAnalytics();
   const searchParams = useSearchParams();
@@ -56,7 +58,7 @@ export function TeamViewersView({ data }: Props) {
       <TeamViewersHeader
         teamUid={team.uid}
         teamName={team.name}
-        subtitle={membersViewedLine(total, team.name, windowDays)}
+        subtitle={membersViewedLine(total, team.name, windowDays, outsideCount)}
       />
 
       <div className={s.main}>
@@ -65,7 +67,7 @@ export function TeamViewersView({ data }: Props) {
             <h2 className={s.listTitle}>{viewersHeading(total, windowDays)}</h2>
             {roleMixLabel && <p className={s.roleMix}>{roleMixLabel}</p>}
           </div>
-          {viewers.length > 0 ? (
+          {viewers.length > 0 || outsideCount > 0 ? (
             <ul className={s.rows}>
               {viewers.map((viewer, index) => (
                 <ViewerRow
@@ -81,15 +83,14 @@ export function TeamViewersView({ data }: Props) {
                   }
                 />
               ))}
+              {outsideCount > 0 && <OutsideNetworkRow outsideNetwork={outsideNetwork} />}
             </ul>
           ) : (
             <p className={s.emptyLine}>When signed-in members open {team.name}’s team page, they show up here.</p>
           )}
         </section>
 
-        <p className={s.note}>
-          Only signed-in members who opened {team.name}’s team page are counted. Someone who came back counts once.
-        </p>
+        <p className={s.note}>{viewersCountedNote(team.name, outsideCount)}</p>
       </div>
 
       {canEditTeam && missing.length > 0 && (

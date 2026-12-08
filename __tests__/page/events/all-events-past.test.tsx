@@ -1439,7 +1439,8 @@ describe('picking a year on a scrolled list', () => {
         const bar = parseFloat((el as HTMLElement).style.getPropertyValue('--events-toolbar-height')) || 0;
         return Object.assign(Object.create(style), { scrollMarginTop: `${80 + bar + 24}px` });
       }
-      return /toolbar$|toolbar /.test(el.className) ? Object.assign(Object.create(style), { position }) : style;
+      // The toolbar and the pills stick as one block, `.controls` (LAB-3550).
+      return /controls$|controls /.test(el.className) ? Object.assign(Object.create(style), { position }) : style;
     });
   });
   afterEach(() => {
@@ -1465,7 +1466,7 @@ describe('picking a year on a scrolled list', () => {
     expect(listedThen).toEqual([['p-newyear', 'p-dec']]);
   });
 
-  it('keeps clear of the toolbar, as tall as it is, where it stays in view', async () => {
+  it('keeps clear of the toolbar and the pills, as tall as they are, where they stay in view', async () => {
     renderPage({}, PAST);
     await pickYear('2029');
     expect(layout().style.getPropertyValue('--events-toolbar-height')).toBe('63px');

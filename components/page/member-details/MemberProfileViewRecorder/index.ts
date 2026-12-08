@@ -1,0 +1,1 @@
+export { MemberProfileViewRecorder } from './MemberProfileViewRecorder';

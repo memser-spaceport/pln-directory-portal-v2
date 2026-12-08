@@ -54,10 +54,12 @@ export default async function MemberPage({ params }: PageProps) {
   const serverMember: ServerMemberResult | undefined =
     'error' in result || !result.data?.formattedData ? undefined : result;
 
-  // Structured data from the same public member the page renders (LAB-3090); none when it could not be loaded.
+  /* Structured data from the same public member the page renders (LAB-3090); none when it could not be loaded.
+     The view recorder sends the visit with the `plVisitorId` cookie in place of a token (LAB-3554, LAB-3572). */
   return (
     <>
       {serverMember && <JsonLdScript data={buildMemberJsonLd(serverMember.data.formattedData)} />}
+      <MemberProfileViewRecorder profileUid={id} />
       <MemberDetailsPage memberId={id} serverMember={serverMember} serverMemberEvents={serverMemberEvents} />
     </>
   );

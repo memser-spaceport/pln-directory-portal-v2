@@ -3,6 +3,7 @@ import { act, render } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { MemberProfileViewRecorder } from '@/components/page/member-details/MemberProfileViewRecorder';
+import { recordMemberProfileView } from '@/services/members/memberProfileViews.service';
 
 const mockFetch = jest.fn();
 const API = 'https://api.test';
@@ -28,6 +29,19 @@ async function flush() {
   });
 }
 const viewPosts = () => mockFetch.mock.calls.filter(([url]) => String(url).endsWith('/views'));
+
+/** A browser that blocks cookies: reads work, writes are dropped without an error (LAB-3572). */
+function blockCookieWrites() {
+  const native = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie')!;
+  Object.defineProperty(document, 'cookie', {
+    get: () => native.get!.call(document),
+    set: () => {},
+    configurable: true,
+  });
+  return () => {
+    delete (document as { cookie?: string }).cookie;
+  };
+}
 
 const originalApi = process.env.DIRECTORY_API_URL;
 beforeAll(() => {
@@ -114,6 +128,32 @@ describe('MemberProfileViewRecorder (LAB-3546)', () => {
     expect(url).toBe(`${API}/v1/members/profile-1/views`);
     expect(init.headers['X-Visitor-Id']).toBe('3f2b8c1e-5d4a-4b7e-9a10-2c6d8e0f1a23');
     expect(init.headers.Authorization).toBeUndefined();
+  });
+
+  it('a signed-out visitor with no visitor id sends nothing and the recorder still renders nothing (LAB-3572)', async () => {
+    Object.defineProperty(global.crypto, 'randomUUID', { value: undefined, configurable: true });
+
+    const { container } = render(<MemberProfileViewRecorder profileUid="profile-1" />);
+    await flush();
+
+    expect(mockFetch).not.toHaveBeenCalled();
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('a signed-out visitor whose browser blocks cookies sends nothing, on every load (LAB-3572)', async () => {
+    Object.defineProperty(global.crypto, 'randomUUID', {
+      value: () => '3f2b8c1e-5d4a-4b7e-9a10-2c6d8e0f1a23',
+      configurable: true,
+    });
+    const restore = blockCookieWrites();
+    try {
+      await recordMemberProfileView('profile-1');
+      await recordMemberProfileView('profile-1');
+    } finally {
+      restore();
+    }
+
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 
   it('a failed request throws nothing and shows nothing', async () => {

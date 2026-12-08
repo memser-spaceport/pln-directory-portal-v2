@@ -8,7 +8,7 @@ const VISITOR_ID_DAYS = 90;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The visitor's id, created and stored on first use. Undefined when the browser cannot make one. */
+/** The visitor's id, created and stored on first use. Undefined when the browser cannot make one or keep the cookie. */
 export function getVisitorId(): string | undefined {
   try {
     const existing = Cookies.get(VISITOR_ID_COOKIE);
@@ -21,7 +21,9 @@ export function getVisitorId(): string | undefined {
       sameSite: 'lax',
       secure: typeof location !== 'undefined' && location.protocol === 'https:',
     });
-    return created;
+    // A browser that blocks cookies drops the write without an error. A fresh id on every load would count each load
+    // as a new visitor, so no id then, and no view is sent (LAB-3572).
+    return Cookies.get(VISITOR_ID_COOKIE) === created ? created : undefined;
   } catch {
     return undefined;
   }

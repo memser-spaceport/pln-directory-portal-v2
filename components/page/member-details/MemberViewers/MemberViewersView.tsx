@@ -5,13 +5,12 @@ import { useSearchParams } from 'next/navigation';
 
 import { useMemberAnalytics } from '@/analytics/members.analytics';
 import type { MemberViewersResponse } from '@/services/members/member-viewers.service';
-import { viewersHeading } from '@/components/page/team-details/TeamViewers/copy';
 import { OutsideNetworkRow } from '@/components/page/team-details/TeamViewers/OutsideNetworkRow';
 import { ViewerRow } from '@/components/page/team-details/TeamViewers/ViewerRow';
 
 import { MemberMissingFieldsCard } from './MemberMissingFieldsCard';
 import { MemberViewersHeader } from './MemberViewersHeader';
-import { knownMemberMissingFields, profileCountedNote, profileViewersLine } from './copy';
+import { knownMemberMissingFields, memberViewersHeading, profileCountedNote, profileViewersLine } from './copy';
 
 import s from '@/components/page/team-details/TeamViewers/TeamViewers.module.scss';
 
@@ -58,7 +57,7 @@ export function MemberViewersView({ data }: Props) {
       <div className={s.main}>
         <section className={s.list} aria-label="Viewers">
           <div className={s.listHeader}>
-            <h2 className={s.listTitle}>{viewersHeading(total, windowDays)}</h2>
+            <h2 className={s.listTitle}>{memberViewersHeading(total, windowDays)}</h2>
           </div>
           {viewers.length > 0 || outsideCount > 0 ? (
             <ul className={s.rows}>

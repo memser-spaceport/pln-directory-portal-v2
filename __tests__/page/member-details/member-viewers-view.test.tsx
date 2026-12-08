@@ -126,7 +126,7 @@ describe('Member viewers page (LAB-3547)', () => {
     expect(within(sara).getByText('Viewed 6 days ago')).toBeInTheDocument();
 
     expect(within(wei).getByText('Founder')).toBeInTheDocument();
-    expect(within(wei).getByText('Viewed 25 days ago')).toBeInTheDocument();
+    expect(within(wei).getByText('Viewed more than a week ago')).toBeInTheDocument();
   });
 
   it('lists the missing fields as the email names them, with the way back to the profile', () => {

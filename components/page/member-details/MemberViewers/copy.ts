@@ -1,5 +1,4 @@
 import type { MemberMissingField } from '@/services/members/member-viewers.service';
-import { viewersWindowLabel } from '@/components/page/team-details/TeamViewers/copy';
 
 /** Labels for the missing fields, in the order the card lists them (the M1 email's "Bio · Skills · Office hours"). */
 export const MEMBER_MISSING_FIELD_LABELS: Record<MemberMissingField, string> = {
@@ -16,12 +15,33 @@ export function knownMemberMissingFields(missing: readonly string[] | null | und
   return MISSING_ORDER.filter((field) => set.has(field));
 }
 
+/** The member window (LAB-3547): the API sends it as `windowDays`; this is only for a body without a usable one. */
+export const DEFAULT_MEMBER_VIEWERS_WINDOW_DAYS = 30;
+
+/**
+ * The member window as the line words it, from the API's `windowDays`: 30 → "30 days", 14 → "2 weeks", 7 → "week",
+ * 1 → "day". Reads after "in the last". The team page words its own window separately and keeps "2 weeks".
+ */
+export function memberWindowLabel(windowDays: number | null | undefined): string {
+  const days =
+    typeof windowDays === 'number' && Number.isInteger(windowDays) && windowDays > 0
+      ? windowDays
+      : DEFAULT_MEMBER_VIEWERS_WINDOW_DAYS;
+  if (days % 7 === 0) return days === 7 ? 'week' : `${days / 7} weeks`;
+  return days === 1 ? 'day' : `${days} days`;
+}
+
+/** The list heading, "3 viewers · last 30 days", worded from the API's `windowDays`. */
+export function memberViewersHeading(total: number, windowDays: number | null | undefined): string {
+  return `${total} ${total === 1 ? 'viewer' : 'viewers'} · last ${memberWindowLabel(windowDays)}`;
+}
+
 /**
  * The line under the title, worded from the API's `windowDays` (30 → "30 days"). `outsideCount` signed-out visitors
  * are part of `total` (LAB-3555); with none the line names members only.
  */
 export function profileViewersLine(total: number, windowDays: number | null | undefined, outsideCount = 0): string {
-  const window = viewersWindowLabel(windowDays);
+  const window = memberWindowLabel(windowDays);
   const visitors = Math.max(0, outsideCount);
   if (visitors === 0) {
     if (total === 0) return `No members viewed your profile in the last ${window}.`;

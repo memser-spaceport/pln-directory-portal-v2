@@ -17,20 +17,12 @@ export function knownMissingFields(missing: readonly string[] | null | undefined
   return MISSING_ORDER.filter((field) => set.has(field));
 }
 
-/** The F1 window (LAB-3534): the API sends it as `windowDays`; this is only for a body without a usable one. */
-export const DEFAULT_VIEWERS_WINDOW_DAYS = 14;
-
 /**
- * The window as the F1 email words it, from the API's `windowDays`, so the page and the email cannot drift:
- * 14 → "2 weeks", 7 → "week", 30 → "30 days", 1 → "day". Reads after "in the last" and "last".
+ * The page keeps this wording, the same as the email. The count is 60 days. The page does not name that window.
+ * Reads after "in the last" and "last".
  */
-export function viewersWindowLabel(windowDays: number | null | undefined): string {
-  const days =
-    typeof windowDays === 'number' && Number.isInteger(windowDays) && windowDays > 0
-      ? windowDays
-      : DEFAULT_VIEWERS_WINDOW_DAYS;
-  if (days % 7 === 0) return days === 7 ? 'week' : `${days / 7} weeks`;
-  return days === 1 ? 'day' : `${days} days`;
+export function viewersWindowLabel(_windowDays?: number | null): string {
+  return '2 weeks';
 }
 
 export function membersViewedLine(total: number, teamName: string, windowDays: number | null | undefined): string {
@@ -51,8 +43,19 @@ export function timeAgo(iso: string, now: Date = new Date()): string {
   return formatDistanceStrict(date, now, { addSuffix: true });
 }
 
-/** "Viewed 2 times · last 2 days ago" for a repeat viewer, "Viewed 6 days ago" for one view. */
-export function viewedLine(views: number, lastViewedAt: string, now?: Date): string {
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * "Viewed 2 times · last 2 days ago" for a repeat viewer, "Viewed 6 days ago" for one view.
+ * A last view older than a week says "more than a week ago", because the window is 60 days and the
+ * email can name a view from earlier than the last 14 days.
+ */
+export function viewedLine(views: number, lastViewedAt: string, now: Date = new Date()): string {
+  const date = new Date(lastViewedAt);
+  if (Number.isNaN(date.getTime())) return views > 1 ? `Viewed ${views} times` : 'Viewed';
+  if (now.getTime() - date.getTime() > WEEK_MS) {
+    return views > 1 ? `Viewed ${views} times · more than a week ago` : 'Viewed more than a week ago';
+  }
   const when = timeAgo(lastViewedAt, now);
   if (views > 1) return when ? `Viewed ${views} times · last ${when}` : `Viewed ${views} times`;
   return when ? `Viewed ${when}` : 'Viewed';

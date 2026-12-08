@@ -20,8 +20,8 @@ interface Props {
 }
 
 /**
- * Who viewed a team's profile in the API's window (`windowDays`, 14 days since LAB-3534), for its members
- * (LAB-3534) and directory admins. Figma "F1 landing · Who viewed Acme" (13404:1192). The
+ * Who viewed a team's profile, for its members (LAB-3534) and directory admins. The page says
+ * "the last 2 weeks". Figma "F1 landing · Who viewed Acme" (13404:1192). The
  * page reaches here only with a list the API allowed this visitor to see.
  */
 export function TeamViewersView({ data }: Props) {

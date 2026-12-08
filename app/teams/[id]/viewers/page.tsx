@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { RedirectType, notFound, redirect } from 'next/navigation';
 
 import { TeamViewersMessage, TeamViewersView } from '@/components/page/team-details/TeamViewers';
+import { TeamPageViewRecorder } from '@/components/page/team-details/TeamPageViewRecorder';
 import { signInReturnLink } from '@/components/page/team-details/utils/signInReturnLink';
 import { SHOW_TEAM_VIEWERS } from '@/services/teams/constants';
 import { getTeamViewers } from '@/services/teams/team-viewers.service';
@@ -15,7 +16,7 @@ type PageProps = {
 };
 
 /**
- * Who viewed a team's profile in the last 2 weeks (LAB-3504, LAB-3534), opened from the
+ * Who viewed a team (LAB-3504, LAB-3534). The page says "the last 2 weeks". Opened from the
  * F1 email's "See who viewed {Team}" link.
  *
  * An unknown team never reaches this page: `app/teams/[id]/layout.tsx` answers
@@ -50,13 +51,23 @@ export default async function TeamViewersPage(props: PageProps) {
   }
 
   if (result.kind === 'ok') {
-    return <TeamViewersView data={result.data} />;
+    return (
+      <>
+        <TeamPageViewRecorder teamUid={teamId} />
+        <TeamViewersView data={result.data} />
+      </>
+    );
   }
 
   /* The 403 and error bodies carry no team, and the header still names it. The layout already made this lookup;
      `cache` hands back the same answer. */
   const teamName = await getTeamName(teamId);
-  return <TeamViewersMessage teamUid={teamId} teamName={teamName} kind={result.kind} />;
+  return (
+    <>
+      <TeamPageViewRecorder teamUid={teamId} />
+      <TeamViewersMessage teamUid={teamId} teamName={teamName} kind={result.kind} />
+    </>
+  );
 }
 
 async function getTeamName(teamId: string): Promise<string> {

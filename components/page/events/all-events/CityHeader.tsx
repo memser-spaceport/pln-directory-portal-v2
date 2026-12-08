@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowBackIcon } from '@/components/icons';
-import { EventCover } from '@/components/page/events/EventCover/EventCover';
+import { CityArt } from '@/components/page/events/EventCover/CityArt';
 import { pastSpanLabel, spanLabel, type CitySummary } from '@/services/events/all-events.filters';
 
 import s from './AllEventsPage.module.scss';
@@ -56,9 +56,9 @@ export function CityHeader({
         All cities
       </button>
       <div className={s.cityHeaderRow}>
-        <EventCover seed={city.toLowerCase()} className={s.cityArt}>
+        <CityArt seed={city.toLowerCase()} className={s.cityArt}>
           <span className={s.cityCode}>{cityCode(city)}</span>
-        </EventCover>
+        </CityArt>
         <div>
           <h2 id="city-title" className={s.cityHeaderTitle}>
             {city}

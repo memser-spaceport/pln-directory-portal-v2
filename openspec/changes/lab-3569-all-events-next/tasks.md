@@ -28,11 +28,11 @@ Three PRs into `lab-3569`, one per group 1–3 (design D10). Branch each from fr
 
 ## 3. Share banner and covers (PR 3)
 
-- [ ] 3.1 `ShareBanner` (port of `ShareViewBanner`) with `JobAlertShell` + `JobAlertBanner.module.scss`, "Share these events with their filters.", "The link opens this view: <labels joined ' · '>.", Embed (opens the Embed dialog) and Copy link (`useCopyToClipboard`, "Link copied" with a tick, `aria-live`); shown in List, Calendar and Map while any filter is applied; not in the embed. Share the link builder with `ShareMenu`. Verify with tests: no banner unfiltered; `focus=FA4` + `city=Lisbon` scope text and copied URL `<origin>/events/all?focus=FA4&city=Lisbon`; banner gone after Clear all.
-- [ ] 3.2 `events-share-banner-link-copied` with `view` and `filters_count`. Verify with an analytics test.
-- [ ] 3.3 Port `CoverArt` into `EventCover` (same props, every caller unchanged): wash, three blurred blobs, one of five figures incl. the corner cube, grain; palettes `[deep, mid, light]` per focus area and the banners' brand sets; deterministic from the uid on server and client. Keep `CityHeader`'s LAB-3540 art. Verify with tests: same uid → same markup; uids that hit all five figures; Neurotech colours; no hydration warning on `/events/all` in dev.
-- [ ] 3.4 Run `npm run lint`, `npx tsc --noEmit`, `npm run test`; all pass (compare any failure with `origin/develop` first).
-- [ ] 3.5 Run `npx -y @fission-ai/openspec@1.14.1 validate lab-3569-all-events-next --json` (telemetry off); valid.
+- [x] 3.1 `ShareBanner` (port of `ShareViewBanner`) with `JobAlertShell` + `JobAlertBanner.module.scss`, "Share these events with their filters.", "The link opens this view: <labels joined ' · '>.", Embed (opens the Embed dialog) and Copy link (`useCopyToClipboard`, "Link copied" with a tick, `aria-live`); shown in List, Calendar and Map while any filter is applied; not in the embed. Share the link builder with `ShareMenu`. Verify with tests: no banner unfiltered; `focus=FA4` + `city=Lisbon` scope text and copied URL `<origin>/events/all?focus=FA4&city=Lisbon`; banner gone after Clear all.
+- [x] 3.2 `events-share-banner-link-copied` with `view` and `filters_count`. Verify with an analytics test.
+- [x] 3.3 Port `CoverArt` into `EventCover` (same props, every caller unchanged): wash, three blurred blobs, one of five figures incl. the corner cube, grain; palettes `[deep, mid, light]` per focus area and the banners' brand sets; deterministic from the uid on server and client. Keep `CityHeader`'s LAB-3540 art. Verify with tests: same uid → same markup; uids that hit all five figures; Neurotech colours; no hydration warning on `/events/all` in dev.
+- [x] 3.4 Run `npm run lint`, `npx tsc --noEmit`, `npm run test`; all pass (compare any failure with `origin/develop` first).
+- [x] 3.5 Run `npx -y @fission-ai/openspec@1.14.1 validate lab-3569-all-events-next --json` (telemetry off); valid.
 
 ## 4. Integration check (after PR 3, on the feature env)
 

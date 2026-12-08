@@ -1445,3 +1445,19 @@
   font-weight: 500;
   text-decoration: underline;
 }
+
+/* The share banner (LAB-3576): the job board's filtered-view banner, under the chips and above the view. */
+.shareBanner {
+  margin: 0 0 16px;
+
+  > div {
+    margin-bottom: 0;
+  }
+}
+
+/* Copy link is the banner's primary; Embed, bordered, sits before it, and not on phones (no embedding there). */
+.shareBannerEmbed {
+  @include media.mobile-only {
+    display: none;
+  }
+}

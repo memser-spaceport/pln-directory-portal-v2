@@ -80,6 +80,7 @@ import { LocationDialog, type LocationDialogFrom } from './LocationDialog';
 import { NearYouCard } from './NearYouCard/NearYouCard';
 import { GoingCard, HostsCard } from './SideCards/SideCards';
 import side from './SideCards/SideCards.module.scss';
+import { ShareBanner } from './ShareBanner';
 import { ShareMenu } from './ShareMenu';
 import { EventsEmpty, EventsError, EventsSkeleton } from './states';
 import { SubmitEventLink } from './SubmitEventLink';
@@ -659,11 +660,17 @@ export function AllEventsPage({
   // after the dialog's own return of focus.
   const shareRef = useRef<HTMLButtonElement>(null);
   const embedWasOpen = useRef(false);
+  // From the share banner's Embed (LAB-3576) the dialog's own return of focus is right: the button stays.
+  const embedFromMenu = useRef(false);
+  const openEmbed = (fromMenu: boolean) => {
+    embedFromMenu.current = fromMenu;
+    setEmbedOpen(true);
+  };
   useEffect(() => {
     if (embedOpen) embedWasOpen.current = true;
     else if (embedWasOpen.current) {
       embedWasOpen.current = false;
-      shareRef.current?.focus();
+      if (embedFromMenu.current) shareRef.current?.focus();
     }
   }, [embedOpen]);
   const embedParams = new URLSearchParams(params);
@@ -690,6 +697,8 @@ export function AllEventsPage({
     const query = shared.toString();
     return `${window.location.origin}${EVENTS_LIST_PATH}${query ? `?${query}` : ''}`;
   };
+  // The share banner (LAB-3576): every applied filter, focus area and city included, in the chips' own words.
+  const shareLabels = appliedChips(params, null, past).map((chip) => chip.label);
   const onEmbedCopied = (what: 'link' | 'code', details: EmbedDetails) => {
     const props = { view, filters_count: countAppliedFilters(new URLSearchParams(embedLinkQuery)), details };
     if (what === 'code') analytics.onEventsEmbedCodeCopied(props);
@@ -891,7 +900,7 @@ export function AllEventsPage({
                 views={AVAILABLE_VIEWS}
                 view={view}
                 onViewChange={setView}
-                share={<ShareMenu getLink={shareLink} onEmbed={() => setEmbedOpen(true)} triggerRef={shareRef} />}
+                share={<ShareMenu getLink={shareLink} onEmbed={() => openEmbed(true)} triggerRef={shareRef} />}
                 submit={submitLink(s.toolbarSubmit)}
               />
 
@@ -936,6 +945,15 @@ export function AllEventsPage({
 
             {/* The applied filters the pill rows don't show, while the rail is closed (LAB-3576). */}
             <AppliedChips params={params} railOpen={railOpen} past={past} onClear={clearFilters} />
+
+            {shareLabels.length > 0 && (
+              <ShareBanner
+                scope={shareLabels.join(' · ')}
+                getLink={shareLink}
+                onEmbed={() => openEmbed(false)}
+                onCopied={() => analytics.onEventsShareBannerLinkCopied({ view, filters_count: filterCount })}
+              />
+            )}
 
             <div className={s.layout} ref={listRef}>
               <div className={s.main}>

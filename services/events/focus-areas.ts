@@ -38,12 +38,15 @@ export const FOCUS_AREA_COLORS: Record<string, string> = {
 /** The colour of an event with no focus area. */
 export const NO_FOCUS_AREA_COLOR = '#8897ae';
 
-/** The generated cover's base and shape colours for each focus area (LAB-3540 section 4). */
-export const FOCUS_AREA_COVERS: Record<string, [string, string]> = {
-  FA1: ['#e8890c', '#ff4d4d'],
-  FA2: ['#0a9952', '#b8f04c'],
-  FA3: ['#5a1dff', '#ff4d8d'],
-  FA4: ['#e0457b', '#7b4dff'],
+/**
+ * The generated cover's colours for each focus area, tone on tone (LAB-3576): deep (the figure's sides, the wash
+ * start), mid (the figure's top) and light (the wash end).
+ */
+export const FOCUS_AREA_COVERS: Record<string, [string, string, string]> = {
+  FA1: ['#e8890c', '#ff9b4a', '#ffe2b0'],
+  FA2: ['#0a9952', '#36d6a6', '#bff8df'],
+  FA3: ['#5a1dff', '#8b7bff', '#d6c9ff'],
+  FA4: ['#e0457b', '#ff6f9e', '#ffd0e0'],
 };
 
 /** The known focus area codes of an event, without repeats, in its own order. */

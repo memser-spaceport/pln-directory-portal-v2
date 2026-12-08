@@ -1,6 +1,6 @@
 import React from 'react';
 import '@testing-library/jest-dom';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
 
 import { EventRows } from '@/components/page/events/all-events/map/EventRows';
@@ -71,6 +71,8 @@ const analytics = {
   onEventsYearChanged: jest.fn(),
   onEventsFiltersApplied: jest.fn(),
   onEventsCitySelected: jest.fn(),
+  onEventsPastUnfolded: jest.fn(),
+  onEventsSideCardClicked: jest.fn(),
   onSubmitEventButtonClicked: jest.fn(),
   onEventsEmbedLinkCopied: jest.fn(),
   onEventsEmbedCodeCopied: jest.fn(),
@@ -194,7 +196,10 @@ const tabTexts = () => [liveTab(), pastTab()].map((el) => el.textContent?.trim()
 /** The events of the list, in order. */
 const listed = () =>
   Array.from(document.querySelectorAll('ol [data-event-uid]')).map((el) => el.getAttribute('data-event-uid'));
-const card = (uid: string) => document.querySelector(`[data-event-uid="${uid}"]`) as HTMLElement;
+/** An event's card in the list (or the view on show), not its row in a side card. */
+const card = (uid: string) =>
+  (document.querySelector(`[data-live-start] [data-event-uid="${uid}"]`) ??
+    document.querySelector(`[data-event-uid="${uid}"]`)) as HTMLElement;
 const headings = () => Array.from(document.querySelectorAll('ol h3')).map((el) => el.textContent);
 const filtersDoor = () => document.querySelector('[aria-controls="events-filters"]') as HTMLElement;
 /** The rail, opened from "More filters" if it is closed (it starts closed since LAB-3576). */
@@ -214,6 +219,12 @@ const yearOptions = async () => {
   await act(async () => void jest.advanceTimersByTime(100));
   return screen.getAllByRole('menuitem').map((el) => el.textContent);
 };
+
+/** A side card in the side column (LAB-3576: the cards also render above the list for narrow screens). */
+const sidePane = () => document.querySelector('.sidePane') as HTMLElement;
+const sideRegion = (name: string | RegExp) => within(sidePane()).getByRole('region', { name });
+const sideRegionOrNull = (name: string | RegExp) =>
+  sidePane() ? within(sidePane()).queryByRole('region', { name }) : null;
 
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW });
@@ -346,7 +357,7 @@ describe('what is past', () => {
 
   it('Near you and the rail follow: an ended event is not in what is coming up', () => {
     renderPage(MEMBER);
-    const near = () => screen.getByRole('region', { name: 'Near you in Lisbon' });
+    const near = () => sideRegion('Near you in Lisbon');
     expect(near().querySelector('[data-event-uid="now"]')).not.toBeNull();
     expect(within(rail()).getByText('Lisbon')).toBeInTheDocument();
     act(() => jest.advanceTimersByTime(30_000));
@@ -630,10 +641,10 @@ describe('the Past list', () => {
 
   it('has no Near you card; Live & upcoming has it (LAB-3540 section 0.1)', () => {
     renderPage(MEMBER, PAST);
-    expect(screen.queryByRole('region', { name: /Near you/ })).toBeNull();
-    expect(screen.queryByRole('region', { name: 'Browse by city' })).toBeNull();
+    expect(sideRegionOrNull(/Near you/)).toBeNull();
+    expect(sideRegionOrNull('Browse by city')).toBeNull();
     fireEvent.click(liveTab());
-    expect(screen.getByRole('region', { name: 'Near you in Lisbon' })).toBeInTheDocument();
+    expect(sideRegion('Near you in Lisbon')).toBeInTheDocument();
   });
 
   describe('"Most recent" (LAB-3540 section 8)', () => {
@@ -1561,7 +1572,7 @@ describe('photos load near the screen only', () => {
 
   it('not on a Near you row: it shows a date tile, no photo (LAB-3540 section 0.1)', () => {
     renderPage({ ...MEMBER, result: { ok: true, items: [on('near', '2030-12-03', withPhotos())] } });
-    expect(screen.getByRole('region', { name: 'Near you in Lisbon' }).querySelector('img')).toBeNull();
+    expect(sideRegion('Near you in Lisbon').querySelector('img')).toBeNull();
   });
 
   it('on a Week card and a card across days', () => {
@@ -1649,7 +1660,7 @@ describe('a link to Past is Past from its first paint', () => {
     expect(skeleton()).toBeInTheDocument();
     expect(document.querySelector('[data-event-uid]')).toBeNull();
     expect(screen.queryByText('All live & upcoming')).toBeNull();
-    expect(screen.queryByRole('region', { name: 'Browse by city' })).toBeNull();
+    expect(sideRegionOrNull('Browse by city')).toBeNull();
   };
 
   it.each([PAST, `${PAST}&year=2029`, `${PAST}&city=Paris`, `${PAST}&year=2029&city=Paris`])('%s', async (url) => {
@@ -1804,5 +1815,212 @@ describe('phones', () => {
     // Not in the part of the toolbar that phones and tablets hide.
     expect(screen.getByRole('tablist', { name: 'When' }).closest('[class*="toolbarEnd"]')).toBeNull();
     await waitFor(() => expect(pastTab()).toBeInTheDocument());
+  });
+});
+
+/** LAB-3576: the recent past unfolds above a Today rule on Live & upcoming, and Past starts with the rule. */
+describe('the recent past above Today (LAB-3576)', () => {
+  const bar = () => document.querySelector('.pastToggle') as HTMLButtonElement | null;
+  const pastBar = () => screen.queryByRole('button', { name: /^Show the/ });
+  const rule = () => screen.queryByRole('separator', { name: 'Today, Nov 25' });
+  // jsdom has no scrollIntoView, and the year suite above takes its stand-in away.
+  const scroll = jest.fn();
+  beforeEach(() => {
+    scroll.mockClear();
+    Element.prototype.scrollIntoView = scroll;
+  });
+
+  it('the bar unfolds the past that matches, oldest first, above "Today · Nov 25", and scrolls the rule mid-screen', () => {
+    renderPage();
+    expect(listed()).toEqual(['now', 'dec', 'jan']);
+    expect(rule()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show the 4 past events' }));
+    expect(listed()).toEqual([...NEWEST_FIRST].reverse().concat(['now', 'dec', 'jan']));
+    expect(rule()).toHaveTextContent('Today · Nov 25');
+    expect(bar()).toHaveTextContent('Hide past events');
+    expect(bar()).toHaveAttribute('aria-expanded', 'true');
+    expect(analytics.onEventsPastUnfolded).toHaveBeenCalledWith({ count: 4 });
+    expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+    // The address is the same: this is Live & upcoming with its past open, not the Past tab.
+    expect(storeParams().get('when')).toBeNull();
+    expect(liveTab()).toHaveAttribute('aria-selected', 'true');
+    // The unfolded events are drawn as past.
+    const unfolded = document.querySelector('[data-past-day] [data-event-uid="p-nov"]') as HTMLElement;
+    expect(unfolded.className).toMatch(/cardPast/);
+    expect(card('now').className).not.toMatch(/cardPast/);
+  });
+
+  it('"Hide past events" on the rule folds the past away', () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Show the 4 past events' }));
+    const hide = within(rule()!.parentElement as HTMLElement).getByRole('button', { name: 'Hide past events' });
+    fireEvent.click(hide);
+    expect(listed()).toEqual(['now', 'dec', 'jan']);
+    expect(rule()).toBeNull();
+    expect(pastBar()).toHaveTextContent('Show the 4 past events');
+  });
+
+  it('takes the filters, and says "the past event" for one and "the 10 most recent" past 10', () => {
+    const { unmount } = renderPage({}, '/events/all?city=Paris');
+    expect(pastBar()).toBeNull(); // Paris has no live event: the empty state, no bar.
+    unmount();
+    renderPage({}, '/events/all?host=Past Host|Upcoming Host');
+    expect(pastBar()).toHaveTextContent('Show the past event');
+    cleanup();
+
+    pastEvents.state = query({
+      data: Array.from({ length: 12 }, (_, i) => on(`old${i}`, `2030-10-${String(10 + i).padStart(2, '0')}`)),
+    });
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Show the 10 most recent past events' }));
+    expect(listed().filter((uid) => uid?.startsWith('old'))).toEqual(
+      Array.from({ length: 10 }, (_, i) => `old${i + 2}`),
+    );
+    expect(analytics.onEventsPastUnfolded).toHaveBeenCalledWith({ count: 10 });
+  });
+
+  it('has no bar before past events load, when they fail, with none that matches, in Calendar, Map or the embed', () => {
+    pastEvents.state = query({ isFetching: true });
+    const loading = renderPage();
+    expect(pastBar()).toBeNull();
+    loading.unmount();
+
+    pastEvents.state = query({ isError: true });
+    const failed = renderPage();
+    expect(pastBar()).toBeNull();
+    failed.unmount();
+
+    pastEvents.state = query({ data: past() });
+    const none = renderPage({}, '/events/all?host=Upcoming Host');
+    expect(pastBar()).toBeNull();
+    none.unmount();
+
+    for (const url of ['/events/all?view=calendar', '/events/all?view=map']) {
+      const view = renderPage({}, url);
+      expect(pastBar()).toBeNull();
+      view.unmount();
+    }
+
+    renderPage({ embed: true }, '/events/embed');
+    expect(pastBar()).toBeNull();
+  });
+
+  it('Past starts with the Today rule, with no way to hide it, and draws every card as past', () => {
+    renderPage({}, PAST);
+    expect(rule()).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Hide past events' })).toBeNull();
+    expect(pastBar()).toBeNull();
+    expect(card('p-nov').className).toMatch(/cardPast/);
+  });
+
+  it('the tabs follow the scroll: Past while the unfolded past is at the top, without writing `when`', () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Show the 4 past events' }));
+    const ruleBox = rule()!.closest('div')!.parentElement as HTMLElement;
+    const top = { value: 0 };
+    jest.spyOn(ruleBox, 'getBoundingClientRect').mockImplementation(() => ({ top: top.value }) as DOMRect);
+
+    // The rule below the sticky head: past events are what the list shows at its top.
+    top.value = 600;
+    act(() => {
+      document.dispatchEvent(new Event('scroll'));
+    });
+    expect(pastTab()).toHaveAttribute('aria-selected', 'true');
+    expect(storeParams().get('when')).toBeNull();
+
+    // Live & upcoming brings the live list up under the head, and records no switch.
+    scroll.mockClear();
+    fireEvent.click(liveTab());
+    expect(scroll.mock.contexts[0]).toBe(document.querySelector('[data-live-start]'));
+    expect(analytics.onEventsWhenChanged).not.toHaveBeenCalled();
+    expect(storeParams().get('when')).toBeNull();
+
+    // Under the head again: Live & upcoming.
+    top.value = 0;
+    act(() => {
+      document.dispatchEvent(new Event('scroll'));
+    });
+    expect(liveTab()).toHaveAttribute('aria-selected', 'true');
+
+    // Past, pressed, opens the Past tab as before.
+    top.value = 600;
+    act(() => {
+      document.dispatchEvent(new Event('scroll'));
+    });
+    fireEvent.click(pastTab());
+    expect(storeParams().get('when')).toBe('past');
+  });
+});
+
+/** LAB-3576: You're going / You went and Who hosts, in the side column (and the first above the list below 1200px). */
+describe('the side cards (LAB-3576)', () => {
+  const inline = () => document.querySelector('.inline') as HTMLElement | null;
+  const rowsOf = (region: HTMLElement) =>
+    Array.from(region.querySelectorAll('[data-event-uid]')).map((el) => el.getAttribute('data-event-uid'));
+
+  it('"You\'re going": the soonest events the member is going to, unfiltered, with a link to their profile', () => {
+    going.uids = ['jan', 'now', 'dec'];
+    renderPage(MEMBER, '/events/all?city=Dubai');
+    const card = sideRegion("You're going");
+    expect(rowsOf(card)).toEqual(['now', 'dec', 'jan']);
+    const link = within(card).getByRole('link', { name: 'See on your profile' });
+    expect(link).toHaveAttribute('href', '/members/m1');
+    fireEvent.click(link);
+    expect(analytics.onEventsSideCardClicked).toHaveBeenCalledWith({ card: 'going', action: 'profile' });
+    fireEvent.click(within(card).getByRole('button', { name: /Event dec/ }));
+    expect(analytics.onEventsSideCardClicked).toHaveBeenCalledWith({ card: 'going', action: 'event' });
+    expect(storeParams().get('event')).toBe('dec');
+    // Below 1200px the same card is above the list.
+    expect(within(inline()!).getByRole('region', { name: "You're going" })).toBeInTheDocument();
+  });
+
+  it('shows nothing signed out, or going nowhere', () => {
+    going.uids = ['now'];
+    const out = renderPage();
+    expect(sideRegionOrNull("You're going")).toBeNull();
+    out.unmount();
+    going.uids = [];
+    renderPage(MEMBER);
+    expect(sideRegionOrNull("You're going")).toBeNull();
+  });
+
+  it('"You went" on Past: the past events the member went to, most recent first', () => {
+    went.state = query({ data: ['p-jan', 'p-nov'] });
+    renderPage(MEMBER, PAST);
+    expect(rowsOf(sideRegion('You went'))).toEqual(['p-nov', 'p-jan']);
+    expect(sideRegionOrNull("You're going")).toBeNull();
+  });
+
+  it('"Who hosts": the frequent hosts of the past year and what is coming; a row filters by that host', () => {
+    const hosted = [
+      on('now', TODAY, { hosts: ['Protocol Labs', 'Filecoin Foundation'], hostLogo: 'https://logo.test/pl.png' }),
+      on('dec', '2030-12-03', { hosts: ['Protocol Labs'] }),
+      on('jan', '2031-01-10', { hosts: ['Filecoin Foundation'] }),
+    ];
+    renderPage({ result: { ok: true, items: hosted } });
+    const card = sideRegion('Who hosts');
+    // Two each, then the past host's one; a tie goes by name. The logo is the one a host carries as the main host.
+    expect(
+      within(card)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Filecoin Foundation2 events', 'Protocol Labs2 events', 'Past Host1 event']);
+    const logos = Array.from(card.querySelectorAll('img')).map((img) => img.getAttribute('src'));
+    expect(logos[1]).toBe('https://logo.test/pl.png');
+    expect(logos[0]).not.toBe('https://logo.test/pl.png');
+    expect(within(card).getByRole('link', { name: 'See all contributors' })).toHaveAttribute(
+      'href',
+      '/events/contributors',
+    );
+    fireEvent.click(within(card).getByRole('button', { name: /^Protocol Labs/ }));
+    expect(storeParams().get('host')).toBe('Protocol Labs');
+    expect(analytics.onEventsSideCardClicked).toHaveBeenCalledWith({ card: 'hosts', action: 'host' });
+    // Not above the list on narrow screens.
+    expect(inline()?.textContent ?? '').not.toMatch(/Who hosts/);
+  });
+
+  it('has no "Who hosts" while fewer than two hosts have two events', () => {
+    renderPage();
+    expect(sideRegionOrNull('Who hosts')).toBeNull();
   });
 });

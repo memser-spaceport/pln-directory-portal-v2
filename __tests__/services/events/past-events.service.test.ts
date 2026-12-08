@@ -97,6 +97,7 @@ describe('toPastEventItem', () => {
       mode: 'Hybrid',
       access: 'PAID',
       hosts: ['Protocol Labs', 'Filecoin Foundation'],
+      hostLogo: null,
       focusAreas: [],
       tags: ['AI', 'Storage'],
       featured: false,

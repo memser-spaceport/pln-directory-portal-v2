@@ -85,6 +85,7 @@ export function toPastEventItem(row: unknown): AllEventsItem | null {
     mode: toEventMode(text(row.format), text(row.type)),
     access: toEventAccess(text(row.accessOption), null, text(row.type)),
     hosts: uniqueNames([nameOf(row.host), ...list(row.coHosts).map(nameOf)]),
+    hostLogo: isRecord(row.host) ? text(row.host.logo) : null,
     // Most rows have topics only; a few carry the portal's focus area codes among them (LAB-3404).
     focusAreas: Array.from(new Set(tags.map(toFocusAreaCode).filter((code): code is string => !!code))),
     tags: tags.filter((tag) => !toFocusAreaCode(tag)),

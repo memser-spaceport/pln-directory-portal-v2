@@ -451,6 +451,30 @@ export const activitiesData: ActivitiesData = {
       },
     },
     {
+      id: 'invite-user-to-labos',
+      category: 'People/Talent',
+      activity: 'Invite a User to LabOS',
+      networkValue: 'Invite people to LabOS with your personal invite link',
+      points: '50',
+      frequency: 'Recurring',
+      verificationType: 'Auto',
+      cta: 'confirm',
+      popupContent: {
+        title: 'Invite a User to LabOS',
+        overview:
+          'Copy your personal invite link from your LabOS invite settings and share it with people who should be on LabOS. Points are awarded each time someone signs up through your link and finishes onboarding.',
+        networkBenefits:
+          'Bringing the right people onto LabOS grows the network and gives them access to its people, tools and resources.',
+        rules: [
+          'Copy your personal invite link from LabOS invite settings.',
+          'The new user must sign up through your link and finish LabOS onboarding.',
+          `Collect 50 points for each new user, up to 10 new users per month. Duplicate accounts don't count.`,
+          'Signups are tracked automatically, so there is nothing to submit.',
+        ],
+        links: [{ text: 'LabOS invite settings', url: '/settings/invite' }],
+      },
+    },
+    {
       id: 'propose-incentivized-activity',
       category: 'Programs',
       activity: 'Propose a New Activity for the PLAA',

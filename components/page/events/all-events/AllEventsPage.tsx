@@ -712,6 +712,9 @@ export function AllEventsPage({
     const query = shared.toString();
     return `${window.location.origin}${EVENTS_LIST_PATH}${query ? `?${query}` : ''}`;
   };
+  // The Share menu's summary (LAB-3569): the view, and every applied filter in the chips' own words, as the share
+  // banner had them.
+  const shareFilterLabels = appliedChips(params, null, past).map((chip) => chip.label);
   // The share tip waits while something covers the page: the drawer or a dialog. Armed implies a filter is applied.
   const shareTipWanted = shareTipArmed && !openUid && !embedOpen && !locationFrom;
   const onEmbedCopied = (what: 'link' | 'code', details: EmbedDetails) => {
@@ -923,6 +926,8 @@ export function AllEventsPage({
                     onEmbed={() => setEmbedOpen(true)}
                     triggerRef={shareRef}
                     tipWanted={shareTipWanted}
+                    viewLabel={`${VIEW_LABEL[view]} view`}
+                    filterLabels={shareFilterLabels}
                   />
                 }
                 submit={submitLink(s.toolbarSubmit)}

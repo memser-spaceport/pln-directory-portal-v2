@@ -130,12 +130,19 @@ export function readFilters(params: URLSearchParams): AllEventsFilters {
   };
 }
 
-/** One per applied value, as the Filters button and the phone pill count them. */
-export function countAppliedFilters(params: URLSearchParams): number {
+/** The filters the page's pill rows show (LAB-3576): Focus area and City. */
+export const QUICK_FILTER_KEYS = ['focus', 'city'] as const;
+
+/**
+ * One per applied value. `quick: false` leaves out the filters the pill rows show (Focus area and City), as "More
+ * filters" and the phone Filters button count them (LAB-3576); the embed's and share's counts take every filter.
+ */
+export function countAppliedFilters(params: URLSearchParams, { quick = true }: { quick?: boolean } = {}): number {
   const f = readFilters(params);
-  return (
-    (f.search ? 1 : 0) + (f.going ? 1 : 0) + (f.featured ? 1 : 0) + FACET_KEYS.reduce((n, key) => n + f[key].length, 0)
-  );
+  const keys: readonly FacetKey[] = quick
+    ? FACET_KEYS
+    : FACET_KEYS.filter((key) => !(QUICK_FILTER_KEYS as readonly string[]).includes(key));
+  return (f.search ? 1 : 0) + (f.going ? 1 : 0) + (f.featured ? 1 : 0) + keys.reduce((n, key) => n + f[key].length, 0);
 }
 
 /**

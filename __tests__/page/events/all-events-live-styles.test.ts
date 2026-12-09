@@ -41,12 +41,13 @@ it('sets the date column at 14/20', () => {
 });
 
 it.each([
-  ['List | Calendar | Map', page, '.viewSwitch', '.viewBtn', '--transparent-dark-6, rgba(14, 15, 17, 0.06)'],
-  ['Week | Month', calendar, '.modes', '.mode', '--background-neutral-subtle, #f1f5f9'],
-])('%s: a 34px track of 26px tabs whose labels stay on one line', (_name, sheet, track, tab, colour) => {
+  // LAB-3576: 24px, so the toolbar has one control height with the 32px buttons.
+  ['List | Calendar | Map', page, '.viewSwitch', '.viewBtn', '--transparent-dark-6, rgba(14, 15, 17, 0.06)', 24],
+  ['Week | Month', calendar, '.modes', '.mode', '--background-neutral-subtle, #f1f5f9', 26],
+])('%s: a track of short tabs whose labels stay on one line', (_name, sheet, track, tab, colour, height) => {
   expect(rules(sheet, track)).toContain('padding: 4px;');
   expect(rules(sheet, track)).toContain(colour);
-  expect(rules(sheet, tab)).toContain('height: 26px;');
+  expect(rules(sheet, tab)).toContain(`height: ${height}px;`);
   expect(rules(sheet, tab)).toContain('white-space: nowrap;');
 });
 

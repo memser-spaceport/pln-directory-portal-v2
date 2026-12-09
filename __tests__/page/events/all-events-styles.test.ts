@@ -64,42 +64,53 @@ describe('All Events styles (LAB-3418 design decisions)', () => {
     const siteHeader = zIndex(globals.slice(start, globals.indexOf('\n}', start)));
     expect(siteHeader).toBe(5);
     expect(zIndex(rule('.controls'))).toBeLessThan(siteHeader);
-    expect(zIndex(rule('.pinned'))).toBeLessThan(siteHeader);
   });
 
-  it('the tablet filter bar scrolls under the sticky toolbar, not over it', () => {
+  it('the tablet filter bar is part of the sticky head, not a sticky bar of its own (LAB-3576)', () => {
     const zIndex = (block: string) => Number(block.match(/\n\s*z-index:\s*(\d+);/)?.[1]);
     const shared = readFileSync(
       path.join(__dirname, '../../../components/common/filters/MobileFilterWrapper/MobileFilterWrapper.module.scss'),
       'utf8',
     );
     const start = shared.indexOf('\n.root {');
-    // The shared bar is as high as the toolbar, so this page must lower it.
-    expect(zIndex(shared.slice(start, shared.indexOf('\n}', start)))).toBe(zIndex(rule('.controls')));
+    // The shared bar sticks on its own elsewhere; here the head sticks, so the bar is a plain flex item in it.
+    expect(shared.slice(start, shared.indexOf('\n}', start))).toMatch(/position: sticky;/);
     const bar = rule('.mobileBar');
     const child = bar.slice(bar.indexOf('> div {'));
-    expect(zIndex(child.slice(0, child.indexOf('}')))).toBeLessThan(zIndex(rule('.controls')));
+    expect(child.slice(0, child.indexOf('}'))).toMatch(/position: static;/);
+    expect(zIndex(child.slice(0, child.indexOf('}')))).toBeNaN();
   });
 
-  // LAB-3550: the focus area pills stay in view with the sticky controls. QA checks the scroll in a browser.
-  it('the toolbar and the pills stick as one bar from 640px, and the pills with the Filters bar on phones', () => {
+  // LAB-3550, LAB-3576: the toolbar, the Filters bar and both pill rows stick as one block at every width. QA checks the
+  // scroll in a browser.
+  it('the toolbar, the Filters bar and the pill rows stick as one block, the Filters bar last below 1024px', () => {
     const controls = rule('.controls');
     expect(controls).toMatch(/\n  position: sticky;/);
     expect(controls).toMatch(/\n  top: var\(--app-header-height, 80px\);/);
-    // On phones the group has no box, so the inner group sticks against the page.
-    expect(controls.slice(controls.indexOf('@include media.mobile-only'))).toMatch(/display: contents;/);
-    const pinned = rule('.pinned');
-    const phone = pinned.slice(pinned.indexOf('@include media.mobile-only'));
-    expect(phone).toMatch(/position: sticky;/);
-    expect(phone).toMatch(/top: var\(--app-header-height, 80px\);/);
-    // The toolbar is no longer sticky on its own: a sticky child would end at its group's edge.
+    expect(controls).not.toMatch(/display: contents;/);
+    // Below 1024px a column, with the Filters bar moved last so the block can slide up and leave only it.
+    expect(controls.slice(controls.indexOf('@media (max-width: 1023px)'))).toMatch(/flex-direction: column;/);
+    expect(rule('.mobileFilters')).toMatch(/order: 2;/);
+    expect(scss).not.toMatch(/\n\.pinned \{/);
+    // Nothing inside sticks on its own: a sticky child would end at its block's edge.
     expect(rule('.toolbar')).not.toMatch(/sticky/);
+    expect(rule('.mobileFilters')).not.toMatch(/sticky/);
   });
 
-  it('the date column and the side calendar stick under the measured controls, not a fixed 77px', () => {
+  it('the date column and the side calendar stick under the measured head, not a fixed 77px', () => {
     expect(scss).not.toMatch(/\+ 77px/);
-    const under = 'calc(var(--app-header-height, 80px) + var(--events-controls-height, 101px) + 16px)';
+    expect(scss).not.toMatch(/--events-controls-height|--events-toolbar-height/);
+    const under = 'calc(var(--events-stuck, calc(var(--app-header-height, 80px) + 144px)) + 16px)';
     expect(rule('.dayHeading')).toContain(`top: ${under}`);
     expect(rule('.sidePane')).toContain(`top: ${under}`);
+  });
+
+  // LAB-3576 (the prototype's `?head=white`): the head is white to the page edges, the list stays grey.
+  it('the header and the sticky head are white to the page edges, without widening the page', () => {
+    expect(rule('.page')).toMatch(/--head-ground: var\(--background-base-white, #ffffff\);/);
+    expect(rule('.page')).toMatch(/overflow-x: clip;/);
+    expect(rule('.header')).toMatch(/box-shadow: 0 0 0 100vmax var\(--head-ground\);/);
+    expect(rule('.header')).toMatch(/clip-path: inset\(0 -100vmax\);/);
+    expect(rule('.controls')).toMatch(/inset: 0 -100vmax;/);
   });
 });

@@ -28,10 +28,9 @@ it.each(['.timeline', '.skeletonDay'])('%s ends at the 4th of 5 columns from 120
   expect(rules(page, selector).match(/max-width/g)).toHaveLength(1);
 });
 
-it('LAB-3540: the list takes 4 of 5 columns with 12px gaps, and the side calendar the 5th', () => {
-  expect(desktop(page, '.listGrid')).toContain('grid-template-columns: repeat(5, minmax(0, 1fr));');
-  expect(desktop(page, '.listGrid')).toContain('column-gap: 12px;');
-  expect(desktop(page, '.listCol')).toContain('grid-column: span 4;');
+it('LAB-3576: the side column is a fixed 320px, 24px off the cards, which take the rest', () => {
+  expect(desktop(page, '.listGrid')).toContain('grid-template-columns: minmax(0, 1fr) 320px;');
+  expect(desktop(page, '.listGrid')).toContain('column-gap: 24px;');
   // In the grid the column sets the width, so the timeline drops its own cap.
   expect(page).toMatch(/\.listGrid \.timeline \{\s*max-width: none;/);
 });
@@ -41,12 +40,13 @@ it('sets the date column at 14/20', () => {
 });
 
 it.each([
-  ['List | Calendar | Map', page, '.viewSwitch', '.viewBtn', '--transparent-dark-6, rgba(14, 15, 17, 0.06)'],
-  ['Week | Month', calendar, '.modes', '.mode', '--background-neutral-subtle, #f1f5f9'],
-])('%s: a 34px track of 26px tabs whose labels stay on one line', (_name, sheet, track, tab, colour) => {
+  // LAB-3576: 24px, so the toolbar has one control height with the 32px buttons.
+  ['List | Calendar | Map', page, '.viewSwitch', '.viewBtn', '--transparent-dark-6, rgba(14, 15, 17, 0.06)', 24],
+  ['Week | Month', calendar, '.modes', '.mode', '--background-neutral-subtle, #f1f5f9', 26],
+])('%s: a track of short tabs whose labels stay on one line', (_name, sheet, track, tab, colour, height) => {
   expect(rules(sheet, track)).toContain('padding: 4px;');
   expect(rules(sheet, track)).toContain(colour);
-  expect(rules(sheet, tab)).toContain('height: 26px;');
+  expect(rules(sheet, tab)).toContain(`height: ${height}px;`);
   expect(rules(sheet, tab)).toContain('white-space: nowrap;');
 });
 
@@ -63,4 +63,26 @@ it.each([
 
 it('keeps the pill in the flow of its line, so the time wraps beside it', () => {
   expect(rules(page, '.livePill')).toContain('display: inline-block;');
+});
+
+it('LAB-3576: a past card is dashed, unfilled, with a grey picture, and its date goes quiet', () => {
+  expect(rules(page, '.cardPast.cardPast')).toContain('border-style: dashed;');
+  expect(rules(page, '.cardPast.cardPast')).toContain('background: transparent;');
+  expect(rules(page, '.cardPast.cardPast .thumb')).toContain('filter: grayscale(1);');
+  expect(rules(page, '.timelinePast .dayHeading')).toContain('color: var(--foreground-neutral-tertiary, #8897ae);');
+});
+
+it('LAB-3576: the bar is a 40px dashed press; the Today rule a brand line with the date on it', () => {
+  expect(rules(page, '.pastToggle')).toContain(
+    'border: 1px dashed var(--border-neutral-muted, rgba(27, 56, 96, 0.24));',
+  );
+  expect(rules(page, '.pastToggle')).toContain('height: 40px;');
+  expect(rules(page, '.todayRule')).toContain('color: var(--foreground-brand-primary, #1b4dff);');
+  // The side column scrolls on its own once its cards outgrow the screen.
+  expect(desktop(page, '.sidePane')).toContain('overflow-y: auto;');
+});
+
+it('LAB-3576 QA: the share banner sits 16px under the chips (or the pill rows) and 16px over the list', () => {
+  // The prototype's `.shareBanner { margin-top: 16px }`: with no top margin it touched the applied chips.
+  expect(rules(page, '.shareBanner')).toContain('margin: 16px 0;');
 });

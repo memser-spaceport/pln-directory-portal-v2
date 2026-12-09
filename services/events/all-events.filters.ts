@@ -31,6 +31,19 @@ export const FILTER_PARAMS = [
 export type FilterParam = (typeof FILTER_PARAMS)[number];
 export const isFilterParam = (key: string): key is FilterParam => (FILTER_PARAMS as readonly string[]).includes(key);
 
+/**
+ * The applied filters alone, in a fixed order (LAB-3592): the share banner's ✕ hides it for this key. The view, the
+ * calendar mode, Past and its year, the month and the open event are page state and leave it as it is.
+ */
+export function appliedFiltersKey(params: URLSearchParams): string {
+  const next = new URLSearchParams();
+  FILTER_PARAMS.forEach((key) => {
+    const value = params.get(key);
+    if (value) next.set(key, value);
+  });
+  return next.toString();
+}
+
 /** `?when=past` shows the events that have ended, in List and Map (LAB-3418); anything else is Live & upcoming. */
 export const WHEN_PARAM = 'when';
 export const WHEN_PAST = 'past';
@@ -130,12 +143,19 @@ export function readFilters(params: URLSearchParams): AllEventsFilters {
   };
 }
 
-/** One per applied value, as the Filters button and the phone pill count them. */
-export function countAppliedFilters(params: URLSearchParams): number {
+/** The filters the page's pill rows show (LAB-3576): Focus area and City. */
+export const QUICK_FILTER_KEYS = ['focus', 'city'] as const;
+
+/**
+ * One per applied value. `quick: false` leaves out the filters the pill rows show (Focus area and City), as "More
+ * filters" and the phone Filters button count them (LAB-3576); the embed's and share's counts take every filter.
+ */
+export function countAppliedFilters(params: URLSearchParams, { quick = true }: { quick?: boolean } = {}): number {
   const f = readFilters(params);
-  return (
-    (f.search ? 1 : 0) + (f.going ? 1 : 0) + (f.featured ? 1 : 0) + FACET_KEYS.reduce((n, key) => n + f[key].length, 0)
-  );
+  const keys: readonly FacetKey[] = quick
+    ? FACET_KEYS
+    : FACET_KEYS.filter((key) => !(QUICK_FILTER_KEYS as readonly string[]).includes(key));
+  return (f.search ? 1 : 0) + (f.going ? 1 : 0) + (f.featured ? 1 : 0) + keys.reduce((n, key) => n + f[key].length, 0);
 }
 
 /**

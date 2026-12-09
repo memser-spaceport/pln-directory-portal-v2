@@ -75,6 +75,8 @@ export interface AllEventsItem {
   access: EventAccess | null;
   /** Hosts by name: the event's host, then its co-hosts. */
   hosts: string[];
+  /** The main host's logo, for "Who hosts" (LAB-3576). Co-hosts come with no logo. */
+  hostLogo: string | null;
   /** The codes of the event's focus areas, e.g. "FA4" (LAB-3404). */
   focusAreas: string[];
   /** Topic names: the tags that are not focus areas. Empty until the events sync fills `details` (LAB-3214). */

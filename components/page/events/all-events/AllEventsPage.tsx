@@ -30,6 +30,7 @@ import {
   YEAR_PARAM,
   YEAR_RECENT,
   allEventsEventHref,
+  appliedFiltersKey,
   type FilterParam,
   countAppliedFilters,
   embedQuery,
@@ -51,6 +52,7 @@ import {
   sortPast,
   topCities,
 } from '@/services/events/all-events.filters';
+import { RECENT_PAST_INLINE, goingEvents, wentEvents, whoHosts } from '@/services/events/all-events.side';
 import type { AllEventsItem, AllEventsResult } from '@/services/events/all-events.types';
 import { EventsQueryKeys } from '@/services/events/constants';
 import { usePrefetchEventDetail } from '@/services/events/hooks/useEventDrawerQueries';
@@ -71,13 +73,20 @@ import { parseMonthKey, type CalMode } from './calendar/weeks';
 import { AllEventsHeader } from './AllEventsHeader';
 import { CityHeader } from './CityHeader';
 import { EmbedModal, embedFrameTitle, embedScopeLine } from './EmbedModal';
-import { EventsToolbar, VIEW_LABEL } from './EventsToolbar';
+import { EVENTS_TOOLBAR_ATTR, EventsToolbar, VIEW_LABEL } from './EventsToolbar';
 import { ListView } from './ListView';
+import { LocationPills } from './LocationPills/LocationPills';
 import { EventsMap } from './map/EventsMap';
 import { LocationDialog, type LocationDialogFrom } from './LocationDialog';
 import { NearYouCard } from './NearYouCard/NearYouCard';
+import { GoingCard, HostsCard } from './SideCards/SideCards';
+import side from './SideCards/SideCards.module.scss';
+import { ShareBanner } from './ShareBanner';
 import { ShareMenu } from './ShareMenu';
 import { EventsEmpty, EventsError, EventsSkeleton } from './states';
+import { SubmitEventLink } from './SubmitEventLink';
+import { useStickyHead } from './useStickyHead/useStickyHead';
+import { PAGE_MOTION, useFadeOnChange, useGlideOnChange } from './usePageMotion/usePageMotion';
 import type { AllEventsView } from './icons';
 import type { EventsWhen } from './WhenSwitch';
 import { YearPicker } from './YearPicker';
@@ -105,7 +114,8 @@ export interface AllEventsPageProps {
   submitHref: string;
   /** What the server read of a link to Past (`pastLandingQuery`); empty or absent for any other address. */
   initialQuery?: string;
-  /** "Submit an event" opens the LabOS form (same tab), and a signed-in member gets "My Submissions". */
+  /** "Submit an event" opens the LabOS form (same tab), and a signed-in member gets "My Submissions". Either shows only
+   * for a signed-in member (LAB-3576). */
   submitInApp?: boolean;
   /**
    * The embed (LAB-3352, `/events/embed`), framed by another site: the view only, with the filters from its address,
@@ -132,24 +142,15 @@ const noopSubscribe = () => () => {};
 const addressMonth = () =>
   typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get(MONTH_PARAM);
 
-/**
- * The height of the controls that stay in view (LAB-3550): from 640px the toolbar with the focus area pills, and on
- * phones the pills with the Filters bar. 0 when neither is sticky (jsdom, or the page before its styles load).
- */
-function stuckHeight(...blocks: (HTMLElement | null)[]) {
-  // On phones `.controls` keeps `position: sticky` but has `display: contents`, so it has no box.
-  const stuck = blocks.find((el) => {
-    const style = el && getComputedStyle(el);
-    return style?.position === 'sticky' && style.display !== 'contents';
-  });
-  return stuck ? stuck.offsetHeight : 0;
-}
+/** The Filters bar inside the sticky head, which stays under the site header below 1024px (LAB-3576). */
+const EVENTS_FILTERBAR_ATTR = 'data-events-filterbar';
 
-/** Takes the visitor to the top of the list, under the bars that stay in view, when they are past it. */
-function backToTop(list: HTMLElement | null, bar: number) {
+/**
+ * Takes the visitor to the top of the list, under the sticky head, when they are past it. The list's scroll margin
+ * reads the head's measured resting bottom (`--events-stuck`, useStickyHead).
+ */
+function backToTop(list: HTMLElement | null) {
   if (!list) return;
-  // The controls can take more rows with the rail open, or the pills on a narrow screen.
-  list.style.setProperty('--events-toolbar-height', `${bar}px`);
   const room = parseFloat(getComputedStyle(list).scrollMarginTop) || 0;
   // At once, for everyone: what is under the bars is another list, and a smooth run would load the photos on its way.
   if (list.getBoundingClientRect().top < room) list.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -205,6 +206,8 @@ export function AllEventsPage({
   );
   const filters = useMemo(() => readFilters(params), [params]);
   const filterCount = countAppliedFilters(params);
+  // "More filters" counts what the rail holds beyond the two pill rows, whose pills show their own state (LAB-3576).
+  const moreFilterCount = countAppliedFilters(params, { quick: false });
 
   const { data: goingData } = useMyUpcomingEventUids(signedIn);
   const goingUids = useMemo(() => new Set(Array.isArray(goingData) ? goingData : []), [goingData]);
@@ -213,13 +216,9 @@ export function AllEventsPage({
   // or "Not going" here would not show on the cards. Each count moves by the viewer's change since the page loaded.
   const [goingAtLoad, setGoingAtLoad] = useState<Set<string> | null>(null);
   if (goingAtLoad === null && Array.isArray(goingData)) setGoingAtLoad(new Set(goingData));
-  // The desktop rail (from 1024px). Below that the aside is hidden and phones use the sheet.
-  // Closed on the first render: the address sync seeds the store in its layout effect, and a rail
-  // that mounts before that writes empty filters back over the address. Open before paint.
+  // The desktop rail (from 1024px). Below that the aside is hidden and phones use the sheet. Closed when the page loads
+  // (LAB-3576, reversing LAB-3540 section 0.3): the pill rows are the quick filters, the rest is behind "More filters".
   const [railOpen, setRailOpen] = useState(false);
-  useLayoutEffect(() => {
-    setRailOpen(true);
-  }, []);
 
   const viewParam = params.get('view') as AllEventsView | null;
   const view: AllEventsView = viewParam && AVAILABLE_VIEWS.includes(viewParam) ? viewParam : 'list';
@@ -272,8 +271,10 @@ export function AllEventsPage({
   const pastItems = useMemo(() => sortPast(seen.filter((item) => endedUids.has(item.uid))), [seen, endedUids]);
   const pastUids = useMemo(() => new Set(pastItems.map((item) => item.uid)), [pastItems]);
   // "Went": the viewer's past events, and those they were going to that have just ended. Asked for once Past is shown,
-  // or "Events I'm going to" is on, which Past's count and the Calendar's past days follow.
-  const wentQuery = useMyPastEventUids(signedIn && (past || filters.going));
+  // or "Events I'm going to" is on, which Past's count and the Calendar's past days follow, or once the member has
+  // unfolded the past above Today on Live & upcoming (LAB-3576), whose cards carry the Went pill too.
+  const [pastUnfolded, setPastUnfolded] = useState(false);
+  const wentQuery = useMyPastEventUids(signedIn && (past || filters.going || pastUnfolded));
   const wentData = wentQuery.data;
   const wentUids = useMemo(
     () => new Set([...goingUids, ...(Array.isArray(wentData) ? wentData : [])]),
@@ -373,9 +374,10 @@ export function AllEventsPage({
     if (scrolled.current || !openUid || touched || !cardsReady) return;
     scrolled.current = true;
     const id = window.setTimeout(() => {
-      // The Week board renders its cards twice (columns, and the phone stack); scroll to the one that shows.
+      // The Week board renders its cards twice (columns, and the phone stack); scroll to the one that shows. A row in a
+      // side card (You're going, Near you) is no landing: below 1200px those cards sit above the list (LAB-3576).
       Array.from(document.querySelectorAll<HTMLElement>(`[data-event-uid="${CSS.escape(openUid)}"]`))
-        .find((el) => el.offsetParent !== null)
+        .find((el) => el.offsetParent !== null && !el.closest('[data-side-card]'))
         ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }, 300);
     return () => window.clearTimeout(id);
@@ -428,6 +430,16 @@ export function AllEventsPage({
     () => new Map(facetOptions(focusEvents, 'focus').map((option) => [option.value, option.count])),
     [focusEvents],
   );
+  // The location pills (LAB-3576): the cities of the same events as the focus area pills, without online events, busiest
+  // first (the rail's City order).
+  const locationOptions = useMemo(
+    () =>
+      facetOptions(
+        focusEvents.filter((item) => item.mode !== 'Virtual'),
+        'city',
+      ).map(({ value, count }) => ({ value, count })),
+    [focusEvents],
+  );
   const railGoingUids = past ? wentUids : goingUids;
   const goingCount = signedIn ? railEvents.filter((item) => railGoingUids.has(item.uid)).length : null;
 
@@ -437,6 +449,27 @@ export function AllEventsPage({
   const listTop = view === 'list';
   const nearShown = signedIn && listTop && !past && !filters.city.length && !!viewerUid && memberCity !== undefined;
   const near = nearShown ? nearYou(liveItems, memberCity) : null;
+  // The side column's other cards (LAB-3576), in List only, never in the embed and never filtered. "You're going" on
+  // Live & upcoming, "You went" on Past, for a signed-in member.
+  const profileHref = viewerUid ? `${PAGE_ROUTES.MEMBERS}/${viewerUid}` : null;
+  const myEvents = useMemo(
+    () =>
+      !signedIn || !profileHref || !listTop || embed
+        ? []
+        : past
+          ? wentEvents(pastItems, wentUids)
+          : goingEvents(liveItems, goingUids),
+    [signedIn, profileHref, listTop, embed, past, pastItems, wentUids, liveItems, goingUids],
+  );
+  // Who hosts: every event from a year ago on, past and upcoming. Nothing until past events are in (and nothing if they
+  // fail), so it never shows counts from the live events alone.
+  const pastIn = !!pastQuery.data;
+  const hosts = useMemo(
+    () => (listTop && !embed && pastIn ? whoHosts([...liveItems, ...pastItems], todayIso) : []),
+    [listTop, embed, pastIn, liveItems, pastItems, todayIso],
+  );
+  // The bar above the List unfolds the most recent past that matches (LAB-3576): once past events are in.
+  const pastInline = listTop && !past && !embed && pastLoaded ? pastMatching.slice(0, RECENT_PAST_INLINE) : undefined;
   // The location dialog (LAB-3394), and which row opened it.
   const [locationFrom, setLocationFrom] = useState<LocationDialogFrom | null>(null);
   const openLocation = (from: LocationDialogFrom) => {
@@ -525,7 +558,16 @@ export function AllEventsPage({
     analytics.onEventsViewChanged(next === 'calendar' ? { view: next, mode: calMode } : { view: next });
   };
   const when: EventsWhen = (view === 'calendar' ? calPast : past) ? 'past' : 'upcoming';
+  // The List's tabs follow the scroll (LAB-3576): Past shows selected while the unfolded past is at the top of the
+  // list, without writing `when`, as Calendar's follow the month.
+  const [listPast, setListPast] = useState(false);
+  const listPastShown = view === 'list' && !past && listPast;
   const setWhen = (next: EventsWhen) => {
+    // Live & upcoming pressed while the unfolded past shows: bring the live list up under the head.
+    if (next === 'upcoming' && listPastShown) {
+      document.querySelector('[data-live-start]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
     // In Calendar every press moves it, the tab on show too; only a switch is recorded. With no calendar on show (the
     // empty state) a press moves nothing and records nothing.
     if (view === 'calendar') {
@@ -539,7 +581,19 @@ export function AllEventsPage({
   const listRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
-  const pinnedRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLDivElement>(null);
+  // The rail pushes the content over: the content glides there, a little quicker on the way back.
+  const captureForRail = useGlideOnChange(
+    containerRef,
+    railOpen,
+    railOpen ? PAGE_MOTION.railOpen : PAGE_MOTION.railClose,
+  );
+  const toggleRail = (next: boolean) => {
+    captureForRail();
+    setRailOpen(next);
+  };
+  // A change of filters, tab or year fades the events in; a view switch, the drawer or the Map's pins do not.
+  useFadeOnChange(mainRef, `${JSON.stringify(filters)}|${past}|${pastYear}`, view !== 'map');
   const yearPicked = useRef(false);
   /**
    * `recent` (no `year`), `all` or a year. `events-year-changed` keeps its contract (a year or `all`): "Most recent"
@@ -560,27 +614,18 @@ export function AllEventsPage({
   useLayoutEffect(() => {
     if (!yearPicked.current) return;
     yearPicked.current = false;
-    backToTop(listRef.current, stuckHeight(controlsRef.current, pinnedRef.current));
+    backToTop(listRef.current);
   }, [pastYear]);
-  // The date column and the side calendar stick under the controls, so they follow the controls' measured height
-  // (LAB-3550: the pills joined them, and wrap on narrow screens).
-  useLayoutEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-    const measure = () => {
-      const bar = stuckHeight(controlsRef.current, pinnedRef.current);
-      if (bar) container.style.setProperty('--events-controls-height', `${bar}px`);
-      else container.style.removeProperty('--events-controls-height');
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-    [controlsRef.current, pinnedRef.current].forEach((el) => el && observer?.observe(el));
-    return () => {
-      window.removeEventListener('resize', measure);
-      observer?.disconnect();
-    };
-  }, [result.ok]);
+  // The sticky head (LAB-3576): its `top`, its drop once it floats, and its resting bottom (`--events-stuck`), under
+  // which the date column, the side calendar and the scroll targets sit. It has rows that wrap, so it is measured.
+  useStickyHead({
+    headRef: controlsRef,
+    containerRef,
+    tabsSelector: `[${EVENTS_TOOLBAR_ATTR}]`,
+    barSelector: `[${EVENTS_FILTERBAR_ATTR}]`,
+    stuckClass: s.controlsStuck,
+    enabled: result.ok && !embed,
+  });
   const setCalMode = (mode: CalMode) => {
     if (mode === calMode) return;
     setParam('cal', mode);
@@ -590,6 +635,21 @@ export function AllEventsPage({
     setParam('city', city ? encodeFilterValues([city]) : undefined);
     if (city) analytics.onEventsCitySelected({ city, from });
   };
+  /** A location pill (LAB-3576): the City filter. A pick that leaves one city is also a city chosen. */
+  const setCities = (cities: string[]) => {
+    setParam('city', cities.length ? encodeFilterValues(cities) : undefined);
+    if (cities.length === 1) analytics.onEventsCitySelected({ city: cities[0], from: 'pill' });
+  };
+  // "Submit an event" (LAB-3576): a signed-in member only, in the sticky bars.
+  const submitLink = (className: string) =>
+    signedIn ? (
+      <SubmitEventLink
+        href={submitHref}
+        inApp={submitInApp}
+        className={className}
+        onClick={() => analytics.onSubmitEventButtonClicked()}
+      />
+    ) : null;
   const onCityPicked = (city: string) => analytics.onEventsCitySelected({ city, from: 'filter' });
   /** Clears the filters only: the view and an open drawer stay. Each filter that was set is recorded as emptied. */
   const clearFilters = () => clearFiltersAnd();
@@ -620,11 +680,17 @@ export function AllEventsPage({
   // after the dialog's own return of focus.
   const shareRef = useRef<HTMLButtonElement>(null);
   const embedWasOpen = useRef(false);
+  // From the share banner's Embed (LAB-3576) the dialog's own return of focus is right: the button stays.
+  const embedFromMenu = useRef(false);
+  const openEmbed = (fromMenu: boolean) => {
+    embedFromMenu.current = fromMenu;
+    setEmbedOpen(true);
+  };
   useEffect(() => {
     if (embedOpen) embedWasOpen.current = true;
     else if (embedWasOpen.current) {
       embedWasOpen.current = false;
-      shareRef.current?.focus();
+      if (embedFromMenu.current) shareRef.current?.focus();
     }
   }, [embedOpen]);
   const embedParams = new URLSearchParams(params);
@@ -650,6 +716,25 @@ export function AllEventsPage({
     if (view === 'calendar' && parseMonthKey(monthParam)) shared.set(MONTH_PARAM, monthParam as string);
     const query = shared.toString();
     return `${window.location.origin}${EVENTS_LIST_PATH}${query ? `?${query}` : ''}`;
+  };
+  // The share banner (LAB-3576): every applied filter, focus area and city included, in the chips' own words.
+  const shareLabels = appliedChips(params, null, past).map((chip) => chip.label);
+  // Its ✕ (LAB-3592) hides it for these filters, in every view; any change to them brings it back. Not saved: a reload
+  // shows it again.
+  const filtersKey = appliedFiltersKey(params);
+  const [shareDismissedFor, setShareDismissedFor] = useState<string | null>(null);
+  if (shareDismissedFor !== null && shareDismissedFor !== filtersKey) setShareDismissedFor(null);
+  const filterBarRef = useRef<HTMLDivElement>(null);
+  const dismissShareBanner = () => {
+    setShareDismissedFor(filtersKey);
+    analytics.onEventsShareBannerDismissed({ view, filters_count: filterCount });
+    // The ✕ leaves with the banner: focus goes to Share, or to the Filters bar's button while Share is hidden.
+    const share = shareRef.current;
+    const target =
+      share && getComputedStyle(share).display !== 'none'
+        ? share
+        : filterBarRef.current?.querySelector<HTMLButtonElement>('button');
+    target?.focus();
   };
   const onEmbedCopied = (what: 'link' | 'code', details: EmbedDetails) => {
     const props = { view, filters_count: countAppliedFilters(new URLSearchParams(embedLinkQuery)), details };
@@ -682,6 +767,52 @@ export function AllEventsPage({
   }, []);
 
   const viewOptions = AVAILABLE_VIEWS.map((v) => ({ value: v, label: VIEW_LABEL[v] }));
+
+  /**
+   * The side column's cards (LAB-3576): You're going (You went on Past), Near you, then Who hosts. Below 1200px the
+   * first two sit above the list instead (`wide` false), and Who hosts doesn't show.
+   */
+  const sideCards = (wide: boolean) => {
+    const cards = (
+      <>
+        {profileHref && (
+          <GoingCard
+            events={myEvents}
+            past={past}
+            profileHref={profileHref}
+            onOpen={(uid) => {
+              analytics.onEventsSideCardClicked({ card: 'going', action: 'event' });
+              open(uid);
+            }}
+            onPrepare={prepare}
+            onProfile={() => analytics.onEventsSideCardClicked({ card: 'going', action: 'profile' })}
+          />
+        )}
+        {nearShown && (
+          <NearYouCard
+            city={near?.city ?? memberCity ?? null}
+            events={near?.events ?? []}
+            onOpen={open}
+            onPrepare={prepare}
+            onSeeAll={(city) => setCity(city, 'near-you')}
+            onLocation={openLocation}
+            profileHref={`${PAGE_ROUTES.MEMBERS}/${viewerUid}`}
+          />
+        )}
+        {wide && (
+          <HostsCard
+            hosts={hosts}
+            onPickHost={(host) => {
+              analytics.onEventsSideCardClicked({ card: 'hosts', action: 'host' });
+              setParam('host', encodeFilterValues([host]));
+            }}
+            onContributors={() => analytics.onEventsSideCardClicked({ card: 'hosts', action: 'contributors' })}
+          />
+        )}
+      </>
+    );
+    return wide ? cards : <div className={side.inline}>{cards}</div>;
+  };
 
   // The view itself: the page puts it under its toolbar, the embed shows it alone.
   const viewBody =
@@ -738,19 +869,16 @@ export function AllEventsPage({
         onOpenPeople={past && signedIn && !embed ? (uid) => open(uid, 'attendees') : undefined}
         onClear={past ? showAllPast : clearFilters}
         calendar={!embed}
-        aside={
-          nearShown ? (
-            <NearYouCard
-              city={near?.city ?? memberCity ?? null}
-              events={near?.events ?? []}
-              onOpen={open}
-              onPrepare={prepare}
-              onSeeAll={(city) => setCity(city, 'near-you')}
-              onLocation={openLocation}
-              profileHref={`${PAGE_ROUTES.MEMBERS}/${viewerUid}`}
-            />
-          ) : undefined
-        }
+        wentUids={wentUids}
+        aside={sideCards(true)}
+        asideInline={sideCards(false)}
+        pastInline={pastInline}
+        pastTotal={pastMatching.length}
+        onPastUnfold={(count) => {
+          setPastUnfolded(true);
+          analytics.onEventsPastUnfolded({ count });
+        }}
+        onPastInView={setListPast}
         foot={
           pastMore > 0 ? (
             <div className={s.listMore}>
@@ -785,12 +913,7 @@ export function AllEventsPage({
   const content = (
     <div className={s.page}>
       <div className={s.container} ref={containerRef}>
-        <AllEventsHeader
-          submitHref={submitHref}
-          submitInApp={submitInApp}
-          mySubmissionsHref={submitInApp && signedIn ? EVENTS_MINE_PATH : undefined}
-          onSubmitClick={() => analytics.onSubmitEventButtonClicked()}
-        />
+        <AllEventsHeader mySubmissionsHref={submitInApp && signedIn ? EVENTS_MINE_PATH : undefined} />
 
         {!result.ok ? (
           <div className={s.layout}>
@@ -799,73 +922,82 @@ export function AllEventsPage({
         ) : (
           <>
             {/* The toolbar sits right under the header (Polina, 2026-11-20): the city bands belong to List view, so a view
-                switch changes only what is under it and the switch never moves under the pointer. The toolbar and the
-                focus area pills stay in view together (LAB-3550): from 640px as one bar under the navbar; on phones the
-                toolbar scrolls away, and the pills stay with the Filters bar. */}
+                switch changes only what is under it and the switch never moves under the pointer. The sticky head
+                (LAB-3576): the toolbar, the Filters bar (below 1024px) and both pill rows stay in view as one block; below
+                1024px the pill rows sit above the Filters bar and slide away while the visitor scrolls down. */}
             <div className={s.controls} ref={controlsRef} data-testid="events-sticky-controls">
               <EventsToolbar
                 count={visibleLive.length}
-                when={when}
+                when={listPastShown ? 'past' : when}
                 pastCount={pastLoaded ? pastMatching.length : null}
                 onWhenChange={setWhen}
                 yearPicker={
                   past && pastQuery.data ? <YearPicker years={years} year={pastYear} onChange={setYear} /> : null
                 }
-                filterCount={filterCount}
+                moreFilterCount={moreFilterCount}
                 railOpen={railOpen}
-                onToggleRail={() => setRailOpen((v) => !v)}
+                onToggleRail={() => toggleRail(!railOpen)}
                 views={AVAILABLE_VIEWS}
                 view={view}
                 onViewChange={setView}
-                share={<ShareMenu getLink={shareLink} onEmbed={() => setEmbedOpen(true)} triggerRef={shareRef} />}
+                share={<ShareMenu getLink={shareLink} onEmbed={() => openEmbed(true)} triggerRef={shareRef} />}
+                submit={submitLink(s.toolbarSubmit)}
               />
 
-              <div className={s.pinned} ref={pinnedRef}>
+              {/* Phones and tablets: the directory's Filters pill and bottom sheet (it hides itself from 1024px), then
+                  "Submit an event". Its count follows "More filters". */}
+              <div className={s.mobileFilters} ref={filterBarRef} {...{ [EVENTS_FILTERBAR_ATTR]: '' }}>
+                <div className={s.mobileBar}>
+                  <MobileFilterWrapper
+                    filterCount={moreFilterCount}
+                    currentSort={view}
+                    sortOptions={viewOptions}
+                    sortByLabel="View:"
+                    onSortChange={(v) => setView(v as AllEventsView)}
+                    onClearFilters={clearFilters}
+                    renderFilter={(onClose) => (
+                      <AllEventsFilterRail
+                        events={railEvents}
+                        focusEvents={focusEvents}
+                        goingCount={goingCount}
+                        past={past}
+                        onClose={onClose}
+                        onClear={clearFilters}
+                        onCityPicked={onCityPicked}
+                      />
+                    )}
+                  />
+                </div>
+                {submitLink(s.mobileSubmit)}
+              </div>
+
+              <div className={s.pillRows}>
                 {/* The focus area pills (LAB-3540 section 1): the Focus area filter, in every view, all four (LAB-3550). */}
                 <FocusPills
                   counts={focusCounts}
                   selected={filters.focus}
                   onChange={(codes) => setParam('focus', codes.length ? encodeFilterValues(codes) : undefined)}
                 />
-
-                {/* Phones and tablets: the directory's Filters pill and bottom sheet (it hides itself from 1024px). */}
-                <div className={s.mobileFilters}>
-                  <div className={s.mobileBar}>
-                    <MobileFilterWrapper
-                      filterCount={filterCount}
-                      currentSort={view}
-                      sortOptions={viewOptions}
-                      sortByLabel="View:"
-                      onSortChange={(v) => setView(v as AllEventsView)}
-                      onClearFilters={clearFilters}
-                      renderFilter={(onClose) => (
-                        <AllEventsFilterRail
-                          events={railEvents}
-                          focusEvents={focusEvents}
-                          goingCount={goingCount}
-                          past={past}
-                          onClose={onClose}
-                          onClear={clearFilters}
-                          onCityPicked={onCityPicked}
-                        />
-                      )}
-                    />
-                  </div>
-                </div>
+                {/* The location pills (LAB-3576): the City filter. */}
+                <LocationPills options={locationOptions} selected={filters.city} onChange={setCities} />
               </div>
             </div>
 
-            {/* A chosen city is a chip in Calendar and Map, where List's city header doesn't show. */}
-            <AppliedChips
-              params={params}
-              scopedCity={listTop && !(past && pastFailed) ? scopedCity : null}
-              railOpen={railOpen}
-              past={past}
-              onClear={clearFilters}
-            />
+            {/* The applied filters the pill rows don't show, while the rail is closed (LAB-3576). */}
+            <AppliedChips params={params} railOpen={railOpen} past={past} onClear={clearFilters} />
+
+            {shareLabels.length > 0 && shareDismissedFor !== filtersKey && (
+              <ShareBanner
+                scope={shareLabels.join(' · ')}
+                getLink={shareLink}
+                onEmbed={() => openEmbed(false)}
+                onCopied={() => analytics.onEventsShareBannerLinkCopied({ view, filters_count: filterCount })}
+                onDismiss={dismissShareBanner}
+              />
+            )}
 
             <div className={s.layout} ref={listRef}>
-              <div className={s.main}>
+              <div className={s.main} ref={mainRef}>
                 {listBands}
                 {viewBody}
               </div>
@@ -928,7 +1060,7 @@ export function AllEventsPage({
                   focusEvents={focusEvents}
                   goingCount={goingCount}
                   past={past}
-                  onHide={() => setRailOpen(false)}
+                  onHide={() => toggleRail(false)}
                   onClear={clearFilters}
                   onCityPicked={onCityPicked}
                 />

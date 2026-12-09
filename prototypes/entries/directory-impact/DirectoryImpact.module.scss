@@ -1013,13 +1013,16 @@
 /* The reason as a tinted tag: icon and text in the kind's colour on a soft
    fill of it. Rounded rather than a full pill, so a two-line reason still
    reads as one tag. */
+/* Label-style tag (user reference, 2026-12-09): a flat block with tight 4px
+   corners and dark text — reads as a label, not a button. The reference's
+   uppercase was tried and dropped the same day; sentence case stays. */
 .reasonTag {
   display: inline-flex;
   align-items: flex-start;
   gap: 6px;
   max-width: 100%;
-  padding: 4px 10px;
-  border-radius: 8px;
+  padding: 4px 8px;
+  border-radius: 4px;
   font-size: 12px;
   font-weight: 500;
   line-height: 16px;
@@ -1053,7 +1056,7 @@
 .reason_momentum,
 .reason_known {
   background: var(--transparent-dark-6, rgba(14, 15, 17, 0.06));
-  color: var(--foreground-neutral-secondary, #455468);
+  color: var(--foreground-neutral-primary, #0a0c11);
 }
 
 .srOnly {

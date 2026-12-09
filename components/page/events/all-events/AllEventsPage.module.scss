@@ -354,6 +354,13 @@
     border-bottom: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
   }
 
+  // From 1024px: 12px of the head's white above the toolbar, so once stuck the buttons don't touch the site header. The
+  // equal negative margin tucks it into the header's bottom padding, so the resting layout doesn't move.
+  @media (min-width: 1024px) {
+    margin-top: -12px;
+    padding-top: 12px;
+  }
+
   // Phones and tablets: the pill rows above the Filters bar, so sliding the block up leaves the bar under the site
   // header. Only `top` moves, never the height, so nothing under it jumps.
   @media (max-width: 1023px) {

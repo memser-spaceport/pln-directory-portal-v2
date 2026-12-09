@@ -2171,3 +2171,82 @@ describe('the side cards (LAB-3576)', () => {
     });
   });
 });
+
+/** The page's motion: the content glides with the filter rail, and the events fade in on a filter change. */
+describe('motion', () => {
+  const realAnimate = Element.prototype.animate;
+  const realMatchMedia = window.matchMedia;
+  let animate: jest.Mock;
+  /** The keyframes and options of each animation on the element with this class. */
+  const animationsOn = (className: string) =>
+    animate.mock.calls.filter((_, i) => (animate.mock.contexts[i] as HTMLElement).classList.contains(className));
+
+  beforeEach(() => {
+    animate = jest.fn();
+    Element.prototype.animate = animate;
+  });
+  afterEach(() => {
+    Element.prototype.animate = realAnimate;
+    window.matchMedia = realMatchMedia;
+    jest.restoreAllMocks();
+  });
+
+  it('fades the events in when a filter, the tab or the year changes; not for a view, an event or the Map', () => {
+    renderPage();
+    expect(animationsOn('main')).toEqual([]);
+    act(() => useAllEventsFilterStore.getState().setParam('search', 'Event'));
+    expect(animationsOn('main')).toEqual([[[{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' }]]);
+    // An opened event and a view switch leave the events as they are.
+    act(() => useAllEventsFilterStore.getState().setParam('event', 'dec'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Calendar' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'List' }));
+    expect(animationsOn('main')).toHaveLength(1);
+    fireEvent.click(pastTab());
+    expect(animationsOn('main')).toHaveLength(2);
+    act(() => useAllEventsFilterStore.getState().setParam('year', '2029'));
+    expect(animationsOn('main')).toHaveLength(3);
+    // The Map's pins change without a fade.
+    fireEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    act(() => useAllEventsFilterStore.getState().setParam('search', 'Paris'));
+    expect(animationsOn('main')).toHaveLength(3);
+  });
+
+  it('glides the content over as the rail opens, and back, quicker, as it closes', () => {
+    // The rail takes 300px; the centred content moves 150px.
+    jest
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(() => ({ left: document.getElementById('events-filters') ? 450 : 300 }) as DOMRect);
+    renderPage();
+    fireEvent.click(filtersDoor());
+    expect(document.getElementById('events-filters')).not.toBeNull();
+    expect(animationsOn('container')).toEqual([
+      [[{ transform: 'translateX(-150px)' }, { transform: 'none' }], { duration: 200, easing: expect.any(String) }],
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Hide filters' }));
+    expect(document.getElementById('events-filters')).toBeNull();
+    expect(animationsOn('container')[1]).toEqual([
+      [{ transform: 'translateX(150px)' }, { transform: 'none' }],
+      { duration: 150, easing: expect.any(String) },
+    ]);
+    // Opening the rail is not a filter change.
+    expect(animationsOn('main')).toEqual([]);
+  });
+
+  it('moves nothing for a visitor who asks for reduced motion', () => {
+    window.matchMedia = jest.fn((query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+      addListener: jest.fn(),
+      removeListener: jest.fn(),
+    })) as unknown as typeof window.matchMedia;
+    jest
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(() => ({ left: document.getElementById('events-filters') ? 450 : 300 }) as DOMRect);
+    renderPage();
+    fireEvent.click(filtersDoor());
+    act(() => useAllEventsFilterStore.getState().setParam('search', 'Event'));
+    expect(animate).not.toHaveBeenCalled();
+  });
+});

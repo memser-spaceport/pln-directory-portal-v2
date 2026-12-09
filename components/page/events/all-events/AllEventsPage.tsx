@@ -30,6 +30,7 @@ import {
   YEAR_PARAM,
   YEAR_RECENT,
   allEventsEventHref,
+  appliedFiltersKey,
   type FilterParam,
   countAppliedFilters,
   embedQuery,
@@ -718,6 +719,23 @@ export function AllEventsPage({
   };
   // The share banner (LAB-3576): every applied filter, focus area and city included, in the chips' own words.
   const shareLabels = appliedChips(params, null, past).map((chip) => chip.label);
+  // Its ✕ (LAB-3592) hides it for these filters, in every view; any change to them brings it back. Not saved: a reload
+  // shows it again.
+  const filtersKey = appliedFiltersKey(params);
+  const [shareDismissedFor, setShareDismissedFor] = useState<string | null>(null);
+  if (shareDismissedFor !== null && shareDismissedFor !== filtersKey) setShareDismissedFor(null);
+  const filterBarRef = useRef<HTMLDivElement>(null);
+  const dismissShareBanner = () => {
+    setShareDismissedFor(filtersKey);
+    analytics.onEventsShareBannerDismissed({ view, filters_count: filterCount });
+    // The ✕ leaves with the banner: focus goes to Share, or to the Filters bar's button while Share is hidden.
+    const share = shareRef.current;
+    const target =
+      share && getComputedStyle(share).display !== 'none'
+        ? share
+        : filterBarRef.current?.querySelector<HTMLButtonElement>('button');
+    target?.focus();
+  };
   const onEmbedCopied = (what: 'link' | 'code', details: EmbedDetails) => {
     const props = { view, filters_count: countAppliedFilters(new URLSearchParams(embedLinkQuery)), details };
     if (what === 'code') analytics.onEventsEmbedCodeCopied(props);
@@ -928,7 +946,7 @@ export function AllEventsPage({
 
               {/* Phones and tablets: the directory's Filters pill and bottom sheet (it hides itself from 1024px), then
                   "Submit an event". Its count follows "More filters". */}
-              <div className={s.mobileFilters} {...{ [EVENTS_FILTERBAR_ATTR]: '' }}>
+              <div className={s.mobileFilters} ref={filterBarRef} {...{ [EVENTS_FILTERBAR_ATTR]: '' }}>
                 <div className={s.mobileBar}>
                   <MobileFilterWrapper
                     filterCount={moreFilterCount}
@@ -968,12 +986,13 @@ export function AllEventsPage({
             {/* The applied filters the pill rows don't show, while the rail is closed (LAB-3576). */}
             <AppliedChips params={params} railOpen={railOpen} past={past} onClear={clearFilters} />
 
-            {shareLabels.length > 0 && (
+            {shareLabels.length > 0 && shareDismissedFor !== filtersKey && (
               <ShareBanner
                 scope={shareLabels.join(' · ')}
                 getLink={shareLink}
                 onEmbed={() => openEmbed(false)}
                 onCopied={() => analytics.onEventsShareBannerLinkCopied({ view, filters_count: filterCount })}
+                onDismiss={dismissShareBanner}
               />
             )}
 

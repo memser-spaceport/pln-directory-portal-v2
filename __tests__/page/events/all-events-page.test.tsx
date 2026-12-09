@@ -71,6 +71,7 @@ const analytics = {
   onEventsPastUnfolded: jest.fn(),
   onEventsSideCardClicked: jest.fn(),
   onEventsShareBannerLinkCopied: jest.fn(),
+  onEventsShareBannerDismissed: jest.fn(),
   onSubmitEventButtonClicked: jest.fn(),
   onGoToEventsButtonClicked: jest.fn(),
   onEventsEmbedLinkCopied: jest.fn(),
@@ -1730,5 +1731,68 @@ describe('the share banner (LAB-3576)', () => {
     expect(banner()).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
     expect(banner()).toBeNull();
+  });
+
+  /** LAB-3592: the job board's ✕ hides it until the filters change. */
+  describe('its ✕ (LAB-3592)', () => {
+    const dismiss = () => fireEvent.click(within(banner()!).getByRole('button', { name: 'Dismiss' }));
+    const pill = (group: string, name: RegExp) =>
+      fireEvent.click(within(screen.getByRole('group', { name: group })).getByRole('button', { name }));
+
+    it('hides it, records it and gives focus to Share', () => {
+      renderPage({}, '/events/all?mode=Hybrid&focus=FA4');
+      dismiss();
+      expect(banner()).toBeNull();
+      expect(analytics.onEventsShareBannerDismissed).toHaveBeenCalledTimes(1);
+      expect(analytics.onEventsShareBannerDismissed).toHaveBeenCalledWith({ view: 'list', filters_count: 2 });
+      expect(screen.getByRole('button', { name: 'Share' })).toHaveFocus();
+    });
+
+    it('while Share is hidden, gives focus to the Filters bar', () => {
+      renderPage({}, '/events/all?mode=Hybrid');
+      const share = screen.getByRole('button', { name: 'Share' });
+      const real = window.getComputedStyle;
+      const style = jest
+        .spyOn(window, 'getComputedStyle')
+        .mockImplementation((el, pseudo) =>
+          el === share ? ({ display: 'none' } as CSSStyleDeclaration) : real(el, pseudo),
+        );
+      try {
+        dismiss();
+      } finally {
+        style.mockRestore();
+      }
+      const bar = document.querySelector('[data-events-filterbar]') as HTMLElement;
+      expect(within(bar).getAllByRole('button')[0]).toHaveFocus();
+      expect(within(bar).getAllByRole('button')[0]).toHaveTextContent('Filters');
+    });
+
+    it('a filter change brings it back: a pill on, the same pill off, a chip removed', () => {
+      renderPage({}, '/events/all?mode=Hybrid&focus=FA4');
+      dismiss();
+      pill('Location', /^Lisbon/);
+      expect(banner()).toHaveTextContent('The link opens this view: Neurotech · Lisbon · Hybrid.');
+      // Back to the filters it was hidden for: those changed in between, so it stays.
+      pill('Location', /^Lisbon/);
+      expect(banner()).toHaveTextContent('The link opens this view: Neurotech · Hybrid.');
+      dismiss();
+      pill('Location', /^Lisbon/);
+      expect(banner()).not.toBeNull();
+      dismiss();
+      fireEvent.click(screen.getByRole('button', { name: 'Remove filter Hybrid' }));
+      expect(banner()).toHaveTextContent('The link opens this view: Neurotech · Lisbon.');
+    });
+
+    it('stays hidden in another view with the same filters; a reload shows it again', () => {
+      const page = renderPage({}, '/events/all?mode=Hybrid');
+      dismiss();
+      fireEvent.click(screen.getByRole('tab', { name: 'Calendar' }));
+      expect(banner()).toBeNull();
+      fireEvent.click(screen.getByRole('tab', { name: 'List' }));
+      expect(banner()).toBeNull();
+      page.unmount();
+      renderPage({}, '/events/all?mode=Hybrid');
+      expect(banner()).not.toBeNull();
+    });
   });
 });

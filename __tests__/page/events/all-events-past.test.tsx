@@ -74,6 +74,7 @@ const analytics = {
   onEventsPastUnfolded: jest.fn(),
   onEventsSideCardClicked: jest.fn(),
   onEventsShareBannerLinkCopied: jest.fn(),
+  onEventsShareBannerDismissed: jest.fn(),
   onSubmitEventButtonClicked: jest.fn(),
   onEventsEmbedLinkCopied: jest.fn(),
   onEventsEmbedCodeCopied: jest.fn(),

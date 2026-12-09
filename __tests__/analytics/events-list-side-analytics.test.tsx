@@ -40,3 +40,12 @@ it('sends events-share-banner-link-copied with the view and how many filters the
     expect.objectContaining({ view: 'map', filters_count: 2 }),
   );
 });
+
+it('sends events-share-banner-dismissed with the view and how many filters were applied (LAB-3592)', () => {
+  const { result } = renderHook(() => useEventsAnalytics());
+  result.current.onEventsShareBannerDismissed({ view: 'calendar', filters_count: 3 });
+  expect(capture).toHaveBeenCalledWith(
+    'events-share-banner-dismissed',
+    expect.objectContaining({ view: 'calendar', filters_count: 3 }),
+  );
+});

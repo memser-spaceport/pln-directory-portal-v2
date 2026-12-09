@@ -7,7 +7,7 @@
  *   `SIGN_IN_PARTNER_ORIGINS`.
  */
 
-/** The page that asks a signed-out visitor to sign in for another app, with none of the directory around it. */
+/** The page that asks a signed-out visitor to sign in for a partner app, with none of the directory around it. */
 export const SIGN_IN_PAGE_PATH = '/sign-in';
 
 const PARTNER_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -44,7 +44,11 @@ export function partnerCallbackOrigins(): SignInPartnerOrigin[] {
     });
 }
 
-function parse(value: string | null | undefined): { url: URL; partner: string | null } | null {
+/**
+ * A callback an app may receive its sign-in code on, with the partner's name when the app is a partner one and null
+ * when it is a first-party app. Null when the callback is not allowed.
+ */
+export function signInCallback(value: string | null | undefined): { url: URL; partner: string | null } | null {
   if (!value) return null;
   try {
     const url = new URL(value);
@@ -64,7 +68,7 @@ function parse(value: string | null | undefined): { url: URL; partner: string | 
 
 /** A callback an app may receive its sign-in code on, or null. */
 export function signInCallbackUrl(value: string | null | undefined): URL | null {
-  return parse(value)?.url ?? null;
+  return signInCallback(value)?.url ?? null;
 }
 
 /**
@@ -76,7 +80,7 @@ export function signInApp(backlink: string | null | undefined): { host: string; 
   if (!backlink?.startsWith('/sign-in/authorize?')) return null;
   try {
     const params = new URL(backlink, 'https://placeholder.invalid').searchParams;
-    const callback = parse(params.get('redirect_uri'));
+    const callback = signInCallback(params.get('redirect_uri'));
     return callback ? { host: callback.url.hostname, partner: callback.partner } : null;
   } catch {
     return null;

@@ -75,7 +75,25 @@ describe('GET /sign-in/authorize', () => {
     expect(location(res).href).toBe(`${ORIGIN}/`);
   });
 
-  it('sends a signed-out visitor to the sign-in page, not to the directory', async () => {
+  it('keeps a signed-out visitor from a first-party app on the Members page', async () => {
+    delete cookieJar.authToken;
+    const res = await call({ redirect_uri: ATS, state: STATE });
+    const loc = location(res);
+
+    expect(loc.pathname).toBe('/members');
+    expect(loc.hash).toBe('#login');
+    const backlink = new URL(loc.searchParams.get('backlink') as string, ORIGIN);
+    expect(Object.fromEntries(backlink.searchParams)).toEqual({ redirect_uri: ATS, state: STATE });
+  });
+
+  it('sends a first-party member whose session the API rejects to the Members page', async () => {
+    fetchMock.mockResolvedValue(new Response('{}', { status: 401 }));
+    const res = await call({ redirect_uri: ATS, state: STATE });
+
+    expect(location(res).pathname).toBe('/members');
+  });
+
+  it('sends a signed-out visitor from a partner app to the sign-in page, not to the directory', async () => {
     delete cookieJar.authToken;
     const res = await call({ redirect_uri: ATLAS, state: STATE });
     const loc = location(res);
@@ -88,7 +106,7 @@ describe('GET /sign-in/authorize', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('sends a member whose session the API rejects to the sign-in page', async () => {
+  it('sends a partner member whose session the API rejects to the sign-in page', async () => {
     fetchMock.mockResolvedValue(new Response('{}', { status: 401 }));
     const res = await call({ redirect_uri: ATLAS, state: STATE });
 

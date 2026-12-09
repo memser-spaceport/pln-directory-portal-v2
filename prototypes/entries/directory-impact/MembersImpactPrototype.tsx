@@ -9,6 +9,8 @@ import {
   MEMBER_COLLECTIONS,
   MEMBER_GROUPS,
   memberFacts,
+  memberMark,
+  memberReason,
   memberImpact,
   memberInCollection,
   memberTier,
@@ -38,11 +40,12 @@ export default function MembersImpactPrototype() {
       row={(x) => ({
         image: x.profile ?? getDefaultAvatar(x.name),
         name: x.name,
-        sub: x.role,
+        // Team first, as on the member card (user ask, 2026-12-09).
+        sub: `${x.mainTeam.name} · ${x.role}`,
       })}
       tierOf={memberTier}
-      tierTitle={{ priority: 'In priority teams', portfolio: 'In portfolio teams', other: 'Everyone else' }}
-      tierDescription={{ priority: 'People on the teams PL ranks highest', portfolio: 'People on teams PL has backed' }}
+      tierTitle={{ priority: 'In flagship teams', portfolio: 'In portfolio teams', other: 'Everyone else' }}
+      tierDescription={{ priority: 'People on the teams at the centre of the network', portfolio: 'People on teams PL has backed' }}
       group={{ title: 'Role', options: MEMBER_GROUPS, of: (x) => x.group }}
       collections={MEMBER_COLLECTIONS}
       inCollection={memberInCollection}
@@ -70,7 +73,9 @@ export default function MembersImpactPrototype() {
         };
       }}
       href="/prototypes/member-profile"
-      renderCard={(x, facts) => <ImpactMemberCard member={x} facts={facts} />}
+      reason={memberReason}
+      mark={memberMark}
+      renderCard={(x, line) => <ImpactMemberCard member={x} line={line} />}
     />
   );
 }

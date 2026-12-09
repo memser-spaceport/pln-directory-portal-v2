@@ -31,8 +31,21 @@ it('the badge is the design system’s: full round, 12/16 500, 6px off its label
 it('Past holds the room of a three-digit badge while it has none, and the badge has no width but its own', () => {
   expect(rule('.scopeSlot')).toContain('min-width: 41px;');
   expect(rule('.scopeCount')).not.toContain('width');
-  expect(rule('.scopeBtn.scopeBtn')).toContain('padding: 0 12px;');
-  expect(phone('.scopeBtn.scopeBtn')).toContain('justify-content: center;');
+  expect(rule('.scopeBtn')).toContain('padding: 8px 16px 10px;');
+  expect(phone('.scopeBtn, .scopeBtn:first-child')).toContain('justify-content: center;');
+});
+
+it('LAB-3576: When is the design system’s line tabs, a 2px brand underline on the active one', () => {
+  expect(rule('.scopeBtn')).toContain('border-bottom: 2px solid transparent;');
+  expect(rule('.scopeBtn')).toContain('margin-bottom: -1px;');
+  expect(rule('.scopeBtn')).toMatch(/font-size: 14px;\s*line-height: 20px;\s*font-weight: 500;/);
+  expect(rule('.scopeBtn:first-child')).toContain('padding-left: 0;');
+  expect(rule('.scopeBtnActive,\n.scopeBtnActive:hover')).toContain(
+    'border-bottom-color: var(--foreground-brand-primary, #1b4dff);',
+  );
+  expect(rule('.scopeBtnActive .scopeCount,\n.scopeBtnActive:hover .scopeCount')).toContain(
+    'background: var(--background-brand-soft-surface, #f2f5ff);',
+  );
 });
 
 it('the skeleton’s date is as tall as a day’s: two lines, on phones one', () => {
@@ -46,25 +59,24 @@ it('the skeleton’s date is as tall as a day’s: two lines, on phones one', ()
   expect(phone('.day')).toContain('row-gap: 8px;');
 });
 
-it('a picked year’s list comes to rest under the header, the toolbar where it stays in view, and the list’s own gap', () => {
+it('a picked year’s list comes to rest under the sticky head, as measured, and the list’s own gap', () => {
+  const stuck = 'var(--events-stuck, calc(var(--app-header-height, 80px) + 144px))';
   expect(rule('.layout')).toContain('margin-top: 24px;');
-  expect(rule('.layout')).toContain(
-    'scroll-margin-top: calc(var(--app-header-height, 80px) + var(--events-toolbar-height, 0px) + 24px);',
-  );
-  expect(phone('.layout')).toMatch(
-    /margin-top: 16px;\s*scroll-margin-top: calc\(var\(--app-header-height, 80px\) \+ 16px\);/,
-  );
+  expect(rule('.layout')).toContain(`scroll-margin-top: calc(${stuck} + 24px);`);
+  expect(phone('.layout')).toContain('margin-top: 16px;');
+  expect(phone('.layout')).toContain(`scroll-margin-top: calc(${stuck} + 16px);`);
 });
 
 it('the toolbar’s start is as tall as the switch, and wide enough for a year beside it, on every tab', () => {
-  expect(rule('.toolbarStart')).toContain('min-height: 34px;');
+  // The line tabs: 8 + 20 + 10 of padding and text (LAB-3576).
+  expect(rule('.toolbarStart')).toContain('min-height: 38px;');
   expect(rule('.toolbarStart')).toContain('min-width: 384px;');
 });
 
 it('on phones the switch fills the whole row in equal halves, and no label wraps', () => {
   expect(phone('.toolbarStart')).toContain('flex: 1 1 100%;');
   expect(phone('.whenSwitch')).toContain('flex: 1 1 100%;');
-  expect(phone('.scopeBtn.scopeBtn')).toContain('flex: 1 1 0;');
+  expect(phone('.scopeBtn, .scopeBtn:first-child')).toContain('flex: 1 1 0;');
   expect(rule('.viewBtn')).toContain('white-space: nowrap;');
 });
 

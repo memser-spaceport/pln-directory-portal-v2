@@ -13,8 +13,8 @@ import teamsLocal from '../teams/TeamsPrototype.module.scss';
 import { placeholderLogo } from '../teams/placeholderLogo';
 import local from './DirectoryImpact.module.scss';
 
-import { FactLine } from './ImpactMemberCard';
-import type { ImpactTeam } from './mocks';
+import type { ReactNode } from 'react';
+import { isWhiteMarkLogo, type ImpactTeam } from './mocks';
 
 /**
  * COPY-SIMPLIFY of the teams entry's `TeamCardView` (itself production's
@@ -23,13 +23,18 @@ import type { ImpactTeam } from './mocks';
  * way. Dropped: the news-count corner chip and its modes, which the teams entry
  * owns and this proposal doesn't change; the inactive state (see mocks.ts).
  */
-export function ImpactTeamCard({ team, facts }: { team: ImpactTeam; facts: string[] }) {
+export function ImpactTeamCard({ team, line }: { team: ImpactTeam; line: ReactNode }) {
   const profile = team.logo ?? placeholderLogo(team.name);
   const hasTags = (team.industryTags ?? []).length > 0;
+  const inked = isWhiteMarkLogo(profile);
 
   return (
     <div className={`${s.grid} ${teamsLocal.teamCard} ${hasTags ? '' : teamsLocal.teamCardNoTags}`}>
       <div className={s.profileContainer}>
+        {/* White-mark logos (see TEAM_LOGOS) are inked dark by a filter, which
+            would blacken production's tile too — so the tile is drawn behind
+            them with the same class, and the image goes transparent on top. */}
+        {inked && <div className={s.profileImage} aria-hidden />}
         <Image
           alt="profile"
           height={72}
@@ -38,7 +43,7 @@ export function ImpactTeamCard({ team, facts }: { team: ImpactTeam; facts: strin
           loading="eager"
           priority
           src={profile}
-          className={s.profileImage}
+          className={`${s.profileImage} ${inked ? local.inkedLogo : ''}`}
         />
       </div>
       <div className={`${s.detailsContainer} ${local.teamDetails}`}>
@@ -52,7 +57,7 @@ export function ImpactTeamCard({ team, facts }: { team: ImpactTeam; facts: strin
         <div className={s.tagsMob}>
           <TeamsTagsList tags={team.industryTags as ITag[]} noOfTagsToShow={1} />
         </div>
-        <FactLine facts={facts} />
+        {line}
       </div>
     </div>
   );

@@ -2,7 +2,8 @@
 
 // The Home news filter pills (TeamNews `.cat`, LAB-3540 section 1) at 28px with 14px text. The values come from
 // `components/page/home/TeamNews/TeamNews.module.scss`; AGENTS.md rule 15 keeps another feature's module out.
-// The row sits in the page's sticky controls (LAB-3550): the page sets the space around it.
+// The row sits in the page's sticky head (LAB-3550, LAB-3576), and the location pills wear the same classes: the page
+// sets the space around them.
 .row {
   display: flex;
   flex-wrap: wrap;
@@ -31,7 +32,8 @@
   padding: 0 10px;
   border: none;
   border-radius: 9999px;
-  background: rgba(14, 15, 17, 0.06);
+  // On the page's white head (LAB-3576): production's own grey fill (TeamNews `.cat`), as the prototype's `?head=white`.
+  background: var(--background-neutral-subtle, #f1f5f9);
   font: inherit;
   font-size: 14px;
   font-weight: 500;
@@ -51,6 +53,17 @@
   &:focus-visible {
     outline: 2px solid var(--foreground-brand-primary, #1b4dff);
     outline-offset: 2px;
+  }
+
+  // Touch screens: a 44px-tall hit area round its unchanged look (LAB-3576, the prototype's review fix 2).
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -8px -4px;
+    }
   }
 }
 

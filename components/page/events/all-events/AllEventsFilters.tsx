@@ -153,14 +153,15 @@ interface Chip {
 export const goingFilterLabel = (past: boolean) => (past ? 'Events I went to' : "Events I'm going to");
 
 /**
- * Every applied filter as a chip. The city is left out when the city header already says it. `focus: false` leaves the
- * focus areas out too: on the page the pill row shows them (LAB-3540 section 1); the Embed dialog's scope keeps them.
+ * Every applied filter as a chip. The city is left out when the city header already says it. `focus: false` and
+ * `city: false` leave those out too: on the page their pill rows show them (LAB-3540 section 1, LAB-3576); the Embed
+ * dialog's scope keeps them.
  */
 export function appliedChips(
   params: URLSearchParams,
   scopedCity: string | null,
   past = false,
-  { focus = true }: { focus?: boolean } = {},
+  { focus = true, city = true }: { focus?: boolean; city?: boolean } = {},
 ): Chip[] {
   const f = readFilters(params);
   const chips: Chip[] = [];
@@ -168,31 +169,32 @@ export function appliedChips(
   if (f.going) chips.push({ key: 'going', label: goingFilterLabel(past) });
   if (f.featured) chips.push({ key: 'featured', label: 'Featured events' });
   FACET_KEYS.forEach((key) => {
-    if (key === 'city' && scopedCity) return;
+    if (key === 'city' && (scopedCity || !city)) return;
     if (key === 'focus' && !focus) return;
     f[key].forEach((value) => chips.push({ key, value, label: facetLabel(key, value) }));
   });
   return chips;
 }
 
-/** While the rail is closed, applied filters show as removable chips, so filtering is never invisible. */
+/**
+ * While the rail is closed, applied filters show as removable chips, so filtering is never invisible. Focus area and
+ * City show as their pills instead (LAB-3540, LAB-3576), in every view.
+ */
 export function AppliedChips({
   params,
-  scopedCity,
   railOpen,
   past = false,
   onClear,
 }: {
   /** The page's state, as the page itself has it. */
   params: URLSearchParams;
-  scopedCity: string | null;
   railOpen: boolean;
   /** On Past, "Events I went to" (P14). */
   past?: boolean;
   onClear: () => void;
 }) {
   const { setParam } = useAllEventsFilterStore();
-  const chips = appliedChips(params, scopedCity, past, { focus: false });
+  const chips = appliedChips(params, null, past, { focus: false, city: false });
   if (!chips.length) return null;
 
   const remove = (chip: Chip) => {

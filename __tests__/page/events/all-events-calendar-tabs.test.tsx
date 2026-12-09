@@ -34,11 +34,15 @@ const analytics = {
   onEventsYearChanged: jest.fn(),
   onEventsFiltersApplied: jest.fn(),
   onEventsCitySelected: jest.fn(),
+  onEventsPastUnfolded: jest.fn(),
+  onEventsSideCardClicked: jest.fn(),
   onSubmitEventButtonClicked: jest.fn(),
   onEventsEmbedLinkCopied: jest.fn(),
   onEventsEmbedCodeCopied: jest.fn(),
   onEventsEmbedViewed: jest.fn(),
 };
+// The share tip's storage needs a QueryClient; its behaviour is all-events-page.test.tsx's.
+jest.mock('@/hooks/useOneTimeCallout', () => ({ useOneTimeCallout: () => ({ open: false, dismiss: jest.fn() }) }));
 jest.mock('@/analytics/events.analytics', () => ({ useEventsAnalytics: () => analytics }));
 const going: { uids: string[] | undefined } = { uids: undefined };
 jest.mock('@/services/events/hooks/useMyUpcomingEventUids', () => ({
@@ -197,6 +201,13 @@ afterEach(() => {
   act(() => jest.runOnlyPendingTimers());
   jest.useRealTimers();
 });
+
+/** The rail, opened from "More filters" if it is closed (it starts closed since LAB-3576). */
+const openRail = () => {
+  const door = document.querySelector('[aria-controls="events-filters"]') as HTMLElement;
+  if (!document.getElementById('events-filters')) fireEvent.click(door);
+  return document.getElementById('events-filters') as HTMLElement;
+};
 
 describe('the tabs follow the calendar', () => {
   it('has both tabs with their counts and no year, and this month is Live & upcoming', () => {
@@ -607,7 +618,7 @@ describe('"Events I\'m going to" in Calendar (P14)', () => {
     settle();
     expect(selected()).toBe('past');
     expect(chip()).toHaveAccessibleName("Remove filter Events I'm going to");
-    const rail = document.getElementById('events-filters') as HTMLElement;
+    const rail = openRail();
     expect(within(rail).getByText(/^Events I'm going to/)).toBeInTheDocument();
     expect(within(rail).queryByText(/Events I went to/)).toBeNull();
   });
@@ -744,7 +755,7 @@ describe('the focus area choices follow the tab (LAB-3540 QA)', () => {
     within(screen.getByRole('group', { name: 'Focus areas' }))
       .getAllByRole('button')
       .map((el) => el.textContent);
-  const rail = () => document.getElementById('events-filters') as HTMLElement;
+  const rail = openRail;
   /** The rail's Focus area options, by name. */
   const railFocus = () =>
     ['Digital Human Rights', 'Economies & Governance', 'AI & Robotics', 'Neurotech'].filter(

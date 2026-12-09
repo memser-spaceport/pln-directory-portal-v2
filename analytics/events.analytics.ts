@@ -280,9 +280,25 @@ export const useEventsAnalytics = () => {
     captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_FILTERS_APPLIED, params);
   }
 
-  /** All Events: a city chosen from a Browse by city tile or Near you's "All <city> events". */
-  function onEventsCitySelected(params: { city: string; from: 'tile' | 'filter' | 'near-you' }) {
+  /**
+   * All Events: a single city chosen, from the rail's City filter, Near you's "All <city> events", or a location pill
+   * that leaves one city (`pill`, LAB-3576). `tile` was Browse by city's, removed in LAB-3540.
+   */
+  function onEventsCitySelected(params: { city: string; from: 'tile' | 'filter' | 'near-you' | 'pill' }) {
     captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_CITY_SELECTED, params);
+  }
+
+  /** All Events (LAB-3576): the bar above the List unfolded the recent past, with how many it shows. */
+  function onEventsPastUnfolded(params: { count: number }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_PAST_UNFOLDED, params);
+  }
+
+  /** All Events (LAB-3576): a row or link of "You're going" / "You went" (`going`) or "Who hosts" (`hosts`). */
+  function onEventsSideCardClicked(params: {
+    card: 'going' | 'hosts';
+    action: 'event' | 'profile' | 'host' | 'contributors';
+  }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_SIDE_CARD_CLICKED, params);
   }
 
   /** All Events (LAB-3394): the location dialog opened from Near you's rows, and a location saved there. */
@@ -365,6 +381,8 @@ export const useEventsAnalytics = () => {
     onEventsEmbedViewed,
     onEventsFiltersApplied,
     onEventsCitySelected,
+    onEventsPastUnfolded,
+    onEventsSideCardClicked,
     onEventsLocationDialogOpened,
     onEventsLocationSaved,
     onEventGoingMarked,

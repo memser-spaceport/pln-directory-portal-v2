@@ -15,12 +15,27 @@ import { useId } from 'react';
  * read as two colours, not the same blend reordered. Illustration fills, not UI
  * tokens.
  */
+/*
+ * Conditioned brand hues (taste-engine slop check, 2026-12-09): the raw brand
+ * colours sit at the corner of the gamut ("screen light"), and the teal/sky
+ * sets were far brighter than the blue ones beside them. Each is mixed with
+ * the covers' shadow navy #001a66 — the blues 8%, the teal and sky 15% — so
+ * the hues stay brand and the covers share one brightness range.
+ *   #005bea → #0056e0   #1b4dff → #1949f3   #427dff → #3d75f3
+ *   #45d8ff → #3bbce8   #44d5bb → #3ab9ae
+ */
+const DEEP = '#0056e0';
+const BLUE = '#1949f3';
+const PL_BLUE = '#3d75f3';
+const SKY = '#3bbce8';
+const TEAL = '#3ab9ae';
+
 const SETS = [
-  ['#005bea', '#1b4dff', '#427dff'], // deep brand blue
-  ['#44d5bb', '#45d8ff', '#44d5bb'], // teal
-  ['#45d8ff', '#427dff', '#45d8ff'], // sky
-  ['#1b4dff', '#44d5bb', '#427dff'], // the PL gradient, blue into teal
-  ['#427dff', '#45d8ff', '#005bea'], // the AI gradient
+  [DEEP, BLUE, PL_BLUE], // deep brand blue
+  [TEAL, SKY, TEAL], // teal
+  [SKY, PL_BLUE, SKY], // sky
+  [BLUE, TEAL, PL_BLUE], // the PL gradient, blue into teal
+  [PL_BLUE, SKY, DEEP], // the AI gradient
 ];
 
 /** The shapes, each drawn in a 100×100 box. */
@@ -49,7 +64,7 @@ const CUBE = {
 };
 const CUBE_INDEX = FIGURES.findIndex((f) => f.cube);
 
-/** Tone 0 (the first card: Priority, Founders…): a large cube and a small one, an arch behind. */
+/** Tone 0 (the first card: Flagship, Founders…): a large cube and a small one, an arch behind. */
 const ALL_CUBES = 0;
 
 function rng(seed: string) {

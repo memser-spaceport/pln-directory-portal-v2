@@ -115,7 +115,7 @@ export function EventCard({
     <button
       type="button"
       data-event-uid={item.uid}
-      className={clsx(s.card, highlighted && s.highlight)}
+      className={clsx(s.card, past && s.cardPast, highlighted && s.highlight)}
       onClick={onOpen}
       {...prefetchIntent(onPrepare)}
     >

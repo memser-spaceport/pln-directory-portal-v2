@@ -52,6 +52,7 @@ export function toAllEventsItem(row: EventListItemResponse): AllEventsItem {
     mode: toEventMode(row.format),
     access: toEventAccess(row.accessOption),
     hosts: uniqueNames([row.host?.name, ...(row.coHosts ?? []).map((coHost) => coHost?.name)]),
+    hostLogo: row.host?.logo || null,
     focusAreas: uniqueNames(tagNames.map(toFocusAreaCode)),
     tags: tagNames.filter((name) => !toFocusAreaCode(name)),
     featured: row.isFeatured === true,

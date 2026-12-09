@@ -68,6 +68,8 @@ const analytics = {
   onEventsYearChanged: jest.fn(),
   onEventsFiltersApplied: jest.fn(),
   onEventsCitySelected: jest.fn(),
+  onEventsPastUnfolded: jest.fn(),
+  onEventsSideCardClicked: jest.fn(),
   onSubmitEventButtonClicked: jest.fn(),
   onGoToEventsButtonClicked: jest.fn(),
   onEventsEmbedLinkCopied: jest.fn(),
@@ -77,6 +79,27 @@ const analytics = {
   onEventsLocationSaved: jest.fn(),
 };
 jest.mock('@/analytics/events.analytics', () => ({ useEventsAnalytics: () => analytics }));
+
+// The share tip's storage (`useOneTimeCallout`, own suite): open until dismissed, or dismissed before the visit.
+const shareTip = { startsOpen: false };
+const mockShareTipKey = jest.fn();
+const mockShareTipDismiss = jest.fn();
+jest.mock('@/hooks/useOneTimeCallout', () => {
+  const { useState } = jest.requireActual('react');
+  return {
+    useOneTimeCallout: (key: string) => {
+      mockShareTipKey(key);
+      const [dismissedHere, setDismissedHere] = useState(false);
+      return {
+        open: shareTip.startsOpen && !dismissedHere,
+        dismiss: () => {
+          mockShareTipDismiss(key);
+          setDismissedHere(true);
+        },
+      };
+    },
+  };
+});
 
 const going = { uids: [] as string[], enabled: [] as boolean[] };
 jest.mock('@/services/events/hooks/useMyUpcomingEventUids', () => ({
@@ -183,11 +206,27 @@ function renderPage(over: Partial<AllEventsPageProps> = {}, url = '/events/all')
 
 const signedIn = (memberCity: string | null) => ({ signedIn: true, viewerUid: 'm1', memberCity });
 const storeParams = () => useAllEventsFilterStore.getState().params;
-const card = (name: string) => screen.getByRole('button', { name: new RegExp(name) });
+/** An event's card in the list (or the view on show), not its row in a side card (LAB-3576). */
+const card = (name: string) => {
+  const list = document.querySelector('[data-live-start]') as HTMLElement | null;
+  return (list ? within(list) : screen).getByRole('button', { name: new RegExp(name) });
+};
 /** The toolbar's door; the phone bar has a "Filters" button of its own. */
 const filtersDoor = () => document.querySelector('[aria-controls="events-filters"]') as HTMLElement;
+/** The rail, opened from "More filters" if it is closed (it starts closed since LAB-3576). */
+const openRail = () => {
+  const door = document.querySelector('[aria-controls="events-filters"]') as HTMLElement;
+  if (!document.getElementById('events-filters')) fireEvent.click(door);
+  return document.getElementById('events-filters') as HTMLElement;
+};
 /** The Live & upcoming tab's count (LAB-3418), in every view (Calendar too since LAB-3460). */
 const toolbarCount = () => screen.getByRole('tab', { name: /^Live & upcoming/ }).textContent;
+
+/** A side card in the side column (LAB-3576: the cards also render above the list for narrow screens). */
+const sidePane = () => document.querySelector('.sidePane') as HTMLElement;
+const sideRegion = (name: string | RegExp) => within(sidePane()).getByRole('region', { name });
+const sideRegionOrNull = (name: string | RegExp) =>
+  sidePane() ? within(sidePane()).queryByRole('region', { name }) : null;
 
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2030-12-01T10:00:00') });
@@ -210,15 +249,44 @@ describe('header and List', () => {
     expect(within(header).getByText('Meetups and conferences across the Protocol Labs network.')).toBeInTheDocument();
     expect(header).not.toHaveTextContent(/office hours/i);
     expect(within(header).queryByRole('link', { name: /Open PL Events/ })).toBeNull();
-    expect(within(header).getAllByRole('link')).toHaveLength(1);
+    // "Submit an event" left the header for the sticky bars (LAB-3576), and is for a signed-in member only.
+    expect(within(header).queryAllByRole('link')).toHaveLength(0);
     expect(screen.queryByRole('link', { name: /PL Events/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Submit an event/ })).toBeNull();
     expect(analytics.onGoToEventsButtonClicked).not.toHaveBeenCalled();
-    expect(screen.getByRole('link', { name: /Submit an event/ })).toHaveAttribute(
-      'href',
-      'https://irl.example/auth/labos?returnUrl=%2Fevents%2Fadd',
-    );
     expect(container.querySelector('iframe')).toBeNull();
     expect(toolbarCount()).toBe('Live & upcoming 11');
+  });
+
+  it('gives a signed-in member "Submit an event" in the toolbar and the Filters bar, to the portal in a new tab (LAB-3576)', () => {
+    const { container } = renderPage(signedIn('Berlin'));
+    const header = container.querySelector('header') as HTMLElement;
+    expect(within(header).queryByRole('link', { name: /Submit an event/ })).toBeNull();
+    const head = screen.getByTestId('events-sticky-controls');
+    const links = within(head).getAllByRole('link', { name: 'Submit an event' });
+    // One for 1024px and up (the toolbar), one below it (the Filters bar); CSS shows one.
+    expect(links).toHaveLength(2);
+    expect(links[0].closest('[data-events-toolbar]')).not.toBeNull();
+    expect(links[1].closest('[data-events-filterbar]')).not.toBeNull();
+    links.forEach((link) => {
+      expect(link).toHaveAttribute('href', 'https://irl.example/auth/labos?returnUrl=%2Fevents%2Fadd');
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link.className).toMatch(/fill/);
+      expect(link.className).toMatch(/primary/);
+    });
+    fireEvent.click(links[0]);
+    expect(analytics.onSubmitEventButtonClicked).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the LabOS form in the same tab, with "My Submissions" in the header (LAB-3576)', () => {
+    const { container } = renderPage({ ...signedIn('Berlin'), submitHref: '/events/submit', submitInApp: true });
+    const header = container.querySelector('header') as HTMLElement;
+    expect(within(header).getByRole('link', { name: 'My Submissions' })).toHaveAttribute('href', '/events/mine');
+    const link = within(screen.getByTestId('events-sticky-controls')).getAllByRole('link', {
+      name: 'Submit an event',
+    })[0];
+    expect(link).toHaveAttribute('href', '/events/submit');
+    expect(link).not.toHaveAttribute('target');
   });
 
   it('reads a multi-day card in its own zone, with host, place and faces', () => {
@@ -438,7 +506,7 @@ describe('the switches are tabs (LAB-3425)', () => {
 });
 
 describe('Near you (LAB-3540 section 0.1)', () => {
-  const nearCard = (city: string) => screen.getByRole('region', { name: `Near you in ${city}` });
+  const nearCard = (city: string) => sideRegion(`Near you in ${city}`);
   const rows = (region: HTMLElement) =>
     Array.from(region.querySelectorAll('[data-event-uid]')).map((t) => t.getAttribute('data-event-uid'));
 
@@ -462,7 +530,7 @@ describe('Near you (LAB-3540 section 0.1)', () => {
 
   it('asks a member with no location to add one on their profile (LAB-3540 section 0.1)', () => {
     renderPage(signedIn(null));
-    const near = screen.getByRole('region', { name: 'Events near you' });
+    const near = sideRegion('Events near you');
     expect(within(near).getByText('See events near you')).toBeInTheDocument();
     expect(within(near).getByRole('link', { name: 'Add location' })).toHaveAttribute('href', '/members/m1');
     expect(within(near).queryByRole('button', { name: 'Add location' })).toBeNull();
@@ -489,7 +557,7 @@ describe('Near you (LAB-3540 section 0.1)', () => {
     const { unmount } = renderPage(signedIn('Lisbon'));
     expect(nearCard('Lisbon')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Calendar/ }));
-    expect(screen.queryByRole('region', { name: 'Near you in Lisbon' })).toBeNull();
+    expect(sideRegionOrNull('Near you in Lisbon')).toBeNull();
     unmount();
 
     const filtered = renderPage(signedIn('Lisbon'), '/events/all?mode=Hybrid');
@@ -497,7 +565,7 @@ describe('Near you (LAB-3540 section 0.1)', () => {
     filtered.unmount();
 
     const past = renderPage(signedIn('Lisbon'), '/events/all?when=past');
-    expect(screen.queryByRole('region', { name: 'Near you in Lisbon' })).toBeNull();
+    expect(sideRegionOrNull('Near you in Lisbon')).toBeNull();
     past.unmount();
 
     renderPage(signedIn(null), '/events/all?view=calendar');
@@ -511,10 +579,12 @@ describe('Near you (LAB-3540 section 0.1)', () => {
     expect(nearCard('Lisbon').closest('.sidePane')).not.toBeNull();
   });
 
-  it('shows a chosen city as a chip in Calendar, where the city header does not show', () => {
+  it('shows a chosen city as its pressed location pill in Calendar, where the city header does not show (LAB-3576)', () => {
     renderPage(signedIn('Lisbon'), '/events/all?view=calendar&city=Dubai');
     expect(screen.queryByRole('heading', { name: 'Dubai' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Remove filter Dubai' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove filter Dubai' })).toBeNull();
+    const location = screen.getByRole('group', { name: 'Location' });
+    expect(within(location).getByRole('button', { name: /^Dubai/, pressed: true })).toBeInTheDocument();
   });
 
   it('gives way to the city header when a city is chosen', () => {
@@ -550,7 +620,7 @@ describe('the city header (LAB-3540 section 5)', () => {
 describe('filters', () => {
   it('shows the rail on desktop, and the toolbar closes and opens it', () => {
     renderPage(signedIn('Berlin'));
-    const rail = document.getElementById('events-filters') as HTMLElement;
+    const rail = openRail();
     expect(within(rail).getByText('Search events')).toBeInTheDocument();
     expect(within(rail).getByText("Events I'm going to")).toBeInTheDocument();
     expect(within(rail).getByText('Mode')).toBeInTheDocument();
@@ -563,7 +633,7 @@ describe('filters', () => {
 
   it('leaves out a facet with one value, and the going switch when signed out', () => {
     renderPage({ result: { ok: true, items: [item({ uid: 'a' }), item({ uid: 'b', city: 'Dubai' })] } });
-    const rail = document.getElementById('events-filters') as HTMLElement;
+    const rail = openRail();
     expect(within(rail).queryByText('Mode')).toBeNull();
     expect(within(rail).getByText('City')).toBeInTheDocument();
     expect(within(rail).queryByText("Events I'm going to")).toBeNull();
@@ -582,7 +652,7 @@ describe('filters', () => {
       }),
     ];
     const { unmount } = renderPage({ result: { ok: true, items: detailed } });
-    let rail = document.getElementById('events-filters') as HTMLElement;
+    let rail = openRail();
     const titles = ['Focus area', 'Host', 'City', 'Topic', 'Access type'];
     titles.forEach((title) => expect(within(rail).getByText(title)).toBeInTheDocument());
     // LAB-3540 section 0.4: Search, Focus area, Host, City, Topic, Mode, Access type, then Show.
@@ -594,7 +664,7 @@ describe('filters', () => {
     unmount();
 
     renderPage();
-    rail = document.getElementById('events-filters') as HTMLElement;
+    rail = openRail();
     ['Access type', 'Focus area', 'Topic'].forEach((title) => expect(within(rail).queryByText(title)).toBeNull());
   });
 
@@ -614,7 +684,7 @@ describe('filters', () => {
     expect(screen.getByRole('button', { name: 'Remove filter RSVP' })).toBeInTheDocument();
     // The card names how you get in only when it isn't the usual RSVP.
     expect(screen.queryByText('RSVP to save your spot')).toBeNull();
-    const rail = document.getElementById('events-filters') as HTMLElement;
+    const rail = openRail();
     expect(within(rail).getByText('RSVP')).toBeInTheDocument();
     expect(within(rail).queryByText('Free')).toBeNull();
   });
@@ -630,17 +700,71 @@ describe('filters', () => {
 
   it('an applied focus area no event has still shows its name in the rail (LAB-3404)', () => {
     renderPage({}, '/events/all?focus=FA2');
-    const rail = document.getElementById('events-filters') as HTMLElement;
+    const rail = openRail();
     expect(within(rail).getByText('Economies & Governance')).toBeInTheDocument();
     expect(rail.textContent).not.toMatch(/FA\d/);
   });
 
   it('removes one chip and the count follows', () => {
-    renderPage({}, '/events/all?mode=Hybrid&city=Dubai|Lisbon');
+    renderPage({}, '/events/all?mode=Hybrid&host=Protocol Labs|Filecoin Foundation');
     expect(within(filtersDoor()).getByText('3')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove filter Dubai' }));
-    expect(storeParams().get('city')).toBe('Lisbon');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove filter Protocol Labs' }));
+    expect(storeParams().get('host')).toBe('Filecoin Foundation');
     expect(within(filtersDoor()).getByText('2')).toBeInTheDocument();
+  });
+
+  it('"More filters" counts what the pill rows do not show, on the toolbar and the phone bar alike (LAB-3576)', () => {
+    renderPage({}, '/events/all?mode=Hybrid&city=Dubai|Lisbon&focus=FA4');
+    expect(filtersDoor()).toHaveTextContent('More filters1');
+    expect(screen.queryByRole('button', { name: /^Remove filter (Dubai|Lisbon|Neurotech)/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Remove filter Hybrid' })).toBeInTheDocument();
+  });
+
+  it('the location pills are the City filter: in-person and hybrid cities of the tab, busiest first (LAB-3576)', () => {
+    const items = [
+      item({ uid: 'a', city: 'Dubai', mode: 'In-Person' }),
+      item({ uid: 'b', city: 'Lisbon', mode: 'Hybrid' }),
+      item({ uid: 'c', city: 'Lisbon', mode: 'In-Person' }),
+      item({ uid: 'd', city: 'Online town', mode: 'Virtual' }),
+    ];
+    renderPage({ result: { ok: true, items } });
+    const location = screen.getByRole('group', { name: 'Location' });
+    expect(
+      within(location)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['All locations', 'Lisbon 2', 'Dubai 1']);
+    fireEvent.click(within(location).getByRole('button', { name: /^Dubai/ }));
+    expect(storeParams().get('city')).toBe('Dubai');
+    expect(analytics.onEventsCitySelected).toHaveBeenCalledWith({ city: 'Dubai', from: 'pill' });
+    expect(toolbarCount()).toBe('Live & upcoming 1');
+    // A city picked from a pill is no chip and no "More filters" count.
+    expect(screen.queryByRole('button', { name: 'Remove filter Dubai' })).toBeNull();
+    expect(within(filtersDoor()).queryByText('1')).toBeNull();
+  });
+
+  it('the chips show only what the pill rows do not: ?focus=FA4&city=Lisbon&mode=Online (LAB-3576)', () => {
+    renderPage({}, '/events/all?focus=FA4&city=Lisbon&mode=Online');
+    const chips = screen.getAllByRole('button', { name: /^Remove filter/ }).map((b) => b.getAttribute('aria-label'));
+    expect(chips).toEqual(['Remove filter Online']);
+    expect(within(filtersDoor()).getByText('1')).toBeInTheDocument();
+    // The rail's City follows the pill.
+    expect(within(openRail()).getByRole('checkbox', { name: /Lisbon/ })).toBeChecked();
+  });
+
+  it('the embed has no sticky head, pill rows or "Submit an event" (LAB-3576)', () => {
+    renderPage({ ...signedIn('Lisbon'), embed: true }, '/events/embed');
+    expect(screen.queryByTestId('events-sticky-controls')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Location' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Submit an event' })).toBeNull();
+  });
+
+  it('starts with the rail closed; "More filters" opens it (LAB-3576)', () => {
+    renderPage();
+    expect(document.getElementById('events-filters')).toBeNull();
+    expect(filtersDoor()).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(filtersDoor());
+    expect(document.getElementById('events-filters')).not.toBeNull();
   });
 
   it('shows only the events the member is going to', () => {
@@ -1120,7 +1244,7 @@ describe('the embed (LAB-3352)', () => {
     expect(screen.queryByRole('heading', { level: 1, name: 'Events' })).toBeNull();
     expect(screen.queryByRole('link', { name: /Submit an event/ })).toBeNull();
     expect(screen.queryByRole('link', { name: /Open PL Events/ })).toBeNull();
-    expect(screen.queryByRole('region', { name: /Near you/ })).toBeNull();
+    expect(sideRegionOrNull(/Near you/)).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Browse by city' })).toBeNull();
     expect(screen.queryByRole('heading', { name: /^Coming up/ })).toBeNull();
     expect(screen.queryByRole('tablist', { name: 'When' })).toBeNull();
@@ -1380,7 +1504,7 @@ describe('LAB-3540', () => {
       expect(pill(/^Neurotech/)).toHaveAttribute('aria-pressed', 'true');
       expect(pill(/^All focus areas/)).toHaveAttribute('aria-pressed', 'false');
       // The pills are the Focus area filter: the rail shows the same value checked.
-      const rail = document.getElementById('events-filters') as HTMLElement;
+      const rail = openRail();
       expect(within(rail).getByRole('checkbox', { name: /Neurotech/ })).toBeChecked();
 
       fireEvent.click(pill(/^AI & Robotics/));
@@ -1536,6 +1660,60 @@ describe('LAB-3540', () => {
       expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/events/all?focus=FA3&going=true`);
     });
 
+    describe('the summary under "Share this view" (LAB-3569)', () => {
+      const openShare = (url: string, member?: ReturnType<typeof signedIn>) => {
+        renderFocus(url, member);
+        fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+        return screen.getByText(/^Opens the/);
+      };
+      // The words in dark text: the nodes that carry the `summaryKey` class.
+      const keys = (summary: HTMLElement) =>
+        Array.from(summary.querySelectorAll('[class*="summaryKey"]'), (el) => el.textContent);
+
+      it('names the view alone with no filter', () => {
+        const summary = openShare('/events/all');
+        expect(summary).toHaveTextContent(/^Opens the List view\.$/);
+        expect(keys(summary)).toEqual(['List view']);
+      });
+
+      it('names the one filter, with a period', () => {
+        const summary = openShare('/events/all?focus=FA2');
+        expect(summary).toHaveTextContent(/^Opens the List view, filtered to Economies & Governance\.$/);
+        expect(keys(summary)).toEqual(['List view', 'Economies & Governance']);
+        expect(within(summary).queryByText(/^\+\d/)).toBeNull();
+      });
+
+      it('names the first of three filters and counts the other two, with no period', () => {
+        const summary = openShare('/events/all?focus=FA2|FA4&mode=Hybrid');
+        const badge = within(summary).getByText('+2');
+        // "+2" is for the eye; its badge reads "and 2 more filters".
+        expect(badge).toHaveAttribute('aria-hidden', 'true');
+        expect(badge.parentElement).toHaveTextContent(/^\+2 and 2 more filters$/);
+        expect(summary).toHaveTextContent(
+          /^Opens the List view, filtered to Economies & Governance\+2 and 2 more filters$/,
+        );
+        // The menu is described by it, so the line is read when the menu opens.
+        expect(screen.getByRole('menu')).toHaveAttribute('aria-describedby', summary.id);
+      });
+
+      it('reads "and 1 more filter" for one other', () => {
+        const summary = openShare('/events/all?focus=FA2&mode=Hybrid');
+        expect(within(summary).getByText('+1').parentElement).toHaveTextContent(/^\+1 and 1 more filter$/);
+      });
+
+      it('on Past, names "Events I went to" for a signed-in member', () => {
+        going.uids = ['ai1'];
+        const summary = openShare('/events/all?when=past&going=true', signedIn('Lisbon'));
+        expect(summary).toHaveTextContent(/filtered to Events I went to\.$/);
+        expect(keys(summary)).toEqual(['List view', 'Events I went to']);
+      });
+
+      it('names the view on show: Calendar', () => {
+        const summary = openShare('/events/all?view=calendar&focus=FA3');
+        expect(summary).toHaveTextContent(/^Opens the Calendar view, filtered to AI & Robotics\.$/);
+      });
+    });
+
     it('a signed-out visitor on that link sees no event and the chip to remove, as before', () => {
       renderFocus('/events/all?going=true&focus=FA3');
       expect(screen.getByText('No live or upcoming events match')).toBeInTheDocument();
@@ -1569,5 +1747,246 @@ describe('LAB-3540', () => {
       renderFocus('/events/embed', { embed: true });
       expect(screen.queryByRole('navigation', { name: 'Jump to a date' })).toBeNull();
     });
+  });
+});
+
+/**
+ * The share tip (replaces the share banner): the first filter the visitor applies points them at Share, once. Its
+ * storage is `useOneTimeCallout`'s (own suite); here a fake that is open until dismissed.
+ */
+describe('the share tip', () => {
+  const TIP = 'Share these events with the filters you picked.';
+  const gotIt = () => screen.queryByRole('button', { name: 'Got it' });
+  const pill = (group: string, name: RegExp) =>
+    fireEvent.click(within(screen.getByRole('group', { name: group })).getByRole('button', { name }));
+  const neurotech = () => pill('Focus areas', /^Neurotech/);
+  const share = () => screen.getByRole('button', { name: 'Share' });
+  // Radix measures the tip's arrow with a ResizeObserver, which jsdom lacks.
+  const hadResizeObserver = 'ResizeObserver' in global;
+  beforeAll(() => {
+    if (!hadResizeObserver) {
+      global.ResizeObserver = class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      } as typeof ResizeObserver;
+    }
+  });
+  afterAll(() => {
+    if (!hadResizeObserver) delete (global as { ResizeObserver?: unknown }).ResizeObserver;
+  });
+  // The tip is desktop-only, on a live `(min-width: 1024px)`: a matchMedia whose answer a test can change.
+  const media = { wide: true, listeners: new Set<() => void>() };
+  const realMatchMedia = window.matchMedia;
+  const setWide = (wide: boolean) => {
+    media.wide = wide;
+    act(() => media.listeners.forEach((listener) => listener()));
+  };
+  beforeEach(() => {
+    shareTip.startsOpen = true;
+    media.wide = true;
+    media.listeners.clear();
+    window.matchMedia = jest.fn().mockImplementation((query: string) => {
+      const mql = {
+        get matches() {
+          return query === '(min-width: 1024px)' && media.wide;
+        },
+        media: query,
+        addEventListener: (_: string, listener: () => void) => media.listeners.add(listener),
+        removeEventListener: (_: string, listener: () => void) => media.listeners.delete(listener),
+        addListener: (listener: () => void) => media.listeners.add(listener),
+        removeListener: (listener: () => void) => media.listeners.delete(listener),
+      };
+      return mql;
+    });
+  });
+  afterEach(() => {
+    window.matchMedia = realMatchMedia;
+  });
+
+  it('shows after the first filter is applied, pointing at Share, under its own key', () => {
+    renderPage();
+    expect(gotIt()).toBeNull();
+    neurotech();
+    expect(gotIt()).toBeInTheDocument();
+    expect(screen.getAllByText(TIP).length).toBeGreaterThan(0);
+    // The label replaces Radix's hidden copy of the children, so "Got it" is not read twice.
+    expect(screen.getByRole('tooltip')).toHaveTextContent(TIP);
+    expect(screen.getByRole('tooltip')).not.toHaveTextContent('Got it');
+    expect(mockShareTipKey).toHaveBeenCalledWith('events_share_tip');
+    expect(mockShareTipDismiss).not.toHaveBeenCalled();
+    // A press elsewhere leaves it.
+    fireEvent.pointerDown(document.body);
+    expect(gotIt()).toBeInTheDocument();
+  });
+
+  it('also follows a search, a rail filter and Calendar or Map', () => {
+    renderPage({}, '/events/all?view=calendar');
+    act(() => useAllEventsFilterStore.getState().setParam('search', 'dai'));
+    expect(gotIt()).toBeInTheDocument();
+  });
+
+  it('is not shown on landing from a link with filters, nor for another filter added to them', () => {
+    renderPage({}, '/events/all?mode=Hybrid');
+    expect(gotIt()).toBeNull();
+    pill('Location', /^Lisbon/);
+    expect(gotIt()).toBeNull();
+    // From none to one: Clear all, then a filter.
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    neurotech();
+    expect(gotIt()).toBeInTheDocument();
+  });
+
+  it('is not shown once dismissed', () => {
+    shareTip.startsOpen = false;
+    renderPage();
+    neurotech();
+    expect(gotIt()).toBeNull();
+    // Opening Share with no tip on screen writes no flag.
+    fireEvent.click(share());
+    expect(mockShareTipDismiss).not.toHaveBeenCalled();
+  });
+
+  it('Got it dismisses it for good', () => {
+    renderPage();
+    neurotech();
+    fireEvent.click(gotIt()!);
+    expect(mockShareTipDismiss).toHaveBeenCalledWith('events_share_tip');
+    expect(gotIt()).toBeNull();
+  });
+
+  it('Got it moves focus to Share', () => {
+    renderPage();
+    neurotech();
+    fireEvent.click(gotIt()!);
+    expect(share()).toHaveFocus();
+  });
+
+  it('Share, not its wrapper, is described by the tip while it is open', () => {
+    renderPage();
+    expect(share()).not.toHaveAttribute('aria-describedby');
+    neurotech();
+    const id = share().getAttribute('aria-describedby');
+    expect(id).toBeTruthy();
+    expect(document.getElementById(id!)).toHaveTextContent(TIP);
+    expect(share().parentElement).not.toHaveAttribute('aria-describedby');
+    fireEvent.click(gotIt()!);
+    expect(share()).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('Escape dismisses it for good', () => {
+    renderPage();
+    neurotech();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(mockShareTipDismiss).toHaveBeenCalledWith('events_share_tip');
+    expect(gotIt()).toBeNull();
+  });
+
+  it('opening the Share menu dismisses it for good', async () => {
+    renderPage();
+    neurotech();
+    fireEvent.click(share());
+    expect(mockShareTipDismiss).toHaveBeenCalledWith('events_share_tip');
+    expect(gotIt()).toBeNull();
+    expect(await screen.findByText('Share this view')).toBeInTheDocument();
+  });
+
+  it('clearing the filters closes it without marking it seen; the next filter brings it back', () => {
+    renderPage();
+    neurotech();
+    // The same pill off: no filter left.
+    neurotech();
+    expect(gotIt()).toBeNull();
+    expect(mockShareTipDismiss).not.toHaveBeenCalled();
+    pill('Location', /^Lisbon/);
+    expect(gotIt()).toBeInTheDocument();
+  });
+
+  it('waits while the drawer is open', () => {
+    renderPage({}, '/events/all?event=lis1');
+    neurotech();
+    expect(gotIt()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close drawer' }));
+    expect(gotIt()).toBeInTheDocument();
+  });
+
+  it('Back to an address with filters, after the visitor cleared them, does not bring it back', () => {
+    renderPage();
+    neurotech();
+    expect(gotIt()).toBeInTheDocument();
+    act(() => void jest.advanceTimersByTime(500));
+    // The same pill off: no filter left, not seen.
+    neurotech();
+    act(() => void jest.advanceTimersByTime(500));
+    expect(gotIt()).toBeNull();
+    window.history.replaceState(null, '', '/events/all?focus=FA4');
+    act(() => void window.dispatchEvent(new PopStateEvent('popstate')));
+    act(() => void jest.advanceTimersByTime(500));
+    expect(storeParams().get('focus')).toBe('FA4');
+    expect(gotIt()).toBeNull();
+    expect(mockShareTipDismiss).not.toHaveBeenCalled();
+    // The visitor's own next filter from none still does: the pill off, then on again.
+    neurotech();
+    neurotech();
+    expect(gotIt()).toBeInTheDocument();
+  });
+
+  it('is desktop-only: below 1024px it hides without being marked seen, and comes back above it', () => {
+    renderPage();
+    neurotech();
+    expect(gotIt()).toBeInTheDocument();
+    setWide(false);
+    expect(gotIt()).toBeNull();
+    expect(mockShareTipDismiss).not.toHaveBeenCalled();
+    setWide(true);
+    expect(gotIt()).toBeInTheDocument();
+  });
+
+  it('waits below 1024px: a first filter on a narrow screen shows it once the screen is wide', () => {
+    media.wide = false;
+    renderPage();
+    neurotech();
+    expect(gotIt()).toBeNull();
+    // Opening Share there (as the dev build's stray Share allows) writes no flag.
+    fireEvent.click(share());
+    expect(mockShareTipDismiss).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    setWide(true);
+    expect(gotIt()).toBeInTheDocument();
+  });
+
+  it('arms on a first filter even where Share is display:none (below 1024px in the stylesheet)', () => {
+    media.wide = false;
+    renderPage();
+    const button = share();
+    const real = window.getComputedStyle;
+    const style = jest
+      .spyOn(window, 'getComputedStyle')
+      .mockImplementation((el, pseudo) =>
+        el === button ? ({ display: 'none' } as CSSStyleDeclaration) : real(el, pseudo),
+      );
+    try {
+      neurotech();
+    } finally {
+      style.mockRestore();
+    }
+    expect(gotIt()).toBeNull();
+    expect(mockShareTipDismiss).not.toHaveBeenCalled();
+    setWide(true);
+    expect(gotIt()).toBeInTheDocument();
+  });
+
+  it('is not in the embed, which never asks for it', () => {
+    renderPage({ embed: true }, '/events/embed');
+    act(() => useAllEventsFilterStore.getState().setParam('focus', 'FA4'));
+    expect(gotIt()).toBeNull();
+    expect(mockShareTipKey).not.toHaveBeenCalled();
+  });
+
+  it('replaces the share banner, which is gone', () => {
+    renderPage({}, '/events/all?mode=Hybrid&focus=FA4');
+    neurotech();
+    expect(screen.queryByTestId('events-share-banner')).toBeNull();
+    expect(screen.queryByText(/The link opens this view:/)).toBeNull();
   });
 });

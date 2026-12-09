@@ -17,6 +17,9 @@ import { MembersInvitePrompt } from '@/components/page/members/MembersInviteProm
 
 import MemberGridView from '../member-grid-view';
 import MemberListView from '../member-list-view';
+import { countMembersFilters } from '../utils/countMembersFilters';
+import { MembersSearch } from '../MembersSearch';
+import { MembersQuickFilters } from '../MembersQuickFilters';
 
 import s from './MemberInfiniteList.module.scss';
 
@@ -28,6 +31,8 @@ const MemberInfiniteList = (props: any) => {
   const isUserLoggedIn = props?.isUserLoggedIn;
   const analytics = useMemberAnalytics();
   const viewType = searchParams['viewType'] || VIEW_TYPE_OPTIONS.GRID;
+  // The total is the at-rest count only once the URL has caught up with a return to All (700 ms debounce).
+  const isListAtRest = countMembersFilters(new URLSearchParams(searchParams)) === 0;
 
   const onMemberOnClickHandler = (e: any, member: IMember) => {
     analytics.onMemberCardClicked(getAnalyticsUserInfo(userInfo), getAnalyticsMemberInfo(member), viewType);
@@ -53,7 +58,9 @@ const MemberInfiniteList = (props: any) => {
         </p>
         <div className={s.count}>({totalItems})</div>
       </div>
+      <MembersSearch className={s.mobileSearch} />
       <MembersMobileFilters userInfo={userInfo} isUserLoggedIn={isUserLoggedIn} searchParams={searchParams} />
+      <MembersQuickFilters totalMembers={isListAtRest ? totalItems : undefined} />
       {members?.length === 0 && <EmptyResult />}
       <MembersInvitePrompt
         searchBy={searchParams?.search || searchParams?.searchBy}

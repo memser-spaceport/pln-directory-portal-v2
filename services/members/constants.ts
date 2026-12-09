@@ -21,7 +21,15 @@ export enum MembersQueryKeys {
   GET_ACTIVATION_EMAILS = 'GET_ACTIVATION_EMAILS',
   GET_UI_FLAGS = 'GET_UI_FLAGS',
   GET_MY_INVITE_LINK = 'GET_MY_INVITE_LINK',
+  GET_COLLECTION_ROLES = 'GET_COLLECTION_ROLES',
+  GET_MEMBERS_PREVIEW = 'GET_MEMBERS_PREVIEW',
 }
+
+/**
+ * How `/v1/members-search` queries encode arrays: repeated keys (`roles=a&roles=b`). The API's qs parser turns
+ * indexed keys past index 20 (`roles[21]=…`) into an object, and the filter then matches everyone.
+ */
+export const MEMBERS_SEARCH_QS_OPTIONS = { arrayFormat: 'repeat' } as const;
 
 /** The member viewers page, `/members/{uid}/viewers` (LAB-3547). Off: the route is a 404. */
 export const SHOW_MEMBER_VIEWERS: boolean = process.env.NEXT_PUBLIC_SHOW_MEMBER_VIEWERS !== 'false';

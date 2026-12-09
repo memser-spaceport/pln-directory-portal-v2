@@ -1,0 +1,190 @@
+@use 'styles/media';
+
+// From the members-impact prototype's collection card (`prototypes/entries/directory-impact`).
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 12px;
+  background: var(--background-base-white, #ffffff);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+  container-type: inline-size;
+
+  &:hover {
+    border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+    box-shadow: 0 6px 20px rgba(14, 15, 17, 0.08);
+    transform: translateY(-2px);
+
+    .art {
+      transform: scale(1.04);
+    }
+
+    .seeAll {
+      text-decoration: underline;
+    }
+
+    .seeAll svg {
+      transform: translateX(2px);
+    }
+  }
+
+  &:has(.seeAll:focus-visible) {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+}
+
+.cover {
+  position: relative;
+  overflow: hidden;
+}
+
+.art {
+  display: block;
+  width: 100%;
+  height: 144px;
+  transition: transform 0.3s ease;
+}
+
+// One glass bar across the cover's foot, tinted with the art's shadow navy (#001a66) so white text holds its
+// contrast on the light teal and sky covers. Illustration-layer colours, not UI tokens.
+.coverHeader {
+  position: absolute;
+  inset: auto 12px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06)), rgba(0, 26, 102, 0.32);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 4px 16px rgba(0, 26, 102, 0.18);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.count {
+  margin-left: 4px;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.description {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.seeAll {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 24px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  svg {
+    transition: transform 0.15s ease;
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.people {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px 20px 20px;
+
+  // Phones: the cover and See all only; the collection is one tap away.
+  @include media.mobile-only {
+    display: none;
+  }
+}
+
+// A narrow card can't hold the heading and See all on one glass line: they stack, and the cover grows so the
+// shapes still show above the glass.
+@container (max-width: 340px) {
+  .card .art {
+    height: 200px;
+  }
+
+  .card .coverHeader {
+    height: 136px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+
+  .card .heading {
+    width: 100%;
+  }
+
+  .card .title {
+    overflow: hidden;
+    max-width: 100%;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .card .description {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .art {
+    transition: none;
+  }
+
+  .card:hover {
+    transform: none;
+
+    .art {
+      transform: none;
+    }
+  }
+}

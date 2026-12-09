@@ -20,6 +20,15 @@
   }
 }
 
+.mobileSearch {
+  padding: 0 16px 8px;
+  background: #f1f5f9;
+
+  @include media.breakpoint-1024 {
+    display: none;
+  }
+}
+
 .title {
   font-size: 24px;
   line-height: 40px;
@@ -34,20 +43,29 @@
 }
 
 .member {
+  min-width: 0;
   cursor: pointer;
 }
 
+// Columns fill the row (members-impact prototype), so the grid's edges line up with the pills, the collection
+// cards and the "All members" heading: the same 16px sides, and 40px with the list column's own 16px from 1024.
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, 176px);
-  justify-content: center;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   row-gap: 24px;
   column-gap: 16px;
   width: 100%;
-  padding: 8px 0;
+  padding: 8px 16px;
 
   @include media.breakpoint-1024 {
-    grid-template-columns: repeat(auto-fit, 289px);
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    padding: 8px 24px;
+  }
+
+  // The member card and the loading cards have fixed widths of their own (176/289px, shared with other pages).
+  > .member > *,
+  > div {
+    width: 100%;
   }
 }
 

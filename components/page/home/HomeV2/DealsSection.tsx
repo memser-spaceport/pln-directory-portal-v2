@@ -9,7 +9,7 @@ import { DEAL_ICONS } from '@/components/page/deals/dealsIcons';
 import nc from '@/components/page/home/TeamNews/components/NewsCard/NewsCard.module.scss';
 
 import { DEALS_HREF } from './constants';
-import { ArrowRightIcon } from './icons';
+import { ArrowRightIcon } from '@/components/icons';
 import s from './HomeV2.module.scss';
 
 const GiftIcon = () => (

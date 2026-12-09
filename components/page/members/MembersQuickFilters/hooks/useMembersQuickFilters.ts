@@ -1,0 +1,44 @@
+import { useMemo } from 'react';
+
+import { useFilterStore } from '@/services/members/store';
+
+import { QuickFilterKey } from '../types';
+import { ALL_PILL, FOUNDER_ROLE_QUERY, RESEARCH_ROLE_QUERY } from '../constants';
+import { applyPill } from '../utils/applyPill';
+import { buildPills } from '../utils/buildPills';
+import { getPillParams } from '../utils/getPillParams';
+import { getActivePill } from '../utils/getActivePill';
+import { getHiddenPills } from '../utils/getHiddenPills';
+import { buildCollections } from '../utils/buildCollections';
+import { countMembersFilters } from '../../utils/countMembersFilters';
+import { useCollectionPreviews } from './useCollectionPreviews';
+import { useGetCollectionRoles } from './useGetCollectionRoles';
+
+export function useMembersQuickFilters() {
+  const { params, setAllParams } = useFilterStore();
+  const founderRoles = useGetCollectionRoles(FOUNDER_ROLE_QUERY);
+  const researchRoles = useGetCollectionRoles(RESEARCH_ROLE_QUERY);
+  const pillParamsByKey = useMemo(
+    () => getPillParams({ founderRoles: founderRoles.data, researchRoles: researchRoles.data }),
+    [founderRoles.data, researchRoles.data],
+  );
+  const previews = useCollectionPreviews(pillParamsByKey);
+  const hiddenKeys = getHiddenPills({ founders: founderRoles, researchers: researchRoles });
+  const activePill = getActivePill({ params, pillParamsByKey });
+
+  // Pressing the active pill goes back to All. A role pill pressed (from its card) before its roles load does nothing.
+  const choose = (key: QuickFilterKey) => {
+    const pillParams = key === ALL_PILL || key === activePill ? {} : pillParamsByKey[key];
+    if (!pillParams) {
+      return;
+    }
+    setAllParams(applyPill({ params, pillParams }));
+  };
+
+  return {
+    pills: buildPills({ activePill, pillParamsByKey, previews, hiddenKeys }),
+    collections: buildCollections({ previews, hiddenKeys }),
+    isAtRest: countMembersFilters(params) === 0,
+    choose,
+  };
+}

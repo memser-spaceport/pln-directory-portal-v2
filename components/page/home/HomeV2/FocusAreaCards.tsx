@@ -7,7 +7,7 @@ import { useHomeAnalytics } from '@/analytics/home.analytics';
 import { logoSrc } from '@/components/page/explore-pl-network/data/logoSrc';
 import type { PortfolioTeam } from '@/components/page/explore-pl-network/data/portfolio';
 
-import { ArrowRightIcon } from './icons';
+import { ArrowRightIcon } from '@/components/icons';
 import { buildFocusAreaCards } from './utils/focusAreaCards';
 import s from './HomeV2.module.scss';
 

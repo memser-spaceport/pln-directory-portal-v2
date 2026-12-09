@@ -14,6 +14,8 @@ interface Props {
   filterStore: FilterStoreHook;
   label?: string;
   placeholder: string;
+  /** The input's accessible name when there is no visible label. */
+  ariaLabel?: string;
   /** Param this field writes. Defaults to the `search` key every rail uses today. */
   paramKey?: string;
   debounceMs?: number;
@@ -24,7 +26,7 @@ interface Props {
  * rail's own field, which hard-wired that page's store; the store is now a prop.
  */
 export function FilterSearchInput(props: Props) {
-  const { filterStore, label, placeholder, paramKey = 'search', debounceMs = 700 } = props;
+  const { filterStore, label, placeholder, ariaLabel, paramKey = 'search', debounceMs = 700 } = props;
 
   const { params, setParam } = filterStore();
   const paramsRef = useRef(params);
@@ -82,6 +84,7 @@ export function FilterSearchInput(props: Props) {
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             placeholder={placeholder}
+            aria-label={ariaLabel ?? label}
             className={styles.input}
           />
           {!hasValue && (

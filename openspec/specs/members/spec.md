@@ -1,0 +1,87 @@
+# members Specification
+
+## Purpose
+
+Describes how a member finds people on the Members list (`/members`): the search by the page title, the quick-filter pills, and the collection cards shown above the list when nothing is filtered.
+
+## Requirements
+
+### Requirement: Search sits by the page title
+
+The Members list SHALL have one search field, named "Search members", next to "Members (N)", for viewers with the `member.search.read` permission; others SHALL see no search field. It SHALL write the `search` param (member and team names) after a 700 ms pause in typing, show the param's value when the page opens, and empty when Clear All runs. From 1024px it SHALL sit in the toolbar; below 1024px it SHALL sit under the "Members (N)" header. The filter rail SHALL NOT have a search field. The toolbar SHALL NOT have the old `searchBy` field.
+
+#### Scenario: Search narrows the list
+
+- **GIVEN** a viewer with `member.search.read` on `/members`
+- **WHEN** they type "mira" in the search by the title
+- **THEN** the URL gets `search=mira` and the list shows the members whose name or team matches
+
+#### Scenario: No permission
+
+- **GIVEN** a viewer without `member.search.read`
+- **WHEN** they open `/members`
+- **THEN** no search field shows, on desktop or mobile, and the rail has none either
+
+### Requirement: Quick-filter pills
+
+A row of pills SHALL sit under the toolbar: All, Founders, Investors, Researchers, Joined this month. One pill at most is pressed. Each pill except All SHALL show its count: the `total` of `/v1/members-search` for that pill's params, with the viewer's token. Each pill SHALL set existing list params:
+
+| Pill | Params |
+|---|---|
+| All | none of the pill params |
+| Founders | `roles` = the top 50 roles that match "founder" (`/v1/members/autocomplete/roles?q=founder&limit=50`), pipe-joined |
+| Investors | `isInvestor=true` |
+| Researchers | `roles` = the top 50 roles that match "research" (`/v1/members/autocomplete/roles?q=research&limit=50`), pipe-joined |
+| Joined this month | `isRecent=true` (members created in the last 30 days) |
+
+Choosing a pill SHALL first clear every pill param — `roles`, `isInvestor`, `investorType`, `minTypicalCheckSize`, `maxTypicalCheckSize`, `investmentFocus`, `isRecent` — then set its own. The investor details are cleared because they only filter investor profiles and `investorType` turns `isInvestor` on. `search`, sort, view type and the other rail filters SHALL stay. Pressing the pressed pill SHALL return to All. Founders and Researchers SHALL be disabled until their roles load; if their roles fail to load or match none, that pill and its card SHALL not show. The pressed pill SHALL follow the params: a pill is pressed when the set pill params are exactly its own (roles compared as a set, in any order); All is pressed when none is set; when some are set but match no pill, no pill is pressed. The rail's Roles checkboxes SHALL show the Founders or Researchers roles as checked. The pills and cards SHALL not show until the page's filters have been read from the URL, so they never show a state the list does not have.
+
+#### Scenario: Investors then search
+
+- **GIVEN** a viewer on `/members` with nothing filtered
+- **WHEN** they press Investors and type a name in the search
+- **THEN** the URL has `isInvestor=true&search=<name>` and Investors stays pressed
+
+#### Scenario: Switching pills
+
+- **GIVEN** `/members?roles=Founder|Co-Founder&search=ada` with Founders pressed
+- **WHEN** the viewer presses Joined this month
+- **THEN** the URL has `search=ada&isRecent=true` and no `roles`
+
+#### Scenario: A rail filter that matches no pill
+
+- **GIVEN** the viewer checks only the CTO role in the rail
+- **WHEN** the pills render
+- **THEN** no pill is pressed
+
+#### Scenario: Opening a filtered link
+
+- **GIVEN** a viewer opens `/members?isInvestor=true` after visiting `/members` with nothing filtered
+- **WHEN** the page loads
+- **THEN** All and the cards never show; the pills appear with Investors pressed
+
+#### Scenario: Clear All
+
+- **GIVEN** a pill is pressed
+- **WHEN** the viewer presses Clear All in the rail
+- **THEN** the pill params leave the URL and All is pressed
+
+### Requirement: Collection cards at rest
+
+When no list filter and no search is set (sort, view type and other URL params such as `utm_*` do not count), the page SHALL show three cards above the list: Founders ("Anyone with founder in their role"), Investors ("Members with an investor profile") and Researchers ("Anyone with research in their role"). Each card SHALL have an abstract art cover with a frosted panel holding its title, count and description, a "See all" button, and the first 3 members from `/v1/members-search` with the pill's params and `limit=3`, in the API's order, with the viewer's token, each with avatar, name and "Team · Role", linking to `/members/<uid>`. "See all" and a press anywhere on the card outside a member link SHALL apply that card's pill. On phones the cards SHALL show the cover only. Any filter, search or pill SHALL hide the cards.
+
+#### Scenario: See all
+
+- **GIVEN** the viewer at rest on `/members`
+- **WHEN** they press See all on the Researchers card
+- **THEN** the Researchers pill is pressed and the cards go
+
+### Requirement: Empty result
+
+A search or pill with no match SHALL show the existing empty result.
+
+#### Scenario: No match
+
+- **GIVEN** the Investors pill is pressed
+- **WHEN** the viewer searches for a name no investor has
+- **THEN** the list shows the empty result

@@ -1275,12 +1275,12 @@ The page SHALL record these PostHog events:
 - `events-city-selected` with `city` and `from` (`tile`, `filter`, `near-you` or `pill`), in addition, whenever a single city is chosen; `pill` when a location pill makes it the only city (LAB-3576).
 - `events-past-unfolded` with `count` (the past events it shows), when the bar above the List unfolds the recent past on Live & upcoming (LAB-3576); folding records nothing;
 - `events-side-card-clicked` with `card` (`going` or `hosts`) and `action` (`event`, `profile`, `host` or `contributors`), when a row or link of "You're going" / "You went" or "Who hosts" is pressed (LAB-3576); a host row also records the Host filter change as `events-filters-applied` with `key` = `host`;
-- `events-share-banner-link-copied` with `view` and `filters_count`, when the share banner's "Copy link" copies the link (LAB-3576); its "Embed" opens the Embed dialog, whose own events record the rest. The toolbar Share menu's "Copy link" still records nothing.
-- `events-share-banner-dismissed` with `view` and `filters_count` (the filters applied), when the share banner's ✕ hides it (LAB-3592);
 - `events-location-dialog-opened` with `from` (`add`, `change` or `no-events`), when a Near you row opens the "Your location" dialog, and `events-location-saved` with the same `from` when a location is saved there (LAB-3394);
 - `events-embed-link-copied` with `view`, `filters_count` (the applied values the link carries) and `details` (`embed`, or `labos` when ticked, LAB-3392), when Copy link in the Embed dialog copies the link (LAB-3352, LAB-3365);
 - `events-embed-code-copied` with `view`, `filters_count` and `details`, when Copy code copies the iframe code (LAB-3365);
 - `events-embed-viewed` with the `view` it opened on, `referrer_host` (the framing site's host, or null) and `details` (`embed` or `labos`), once per load of `/events/embed`, but not for the Embed dialog's preview, where LabOS frames itself (LAB-3365).
+
+The toolbar Share menu's "Copy link" SHALL record nothing.
 
 No filter event SHALL be recorded for filters read from the address on landing, and a later change to another param (the view, the open event) SHALL NOT cancel a pending filter event.
 
@@ -1883,36 +1883,44 @@ From 1200px, the List's side column SHALL end with a "Who hosts" card on both ta
 - **WHEN** a visitor opens the page
 - **THEN** there is no "Who hosts" card
 
-### Requirement: The share banner
+### Requirement: The share tip
 
-While at least one filter is applied (focus area, location, or any rail filter), the page SHALL show a banner under the toolbar and chips, above the view, in List, Calendar and Map (LAB-3576): the job board's filtered-view banner, with "Share these events with their filters." and "The link opens this view: <filters>.", where <filters> are the applied filters' labels joined with " · " (for example "Neurotech · Lisbon"). It SHALL have "Embed", which opens the Embed dialog, and "Copy link", which copies the same link as Share → Copy link, reads "Link copied" with a tick for 2 seconds, and announces it. It shows only while filters are applied, and goes when they are cleared. The toolbar's Share menu SHALL stay. The embed SHALL have no banner.
+From 1024px, where Share shows, the first time on the page that the visitor's own change (a pill, the rail, the search, a Who hosts row) takes the applied filters from none to one or more, the page SHALL show a tip under the toolbar's Share, once per visitor (one-time callout `events_share_tip`). It SHALL look like the header's Help callout, with "Share these events with their filters. The link opens this exact view." and "Got it". It replaces the share banner and records no analytics event.
 
-#### Scenario: Filter, then share
+#### Scenario: First filter
 
-- **GIVEN** a signed-out visitor on the List
-- **WHEN** they press the "Neurotech" pill and the "Lisbon" pill
-- **THEN** the banner shows "The link opens this view: Neurotech · Lisbon."
-- **AND** "Copy link" copies `<origin>/events/all?focus=FA4&city=Lisbon`, which reopens the same view with both pills on
+- **GIVEN** a visitor who has never dismissed the tip, on `/events/all` at 1440px with no filter
+- **WHEN** they press the "Neurotech" pill
+- **THEN** the tip shows under Share with "Got it"
+- **WHEN** they press "Got it"
+- **THEN** the tip goes and does not come back on a later visit
 
-#### Scenario: Clearing the filters
+### Requirement: Dismissing the share tip
 
-- **GIVEN** the banner on screen
-- **WHEN** the visitor presses "Clear all"
-- **THEN** the banner goes
+"Got it", Escape or opening the Share menu SHALL dismiss the share tip for good; a press elsewhere SHALL NOT. Opening Share with no tip on screen SHALL NOT mark it seen. Clearing the filters while it shows SHALL close it without marking it seen; only the visitor's next filter SHALL bring it back, not Back or Forward to an address with filters.
 
-### Requirement: Dismissing the share banner
+#### Scenario: Opening Share
 
-The share banner SHALL have the job board banner's ✕ ("Dismiss") (LAB-3592). Pressing it SHALL hide the banner for the filters applied, in List, Calendar and Map, and move focus to the toolbar's Share, or to the Filters bar's button while Share is hidden. Any change to the applied filters SHALL bring it back while filters remain. A view switch, the Live & upcoming | Past tab and the year SHALL NOT. The choice SHALL NOT be saved: a reload shows it again.
+- **GIVEN** the tip on screen
+- **WHEN** the visitor presses Share
+- **THEN** the menu "Share this view" opens and the tip goes for good
 
-#### Scenario: Dismiss, then change a filter
+#### Scenario: Back after clearing
 
-- **GIVEN** the banner on the List with "Neurotech" and "Hybrid" applied
-- **WHEN** the visitor presses ✕
-- **THEN** the banner goes and focus is on Share
-- **WHEN** they switch to Calendar
-- **THEN** the banner stays hidden
-- **WHEN** they press the "Lisbon" pill
-- **THEN** the banner is back with "The link opens this view: Neurotech · Lisbon · Hybrid."
+- **GIVEN** the tip shown after the "Neurotech" pill, then the pill pressed again (no filter)
+- **WHEN** the visitor presses Back to `?focus=FA4`
+- **THEN** no tip shows
+
+### Requirement: When the share tip waits
+
+The share tip is desktop-only. Filters in the address on landing SHALL NOT show it, nor SHALL a filter added to filters already applied. While the event drawer or a dialog is open it SHALL wait, and show once they close if filters remain. Below 1024px it SHALL NOT show: a resize or rotation below 1024px SHALL hide it without marking it seen, and back at 1024px or wider it MAY show again. A first filter applied below 1024px SHALL still arm it, so it shows once the screen is 1024px or wider; only the visitor's own change from none to one or more arms it, whether or not Share is displayed at that moment. The embed SHALL have no tip.
+
+#### Scenario: Landing with filters
+
+- **WHEN** a visitor opens `/events/all?mode=Hybrid` and presses the "Lisbon" pill
+- **THEN** no tip shows
+- **WHEN** they press "Clear all" and then the "Neurotech" pill
+- **THEN** the tip shows
 
 ### Requirement: Motion
 

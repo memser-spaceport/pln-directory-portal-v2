@@ -73,13 +73,13 @@ const analytics = {
   onEventsCitySelected: jest.fn(),
   onEventsPastUnfolded: jest.fn(),
   onEventsSideCardClicked: jest.fn(),
-  onEventsShareBannerLinkCopied: jest.fn(),
-  onEventsShareBannerDismissed: jest.fn(),
   onSubmitEventButtonClicked: jest.fn(),
   onEventsEmbedLinkCopied: jest.fn(),
   onEventsEmbedCodeCopied: jest.fn(),
   onEventsEmbedViewed: jest.fn(),
 };
+// The share tip's storage needs a QueryClient; its behaviour is all-events-page.test.tsx's.
+jest.mock('@/hooks/useOneTimeCallout', () => ({ useOneTimeCallout: () => ({ open: false, dismiss: jest.fn() }) }));
 jest.mock('@/analytics/events.analytics', () => ({ useEventsAnalytics: () => analytics }));
 
 const going = { uids: [] as string[] };

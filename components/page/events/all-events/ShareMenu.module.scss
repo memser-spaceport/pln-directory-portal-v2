@@ -4,6 +4,11 @@
 // `components/page/jobs/TeamGroupCard/component/ReferRoleRow/components/ReferMenu/ReferMenu.module.scss`.
 // AGENTS.md rule 15 keeps another feature's module out, so the values are here.
 
+// The share tip's anchor (HelpMenu's `.anchor`): Radix measures it, so it takes Share's place in the toolbar.
+.tipAnchor {
+  display: inline-flex;
+}
+
 // Desktop only (LAB-3540): under 1024px the phone bar carries Filters and View.
 .trigger {
   display: none;
@@ -81,4 +86,49 @@
 
 .itemCopied {
   color: var(--foreground-success-primary, #0a9952);
+}
+
+/* ---------- The share tip ---------- */
+
+/* Verbatim from HelpMenu's `.calloutTip` / `.calloutText` / `.calloutDismiss` (the product's one-time callout), so the
+   callouts read as one thing. Doubled selector: it has to beat the imported `.tp`'s own display and overflow. */
+.tip.tip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 250px;
+  overflow: visible;
+  /* Under the header's menus (header shell `.layout__header`, 5), over the events sticky head and pills. */
+  z-index: 4;
+}
+
+.tipText {
+  margin: 0;
+  color: var(--Neutral-White, #fff);
+}
+
+/* "Got it": a text button in the callout's white, underlined like the design system's link Button (4px offset). */
+.tipDismiss {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--Neutral-White, #fff);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
 }

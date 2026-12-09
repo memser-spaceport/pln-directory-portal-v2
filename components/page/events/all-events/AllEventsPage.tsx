@@ -30,7 +30,6 @@ import {
   YEAR_PARAM,
   YEAR_RECENT,
   allEventsEventHref,
-  appliedFiltersKey,
   type FilterParam,
   countAppliedFilters,
   embedQuery,
@@ -81,7 +80,6 @@ import { LocationDialog, type LocationDialogFrom } from './LocationDialog';
 import { NearYouCard } from './NearYouCard/NearYouCard';
 import { GoingCard, HostsCard } from './SideCards/SideCards';
 import side from './SideCards/SideCards.module.scss';
-import { ShareBanner } from './ShareBanner';
 import { ShareMenu } from './ShareMenu';
 import { EventsEmpty, EventsError, EventsSkeleton } from './states';
 import { SubmitEventLink } from './SubmitEventLink';
@@ -307,6 +305,17 @@ export function AllEventsPage({
     analyticsRef.current = analytics;
   });
   const filterTimers = useRef(new Map<FilterParam, number>());
+  // The toolbar's Share: the Embed dialog gives focus back to it, and the share tip points at it.
+  const shareRef = useRef<HTMLButtonElement>(null);
+  // The share tip: armed by the first filter the visitor applies on this page (from none to one or more), never by a
+  // link that lands with filters. `ShareMenu` shows it once per visitor, and only from 1024px (a live media query), so
+  // a first filter on a narrow screen shows it once the screen is wide. No filter left disarms it, so Back or Forward to filters never brings it back: only the visitor's next filter does.
+  const [shareTipArmed, setShareTipArmed] = useState(false);
+  if (shareTipArmed && filterCount === 0) setShareTipArmed(false);
+  const filterCountRef = useRef(filterCount);
+  useEffect(() => {
+    filterCountRef.current = filterCount;
+  });
   useEffect(() => {
     const timers = filterTimers.current;
     const store = useAllEventsFilterStore as unknown as {
@@ -315,6 +324,7 @@ export function AllEventsPage({
     store.setAnalyticsCallback((key, value, next) => {
       if (!isFilterParam(key)) return;
       if (key === 'city') dropMonthOnCityChangeRef.current(next);
+      if (filterCountRef.current === 0 && countAppliedFilters(next) > 0) setShareTipArmed(true);
       window.clearTimeout(timers.get(key));
       timers.set(
         key,
@@ -670,19 +680,12 @@ export function AllEventsPage({
   const [embedOpen, setEmbedOpen] = useState(false);
   // The dialog opens from a Share menu item, which leaves with the menu: focus goes back to Share on close. This runs
   // after the dialog's own return of focus.
-  const shareRef = useRef<HTMLButtonElement>(null);
   const embedWasOpen = useRef(false);
-  // From the share banner's Embed (LAB-3576) the dialog's own return of focus is right: the button stays.
-  const embedFromMenu = useRef(false);
-  const openEmbed = (fromMenu: boolean) => {
-    embedFromMenu.current = fromMenu;
-    setEmbedOpen(true);
-  };
   useEffect(() => {
     if (embedOpen) embedWasOpen.current = true;
     else if (embedWasOpen.current) {
       embedWasOpen.current = false;
-      if (embedFromMenu.current) shareRef.current?.focus();
+      shareRef.current?.focus();
     }
   }, [embedOpen]);
   const embedParams = new URLSearchParams(params);
@@ -709,25 +712,8 @@ export function AllEventsPage({
     const query = shared.toString();
     return `${window.location.origin}${EVENTS_LIST_PATH}${query ? `?${query}` : ''}`;
   };
-  // The share banner (LAB-3576): every applied filter, focus area and city included, in the chips' own words.
-  const shareLabels = appliedChips(params, null, past).map((chip) => chip.label);
-  // Its ✕ (LAB-3592) hides it for these filters, in every view; any change to them brings it back. Not saved: a reload
-  // shows it again.
-  const filtersKey = appliedFiltersKey(params);
-  const [shareDismissedFor, setShareDismissedFor] = useState<string | null>(null);
-  if (shareDismissedFor !== null && shareDismissedFor !== filtersKey) setShareDismissedFor(null);
-  const filterBarRef = useRef<HTMLDivElement>(null);
-  const dismissShareBanner = () => {
-    setShareDismissedFor(filtersKey);
-    analytics.onEventsShareBannerDismissed({ view, filters_count: filterCount });
-    // The ✕ leaves with the banner: focus goes to Share, or to the Filters bar's button while Share is hidden.
-    const share = shareRef.current;
-    const target =
-      share && getComputedStyle(share).display !== 'none'
-        ? share
-        : filterBarRef.current?.querySelector<HTMLButtonElement>('button');
-    target?.focus();
-  };
+  // The share tip waits while something covers the page: the drawer or a dialog. Armed implies a filter is applied.
+  const shareTipWanted = shareTipArmed && !openUid && !embedOpen && !locationFrom;
   const onEmbedCopied = (what: 'link' | 'code', details: EmbedDetails) => {
     const props = { view, filters_count: countAppliedFilters(new URLSearchParams(embedLinkQuery)), details };
     if (what === 'code') analytics.onEventsEmbedCodeCopied(props);
@@ -931,13 +917,20 @@ export function AllEventsPage({
                 views={AVAILABLE_VIEWS}
                 view={view}
                 onViewChange={setView}
-                share={<ShareMenu getLink={shareLink} onEmbed={() => openEmbed(true)} triggerRef={shareRef} />}
+                share={
+                  <ShareMenu
+                    getLink={shareLink}
+                    onEmbed={() => setEmbedOpen(true)}
+                    triggerRef={shareRef}
+                    tipWanted={shareTipWanted}
+                  />
+                }
                 submit={submitLink(s.toolbarSubmit)}
               />
 
               {/* Phones and tablets: the directory's Filters pill and bottom sheet (it hides itself from 1024px), then
                   "Submit an event". Its count follows "More filters". */}
-              <div className={s.mobileFilters} ref={filterBarRef} {...{ [EVENTS_FILTERBAR_ATTR]: '' }}>
+              <div className={s.mobileFilters} {...{ [EVENTS_FILTERBAR_ATTR]: '' }}>
                 <div className={s.mobileBar}>
                   <MobileFilterWrapper
                     filterCount={moreFilterCount}
@@ -976,16 +969,6 @@ export function AllEventsPage({
 
             {/* The applied filters the pill rows don't show, while the rail is closed (LAB-3576). */}
             <AppliedChips params={params} railOpen={railOpen} past={past} onClear={clearFilters} />
-
-            {shareLabels.length > 0 && shareDismissedFor !== filtersKey && (
-              <ShareBanner
-                scope={shareLabels.join(' · ')}
-                getLink={shareLink}
-                onEmbed={() => openEmbed(false)}
-                onCopied={() => analytics.onEventsShareBannerLinkCopied({ view, filters_count: filterCount })}
-                onDismiss={dismissShareBanner}
-              />
-            )}
 
             <div className={s.layout} ref={listRef}>
               <div className={s.main} ref={mainRef}>

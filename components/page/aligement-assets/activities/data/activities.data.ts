@@ -438,11 +438,12 @@ export const activitiesData: ActivitiesData = {
       cta: 'confirm',
       popupContent: {
         title: 'Share the Weekly Digest',
-        overview: `Open the Weekly Digest on LabOS, press Copy link at the top of the page, and share the link with people who would find the network's news useful. Points are awarded when someone opens your link.`,
+        overview: `When your Weekly Digest email arrives, click View in browser to open it on LabOS. Press Copy link at the top of the page and share the link with people who would find the network's news useful. Points are awarded when someone opens your link.`,
         networkBenefits: `Sharing the digest brings the network's news to more people and points them to LabOS.`,
         rules: [
-          'Open the Weekly Digest from your digest email while signed in to LabOS.',
-          `Press Copy link at the top of the digest and share that link. A link copied from the browser's address bar doesn't carry your code and doesn't count.`,
+          'In your Weekly Digest email, click View in browser. The digest opens on LabOS.',
+          `Sign in to LabOS if you aren't already. The Copy link button only shows when you're signed in.`,
+          `Press Copy link at the top of the page, next to the date, and share that link. A link copied from the browser's address bar doesn't carry your code and doesn't count.`,
           'Collect 50 points when someone else opens your link, up to one award per month.',
           `Only links to the Weekly Digest count. Opening your own link doesn't count.`,
           'Opens are tracked automatically, so there is nothing to submit.',

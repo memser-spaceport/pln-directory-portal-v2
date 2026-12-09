@@ -31,6 +31,19 @@ export const FILTER_PARAMS = [
 export type FilterParam = (typeof FILTER_PARAMS)[number];
 export const isFilterParam = (key: string): key is FilterParam => (FILTER_PARAMS as readonly string[]).includes(key);
 
+/**
+ * The applied filters alone, in a fixed order (LAB-3592): the share banner's ✕ hides it for this key. The view, the
+ * calendar mode, Past and its year, the month and the open event are page state and leave it as it is.
+ */
+export function appliedFiltersKey(params: URLSearchParams): string {
+  const next = new URLSearchParams();
+  FILTER_PARAMS.forEach((key) => {
+    const value = params.get(key);
+    if (value) next.set(key, value);
+  });
+  return next.toString();
+}
+
 /** `?when=past` shows the events that have ended, in List and Map (LAB-3418); anything else is Live & upcoming. */
 export const WHEN_PARAM = 'when';
 export const WHEN_PAST = 'past';

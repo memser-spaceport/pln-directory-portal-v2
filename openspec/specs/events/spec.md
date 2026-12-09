@@ -1270,6 +1270,7 @@ The page SHALL record these PostHog events:
 - `events-past-unfolded` with `count` (the past events it shows), when the bar above the List unfolds the recent past on Live & upcoming (LAB-3576); folding records nothing;
 - `events-side-card-clicked` with `card` (`going` or `hosts`) and `action` (`event`, `profile`, `host` or `contributors`), when a row or link of "You're going" / "You went" or "Who hosts" is pressed (LAB-3576); a host row also records the Host filter change as `events-filters-applied` with `key` = `host`;
 - `events-share-banner-link-copied` with `view` and `filters_count`, when the share banner's "Copy link" copies the link (LAB-3576); its "Embed" opens the Embed dialog, whose own events record the rest. The toolbar Share menu's "Copy link" still records nothing.
+- `events-share-banner-dismissed` with `view` and `filters_count` (the filters applied), when the share banner's ✕ hides it (LAB-3592);
 - `events-location-dialog-opened` with `from` (`add`, `change` or `no-events`), when a Near you row opens the "Your location" dialog, and `events-location-saved` with the same `from` when a location is saved there (LAB-3394);
 - `events-embed-link-copied` with `view`, `filters_count` (the applied values the link carries) and `details` (`embed`, or `labos` when ticked, LAB-3392), when Copy link in the Embed dialog copies the link (LAB-3352, LAB-3365);
 - `events-embed-code-copied` with `view`, `filters_count` and `details`, when Copy code copies the iframe code (LAB-3365);
@@ -1878,7 +1879,7 @@ From 1200px, the List's side column SHALL end with a "Who hosts" card on both ta
 
 ### Requirement: The share banner
 
-While at least one filter is applied (focus area, location, or any rail filter), the page SHALL show a banner under the toolbar and chips, above the view, in List, Calendar and Map (LAB-3576): the job board's filtered-view banner, with "Share these events with their filters." and "The link opens this view: <filters>.", where <filters> are the applied filters' labels joined with " · " (for example "Neurotech · Lisbon"). It SHALL have "Embed", which opens the Embed dialog, and "Copy link", which copies the same link as Share → Copy link, reads "Link copied" with a tick for 2 seconds, and announces it. It SHALL have no close control: it shows only while filters are applied, and goes when they are cleared. The toolbar's Share menu SHALL stay. The embed SHALL have no banner.
+While at least one filter is applied (focus area, location, or any rail filter), the page SHALL show a banner under the toolbar and chips, above the view, in List, Calendar and Map (LAB-3576): the job board's filtered-view banner, with "Share these events with their filters." and "The link opens this view: <filters>.", where <filters> are the applied filters' labels joined with " · " (for example "Neurotech · Lisbon"). It SHALL have "Embed", which opens the Embed dialog, and "Copy link", which copies the same link as Share → Copy link, reads "Link copied" with a tick for 2 seconds, and announces it. It shows only while filters are applied, and goes when they are cleared. The toolbar's Share menu SHALL stay. The embed SHALL have no banner.
 
 #### Scenario: Filter, then share
 
@@ -1892,6 +1893,20 @@ While at least one filter is applied (focus area, location, or any rail filter),
 - **GIVEN** the banner on screen
 - **WHEN** the visitor presses "Clear all"
 - **THEN** the banner goes
+
+### Requirement: Dismissing the share banner
+
+The share banner SHALL have the job board banner's ✕ ("Dismiss") (LAB-3592). Pressing it SHALL hide the banner for the filters applied, in List, Calendar and Map, and move focus to the toolbar's Share, or to the Filters bar's button while Share is hidden. Any change to the applied filters SHALL bring it back while filters remain. A view switch, the Live & upcoming | Past tab and the year SHALL NOT. The choice SHALL NOT be saved: a reload shows it again.
+
+#### Scenario: Dismiss, then change a filter
+
+- **GIVEN** the banner on the List with "Neurotech" and "Hybrid" applied
+- **WHEN** the visitor presses ✕
+- **THEN** the banner goes and focus is on Share
+- **WHEN** they switch to Calendar
+- **THEN** the banner stays hidden
+- **WHEN** they press the "Lisbon" pill
+- **THEN** the banner is back with "The link opens this view: Neurotech · Lisbon · Hybrid."
 
 ### Requirement: Motion
 

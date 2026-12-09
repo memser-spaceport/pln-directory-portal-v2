@@ -1474,6 +1474,22 @@
   }
 }
 
+/* Room for the shell's ✕ (LAB-3592: 36px, 11px in from the corner): the buttons keep their 12px gap to it, and on
+   phones, where the buttons go under the text, the text keeps clear of it. */
+.shareBannerBody {
+  @include media.mobile-only {
+    padding-right: 36px;
+  }
+}
+
+.shareBannerActions {
+  margin-right: 39px;
+
+  @include media.mobile-only {
+    margin-right: 0;
+  }
+}
+
 /* Copy link is the banner's primary; Embed, bordered, sits before it, and not on phones (no embedding there). */
 .shareBannerEmbed {
   @include media.mobile-only {

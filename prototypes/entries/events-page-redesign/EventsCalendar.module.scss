@@ -520,3 +520,14 @@
   text-align: center;
   color: var(--foreground-neutral-secondary, #455468);
 }
+
+/* Ended before today (2026-12-08, "all past events should be grayed out"): the list's rule on the
+   calendar: the colour drops out (focus tint, thumbnail) and it fades; still a press. */
+.ended.ended {
+  filter: grayscale(1);
+  opacity: 0.6;
+
+  &:hover {
+    opacity: 1;
+  }
+}

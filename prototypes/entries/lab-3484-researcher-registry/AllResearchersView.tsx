@@ -35,6 +35,18 @@ const SORT_OPTIONS = [
   { value: 'recent', label: 'Recently updated' },
   { value: 'name', label: 'Name (A–Z)' },
 ];
+/** While searching, Best match leads: a name or topic hit beats one buried in a summary. */
+const SEARCH_SORT_OPTIONS = [{ value: 'best', label: 'Best match' }, ...SORT_OPTIONS];
+
+/** Lower is better: where the search text was found. */
+function matchRank(r: Researcher, q: string): number {
+  const has = (v?: string) => !!v && v.toLowerCase().includes(q);
+  if (has(r.name)) return 0;
+  if (r.topics.some(has)) return 1;
+  if (has(r.affiliation) || has(r.role)) return 2;
+  if (has(r.current.title)) return 3;
+  return 4;
+}
 
 const WORK_KINDS: WorkKind[] = ['Paper', 'Preprint', 'Technical note', 'Code', 'Dataset'];
 const MAX_CARD_TOPICS = 2;
@@ -50,14 +62,25 @@ type Props = {
   people: Researcher[];
   /** Set when a landing focus card opened this page. */
   initialFocus: FocusKey | null;
+  /** Set when a discussed topic on the landing opened this page. */
+  initialTopic?: string | null;
+  /** Set when the hero search opened this page. */
+  initialSearch?: string;
   onOpen: (id: string) => void;
   onBack: () => void;
 };
 
-export const AllResearchersView = ({ people, initialFocus, onOpen, onBack }: Props) => {
-  const [search, setSearch] = useState('');
-  const [sort, setSort] = useState('recent');
-  const [filters, setFilters] = useState<Filters>({ ...EMPTY, focus: initialFocus ? [initialFocus] : [] });
+export const AllResearchersView = ({ people, initialFocus, initialTopic, initialSearch = '', onOpen, onBack }: Props) => {
+  const [search, setSearch] = useState(initialSearch);
+  /** Null until the member picks a sort: then Best match while searching, else Recently updated. */
+  const [sortChoice, setSortChoice] = useState<string | null>(null);
+  const query = search.trim().toLowerCase();
+  const sort = sortChoice === 'best' && !query ? 'recent' : (sortChoice ?? (query ? 'best' : 'recent'));
+  const [filters, setFilters] = useState<Filters>({
+    ...EMPTY,
+    focus: initialFocus ? [initialFocus] : [],
+    topics: initialTopic ? [initialTopic] : [],
+  });
 
   const topics = useMemo(() => uniqueSorted(people.flatMap((p) => p.topics)), [people]);
   const labs = useMemo(() => uniqueSorted(people.map((p) => p.affiliation)), [people]);
@@ -68,7 +91,7 @@ export const AllResearchersView = ({ people, initialFocus, onOpen, onBack }: Pro
     return people
       .filter((r) => {
         if (q) {
-          const hay = [r.name, r.affiliation, r.role, r.current.title, ...r.topics].join(' ').toLowerCase();
+          const hay = [r.name, r.affiliation, r.role, r.current.title, r.current.summary, ...r.topics].join(' ').toLowerCase();
           if (!hay.includes(q)) return false;
         }
         // Within a group: any match. Across groups: all must match.
@@ -78,9 +101,16 @@ export const AllResearchersView = ({ people, initialFocus, onOpen, onBack }: Pro
         if (filters.works.length && !r.works.some((w) => filters.works.includes(w.kind))) return false;
         return true;
       })
-      .sort((a, b) =>
-        a.isYou ? -1 : b.isYou ? 1 : sort === 'name' ? a.name.localeCompare(b.name) : b.updatedAt.localeCompare(a.updatedAt),
-      );
+      .sort((a, b) => {
+        if (a.isYou) return -1;
+        if (b.isYou) return 1;
+        if (sort === 'name') return a.name.localeCompare(b.name);
+        if (sort === 'best') {
+          const d = matchRank(a, q) - matchRank(b, q);
+          if (d) return d;
+        }
+        return b.updatedAt.localeCompare(a.updatedAt);
+      });
   }, [people, search, sort, filters]);
 
   const activeCount = filters.focus.length + filters.topics.length + filters.labs.length + filters.works.length;
@@ -173,7 +203,9 @@ export const AllResearchersView = ({ people, initialFocus, onOpen, onBack }: Pro
                 />
               </div>
             </div>
-            <SortDropdown sortByLabel="Sort by:" options={SORT_OPTIONS} currentSort={sort} onSortChange={setSort} />
+            <SortDropdown sortByLabel="Sort by:" options={query ? SEARCH_SORT_OPTIONS : SORT_OPTIONS}
+              currentSort={sort}
+              onSortChange={setSortChoice} />
           </div>
 
           <div className={shell.members__right__membersList} style={{ flex: 1 }}>
@@ -195,7 +227,14 @@ export const AllResearchersView = ({ people, initialFocus, onOpen, onBack }: Pro
             ) : (
               <div className={grid.grid}>
                 {results.map((r) => (
-                  <DirectoryCard key={r.id} r={r} activeTopics={filters.topics} onTopic={addTopic} onOpen={onOpen} />
+                  <DirectoryCard
+                    key={r.id}
+                    r={r}
+                    query={query}
+                    activeTopics={filters.topics}
+                    onTopic={addTopic}
+                    onOpen={onOpen}
+                  />
                 ))}
               </div>
             )}
@@ -210,18 +249,30 @@ export const AllResearchersView = ({ people, initialFocus, onOpen, onBack }: Pro
 
 function DirectoryCard({
   r,
+  query,
   activeTopics,
   onTopic,
   onOpen,
 }: {
   r: Researcher;
+  /** The search, lower-cased; empty when not searching. */
+  query: string;
   activeTopics: string[];
   onTopic: (t: string) => void;
   onOpen: (id: string) => void;
 }) {
   const fallback = useDefaultAvatar(r.name);
-  const shown = r.topics.slice(0, MAX_CARD_TOPICS);
-  const hidden = r.topics.length - shown.length;
+  const hits = (v?: string) => !!query && !!v && v.toLowerCase().includes(query);
+  // A topic that matches the search (or a filter) moves to the front, so it is never folded into "+N".
+  const ordered = [...r.topics].sort(
+    (a, b) => Number(hits(b) || activeTopics.includes(b)) - Number(hits(a) || activeTopics.includes(a)),
+  );
+  const shown = ordered.slice(0, MAX_CARD_TOPICS);
+  const hidden = ordered.length - shown.length;
+  // When the hit is only in text the card does not show, an excerpt says why the card is here.
+  const visibleHit =
+    hits(r.name) || hits(r.affiliation ?? 'Independent') || hits(r.role) || hits(r.location) || shown.some(hits);
+  const excerpt = query && !visibleHit ? excerptAround(`${r.current.title}. ${r.current.summary}`, query) : null;
   const works = r.works.length;
 
   return (
@@ -240,22 +291,27 @@ function DirectoryCard({
                 Topic tags sit above it, so a tag filters instead of opening the profile. */}
             <h3 className={card.primaryText}>
               <button type="button" className={s.dirCardOpen} onClick={() => onOpen(r.id)}>
-                {r.name}
+                <Hit text={r.name} q={query} />
               </button>
             </h3>
             <div className={card.positionDetails}>
               <div className={card.secondaryText}>
                 <span className={card.teamName} title={r.affiliation}>
-                  {r.affiliation ?? 'Independent'}
+                  <Hit text={r.affiliation ?? 'Independent'} q={query} />
                 </span>
               </div>
-              <p className={card.secondaryText}>{r.role}&nbsp;</p>
+              <p className={card.secondaryText}>
+                <Hit text={r.role} q={query} />
+                &nbsp;
+              </p>
             </div>
             <div className={card.locationWrapper}>
               {r.location ? (
                 <>
                   <LocationIcon />
-                  <p className={card.tertiaryText}>{r.location}</p>
+                  <p className={card.tertiaryText}>
+                    <Hit text={r.location} q={query} />
+                  </p>
                 </>
               ) : (
                 '-'
@@ -268,9 +324,12 @@ function DirectoryCard({
                 <span key={t} title={t} className={s.dirTag}>
                   <Tag
                     value={t}
-                    color={activeTopics.includes(t) ? 'var(--background-brand-soft-surface, #f2f5ff)' : undefined}
+                    color={
+                      activeTopics.includes(t) || hits(t) ? 'var(--background-brand-soft-surface, #f2f5ff)' : undefined
+                    }
                     callback={() => onTopic(t)}
                     tagsLength={3}
+                    className={hits(t) ? s.tagHit : undefined}
                   />
                 </span>
               ))}
@@ -280,6 +339,13 @@ function DirectoryCard({
                 </span>
               )}
             </div>
+            {excerpt && (
+              <p className={s.dirExcerpt}>
+                {excerpt.before}
+                <mark className={s.hit}>{excerpt.hit}</mark>
+                {excerpt.after}
+              </p>
+            )}
             <p className={s.dirMeta}>
               {formatUpdated(r.updatedAt)}
               {works > 0 && ` · ${works} public ${works === 1 ? 'work' : 'works'}`}
@@ -289,6 +355,42 @@ function DirectoryCard({
       </div>
     </div>
   );
+}
+
+/** The text with every occurrence of the search marked. */
+function Hit({ text, q }: { text: string; q: string }) {
+  if (!q) return <>{text}</>;
+  const parts: React.ReactNode[] = [];
+  const lower = text.toLowerCase();
+  let from = 0;
+  let at = lower.indexOf(q);
+  while (at !== -1) {
+    if (at > from) parts.push(text.slice(from, at));
+    parts.push(
+      <mark key={at} className={s.hit}>
+        {text.slice(at, at + q.length)}
+      </mark>,
+    );
+    from = at + q.length;
+    at = lower.indexOf(q, from);
+  }
+  parts.push(text.slice(from));
+  return <>{parts}</>;
+}
+
+/** About six words either side of the first hit, cut at word edges, with ellipses where it was cut. */
+function excerptAround(text: string, q: string, reach = 40) {
+  const at = text.toLowerCase().indexOf(q);
+  if (at === -1) return null;
+  let start = Math.max(0, at - reach);
+  let end = Math.min(text.length, at + q.length + reach);
+  if (start > 0) start = text.indexOf(' ', start) + 1 || start;
+  if (end < text.length) end = text.lastIndexOf(' ', end) > at + q.length ? text.lastIndexOf(' ', end) : end;
+  return {
+    before: (start > 0 ? '…' : '') + text.slice(start, at),
+    hit: text.slice(at, at + q.length),
+    after: text.slice(at + q.length, end) + (end < text.length ? '…' : ''),
+  };
 }
 
 function CheckRow({
@@ -321,7 +423,7 @@ const LocationIcon = () => (
   </svg>
 );
 
-const SearchIcon = () => (
+export const SearchIcon = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden style={{ flexShrink: 0 }}>
     <path
       d="M7.333 12.667A5.333 5.333 0 1 0 7.333 2a5.333 5.333 0 0 0 0 10.667ZM14 14l-2.9-2.9"

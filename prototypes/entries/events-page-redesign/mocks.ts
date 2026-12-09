@@ -19,7 +19,7 @@ export type { CalEvent };
  * city rather than only the ones inside a gathering. The "Browse by city" tiles write the same
  * `city` param, so a tile and the rail are one selection.
  */
-export type FacetKey = 'mode' | 'access' | 'focus' | 'format' | 'city' | 'host';
+export type FacetKey = 'focus' | 'host' | 'city' | 'topic' | 'mode' | 'access';
 
 export interface EventFilters {
   going: boolean;
@@ -27,7 +27,7 @@ export interface EventFilters {
   mode: string[];
   access: string[];
   focus: string[];
-  format: string[];
+  topic: string[];
   city: string[];
   host: string[];
 }
@@ -39,22 +39,24 @@ export interface EventFilters {
  * areas (marketing's islands, explore-pl-network/islands.ts, in its order), which also drive the
  * pills above the list; the formats became their own Format filter in the rail.
  */
-export const FOCUS_AREAS = ['PL Infra', 'AI & Robotics', 'Neurotech', 'Economies & Governance', 'Digital Human Rights'];
+// 2026-12-04 review ("the prototype doesn't match the filters in prod"): production's four focus areas
+// (services/events/focus-areas.ts, FA1–FA4, in that order). PL Infra is not one; those events have none.
+export const FOCUS_AREAS = ['Digital Human Rights', 'Economies & Governance', 'AI & Robotics', 'Neurotech'];
 
 /** Mock: each event's focus areas. Network-wide events (office hours, founder breakfasts) have none. */
 const EVENT_FOCUS: Record<string, string[]> = {
-  'labweek-lisbon': ['PL Infra', 'AI & Robotics', 'Economies & Governance'],
-  'labweek-lisbon-2025': ['PL Infra', 'AI & Robotics'],
-  'libp2p-day': ['PL Infra'],
-  'ipfs-camp-lisbon': ['PL Infra', 'Digital Human Rights'],
-  'ipfs-camp-singapore': ['PL Infra', 'Digital Human Rights'],
-  'ipfs-thing-berlin': ['PL Infra'],
-  'filecoin-builders-ny': ['PL Infra'],
-  'filecoin-community-call': ['PL Infra'],
-  'filecoin-community-call-oct': ['PL Infra'],
-  'fil-dev-summit': ['PL Infra'],
-  'lisbon-storage-providers': ['PL Infra'],
-  'paris-builders-night': ['PL Infra'],
+  'labweek-lisbon': ['AI & Robotics', 'Economies & Governance'],
+  'labweek-lisbon-2025': ['AI & Robotics'],
+  'libp2p-day': [],
+  'ipfs-camp-lisbon': ['Digital Human Rights'],
+  'ipfs-camp-singapore': ['Digital Human Rights'],
+  'ipfs-thing-berlin': [],
+  'filecoin-builders-ny': [],
+  'filecoin-community-call': [],
+  'filecoin-community-call-oct': [],
+  'fil-dev-summit': [],
+  'lisbon-storage-providers': [],
+  'paris-builders-night': [],
   'dai-founders-dinner': ['AI & Robotics'],
   'dai-summit-bangalore': ['AI & Robotics'],
   'sf-ai-builders-night': ['AI & Robotics'],
@@ -75,7 +77,6 @@ export const focusAreasOf = (uid: string) => EVENT_FOCUS[uid] ?? [];
  * Replaces the colour of the event app's first topic tag, which had no key and repeated across areas.
  */
 export const FOCUS_COLORS: Record<string, string> = {
-  'PL Infra': '#1b4dff',
   'AI & Robotics': '#7b4dff',
   Neurotech: '#e0457b',
   'Economies & Governance': '#0a9952',
@@ -86,7 +87,6 @@ export const NO_FOCUS_COLOR = '#8897ae';
 /** The cover gradient per focus area (base + three blobs), for events with no photo (2026-12-04). */
 export const FOCUS_PALETTES: Record<string, [string, string, string, string]> = {
   // Base (the area colour) and the shape colour that contrasts with it; the last two are spare.
-  'PL Infra': ['#1b4dff', '#36d6e6', '#8aa4ff', '#3d6bff'],
   'AI & Robotics': ['#5a1dff', '#ff4d8d', '#8b7bff', '#d6c9ff'],
   Neurotech: ['#e0457b', '#7b4dff', '#ff6f9e', '#ffd0e0'],
   'Economies & Governance': ['#0a9952', '#b8f04c', '#36d6a6', '#bff8df'],
@@ -105,9 +105,6 @@ export const focusColor = (uid: string, prefer: string[] = []) => {
   return area ? FOCUS_COLORS[area] : NO_FOCUS_COLOR;
 };
 
-/** The events app's tags that name a format rather than a topic. */
-const FORMATS = new Set(['Conference', 'Talks & Presentation', 'Workshop', 'Networking', 'Hackathon']);
-
 /** Mock: the events app marks a few events featured; there is no flag in the drawer mocks. */
 export const FEATURED = new Set(['labweek-lisbon', 'fil-dev-summit', 'dai-summit-bangalore']);
 
@@ -124,18 +121,20 @@ export function facetValues(event: CalEvent, key: FacetKey): string[] {
   if (key === 'mode') return [MODE_LABEL[d.mode]];
   if (key === 'access') return [ACCESS_LABEL[d.access]];
   if (key === 'focus') return focusAreasOf(event.uid);
-  if (key === 'format') return d.tags.map((x) => x.name).filter((n) => FORMATS.has(n));
+  if (key === 'topic') return d.tags.map((x) => x.name);
   if (key === 'city') return event.city ? [event.city] : [];
   return d.hosts;
 }
 
 export const FACETS: { key: FacetKey; title: string; label?: string; placeholder?: string; searchable: boolean }[] = [
+  // Order from the 2026-12-04 review: focus area on top, then hosts, city, topics; the rest after.
+  // Titles, labels and placeholders are production's (AllEventsFilters FACETS).
+  { key: 'focus', title: 'Focus area', searchable: false },
+  { key: 'host', title: 'Host', label: 'Search or select a host', placeholder: 'E.g. Protocol Labs', searchable: true },
+  { key: 'city', title: 'City', searchable: false },
+  { key: 'topic', title: 'Topic', label: 'Search or select a topic', placeholder: 'E.g. AI', searchable: true },
   { key: 'mode', title: 'Mode', searchable: false },
   { key: 'access', title: 'Access type', searchable: false },
-  { key: 'focus', title: 'Focus area', searchable: false },
-  { key: 'format', title: 'Format', searchable: false },
-  { key: 'city', title: 'City', searchable: false },
-  { key: 'host', title: 'Host', label: 'Search or select a host', placeholder: 'E.g. Protocol Labs', searchable: true },
 ];
 
 /** Options for a facet with how many of the given events carry each, most first. */

@@ -70,7 +70,7 @@ import {
 import hv from '../home-v2-agent-dock/HomeV2Prototype.module.scss';
 import type { AgentReply } from '../home-v2-b/agentScript';
 
-import { AgentDrawer, type AskRequest } from './AgentDrawer';
+import { AgentDrawer, type AskRequest, type SendRequest } from './AgentDrawer';
 import { buildCatalog, newsItemFor, PAGES, type AgentItem } from './items';
 import { VIEWER_NOTES, VIEWERS, type Prompt, type ViewerKey } from './script';
 import { AgentMark, setAgentMarkVariant, useAgentMarkVariant, type AgentMarkVariant } from './AgentMark';
@@ -289,7 +289,26 @@ function Chrome() {
 
 /* ---------- Home (signed in) ---------- */
 
-function HomePage({
+/**
+ * What a sibling entry can add to this Home without forking it (onboarding-checklist, 2026-12-07).
+ * All optional; without it the page is exactly the agent entry's.
+ */
+export type HomeHost = {
+  /** First module of the rail card (≥960). */
+  railTop?: ReactNode;
+  /** Above the feed, for widths where the rail stacks under it. The host hides it ≥960 itself. */
+  feedTop?: ReactNode;
+  /** A chat the page opens already asked. */
+  send?: SendRequest | null;
+  /** Bump to open the agent. */
+  openSeq?: number;
+  /** Answers some questions before the agent's script. */
+  pageReply?: (text: string, reading: AgentItem[]) => AgentReply | null;
+  onAgentSend?: (text: string, reading: AgentItem[]) => void;
+  onFollowChange?: (teamUid: string, following: boolean) => void;
+};
+
+export function HomePage({
   now,
   viewerKey,
   catalog,
@@ -298,6 +317,7 @@ function HomePage({
   pageRead,
   handoffFails,
   reviewBand,
+  host,
 }: {
   now: Date;
   viewerKey: ViewerKey;
@@ -307,6 +327,7 @@ function HomePage({
   pageRead: boolean;
   handoffFails: boolean;
   reviewBand: ReactNode;
+  host?: HomeHost;
 }) {
   const forumPosts = useMemo(() => weekForumPosts(now), [now]);
 
@@ -337,13 +358,16 @@ function HomePage({
     });
 
   const [followed, setFollowed] = useState<Set<string>>(new Set());
-  const toggleFollow = (teamUid: string) =>
+  const toggleFollow = (teamUid: string) => {
+    /* Outside the updater, so StrictMode's second run doesn't tell the host twice. */
+    host?.onFollowChange?.(teamUid, !followed.has(teamUid));
     setFollowed((prev) => {
       const next = new Set(prev);
       if (next.has(teamUid)) next.delete(teamUid);
       else next.add(teamUid);
       return next;
     });
+  };
 
   const railRef = useRef<HTMLElement>(null);
   const storyFor = (uid: string): ITeamNewsItem => {
@@ -405,6 +429,7 @@ function HomePage({
       <div className={home.home}>
         <div className={clsx(home.home__cn, hv.memberPage)}>
           <div className={hv.newsRow}>
+            {host?.feedTop}
             <WeekFeed
               storyFor={storyFor}
               likeCount={likeCount}
@@ -479,6 +504,7 @@ function HomePage({
 
             <aside ref={railRef} className={hv.rail}>
               <div className={hv.sidebar}>
+                {host?.railTop}
                 <JobsRail jobs={rolesBesideEvents(true)} total={TOTAL_OPEN_ROLES} />
                 <EventsRail events={UPCOMING_EVENTS} total={TOTAL_UPCOMING_EVENTS} />
                 <TeamsToFollowRail suggestions={SUGGESTED_TEAMS} followedTeamUids={followed} onFollow={toggleFollow} />
@@ -504,6 +530,10 @@ function HomePage({
         catalog={catalog}
         ask={ask}
         openOnArrival={openOnArrival}
+        send={host?.send}
+        openSeq={host?.openSeq}
+        pageReply={host?.pageReply}
+        onSend={host?.onAgentSend}
       />
 
       <FeedDetailModal

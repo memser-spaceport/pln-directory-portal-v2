@@ -350,6 +350,7 @@ function MonthGrid({
                 row={row + 2}
                 going={goingUids.has(ev.uid)}
                 highlighted={ev.uid === highlightUid}
+                ended={ev.endDate < todayIso}
                 onOpen={() => onOpen(ev.uid, inMonth)}
               />
             ))}
@@ -410,6 +411,7 @@ function EventBar({
   row,
   going,
   highlighted,
+  ended,
   onOpen,
 }: {
   event: CalEvent;
@@ -418,6 +420,7 @@ function EventBar({
   row: number;
   going: boolean;
   highlighted: boolean;
+  ended: boolean;
   onOpen: () => void;
 }) {
   const detail = DETAILS[event.uid];
@@ -431,7 +434,7 @@ function EventBar({
     <button
       type="button"
       data-event-uid={event.uid}
-      className={clsx(c.bar, starts && c.barStart, going && k.barGoing, highlighted && k.barHighlight)}
+      className={clsx(c.bar, starts && c.barStart, going && k.barGoing, ended && k.ended, highlighted && k.barHighlight)}
       style={{
         gridColumn: `${startCol + 1} / ${endCol + 2}`,
         gridRow: row,
@@ -483,7 +486,7 @@ function WeekBoard({
   const single = (d: string) => inWeek.filter((e) => e.startDate === d && e.endDate === d).sort(byStart);
   const open = (uid: string) => onOpen(uid, [...spanning, ...days.flatMap(single)]);
 
-  const cardProps = { goingUids, highlightUid, onOpen: open };
+  const cardProps = { goingUids, highlightUid, onOpen: open, todayIso };
   const busyDays = days.filter((d) => single(d).length > 0);
 
   return (
@@ -538,6 +541,8 @@ type CardProps = {
   goingUids: Set<string>;
   highlightUid: string | null;
   onOpen: (uid: string) => void;
+  /** An event that ended before today is greyed, as on the list (2026-12-08). */
+  todayIso: string;
 };
 
 function DayHead({
@@ -574,6 +579,7 @@ function SpanCard({
   goingUids,
   highlightUid,
   onOpen,
+  todayIso,
 }: CardProps & { event: CalEvent; style?: CSSProperties }) {
   const detail = DETAILS[event.uid];
   const color = useFocusColor(event.uid);
@@ -582,7 +588,7 @@ function SpanCard({
     <button
       type="button"
       data-event-uid={event.uid}
-      className={clsx(k.span, event.uid === highlightUid && k.cardHighlight)}
+      className={clsx(k.span, event.endDate < todayIso && k.ended, event.uid === highlightUid && k.cardHighlight)}
       style={{ ...style, ...tint(color) }}
       onClick={() => onOpen(event.uid)}
     >
@@ -600,7 +606,7 @@ function SpanCard({
 }
 
 /** A one-day event: title, first topic + "+n", local time, place with its zone. */
-function DayCard({ event, goingUids, highlightUid, onOpen }: CardProps & { event: CalEvent }) {
+function DayCard({ event, goingUids, highlightUid, onOpen, todayIso }: CardProps & { event: CalEvent }) {
   const detail = DETAILS[event.uid];
   const color = useFocusColor(event.uid);
   const tags = detail.tags;
@@ -609,7 +615,7 @@ function DayCard({ event, goingUids, highlightUid, onOpen }: CardProps & { event
     <button
       type="button"
       data-event-uid={event.uid}
-      className={clsx(k.card, event.uid === highlightUid && k.cardHighlight)}
+      className={clsx(k.card, event.endDate < todayIso && k.ended, event.uid === highlightUid && k.cardHighlight)}
       style={tint(color)}
       onClick={() => onOpen(event.uid)}
     >

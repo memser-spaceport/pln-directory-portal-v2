@@ -23,12 +23,10 @@ interface Props {
 
 /**
  * The left filter rail, built the way Teams and Members build theirs: a FiltersSidePanel
- * ("Filters", applied count, Clear All) holding a title-less search section, then one
- * FilterSection per filter. The filters are the events app's own rail, kept in full:
- * Show featured events and Modes, Access Types, Focus Areas (2026-12-03: the five network areas, also
- * the pill row above the list; the app's formats are a separate Format list), Gatherings (kept as City, since IRL
- * gatherings are being hidden), Hosts. "Going" joins
- * the featured switch, since both are on/off views rather than lists of values.
+ * ("Filters", applied count, Clear All) holding a title-less search, then one FilterSection per
+ * filter. 2026-12-04 review: open by default, and the filters are production's
+ * (AllEventsFilters) in the order Focus area, Host, City, Topic, then Mode and Access type; the
+ * Show switches (going, featured) come last.
  */
 export function EventsFilterView({ events, goingCount, onClose, onHide }: Props) {
   const { params, clearParams } = useEventsFilterStore();
@@ -54,15 +52,6 @@ export function EventsFilterView({ events, goingCount, onClose, onHide }: Props)
         <EventsFilterSearch label="Search events" placeholder="Events, hosts, cities or topics" />
       </FilterSection>
 
-      <FilterSection title="Show">
-        <GenericFilterToggle
-          label={goingCount ? `Events I'm going to (${goingCount})` : "Events I'm going to"}
-          paramKey="going"
-          filterStore={useEventsFilterStore}
-        />
-        <GenericFilterToggle label="Featured events" paramKey="featured" filterStore={useEventsFilterStore} />
-      </FilterSection>
-
       {FACETS.map((facet) => (
         <FilterSection key={facet.key} title={facet.title}>
           <GenericCheckboxList
@@ -77,6 +66,15 @@ export function EventsFilterView({ events, goingCount, onClose, onHide }: Props)
           />
         </FilterSection>
       ))}
+
+      <FilterSection title="Show">
+        <GenericFilterToggle
+          label={goingCount ? `Events I'm going to (${goingCount})` : "Events I'm going to"}
+          paramKey="going"
+          filterStore={useEventsFilterStore}
+        />
+        <GenericFilterToggle label="Featured events" paramKey="featured" filterStore={useEventsFilterStore} />
+      </FilterSection>
     </FiltersSidePanel>
   );
 }

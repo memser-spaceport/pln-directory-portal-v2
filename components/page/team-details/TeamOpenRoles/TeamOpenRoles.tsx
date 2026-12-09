@@ -2,6 +2,7 @@
 
 import { memo, useMemo, type ReactNode } from 'react';
 import Link from 'next/link';
+import clsx from 'clsx';
 import { useToggle } from 'react-use';
 
 import type { IJobTeamGroup } from '@/types/jobs.types';
@@ -11,6 +12,8 @@ import { useJobsAnalytics } from '@/analytics/jobs.analytics';
 import { useTeamAnalytics } from '@/analytics/teams.analytics';
 
 import { DetailsSection, DetailsSectionHeader } from '@/components/common/profile/DetailsSection';
+import btn from '@/components/common/Button/Button.module.scss';
+import hab from '@/components/common/profile/DetailsSection/components/DetailsSectionHeader/components/HeaderActionBtn/HeaderActionBtn.module.scss';
 
 // The job board's row, unchanged. A team's open roles must not become a second
 // density of the same thing — the only differences here are how many show at once
@@ -113,8 +116,15 @@ export const TeamOpenRoles = memo(function TeamOpenRoles({
           the heading and the expander, so the two can never disagree. */}
       <DetailsSectionHeader title={`Open roles (${roles.length})`}>
         {showSubmit && (
-          <Link href={`/jobs?submit=${encodeURIComponent(team.uid)}&teamName=${encodeURIComponent(team.name)}`}>
-            Submit a role
+          <Link
+            href={`/jobs?submit=${encodeURIComponent(team.uid)}&teamName=${encodeURIComponent(team.name)}`}
+            className={clsx(btn.root, btn.medium, btn.link, btn.primary, hab.root)}
+          >
+            <svg width="14" height="14" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M9 3.75V14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M3.75 9H14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            Submit a job
           </Link>
         )}
       </DetailsSectionHeader>

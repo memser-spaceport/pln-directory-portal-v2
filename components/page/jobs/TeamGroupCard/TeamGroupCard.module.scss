@@ -198,6 +198,11 @@
   line-height: 16px;
 }
 
+.reviewCount.reviewCount {
+  color: var(--foreground-warning-secondary, #d97706);
+  background: var(--transparent-warning-8, rgba(245, 158, 11, 0.08));
+}
+
 .roleList {
   gap: 8px;
   display: flex;

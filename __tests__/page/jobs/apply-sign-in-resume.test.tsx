@@ -25,7 +25,8 @@ jest.mock('next/dynamic', () => () => (props: DynamicProps) => {
 });
 jest.mock('@tanstack/react-query', () => ({
   useQuery: () => ({}),
-  useMutation: () => ({ mutateAsync: async () => ({}) }),
+  useMutation: () => ({ mutate: jest.fn(), mutateAsync: async () => ({}) }),
+  useQueryClient: () => ({ invalidateQueries: jest.fn() }),
 }));
 jest.mock('@/services/auth/store', () => ({ useCurrentUserStore: () => ({}) }));
 jest.mock('@/services/jobs/hooks/useJobApplications', () => ({ useRoleApplication: () => undefined }));

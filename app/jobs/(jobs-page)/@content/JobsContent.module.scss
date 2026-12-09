@@ -11,8 +11,9 @@
 
 .mobileHeader {
   display: flex;
-  gap: 4px;
-  align-items: baseline;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
   padding: 12px 16px 0;
   z-index: 3;
   background: #f1f5f9;
@@ -54,6 +55,13 @@
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.toolbarActions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
 }
 
 .title {

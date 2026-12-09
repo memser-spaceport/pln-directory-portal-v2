@@ -30,6 +30,10 @@ type StubRowProps = {
 };
 
 const rowProps: StubRowProps[] = [];
+jest.mock('@/components/page/jobs/SubmitRoleModal/SubmitRoleModal', () => ({
+  SubmitRoleModal: () => null,
+}));
+
 jest.mock('@/components/page/jobs/TeamGroupCard/component/ReferRoleRow', () => ({
   ReferRoleRow: (props: StubRowProps) => {
     rowProps.push(props);

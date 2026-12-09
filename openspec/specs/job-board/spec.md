@@ -747,17 +747,17 @@ After a successful save of the drawer's Contact Details form, the drawer's Conta
 
 ### Requirement: Submit a role
 
-The Job Board toolbar and a team profile Open roles header SHALL show **Submit a role** to a Directory Admin, and to an approved member who is not a Job Aspirant and who has a current team. Access level SHALL NOT hide the button. The team profile control SHALL open `/jobs?submit=<teamUid>`. The form SHALL require title, category, seniority, work mode, location, and description. It SHALL NOT ask for an apply link or pay. One current team SHALL show that team and no picker. Several teams from the Job Board SHALL list only those teams. A team profile SHALL fix that team. A Directory Admin SHALL search every team. Empty required fields SHALL block submit and show an error on the field. Success SHALL say the role was submitted and waits for review. The only events SHALL be `job-submit-form-opened` and `job-submit-form-submitted`.
+The Job Board toolbar and a team profile Open roles header SHALL show **Submit a job**, with a plus icon, to a Directory Admin, and to an approved member who is not a Job Aspirant and who has a current team. On the Job Board the button SHALL sit beside Sort by. On a phone it SHALL sit on the title row. On a team profile it SHALL be the section-header link. Access level SHALL NOT hide the button. The team profile control SHALL open `/jobs?submit=<teamUid>`. The form SHALL use the Submit a Deal modal and its fields. It SHALL require title, category, seniority, work mode, location, and description. Category and seniority SHALL share a row, and work mode and location SHALL share a row. It SHALL NOT ask for an apply link or pay. One current team SHALL show that team and no picker. Several teams from the Job Board SHALL list only those teams. A team profile SHALL fix that team for a member. A Directory Admin SHALL pick a team from a dropdown that lists the first teams and searches the rest. Empty required fields SHALL block submit. Success SHALL be a toast that names the role and says it is In review until the PL team approves it. The only events SHALL be `job-submit-form-opened` and `job-submit-form-submitted`.
 
 #### Scenario: An approved member opens the form
 
 - **GIVEN** an approved member who is not a Job Aspirant
-- **WHEN** the member presses Submit a role on the Job Board
+- **WHEN** the member presses Submit a job on the Job Board
 - **THEN** the form opens and `job-submit-form-opened` is sent
 
 ### Requirement: Private role rows
 
-In review, Rejected, and Inactive rows SHALL render inside that team's group on the Job Board and on the team profile, for an approved member of the team and for a Directory Admin. A Live submission SHALL keep the normal row and show Live to those people. The public role count SHALL NOT include non-live rows. A team with no submissions SHALL NOT get an empty card on the Job Board. On the team profile, an approved member of that team, or a Directory Admin, who sees no submissions SHALL read that there are no submitted roles. A Job Aspirant who is approved SHALL see the rows and SHALL NOT see Submit a role.
+In review, Rejected, and Inactive rows SHALL render inside that team's group on the Job Board and on the team profile, for an approved member of the team and for a Directory Admin. A non-live status SHALL use the Badge on the right of the row, after the time. In review SHALL use the warning Badge. A Live submission SHALL keep the normal row and SHALL NOT add a status pill. A team card the viewer manages SHALL show “N in review” in the count block and SHALL NOT show “+N new”. The public role count SHALL NOT include non-live rows. A team with no submissions SHALL NOT get an empty card on the Job Board. On the team profile, an approved member of that team, or a Directory Admin, who sees no submissions SHALL read that there are no submitted roles. A Job Aspirant who is approved SHALL see the rows and SHALL NOT see Submit a job.
 
 #### Scenario: No submissions on a team profile
 

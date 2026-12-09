@@ -5,6 +5,7 @@ import clsx from 'clsx';
 import isEmpty from 'lodash/isEmpty';
 import { useToggle } from 'react-use';
 
+import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { CheckIcon } from '@/components/icons';
 import { useJobsAnalytics, type JobSurface } from '@/analytics/jobs.analytics';
@@ -32,6 +33,7 @@ import ap from './ReferRoleRowApply.module.scss';
 import { IUserInfo } from '@/types/shared.types';
 import { useLoginRedirect } from '@/components/core/login/utils';
 import { LISTING_STATUS_LABEL, isDirectoryAdmin, type JobSubmissionItem } from '@/services/jobs/job-submissions';
+import type { JobSubmissionViewStatus } from '@/types/jobs.types';
 import { useSubmitRoleStore } from '@/services/jobs/job-submission-store';
 import { useJobSubmissionActions } from '@/services/jobs/hooks/useJobSubmissions';
 
@@ -118,6 +120,10 @@ interface ReferRoleRowProps {
   onClick?: () => void;
   apply?: RowApplyProps;
   save?: RowSaveProps;
+}
+
+function statusBadgeVariant(status: JobSubmissionViewStatus): 'warning' | 'default' {
+  return status === 'IN_REVIEW' ? 'warning' : 'default';
 }
 
 /** Left-click stays in-place (drawer / feed new-tab). Modified clicks follow the href. */
@@ -275,7 +281,6 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
           ) : (
             <span className={s.title}>{roleTitle}</span>
           )}
-          {listing && <span className={s.status}>{LISTING_STATUS_LABEL[listing.status]}</span>}
           {/* Mobile-only: "New" aligned to the top-right, in line with the role name. */}
           {showNew && <span className={`${s.newBadge} ${s.newBadgeMobile}`}>● New</span>}
         </div>
@@ -292,6 +297,9 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
             <ClockIcon />
             {clockLabel}
           </span>
+        )}
+        {listing && listing.status !== 'LIVE' && (
+          <Badge variant={statusBadgeVariant(listing.status)}>{LISTING_STATUS_LABEL[listing.status]}</Badge>
         )}
 
         <div className={s.actionButtons}>

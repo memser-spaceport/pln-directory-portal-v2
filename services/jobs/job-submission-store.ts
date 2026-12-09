@@ -9,21 +9,17 @@ export interface FixedSubmissionTeam {
 
 interface SubmitRoleState {
   open: boolean;
-  successOpen: boolean;
   fixedTeam: FixedSubmissionTeam | null;
   editing: JobSubmissionItem | null;
   actions: {
     openCreate: (fixedTeam?: FixedSubmissionTeam | null) => void;
     openEdit: (item: JobSubmissionItem) => void;
     close: () => void;
-    showSuccess: () => void;
-    closeSuccess: () => void;
   };
 }
 
 export const useSubmitRoleStore = create<SubmitRoleState>((set) => ({
   open: false,
-  successOpen: false,
   fixedTeam: null,
   editing: null,
   actions: {
@@ -35,7 +31,5 @@ export const useSubmitRoleStore = create<SubmitRoleState>((set) => ({
         fixedTeam: { uid: editing.teamUid, name: editing.teamName },
       }),
     close: () => set({ open: false, fixedTeam: null, editing: null }),
-    showSuccess: () => set({ open: false, successOpen: true, editing: null }),
-    closeSuccess: () => set({ successOpen: false }),
   },
 }));

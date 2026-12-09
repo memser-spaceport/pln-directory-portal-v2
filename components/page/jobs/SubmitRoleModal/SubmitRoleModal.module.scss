@@ -1,86 +1,13 @@
-.root {
-  width: min(640px, calc(100vw - 32px));
-  background: #fff;
-  border-radius: 16px;
-  padding: 24px;
-}
+@use 'styles/media';
 
-.header {
-  display: flex;
-  justify-content: space-between;
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 16px;
-  margin-bottom: 16px;
-}
+  align-items: start;
 
-.title {
-  margin: 0;
-  font-size: 20px;
-  line-height: 1.3;
-}
-
-.subtitle,
-.teamName,
-.error,
-.hint {
-  margin: 4px 0 0;
-  color: #475569;
-  font-size: 14px;
-}
-
-.error {
-  color: #b42318;
-}
-
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 14px;
-}
-
-.field input,
-.field select,
-.field textarea {
-  border: 1px solid #d0d5dd;
-  border-radius: 8px;
-  padding: 8px 12px;
-  font: inherit;
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.closeButton {
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.searchList {
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-  border: 1px solid #d0d5dd;
-  border-radius: 8px;
-  max-height: 160px;
-  overflow: auto;
-}
-
-.searchList button {
-  width: 100%;
-  text-align: left;
-  border: 0;
-  background: #fff;
-  padding: 8px 12px;
-  cursor: pointer;
+  @include media.mobile-only {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
 }

@@ -19,8 +19,8 @@ import { PENDING_SAVE_STORAGE_KEY } from '@/services/job-alerts/constants';
 import { filterStateFromURL, jobGroupKey } from '@/utils/jobs.utils';
 import { jobAlertFilterStateFromURL, hasActiveFilters, filterStateToURLSearchParams } from '@/utils/job-alerts.utils';
 import { SortDropdown } from '@/components/common/filters/SortDropdown/SortDropdown';
-import { Button } from '@/components/common/Button';
 import { SubmitRoleModal } from '@/components/page/jobs/SubmitRoleModal/SubmitRoleModal';
+import deals from '@/components/page/deals/DealsToolbar/DealsToolbar.module.scss';
 import { mergePrivateRoles } from '@/services/jobs/job-submissions';
 import { useSubmitRoleStore } from '@/services/jobs/job-submission-store';
 import { useCanSubmitRole, useJobSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
@@ -359,6 +359,23 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
 
   const showIndicator = Boolean(userAlert && hasFilters && filtersMatchAlert && !indicatorDismissed);
 
+  const submitJobButton = () =>
+    canSubmit ? (
+      <button type="button" className={deals.submitButton} onClick={() => openCreate(null)}>
+        <svg
+          className={deals.submitIcon}
+          viewBox="0 0 18 18"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <path d="M9 3.75V14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M3.75 9H14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        Submit a job
+      </button>
+    ) : null;
+
   return (
     <div className={s.root}>
       {/* The board's one apply-flow banner slot — first block in the column,
@@ -389,11 +406,7 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
             {totalGroups === 1 ? 'team' : 'teams'})
           </span>
         </p>
-        {canSubmit && (
-          <Button type="button" size="s" onClick={() => openCreate(null)}>
-            Submit a role
-          </Button>
-        )}
+        {submitJobButton()}
       </div>
       <div className={s.mobileFilters}>
         <JobsMobileFilters isLoggedIn={isLoggedIn} />
@@ -408,14 +421,12 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
                 {totalGroups === 1 ? 'team' : 'teams'})
               </span>
             </h1>
-            {canSubmit && (
-              <Button type="button" size="s" onClick={() => openCreate(null)}>
-                Submit a role
-              </Button>
-            )}
           </div>
         </div>
-        <SortDropdown options={JOBS_SORT_OPTIONS} currentSort={sort} onSortChange={onSort} sortByLabel="Sort by:" />
+        <div className={s.toolbarActions}>
+          <SortDropdown options={JOBS_SORT_OPTIONS} currentSort={sort} onSortChange={onSort} sortByLabel="Sort by:" />
+          {submitJobButton()}
+        </div>
       </div>
 
       {showIndicator && userAlert && (

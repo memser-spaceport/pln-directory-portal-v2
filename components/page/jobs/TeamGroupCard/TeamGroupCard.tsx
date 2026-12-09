@@ -19,6 +19,7 @@ import { useGetFocusTags } from './hooks/useGetFocusTags';
 import { ReferRoleRow, type RowApplyProps, type RowSaveProps } from './component/ReferRoleRow';
 import { OpenRoleRow } from './component/OpenRoleRow';
 import { isProtocolLabsTeam } from '@/services/jobs/protocol-labs-team';
+import { isDirectoryAdmin } from '@/services/jobs/job-submissions';
 
 import s from './TeamGroupCard.module.scss';
 import { useCurrentUserStore } from '@/services/auth/store';
@@ -79,7 +80,11 @@ function TeamGroupCardImpl({
 
   const visibleRoles = expanded ? roles : roles.slice(0, INITIAL_ROLES_SHOWN);
   const collapsedRoles = expanded ? [] : roles.slice(INITIAL_ROLES_SHOWN);
-  const newCount = roles.filter((r) => isNew(getJobDate(r))).length;
+  const currentUser = useCurrentUserStore((state) => state.currentUser);
+  const managesTeam =
+    isDirectoryAdmin(currentUser) || (currentUser?.leadingTeams ?? []).includes(team.uid);
+  const inReviewCount = managesTeam ? roles.filter((role) => role.listing?.status === 'IN_REVIEW').length : 0;
+  const newCount = managesTeam ? 0 : roles.filter((r) => isNew(getJobDate(r))).length;
 
   const focusTags = useGetFocusTags(team);
   const teamTypeLabel = teamTypeDisplayLabel(team.teamType);
@@ -88,7 +93,6 @@ function TeamGroupCardImpl({
      so the two can never disagree about which card is PL's. */
   const isProtocolLabs = isProtocolLabsTeam(team);
   const showOpenRole = Boolean(openRole) && isProtocolLabs;
-  const currentUser = useCurrentUserStore((state) => state.currentUser);
   const rowSave =
     save && !save.memberTeamUids.has(team.uid) ? { memberUid: save.memberUid, savedScope: save.savedScope } : undefined;
 
@@ -141,6 +145,11 @@ function TeamGroupCardImpl({
           <div className={s.countNumber}>{totalRoles}</div>
           <div className={s.countLabel}>{totalRoles === 1 ? 'open role' : 'open roles'}</div>
           {newCount > 0 && <div className={s.newCount}>+{newCount} new</div>}
+          {inReviewCount > 0 && (
+            <div className={`${s.newCount} ${s.reviewCount}`}>
+              {inReviewCount} in review
+            </div>
+          )}
         </div>
       </header>
 

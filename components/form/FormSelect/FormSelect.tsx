@@ -1,7 +1,7 @@
 import { clsx } from 'clsx';
 import Select, { components, ControlProps, ClearIndicatorProps, InputProps, SelectInstance } from 'react-select';
 import { useMedia, useToggle } from 'react-use';
-import React, { ReactNode, useMemo, useRef, useState } from 'react';
+import React, { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Field } from '@base-ui-components/react/field';
 import { useFormContext } from 'react-hook-form';
@@ -49,6 +49,8 @@ interface Props {
   menuPortalTarget?: HTMLElement | null;
   onMenuOpen?: () => void;
   onMenuClose?: () => void;
+  /** Fires as the person types in the closed field or the mobile search. */
+  onInputChange?: (value: string) => void;
   /**
    * The select's accessible name, for the rows that have no `label` of their own.
    *
@@ -81,6 +83,7 @@ export const FormSelect = (props: Props) => {
     menuPortalTarget,
     onMenuOpen: onMenuOpenProp,
     onMenuClose: onMenuCloseProp,
+    onInputChange,
   } = props;
 
   const {
@@ -137,6 +140,9 @@ export const FormSelect = (props: Props) => {
   const [open, toggleOpen] = useToggle(false);
   const isMobile = useMedia('(max-width: 960px)', false);
   const [searchTerm, setSearchTerm] = useState('');
+  useEffect(() => {
+    if (isMobile) onInputChange?.(searchTerm);
+  }, [isMobile, onInputChange, searchTerm]);
 
   // Create options array with notFoundContent as the last option
   const enhancedOptions = React.useMemo(() => {
@@ -236,6 +242,9 @@ export const FormSelect = (props: Props) => {
           }}
           onMenuClose={() => {
             onMenuCloseProp?.();
+          }}
+          onInputChange={(input, meta) => {
+            if (meta.action === 'input-change') onInputChange?.(input);
           }}
           onKeyDown={(event) => {
             /* A closed list: Enter opens it. An open list keeps react-select's Enter, which chooses the row. */

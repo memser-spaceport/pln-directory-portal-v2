@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 
@@ -17,8 +18,8 @@ const Tooltip = dynamic(() => import('@/components/core/tooltip/tooltip').then((
 
 interface Props {
   member: ImpactMember;
-  /** The card's fact line: why it sits where it does. */
-  facts: string[];
+  /** The card's bottom line: why follow, or the ranking facts. */
+  line: ReactNode;
 }
 
 /**
@@ -31,7 +32,7 @@ interface Props {
  * office-hours filter this page doesn't have; the logged-out branch (the page is
  * shown signed in).
  */
-export function ImpactMemberCard({ member, facts }: Props) {
+export function ImpactMemberCard({ member, line }: Props) {
   const mainTeam = member.mainTeam;
   const otherTeams = member.teams
     .filter((team) => !team.mainTeam)
@@ -118,7 +119,7 @@ export function ImpactMemberCard({ member, facts }: Props) {
               )}
             </div>
           </div>
-          <FactLine facts={facts} />
+          {line}
         </div>
       </div>
 

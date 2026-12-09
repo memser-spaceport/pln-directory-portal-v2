@@ -80,6 +80,7 @@ import { LocationDialog, type LocationDialogFrom } from './LocationDialog';
 import { NearYouCard } from './NearYouCard/NearYouCard';
 import { GoingCard, HostsCard } from './SideCards/SideCards';
 import side from './SideCards/SideCards.module.scss';
+import { ShareBanner } from './ShareBanner';
 import { ShareMenu } from './ShareMenu';
 import { EventsEmpty, EventsError, EventsSkeleton } from './states';
 import { SubmitEventLink } from './SubmitEventLink';
@@ -268,8 +269,10 @@ export function AllEventsPage({
   const pastItems = useMemo(() => sortPast(seen.filter((item) => endedUids.has(item.uid))), [seen, endedUids]);
   const pastUids = useMemo(() => new Set(pastItems.map((item) => item.uid)), [pastItems]);
   // "Went": the viewer's past events, and those they were going to that have just ended. Asked for once Past is shown,
-  // or "Events I'm going to" is on, which Past's count and the Calendar's past days follow.
-  const wentQuery = useMyPastEventUids(signedIn && (past || filters.going));
+  // or "Events I'm going to" is on, which Past's count and the Calendar's past days follow, or once the member has
+  // unfolded the past above Today on Live & upcoming (LAB-3576), whose cards carry the Went pill too.
+  const [pastUnfolded, setPastUnfolded] = useState(false);
+  const wentQuery = useMyPastEventUids(signedIn && (past || filters.going || pastUnfolded));
   const wentData = wentQuery.data;
   const wentUids = useMemo(
     () => new Set([...goingUids, ...(Array.isArray(wentData) ? wentData : [])]),
@@ -369,9 +372,10 @@ export function AllEventsPage({
     if (scrolled.current || !openUid || touched || !cardsReady) return;
     scrolled.current = true;
     const id = window.setTimeout(() => {
-      // The Week board renders its cards twice (columns, and the phone stack); scroll to the one that shows.
+      // The Week board renders its cards twice (columns, and the phone stack); scroll to the one that shows. A row in a
+      // side card (You're going, Near you) is no landing: below 1200px those cards sit above the list (LAB-3576).
       Array.from(document.querySelectorAll<HTMLElement>(`[data-event-uid="${CSS.escape(openUid)}"]`))
-        .find((el) => el.offsetParent !== null)
+        .find((el) => el.offsetParent !== null && !el.closest('[data-side-card]'))
         ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }, 300);
     return () => window.clearTimeout(id);
@@ -659,11 +663,17 @@ export function AllEventsPage({
   // after the dialog's own return of focus.
   const shareRef = useRef<HTMLButtonElement>(null);
   const embedWasOpen = useRef(false);
+  // From the share banner's Embed (LAB-3576) the dialog's own return of focus is right: the button stays.
+  const embedFromMenu = useRef(false);
+  const openEmbed = (fromMenu: boolean) => {
+    embedFromMenu.current = fromMenu;
+    setEmbedOpen(true);
+  };
   useEffect(() => {
     if (embedOpen) embedWasOpen.current = true;
     else if (embedWasOpen.current) {
       embedWasOpen.current = false;
-      shareRef.current?.focus();
+      if (embedFromMenu.current) shareRef.current?.focus();
     }
   }, [embedOpen]);
   const embedParams = new URLSearchParams(params);
@@ -690,6 +700,8 @@ export function AllEventsPage({
     const query = shared.toString();
     return `${window.location.origin}${EVENTS_LIST_PATH}${query ? `?${query}` : ''}`;
   };
+  // The share banner (LAB-3576): every applied filter, focus area and city included, in the chips' own words.
+  const shareLabels = appliedChips(params, null, past).map((chip) => chip.label);
   const onEmbedCopied = (what: 'link' | 'code', details: EmbedDetails) => {
     const props = { view, filters_count: countAppliedFilters(new URLSearchParams(embedLinkQuery)), details };
     if (what === 'code') analytics.onEventsEmbedCodeCopied(props);
@@ -828,7 +840,10 @@ export function AllEventsPage({
         asideInline={sideCards(false)}
         pastInline={pastInline}
         pastTotal={pastMatching.length}
-        onPastUnfold={(count) => analytics.onEventsPastUnfolded({ count })}
+        onPastUnfold={(count) => {
+          setPastUnfolded(true);
+          analytics.onEventsPastUnfolded({ count });
+        }}
         onPastInView={setListPast}
         foot={
           pastMore > 0 ? (
@@ -891,7 +906,7 @@ export function AllEventsPage({
                 views={AVAILABLE_VIEWS}
                 view={view}
                 onViewChange={setView}
-                share={<ShareMenu getLink={shareLink} onEmbed={() => setEmbedOpen(true)} triggerRef={shareRef} />}
+                share={<ShareMenu getLink={shareLink} onEmbed={() => openEmbed(true)} triggerRef={shareRef} />}
                 submit={submitLink(s.toolbarSubmit)}
               />
 
@@ -936,6 +951,15 @@ export function AllEventsPage({
 
             {/* The applied filters the pill rows don't show, while the rail is closed (LAB-3576). */}
             <AppliedChips params={params} railOpen={railOpen} past={past} onClear={clearFilters} />
+
+            {shareLabels.length > 0 && (
+              <ShareBanner
+                scope={shareLabels.join(' · ')}
+                getLink={shareLink}
+                onEmbed={() => openEmbed(false)}
+                onCopied={() => analytics.onEventsShareBannerLinkCopied({ view, filters_count: filterCount })}
+              />
+            )}
 
             <div className={s.layout} ref={listRef}>
               <div className={s.main}>

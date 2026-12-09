@@ -114,7 +114,7 @@ export function GoingCard({
   if (!events.length) return null;
   const shown = events.slice(0, SIDE_EVENTS_SHOWN);
   return (
-    <section className={card.card} aria-labelledby={id}>
+    <section className={card.card} aria-labelledby={id} data-side-card>
       <h2 id={id} className={clsx(card.title, s.titleIcon)}>
         <CheckGlyph />
         {past ? 'You went' : "You're going"}

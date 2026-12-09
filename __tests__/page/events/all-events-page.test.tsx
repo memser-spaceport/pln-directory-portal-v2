@@ -70,6 +70,7 @@ const analytics = {
   onEventsCitySelected: jest.fn(),
   onEventsPastUnfolded: jest.fn(),
   onEventsSideCardClicked: jest.fn(),
+  onEventsShareBannerLinkCopied: jest.fn(),
   onSubmitEventButtonClicked: jest.fn(),
   onGoToEventsButtonClicked: jest.fn(),
   onEventsEmbedLinkCopied: jest.fn(),
@@ -1672,5 +1673,62 @@ describe('LAB-3540', () => {
       renderFocus('/events/embed', { embed: true });
       expect(screen.queryByRole('navigation', { name: 'Jump to a date' })).toBeNull();
     });
+  });
+});
+
+/** LAB-3576: while filters are applied, a banner offers this view's link and its embed. */
+describe('the share banner (LAB-3576)', () => {
+  const writeText = jest.fn();
+  const banner = () => screen.queryByTestId('events-share-banner');
+  beforeEach(() => {
+    writeText.mockReset().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  });
+
+  it('is not there with no filter, nor in the embed', () => {
+    const page = renderPage();
+    expect(banner()).toBeNull();
+    page.unmount();
+    renderPage({ embed: true }, '/events/embed?focus=FA4');
+    expect(banner()).toBeNull();
+  });
+
+  it('filter, then share: names the filters and copies the same link as Share → Copy link', async () => {
+    renderPage();
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Focus areas' })).getByRole('button', { name: /^Neurotech/ }),
+    );
+    fireEvent.click(within(screen.getByRole('group', { name: 'Location' })).getByRole('button', { name: /^Lisbon/ }));
+    expect(banner()).toHaveTextContent('Share these events with their filters.');
+    expect(banner()).toHaveTextContent('The link opens this view: Neurotech · Lisbon.');
+    // The shared live region says it (LAB-3480), not the button: a live button re-reads its whole label.
+    const status = banner()!.querySelector('[data-copy-status]') as HTMLElement;
+    expect(status).toHaveAttribute('aria-live', 'polite');
+    expect(status).toHaveTextContent('');
+    expect(within(banner()!).getByRole('button', { name: 'Copy link' })).not.toHaveAttribute('aria-live');
+    await act(async () => {
+      fireEvent.click(within(banner()!).getByRole('button', { name: 'Copy link' }));
+    });
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/events/all?focus=FA4&city=Lisbon`);
+    expect(within(banner()!).getByRole('button', { name: 'Link copied' })).toBeInTheDocument();
+    expect(status).toHaveTextContent('Link copied');
+    expect(analytics.onEventsShareBannerLinkCopied).toHaveBeenCalledWith({ view: 'list', filters_count: 2 });
+  });
+
+  it('shows in Calendar and Map too; Embed opens the Embed dialog', () => {
+    const cal = renderPage({}, '/events/all?view=calendar&mode=Hybrid');
+    expect(banner()).toHaveTextContent('The link opens this view: Hybrid.');
+    cal.unmount();
+    renderPage({}, '/events/all?view=map&mode=Hybrid');
+    expect(banner()).not.toBeNull();
+    fireEvent.click(within(banner()!).getByRole('button', { name: 'Embed' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('goes when the filters are cleared', () => {
+    renderPage({}, '/events/all?mode=Hybrid&focus=FA4');
+    expect(banner()).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    expect(banner()).toBeNull();
   });
 });

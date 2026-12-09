@@ -73,6 +73,7 @@ const analytics = {
   onEventsCitySelected: jest.fn(),
   onEventsPastUnfolded: jest.fn(),
   onEventsSideCardClicked: jest.fn(),
+  onEventsShareBannerLinkCopied: jest.fn(),
   onSubmitEventButtonClicked: jest.fn(),
   onEventsEmbedLinkCopied: jest.fn(),
   onEventsEmbedCodeCopied: jest.fn(),
@@ -109,11 +110,12 @@ jest.mock('@/services/events/hooks/usePastEvents', () => ({
     return pastEvents.state;
   },
 }));
-const went = { state: query<string[]>(), enabled: [] as boolean[] };
+/** `gated`: switched off, the query has no data, as React Query has it (else it hands its state either way). */
+const went = { state: query<string[]>(), enabled: [] as boolean[], gated: false };
 jest.mock('@/services/events/hooks/useMyPastEventUids', () => ({
   useMyPastEventUids: (enabled: boolean) => {
     went.enabled.push(enabled);
-    return went.state;
+    return went.gated && !enabled ? query<string[]>({ fetchStatus: 'idle' }) : went.state;
   },
 }));
 jest.mock('@tanstack/react-query', () => ({
@@ -234,6 +236,7 @@ beforeEach(() => {
   pastEvents.enabled = [];
   went.state = query({ data: [] as string[] });
   went.enabled = [];
+  went.gated = false;
   jest.clearAllMocks();
 });
 afterEach(() => {
@@ -1913,6 +1916,89 @@ describe('the recent past above Today (LAB-3576)', () => {
     expect(card('p-nov').className).toMatch(/cardPast/);
   });
 
+  it('stays folded after Past and back: only the bar unfolds it, with its scroll and its event', () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Show the 4 past events' }));
+    expect(rule()).not.toBeNull();
+    scroll.mockClear();
+    fireEvent.click(pastTab());
+    fireEvent.click(liveTab());
+    expect(liveTab()).toHaveAttribute('aria-selected', 'true');
+    expect(rule()).toBeNull();
+    expect(listed()).toEqual(['now', 'dec', 'jan']);
+    expect(pastBar()).toHaveTextContent('Show the 4 past events');
+    expect(bar()).toHaveAttribute('aria-expanded', 'false');
+    // No unfold of its own: no scroll to the rule, no second event.
+    expect(scroll).not.toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+    expect(analytics.onEventsPastUnfolded).toHaveBeenCalledTimes(1);
+  });
+
+  it('folds when a filter leaves no past, and stays folded when the past comes back', () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Show the 4 past events' }));
+    // Dubai has a live event and no past one.
+    const dubai = () => within(screen.getByRole('group', { name: 'Location' })).getByRole('button', { name: /^Dubai/ });
+    fireEvent.click(dubai());
+    expect(storeParams().get('city')).toBe('Dubai');
+    expect(listed()).toEqual(['dec']);
+    expect(pastBar()).toBeNull();
+    expect(rule()).toBeNull();
+    scroll.mockClear();
+    fireEvent.click(dubai());
+    expect(storeParams().has('city')).toBe(false);
+    expect(pastBar()).toHaveTextContent('Show the 4 past events');
+    expect(rule()).toBeNull();
+    expect(listed()).toEqual(['now', 'dec', 'jan']);
+    expect(scroll).not.toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+  });
+
+  it('marks the unfolded past the member went to, asking which only once it is unfolded', () => {
+    went.gated = true;
+    went.state = query({ data: ['p-nov'] });
+    renderPage(MEMBER);
+    expect(went.enabled).not.toContain(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Show the 4 past events' }));
+    expect(went.enabled).toContain(true);
+    const unfolded = (uid: string) =>
+      document.querySelector(`[data-past-day] [data-event-uid="${uid}"]`) as HTMLElement;
+    expect(within(unfolded('p-nov')).getByText('Went')).toBeInTheDocument();
+    expect(within(unfolded('p-jan')).queryByText('Went')).toBeNull();
+  });
+
+  describe('"Hide past events" on the rule keeps the live list where it is on screen', () => {
+    // jsdom lays nothing out and scrolls nothing: a stand-in scroll offset for each element, clamped at 0 as browsers do.
+    const offsets = new Map<Element, number>();
+    const stubScroll = (el: Element) =>
+      Object.defineProperty(el, 'scrollTop', {
+        configurable: true,
+        get: () => offsets.get(el) ?? 0,
+        set: (value: number) => void offsets.set(el, Math.max(0, value)),
+      });
+    afterEach(() => {
+      offsets.clear();
+      delete (document.body as Partial<HTMLElement>).scrollTop;
+      delete (document.documentElement as Partial<HTMLElement>).scrollTop;
+    });
+
+    it.each([
+      ['<body> scrolls (this app)', 'body'],
+      ['the root scrolls', 'html'],
+    ] as const)('%s', (_name, scroller) => {
+      stubScroll(document.body);
+      stubScroll(document.documentElement);
+      renderPage();
+      fireEvent.click(screen.getByRole('button', { name: 'Show the 4 past events' }));
+      const live = document.querySelector('[data-live-start]') as HTMLElement;
+      // The live list's top on screen: 900px down with the past open; the fold would lift it 800px, to 100px.
+      jest.spyOn(live, 'getBoundingClientRect').mockImplementation(() => ({ top: rule() ? 900 : 100 }) as DOMRect);
+      const el = scroller === 'body' ? document.body : document.documentElement;
+      el.scrollTop = 2000;
+      fireEvent.click(within(rule()!.parentElement as HTMLElement).getByRole('button', { name: 'Hide past events' }));
+      expect(rule()).toBeNull();
+      expect(el.scrollTop).toBe(1200);
+    });
+  });
+
   it('the tabs follow the scroll: Past while the unfolded past is at the top, without writing `when`', () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Show the 4 past events' }));
@@ -2018,6 +2104,25 @@ describe('the side cards (LAB-3576)', () => {
     // Not above the list on narrow screens.
     expect(inline()?.textContent ?? '').not.toMatch(/Who hosts/);
   });
+
+  it.each([
+    ["You're going", { going: ['dec'], city: 'Lisbon' }],
+    ['Near you', { going: [] as string[], city: 'Dubai' }],
+  ])(
+    'a link to an event scrolls to its list card, not its row in %s above the list',
+    (_card, { going: uids, city }) => {
+      const scroll = jest.fn();
+      Element.prototype.scrollIntoView = scroll;
+      // Every copy "shows": below 1200px the side cards are above the list, before its card.
+      const offsetParent = jest.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body);
+      going.uids = uids;
+      renderPage({ ...MEMBER, memberCity: city }, '/events/all?event=dec');
+      expect(inline()!.querySelector('[data-event-uid="dec"]')).not.toBeNull();
+      act(() => jest.advanceTimersByTime(300));
+      expect(scroll.mock.contexts).toEqual([document.querySelector('[data-live-start] [data-event-uid="dec"]')]);
+      offsetParent.mockRestore();
+    },
+  );
 
   it('has no "Who hosts" while fewer than two hosts have two events', () => {
     renderPage();

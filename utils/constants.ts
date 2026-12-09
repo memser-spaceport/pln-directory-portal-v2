@@ -936,6 +936,7 @@ export const ALL_EVENTS_ANALYTICS = {
   // LAB-3576: the recent past unfolded above Today, and the side column's cards.
   ON_EVENTS_PAST_UNFOLDED: 'events-past-unfolded',
   ON_EVENTS_SIDE_CARD_CLICKED: 'events-side-card-clicked',
+  ON_EVENTS_SHARE_BANNER_LINK_COPIED: 'events-share-banner-link-copied',
 };
 
 /** Submitting and managing events in LabOS: the submit form, the edit page and My Submissions. */

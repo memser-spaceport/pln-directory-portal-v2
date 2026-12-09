@@ -7,7 +7,6 @@ import Error from '@/components/core/error';
 import { FocusAreaSection } from '@/components/page/home/FocusAreaSection';
 import { getFocusAreas } from '@/services/common.service';
 import { IFocusArea } from '@/components/page/team-form-info/focus-area/focus-area';
-import HuskyDialog from '@/components/page/home/husky-dialog';
 import HuskyDiscover from '@/components/page/home/husky-discover';
 import { Metadata } from 'next';
 import { PAGE_ROUTES } from '@/utils/constants';
@@ -135,7 +134,6 @@ export default async function Home(props: HomeProps) {
           <ScrollToTop pageName="Home" userInfo={userInfo} />
         </div>
       </div>
-      <HuskyDialog isLoggedIn={isLoggedIn} />
       <HuskyDiscover isLoggedIn={isLoggedIn} />
       <AutoMarkNewsNotification />
       <MarkHomeVisited />
@@ -156,7 +154,6 @@ async function renderSignedOutHome(news?: string) {
       />
       <DigestEmailHomeLinkCapture />
       <SignedOutHome {...data} />
-      <HuskyDialog isLoggedIn={false} />
       <HuskyDiscover isLoggedIn={false} />
       <MarkHomeVisited />
     </>
@@ -181,7 +178,6 @@ async function renderSignedInHome(news?: string) {
       <DigestEmailHomeLinkCapture />
       <SignedInHome {...data} />
       <ScrollToTop pageName="Home" userInfo={userInfo} />
-      <HuskyDialog isLoggedIn />
       <HuskyDiscover isLoggedIn />
       <AutoMarkNewsNotification />
       <MarkHomeVisited />

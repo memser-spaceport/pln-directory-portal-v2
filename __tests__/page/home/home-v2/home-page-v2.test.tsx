@@ -56,7 +56,6 @@ jest.mock('@/components/page/home/TeamNews', () => ({
 }));
 jest.mock('@/components/page/home/FocusAreaSection', () => ({ FocusAreaSection: () => <div>Focus area section</div> }));
 jest.mock('@/components/page/home/QuickActions', () => ({ QuickActions: () => <div>Quick actions</div> }));
-jest.mock('@/components/page/home/husky-dialog', () => () => null);
 jest.mock('@/components/page/home/husky-discover', () => () => null);
 jest.mock('@/components/page/home/featured/scroll-to-top', () => () => null);
 jest.mock('@/components/page/home/DigestEmailHomeLinkCapture', () => ({ DigestEmailHomeLinkCapture: () => null }));

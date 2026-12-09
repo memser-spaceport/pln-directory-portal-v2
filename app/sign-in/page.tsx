@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { SignInPanel } from '@/components/page/sign-in/SignInPanel';
 import { getSafeBacklinkTarget } from '@/components/core/login/utils/safeBacklink';
 import { getCookiesFromHeaders } from '@/utils/next-helpers';
-import { signInAppHost } from '@/utils/sign-in-callback';
+import { signInApp } from '@/utils/sign-in-callback';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,11 +24,15 @@ export default async function Page({ searchParams }: PageProps) {
   const raw = typeof backlink === 'string' ? backlink : '';
   const { isLoggedIn } = await getCookiesFromHeaders();
 
+  const app = signInApp(raw);
+
   return (
     <SignInPanel
       isLoggedIn={!!isLoggedIn}
       continueTo={(raw && getSafeBacklinkTarget(raw)) || '/'}
-      appHost={signInAppHost(raw)}
+      backlink={raw}
+      appHost={app?.host ?? null}
+      canSignUp={!!app?.partner}
     />
   );
 }

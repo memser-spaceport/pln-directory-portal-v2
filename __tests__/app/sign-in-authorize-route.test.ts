@@ -24,7 +24,7 @@ const location = (res: Response) => new URL(res.headers.get('location') as strin
 beforeEach(() => {
   process.env.DIRECTORY_API_URL = 'https://api.test';
   process.env.COOKIE_DOMAIN = '.os.pl.xyz';
-  process.env.SIGN_IN_PARTNER_ORIGINS = 'https://www.plneuro.xyz';
+  process.env.SIGN_IN_PARTNER_ORIGINS = 'neuro-atlas=https://www.plneuro.xyz';
   cookieJar.authToken = '"labos.jwt.token"';
   fetchMock.mockReset().mockResolvedValue(new Response(JSON.stringify({ code: 'one-time-code' }), { status: 201 }));
   (global as any).fetch = fetchMock;

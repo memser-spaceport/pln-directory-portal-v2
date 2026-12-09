@@ -1,9 +1,9 @@
-import { partnerCallbackOrigins, signInAppHost, signInCallbackUrl } from '@/utils/sign-in-callback';
+import { partnerCallbackOrigins, signInApp, signInCallbackUrl } from '@/utils/sign-in-callback';
 
 const env = process.env;
 
 beforeEach(() => {
-  process.env = { ...env, COOKIE_DOMAIN: '.os.pl.xyz', SIGN_IN_PARTNER_ORIGINS: 'https://www.plneuro.xyz' };
+  process.env = { ...env, COOKIE_DOMAIN: '.os.pl.xyz', SIGN_IN_PARTNER_ORIGINS: 'neuro-atlas=https://www.plneuro.xyz' };
 });
 afterAll(() => {
   process.env = env;
@@ -49,19 +49,43 @@ describe('signInCallbackUrl', () => {
 });
 
 describe('partnerCallbackOrigins', () => {
-  it('keeps bare https origins and drops everything else', () => {
-    process.env.SIGN_IN_PARTNER_ORIGINS =
-      ' https://www.plneuro.xyz , https://a.example/ ,http://b.example,https://c.example/path,*.d.example,https://u:p@e.example,';
-    expect(partnerCallbackOrigins()).toEqual(['https://www.plneuro.xyz', 'https://a.example']);
+  it('keeps named https origins and drops everything else', () => {
+    process.env.SIGN_IN_PARTNER_ORIGINS = [
+      ' neuro-atlas = https://www.plneuro.xyz ',
+      'neuro-atlas=https://staging.plneuro.xyz/',
+      'https://no-name.example',
+      '=https://empty-name.example',
+      'Bad Name=https://bad-name.example',
+      'plain=http://b.example',
+      'path=https://c.example/path',
+      'wild=*.d.example',
+      'creds=https://u:p@e.example',
+      '',
+    ].join(',');
+
+    expect(partnerCallbackOrigins()).toEqual([
+      { partner: 'neuro-atlas', origin: 'https://www.plneuro.xyz' },
+      { partner: 'neuro-atlas', origin: 'https://staging.plneuro.xyz' },
+    ]);
   });
 });
 
-describe('signInAppHost', () => {
+describe('signInApp', () => {
   const backlink = (redirect: string) =>
     `/sign-in/authorize?redirect_uri=${encodeURIComponent(redirect)}&state=${'A'.repeat(30)}`;
 
-  it('names the app an authorize backlink returns to', () => {
-    expect(signInAppHost(backlink('https://www.plneuro.xyz/api/auth/labos/callback'))).toBe('www.plneuro.xyz');
+  it('names a partner app and its partner', () => {
+    expect(signInApp(backlink('https://www.plneuro.xyz/api/auth/labos/callback'))).toEqual({
+      host: 'www.plneuro.xyz',
+      partner: 'neuro-atlas',
+    });
+  });
+
+  it('names a first-party app with no partner', () => {
+    expect(signInApp(backlink('https://ats.os.pl.xyz/api/auth/labos/callback'))).toEqual({
+      host: 'ats.os.pl.xyz',
+      partner: null,
+    });
   });
 
   it.each([
@@ -70,6 +94,6 @@ describe('signInAppHost', () => {
     ['an absolute address', `https://evil.example${backlink('https://www.plneuro.xyz/callback')}`],
     ['nothing', ''],
   ])('names nothing for %s', (_name, value) => {
-    expect(signInAppHost(value)).toBeNull();
+    expect(signInApp(value)).toBeNull();
   });
 });

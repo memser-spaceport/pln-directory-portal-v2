@@ -10,31 +10,41 @@
 /** The page that asks a signed-out visitor to sign in for another app, with none of the directory around it. */
 export const SIGN_IN_PAGE_PATH = '/sign-in';
 
+const PARTNER_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
 const cookieDomain = () => (process.env.COOKIE_DOMAIN || '').trim().replace(/^\./, '').toLowerCase();
 
+export interface SignInPartnerOrigin {
+  /** The partner's name, as the Directory API knows it (`neuro-atlas`). */
+  partner: string;
+  origin: string;
+}
+
 /**
- * Partner origins from `SIGN_IN_PARTNER_ORIGINS`, comma separated: `https://www.plneuro.xyz,https://example.org`.
- * An entry is an origin and nothing more: https, no path, no credentials. Anything else is ignored, so a typo
- * never widens the list.
+ * Partner origins from `SIGN_IN_PARTNER_ORIGINS`: comma separated `name=origin` pairs, for example
+ * `neuro-atlas=https://www.plneuro.xyz`. A partner may have several origins. An origin is https with no path and no
+ * credentials. Any other entry is ignored, so a typo never widens the list.
  */
-export function partnerCallbackOrigins(): string[] {
+export function partnerCallbackOrigins(): SignInPartnerOrigin[] {
   return (process.env.SIGN_IN_PARTNER_ORIGINS || '')
     .split(',')
     .map((entry) => entry.trim())
     .filter(Boolean)
     .flatMap((entry) => {
+      const separator = entry.indexOf('=');
+      const partner = entry.slice(0, separator).trim();
+      if (separator < 1 || !PARTNER_NAME.test(partner)) return [];
       try {
-        const url = new URL(entry);
+        const url = new URL(entry.slice(separator + 1).trim());
         const bare = url.protocol === 'https:' && !url.username && !url.password && url.pathname === '/';
-        return bare && !url.search && !url.hash ? [url.origin] : [];
+        return bare && !url.search && !url.hash ? [{ partner, origin: url.origin }] : [];
       } catch {
         return [];
       }
     });
 }
 
-/** A callback an app may receive its sign-in code on, or null. */
-export function signInCallbackUrl(value: string | null | undefined): URL | null {
+function parse(value: string | null | undefined): { url: URL; partner: string | null } | null {
   if (!value) return null;
   try {
     const url = new URL(value);
@@ -43,23 +53,31 @@ export function signInCallbackUrl(value: string | null | undefined): URL | null 
     const domain = cookieDomain();
     const underDomain = !!domain && (url.hostname === domain || url.hostname.endsWith(`.${domain}`));
     const secure = url.protocol === 'https:' || (domain === 'localhost' && url.protocol === 'http:');
-    if (underDomain && secure) return url;
+    if (underDomain && secure) return { url, partner: null };
 
-    return partnerCallbackOrigins().includes(url.origin) ? url : null;
+    const match = partnerCallbackOrigins().find((item) => item.origin === url.origin);
+    return match ? { url, partner: match.partner } : null;
   } catch {
     return null;
   }
 }
 
+/** A callback an app may receive its sign-in code on, or null. */
+export function signInCallbackUrl(value: string | null | undefined): URL | null {
+  return parse(value)?.url ?? null;
+}
+
 /**
- * The host of the app a `/sign-in/authorize?...` backlink returns to, for the sign-in page to name. Null unless the
- * backlink is that route with an allowed callback, so the page never shows a host LabOS would not send a code to.
+ * The app a `/sign-in/authorize?...` backlink returns to: its host, for the sign-in page to name, and the partner's
+ * name when it is a partner app. Null unless the backlink is that route with an allowed callback, so the page never
+ * names a host LabOS would not send a code to.
  */
-export function signInAppHost(backlink: string | null | undefined): string | null {
+export function signInApp(backlink: string | null | undefined): { host: string; partner: string | null } | null {
   if (!backlink?.startsWith('/sign-in/authorize?')) return null;
   try {
     const params = new URL(backlink, 'https://placeholder.invalid').searchParams;
-    return signInCallbackUrl(params.get('redirect_uri'))?.hostname ?? null;
+    const callback = parse(params.get('redirect_uri'));
+    return callback ? { host: callback.url.hostname, partner: callback.partner } : null;
   } catch {
     return null;
   }

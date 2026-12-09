@@ -1,6 +1,10 @@
-import { PillKey } from '../types';
-import { COLLECTIONS, RECENT_SUMMARY_HEADING } from '../constants';
+import { PillKey, SummaryHeading } from '../types';
+import { COLLECTION_HEADINGS, RECENT_SUMMARY_HEADING } from '../constants';
 
-export function getSummaryHeading(key: PillKey): { title: string; description: string } {
-  return COLLECTIONS.find((collection) => collection.key === key) ?? RECENT_SUMMARY_HEADING;
+export function getSummaryHeading(key: PillKey): SummaryHeading {
+  if (key === 'recent') {
+    return RECENT_SUMMARY_HEADING;
+  }
+
+  return COLLECTION_HEADINGS[key];
 }

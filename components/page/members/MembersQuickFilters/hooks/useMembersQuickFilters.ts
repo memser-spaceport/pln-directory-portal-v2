@@ -10,6 +10,7 @@ import { getPillParams } from '../utils/getPillParams';
 import { getActivePill } from '../utils/getActivePill';
 import { getHiddenPills } from '../utils/getHiddenPills';
 import { buildCollections } from '../utils/buildCollections';
+import { isRolePillPending } from '../utils/isRolePillPending';
 import { countMembersFilters } from '../../utils/countMembersFilters';
 import { useCollectionPreviews } from './useCollectionPreviews';
 import { useGetCollectionRoles } from './useGetCollectionRoles';
@@ -26,7 +27,11 @@ export function useMembersQuickFilters() {
   const previews = useCollectionPreviews(pillParamsByKey);
   const hiddenKeys = getHiddenPills({ founders: founderRoles, researchers: researchRoles });
   const activePill = getActivePill({ params, pillParamsByKey });
-  const summary = useCollectionSummary({ activePill, pillParamsByKey });
+  const isPillPending = isRolePillPending({
+    params,
+    isRolesLoading: founderRoles.isLoading || researchRoles.isLoading,
+  });
+  const summary = useCollectionSummary({ activePill, pillParamsByKey, isPillPending });
 
   // Pressing the active pill goes back to All. A role pill pressed (from its card) before its roles load does nothing.
   const choose = (key: QuickFilterKey) => {

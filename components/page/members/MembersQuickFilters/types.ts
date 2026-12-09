@@ -66,10 +66,14 @@ export interface SummaryStat {
   label: string;
 }
 
-export interface CollectionSummaryData {
+export interface SummaryHeading {
   title: string;
   description: string;
-  /** Missing while loading, and on error. */
+}
+
+export interface CollectionSummaryData {
+  /** Undefined while a deep-linked role pill waits for its role set, so no wrong title shows. */
+  heading?: SummaryHeading;
   stats?: SummaryStat[];
   isLoading: boolean;
 }

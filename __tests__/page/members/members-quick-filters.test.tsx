@@ -5,7 +5,7 @@ import { useFilterStore } from '@/services/members/store';
 import { useMembersFilterHydration } from '@/services/members/useMembersFilterHydration';
 import { MembersQuickFilters } from '@/components/page/members/MembersQuickFilters';
 
-const DEFAULT_ROLES: Record<string, { data?: string[]; isError: boolean }> = {
+const DEFAULT_ROLES: Record<string, { data?: string[]; isError: boolean; isLoading?: boolean }> = {
   founder: { data: ['Founder', 'Co-Founder'], isError: false },
   research: { data: ['Researcher'], isError: false },
 };
@@ -259,6 +259,35 @@ describe('MembersQuickFilters', () => {
       expect(allMembersHeading()).not.toBeInTheDocument();
     });
 
+    it('is not busy once the figures are in', () => {
+      setUrlParams('isInvestor=true');
+      render(<MembersQuickFilters totalMembers={27} />);
+
+      expect(summary()).toHaveAttribute('aria-busy', 'false');
+    });
+
+    it('holds a pending header, with no title, for a roles deep link while the role sets load', () => {
+      mockRoles = {
+        founder: { data: undefined, isError: false, isLoading: true },
+        research: { data: undefined, isError: false, isLoading: true },
+      };
+      setUrlParams('roles=Founder|Co-Founder&search=ada');
+      render(<MembersQuickFilters totalMembers={27} />);
+
+      const pending = screen.getByRole('region', { name: 'Loading collection' });
+      expect(pending).toHaveAttribute('aria-busy', 'true');
+      expect(within(pending).queryByText(/Founders|Researchers/)).not.toBeInTheDocument();
+      expect(summary()).not.toBeInTheDocument();
+    });
+
+    it('has no pending header when another pill param is set alongside roles', () => {
+      mockRoles = { ...DEFAULT_ROLES, founder: { data: undefined, isError: false, isLoading: true } };
+      setUrlParams('roles=Founder&isInvestor=true');
+      render(<MembersQuickFilters totalMembers={27} />);
+
+      expect(screen.queryByRole('region', { name: 'Loading collection' })).not.toBeInTheDocument();
+    });
+
     it('is not shown at rest', () => {
       render(<MembersQuickFilters totalMembers={27} />);
       expect(summary()).not.toBeInTheDocument();
@@ -299,6 +328,7 @@ describe('MembersQuickFilters', () => {
       const { container } = render(<MembersQuickFilters totalMembers={27} />);
 
       expect(within(summary()!).getByRole('heading', { name: 'Investors' })).toBeInTheDocument();
+      expect(summary()).toHaveAttribute('aria-busy', 'true');
       expect(container.querySelectorAll('.react-loading-skeleton').length).toBeGreaterThan(0);
       expect(within(summary()!).queryByRole('term')).not.toBeInTheDocument();
     });

@@ -1,4 +1,4 @@
-import { CollectionDefinition, PillParams, QuickFilterKey, StatKey } from './types';
+import { CollectionDefinition, CollectionKey, PillParams, QuickFilterKey, StatKey, SummaryHeading } from './types';
 
 export const ALL_PILL = 'all' as const;
 
@@ -41,13 +41,23 @@ export const COLLECTION_PREVIEW_LIMIT = 3;
 
 export const COUNT_ONLY_LIMIT = 1;
 
-export const COLLECTIONS: CollectionDefinition[] = [
-  { key: 'founders', title: 'Founders', description: 'Anyone with founder in their role' },
-  { key: 'investors', title: 'Investors', description: 'Members with an investor profile' },
-  { key: 'researchers', title: 'Researchers', description: 'Anyone with research in their role' },
-];
+export const COLLECTION_HEADINGS: Record<CollectionKey, SummaryHeading> = {
+  founders: { title: 'Founders', description: 'Anyone with founder in their role' },
+  investors: { title: 'Investors', description: 'Members with an investor profile' },
+  researchers: { title: 'Researchers', description: 'Anyone with research in their role' },
+};
 
-export const RECENT_SUMMARY_HEADING = { title: 'Joined this month', description: 'Who joined in the last 30 days' };
+export const COLLECTION_ORDER: CollectionKey[] = ['founders', 'investors', 'researchers'];
+
+export const COLLECTIONS: CollectionDefinition[] = COLLECTION_ORDER.map((key) => ({
+  key,
+  ...COLLECTION_HEADINGS[key],
+}));
+
+export const RECENT_SUMMARY_HEADING: SummaryHeading = {
+  title: 'Joined this month',
+  description: 'Who joined in the last 30 days',
+};
 
 export const STAT_ORDER: StatKey[] = ['members', 'teams', 'officeHoursHeld', 'projects'];
 

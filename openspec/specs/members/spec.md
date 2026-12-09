@@ -26,13 +26,13 @@ The Members list SHALL have one search field, named "Search members", next to "M
 
 A row of pills SHALL sit under the toolbar: All, Founders, Investors, Researchers, Joined this month. One pill at most is pressed. Each pill except All SHALL show its count: the `total` of `/v1/members-search` for that pill's params, with the viewer's token. Each pill SHALL set existing list params:
 
-| Pill | Params |
-|---|---|
-| All | none of the pill params |
-| Founders | `roles` = the top 50 roles that match "founder" (`/v1/members/autocomplete/roles?q=founder&limit=50`), pipe-joined |
-| Investors | `isInvestor=true` |
-| Researchers | `roles` = the top 50 roles that match "research" (`/v1/members/autocomplete/roles?q=research&limit=50`), pipe-joined |
-| Joined this month | `isRecent=true` (members created in the last 30 days) |
+| Pill              | Params                                                                                                               |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------- |
+| All               | none of the pill params                                                                                              |
+| Founders          | `roles` = the top 50 roles that match "founder" (`/v1/members/autocomplete/roles?q=founder&limit=50`), pipe-joined   |
+| Investors         | `isInvestor=true`                                                                                                    |
+| Researchers       | `roles` = the top 50 roles that match "research" (`/v1/members/autocomplete/roles?q=research&limit=50`), pipe-joined |
+| Joined this month | `isRecent=true` (members created in the last 30 days)                                                                |
 
 Choosing a pill SHALL first clear every pill param — `roles`, `isInvestor`, `investorType`, `minTypicalCheckSize`, `maxTypicalCheckSize`, `investmentFocus`, `isRecent` — then set its own. The investor details are cleared because they only filter investor profiles and `investorType` turns `isInvestor` on. `search`, sort, view type and the other rail filters SHALL stay. Pressing the pressed pill SHALL return to All. Founders and Researchers SHALL be disabled until their roles load; if their roles fail to load or match none, that pill and its card SHALL not show. The pressed pill SHALL follow the params: a pill is pressed when the set pill params are exactly its own (roles compared as a set, in any order); All is pressed when none is set; when some are set but match no pill, no pill is pressed. The rail's Roles checkboxes SHALL show the Founders or Researchers roles as checked. The pills and cards SHALL not show until the page's filters have been read from the URL, so they never show a state the list does not have.
 
@@ -68,13 +68,29 @@ Choosing a pill SHALL first clear every pill param — `roles`, `isInvestor`, `i
 
 ### Requirement: Collection cards at rest
 
-When no list filter and no search is set (sort, view type and other URL params such as `utm_*` do not count), the page SHALL show three cards above the list: Founders ("Anyone with founder in their role"), Investors ("Members with an investor profile") and Researchers ("Anyone with research in their role"). Each card SHALL have an abstract art cover with a frosted panel holding its title, count and description, a "See all" button, and the first 3 members from `/v1/members-search` with the pill's params and `limit=3`, in the API's order, with the viewer's token, each with avatar, name and "Team · Role", linking to `/members/<uid>`. "See all" and a press anywhere on the card outside a member link SHALL apply that card's pill. On phones the cards SHALL show the cover only. Any filter, search or pill SHALL hide the cards.
+When no list filter and no search is set (sort, view type and other URL params such as `utm_*` do not count), the page SHALL show three cards above the list: Founders ("Anyone with founder in their role"), Investors ("Members with an investor profile") and Researchers ("Anyone with research in their role"). Each card SHALL have an abstract art cover with a frosted panel holding its title, count and description, a "See all" button, and the first 3 members from `/v1/members-search` with the pill's params and `limit=3`, in the API's order, with the viewer's token, each with avatar, name and "Team · Role", linking to `/members/<uid>`. "See all" and a press anywhere on the card outside a member link SHALL apply that card's pill. On phones the cards SHALL show the cover only. Any filter, search or pill SHALL hide the cards. An "All members N" heading (N = the list total) SHALL sit between the cards and the list, at rest only.
 
 #### Scenario: See all
 
 - **GIVEN** the viewer at rest on `/members`
 - **WHEN** they press See all on the Researchers card
 - **THEN** the Researchers pill is pressed and the cards go
+
+### Requirement: Collection header for a chosen pill
+
+When Founders, Investors, Researchers or Joined this month is pressed, the page SHALL show that collection's header above the list in place of the cards: its title and one-line description (the card's own; Joined this month: "Who joined in the last 30 days"), then a stats strip "N members | N teams | N office hours held | N projects" from `GET /v1/members-search/stats` with the pill's own params only (as the pill counts, not the search or other rail filters), with the viewer's token. A zero figure SHALL be left out; a figure of 1 SHALL use the singular. The title and description SHALL show at once, with placeholders for the figures while they load; if the stats fail, the strip SHALL not show and the title and description stay. There are no breakdown lists. With no pill pressed, or params that match no pill, there is no header. On phones the figures SHALL sit in a two-up grid of tiles; from 640px in one row.
+
+#### Scenario: Investors header
+
+- **GIVEN** a viewer on `/members`
+- **WHEN** they press Investors and then search for "ada"
+- **THEN** the header reads "Investors", "Members with an investor profile" and the investor collection's totals, unchanged by the search
+
+#### Scenario: Stats unavailable
+
+- **GIVEN** `/v1/members-search/stats` answers with an error
+- **WHEN** the viewer presses Founders
+- **THEN** the header shows "Founders" and its description without figures
 
 ### Requirement: Empty result
 

@@ -1,4 +1,4 @@
-import { CollectionDefinition, PillParams, QuickFilterKey } from './types';
+import { CollectionDefinition, PillParams, QuickFilterKey, StatKey } from './types';
 
 export const ALL_PILL = 'all' as const;
 
@@ -46,3 +46,14 @@ export const COLLECTIONS: CollectionDefinition[] = [
   { key: 'investors', title: 'Investors', description: 'Members with an investor profile' },
   { key: 'researchers', title: 'Researchers', description: 'Anyone with research in their role' },
 ];
+
+export const RECENT_SUMMARY_HEADING = { title: 'Joined this month', description: 'Who joined in the last 30 days' };
+
+export const STAT_ORDER: StatKey[] = ['members', 'teams', 'officeHoursHeld', 'projects'];
+
+export const STAT_LABELS: Record<StatKey, { one: string; other: string }> = {
+  members: { one: 'member', other: 'members' },
+  teams: { one: 'team', other: 'teams' },
+  officeHoursHeld: { one: 'office hour held', other: 'office hours held' },
+  projects: { one: 'project', other: 'projects' },
+};

@@ -13,6 +13,7 @@ import { buildCollections } from '../utils/buildCollections';
 import { countMembersFilters } from '../../utils/countMembersFilters';
 import { useCollectionPreviews } from './useCollectionPreviews';
 import { useGetCollectionRoles } from './useGetCollectionRoles';
+import { useCollectionSummary } from './useCollectionSummary';
 
 export function useMembersQuickFilters() {
   const { params, setAllParams } = useFilterStore();
@@ -25,6 +26,7 @@ export function useMembersQuickFilters() {
   const previews = useCollectionPreviews(pillParamsByKey);
   const hiddenKeys = getHiddenPills({ founders: founderRoles, researchers: researchRoles });
   const activePill = getActivePill({ params, pillParamsByKey });
+  const summary = useCollectionSummary({ activePill, pillParamsByKey });
 
   // Pressing the active pill goes back to All. A role pill pressed (from its card) before its roles load does nothing.
   const choose = (key: QuickFilterKey) => {
@@ -39,6 +41,7 @@ export function useMembersQuickFilters() {
     pills: buildPills({ activePill, pillParamsByKey, previews, hiddenKeys }),
     collections: buildCollections({ previews, hiddenKeys }),
     isAtRest: countMembersFilters(params) === 0,
+    summary,
     choose,
   };
 }

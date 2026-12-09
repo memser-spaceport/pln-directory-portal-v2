@@ -20,6 +20,21 @@ const TOTALS: Record<string, number> = {
 
 const mockPreviewCalls: { query: string | undefined; limit: number }[] = [];
 
+const STATS = { members: 12, teams: 0, officeHoursHeld: 1, projects: 5 };
+let mockStats: { data?: typeof STATS; isLoading: boolean; isError: boolean } = {
+  data: STATS,
+  isLoading: false,
+  isError: false,
+};
+const mockStatsQueries: (string | undefined)[] = [];
+
+jest.mock('@/components/page/members/MembersQuickFilters/hooks/useGetMembersStats', () => ({
+  useGetMembersStats: (query: string | undefined) => {
+    mockStatsQueries.push(query);
+    return query === undefined ? { data: undefined, isLoading: false, isError: false } : mockStats;
+  },
+}));
+
 jest.mock('@/components/page/members/MembersQuickFilters/hooks/useGetCollectionRoles', () => ({
   useGetCollectionRoles: (query: string) => mockRoles[query],
 }));
@@ -43,13 +58,16 @@ jest.mock('@/components/page/members/MembersQuickFilters/hooks/useGetMembersPrev
 const setUrlParams = (query: string) => act(() => useFilterStore.getState().setAllParams(new URLSearchParams(query)));
 const storeParams = () => Object.fromEntries(useFilterStore.getState().params);
 const pill = (name: RegExp) => screen.getByRole('button', { name });
-const cards = () => screen.queryAllByRole('region');
+const cards = () =>
+  screen.queryAllByRole('region').filter((region) => !region.getAttribute('aria-label')?.startsWith('About '));
 const allMembersHeading = () => screen.queryByRole('heading', { name: 'All members 27' });
 
 describe('MembersQuickFilters', () => {
   beforeEach(() => {
     mockPreviewCalls.length = 0;
     mockRoles = { ...DEFAULT_ROLES };
+    mockStats = { data: STATS, isLoading: false, isError: false };
+    mockStatsQueries.length = 0;
     setUrlParams('');
     act(() => useMembersFilterHydration.getState().setHydrated(true));
   });
@@ -220,5 +238,79 @@ describe('MembersQuickFilters', () => {
 
     expect(pill(/^All$/)).toHaveAttribute('aria-pressed', 'true');
     expect(cards()).toHaveLength(3);
+  });
+
+  describe('collection header', () => {
+    const summary = () => screen.queryByRole('region', { name: /^About / });
+
+    it.each([
+      ['roles=Founder|Co-Founder', 'Founders', 'Anyone with founder in their role'],
+      ['isInvestor=true', 'Investors', 'Members with an investor profile'],
+      ['roles=Researcher', 'Researchers', 'Anyone with research in their role'],
+      ['isRecent=true', 'Joined this month', 'Who joined in the last 30 days'],
+    ])('shows the header for %s: %s', (query, title, description) => {
+      setUrlParams(query);
+      render(<MembersQuickFilters totalMembers={27} />);
+
+      const header = screen.getByRole('region', { name: `About ${title}` });
+      expect(within(header).getByRole('heading', { name: title })).toBeInTheDocument();
+      expect(within(header).getByText(description)).toBeInTheDocument();
+      expect(cards()).toHaveLength(0);
+      expect(allMembersHeading()).not.toBeInTheDocument();
+    });
+
+    it('is not shown at rest', () => {
+      render(<MembersQuickFilters totalMembers={27} />);
+      expect(summary()).not.toBeInTheDocument();
+    });
+
+    it('is not shown when the pill params match no pill', () => {
+      setUrlParams('roles=CTO');
+      render(<MembersQuickFilters totalMembers={27} />);
+      expect(summary()).not.toBeInTheDocument();
+    });
+
+    it('shows the non-zero stats as figures, singular for one, and leaves zeros out', () => {
+      setUrlParams('isInvestor=true');
+      render(<MembersQuickFilters totalMembers={27} />);
+
+      const terms = within(summary()!)
+        .getAllByRole('term')
+        .map((term) => term.textContent);
+      const figures = within(summary()!)
+        .getAllByRole('definition')
+        .map((figure) => figure.textContent);
+      expect(terms).toEqual(['members', 'office hour held', 'projects']);
+      expect(figures).toEqual(['12', '1', '5']);
+    });
+
+    it('keeps the title and description but no stats when the stats fail', () => {
+      mockStats = { data: undefined, isLoading: false, isError: true };
+      setUrlParams('isRecent=true');
+      render(<MembersQuickFilters totalMembers={27} />);
+
+      expect(within(summary()!).getByText('Who joined in the last 30 days')).toBeInTheDocument();
+      expect(within(summary()!).queryByRole('term')).not.toBeInTheDocument();
+    });
+
+    it('holds the stats row with placeholders while the stats load', () => {
+      mockStats = { data: undefined, isLoading: true, isError: false };
+      setUrlParams('isInvestor=true');
+      const { container } = render(<MembersQuickFilters totalMembers={27} />);
+
+      expect(within(summary()!).getByRole('heading', { name: 'Investors' })).toBeInTheDocument();
+      expect(container.querySelectorAll('.react-loading-skeleton').length).toBeGreaterThan(0);
+      expect(within(summary()!).queryByRole('term')).not.toBeInTheDocument();
+    });
+
+    it("asks for the stats of the pill's own params, with repeated keys, not the search", () => {
+      setUrlParams('roles=Founder|Co-Founder&search=ada');
+      render(<MembersQuickFilters totalMembers={27} />);
+
+      expect(mockStatsQueries.filter(Boolean).map((query) => decodeURIComponent(query!))).toContain(
+        'roles=Founder&roles=Co-Founder',
+      );
+      expect(mockStatsQueries.filter(Boolean).every((query) => !query!.includes('search'))).toBe(true);
+    });
   });
 });

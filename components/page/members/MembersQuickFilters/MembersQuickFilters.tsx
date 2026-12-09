@@ -5,6 +5,7 @@ import { useMembersFilterHydration } from '@/services/members/useMembersFilterHy
 import { useMembersQuickFilters } from './hooks/useMembersQuickFilters';
 import { QuickFilterPills } from './components/QuickFilterPills';
 import { AllMembersHeading } from './components/AllMembersHeading';
+import { CollectionSummary } from './components/CollectionSummary';
 import { MemberCollectionCard } from './components/MemberCollectionCard';
 
 import s from './MembersQuickFilters.module.scss';
@@ -19,7 +20,7 @@ export function MembersQuickFilters(props: Props) {
   const { totalMembers } = props;
 
   const isHydrated = useMembersFilterHydration((state) => state.isHydrated);
-  const { pills, collections, isAtRest, choose } = useMembersQuickFilters();
+  const { pills, collections, isAtRest, summary, choose } = useMembersQuickFilters();
 
   // The filter store keeps the last visit's params until the URL sync (in the later-streamed rail) reads this URL.
   if (!isHydrated) {
@@ -29,6 +30,7 @@ export function MembersQuickFilters(props: Props) {
   return (
     <div className={s.root}>
       <QuickFilterPills pills={pills} onChoose={choose} />
+      {summary && <CollectionSummary summary={summary} />}
       {isAtRest && (
         <>
           <div className={s.collections}>

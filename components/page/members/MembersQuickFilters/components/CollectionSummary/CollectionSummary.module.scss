@@ -1,0 +1,105 @@
+@use 'styles/media';
+
+// The members-impact prototype's collection summary (`.summary`, `.summaryHead`, `.summaryStats`), head only.
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 12px;
+  background: var(--background-base-white, #ffffff);
+
+  @include media.breakpoint-1024 {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 32px;
+    padding: 20px 24px;
+  }
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.description {
+  margin: 0;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+// Phones: a two-up grid of soft tiles, an odd last tile spanning the row. From 640: one row, a hairline between.
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+
+  @include media.tablet-portrait {
+    display: flex;
+    gap: 0;
+  }
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  @include media.mobile-only {
+    padding: 12px;
+    border-radius: 8px;
+    background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+
+    &:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @include media.tablet-portrait {
+    padding: 0 20px;
+    border-left: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+
+    &:first-child {
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+}
+
+.figure {
+  order: -1;
+  margin: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.statLabel {
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  white-space: nowrap;
+
+  // On the phone tiles' grey the tertiary grey fades; one step darker.
+  @include media.mobile-only {
+    color: var(--foreground-neutral-secondary, #455468);
+  }
+}

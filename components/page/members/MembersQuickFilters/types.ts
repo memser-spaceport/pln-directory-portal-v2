@@ -50,3 +50,26 @@ export interface MembersSearchMember {
   image?: { url?: string } | null;
   teamMemberRoles?: { role?: string | null; mainTeam?: boolean; team?: { name?: string } | null }[];
 }
+
+export interface MembersStats {
+  members: number;
+  teams: number;
+  officeHoursHeld: number;
+  projects: number;
+}
+
+export type StatKey = keyof MembersStats;
+
+export interface SummaryStat {
+  key: StatKey;
+  value: number;
+  label: string;
+}
+
+export interface CollectionSummaryData {
+  title: string;
+  description: string;
+  /** Missing while loading, and on error. */
+  stats?: SummaryStat[];
+  isLoading: boolean;
+}

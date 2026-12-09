@@ -41,7 +41,7 @@ export function NearYouCard({
   const titleId = useId();
   if (!city) {
     return (
-      <section className={s.card} aria-label="Events near you">
+      <section className={s.card} aria-label="Events near you" data-side-card>
         <h2 className={s.title}>See events near you</h2>
         <p className={s.empty}>Add your location to your profile and we&apos;ll show what&apos;s coming up nearby.</p>
         <Link href={profileHref} className={s.link}>
@@ -51,7 +51,7 @@ export function NearYouCard({
     );
   }
   return (
-    <section className={s.card} aria-labelledby={titleId}>
+    <section className={s.card} aria-labelledby={titleId} data-side-card>
       <div className={s.head}>
         <h2 id={titleId} className={clsx(s.title, side.titleIcon)}>
           <PinGlyph />

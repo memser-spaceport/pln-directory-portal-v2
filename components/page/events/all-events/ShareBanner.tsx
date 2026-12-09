@@ -3,6 +3,7 @@
 import { Button } from '@/components/common/Button';
 import { CheckIcon } from '@/components/icons';
 import { JobAlertShell } from '@/components/page/jobs/JobAlertShell';
+import { CopyStatus } from '@/components/ui/CopyStatus';
 // The job board's filtered-view offer, by its chrome and stylesheet only: JobAlertBanner itself saves an alert.
 import ja from '@/components/page/jobs/JobAlertBanner/JobAlertBanner.module.scss';
 import { copyStateLabel, useCopyToClipboard } from '@/hooks/useCopyToClipboard';
@@ -28,6 +29,7 @@ export function ShareBanner({
   onCopied: () => void;
 }) {
   const { copy, state } = useCopyToClipboard();
+  const copyLabel = copyStateLabel(state, 'Copy link', 'Link copied');
   return (
     <div className={s.shareBanner} data-testid="events-share-banner">
       <JobAlertShell>
@@ -51,14 +53,14 @@ export function ShareBanner({
           <Button
             size="m"
             type="button"
-            aria-live="polite"
             onClick={async () => {
               if ((await copy(getLink())) === 'copied') onCopied();
             }}
           >
             {state === 'copied' && <CheckIcon width={16} height={16} />}
-            {copyStateLabel(state, 'Copy link', 'Link copied')}
+            {copyLabel}
           </Button>
+          <CopyStatus state={state} label={copyLabel} />
         </div>
       </JobAlertShell>
     </div>

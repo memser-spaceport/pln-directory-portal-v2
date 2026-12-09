@@ -127,9 +127,16 @@ export function ListView({
     return () => document.removeEventListener('scroll', onScroll, true);
   }, [calendar, dayKeys]);
 
-  // The recent past above Today (LAB-3576). It folds away by itself when the filters leave none.
+  // The recent past above Today (LAB-3576). It folds away by itself when it goes (Past, or filters that leave none),
+  // and stays folded when it comes back: only the bar unfolds it, with its scroll and its event.
   const [pastOpen, setPastOpen] = useState(false);
-  const pastShown = pastOpen && !!pastInline?.length;
+  const pastAvailable = !!pastInline?.length;
+  const [pastWasAvailable, setPastWasAvailable] = useState(pastAvailable);
+  if (pastAvailable !== pastWasAvailable) {
+    setPastWasAvailable(pastAvailable);
+    if (!pastAvailable) setPastOpen(false);
+  }
+  const pastShown = pastOpen && pastAvailable;
   const todayRef = useRef<HTMLDivElement>(null);
   const liveRef = useRef<HTMLDivElement>(null);
   // Folding from the rule: the live list's top on screen before the fold, put back after it.

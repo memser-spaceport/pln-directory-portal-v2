@@ -1701,11 +1701,17 @@ describe('the share banner (LAB-3576)', () => {
     fireEvent.click(within(screen.getByRole('group', { name: 'Location' })).getByRole('button', { name: /^Lisbon/ }));
     expect(banner()).toHaveTextContent('Share these events with their filters.');
     expect(banner()).toHaveTextContent('The link opens this view: Neurotech · Lisbon.');
+    // The shared live region says it (LAB-3480), not the button: a live button re-reads its whole label.
+    const status = banner()!.querySelector('[data-copy-status]') as HTMLElement;
+    expect(status).toHaveAttribute('aria-live', 'polite');
+    expect(status).toHaveTextContent('');
+    expect(within(banner()!).getByRole('button', { name: 'Copy link' })).not.toHaveAttribute('aria-live');
     await act(async () => {
       fireEvent.click(within(banner()!).getByRole('button', { name: 'Copy link' }));
     });
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/events/all?focus=FA4&city=Lisbon`);
     expect(within(banner()!).getByRole('button', { name: 'Link copied' })).toBeInTheDocument();
+    expect(status).toHaveTextContent('Link copied');
     expect(analytics.onEventsShareBannerLinkCopied).toHaveBeenCalledWith({ view: 'list', filters_count: 2 });
   });
 

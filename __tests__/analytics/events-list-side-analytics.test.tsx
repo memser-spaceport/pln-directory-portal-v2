@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { useEventsAnalytics } from '@/analytics/events.analytics';
 import { useCurrentUserStore } from '@/services/auth/store';
 
-/* LAB-3576: the recent past unfolded above Today, presses in the List's side cards, and the share banner. */
+/* LAB-3576: the recent past unfolded above Today, and presses in the List's side cards. */
 
 const capture = jest.fn();
 jest.mock('posthog-js/react', () => ({ usePostHog: () => ({ capture }) }));
@@ -30,22 +30,4 @@ it('sends events-side-card-clicked with the card and what was pressed', () => {
     ['events-side-card-clicked', 'going', 'profile'],
     ['events-side-card-clicked', 'hosts', 'host'],
   ]);
-});
-
-it('sends events-share-banner-link-copied with the view and how many filters the link carries', () => {
-  const { result } = renderHook(() => useEventsAnalytics());
-  result.current.onEventsShareBannerLinkCopied({ view: 'map', filters_count: 2 });
-  expect(capture).toHaveBeenCalledWith(
-    'events-share-banner-link-copied',
-    expect.objectContaining({ view: 'map', filters_count: 2 }),
-  );
-});
-
-it('sends events-share-banner-dismissed with the view and how many filters were applied (LAB-3592)', () => {
-  const { result } = renderHook(() => useEventsAnalytics());
-  result.current.onEventsShareBannerDismissed({ view: 'calendar', filters_count: 3 });
-  expect(capture).toHaveBeenCalledWith(
-    'events-share-banner-dismissed',
-    expect.objectContaining({ view: 'calendar', filters_count: 3 }),
-  );
 });

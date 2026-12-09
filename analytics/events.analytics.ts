@@ -301,16 +301,6 @@ export const useEventsAnalytics = () => {
     captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_SIDE_CARD_CLICKED, params);
   }
 
-  /** All Events (LAB-3576): "Copy link" in the share banner, with the view and how many filters the link carries. */
-  function onEventsShareBannerLinkCopied(params: { view: string; filters_count: number }) {
-    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_SHARE_BANNER_LINK_COPIED, params);
-  }
-
-  /** All Events (LAB-3592): the share banner's ✕, with the view and how many filters were applied. */
-  function onEventsShareBannerDismissed(params: { view: string; filters_count: number }) {
-    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_SHARE_BANNER_DISMISSED, params);
-  }
-
   /** All Events (LAB-3394): the location dialog opened from Near you's rows, and a location saved there. */
   function onEventsLocationDialogOpened(params: { from: 'add' | 'change' | 'no-events' }) {
     captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_LOCATION_DIALOG_OPENED, params);
@@ -393,8 +383,6 @@ export const useEventsAnalytics = () => {
     onEventsCitySelected,
     onEventsPastUnfolded,
     onEventsSideCardClicked,
-    onEventsShareBannerLinkCopied,
-    onEventsShareBannerDismissed,
     onEventsLocationDialogOpened,
     onEventsLocationSaved,
     onEventGoingMarked,

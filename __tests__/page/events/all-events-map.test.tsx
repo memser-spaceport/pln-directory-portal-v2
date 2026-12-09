@@ -113,6 +113,8 @@ jest.mock('next/navigation', () => ({
 }));
 jest.mock('next/dynamic', () => () => () => null);
 jest.mock('@/components/page/events/EventDrawer/EventDrawer', () => ({ EventDrawer: () => null }));
+// The share tip's storage needs a QueryClient; its behaviour is all-events-page.test.tsx's.
+jest.mock('@/hooks/useOneTimeCallout', () => ({ useOneTimeCallout: () => ({ open: false, dismiss: jest.fn() }) }));
 jest.mock('@/analytics/events.analytics', () => ({
   useEventsAnalytics: () => ({
     onEventsViewChanged: jest.fn(),
@@ -120,8 +122,6 @@ jest.mock('@/analytics/events.analytics', () => ({
     onEventsCitySelected: jest.fn(),
     onEventsPastUnfolded: jest.fn(),
     onEventsSideCardClicked: jest.fn(),
-    onEventsShareBannerLinkCopied: jest.fn(),
-    onEventsShareBannerDismissed: jest.fn(),
     onSubmitEventButtonClicked: jest.fn(),
     onGoToEventsButtonClicked: jest.fn(),
   }),

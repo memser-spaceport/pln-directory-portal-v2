@@ -1,16 +1,28 @@
 'use client';
 
 import clsx from 'clsx';
-import { useState, type Ref } from 'react';
+import { useId, useRef, useState, type Ref } from 'react';
 import { Menu } from '@base-ui-components/react/menu';
+import * as TooltipPrimitive from '@radix-ui/react-tooltip';
+import { useMedia } from 'react-use';
 
 import { CheckIcon, ShareIcon } from '@/components/icons';
 import { CopyStatus } from '@/components/ui/CopyStatus';
 import { copyStateLabel, useCopyToClipboard } from '@/hooks/useCopyToClipboard';
+import { useOneTimeCallout } from '@/hooks/useOneTimeCallout';
+// The product's callout tooltip, the brand-blue `highlight` variant, as the header's Help callout uses it (HelpMenu).
+import tip from '@/components/core/tooltip/tooltip.module.css';
 
 import { EmbedIcon } from './icons';
 import page from './AllEventsPage.module.scss';
 import s from './ShareMenu.module.scss';
+
+/** The share tip: once per visitor, across devices for a member (`useOneTimeCallout`). */
+export const SHARE_TIP_KEY = 'events_share_tip';
+export const SHARE_TIP_TEXT = 'Share these events with their filters. The link opens this exact view.';
+export const SHARE_TIP_DISMISS = 'Got it';
+/** Where Share shows (`.trigger`, `media.breakpoint-1024`): the tip is desktop-only. */
+const SHARE_SHOWN_QUERY = '(min-width: 1024px)';
 
 function LinkIcon() {
   return (
@@ -31,27 +43,86 @@ function LinkIcon() {
  * with "Copy link" and "Embed on a website". On Base UI's Menu, as the Home news share menu (`NewsShareMenu`), with
  * the jobs ReferMenu's popover look. A press outside or Escape closes it. "Copy link" uses the shared copy hook: it
  * reads "Link copied" for 2 s and keeps the menu open. "Embed on a website" closes it and opens the Embed dialog.
+ *
+ * The share tip points at Share once per visitor, the header Help callout's look and behaviour: while the page wants it
+ * (`tipWanted`), the screen is 1024px or wider (where Share shows) and the visitor has not dismissed it. "Got it", Escape
+ * or opening the menu dismiss it for good; a press elsewhere leaves it, and a narrower screen only hides it.
  */
 export function ShareMenu({
   getLink,
   onEmbed,
   triggerRef,
+  tipWanted = false,
 }: {
   getLink: () => string;
   onEmbed: () => void;
   /** Share itself: the page gives focus back to it when the Embed dialog closes. */
   triggerRef?: Ref<HTMLButtonElement>;
+  /** The page's moment for the share tip: the visitor's first filter is on and nothing covers the page. */
+  tipWanted?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const { state, copy } = useCopyToClipboard();
   const copied = state === 'copied';
   const copyLabel = copyStateLabel(state, 'Copy link', 'Link copied');
+  const { open: tipUnseen, dismiss: dismissTipFlag } = useOneTimeCallout(SHARE_TIP_KEY);
+  // Live: a resize or rotation below 1024px hides it without marking it seen, and back above it shows again.
+  const wide = useMedia(SHARE_SHOWN_QUERY, false);
+  const tipOpen = tipWanted && wide && tipUnseen;
+  // Only a tip on screen is dismissed: opening Share with no tip writes no flag.
+  const dismissTip = () => {
+    if (tipOpen) dismissTipFlag();
+  };
+  // "Got it" hands focus back to Share, as the tip's button is about to unmount. The anchor span holds only Share.
+  const anchorRef = useRef<HTMLSpanElement>(null);
+  const dismissWithGotIt = () => {
+    dismissTip();
+    anchorRef.current?.querySelector('button')?.focus();
+  };
+  const tipId = useId();
+  const onOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (next) dismissTip();
+  };
   return (
-    <Menu.Root modal={false} open={open} onOpenChange={setOpen}>
-      <Menu.Trigger ref={triggerRef} className={clsx(page.filtersBtn, s.trigger)}>
-        <ShareIcon width={16} height={16} aria-hidden />
-        Share
-      </Menu.Trigger>
+    <Menu.Root modal={false} open={open} onOpenChange={onOpenChange}>
+      <TooltipPrimitive.Provider delayDuration={0}>
+        <TooltipPrimitive.Root open={tipOpen}>
+          {/* A span, not the trigger via `asChild`, as in HelpMenu: `Menu.Trigger` already takes a ref and data
+              attributes from base-ui. */}
+          <TooltipPrimitive.Trigger asChild>
+            <span ref={anchorRef} className={s.tipAnchor} aria-describedby={undefined}>
+              <Menu.Trigger
+                ref={triggerRef}
+                className={clsx(page.filtersBtn, s.trigger)}
+                aria-describedby={tipOpen ? tipId : undefined}
+              >
+                <ShareIcon width={16} height={16} aria-hidden />
+                Share
+              </Menu.Trigger>
+            </span>
+          </TooltipPrimitive.Trigger>
+          <TooltipPrimitive.Portal>
+            <TooltipPrimitive.Content
+              id={tipId}
+              side="bottom"
+              align="end"
+              sideOffset={8}
+              // Radix copies the children into a hidden role="tooltip" node; the label keeps "Got it" out of it.
+              aria-label={SHARE_TIP_TEXT}
+              className={clsx(tip.tp, tip['tp--highlight'], s.tip)}
+              onEscapeKeyDown={dismissTip}
+              onPointerDownOutside={(e) => e.preventDefault()}
+            >
+              <p className={s.tipText}>{SHARE_TIP_TEXT}</p>
+              <button type="button" className={s.tipDismiss} onClick={dismissWithGotIt}>
+                {SHARE_TIP_DISMISS}
+              </button>
+              <TooltipPrimitive.Arrow className={tip['tp__arrow--highlight']} width={14} height={7} />
+            </TooltipPrimitive.Content>
+          </TooltipPrimitive.Portal>
+        </TooltipPrimitive.Root>
+      </TooltipPrimitive.Provider>
       <Menu.Portal>
         <Menu.Positioner className={s.positioner} side="bottom" align="end" sideOffset={8}>
           <Menu.Popup className={s.popup}>

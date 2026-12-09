@@ -7,6 +7,8 @@ import { SignedInHome } from '@/components/page/home/HomeV2/SignedInHome';
 import { STREAM_RENDER_MAX } from '@/components/page/home/HomeV2/NetworkUpdates';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { PORTFOLIO_FALLBACK } from '@/components/page/explore-pl-network/data/portfolio';
+import { toPortfolioTile } from '@/components/page/explore-pl-network/data/directoryUrl';
+import { buildFocusAreaLogoPiles } from '@/components/page/home/HomeV2/utils/focusAreaCards';
 import type { IDeal } from '@/types/deals.types';
 import type { IFeedForumPost } from '@/types/feed.types';
 import type { IHomeEvents, IHomeRoles } from '@/types/home.types';
@@ -248,6 +250,8 @@ const SUGGESTED: ISuggestedTeam[] = [
   { uid: 'st-1', name: 'Suggested One', logo: null, reason: 'Storage · 12 followers', shortDescription: null },
 ] as ISuggestedTeam[];
 
+const NO_PILES = buildFocusAreaLogoPiles([]);
+
 function renderHome(
   items: ITeamNewsItem[],
   extra: {
@@ -271,6 +275,7 @@ function renderHome(
       roles={extra.roles === undefined ? ROLES : extra.roles}
       events={extra.events === undefined ? EVENTS : extra.events}
       portfolio={extra.portfolio ?? []}
+      focusAreaLogoPiles={NO_PILES}
       projectFocusAreaCounts={extra.projectFocusAreaCounts}
     />
   );
@@ -768,6 +773,7 @@ describe('Network Updates: the cut', () => {
           roles={ROLES}
           events={EVENTS}
           portfolio={[]}
+          focusAreaLogoPiles={NO_PILES}
         />
       </QueryClientProvider>,
     );
@@ -884,7 +890,7 @@ describe('Network Updates: the cut', () => {
 // entities and the investor logo wall, as on the signed-out page.
 describe('The network overview under the focus areas', () => {
   it('shows the portfolio, the entities and the investor wall, in that order, after Browse by focus area', () => {
-    const portfolio = PORTFOLIO_FALLBACK.slice(0, 12).map((row) => ({ ...row, source: 'fallback' as const }));
+    const portfolio = PORTFOLIO_FALLBACK.slice(0, 12).map((row) => toPortfolioTile({ ...row, source: 'fallback' }));
     renderHome([story('a', 'LAUNCH')], { portfolio });
 
     const order = [
@@ -927,6 +933,7 @@ describe('The signed-in rail', () => {
           roles={ROLES}
           events={EVENTS}
           portfolio={[]}
+          focusAreaLogoPiles={NO_PILES}
         />
       </QueryClientProvider>,
     );
@@ -1027,6 +1034,7 @@ describe('The signed-in rail', () => {
           roles={null}
           events={null}
           portfolio={[]}
+          focusAreaLogoPiles={NO_PILES}
         />
       </QueryClientProvider>,
     );

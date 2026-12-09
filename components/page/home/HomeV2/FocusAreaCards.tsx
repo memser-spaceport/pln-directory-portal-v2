@@ -5,10 +5,9 @@ import Link from 'next/link';
 
 import { useHomeAnalytics } from '@/analytics/home.analytics';
 import { logoSrc } from '@/components/page/explore-pl-network/data/logoSrc';
-import type { PortfolioTeam } from '@/components/page/explore-pl-network/data/portfolio';
 
 import { ArrowRightIcon } from './icons';
-import { buildFocusAreaCards } from './utils/focusAreaCards';
+import { buildFocusAreaCards, type FocusAreaLogoPiles } from './utils/focusAreaCards';
 import s from './HomeV2.module.scss';
 
 /**
@@ -19,18 +18,19 @@ import s from './HomeV2.module.scss';
  * directory's own focus-area title.
  */
 export function FocusAreaCards({
-  teams,
+  logoPiles,
   projectCounts,
   teamCounts,
 }: {
-  teams: PortfolioTeam[];
+  /** Each area's logo pile, built on the server from the portfolio (`buildFocusAreaLogoPiles`). */
+  logoPiles: FocusAreaLogoPiles;
   /** Projects per directory title; an area with none gets no Projects door (the Teams door then spans the foot). */
   projectCounts?: Record<string, number> | null;
   /** Teams per directory title, as the Teams door lists them; without it the cards show no number. */
   teamCounts?: Record<string, number> | null;
 }) {
   const analytics = useHomeAnalytics();
-  const cards = buildFocusAreaCards(teams, projectCounts, teamCounts);
+  const cards = buildFocusAreaCards(logoPiles, projectCounts, teamCounts);
 
   return (
     <ol className={s.focusAreas} aria-label="Browse the directory by focus area">

@@ -192,3 +192,30 @@ When an in-app link or push opens a different page (a new pathname, or a new `vi
 - **WHEN** they open the agent
 - **THEN** the panel code is fetched again and the panel shows
 - **AND** if that fetch fails too, the agent closes and the corner shows again
+
+### Requirement: Home sends the map only what it draws
+
+On `/` (signed in and out) the server SHALL turn the merged portfolio into map tiles before sending it (LAB-3591): each tile carries its profile link (`href`) and only the fields the map, its card and the list read. `uid`, `projectUid`, `source` and the Directory logo (`directoryLogo`) SHALL stay on the server, and the focus-area logo piles SHALL be built there. `/explore-pl-network` SHALL send the same tiles plus `uid`, which its analytics send. Tiles, links, piles and their order SHALL stay as before.
+
+#### Scenario: Signed-out Home's map
+
+- **GIVEN** a signed-out visitor on `/`
+- **WHEN** the page loads
+- **THEN** the page data holds one tile per portfolio row, in the fallback file's order, each with its `href`
+- **AND** it holds no row's `uid`, `source` or `directoryLogo`, and four logo piles of at most four logos
+
+#### Scenario: A tile's profile link
+
+- **GIVEN** a portfolio team the Directory API returned
+- **WHEN** a visitor opens its tile and presses "View profile on PL Network", or its row in the List view
+- **THEN** it opens `/teams/<uid>`, as before; a project entry opens `/projects/<uid>` and an unmatched team a directory search by name
+
+### Requirement: Home sends stories only what the list and the story read
+
+The signed-out Home SHALL send its This week stories, and a deep-linked `?news=` story, with only the fields the list, the story modal and their analytics read, `contentHtml` and the image variants included (LAB-3591). Fields read only on the server (`editorialRank`, for the pick order) or by no one (`focusAreas`, `subFocusAreas`, `createdAt`, `discussion`, `isFollowed`, `sources`) SHALL stay there. The number, order and content of the stories SHALL stay as before.
+
+#### Scenario: Opening a story
+
+- **GIVEN** a signed-out visitor on `/`
+- **WHEN** they open a This week story
+- **THEN** the modal shows the same body, image, sources, tags and counts as before

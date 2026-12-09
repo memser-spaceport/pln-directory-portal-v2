@@ -4,8 +4,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { useMeasure } from 'react-use';
 import { ISLANDS, MAP_STATES, type IslandId } from '../data/islands';
-import type { PortfolioTeam } from '../data/portfolio';
-import { directoryUrl, displayNameOf } from '../data/directoryUrl';
+import type { PortfolioTile } from '../data/portfolio';
+import { displayNameOf } from '../data/directoryUrl';
 import { logoSrc } from '../data/logoSrc';
 import s from './PortfolioPanel.module.scss';
 
@@ -33,7 +33,7 @@ const PHONE_MAX_WIDTH = 768;
 // LAB-2877: past-year data is not accurate. Set to true to bring the year strip back.
 const SHOW_YEAR_CONTROL = false;
 
-type Tile = { x: number; y: number; logo: PortfolioTeam; island: IslandId; color: string };
+type Tile<T extends PortfolioTile = PortfolioTile> = { x: number; y: number; logo: T; island: IslandId; color: string };
 
 const axialToXY = (q: number, r: number) => ({ x: SIZE * SQRT3 * (q + r / 2), y: 1.5 * SIZE * r });
 
@@ -67,13 +67,13 @@ const sink = (hex: string, k = 0.5) => {
   return `#${c(n >> 16)}${c((n >> 8) & 255)}${c(n & 255)}`;
 };
 
-const activeIn = (year: number) => (l: PortfolioTeam) =>
+const activeIn = (year: number) => (l: PortfolioTile) =>
   l.startYear <= year && (l.endYear === null || year <= l.endYear);
 
 // MAP_STATES indexes the teams by their row in the fallback file, which `teams` keeps.
-const tilesOf = (teams: PortfolioTeam[], key: string, keep?: (l: PortfolioTeam) => boolean): Tile[] => {
+const tilesOf = <T extends PortfolioTile>(teams: T[], key: string, keep?: (l: T) => boolean): Tile<T>[] => {
   const flat = MAP_STATES[key] ?? [];
-  const tiles: Tile[] = [];
+  const tiles: Tile<T>[] = [];
   for (let i = 0; i < flat.length; i += 3) {
     const logo = teams[flat[i]];
     if (!logo || (keep && !keep(logo))) continue;
@@ -104,9 +104,9 @@ const FRAME = (() => {
 
 // The site's phone layout: islands in order, rows of `perRow` then
 // `perRow - 1`, a blank row between islands.
-const phoneTiles = (logos: PortfolioTeam[], perRow: number) => {
+const phoneTiles = <T extends PortfolioTile>(logos: T[], perRow: number) => {
   const w = SIZE * SQRT3;
-  const tiles: Tile[] = [];
+  const tiles: Tile<T>[] = [];
   let row = 0;
   for (const island of ISLANDS) {
     const own = logos.filter((l) => l.island === island.id);
@@ -131,21 +131,21 @@ const phoneTiles = (logos: PortfolioTeam[], perRow: number) => {
   return { tiles, width: w * perRow, height: Math.max(1, row - 1) * 1.5 * SIZE + SIZE };
 };
 
-type Props = {
-  /** The merged teams, in fallback-file order. */
-  teams: PortfolioTeam[];
+type Props<T extends PortfolioTile> = {
+  /** The merged teams as tiles, in fallback-file order. */
+  teams: T[];
   /** Controls drawn inside the black box, above the map (the Map / List switch). */
   header?: React.ReactNode;
-  onTileOpened?: (logo: PortfolioTeam) => void;
-  onProfileClicked?: (logo: PortfolioTeam) => void;
+  onTileOpened?: (logo: T) => void;
+  onProfileClicked?: (logo: T) => void;
 };
 
-export const IslandsMap = ({ teams, header, onTileOpened, onProfileClicked }: Props) => {
+export const IslandsMap = <T extends PortfolioTile>({ teams, header, onTileOpened, onProfileClicked }: Props<T>) => {
   const [ref, { width }] = useMeasure<HTMLDivElement>();
   const [focus, setFocus] = useState<IslandId | null>(null);
   const [year, setYear] = useState(CURRENT_YEAR);
-  const [hovered, setHovered] = useState<Tile | null>(null);
-  const [selected, setSelected] = useState<PortfolioTeam | null>(null);
+  const [hovered, setHovered] = useState<Tile<T> | null>(null);
+  const [selected, setSelected] = useState<T | null>(null);
 
   useEffect(() => {
     if (!selected) return;
@@ -178,7 +178,7 @@ export const IslandsMap = ({ teams, header, onTileOpened, onProfileClicked }: Pr
 
   const hoveredIsland = selected ? null : (hovered?.island ?? null);
   const stepYear = (d: number) => setYear((y) => Math.min(CURRENT_YEAR, Math.max(FIRST_YEAR, y + d)));
-  const open = (logo: PortfolioTeam) => {
+  const open = (logo: T) => {
     setSelected(logo);
     onTileOpened?.(logo);
   };
@@ -285,7 +285,7 @@ export const IslandsMap = ({ teams, header, onTileOpened, onProfileClicked }: Pr
                 </ul>
                 <a
                   className={s.cardLink}
-                  href={directoryUrl(selected)}
+                  href={selected.href}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => onProfileClicked?.(selected)}

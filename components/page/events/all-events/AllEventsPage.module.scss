@@ -1073,11 +1073,6 @@
   }
 }
 
-// Live & upcoming pressed while the unfolded past shows scrolls the live list up to here, under the sticky head.
-.liveStart {
-  scroll-margin-top: calc(var(--events-stuck, calc(var(--app-header-height, 80px) + 144px)) + 16px);
-}
-
 /* Past days (the unfolded past and the Past tab): the dates go quiet with their cards. */
 .timelinePast .dayHeading {
   color: var(--foreground-neutral-tertiary, #8897ae);

@@ -2000,42 +2000,33 @@ describe('the recent past above Today (LAB-3576)', () => {
     });
   });
 
-  it('the tabs follow the scroll: Past while the unfolded past is at the top, without writing `when`', () => {
+  it('the tabs do not follow the scroll: Live & upcoming stays selected with the past unfolded, until Past is pressed', () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Show the 4 past events' }));
+    expect(liveTab()).toHaveAttribute('aria-selected', 'true');
     const ruleBox = rule()!.closest('div')!.parentElement as HTMLElement;
-    const top = { value: 0 };
-    jest.spyOn(ruleBox, 'getBoundingClientRect').mockImplementation(() => ({ top: top.value }) as DOMRect);
+    jest.spyOn(ruleBox, 'getBoundingClientRect').mockImplementation(() => ({ top: 600 }) as DOMRect);
 
     // The rule below the sticky head: past events are what the list shows at its top.
-    top.value = 600;
-    act(() => {
-      document.dispatchEvent(new Event('scroll'));
-    });
-    expect(pastTab()).toHaveAttribute('aria-selected', 'true');
-    expect(storeParams().get('when')).toBeNull();
-
-    // Live & upcoming brings the live list up under the head, and records no switch.
-    scroll.mockClear();
-    fireEvent.click(liveTab());
-    expect(scroll.mock.contexts[0]).toBe(document.querySelector('[data-live-start]'));
-    expect(analytics.onEventsWhenChanged).not.toHaveBeenCalled();
-    expect(storeParams().get('when')).toBeNull();
-
-    // Under the head again: Live & upcoming.
-    top.value = 0;
     act(() => {
       document.dispatchEvent(new Event('scroll'));
     });
     expect(liveTab()).toHaveAttribute('aria-selected', 'true');
+    expect(pastTab()).toHaveAttribute('aria-selected', 'false');
+    expect(storeParams().get('when')).toBeNull();
 
-    // Past, pressed, opens the Past tab as before.
-    top.value = 600;
-    act(() => {
-      document.dispatchEvent(new Event('scroll'));
-    });
+    // Live & upcoming, already selected, does nothing.
+    scroll.mockClear();
+    fireEvent.click(liveTab());
+    expect(scroll).not.toHaveBeenCalled();
+    expect(analytics.onEventsWhenChanged).not.toHaveBeenCalled();
+    expect(liveTab()).toHaveAttribute('aria-selected', 'true');
+
+    // Only a press on Past selects it, and writes `when`.
     fireEvent.click(pastTab());
+    expect(pastTab()).toHaveAttribute('aria-selected', 'true');
     expect(storeParams().get('when')).toBe('past');
+    expect(analytics.onEventsWhenChanged).toHaveBeenCalledWith({ when: 'past', view: 'list' });
   });
 });
 

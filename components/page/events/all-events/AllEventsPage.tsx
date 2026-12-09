@@ -558,16 +558,8 @@ export function AllEventsPage({
     analytics.onEventsViewChanged(next === 'calendar' ? { view: next, mode: calMode } : { view: next });
   };
   const when: EventsWhen = (view === 'calendar' ? calPast : past) ? 'past' : 'upcoming';
-  // The List's tabs follow the scroll (LAB-3576): Past shows selected while the unfolded past is at the top of the
-  // list, without writing `when`, as Calendar's follow the month.
-  const [listPast, setListPast] = useState(false);
-  const listPastShown = view === 'list' && !past && listPast;
+  // In List the tabs show the address's `when` only: the unfolded past above Today never selects Past.
   const setWhen = (next: EventsWhen) => {
-    // Live & upcoming pressed while the unfolded past shows: bring the live list up under the head.
-    if (next === 'upcoming' && listPastShown) {
-      document.querySelector('[data-live-start]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      return;
-    }
     // In Calendar every press moves it, the tab on show too; only a switch is recorded. With no calendar on show (the
     // empty state) a press moves nothing and records nothing.
     if (view === 'calendar') {
@@ -878,7 +870,6 @@ export function AllEventsPage({
           setPastUnfolded(true);
           analytics.onEventsPastUnfolded({ count });
         }}
-        onPastInView={setListPast}
         foot={
           pastMore > 0 ? (
             <div className={s.listMore}>
@@ -928,7 +919,7 @@ export function AllEventsPage({
             <div className={s.controls} ref={controlsRef} data-testid="events-sticky-controls">
               <EventsToolbar
                 count={visibleLive.length}
-                when={listPastShown ? 'past' : when}
+                when={when}
                 pastCount={pastLoaded ? pastMatching.length : null}
                 onWhenChange={setWhen}
                 yearPicker={

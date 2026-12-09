@@ -468,7 +468,7 @@ export const activitiesData: ActivitiesData = {
         rules: [
           'Copy your personal invite link from LabOS invite settings.',
           'The new user must sign up through your link and finish LabOS onboarding.',
-          `Collect 50 points for each new user, up to 10 new users per month. Duplicate accounts don't count.`,
+          `Collect 50 points for each new user, up to 10 new users per month. Only new LabOS accounts count. Existing and duplicate accounts don't.`,
           'Signups are tracked automatically, so there is nothing to submit.',
         ],
         links: [{ text: 'LabOS invite settings', url: '/settings/invite' }],

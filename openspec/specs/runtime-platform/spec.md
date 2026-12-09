@@ -162,3 +162,33 @@ When an in-app link or push opens a different page (a new pathname, or a new `vi
 - **GIVEN** a visitor scrolled down `/teams`
 - **WHEN** they tick a filter
 - **THEN** the page stays where it was
+
+### Requirement: Code that cannot show is not loaded
+
+`/` SHALL NOT load the Husky chat or its syntax highlighter unless the URL is a shared answer (`?showmodal=husky&discoverid=<slug>`) (LAB-3589). For a shared answer, the Husky code SHALL load together with the answer fetch, and the dialog SHALL open once both are in, as before. The LabOS agent panel (with Markdown and the code highlighter) SHALL load for a signed-in member with the local agent gate on, requested together with the agent's own code and before the access check answers, so neither Ctrl/⌘ J nor `?agent=profile` waits for it. Signed-out visitors and members with the gate off SHALL NOT load it. The resize handle stays in the main bundle (`GlobalFeedback` uses it). If the panel fails to load, the next open SHALL try once more, and if that fails too the agent SHALL close so the corner shows again. None of this SHALL change what any visitor sees.
+
+#### Scenario: Signed-out Home
+
+- **GIVEN** a signed-out visitor on `/`
+- **WHEN** the page has loaded
+- **THEN** no Husky chat, syntax-highlighter or agent panel chunk was fetched
+
+#### Scenario: Shared Husky answer
+
+- **GIVEN** a visitor opening `/?showmodal=husky&discoverid=<slug>` for a live answer
+- **WHEN** the answer and the Husky code have both arrived
+- **THEN** the shared-answer dialog opens, with the page loader shown until then
+- **AND** a failed code load shows the same retryable message as a failed fetch
+
+#### Scenario: Member with agent access
+
+- **GIVEN** a signed-in member whose access check returns `{ "enabled": true }`
+- **WHEN** they press Ctrl/⌘ J after the page has loaded, or open `/members/<their uid>?agent=profile`
+- **THEN** the panel shows as soon as access is confirmed, as the code was fetched alongside the access check
+
+#### Scenario: Panel code fails to load
+
+- **GIVEN** a member with agent access whose panel fetch failed
+- **WHEN** they open the agent
+- **THEN** the panel code is fetched again and the panel shows
+- **AND** if that fetch fails too, the agent closes and the corner shows again

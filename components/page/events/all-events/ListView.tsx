@@ -46,8 +46,6 @@ interface Props {
   pastTotal?: number;
   /** The bar unfolded the past, with how many events it shows. */
   onPastUnfold?: (count: number) => void;
-  /** Whether the unfolded past is what the top of the list shows: the tabs follow it. */
-  onPastInView?: (inView: boolean) => void;
 }
 
 /** "Today · Dec 8" (the R&D mock): a brand rule across the list where the past ends; with the past open, its way back. */
@@ -65,11 +63,6 @@ export function TodayRule({ todayIso, onHidePast }: { todayIso: string; onHidePa
       )}
     </div>
   );
-}
-
-/** Where the sticky head rests, as the page measures it (`--events-stuck`); the fallback is its usual height. */
-function headBottom(el: HTMLElement): number {
-  return parseFloat(getComputedStyle(el).getPropertyValue('--events-stuck')) || 224;
 }
 
 /** The day at the top of the list: the first whose bottom is still under the sticky bars. */
@@ -112,7 +105,6 @@ export function ListView({
   pastInline,
   pastTotal = 0,
   onPastUnfold,
-  onPastInView,
 }: Props) {
   const days = past ? groupPastByDay(events) : groupByDay(events, todayIso);
   const dayKeys = days.map((d) => d.day).join(',');
@@ -162,20 +154,6 @@ export function ListView({
     document.documentElement.scrollTop += drift;
     liveAnchor.current = null;
   }, [pastShown]);
-  // The tabs follow the scroll: the unfolded past is in view while the Today rule is below the sticky head.
-  useEffect(() => {
-    if (!onPastInView) return;
-    const check = () => {
-      const rule = todayRef.current;
-      onPastInView(pastShown && !!rule && rule.getBoundingClientRect().top > headBottom(rule));
-    };
-    check();
-    document.addEventListener('scroll', check, true);
-    return () => {
-      document.removeEventListener('scroll', check, true);
-      onPastInView(false);
-    };
-  }, [pastShown, onPastInView]);
 
   const timeline = (groups: { day: string; events: AllEventsItem[] }[], isPast: boolean, unfolded = false) => (
     <ol className={clsx(s.timeline, isPast && s.timelinePast)}>
@@ -238,7 +216,7 @@ export function ListView({
         </>
       )}
       {past && <TodayRule todayIso={todayIso} />}
-      <div ref={liveRef} className={s.liveStart} data-live-start>
+      <div ref={liveRef} data-live-start>
         {timeline(days, past)}
       </div>
     </>

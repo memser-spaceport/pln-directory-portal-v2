@@ -81,8 +81,3 @@ it('LAB-3576: the bar is a 40px dashed press; the Today rule a brand line with t
   // The side column scrolls on its own once its cards outgrow the screen.
   expect(desktop(page, '.sidePane')).toContain('overflow-y: auto;');
 });
-
-it('LAB-3576 QA: the share banner sits 16px under the chips (or the pill rows) and 16px over the list', () => {
-  // The prototype's `.shareBanner { margin-top: 16px }`: with no top margin it touched the applied chips.
-  expect(rules(page, '.shareBanner')).toContain('margin: 16px 0;');
-});

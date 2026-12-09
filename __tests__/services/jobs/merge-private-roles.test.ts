@@ -1,4 +1,5 @@
-import { mergePrivateRoles, type JobSubmissionItem } from '@/services/jobs/job-submissions';
+import { mergePrivateRoles, upsertSubmission, type JobSubmissionItem } from '@/services/jobs/job-submissions';
+import { getRoleListedDate } from '@/utils/jobs.utils';
 import type { IJobTeamGroup } from '@/types/jobs.types';
 
 const group = (uid: string): IJobTeamGroup => ({
@@ -65,5 +66,44 @@ describe('mergePrivateRoles', () => {
     expect(merged).toHaveLength(1);
     expect(merged[0].team.name).toBe('Other');
     expect(merged[0].totalRoles).toBe(0);
+  });
+});
+
+/* LAB-3593 R1: the API sends no dates for private rows, so they show no age, not "26y ago". */
+describe('mergePrivateRoles dates', () => {
+  it.each(['IN_REVIEW', 'REJECTED', 'INACTIVE'] as const)('gives a %s row no placeholder date', (status) => {
+    const [merged] = mergePrivateRoles([], [item({ status, jobOpeningUid: status === 'INACTIVE' ? 'job-1' : null })]);
+    const role = merged.roles[0];
+
+    expect(role.postedDate).toBeNull();
+    expect(role.detectionDate).toBeNull();
+    expect(getRoleListedDate(role)).toBeNull();
+    expect(JSON.stringify(role)).not.toContain('2000-01-01');
+  });
+
+  it('keeps a real date when the API sends one', () => {
+    const [merged] = mergePrivateRoles([], [item({ postedDate: '2026-12-01T00:00:00.000Z' })]);
+
+    expect(getRoleListedDate(merged.roles[0])).toBe('2026-12-01T00:00:00.000Z');
+  });
+});
+
+describe('upsertSubmission', () => {
+  it('replaces the item for the same job with the written one', () => {
+    const before = [
+      item({ uid: 'a' }),
+      item({ uid: 'job-1', submissionUid: null, jobOpeningUid: 'job-1', status: 'INACTIVE' }),
+    ];
+    const next = item({ uid: 'job-1', submissionUid: null, jobOpeningUid: 'job-1', status: 'LIVE' });
+
+    expect(upsertSubmission(before, next).map((row) => [row.uid, row.status])).toEqual([
+      ['a', 'IN_REVIEW'],
+      ['job-1', 'LIVE'],
+    ]);
+  });
+
+  it('puts a new item first and accepts an empty cache', () => {
+    expect(upsertSubmission(undefined, item({ uid: 'x' })).map((row) => row.uid)).toEqual(['x']);
+    expect(upsertSubmission([item({ uid: 'a' })], item({ uid: 'x' })).map((row) => row.uid)).toEqual(['x', 'a']);
   });
 });

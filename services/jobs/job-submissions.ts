@@ -47,6 +47,10 @@ export interface JobSubmissionItem {
   location: string[];
   descriptionHtml: string | null;
   applyUrl?: string | null;
+  /** Optional: the API sends no dates today (LAB-3593). A row shows no age without them. */
+  postedDate?: string | null;
+  detectionDate?: string | null;
+  updatedAt?: string | null;
   isManual: boolean;
   canEdit: boolean;
   canDecide: boolean;
@@ -112,15 +116,37 @@ const send = async <T>(path: string, init: RequestInit): Promise<T> => {
   return response.json() as Promise<T>;
 };
 
+/* `no-store`: a list read after a status change must never come from the HTTP cache (LAB-3593). */
 export const fetchSubmissionTeams = async (): Promise<JobSubmissionTeam[]> => {
-  const body = await send<{ teams: JobSubmissionTeam[] }>('/submission-teams', { method: 'GET' });
+  const body = await send<{ teams: JobSubmissionTeam[] }>('/submission-teams', { method: 'GET', cache: 'no-store' });
   return body.teams ?? [];
 };
 
 export const fetchSubmissions = async (): Promise<JobSubmissionItem[]> => {
   const params = new URLSearchParams({ page: '1', limit: '100' });
-  const body = await send<{ items: JobSubmissionItem[] }>(`/submissions?${params}`, { method: 'GET' });
+  const body = await send<{ items: JobSubmissionItem[] }>(`/submissions?${params}`, {
+    method: 'GET',
+    cache: 'no-store',
+  });
   return body.items ?? [];
+};
+
+/**
+ * Puts the item a write returned into the cached private list (LAB-3593).
+ *
+ * The write answers with the status the API now holds, so the row can show it
+ * before the list read returns. Same `jobOpeningUid` or `uid` replaces the old
+ * item; a new item goes first, as the API sorts by the last change.
+ */
+export const upsertSubmission = (
+  items: JobSubmissionItem[] | undefined,
+  next: JobSubmissionItem,
+): JobSubmissionItem[] => {
+  const list = Array.isArray(items) ? items : [];
+  const same = (item: JobSubmissionItem) =>
+    item.uid === next.uid || Boolean(next.jobOpeningUid && item.jobOpeningUid === next.jobOpeningUid);
+  if (!list.some(same)) return [next, ...list];
+  return list.map((item) => (same(item) ? next : item));
 };
 
 export const createSubmission = (teamUid: string, fields: JobSubmissionFields) =>
@@ -156,9 +182,10 @@ const toRole = (item: JobSubmissionItem): IJobRole => ({
   workMode: item.workMode,
   applyUrl: item.applyUrl ?? null,
   descriptionHtml: item.descriptionHtml,
-  lastUpdated: '2000-01-01T00:00:00.000Z',
-  postedDate: null,
-  detectionDate: '2000-01-01T00:00:00.000Z',
+  /* LAB-3593: real dates or none. A placeholder date printed "26y ago" on the row. */
+  lastUpdated: item.updatedAt ?? '',
+  postedDate: item.postedDate ?? null,
+  detectionDate: item.detectionDate ?? null,
   isManual: item.isManual,
   managedBy: item.isManual ? 'MANUAL' : 'ENRICHMENT',
   listing: listingOf(item),

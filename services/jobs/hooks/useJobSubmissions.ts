@@ -15,6 +15,7 @@ import {
   isDirectoryAdmin,
   patchSubmission,
   setJobInactive,
+  upsertSubmission,
   type JobSubmissionFields,
   type JobSubmissionItem,
   type JobSubmissionTeam,
@@ -62,8 +63,24 @@ const useRefreshRoles = () => {
   };
 };
 
+/**
+ * Shows the status a write returned at once (LAB-3593).
+ *
+ * Without it, the row waited for the list read, and a stale read left
+ * "Inactive" and "Bring back" on a role the API already showed as LIVE.
+ * The invalidation after it still brings the list in line with the API.
+ */
+const useApplyWriteResult = () => {
+  const client = useQueryClient();
+  return (item: JobSubmissionItem | undefined) => {
+    if (!item || typeof item !== 'object' || !item.uid || !item.status) return;
+    client.setQueryData<JobSubmissionItem[]>([JobsQueryKey.Submissions], (items) => upsertSubmission(items, item));
+  };
+};
+
 export function useJobSubmissionActions() {
   const refresh = useRefreshRoles();
+  const applyWriteResult = useApplyWriteResult();
 
   const create = useMutation({
     mutationFn: (input: { teamUid: string; fields: JobSubmissionFields }) =>
@@ -97,7 +114,8 @@ export function useJobSubmissionActions() {
 
   const inactive = useMutation({
     mutationFn: (input: { jobUid: string; inactive: boolean }) => setJobInactive(input.jobUid, input.inactive),
-    onSuccess: (_data, input) => {
+    onSuccess: (data, input) => {
+      applyWriteResult(data);
       refresh();
       toast.success(input.inactive ? 'Role is off the board.' : 'Role brought back.');
     },

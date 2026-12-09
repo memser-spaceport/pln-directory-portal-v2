@@ -1660,6 +1660,60 @@ describe('LAB-3540', () => {
       expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/events/all?focus=FA3&going=true`);
     });
 
+    describe('the summary under "Share this view" (LAB-3569)', () => {
+      const openShare = (url: string, member?: ReturnType<typeof signedIn>) => {
+        renderFocus(url, member);
+        fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+        return screen.getByText(/^Opens the/);
+      };
+      // The words in dark text: the nodes that carry the `summaryKey` class.
+      const keys = (summary: HTMLElement) =>
+        Array.from(summary.querySelectorAll('[class*="summaryKey"]'), (el) => el.textContent);
+
+      it('names the view alone with no filter', () => {
+        const summary = openShare('/events/all');
+        expect(summary).toHaveTextContent(/^Opens the List view\.$/);
+        expect(keys(summary)).toEqual(['List view']);
+      });
+
+      it('names the one filter, with a period', () => {
+        const summary = openShare('/events/all?focus=FA2');
+        expect(summary).toHaveTextContent(/^Opens the List view, filtered to Economies & Governance\.$/);
+        expect(keys(summary)).toEqual(['List view', 'Economies & Governance']);
+        expect(within(summary).queryByText(/^\+\d/)).toBeNull();
+      });
+
+      it('names the first of three filters and counts the other two, with no period', () => {
+        const summary = openShare('/events/all?focus=FA2|FA4&mode=Hybrid');
+        const badge = within(summary).getByText('+2');
+        // "+2" is for the eye; its badge reads "and 2 more filters".
+        expect(badge).toHaveAttribute('aria-hidden', 'true');
+        expect(badge.parentElement).toHaveTextContent(/^\+2 and 2 more filters$/);
+        expect(summary).toHaveTextContent(
+          /^Opens the List view, filtered to Economies & Governance\+2 and 2 more filters$/,
+        );
+        // The menu is described by it, so the line is read when the menu opens.
+        expect(screen.getByRole('menu')).toHaveAttribute('aria-describedby', summary.id);
+      });
+
+      it('reads "and 1 more filter" for one other', () => {
+        const summary = openShare('/events/all?focus=FA2&mode=Hybrid');
+        expect(within(summary).getByText('+1').parentElement).toHaveTextContent(/^\+1 and 1 more filter$/);
+      });
+
+      it('on Past, names "Events I went to" for a signed-in member', () => {
+        going.uids = ['ai1'];
+        const summary = openShare('/events/all?when=past&going=true', signedIn('Lisbon'));
+        expect(summary).toHaveTextContent(/filtered to Events I went to\.$/);
+        expect(keys(summary)).toEqual(['List view', 'Events I went to']);
+      });
+
+      it('names the view on show: Calendar', () => {
+        const summary = openShare('/events/all?view=calendar&focus=FA3');
+        expect(summary).toHaveTextContent(/^Opens the Calendar view, filtered to AI & Robotics\.$/);
+      });
+    });
+
     it('a signed-out visitor on that link sees no event and the chip to remove, as before', () => {
       renderFocus('/events/all?going=true&focus=FA3');
       expect(screen.getByText('No live or upcoming events match')).toBeInTheDocument();
@@ -1701,7 +1755,7 @@ describe('LAB-3540', () => {
  * storage is `useOneTimeCallout`'s (own suite); here a fake that is open until dismissed.
  */
 describe('the share tip', () => {
-  const TIP = 'Share these events with their filters. The link opens this exact view.';
+  const TIP = 'Share these events with the filters you picked.';
   const gotIt = () => screen.queryByRole('button', { name: 'Got it' });
   const pill = (group: string, name: RegExp) =>
     fireEvent.click(within(screen.getByRole('group', { name: group })).getByRole('button', { name }));

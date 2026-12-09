@@ -19,10 +19,43 @@ import s from './ShareMenu.module.scss';
 
 /** The share tip: once per visitor, across devices for a member (`useOneTimeCallout`). */
 export const SHARE_TIP_KEY = 'events_share_tip';
-export const SHARE_TIP_TEXT = 'Share these events with their filters. The link opens this exact view.';
+export const SHARE_TIP_TEXT = 'Share these events with the filters you picked.';
 export const SHARE_TIP_DISMISS = 'Got it';
 /** Where Share shows (`.trigger`, `media.breakpoint-1024`): the tip is desktop-only. */
 const SHARE_SHOWN_QUERY = '(min-width: 1024px)';
+
+/**
+ * The menu's summary of what the link opens (Polina's design, LAB-3569): the view and the first applied filter, in dark
+ * text, and a "+N" badge for the others. The first filter and its badge (or period) wrap as one. "+N" is for the eye; a
+ * screen reader reads "and N more filters".
+ */
+function ShareSummary({ id, viewLabel, filterLabels }: { id: string; viewLabel: string; filterLabels: string[] }) {
+  const [first, ...others] = filterLabels;
+  const more = others.length;
+  return (
+    <p id={id} className={s.summary}>
+      Opens the <span className={s.summaryKey}>{viewLabel}</span>
+      {first === undefined ? (
+        '.'
+      ) : (
+        <>
+          , filtered to{' '}
+          <span className={s.summaryTail}>
+            <span className={s.summaryKey}>{first}</span>
+            {more > 0 ? (
+              <span className={s.more}>
+                <span aria-hidden>+{more}</span>
+                <span className={s.srOnly}> and {`${more} more ${more === 1 ? 'filter' : 'filters'}`}</span>
+              </span>
+            ) : (
+              '.'
+            )}
+          </span>
+        </>
+      )}
+    </p>
+  );
+}
 
 function LinkIcon() {
   return (
@@ -39,10 +72,11 @@ function LinkIcon() {
 }
 
 /**
- * "Share" after the view switch (LAB-3540 section 0.2): one bordered control, as Filters, that opens "Share this view"
- * with "Copy link" and "Embed on a website". On Base UI's Menu, as the Home news share menu (`NewsShareMenu`), with
- * the jobs ReferMenu's popover look. A press outside or Escape closes it. "Copy link" uses the shared copy hook: it
- * reads "Link copied" for 2 s and keeps the menu open. "Embed on a website" closes it and opens the Embed dialog.
+ * "Share" after the view switch (LAB-3540 section 0.2): one bordered control, as Filters, that opens "Share this view",
+ * a line on what the link opens ("Opens the List view, filtered to …"), "Copy link" and "Embed on a website". On Base
+ * UI's Menu, as the Home news share menu (`NewsShareMenu`), with the jobs ReferMenu's popover look. A press outside or
+ * Escape closes it. "Copy link" uses the shared copy hook: it reads "Link copied" for 2 s and keeps the menu open.
+ * "Embed on a website" closes it and opens the Embed dialog.
  *
  * The share tip points at Share once per visitor, the header Help callout's look and behaviour: while the page wants it
  * (`tipWanted`), the screen is 1024px or wider (where Share shows) and the visitor has not dismissed it. "Got it", Escape
@@ -53,6 +87,8 @@ export function ShareMenu({
   onEmbed,
   triggerRef,
   tipWanted = false,
+  viewLabel,
+  filterLabels,
 }: {
   getLink: () => string;
   onEmbed: () => void;
@@ -60,6 +96,10 @@ export function ShareMenu({
   triggerRef?: Ref<HTMLButtonElement>;
   /** The page's moment for the share tip: the visitor's first filter is on and nothing covers the page. */
   tipWanted?: boolean;
+  /** The view on show, as the summary names it: "List view", "Calendar view", "Map view". */
+  viewLabel: string;
+  /** Every applied filter in the chips' order and words; the summary names the first and counts the rest. */
+  filterLabels: string[];
 }) {
   const [open, setOpen] = useState(false);
   const { state, copy } = useCopyToClipboard();
@@ -80,6 +120,7 @@ export function ShareMenu({
     anchorRef.current?.querySelector('button')?.focus();
   };
   const tipId = useId();
+  const summaryId = useId();
   const onOpenChange = (next: boolean) => {
     setOpen(next);
     if (next) dismissTip();
@@ -125,8 +166,9 @@ export function ShareMenu({
       </TooltipPrimitive.Provider>
       <Menu.Portal>
         <Menu.Positioner className={s.positioner} side="bottom" align="end" sideOffset={8}>
-          <Menu.Popup className={s.popup}>
+          <Menu.Popup className={s.popup} aria-describedby={summaryId}>
             <div className={s.title}>Share this view</div>
+            <ShareSummary id={summaryId} viewLabel={viewLabel} filterLabels={filterLabels} />
             <Menu.Item
               className={clsx(s.item, copied && s.itemCopied)}
               closeOnClick={false}

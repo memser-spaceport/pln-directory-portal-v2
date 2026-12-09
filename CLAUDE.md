@@ -100,6 +100,8 @@ Replaced intro drafts (LAB-3362, V0-R9): a newer draft for the same target in a 
 
 Job board role facts (LAB-3515): the row and the detail pane build meta from `roleSeniorityLabel`, `formatPay` and `getRoleListedDate` in `utils/jobs.utils.ts`. Do not print "Unknown" or fall back to `lastUpdated` there. `getJobDate` stays for sorting, new counts and JSON-LD. Spec: `openspec/specs/job-board/spec.md`.
 
+Job board private rows (LAB-3593): `toRole()` in `services/jobs/job-submissions.ts` uses only the dates the API sends, never a placeholder date. After Mark inactive or Bring back, `useJobSubmissionActions` writes the response item into the `job-submissions` cache with `upsertSubmission`, then refetches. The private list reads use `cache: 'no-store'`. Spec: `openspec/specs/job-board/spec.md`.
+
 ### Path Aliases
 
 `@/*` maps to the project root (configured in `tsconfig.json`). Use `@/components/...`, `@/services/...`, `@/utils/...`, etc.

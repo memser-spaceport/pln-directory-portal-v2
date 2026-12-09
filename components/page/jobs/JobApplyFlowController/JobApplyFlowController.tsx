@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useLoginRedirect } from '@/components/core/login/utils';
 import { useQuery } from '@tanstack/react-query';
 
@@ -26,6 +27,7 @@ import type { useJobApplyFlow } from '@/components/page/jobs/hooks/useJobApplyFl
 import type { JobBoardViewerResult } from '@/components/page/jobs/hooks/useJobBoardViewer';
 import { canSeeOriginalPosting, canShowJobInterest, shouldApplyGoExternal } from '@/services/jobs/job-board-viewer';
 import { isDirectoryAdmin } from '@/services/jobs/job-submissions';
+import type { JobSubmissionViewStatus } from '@/types/jobs.types';
 import { useJobSubmissionActions } from '@/services/jobs/hooks/useJobSubmissions';
 import type { JobSignUpDetails, JobSignUpResult } from '@/components/page/jobs/JobSignUpModal/JobSignUpModal';
 
@@ -241,8 +243,15 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
       applyUrl: state.target.role.applyUrl,
     });
   const { inactive } = useJobSubmissionActions();
+  const router = useRouter();
+  /* LAB-3593: the drawer keeps the role it opened with, so it reads the status
+     the last write returned for that role. Keyed on the role uid, like `interestError`. */
+  const [writtenStatus, setWrittenStatus] = useState<{ roleUid: string; status: JobSubmissionViewStatus } | null>(null);
   const flowRoleForHide = state.step === 'flow' ? state.target.role : null;
-  const hideStatus = flowRoleForHide?.listing?.status;
+  const hideStatus =
+    writtenStatus && flowRoleForHide && writtenStatus.roleUid === flowRoleForHide.uid
+      ? writtenStatus.status
+      : flowRoleForHide?.listing?.status;
   const canHideRole = Boolean(
     source === 'team-profile' &&
       flowRoleForHide &&
@@ -256,11 +265,23 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
   const listingControl = canHideRole
     ? {
         label: hideStatus === 'INACTIVE' ? 'Bring back' : 'Mark inactive',
-        onClick: () =>
-          inactive.mutate({
-            jobUid: flowRoleForHide?.listing?.jobOpeningUid ?? flowRoleForHide?.uid ?? '',
-            inactive: hideStatus !== 'INACTIVE',
-          }),
+        onClick: () => {
+          const roleUid = flowRoleForHide?.uid ?? '';
+          inactive.mutate(
+            {
+              jobUid: flowRoleForHide?.listing?.jobOpeningUid ?? roleUid,
+              inactive: hideStatus !== 'INACTIVE',
+            },
+            {
+              onSuccess: (item) => {
+                if (item?.status) setWrittenStatus({ roleUid, status: item.status });
+                /* The team profile's public roles come from the server page, which a
+                   query invalidation does not reach. Re-render it in place. */
+                if (source === 'team-profile') router.refresh();
+              },
+            },
+          );
+        },
       }
     : undefined;
 

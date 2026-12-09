@@ -433,11 +433,12 @@
 }
 
 .toolbarEnd {
-  /* Under 1024px the MobileFilterWrapper bar carries both Filters and View. */
+  /* Under 1024px the MobileFilterWrapper bar carries both Filters and View. No padding of its own: `.toolbarActions`
+     around it keeps all its controls 8px above the hairline, so More filters and the views line up with Share and
+     "Submit an event". */
   display: none;
   align-items: center;
   gap: 8px;
-  padding-bottom: 8px;
 
   @include media.breakpoint-1024 {
     display: flex;

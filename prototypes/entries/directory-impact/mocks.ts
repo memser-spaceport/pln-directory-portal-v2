@@ -135,6 +135,23 @@ export const IMPACT_MEMBERS: ImpactMember[] = [
 export const TIERS = ['priority', 'portfolio', 'other'] as const;
 export type Tier = (typeof TIERS)[number];
 
+/**
+ * The two review conditions (grill, 2026-12-09):
+ * - `signedIn`: a signed-out visitor has no "you", so no closeness reasons.
+ * - `flagship`: whether PL's priority tier may show at all. It needs sign-off
+ *   from the owner of `team.priority`; off, the tier is gone everywhere — no
+ *   pill, cover, heading or mark, and no boost in the order, which would leak
+ *   the ranking without the label.
+ */
+export interface ViewCtx {
+  signedIn: boolean;
+  flagship: boolean;
+}
+export const DEFAULT_CTX: ViewCtx = { signedIn: true, flagship: true };
+
+/** The tiers a page shows under this condition. */
+export const tiersFor = (ctx: ViewCtx): Tier[] => TIERS.filter((t) => ctx.flagship || t !== 'priority');
+
 /** Protocol Labs teams whose job is helping other members. */
 export const PL_SUPPORT_TEAMS = ['PL Talent', 'PL Legal', 'PL Launchpad', 'Protocol Labs'];
 
@@ -144,22 +161,33 @@ export interface Collection {
   description: string;
 }
 
-/** Member collections. A member can be in several, or none. */
+/**
+ * Member collections, derived from fields production already has — nobody
+ * fills anything in (grill Q6/Q11, 2026-12-09). An admin override would cover
+ * edge cases; not modelled here. A member can be in several: a founder whose
+ * startup is also a research lab is in both. Each description states its
+ * rule, so the review can challenge it.
+ */
 export const MEMBER_COLLECTIONS: Collection[] = [
-  { key: 'founders', title: 'Founders', description: 'People building a company in the network' },
-  { key: 'investors', title: 'Investors', description: 'Funds and angels backing network teams' },
-  { key: 'researchers', title: 'Researchers', description: 'Scientists publishing open research' },
-  { key: 'pl-support', title: 'Protocol Labs support', description: 'Help with hiring, legal and launching' },
+  { key: 'founders', title: 'Founders', description: 'Startup team leads, and anyone with founder in their role' },
+  { key: 'investors', title: 'Investors', description: 'Anyone with an investor profile, or working at a fund' },
+  { key: 'researchers', title: 'Researchers', description: 'Research in their role, or on a research lab team' },
+  { key: 'pl-support', title: 'Protocol Labs support', description: 'Operations people on Protocol Labs support teams' },
 ];
+
+/** The member's main team in the directory, by name or alias. */
+const teamOf = (x: ImpactMember) =>
+  IMPACT_TEAMS.find((t) => t.name === x.mainTeam.name || t.alias === x.mainTeam.name);
+const teamIn = (x: ImpactMember, key: string) => (teamOf(x)?.collections ?? []).includes(key);
 
 export function memberInCollection(x: ImpactMember, key: string): boolean {
   switch (key) {
     case 'founders':
-      return x.group === 'Founders';
+      return (x.teamLead && teamIn(x, 'startups')) || /founder/i.test(x.role);
     case 'investors':
-      return x.group === 'Investors';
+      return !!MEMBER_SIGNALS[x.id]?.invests || teamIn(x, 'funds');
     case 'researchers':
-      return /research/i.test(x.role);
+      return /research/i.test(x.role) || teamIn(x, 'research');
     case 'pl-support':
       return x.group === 'Operators' && PL_SUPPORT_TEAMS.includes(x.mainTeam.name);
     default:
@@ -179,14 +207,14 @@ export function memberActivity(x: ImpactMember): number {
 }
 
 /** The member's main team's tier. Teams outside the directory are "other". */
-export function memberTier(x: ImpactMember): Tier {
-  const team = IMPACT_TEAMS.find((t) => t.name === x.mainTeam.name || t.alias === x.mainTeam.name);
-  return team ? teamTier(team) : 'other';
+export function memberTier(x: ImpactMember, ctx: ViewCtx = DEFAULT_CTX): Tier {
+  const team = teamOf(x);
+  return team ? teamTier(team, ctx) : 'other';
 }
 
 /** Tier first, then what the member has done. */
-export function memberImpact(x: ImpactMember): number {
-  return (2 - TIERS.indexOf(memberTier(x))) * 1000 + memberActivity(x);
+export function memberImpact(x: ImpactMember, ctx: ViewCtx = DEFAULT_CTX): number {
+  return (2 - TIERS.indexOf(memberTier(x, ctx))) * 1000 + memberActivity(x);
 }
 
 /* ───────────────────────── Teams ───────────────────────── */
@@ -230,6 +258,41 @@ const TEAM_EXTRA: Record<string, TeamExtra> = {
   lotus: { focusArea: 'Digital Human Rights', joinedDaysAgo: 1700, members: 17, projects: 3, postsThisMonth: 0 },
   'web3-storage': { focusArea: 'Digital Human Rights', joinedDaysAgo: 900, members: 11, projects: 2, postsThisMonth: 2, portfolio: true, collections: ['startups'] },
   ipld: { focusArea: 'Digital Human Rights', joinedDaysAgo: 1800, members: 7, projects: 2, postsThisMonth: 0 },
+};
+
+/**
+ * Real logos from the Directory's own image store (user ask, 2026-12-09), the
+ * same files the explore-pl-network entry uses. Real teams get their own;
+ * made-up teams borrow a network team's mark so the rows read like the live
+ * directory instead of a wall of initials. Teams with a local svg in the
+ * teams mock (libp2p, IPFS, drand, FVM, IPLD) keep it.
+ */
+const BLOB = 'https://xmwhmjwf0rjrrlhw.public.blob.vercel-storage.com';
+/** These files are white marks on transparent, made for dark grounds. */
+export const isWhiteMarkLogo = (src?: string | null) => !!src && src.startsWith(BLOB);
+const TEAM_LOGOS: Record<string, string> = {
+  // Real teams
+  'protocol-labs': `${BLOB}/pl-1-128x128.webp`,
+  'filecoin-foundation': `${BLOB}/filecoinfoundation-1-128x128.webp`,
+  'fil-builders': `${BLOB}/filbuilders-2-128x128.webp`,
+  'web3-storage': `${BLOB}/storacha-1-128x128.webp`,
+  lotus: `${BLOB}/filoz-1-128x128.webp`,
+  'spark-protocol': `${BLOB}/spark-1-128x128.webp`,
+  hypercerts: `${BLOB}/hypercerts-1-128x128.webp`,
+  oso: `${BLOB}/Open%20Source%20Observer%20-%20White.svg`,
+  cryptonet: `${BLOB}/cryptoeconlab-1-128x128.webp`,
+  // Made-up teams, borrowed marks
+  'lattice-compute': `${BLOB}/atlascomputing-1-128x128.webp`,
+  'synapse-bio': `${BLOB}/e11bio-1-128x128.webp`,
+  'cortical-works': `${BLOB}/forestneurotech-1-128x128.webp`,
+  'helia-systems': `${BLOB}/bitrobotnetwork-1-128x128.webp`,
+  'driftless-labs': `${BLOB}/memex-1-128x128.webp`,
+  'meridian-ventures': `${BLOB}/spacemeridian-1-128x128.webp`,
+  'northlight-capital': `${BLOB}/allocapital-1-128x128.webp`,
+  'pl-research-collective': `${BLOB}/probelab-1-128x128.webp`,
+  'pl-talent': `${BLOB}/talentprotocol-1-128x128.webp`,
+  'pl-legal': `${BLOB}/plc-1-128x128.webp`,
+  'pl-launchpad': `${BLOB}/plvs-1-128x128.webp`,
 };
 
 function t(
@@ -304,8 +367,8 @@ export const TEAM_COLLECTIONS: Collection[] = [
   { key: 'pl-support', title: 'Protocol Labs support', description: 'Teams that help you hire, launch and stay legal' },
 ];
 
-export function teamTier(x: ImpactTeam): Tier {
-  if (x.priority) return 'priority';
+export function teamTier(x: ImpactTeam, ctx: ViewCtx = DEFAULT_CTX): Tier {
+  if (x.priority && ctx.flagship) return 'priority';
   if (x.portfolio) return 'portfolio';
   return 'other';
 }
@@ -318,11 +381,12 @@ export function teamTier(x: ImpactTeam): Tier {
 export const IMPACT_TEAMS: ImpactTeam[] = [
   ...BASE_TEAMS.filter((b) => !b.inactive && TEAM_EXTRA[b.id]).map((b) => ({ ...b, ...TEAM_EXTRA[b.id] })),
   ...NEW_TEAMS,
-];
+].map((x) => (TEAM_LOGOS[x.id] ? { ...x, logo: TEAM_LOGOS[x.id] } : x));
 
 /** Priority teams first (by their rank), portfolio next, others last; activity inside each. */
-export function teamImpact(x: ImpactTeam): number {
-  const tier = x.priority ? 10000 + (4 - x.priority) * 1000 : x.portfolio ? 5000 : 0;
+export function teamImpact(x: ImpactTeam, ctx: ViewCtx = DEFAULT_CTX): number {
+  // Flagship off: no priority boost at all, so the order can't leak the ranking.
+  const tier = x.priority && ctx.flagship ? 10000 + (4 - x.priority) * 1000 : x.portfolio ? 5000 : 0;
   return tier + x.members + x.projects * 4 + x.postsThisMonth * 3;
 }
 
@@ -365,4 +429,182 @@ export function teamFacts(x: ImpactTeam): string[] {
   if (x.projects > 0) facts.push(plural(x.projects, 'project'));
   else if (x.postsThisMonth > 0) facts.push(`${plural(x.postsThisMonth, 'post')} this month`);
   return facts;
+}
+
+/* ───────────────────────── Why follow ───────────────────────── */
+
+/**
+ * Who is looking. "Near you" depends on the viewer, so the prototype fixes one:
+ * a founder at Driftless Labs (AI & Robotics), based in Lisbon, going to FIL
+ * Lisbon. Every field is one production has on the signed-in member.
+ */
+export const VIEWER = {
+  label: 'a founder at Driftless Labs, Lisbon',
+  team: 'Driftless Labs',
+  city: 'Lisbon',
+  focusArea: 'AI & Robotics' as FocusArea,
+  event: 'FIL Lisbon',
+};
+
+/**
+ * The four kinds of reason, in the order a card picks them: closeness to the
+ * viewer, then what they can do for the viewer, then momentum, then what they
+ * are known for. One line per card — the first kind that has something to say.
+ */
+export type ReasonKind = 'near' | 'offer' | 'momentum' | 'known';
+export interface Reason {
+  kind: ReasonKind;
+  text: string;
+  /** Overrides the kind's icon: office-hours topics take the booking calendar. */
+  icon?: 'calendar';
+}
+
+/** A credibility mark for the card's corner. `tier` marks repeat the A grid's headings. */
+export interface Mark {
+  label: string;
+  tier?: boolean;
+  /** The collection this mark names: it drops when that collection's pill is chosen. */
+  collection?: string;
+}
+
+/**
+ * Signals behind the reasons. Each is a production field: `ohHelpWith`,
+ * `investorProfile` (stages, cheque), `openToWork`, `isSpeaker` / `isHost`,
+ * event guests, `projectContributions`. Members not listed have none.
+ */
+interface MemberSignals {
+  helpsWith?: string[];
+  invests?: { stage: string; cheque: string };
+  openToWork?: boolean;
+  speaker?: string;
+  host?: string;
+  going?: string;
+  contributes?: string;
+}
+
+const MEMBER_SIGNALS: Record<string, MemberSignals> = {
+  'maya-okonkwo': { helpsWith: ['GPU pricing', 'fundraising'], going: 'FIL Lisbon', speaker: 'FIL Lisbon' },
+  'theo-larsson': { contributes: 'Agent memory SDK' },
+  'amara-singh': { contributes: 'Lotus', speaker: 'FIL Dev Summit' },
+  'lucas-moreau': { helpsWith: ['product strategy', 'roadmaps'], contributes: 'IPFS' },
+  'nadia-haddad': { invests: { stage: 'Seed', cheque: '$100–500k' } },
+  'kenji-watanabe': { contributes: 'drand' },
+  'sofia-rossi': { helpsWith: ['design reviews'], going: 'FIL Lisbon' },
+  'david-chen': { contributes: 'Spark Protocol' },
+  'olga-petrova': { openToWork: true, contributes: 'OSO metrics' },
+  'marcus-bell': { host: 'Builder Breakfast · Austin' },
+  'fatima-zahra': { helpsWith: ['edge inference', 'robotics hiring'] },
+  'james-oneill': { openToWork: true },
+  'hana-kim': {},
+  'priya-raman': { helpsWith: ['BCI research', 'fundraising'] },
+  'yuki-tanaka': { host: 'FIL Tokyo' },
+  'diego-alvarez': {},
+  'ben-okafor': { invests: { stage: 'Seed', cheque: '$50–250k' } },
+  'tomas-silva': { helpsWith: ['ML infra'], contributes: 'Helia runtime' },
+  'rachel-adeyemi': { invests: { stage: 'Series A', cheque: '$1–3M' }, speaker: 'FIL Dev Summit' },
+  'clara-weiss': { invests: { stage: 'Pre-seed', cheque: '$25–100k' }, going: 'FIL Lisbon' },
+  'leila-nasser': { helpsWith: ['zk proofs', 'cryptography reviews'], speaker: 'FIL Dev Summit' },
+  'arjun-mehta': { contributes: 'Open EEG dataset' },
+  'ines-duarte': { helpsWith: ['hiring', 'role scoping'] },
+  'sam-whitfield': { helpsWith: ['entity setup', 'token law'] },
+  'grace-liu': { helpsWith: ['launch plans'], host: 'PL Launchpad · Singapore' },
+};
+
+const AREA_OF_TEAM = (name: string) =>
+  IMPACT_TEAMS.find((t) => t.name === name || t.alias === name)?.focusArea;
+
+export function memberReason(x: ImpactMember, ctx: ViewCtx = DEFAULT_CTX): Reason {
+  const sig = MEMBER_SIGNALS[x.id] ?? {};
+  // Closeness: your team, same city, same event, same focus area. Signed out
+  // there is no "you", so the card falls through to its next reason.
+  const near = ctx.signedIn;
+  if (near && x.mainTeam.name === VIEWER.team) return { kind: 'near', text: 'On your team' };
+  if (near && x.location.city === VIEWER.city) return { kind: 'near', text: `In ${VIEWER.city}, like you` };
+  if (near && sig.going === VIEWER.event) return { kind: 'near', text: `Going to ${VIEWER.event}, like you` };
+  // What they can do for you.
+  if (sig.invests) return { kind: 'offer', text: `Invests · ${sig.invests.stage} · ${sig.invests.cheque}` };
+  // The card's "Available to connect" badge already says they hold office
+  // hours; the tag says only what it can't: what to ask them about.
+  if (sig.helpsWith?.length)
+    return { kind: 'offer', text: `Ask about ${sig.helpsWith.join(', ')}`, icon: 'calendar' };
+  if (sig.openToWork) return { kind: 'offer', text: 'Open to work' };
+  if (near && AREA_OF_TEAM(x.mainTeam.name) === VIEWER.focusArea && x.mainTeam.name !== VIEWER.team)
+    return { kind: 'near', text: `Works on ${VIEWER.focusArea}, like you` };
+  // Momentum.
+  if (x.joinedDaysAgo <= NEW_WINDOW_DAYS) return { kind: 'momentum', text: joinedLabel(x.joinedDaysAgo) };
+  // Known for.
+  if (sig.contributes) return { kind: 'known', text: `Contributes to ${sig.contributes}` };
+  if (sig.host) return { kind: 'known', text: `Hosts ${sig.host}` };
+  return { kind: 'known', text: x.skills.map((sk) => sk.title).join(' · ') };
+}
+
+export function memberMark(x: ImpactMember): Mark | null {
+  const sig = MEMBER_SIGNALS[x.id] ?? {};
+  // Investors first (user ask, 2026-12-09): the mark a founder scans for.
+  if (memberInCollection(x, 'investors')) return { label: 'Investor', collection: 'investors' };
+  if (sig.speaker) return { label: 'Speaker' };
+  if (sig.host) return { label: 'Host' };
+  return null;
+}
+
+interface TeamSignals {
+  hiring?: number;
+  raising?: string;
+  asks?: string;
+  maintains?: string;
+  fundFocus?: string;
+  going?: boolean;
+}
+
+const TEAM_SIGNALS: Record<string, TeamSignals> = {
+  'protocol-labs': { hiring: 6, maintains: 'IPFS and libp2p' },
+  'filecoin-foundation': { hiring: 2, maintains: 'Filecoin' },
+  libp2p: { maintains: 'libp2p' },
+  'ipfs-collective': { maintains: 'IPFS', going: true },
+  drand: { maintains: 'the drand beacon' },
+  'fil-builders': { going: true },
+  fvm: { maintains: 'the FVM' },
+  lotus: { maintains: 'Lotus' },
+  'web3-storage': { hiring: 1 },
+  ipld: { maintains: 'IPLD' },
+  'lattice-compute': { raising: 'Seed', asks: 'design partners' },
+  'synapse-bio': { raising: 'Pre-seed' },
+  'cortical-works': { asks: 'clinical pilots' },
+  oso: { hiring: 2 },
+  'helia-systems': { hiring: 3, raising: 'Series A' },
+  'driftless-labs': {},
+  'spark-protocol': { asks: 'storage providers to test with' },
+  hypercerts: { maintains: 'the hypercerts standard' },
+  cryptonet: { hiring: 1, maintains: 'proof systems for Filecoin' },
+  'pl-research-collective': { asks: 'grant applications' },
+  'meridian-ventures': { fundFocus: 'Seed · open infra and AI' },
+  'northlight-capital': { fundFocus: 'Series A · storage and compute' },
+  'pl-talent': { asks: 'roles to fill' },
+  'pl-legal': { maintains: 'entity and token-law guides' },
+  'pl-launchpad': { going: true },
+};
+
+export function teamReason(x: ImpactTeam, ctx: ViewCtx = DEFAULT_CTX): Reason {
+  const sig = TEAM_SIGNALS[x.id] ?? {};
+  const near = ctx.signedIn;
+  if (near && x.name === VIEWER.team) return { kind: 'near', text: 'Your team' };
+  if (near && sig.going) return { kind: 'near', text: `At ${VIEWER.event}, like you` };
+  if (near && x.focusArea === VIEWER.focusArea && x.name !== VIEWER.team && !sig.fundFocus && !sig.hiring && !sig.raising)
+    return { kind: 'near', text: `Works on ${VIEWER.focusArea}, like you` };
+  if (sig.fundFocus) return { kind: 'offer', text: `Invests · ${sig.fundFocus}` };
+  if (sig.hiring) return { kind: 'offer', text: `Hiring · ${sig.hiring} open ${sig.hiring === 1 ? 'role' : 'roles'}` };
+  if (sig.raising) return { kind: 'offer', text: `Raising · ${sig.raising}` };
+  if (sig.asks) return { kind: 'offer', text: `Looking for ${sig.asks}` };
+  if (x.joinedDaysAgo <= NEW_WINDOW_DAYS) return { kind: 'momentum', text: joinedLabel(x.joinedDaysAgo) };
+  if (x.postsThisMonth >= 3) return { kind: 'momentum', text: `${x.postsThisMonth} updates this month` };
+  if (sig.maintains) return { kind: 'known', text: `Maintains ${sig.maintains}` };
+  return { kind: 'known', text: `${plural(x.projects, 'project')} · ${plural(x.members, 'member')}` };
+}
+
+export function teamMark(x: ImpactTeam, ctx: ViewCtx = DEFAULT_CTX): Mark | null {
+  if ((x.collections ?? []).includes('funds')) return { label: 'Investor', collection: 'funds' };
+  const tier = teamTier(x, ctx);
+  if (tier === 'priority') return { label: 'Flagship', tier: true };
+  if (tier === 'portfolio') return { label: 'Portfolio', tier: true };
+  return null;
 }

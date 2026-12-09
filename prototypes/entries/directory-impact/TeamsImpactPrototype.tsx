@@ -8,6 +8,8 @@ import {
   IMPACT_TEAMS,
   TEAM_COLLECTIONS,
   teamFacts,
+  teamMark,
+  teamReason,
   teamImpact,
   teamTier,
   type ImpactTeam,
@@ -36,12 +38,14 @@ export default function TeamsImpactPrototype() {
       row={(x) => ({
         image: x.logo ?? placeholderLogo(x.name),
         name: x.name ?? '',
-        sub: `${x.members} members`,
+        // Focus area first (user ask, 2026-12-09), as plain text: its events-page
+        // colour dot came out the same day — not a design-system colour.
+        sub: `${x.focusArea} · ${x.members} members`,
         square: true,
       })}
       tierOf={teamTier}
-      tierTitle={{ priority: 'Priority teams', portfolio: 'Portfolio teams', other: 'Other teams' }}
-      tierDescription={{ priority: 'The teams PL ranks highest right now', portfolio: 'Teams PL has backed' }}
+      tierTitle={{ priority: 'Flagship teams', portfolio: 'Portfolio teams', other: 'Other teams' }}
+      tierDescription={{ priority: 'The teams at the centre of the network', portfolio: 'Teams PL has backed' }}
       group={{ title: 'Focus area', options: FOCUS_AREAS, of: (x) => x.focusArea }}
       collections={TEAM_COLLECTIONS}
       inCollection={(x, key) => (x.collections ?? []).includes(key)}
@@ -83,7 +87,9 @@ export default function TeamsImpactPrototype() {
         };
       }}
       href="/prototypes/team-profile"
-      renderCard={(x, facts) => <ImpactTeamCard team={x} facts={facts} />}
+      reason={teamReason}
+      mark={teamMark}
+      renderCard={(x, line) => <ImpactTeamCard team={x} line={line} />}
     />
   );
 }

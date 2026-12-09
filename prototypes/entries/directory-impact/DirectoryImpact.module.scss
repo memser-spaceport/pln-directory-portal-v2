@@ -4,6 +4,160 @@
    offsets against it (design lesson 10). */
 .root {
   --app-header-height: 0px;
+  // Room under the last cards for the fixed review dock (taller on phones,
+  // where the Find row wraps).
+  padding-bottom: 280px;
+
+  @include media.breakpoint-1024 {
+    padding-bottom: 176px;
+  }
+}
+
+/* Review dock: fixed to the screen's foot, near-black (primary text colour),
+   light type. The switch chrome is newsfeed-v0's, re-inked for a dark ground;
+   prototype scaffolding, so no product tokens beyond the base ink. */
+.dock {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: 12px 16px;
+  background: var(--foreground-neutral-primary, #0a0c11);
+  box-shadow: 0 -8px 24px rgba(14, 15, 17, 0.18);
+
+  @include media.breakpoint-1024 {
+    padding: 12px 24px;
+  }
+}
+
+.dockRows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Folding: phones and tablets only. From 1024 the handle is gone and the
+   rows always show. */
+.dockHandle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: left;
+  cursor: pointer;
+
+  @include media.breakpoint-1024 {
+    display: none;
+  }
+}
+
+.dockHandleNote {
+  color: rgba(255, 255, 255, 0.55);
+  font-weight: 500;
+}
+
+.dockChevron {
+  flex-shrink: 0;
+  transform: rotate(180deg);
+  transition: transform 0.15s ease;
+}
+
+.dockClosed {
+  .dockChevron {
+    transform: none;
+  }
+
+  .dockRows {
+    display: none;
+
+    @include media.breakpoint-1024 {
+      display: flex;
+    }
+  }
+}
+
+// Team logos from the Directory's image store are white marks on transparent
+// (made for dark grounds). On the directory's light logo tiles they vanish, so
+// they render as dark ink. Rows: the image has no tile of its own. Grid cards
+// add `.inkedLogo` and draw production's tile behind it (ImpactTeamCard).
+.person img[src*='public.blob.vercel-storage.com'],
+.inkedLogo.inkedLogo {
+  filter: brightness(0);
+  opacity: 0.85;
+}
+
+.inkedLogo.inkedLogo {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+// Folded, the page only needs room for the handle line.
+.rootDockClosed.rootDockClosed {
+  padding-bottom: 72px;
+
+  @include media.breakpoint-1024 {
+    padding-bottom: 176px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dockChevron {
+    transition: none;
+  }
+}
+
+.dockRow.dockRow {
+  gap: 12px;
+}
+
+.dockPair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 40px;
+}
+
+.dockLabel.dockLabel {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.dockSwitch.dockSwitch {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dockBtn.dockBtn {
+  color: rgba(255, 255, 255, 0.72);
+
+  &:hover {
+    color: #fff;
+  }
+}
+
+.dockBtnActive.dockBtnActive {
+  background: #fff;
+  color: var(--foreground-neutral-primary, #0a0c11);
+
+  &:hover {
+    color: var(--foreground-neutral-primary, #0a0c11);
+  }
+}
+
+.dockNote.dockNote {
+  color: rgba(255, 255, 255, 0.55);
 }
 
 /* Full width of the content column. From 1024 the sides match the toolbar's
@@ -119,6 +273,73 @@
   }
 }
 
+/* Desktop and up (production's 1200 line; user asked for laptops too,
+   2026-12-09, tried two across on laptops and kept four): four collections go
+   four across, one row. Too narrow for three people side by side, so they
+   stack into a short list — avatar, name, sub line per row. A's two cards
+   don't get this class and stay two across. */
+.collectionsFour {
+  @include media.desktop {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    .people {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+  }
+}
+
+/* A narrow card (four across on a laptop) can't hold the heading and See all
+   on one glass line: they stack, and the cover grows to keep shapes showing
+   above the glass. Keyed to the card's own width, not the screen's. */
+.card {
+  container-type: inline-size;
+}
+
+// Doubled selectors: the base `.cardArt` / `.coverHeader` rules come later in
+// this file and would otherwise win at equal specificity.
+@container (max-width: 340px) {
+  .card .cardArt {
+    height: 200px;
+  }
+
+  // One height on every card (user ask, 2026-12-09): a fixed 136px of glass
+  // 12px above the cover's foot, ~52px of art showing above it (covers made
+  // taller so more image shows). Heading at the top, See all pinned to the
+  // bottom, so the gap between them is whatever's left — the
+  // same rhythm on every card instead of four ragged panels.
+  .card .coverHeader {
+    height: 136px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+
+    .cardHeading {
+      width: 100%;
+    }
+
+    .cardTitle {
+      overflow: hidden;
+      max-width: 100%;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .cardDescription {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .coverPill {
+      align-self: flex-start;
+    }
+  }
+}
+
 .card {
   position: relative;
   display: flex;
@@ -133,10 +354,16 @@
     transform 0.15s ease;
 }
 
-/* The whole card opens its collection. Hover is the card's, not a person's:
-   it lifts, the cover leans in and the See all arrow moves. Hovering a person
-   lights only that row (people sit above the card's target). */
-.card:has(.cardTarget:hover) {
+/* The whole card opens its collection, so the whole card hovers (user,
+   2026-12-09): it lifts, the cover leans in and the See all arrow moves. A
+   person row under the pointer also lights its own row. (Was keyed to the See
+   all button's ::after, which only covered the glass header: the nearest
+   positioned box.) */
+.card {
+  cursor: pointer;
+}
+
+.card:hover {
   border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
   box-shadow: 0 6px 20px rgba(14, 15, 17, 0.08);
   transform: translateY(-2px);
@@ -160,20 +387,54 @@
 }
 
 .cardTarget {
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 12px;
-  }
-
   &:focus-visible {
     outline: none;
   }
 }
 
 .cardCover {
+  position: relative;
   overflow: hidden;
+}
+
+/* Heading over the cover: one glass bar across the cover's foot, heading left,
+   See all right. Tinted with the art's own shadow navy (#001a66) rather than
+   white, so white text holds its contrast on the light teal and sky covers too;
+   a hairline light edge and a top highlight make it read as a pane of glass.
+   Illustration-layer colours, not UI tokens. */
+.coverHeader {
+  position: absolute;
+  inset: auto 12px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06)), rgba(0, 26, 102, 0.32);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 4px 16px rgba(0, 26, 102, 0.18);
+
+  .cardTitle,
+  .coverPill {
+    color: #fff;
+  }
+
+  .cardDescription {
+    color: rgba(255, 255, 255, 0.86);
+  }
+
+  .sectionCount {
+    color: rgba(255, 255, 255, 0.7);
+  }
+}
+
+.coverPill.coverPill {
+  flex-shrink: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -182,7 +443,7 @@
     transition: none;
   }
 
-  .card:has(.cardTarget:hover) {
+  .card:hover {
     transform: none;
 
     .cardArt {
@@ -194,7 +455,7 @@
 .cardArt {
   display: block;
   width: 100%;
-  height: 96px;
+  height: 144px;
   transition: transform 0.3s ease;
 }
 
@@ -203,6 +464,12 @@
   flex-direction: column;
   gap: 16px;
   padding: 16px 20px 20px;
+
+  // Phones: the cover and See all only; the three people come off (user,
+  // 2026-12-09) — the collection is one tap away.
+  @include media.mobile-only {
+    display: none;
+  }
 }
 
 .cardHeader {
@@ -234,10 +501,17 @@
   line-height: 20px;
 }
 
+/* 24px between people: each person's hover fill bleeds 6px past it (the
+   -6px margin below), so this leaves 12px between two fills. */
 .people {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+
+  /* Phones have no hover and stack avatar over name: keep the names wide. */
+  @include media.breakpoint-1024 {
+    gap: 24px;
+  }
 }
 
 .person {
@@ -253,8 +527,10 @@
   color: inherit;
   text-decoration: none;
 
+  // Brand tint, not grey (user ask): the hover says "this is a link", in the
+  // same blue as the selected pill and the See all link.
   &:hover {
-    background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+    background: var(--background-brand-soft-surface, #f2f5ff);
   }
 
   // Phones: the face over the name, so three still fit across.
@@ -293,6 +569,7 @@
   text-overflow: ellipsis;
 }
 
+
 .personName {
   color: var(--foreground-neutral-primary, #0a0c11);
   font-size: 14px;
@@ -311,73 +588,229 @@
 }
 
 /* A chosen pill: what the group is made of, on the white card ground but
-   with no cover — the totals line, then a row of labelled chip groups. */
+   with no cover. Head: heading left, totals as figures right. Body: one
+   column per breakdown, each a short ranked list with a share bar. */
 .summary {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 20px;
   margin-bottom: 24px;
-  padding: 16px 20px 20px;
+  padding: 20px;
   border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
   border-radius: 12px;
   background: var(--background-base-white, #fff);
+
+  @include media.breakpoint-1024 {
+    padding: 20px 24px 24px;
+  }
 }
 
+.summaryHead {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  @include media.breakpoint-1024 {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 32px;
+  }
+}
+
+/* Phones: a two-up grid of soft tiles (after Nextdoor's Insights, Substack's
+   creator stats and ChatGPT's profile on Mobbin); an odd last tile spans the
+   row so the grid closes square. From 640: one row with a hairline between
+   figures. */
 .summaryStats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+
+  @include media.tablet-portrait {
+    display: flex;
+    gap: 0;
+  }
+}
+
+.summaryStat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  @include media.mobile-only {
+    padding: 12px;
+    border-radius: 8px;
+    background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+
+    &:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @include media.tablet-portrait {
+    padding: 0 20px;
+    border-left: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+
+    &:first-child {
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+}
+
+.summaryFigure {
+  order: -1;
   margin: 0;
   color: var(--foreground-neutral-primary, #0a0c11);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.summaryStatLabel {
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  white-space: nowrap;
+
+  // On the phone tiles' grey the tertiary grey fades; one step darker.
+  @include media.mobile-only {
+    color: var(--foreground-neutral-secondary, #455468);
+  }
 }
 
 .summaryGroups {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 32px;
-  margin: 0;
-  padding-top: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding-top: 20px;
   border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+
+  @include media.tablet-portrait {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px 40px;
+  }
 }
 
 .summaryGroup {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
   min-width: 0;
 }
 
 .summaryLabel {
-  color: var(--foreground-neutral-tertiary, #8897ae);
+  margin: 0;
+  color: var(--foreground-neutral-secondary, #455468);
   font-size: 12px;
   font-weight: 500;
   line-height: 16px;
 }
 
-.summaryItems {
+.summaryList {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  gap: 10px;
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* Production Badge without its border, on a grey fill, with a coloured dot
-   leading the label. */
-.summaryBadge.summaryBadge {
+/* Name and count on one line, the share bar under both. */
+.summaryRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 4px;
+}
+
+/* Phones: one full-width row under the figures that opens the lists. */
+.summaryToggle {
+  display: none;
+
+  @include media.mobile-only {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin: 0;
+    padding: 12px 0 0;
+    border: 0;
+    border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+    background: none;
+    color: var(--foreground-neutral-primary, #0a0c11);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    cursor: pointer;
+  }
+}
+
+.summaryChevron {
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  transition: transform 0.15s ease;
+}
+
+.summaryChevronOpen {
+  transform: rotate(180deg);
+}
+
+@include media.mobile-only {
+  .summaryGroups.summaryGroups {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .summaryGroupsClosed.summaryGroupsClosed {
+    display: none;
+  }
+}
+
+.summaryName {
+  display: flex;
+  align-items: center;
   gap: 6px;
-  padding: 2px 10px 2px 8px;
-  background: var(--transparent-dark-6, rgba(14, 15, 17, 0.06));
+  min-width: 0;
   color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 14px;
+  line-height: 20px;
 }
 
-.summaryDot.summaryDot {
-  width: 8px;
-  height: 8px;
-  flex-shrink: 0;
+.summaryText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .summaryCount {
-  color: var(--foreground-neutral-tertiary, #8897ae);
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.summaryBar {
+  grid-column: 1 / -1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--transparent-dark-6, rgba(14, 15, 17, 0.06));
+
+  > span {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    // Solid brand blue: at partial opacity over the grey track it read as
+    // lavender (user, 2026-12-09: "blue instead of purple").
+    background: var(--foreground-brand-primary, #1b4dff);
+  }
 }
 
 .sectionCount {
@@ -529,4 +962,108 @@
    Softened to match, so the toolbar's two controls are one family. */
 .search.search {
   border-radius: 8px;
+}
+
+/* ── Why follow ── */
+
+.cardLink {
+  position: relative;
+}
+
+.cardMarkIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+/* Credibility mark, top left of the card. */
+.cardMark.cardMark {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  gap: 6px;
+  padding: 2px 10px 2px 8px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  background: var(--background-base-white, #fff);
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  pointer-events: none;
+
+  /* Two-up phone cards leave ~50px beside the avatar: no room for a word, and a
+     cropped mark is worse than none. */
+  display: none;
+
+  @include media.breakpoint-1024 {
+    display: inline-flex;
+  }
+}
+
+.reason {
+  display: flex;
+  justify-content: center;
+  margin: auto 0 0;
+  padding-top: 10px;
+  width: 100%;
+  border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+}
+
+/* The reason as a tinted tag: icon and text in the kind's colour on a soft
+   fill of it. Rounded rather than a full pill, so a two-line reason still
+   reads as one tag. */
+/* Label-style tag (user reference, 2026-12-09): a flat block with tight 4px
+   corners and dark text — reads as a label, not a button. The reference's
+   uppercase was tried and dropped the same day; sentence case stays. */
+.reasonTag {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: left;
+}
+
+.reasonIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Two lines, then an ellipsis — never cut mid-word on one line. */
+.reasonText {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.reason_near {
+  background: var(--background-brand-soft-surface, #f2f5ff);
+  color: var(--foreground-brand-primary, #1b4dff);
+}
+
+/* Only "close to you" — the strongest reason — gets colour. The other three
+   kinds share one neutral tag and differ by icon (taste-engine slop check,
+   2026-12-09: four tag hues plus marks and covers was too many on one grid). */
+.reason_offer,
+.reason_momentum,
+.reason_known {
+  background: var(--transparent-dark-6, rgba(14, 15, 17, 0.06));
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

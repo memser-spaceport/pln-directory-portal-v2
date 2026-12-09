@@ -459,10 +459,12 @@ export function AllEventsPage({
           : goingEvents(liveItems, goingUids),
     [signedIn, profileHref, listTop, embed, past, pastItems, wentUids, liveItems, goingUids],
   );
-  // Who hosts: every event from a year ago on, past and upcoming; it grows when past events arrive.
+  // Who hosts: every event from a year ago on, past and upcoming. Nothing until past events are in (and nothing if they
+  // fail), so it never shows counts from the live events alone.
+  const pastIn = !!pastQuery.data;
   const hosts = useMemo(
-    () => (listTop && !embed ? whoHosts([...liveItems, ...pastItems], todayIso) : []),
-    [listTop, embed, liveItems, pastItems, todayIso],
+    () => (listTop && !embed && pastIn ? whoHosts([...liveItems, ...pastItems], todayIso) : []),
+    [listTop, embed, pastIn, liveItems, pastItems, todayIso],
   );
   // The bar above the List unfolds the most recent past that matches (LAB-3576): once past events are in.
   const pastInline = listTop && !past && !embed && pastLoaded ? pastMatching.slice(0, RECENT_PAST_INLINE) : undefined;

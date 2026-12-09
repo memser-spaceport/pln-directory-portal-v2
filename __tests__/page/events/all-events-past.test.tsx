@@ -2128,4 +2128,46 @@ describe('the side cards (LAB-3576)', () => {
     renderPage();
     expect(sideRegionOrNull('Who hosts')).toBeNull();
   });
+
+  describe('"Who hosts" waits for past events (LAB-3576 QA)', () => {
+    // Live and upcoming alone have two repeat hosts, so a card counted from them alone would show.
+    const hosted = () => [
+      on('now', TODAY, { hosts: ['Protocol Labs', 'Filecoin Foundation'] }),
+      on('dec', '2030-12-03', { hosts: ['Protocol Labs'] }),
+      on('jan', '2031-01-10', { hosts: ['Filecoin Foundation'] }),
+    ];
+    const page = () => (
+      <AllEventsPage
+        result={{ ok: true, items: hosted() }}
+        signedIn={false}
+        viewerUid={null}
+        memberCity={undefined}
+        serverNow={Date.now()}
+        serverTodayIso={TODAY}
+        submitHref="https://irl.example/submit"
+      />
+    );
+    const hostRows = () =>
+      within(sideRegion('Who hosts'))
+        .getAllByRole('button')
+        .map((b) => b.textContent);
+
+    it('shows nothing while past events load, then the counts over past and upcoming', () => {
+      pastEvents.state = query({ fetchStatus: 'fetching', isFetching: true });
+      window.history.replaceState(null, '', '/events/all');
+      const { rerender } = render(page());
+      expect(sideRegionOrNull('Who hosts')).toBeNull();
+
+      pastEvents.state = query({ data: [...past(), on('p-oct', '2030-10-01', { hosts: ['Protocol Labs'] })] });
+      rerender(page());
+      expect(hostRows()).toEqual(['Protocol Labs3 events', 'Filecoin Foundation2 events', 'Past Host1 event']);
+    });
+
+    it('shows nothing when past events fail to load', () => {
+      pastEvents.state = query({ isError: true });
+      window.history.replaceState(null, '', '/events/all');
+      render(page());
+      expect(sideRegionOrNull('Who hosts')).toBeNull();
+    });
+  });
 });

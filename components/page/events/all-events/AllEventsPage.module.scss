@@ -23,6 +23,24 @@
       padding: 0;
     }
   }
+
+  /* The filter rail slides in from the left as the content glides over (`usePageMotion`, the same 200ms). The frame
+     hides an empty aside, so it runs each time the rail opens; closing has no slide. */
+  > section > aside {
+    @include media.breakpoint-1024 {
+      animation: railIn 200ms cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes railIn {
+  from {
+    transform: translateX(-100%);
+  }
 }
 
 /* The rail, when open: the frame's aside sizes it; this only fills it. */

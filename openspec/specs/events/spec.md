@@ -1892,3 +1892,24 @@ While at least one filter is applied (focus area, location, or any rail filter),
 - **GIVEN** the banner on screen
 - **WHEN** the visitor presses "Clear all"
 - **THEN** the banner goes
+
+### Requirement: Motion
+
+From 1024px, opening the filter rail SHALL slide it in from the left in 200ms while the page's content glides over to its new place in the same time, and closing it SHALL glide the content back in 150ms, with no slide for the rail. A change of filters (a pill, the rail, a chip, "Clear all", the search), of the Live & upcoming | Past tab or of the year SHALL fade the events in over 160ms in List and Calendar; a view switch, an opened event and the Map SHALL NOT fade. Both SHALL move only by transform and opacity, a new change SHALL start from where the last one is, and for a visitor who asks for reduced motion nothing SHALL move.
+
+#### Scenario: Opening the rail
+
+- **GIVEN** a visitor on `/events/all` at 1440px with the rail closed
+- **WHEN** they press "More filters"
+- **THEN** the rail slides in from the left and the events glide right to their new place, rather than jumping there
+
+#### Scenario: Picking a filter
+
+- **WHEN** the visitor presses the "Neurotech" pill in List
+- **THEN** the matching events fade in
+
+#### Scenario: Reduced motion
+
+- **GIVEN** the visitor's system asks for reduced motion
+- **WHEN** they open the rail or pick a filter
+- **THEN** the rail and the events appear in place at once

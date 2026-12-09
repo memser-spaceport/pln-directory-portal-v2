@@ -85,6 +85,7 @@ import { ShareMenu } from './ShareMenu';
 import { EventsEmpty, EventsError, EventsSkeleton } from './states';
 import { SubmitEventLink } from './SubmitEventLink';
 import { useStickyHead } from './useStickyHead/useStickyHead';
+import { PAGE_MOTION, useFadeOnChange, useGlideOnChange } from './usePageMotion/usePageMotion';
 import type { AllEventsView } from './icons';
 import type { EventsWhen } from './WhenSwitch';
 import { YearPicker } from './YearPicker';
@@ -579,6 +580,19 @@ export function AllEventsPage({
   const listRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLDivElement>(null);
+  // The rail pushes the content over: the content glides there, a little quicker on the way back.
+  const captureForRail = useGlideOnChange(
+    containerRef,
+    railOpen,
+    railOpen ? PAGE_MOTION.railOpen : PAGE_MOTION.railClose,
+  );
+  const toggleRail = (next: boolean) => {
+    captureForRail();
+    setRailOpen(next);
+  };
+  // A change of filters, tab or year fades the events in; a view switch, the drawer or the Map's pins do not.
+  useFadeOnChange(mainRef, `${JSON.stringify(filters)}|${past}|${pastYear}`, view !== 'map');
   const yearPicked = useRef(false);
   /**
    * `recent` (no `year`), `all` or a year. `events-year-changed` keeps its contract (a year or `all`): "Most recent"
@@ -904,7 +918,7 @@ export function AllEventsPage({
                 }
                 moreFilterCount={moreFilterCount}
                 railOpen={railOpen}
-                onToggleRail={() => setRailOpen((v) => !v)}
+                onToggleRail={() => toggleRail(!railOpen)}
                 views={AVAILABLE_VIEWS}
                 view={view}
                 onViewChange={setView}
@@ -964,7 +978,7 @@ export function AllEventsPage({
             )}
 
             <div className={s.layout} ref={listRef}>
-              <div className={s.main}>
+              <div className={s.main} ref={mainRef}>
                 {listBands}
                 {viewBody}
               </div>
@@ -1027,7 +1041,7 @@ export function AllEventsPage({
                   focusEvents={focusEvents}
                   goingCount={goingCount}
                   past={past}
-                  onHide={() => setRailOpen(false)}
+                  onHide={() => toggleRail(false)}
                   onClear={clearFilters}
                   onCityPicked={onCityPicked}
                 />

@@ -168,6 +168,7 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
         workMode: role.workMode,
         location: role.location,
         descriptionHtml: role.descriptionHtml ?? null,
+        applyUrl: role.applyUrl,
         isManual: Boolean(role.isManual),
         canEdit: listing.canEdit,
         canDecide: listing.canDecide,

@@ -46,6 +46,7 @@ export interface JobSubmissionItem {
   workMode: string | null;
   location: string[];
   descriptionHtml: string | null;
+  applyUrl?: string | null;
   isManual: boolean;
   canEdit: boolean;
   canDecide: boolean;
@@ -59,6 +60,7 @@ export interface JobSubmissionFields {
   workMode: (typeof ROLE_WORK_MODES)[number]['value'];
   location: string[];
   descriptionHtml: string;
+  applyUrl?: string | null;
 }
 
 export const isDirectoryAdmin = (user?: IUserInfo | null): boolean =>
@@ -152,7 +154,7 @@ const toRole = (item: JobSubmissionItem): IJobRole => ({
   seniority: item.seniority,
   location: item.location,
   workMode: item.workMode,
-  applyUrl: null,
+  applyUrl: item.applyUrl ?? null,
   descriptionHtml: item.descriptionHtml,
   lastUpdated: '2000-01-01T00:00:00.000Z',
   postedDate: null,

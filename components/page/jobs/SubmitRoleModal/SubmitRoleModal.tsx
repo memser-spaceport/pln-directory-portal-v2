@@ -40,6 +40,7 @@ interface FormValues {
   workMode: Option | null;
   location: string;
   description: string;
+  applyUrl: string;
 }
 
 const TITLE_MAX = 100;
@@ -63,6 +64,7 @@ const EMPTY: FormValues = {
   workMode: null,
   location: '',
   description: '',
+  applyUrl: '',
 };
 
 const plainText = (html: string) =>
@@ -89,6 +91,18 @@ const schemaFor = (askTeam: boolean) =>
       .string()
       .test('not-empty-html', 'Required', (value) => hasRichTextContent(value))
       .test('max-length', `Max. ${DESCRIPTION_MAX} characters.`, (value) => plainText(value ?? '').length <= DESCRIPTION_MAX),
+    applyUrl: yup
+      .string()
+      .trim()
+      .test('http-url', 'Enter an http or https link.', (value) => {
+        if (!value) return true;
+        try {
+          const url = new URL(value);
+          return url.protocol === 'http:' || url.protocol === 'https:';
+        } catch {
+          return false;
+        }
+      }),
   });
 
 const toTeamOptions = (hits: unknown): Option[] =>
@@ -174,6 +188,7 @@ export function SubmitRoleModal() {
             workMode,
             location: editing.location.join('; '),
             description: editing.descriptionHtml ?? '',
+            applyUrl: editing.applyUrl ?? '',
           }
         : {
             ...EMPTY,
@@ -251,6 +266,7 @@ export function SubmitRoleModal() {
       workMode: values.workMode!.value as JobSubmissionFields['workMode'],
       location,
       descriptionHtml: values.description,
+      applyUrl: values.applyUrl.trim() || null,
     };
     try {
       if (editing) {
@@ -364,6 +380,13 @@ export function SubmitRoleModal() {
                 minHeight={180}
                 maxLength={DESCRIPTION_MAX}
                 showCharCount
+              />
+              <FormField
+                name="applyUrl"
+                label="Link to your own posting (optional)"
+                placeholder="https://"
+                inputMode="url"
+                description="Leave this empty to take applications in LabOS. A link sends Apply to that page."
               />
             </div>
           </FormProvider>

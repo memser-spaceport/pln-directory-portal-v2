@@ -214,7 +214,7 @@ export function useJobApplyFlow({ viewer, verdict, refreshVerdict, source }: Job
            already says "Apply on their site", and sending them through sign-up
            first would make that label a lie. Protocol Labs still collects the
            account: it is the one employer whose hiring this board runs. */
-        if (shouldApplyGoExternal({ viewer, verdict, team: target.team, isManual: target.role.isManual })) {
+        if (shouldApplyGoExternal({ viewer, verdict, team: target.team, isManual: target.role.isManual, applyUrl: target.role.applyUrl })) {
           analytics.onJobApplyExternalRedirected(applyBase(target));
           openExternalApply(target.role.applyUrl, source);
           return;
@@ -290,7 +290,7 @@ export function useJobApplyFlow({ viewer, verdict, refreshVerdict, source }: Job
        * is a presentation one. Logged-out is the exception, because there is no
        * verdict yet and the visitor still has to leave for a non-PL role.
        */
-      if (shouldApplyGoExternal({ viewer, verdict: access, team: target.team, isManual: target.role.isManual })) {
+      if (shouldApplyGoExternal({ viewer, verdict: access, team: target.team, isManual: target.role.isManual, applyUrl: target.role.applyUrl })) {
         analytics.onJobApplyExternalRedirected(applyBase(target));
         openExternalApply(target.role.applyUrl, source);
         return;
@@ -436,6 +436,7 @@ export function useJobApplyFlow({ viewer, verdict, refreshVerdict, source }: Job
         verdict,
         team: target.team,
         isManual: target.role.isManual,
+        applyUrl: target.role.applyUrl,
       })
         ? 'review'
         : 'profile';
@@ -453,7 +454,7 @@ export function useJobApplyFlow({ viewer, verdict, refreshVerdict, source }: Job
   const onResumeGuestSignUp = useCallback(
     (target: JobDetailTarget) => {
       if (viewer !== 'logged-out') return;
-      if (shouldApplyGoExternal({ viewer, verdict, team: target.team, isManual: target.role.isManual })) {
+      if (shouldApplyGoExternal({ viewer, verdict, team: target.team, isManual: target.role.isManual, applyUrl: target.role.applyUrl })) {
         dispatch({ type: 'OPEN_FLOW', target, at: 'review' });
         return viewStep('review', target);
       }

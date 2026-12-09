@@ -230,7 +230,7 @@ The role row and the job detail pane SHALL show only the facts the source stated
 
 ### Requirement: Where Apply goes
 
-Apply SHALL leave the site for the team's own posting when the team does not take in-app applications. For a team that is not Protocol Labs, Apply SHALL also leave the site when the viewer is signed out or not yet approved. Protocol Labs roles SHALL take applications in-app for every viewer who can reach Apply. A role with `isManual` true SHALL stay in LabOS. A signed-out or not-yet-approved visitor on that role SHALL use the existing Job Board sign-up or sign-in path, then continue in-app.
+Apply SHALL leave the site for the team's own posting when the team does not take in-app applications. For a team that is not Protocol Labs, Apply SHALL also leave the site when the viewer is signed out or not yet approved. Protocol Labs roles SHALL take applications in-app for every viewer who can reach Apply. A role with `isManual` true and no apply link SHALL stay in LabOS. A signed-out or not-yet-approved visitor on that role SHALL use the existing Job Board sign-up or sign-in path, then continue in-app. A role with `isManual` true and an apply link SHALL leave the site for that link for every visitor, including a signed-out visitor. It SHALL NOT start sign-up or the in-app flow.
 
 #### Scenario: A form role has no posting
 
@@ -239,6 +239,14 @@ Apply SHALL leave the site for the team's own posting when the team does not tak
 - **WHEN** the visitor presses Apply
 - **THEN** the Job Board sign-up or sign-in path opens
 - **AND** the team's posting does not open
+
+#### Scenario: A form role has a posting link
+
+- **GIVEN** a role with `isManual` true and an apply link
+- **AND** the visitor is signed out
+- **WHEN** the visitor presses Apply
+- **THEN** the apply link opens
+- **AND** the Job Board sign-up path does not open
 
 #### Scenario: Signed-out visitor applies to a non-Protocol Labs role
 

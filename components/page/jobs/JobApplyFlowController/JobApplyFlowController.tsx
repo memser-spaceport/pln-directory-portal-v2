@@ -238,6 +238,7 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
       verdict: viewer.verdict,
       team: state.target.team,
       isManual: state.target.role.isManual,
+      applyUrl: state.target.role.applyUrl,
     });
   const { inactive } = useJobSubmissionActions();
   const flowRoleForHide = state.step === 'flow' ? state.target.role : null;
@@ -419,6 +420,7 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
               verdict: viewer.verdict,
               team: state.target.team,
               isManual: state.target.role.isManual,
+              applyUrl: state.target.role.applyUrl,
             })
               ? {
                   isInterested,

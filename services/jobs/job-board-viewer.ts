@@ -118,10 +118,11 @@ export const shouldApplyGoExternal = (args: {
   viewer: BoardViewerState;
   verdict: JobsAccessVerdict;
   team: IJobTeam | null | undefined;
-  /** A form role has no posting. Apply stays in LabOS, including the sign-up path. */
+  /** A form role with no posting stays in LabOS. A posting link leaves the site. */
   isManual?: boolean;
+  applyUrl?: string | null;
 }): boolean => {
-  if (args.isManual) return false;
+  if (args.isManual) return Boolean(args.applyUrl?.trim());
   return (
     args.team?.inAppApplyAvailable === false ||
     (!isProtocolLabsTeam(args.team) && (args.viewer === 'logged-out' || args.verdict === 'pending'))
@@ -164,6 +165,7 @@ export const canShowJobInterest = (args: {
   verdict: JobsAccessVerdict;
   team?: IJobTeam | null;
   isManual?: boolean;
+  applyUrl?: string | null;
 }): boolean =>
   args.isLoggedIn &&
   shouldApplyGoExternal({
@@ -171,6 +173,7 @@ export const canShowJobInterest = (args: {
     verdict: args.verdict,
     team: args.team,
     isManual: args.isManual,
+    applyUrl: args.applyUrl,
   }) &&
   (isJobAspirant(args.userInfo ?? null) || args.team?.inAppApplyAvailable === false);
 

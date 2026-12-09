@@ -51,6 +51,7 @@ import {
   sortPast,
   topCities,
 } from '@/services/events/all-events.filters';
+import { RECENT_PAST_INLINE, goingEvents, wentEvents, whoHosts } from '@/services/events/all-events.side';
 import type { AllEventsItem, AllEventsResult } from '@/services/events/all-events.types';
 import { EventsQueryKeys } from '@/services/events/constants';
 import { usePrefetchEventDetail } from '@/services/events/hooks/useEventDrawerQueries';
@@ -77,6 +78,8 @@ import { LocationPills } from './LocationPills/LocationPills';
 import { EventsMap } from './map/EventsMap';
 import { LocationDialog, type LocationDialogFrom } from './LocationDialog';
 import { NearYouCard } from './NearYouCard/NearYouCard';
+import { GoingCard, HostsCard } from './SideCards/SideCards';
+import side from './SideCards/SideCards.module.scss';
 import { ShareMenu } from './ShareMenu';
 import { EventsEmpty, EventsError, EventsSkeleton } from './states';
 import { SubmitEventLink } from './SubmitEventLink';
@@ -440,6 +443,25 @@ export function AllEventsPage({
   const listTop = view === 'list';
   const nearShown = signedIn && listTop && !past && !filters.city.length && !!viewerUid && memberCity !== undefined;
   const near = nearShown ? nearYou(liveItems, memberCity) : null;
+  // The side column's other cards (LAB-3576), in List only, never in the embed and never filtered. "You're going" on
+  // Live & upcoming, "You went" on Past, for a signed-in member.
+  const profileHref = viewerUid ? `${PAGE_ROUTES.MEMBERS}/${viewerUid}` : null;
+  const myEvents = useMemo(
+    () =>
+      !signedIn || !profileHref || !listTop || embed
+        ? []
+        : past
+          ? wentEvents(pastItems, wentUids)
+          : goingEvents(liveItems, goingUids),
+    [signedIn, profileHref, listTop, embed, past, pastItems, wentUids, liveItems, goingUids],
+  );
+  // Who hosts: every event from a year ago on, past and upcoming; it grows when past events arrive.
+  const hosts = useMemo(
+    () => (listTop && !embed ? whoHosts([...liveItems, ...pastItems], todayIso) : []),
+    [listTop, embed, liveItems, pastItems, todayIso],
+  );
+  // The bar above the List unfolds the most recent past that matches (LAB-3576): once past events are in.
+  const pastInline = listTop && !past && !embed && pastLoaded ? pastMatching.slice(0, RECENT_PAST_INLINE) : undefined;
   // The location dialog (LAB-3394), and which row opened it.
   const [locationFrom, setLocationFrom] = useState<LocationDialogFrom | null>(null);
   const openLocation = (from: LocationDialogFrom) => {
@@ -528,7 +550,16 @@ export function AllEventsPage({
     analytics.onEventsViewChanged(next === 'calendar' ? { view: next, mode: calMode } : { view: next });
   };
   const when: EventsWhen = (view === 'calendar' ? calPast : past) ? 'past' : 'upcoming';
+  // The List's tabs follow the scroll (LAB-3576): Past shows selected while the unfolded past is at the top of the
+  // list, without writing `when`, as Calendar's follow the month.
+  const [listPast, setListPast] = useState(false);
+  const listPastShown = view === 'list' && !past && listPast;
   const setWhen = (next: EventsWhen) => {
+    // Live & upcoming pressed while the unfolded past shows: bring the live list up under the head.
+    if (next === 'upcoming' && listPastShown) {
+      document.querySelector('[data-live-start]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
     // In Calendar every press moves it, the tab on show too; only a switch is recorded. With no calendar on show (the
     // empty state) a press moves nothing and records nothing.
     if (view === 'calendar') {
@@ -691,6 +722,52 @@ export function AllEventsPage({
 
   const viewOptions = AVAILABLE_VIEWS.map((v) => ({ value: v, label: VIEW_LABEL[v] }));
 
+  /**
+   * The side column's cards (LAB-3576): You're going (You went on Past), Near you, then Who hosts. Below 1200px the
+   * first two sit above the list instead (`wide` false), and Who hosts doesn't show.
+   */
+  const sideCards = (wide: boolean) => {
+    const cards = (
+      <>
+        {profileHref && (
+          <GoingCard
+            events={myEvents}
+            past={past}
+            profileHref={profileHref}
+            onOpen={(uid) => {
+              analytics.onEventsSideCardClicked({ card: 'going', action: 'event' });
+              open(uid);
+            }}
+            onPrepare={prepare}
+            onProfile={() => analytics.onEventsSideCardClicked({ card: 'going', action: 'profile' })}
+          />
+        )}
+        {nearShown && (
+          <NearYouCard
+            city={near?.city ?? memberCity ?? null}
+            events={near?.events ?? []}
+            onOpen={open}
+            onPrepare={prepare}
+            onSeeAll={(city) => setCity(city, 'near-you')}
+            onLocation={openLocation}
+            profileHref={`${PAGE_ROUTES.MEMBERS}/${viewerUid}`}
+          />
+        )}
+        {wide && (
+          <HostsCard
+            hosts={hosts}
+            onPickHost={(host) => {
+              analytics.onEventsSideCardClicked({ card: 'hosts', action: 'host' });
+              setParam('host', encodeFilterValues([host]));
+            }}
+            onContributors={() => analytics.onEventsSideCardClicked({ card: 'hosts', action: 'contributors' })}
+          />
+        )}
+      </>
+    );
+    return wide ? cards : <div className={side.inline}>{cards}</div>;
+  };
+
   // The view itself: the page puts it under its toolbar, the embed shows it alone.
   const viewBody =
     past && pastFailed ? (
@@ -746,19 +823,13 @@ export function AllEventsPage({
         onOpenPeople={past && signedIn && !embed ? (uid) => open(uid, 'attendees') : undefined}
         onClear={past ? showAllPast : clearFilters}
         calendar={!embed}
-        aside={
-          nearShown ? (
-            <NearYouCard
-              city={near?.city ?? memberCity ?? null}
-              events={near?.events ?? []}
-              onOpen={open}
-              onPrepare={prepare}
-              onSeeAll={(city) => setCity(city, 'near-you')}
-              onLocation={openLocation}
-              profileHref={`${PAGE_ROUTES.MEMBERS}/${viewerUid}`}
-            />
-          ) : undefined
-        }
+        wentUids={wentUids}
+        aside={sideCards(true)}
+        asideInline={sideCards(false)}
+        pastInline={pastInline}
+        pastTotal={pastMatching.length}
+        onPastUnfold={(count) => analytics.onEventsPastUnfolded({ count })}
+        onPastInView={setListPast}
         foot={
           pastMore > 0 ? (
             <div className={s.listMore}>
@@ -808,7 +879,7 @@ export function AllEventsPage({
             <div className={s.controls} ref={controlsRef} data-testid="events-sticky-controls">
               <EventsToolbar
                 count={visibleLive.length}
-                when={when}
+                when={listPastShown ? 'past' : when}
                 pastCount={pastLoaded ? pastMatching.length : null}
                 onWhenChange={setWhen}
                 yearPicker={

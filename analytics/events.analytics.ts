@@ -288,6 +288,19 @@ export const useEventsAnalytics = () => {
     captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_CITY_SELECTED, params);
   }
 
+  /** All Events (LAB-3576): the bar above the List unfolded the recent past, with how many it shows. */
+  function onEventsPastUnfolded(params: { count: number }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_PAST_UNFOLDED, params);
+  }
+
+  /** All Events (LAB-3576): a row or link of "You're going" / "You went" (`going`) or "Who hosts" (`hosts`). */
+  function onEventsSideCardClicked(params: {
+    card: 'going' | 'hosts';
+    action: 'event' | 'profile' | 'host' | 'contributors';
+  }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_SIDE_CARD_CLICKED, params);
+  }
+
   /** All Events (LAB-3394): the location dialog opened from Near you's rows, and a location saved there. */
   function onEventsLocationDialogOpened(params: { from: 'add' | 'change' | 'no-events' }) {
     captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_LOCATION_DIALOG_OPENED, params);
@@ -368,6 +381,8 @@ export const useEventsAnalytics = () => {
     onEventsEmbedViewed,
     onEventsFiltersApplied,
     onEventsCitySelected,
+    onEventsPastUnfolded,
+    onEventsSideCardClicked,
     onEventsLocationDialogOpened,
     onEventsLocationSaved,
     onEventGoingMarked,

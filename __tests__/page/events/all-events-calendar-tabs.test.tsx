@@ -34,6 +34,8 @@ const analytics = {
   onEventsYearChanged: jest.fn(),
   onEventsFiltersApplied: jest.fn(),
   onEventsCitySelected: jest.fn(),
+  onEventsPastUnfolded: jest.fn(),
+  onEventsSideCardClicked: jest.fn(),
   onSubmitEventButtonClicked: jest.fn(),
   onEventsEmbedLinkCopied: jest.fn(),
   onEventsEmbedCodeCopied: jest.fn(),

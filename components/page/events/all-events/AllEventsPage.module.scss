@@ -902,14 +902,14 @@
   @include list-width;
 }
 
-/* With the side calendar (LAB-3540, the prototype of 2026-12-03): five columns with 12px gaps. The list takes the first
-   four, so the cards end where they did, and the calendar the 5th. Below 1200px there is no 5th column: the calendar
-   goes and the list is full width. */
+/* With the side column (the prototype of 2026-12-04, "make event card shorter and right rail with calendar wider"): a
+   fixed 320px column 24px off the cards, which take the rest (LAB-3576; it was the 5th of five 12px-gap columns, from
+   LAB-3540). Below 1200px there is no side column: the list is full width. */
 .listGrid {
   @include media.desktop {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    column-gap: 12px;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    column-gap: 24px;
     align-items: start;
 
     .timeline {
@@ -920,13 +920,10 @@
 
 .listCol {
   min-width: 0;
-
-  @include media.desktop {
-    grid-column: span 4;
-  }
 }
 
-// The side calendar, then the Near you card: sticky under the site header and the toolbar, as the date column.
+// The side calendar, then You're going, Near you and Who hosts: sticky under the sticky head, as the date column. Capped
+// to the viewport, so its last card is never parked below the fold; it scrolls on its own, without a bar.
 .sidePane {
   display: none;
 
@@ -937,7 +934,134 @@
     flex-direction: column;
     gap: 12px;
     min-width: 0;
+    max-height: calc(100dvh - var(--events-stuck, calc(var(--app-header-height, 80px) + 144px)) - 32px);
+    overflow-y: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
+}
+
+/* ---------- The recent past, above Today (LAB-3576, the R&D mock of 2026-12-08) ---------- */
+
+/* The bar: a dashed full-width press in the cards' column (past the 140px date column and its 32px gap). Dashed is the
+   product's mark for a slot holding something not shown here. Beside the side column it spans the column edge to
+   edge. */
+.pastBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-left: 172px;
+
+  @include list-width;
+
+  @include media.mobile-only {
+    padding-left: 0;
+  }
+}
+
+.listGrid .pastBar,
+.listGrid .todayRule {
+  @include media.desktop {
+    max-width: none;
+  }
+}
+
+.pastToggle {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px dashed var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  border-radius: 12px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-secondary, #455468);
+  cursor: pointer;
+
+  &:hover {
+    border-style: solid;
+    background: var(--background-base-white, #ffffff);
+    color: var(--foreground-neutral-primary, #0a0c11);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+}
+
+/* "Today · Dec 8": a brand hairline across the list's width with the date centred on it, where the past ends and
+   what's coming starts. With the past open, "Hide past events" follows the right-hand line. */
+.todayRule {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 24px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--foreground-brand-primary, #1b4dff);
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--foreground-brand-primary, #1b4dff);
+    opacity: 0.4;
+  }
+
+  @include list-width;
+}
+
+.todayHide {
+  order: 1;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-secondary, #455468);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--foreground-brand-primary, #1b4dff);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -12px -8px;
+    }
+  }
+}
+
+// Live & upcoming pressed while the unfolded past shows scrolls the live list up to here, under the sticky head.
+.liveStart {
+  scroll-margin-top: calc(var(--events-stuck, calc(var(--app-header-height, 80px) + 144px)) + 16px);
+}
+
+/* Past days (the unfolded past and the Past tab): the dates go quiet with their cards. */
+.timelinePast .dayHeading {
+  color: var(--foreground-neutral-tertiary, #8897ae);
 }
 
 // "Show all N past events" under the recent list: under the cards, past the 140px date column and its 32px gap.
@@ -1070,6 +1194,27 @@
     & + img {
       margin-left: -5px;
     }
+  }
+}
+
+/* A past card, as the R&D mock draws it (2026-12-08, "all past events should be grayed out"): no fill on the page's
+   grey, a dashed outline, the picture faded to grey, the title in the secondary ink. Still a press (it opens the ended
+   drawer); hover brings back the white. Declared before `.card` is fine: the doubled class wins. */
+.cardPast.cardPast {
+  border-style: dashed;
+  background: transparent;
+
+  .thumb {
+    filter: grayscale(1);
+    opacity: 0.5;
+  }
+
+  .cardTitle {
+    color: var(--foreground-neutral-secondary, #455468);
+  }
+
+  &:hover {
+    background: var(--background-base-white, #ffffff);
   }
 }
 

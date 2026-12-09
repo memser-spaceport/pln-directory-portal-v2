@@ -1,19 +1,18 @@
 import clsx from 'clsx';
 import Link from 'next/link';
+import { useId } from 'react';
 
-import tile from '@/components/page/events/EventCards/EventCards.module.scss';
-import { prefetchIntent } from '@/components/page/events/prefetchIntent';
-import { eventTile } from '@/services/events/event-labels/eventTile';
 import type { AllEventsItem } from '@/services/events/all-events.types';
 
-import { placeText } from '../EventCard';
 import type { LocationDialogFrom } from '../LocationDialog';
+import { PinGlyph, SideEventRow } from '../SideCards/SideCards';
+import side from '../SideCards/SideCards.module.scss';
 import s from './NearYouCard.module.scss';
 
 /**
  * The compact "Near you" card under the side calendar (LAB-3540 section 0.1), on List's Live & upcoming tab with no
  * city picked. It replaces the Near you tiles and the "Browse by city" tiles above the list.
- * - With events in the member's profile city: "Near you in {city}", one row for each event (the team profile's date
+ * - With events in the member's profile city: "Near you in {city}" led by a pin (LAB-3576), one row for each event (the team profile's date
  *   tile, the name, the place under it), and "All {city} events", which picks that city.
  * - A city with no upcoming event: "Nothing coming up in {city} yet." and "Change location".
  * - No location on the profile: "See events near you" and "Add location", a link to the member's profile (section 0.1).
@@ -38,6 +37,8 @@ export function NearYouCard({
   /** The member's profile, where "Add location" leads. */
   profileHref: string;
 }) {
+  // The card renders twice (side column, and above the list below 1200px): ids must differ.
+  const titleId = useId();
   if (!city) {
     return (
       <section className={s.card} aria-label="Events near you">
@@ -50,9 +51,10 @@ export function NearYouCard({
     );
   }
   return (
-    <section className={s.card} aria-labelledby="near-title">
+    <section className={s.card} aria-labelledby={titleId}>
       <div className={s.head}>
-        <h2 id="near-title" className={s.title}>
+        <h2 id={titleId} className={clsx(s.title, side.titleIcon)}>
+          <PinGlyph />
           Near you in {city}
         </h2>
         {events.length > 0 && (
@@ -68,30 +70,11 @@ export function NearYouCard({
       </div>
       {events.length ? (
         <ul className={s.rows}>
-          {events.map((item) => {
-            const date = eventTile(item.startDate, item.timezone);
-            const place = placeText(item);
-            return (
-              <li key={item.uid}>
-                <button
-                  type="button"
-                  data-event-uid={item.uid}
-                  className={s.row}
-                  onClick={() => onOpen(item.uid)}
-                  {...prefetchIntent(() => onPrepare(item.uid))}
-                >
-                  <span className={clsx(tile.dateTile, s.dateTile)} aria-hidden>
-                    <span className={tile.dateMonth}>{date.month}</span>
-                    <span className={tile.dateDay}>{date.day}</span>
-                  </span>
-                  <span className={s.text}>
-                    <span className={s.name}>{item.name}</span>
-                    {place && <span className={s.meta}>{place}</span>}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
+          {events.map((item) => (
+            <li key={item.uid}>
+              <SideEventRow item={item} onOpen={() => onOpen(item.uid)} onPrepare={() => onPrepare(item.uid)} />
+            </li>
+          ))}
         </ul>
       ) : (
         <p className={s.empty}>Nothing coming up in {city} yet.</p>

@@ -68,6 +68,8 @@ const analytics = {
   onEventsYearChanged: jest.fn(),
   onEventsFiltersApplied: jest.fn(),
   onEventsCitySelected: jest.fn(),
+  onEventsPastUnfolded: jest.fn(),
+  onEventsSideCardClicked: jest.fn(),
   onSubmitEventButtonClicked: jest.fn(),
   onGoToEventsButtonClicked: jest.fn(),
   onEventsEmbedLinkCopied: jest.fn(),
@@ -183,7 +185,11 @@ function renderPage(over: Partial<AllEventsPageProps> = {}, url = '/events/all')
 
 const signedIn = (memberCity: string | null) => ({ signedIn: true, viewerUid: 'm1', memberCity });
 const storeParams = () => useAllEventsFilterStore.getState().params;
-const card = (name: string) => screen.getByRole('button', { name: new RegExp(name) });
+/** An event's card in the list (or the view on show), not its row in a side card (LAB-3576). */
+const card = (name: string) => {
+  const list = document.querySelector('[data-live-start]') as HTMLElement | null;
+  return (list ? within(list) : screen).getByRole('button', { name: new RegExp(name) });
+};
 /** The toolbar's door; the phone bar has a "Filters" button of its own. */
 const filtersDoor = () => document.querySelector('[aria-controls="events-filters"]') as HTMLElement;
 /** The rail, opened from "More filters" if it is closed (it starts closed since LAB-3576). */
@@ -194,6 +200,12 @@ const openRail = () => {
 };
 /** The Live & upcoming tab's count (LAB-3418), in every view (Calendar too since LAB-3460). */
 const toolbarCount = () => screen.getByRole('tab', { name: /^Live & upcoming/ }).textContent;
+
+/** A side card in the side column (LAB-3576: the cards also render above the list for narrow screens). */
+const sidePane = () => document.querySelector('.sidePane') as HTMLElement;
+const sideRegion = (name: string | RegExp) => within(sidePane()).getByRole('region', { name });
+const sideRegionOrNull = (name: string | RegExp) =>
+  sidePane() ? within(sidePane()).queryByRole('region', { name }) : null;
 
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2030-12-01T10:00:00') });
@@ -473,7 +485,7 @@ describe('the switches are tabs (LAB-3425)', () => {
 });
 
 describe('Near you (LAB-3540 section 0.1)', () => {
-  const nearCard = (city: string) => screen.getByRole('region', { name: `Near you in ${city}` });
+  const nearCard = (city: string) => sideRegion(`Near you in ${city}`);
   const rows = (region: HTMLElement) =>
     Array.from(region.querySelectorAll('[data-event-uid]')).map((t) => t.getAttribute('data-event-uid'));
 
@@ -497,7 +509,7 @@ describe('Near you (LAB-3540 section 0.1)', () => {
 
   it('asks a member with no location to add one on their profile (LAB-3540 section 0.1)', () => {
     renderPage(signedIn(null));
-    const near = screen.getByRole('region', { name: 'Events near you' });
+    const near = sideRegion('Events near you');
     expect(within(near).getByText('See events near you')).toBeInTheDocument();
     expect(within(near).getByRole('link', { name: 'Add location' })).toHaveAttribute('href', '/members/m1');
     expect(within(near).queryByRole('button', { name: 'Add location' })).toBeNull();
@@ -524,7 +536,7 @@ describe('Near you (LAB-3540 section 0.1)', () => {
     const { unmount } = renderPage(signedIn('Lisbon'));
     expect(nearCard('Lisbon')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Calendar/ }));
-    expect(screen.queryByRole('region', { name: 'Near you in Lisbon' })).toBeNull();
+    expect(sideRegionOrNull('Near you in Lisbon')).toBeNull();
     unmount();
 
     const filtered = renderPage(signedIn('Lisbon'), '/events/all?mode=Hybrid');
@@ -532,7 +544,7 @@ describe('Near you (LAB-3540 section 0.1)', () => {
     filtered.unmount();
 
     const past = renderPage(signedIn('Lisbon'), '/events/all?when=past');
-    expect(screen.queryByRole('region', { name: 'Near you in Lisbon' })).toBeNull();
+    expect(sideRegionOrNull('Near you in Lisbon')).toBeNull();
     past.unmount();
 
     renderPage(signedIn(null), '/events/all?view=calendar');
@@ -1211,7 +1223,7 @@ describe('the embed (LAB-3352)', () => {
     expect(screen.queryByRole('heading', { level: 1, name: 'Events' })).toBeNull();
     expect(screen.queryByRole('link', { name: /Submit an event/ })).toBeNull();
     expect(screen.queryByRole('link', { name: /Open PL Events/ })).toBeNull();
-    expect(screen.queryByRole('region', { name: /Near you/ })).toBeNull();
+    expect(sideRegionOrNull(/Near you/)).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Browse by city' })).toBeNull();
     expect(screen.queryByRole('heading', { name: /^Coming up/ })).toBeNull();
     expect(screen.queryByRole('tablist', { name: 'When' })).toBeNull();

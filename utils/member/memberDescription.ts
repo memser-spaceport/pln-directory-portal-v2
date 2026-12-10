@@ -24,10 +24,16 @@ const GENERIC =
   /\b(?:(?:(?:is|are)\s+(?:also\s+)?)?(?:experienced|skilled)\s+in|(?:has|have)\s+(?:also\s+)?(?:an?\s+(?:\w+\s+)?background|expertise|experience|skills)\s+in|(?:his|her|their)\s+skills\s+(?:are|include)|with\s+(?:an?\s+(?:\w+\s+)?background|expertise|experience|skills)\s+in)\b/i;
 const VARIOUS_SKILLS = /\bvarious\s+skills\b/i;
 
-const FACT_VERB = 'is|are|was|has|have|had|led|leads|works|worked|serves|served|founded|contributes|contributed';
+const FACT_VERB =
+  'is|are|was|has|have|had|held|holds|led|leads|drives|works|worked|serves|served|founded|contributes|contributed|focuses|specializes|completed';
 const STATES_A_FACT = new RegExp(`\\b(?:${FACT_VERB})\\b`, 'i');
 /** The sentence goes on to say something after the filler: "… in engineering and has contributed to IPFS". */
 const FACT_AFTER_FILLER = new RegExp(`\\band\\s+(?:also\\s+)?((?:${FACT_VERB})\\b.*)$`, 'i');
+const NAMES_A_PLACE = /\bat \p{Lu}/u;
+/** What cutting the filler off leaves at the end: "Rohit is highly", then "…, where she" or "… and". */
+const DANGLING_VERB = /\s+(?:is|are|was|has|have)(?:\s+(?:an?|not|also|very|\w+ly))*$/i;
+const DANGLING_LINK =
+  /[\s,]+(?:(?:where|which|while)(?:\s+\S+)?|(?:and|who|also|he|she|they)(?:\s+(?:and|who|also|he|she|they))*)?$/i;
 /** "Ada is a professional" names no role. */
 const NAMES_NO_ROLE = /\bis an? (?:\w+ )?professional$/i;
 
@@ -57,13 +63,17 @@ function withoutFiller(sentence: string): string {
   const generic = GENERIC.exec(sentence);
   if (!generic) return VARIOUS_SKILLS.test(sentence) ? '' : sentence;
 
-  const before = sentence.slice(0, generic.index).replace(/[\s,]+(?:(?:and|who|also)\s*)*$/i, '');
+  const before = sentence.slice(0, generic.index).trimEnd().replace(DANGLING_VERB, '').replace(DANGLING_LINK, '');
   const after = sentence.slice(generic.index + generic[0].length);
-  if (STATES_A_FACT.test(after)) {
-    const fact = FACT_AFTER_FILLER.exec(after)?.[1];
-    // "He has a background in engineering and has contributed to IPFS." → "He has contributed to IPFS."
-    if (fact && before && !STATES_A_FACT.test(before)) return `${before} ${fact}`;
-    if (sentence.length >= SHORT_SENTENCE && !VARIOUS_SKILLS.test(sentence)) return sentence;
+  const fact = FACT_AFTER_FILLER.exec(after)?.[1];
+  // "He has a background in engineering and has contributed to IPFS." → "He has contributed to IPFS."
+  if (fact && before) return `${before}${STATES_A_FACT.test(before) ? ' and' : ''} ${fact}`;
+  if (
+    sentence.length >= SHORT_SENTENCE &&
+    !VARIOUS_SKILLS.test(sentence) &&
+    (STATES_A_FACT.test(after) || NAMES_A_PLACE.test(after))
+  ) {
+    return sentence;
   }
   return STATES_A_FACT.test(before) && !NAMES_NO_ROLE.test(before) ? `${before}.` : '';
 }
@@ -87,7 +97,7 @@ function clean(value: string | null | undefined): string {
 }
 
 const endsWithRole = (sentence: string, role: string) =>
-  words(sentence.replace(/ and team lead\.$/i, '')).endsWith(words(role));
+  words(sentence.replace(/ and team lead[.!?]?$/i, '')).endsWith(words(role));
 
 /** Adds a whole fact after the text, or nothing when it does not fit in `max`. */
 function append(text: string, fact: string, max: number): string {
@@ -112,10 +122,10 @@ export function memberDescription(member: MemberForDescription, max = 160): stri
   let position = role || (team && `Member of ${team}`);
   if (role && team && !mentions(role, team)) position = `${role} at ${team}`;
 
-  // Again after `memberBioText`, which misses a notice written with non-breaking spaces.
-  const bioText = memberBioText(member.bio);
-  const isAiBio = [member.bio ?? '', bioText].some((text) => text.search(AI_BIO_NOTICE) !== -1);
-  const bio = stripMarkdown(bioText.replace(AI_BIO_NOTICE, ' '));
+  // The notice can be written with non-breaking spaces, as characters or entities.
+  const isAiBio = (member.bio ?? '').replace(/&nbsp;|&#160;|&#xa0;|\s+/gi, ' ').search(AI_BIO_NOTICE) !== -1;
+  // Again after `memberBioText`, which leaves a notice written with U+00A0 in the text.
+  const bio = stripMarkdown(memberBioText(member.bio).replace(AI_BIO_NOTICE, ' '));
   let [opening, ...rest] = isAiBio ? bio.split(SENTENCE_BREAK).map(withoutFiller) : [bio];
   rest = rest.filter(Boolean);
 
@@ -125,7 +135,7 @@ export function memberDescription(member: MemberForDescription, max = 160): stri
     opening = position ? `${name}, ${role ? position : `member of ${team}`}.` : `${name}.`;
   } else if (isAiBio && role && team && !mentions(bio, team) && endsWithRole(opening, role)) {
     // "Ada is an Engineer." → "Ada is an Engineer at Akave.", rather than the role twice.
-    opening = `${opening.slice(0, -1)} at ${team}.`;
+    opening = `${opening.replace(/[.!?]$/, '')} at ${team}.`;
   }
 
   let text = [opening, ...rest].join(' ');

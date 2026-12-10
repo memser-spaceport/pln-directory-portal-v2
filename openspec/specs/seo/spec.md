@@ -297,6 +297,12 @@ In a bio that carries the AI notice, the description SHALL leave out the sentenc
 - **WHEN** a crawler requests the profile
 - **THEN** the description is "Ada is an Engineer at Akave. Skills: Engineering."
 
+#### Scenario: Filler inside a longer sentence
+
+- **GIVEN** an AI bio that says "Ada is the CEO at Molecule, where she has expertise in finance."
+- **WHEN** a crawler requests the profile
+- **THEN** the description says "Ada is the CEO at Molecule.", with no half sentence left
+
 #### Scenario: Member's own words
 
 - **GIVEN** the same text in a bio without the notice

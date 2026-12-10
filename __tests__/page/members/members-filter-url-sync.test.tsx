@@ -17,7 +17,7 @@ jest.mock('@/analytics/members.analytics', () => ({
 
 const setLocation = (search: string) => window.history.replaceState(null, '', `/members${search ? `?${search}` : ''}`);
 
-describe('MembersFilterUrlSync and the Joined this month pill', () => {
+describe('MembersFilterUrlSync and the New this month pill', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     mockPush.mockClear();

@@ -23,10 +23,11 @@ export function useCollectionPreviews(pillParamsByKey: PillParamsByKey, urlSort:
     limit: COLLECTION_PREVIEW_LIMIT,
     sort,
   });
+  // Only its count shows, and the count is the same in every order: a fixed sort keeps it cached across sort changes.
   const recent = useGetMembersPreview({
     query: toMembersSearchQuery(pillParamsByKey.recent),
     limit: COUNT_ONLY_LIMIT,
-    sort,
+    sort: toMembersApiSort(null),
   });
 
   return { founders: founders.data, investors: investors.data, researchers: researchers.data, recent: recent.data };

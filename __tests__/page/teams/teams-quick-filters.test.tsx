@@ -92,7 +92,7 @@ describe('TeamsQuickFilters', () => {
     expect(pill(/^All$/)).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it("asks teams-search for three teams per card and one for New this month, in the page's sort", () => {
+  it("asks teams-search for three teams per card in the page's sort, and New this month's count in a fixed one", () => {
     const { unmount } = render(<TeamsQuickFilters totalTeams={25} />);
     expect(mockPreviewCalls.slice(0, 4).map((call) => call.limit)).toEqual([3, 3, 3, 1]);
     expect(mockPreviewCalls.slice(0, 4).map((call) => call.sort)).toEqual(Array(4).fill(undefined));
@@ -101,7 +101,12 @@ describe('TeamsQuickFilters', () => {
     mockPreviewCalls.length = 0;
     setUrlParams('sort=Name,desc');
     render(<TeamsQuickFilters totalTeams={25} />);
-    expect(mockPreviewCalls.slice(0, 4).map((call) => call.sort)).toEqual(Array(4).fill('name:desc'));
+    expect(mockPreviewCalls.slice(0, 4).map((call) => call.sort)).toEqual([
+      'name:desc',
+      'name:desc',
+      'name:desc',
+      undefined,
+    ]);
   });
 
   it.each([

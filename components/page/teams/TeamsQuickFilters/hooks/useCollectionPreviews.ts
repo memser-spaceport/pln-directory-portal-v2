@@ -24,7 +24,12 @@ export function useCollectionPreviews(urlSort: string | null): PreviewsByKey {
     limit: COLLECTION_PREVIEW_LIMIT,
     sort,
   });
-  const recent = useGetTeamsPreview({ query: toTeamsSearchQuery(PILL_PARAMS.recent), limit: COUNT_ONLY_LIMIT, sort });
+  // Only its count shows, and the count is the same in every order: a fixed sort keeps it cached across sort changes.
+  const recent = useGetTeamsPreview({
+    query: toTeamsSearchQuery(PILL_PARAMS.recent),
+    limit: COUNT_ONLY_LIMIT,
+    sort: toTeamsApiSort(null),
+  });
 
   return { startups: startups.data, funds: funds.data, research: research.data, recent: recent.data };
 }

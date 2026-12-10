@@ -130,7 +130,7 @@ describe('MembersQuickFilters', () => {
     expect(mockPreviewCalls.slice(0, 4).map((call) => call.limit)).toEqual([3, 3, 3, 1]);
   });
 
-  it("asks for the cards in the page's sort: Default without one, the URL's otherwise", () => {
+  it("asks for the cards in the page's sort (Default without one) and for New this month's count in Default", () => {
     const { unmount } = render(<MembersQuickFilters totalMembers={27} />);
     expect(mockPreviewCalls.slice(0, 4).map((call) => call.sort)).toEqual(Array(4).fill('priority:asc'));
     unmount();
@@ -138,7 +138,12 @@ describe('MembersQuickFilters', () => {
     mockPreviewCalls.length = 0;
     setUrlParams('sort=Name,desc');
     render(<MembersQuickFilters totalMembers={27} />);
-    expect(mockPreviewCalls.slice(0, 4).map((call) => call.sort)).toEqual(Array(4).fill('name:desc'));
+    expect(mockPreviewCalls.slice(0, 4).map((call) => call.sort)).toEqual([
+      'name:desc',
+      'name:desc',
+      'name:desc',
+      'priority:asc',
+    ]);
   });
 
   it.each([

@@ -1,7 +1,7 @@
 import React from 'react';
 
+import { SORT_OPTIONS } from '@/utils/constants';
 import { useFilterStore } from '@/services/members/store';
-import { MEMBERS_IMPACT_SORT } from '@/services/members/constants';
 import { useIsClient } from '@/hooks/useIsClient';
 import { MEMBERS_SORT_OPTIONS } from '@/components/page/members/constants';
 import { MembersFilter } from '@/components/page/members/MembersFilter';
@@ -30,12 +30,12 @@ export const MembersMobileFilters = ({
 }: MembersMobileFiltersProps) => {
   const isClient = useIsClient();
   const { params, setParam } = useFilterStore();
-  const currentSort = params.get('sort') || MEMBERS_IMPACT_SORT;
+  const currentSort = params.get('sort') || SORT_OPTIONS.DEFAULT;
   const filterCount = useGetMembersFilterCount();
   const analytics = useMemberAnalytics();
 
   const handleSortChange = (sortOption: string) => {
-    setParam('sort', sortOption === MEMBERS_IMPACT_SORT ? undefined : sortOption);
+    setParam('sort', sortOption === SORT_OPTIONS.DEFAULT ? undefined : sortOption);
   };
 
   const handleFilterClose = () => {

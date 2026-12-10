@@ -2,6 +2,7 @@ import { countMembersFilters } from '@/components/page/members/utils/countMember
 import { applyPill } from '@/components/page/members/MembersQuickFilters/utils/applyPill';
 import { getActivePill } from '@/components/page/members/MembersQuickFilters/utils/getActivePill';
 import { getPillParams } from '@/components/page/members/MembersQuickFilters/utils/getPillParams';
+import { getHiddenPills } from '@/components/page/members/MembersQuickFilters/utils/getHiddenPills';
 import { toMembersSearchQuery } from '@/components/page/members/MembersQuickFilters/utils/toMembersSearchQuery';
 
 const FOUNDER_ROLES = ['Founder', 'Co-Founder & CEO'];
@@ -107,5 +108,36 @@ describe('members quick filters: active pill', () => {
     const loading = getPillParams({ founderRoles: undefined, researchRoles: undefined });
 
     expect(getActivePill({ params: new URLSearchParams('roles=Founder'), pillParamsByKey: loading })).toBeNull();
+  });
+});
+
+describe('members quick filters: hidden pills', () => {
+  const roles = { data: ['Founder'], isError: false };
+
+  it.each([
+    ['unknown', undefined, true],
+    ['under 10', { items: [], total: 9 }, true],
+    ['10', { items: [], total: 10 }, false],
+  ])('New this month with a total %s is hidden: %s', (_label, recent, isHidden) => {
+    const hidden = getHiddenPills({ founderRoles: roles, researchRoles: roles, recent });
+
+    expect(hidden.includes('recent')).toBe(isHidden);
+  });
+
+  it('hides a role pill whose roles failed or match nothing', () => {
+    const hidden = getHiddenPills({
+      founderRoles: { isError: true },
+      researchRoles: { data: [], isError: false },
+      recent: { items: [], total: 20 },
+    });
+
+    expect(hidden).toEqual(['founders', 'researchers']);
+  });
+
+  it('takes no pill for active that is hidden', () => {
+    const params = new URLSearchParams('isRecent=true');
+
+    expect(getActivePill({ params, pillParamsByKey, hiddenKeys: ['recent'] })).toBeNull();
+    expect(getActivePill({ params, pillParamsByKey })).toBe('recent');
   });
 });

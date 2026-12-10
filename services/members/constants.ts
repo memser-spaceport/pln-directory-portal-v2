@@ -32,8 +32,8 @@ export enum MembersQueryKeys {
  */
 export const MEMBERS_SEARCH_QS_OPTIONS = { arrayFormat: 'repeat' } as const;
 
-/** The members list's default order (LAB-3573): a page URL without `sort` means this one. */
-export const MEMBERS_IMPACT_SORT = 'Impact,desc';
+/** The members list's Default order (LAB-3573): by the priority of each member's main team. */
+export const MEMBERS_DEFAULT_API_SORT = 'priority:asc';
 
 /** The member viewers page, `/members/{uid}/viewers` (LAB-3547). Off: the route is a 404. */
 export const SHOW_MEMBER_VIEWERS: boolean = process.env.NEXT_PUBLIC_SHOW_MEMBER_VIEWERS !== 'false';

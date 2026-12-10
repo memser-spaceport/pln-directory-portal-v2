@@ -3,8 +3,9 @@ import { ALL_PILL } from '@/components/page/DirectoryCollections/constants';
 import { applyPill } from '@/components/page/DirectoryCollections/utils/applyPill';
 import { buildPills } from '@/components/page/DirectoryCollections/utils/buildPills';
 import { getActivePill } from '@/components/page/DirectoryCollections/utils/getActivePill';
+import { isRecentPillHidden } from '@/components/page/DirectoryCollections/utils/isRecentPillHidden';
 
-import { QuickFilterKey } from '../types';
+import { PillKey, QuickFilterKey } from '../types';
 import { PILL_LABELS, PILL_ORDER, PILL_OWNED_PARAMS, PILL_PARAMS, SET_PILL_PARAMS } from '../constants';
 import { countTeamsFilters } from '../utils/countTeamsFilters';
 import { buildCollections } from '../utils/buildCollections';
@@ -14,11 +15,13 @@ import { useCollectionPreviews } from './useCollectionPreviews';
 export function useTeamsQuickFilters() {
   const { params, setAllParams } = useTeamFilterStore();
   const previews = useCollectionPreviews(params.get('sort'));
+  const hiddenKeys: PillKey[] = isRecentPillHidden(previews.recent) ? ['recent'] : [];
   const activePill = getActivePill({
     params,
     pillParamsByKey: PILL_PARAMS,
     ownedParams: PILL_OWNED_PARAMS,
     setParams: SET_PILL_PARAMS,
+    hiddenKeys,
   });
   const summary = useCollectionSummary(activePill);
 
@@ -29,7 +32,14 @@ export function useTeamsQuickFilters() {
   };
 
   return {
-    pills: buildPills({ order: PILL_ORDER, labels: PILL_LABELS, activePill, pillParamsByKey: PILL_PARAMS, previews }),
+    pills: buildPills({
+      order: PILL_ORDER,
+      labels: PILL_LABELS,
+      activePill,
+      pillParamsByKey: PILL_PARAMS,
+      previews,
+      hiddenKeys,
+    }),
     collections: buildCollections(previews),
     isAtRest: countTeamsFilters(params) === 0,
     summary,

@@ -14,6 +14,7 @@ import { ListLoader } from '@/components/core/loaders/ListLoader';
 import { MembersMobileFilters } from '@/components/page/members/MembersFilter/MembersMobileFilters';
 import EmptyResult from '@/components/core/empty-result';
 import { MembersInvitePrompt } from '@/components/page/members/MembersInvitePrompt';
+import { useCanSeeDirectoryCollections } from '@/components/page/DirectoryCollections/hooks/useCanSeeDirectoryCollections';
 
 import MemberGridView from '../member-grid-view';
 import MemberListView from '../member-list-view';
@@ -30,6 +31,7 @@ const MemberInfiniteList = (props: any) => {
   const totalItems = props?.totalItems;
   const isUserLoggedIn = props?.isUserLoggedIn;
   const analytics = useMemberAnalytics();
+  const canSeeCollections = useCanSeeDirectoryCollections();
   const viewType = searchParams['viewType'] || VIEW_TYPE_OPTIONS.GRID;
   // The total is the at-rest count only once the URL has caught up with a return to All (700 ms debounce).
   const isListAtRest = countMembersFilters(new URLSearchParams(searchParams)) === 0;
@@ -60,7 +62,7 @@ const MemberInfiniteList = (props: any) => {
       </div>
       <MembersSearch className={s.mobileSearch} />
       <MembersMobileFilters userInfo={userInfo} isUserLoggedIn={isUserLoggedIn} searchParams={searchParams} />
-      <MembersQuickFilters totalMembers={isListAtRest ? totalItems : undefined} />
+      {canSeeCollections && <MembersQuickFilters totalMembers={isListAtRest ? totalItems : undefined} />}
       {members?.length === 0 && <EmptyResult />}
       <MembersInvitePrompt
         searchBy={searchParams?.search || searchParams?.searchBy}

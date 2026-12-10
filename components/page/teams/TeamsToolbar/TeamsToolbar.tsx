@@ -2,9 +2,7 @@
 
 import { IUserInfo } from '@/types/shared.types';
 import { getAnalyticsUserInfo, getFilterCount, getQuery, triggerLoader } from '@/utils/common.utils';
-import { EVENTS, VIEW_TYPE_OPTIONS } from '@/utils/constants';
-import { TEAMS_IMPACT_SORT } from '@/services/teams/constants';
-import { resolveTeamsSort } from '@/services/teams/utils/resolveTeamsSort';
+import { EVENTS, SORT_OPTIONS, VIEW_TYPE_OPTIONS } from '@/utils/constants';
 import FilterCount from '../../../ui/filter-count';
 import Image from 'next/image';
 import { useTeamAnalytics } from '@/analytics/teams.analytics';
@@ -12,7 +10,7 @@ import { SortDropdown } from '@/components/common/filters/SortDropdown';
 import { useGetTeamsFilterAsObjectFromStore } from '@/hooks/teams/useGetTeamsFilterAsObjectFromStore';
 import { useTeamFilterStore } from '@/services/teams';
 
-import { TEAMS_SORT_OPTIONS } from '../constants';
+import { TEAMS_SORT_OPTIONS } from './constants';
 import { TeamsSearch } from '../TeamsSearch';
 import s from './TeamsToolbar.module.scss';
 
@@ -36,7 +34,7 @@ export const TeamsToolbar = (props: IToolbar) => {
   const { setParam } = useTeamFilterStore();
   const searchParams = useGetTeamsFilterAsObjectFromStore();
 
-  const sortBy = resolveTeamsSort(searchParams.sort);
+  const sortBy = searchParams.sort || SORT_OPTIONS.DEFAULT;
   const view = searchParams.viewType || VIEW_TYPE_OPTIONS.GRID;
 
   const analytics = useTeamAnalytics();
@@ -66,18 +64,14 @@ export const TeamsToolbar = (props: IToolbar) => {
   };
 
   const onSortChange = (value: string) => {
-    // An old `Name,default` link already lists in Impact order: drop the param without a loader that nothing would end.
     if (value === sortBy) {
-      if (searchParams.sort) {
-        setParam('sort', undefined);
-      }
       return;
     }
 
     triggerLoader(true);
 
     analytics.onTeamSortByChanged('teams', value, getAnalyticsUserInfo(userInfo));
-    setParam('sort', value === TEAMS_IMPACT_SORT ? undefined : value);
+    setParam('sort', value);
   };
 
   return (

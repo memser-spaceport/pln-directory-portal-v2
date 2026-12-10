@@ -9,7 +9,7 @@ export const PILL_LABELS: Record<QuickFilterKey, string> = {
   founders: 'Founders',
   investors: 'Investors',
   researchers: 'Researchers',
-  recent: 'Joined this month',
+  recent: 'New this month',
 };
 
 /**
@@ -54,7 +54,7 @@ export const COLLECTIONS: CollectionDefinition[] = COLLECTION_ORDER.map((key) =>
 }));
 
 export const RECENT_SUMMARY_HEADING: SummaryHeading = {
-  title: 'Joined this month',
+  title: 'New this month',
   description: 'Who joined in the last 30 days',
 };
 

@@ -9,11 +9,13 @@ interface Input<K extends string> {
   ownedParams: readonly string[];
   /** Multi-value params, compared as sets: the rail's checkboxes may write them in another order. */
   setParams: readonly string[];
+  /** Pills not shown: their params match no pill. */
+  hiddenKeys?: K[];
 }
 
 /** All when no pill-owned param is set; a pill when the owned params are exactly its own; otherwise none. */
 export function getActivePill<K extends string>(input: Input<K>): K | typeof ALL_PILL | null {
-  const { params, pillParamsByKey, ownedParams, setParams } = input;
+  const { params, pillParamsByKey, ownedParams, setParams, hiddenKeys = [] } = input;
 
   const owned = readOwnedParams(params, ownedParams);
   if (!Object.keys(owned).length) {
@@ -21,7 +23,9 @@ export function getActivePill<K extends string>(input: Input<K>): K | typeof ALL
   }
 
   const entries = Object.entries(pillParamsByKey) as [K, PillParams | undefined][];
-  const match = entries.find(([, pillParams]) => pillParams && isSameParams({ owned, pillParams, setParams }));
+  const match = entries.find(
+    ([key, pillParams]) => !hiddenKeys.includes(key) && pillParams && isSameParams({ owned, pillParams, setParams }),
+  );
 
   return match ? match[0] : null;
 }

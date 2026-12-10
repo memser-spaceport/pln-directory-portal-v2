@@ -15,8 +15,10 @@ const TOTALS: Record<string, number> = {
   'roles=Founder&roles=Co-Founder': 12,
   'isInvestor=true': 7,
   'roles=Researcher': 4,
-  'isRecent=true': 2,
+  'isRecent=true': 11,
 };
+
+let mockRecentTotal: number | undefined = TOTALS['isRecent=true'];
 
 const mockPreviewCalls: { query: string | undefined; limit: number; sort: string }[] = [];
 
@@ -46,6 +48,9 @@ jest.mock('@/components/page/members/MembersQuickFilters/hooks/useGetMembersPrev
       return { data: undefined };
     }
     const query = decodeURIComponent(input.query);
+    if (query === 'isRecent=true') {
+      return { data: mockRecentTotal === undefined ? undefined : { total: mockRecentTotal, items: [] } };
+    }
     return {
       data: {
         total: TOTALS[query],
@@ -65,6 +70,7 @@ const allMembersHeading = () => screen.queryByRole('heading', { name: 'All membe
 describe('MembersQuickFilters', () => {
   beforeEach(() => {
     mockPreviewCalls.length = 0;
+    mockRecentTotal = TOTALS['isRecent=true'];
     mockRoles = { ...DEFAULT_ROLES };
     mockStats = { data: STATS, isLoading: false, isError: false };
     mockStatsQueries.length = 0;
@@ -114,25 +120,55 @@ describe('MembersQuickFilters', () => {
       within(group)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['All', 'Founders12', 'Investors7', 'Researchers4', 'Joined this month2']);
+    ).toEqual(['All', 'Founders12', 'Investors7', 'Researchers4', 'New this month11']);
     expect(pill(/^All$/)).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('asks members-search for three members per card and one for the Joined this month count', () => {
+  it('asks members-search for three members per card and one for the New this month count', () => {
     render(<MembersQuickFilters totalMembers={27} />);
 
     expect(mockPreviewCalls.slice(0, 4).map((call) => call.limit)).toEqual([3, 3, 3, 1]);
   });
 
-  it("asks for the cards in the page's sort: Impact without one, the URL's otherwise", () => {
+  it("asks for the cards in the page's sort: Default without one, the URL's otherwise", () => {
     const { unmount } = render(<MembersQuickFilters totalMembers={27} />);
-    expect(mockPreviewCalls.slice(0, 4).map((call) => call.sort)).toEqual(Array(4).fill('impact:desc'));
+    expect(mockPreviewCalls.slice(0, 4).map((call) => call.sort)).toEqual(Array(4).fill('priority:asc'));
     unmount();
 
     mockPreviewCalls.length = 0;
     setUrlParams('sort=Name,desc');
     render(<MembersQuickFilters totalMembers={27} />);
     expect(mockPreviewCalls.slice(0, 4).map((call) => call.sort)).toEqual(Array(4).fill('name:desc'));
+  });
+
+  it.each([
+    ['fewer than 10', 9],
+    ['unknown (loading or failed)', undefined],
+  ])('hides New this month while its total is %s', (_label, total) => {
+    mockRecentTotal = total;
+    render(<MembersQuickFilters totalMembers={27} />);
+
+    expect(screen.queryByRole('button', { name: /^New this month/ })).not.toBeInTheDocument();
+    expect(pill(/^Founders/)).toBeInTheDocument();
+  });
+
+  it('shows New this month from 10', () => {
+    mockRecentTotal = 10;
+    render(<MembersQuickFilters totalMembers={27} />);
+
+    expect(pill(/^New this month 10$/)).toBeInTheDocument();
+  });
+
+  it('keeps an isRecent deep link as a filter with the pill hidden: no pressed pill, no header, no cards', () => {
+    mockRecentTotal = 3;
+    setUrlParams('isRecent=true');
+    render(<MembersQuickFilters totalMembers={27} />);
+
+    const pressed = screen.getAllByRole('button').filter((b) => b.getAttribute('aria-pressed') === 'true');
+    expect(pressed).toHaveLength(0);
+    expect(screen.queryByRole('region', { name: /^About / })).not.toBeInTheDocument();
+    expect(cards()).toHaveLength(0);
+    expect(storeParams()).toEqual({ isRecent: 'true' });
   });
 
   it('Investors sets isInvestor and clears the params the other pills own, keeping search', () => {
@@ -153,11 +189,11 @@ describe('MembersQuickFilters', () => {
     expect(storeParams()).toEqual({ roles: 'Founder|Co-Founder' });
   });
 
-  it('Joined this month sets isRecent', () => {
+  it('New this month sets isRecent', () => {
     setUrlParams('isInvestor=true');
     render(<MembersQuickFilters totalMembers={27} />);
 
-    fireEvent.click(pill(/^Joined this month/));
+    fireEvent.click(pill(/^New this month/));
 
     expect(storeParams()).toEqual({ isRecent: 'true' });
   });
@@ -166,7 +202,7 @@ describe('MembersQuickFilters', () => {
     setUrlParams('isRecent=true&search=mira');
     render(<MembersQuickFilters totalMembers={27} />);
 
-    fireEvent.click(pill(/^Joined this month/));
+    fireEvent.click(pill(/^New this month/));
 
     expect(storeParams()).toEqual({ search: 'mira' });
     expect(pill(/^All$/)).toHaveAttribute('aria-pressed', 'true');
@@ -258,7 +294,7 @@ describe('MembersQuickFilters', () => {
       ['roles=Founder|Co-Founder', 'Founders', 'Anyone with founder in their role'],
       ['isInvestor=true', 'Investors', 'Members with an investor profile'],
       ['roles=Researcher', 'Researchers', 'Anyone with research in their role'],
-      ['isRecent=true', 'Joined this month', 'Who joined in the last 30 days'],
+      ['isRecent=true', 'New this month', 'Who joined in the last 30 days'],
     ])('shows the header for %s: %s', (query, title, description) => {
       setUrlParams(query);
       render(<MembersQuickFilters totalMembers={27} />);

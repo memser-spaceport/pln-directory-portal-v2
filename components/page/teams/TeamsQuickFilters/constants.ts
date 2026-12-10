@@ -7,10 +7,10 @@ export const PILL_ORDER: QuickFilterKey[] = ['all', 'startups', 'funds', 'resear
 
 export const PILL_LABELS: Record<QuickFilterKey, string> = {
   all: 'All',
-  startups: 'Founder-led startups',
+  startups: 'Startups',
   funds: 'Investment funds',
-  research: 'Research labs',
-  recent: 'Joined this month',
+  research: 'Research teams',
+  recent: 'New this month',
 };
 
 /**
@@ -31,21 +31,21 @@ export const PILL_OWNED_PARAMS = [
 export const SET_PILL_PARAMS = ['fundingStage', 'tags'];
 
 /** Funding stage and tag titles as the teams filters list them. */
-export const FOUNDER_LED_STAGES = ['Pre-seed', 'Seed', 'Series A', 'Series B', 'Series C', 'Series D', 'Series E'];
+export const STARTUP_STAGES = ['Pre-seed', 'Seed', 'Series A', 'Series B', 'Series C', 'Series D', 'Series E'];
 
 export const RESEARCH_TAGS = ['DeSci', 'Frontier Tech', 'BCI'];
 
 export const PILL_PARAMS: PillParamsByKey = {
-  startups: { fundingStage: encodeFilterValues(FOUNDER_LED_STAGES) },
+  startups: { fundingStage: encodeFilterValues(STARTUP_STAGES) },
   funds: { isFund: 'true' },
   research: { tags: encodeFilterValues(RESEARCH_TAGS) },
   recent: { isRecent: 'true' },
 };
 
 export const COLLECTION_HEADINGS: Record<CollectionKey, SummaryHeading> = {
-  startups: { title: 'Founder-led startups', description: 'Teams at Pre-seed to Series E' },
+  startups: { title: 'Startups', description: 'Teams at Pre-seed to Series E' },
   funds: { title: 'Investment funds', description: 'Teams with an investment fund profile' },
-  research: { title: 'Research labs', description: 'Teams tagged DeSci, Frontier Tech or BCI' },
+  research: { title: 'Research teams', description: 'Teams tagged DeSci, Frontier Tech or BCI' },
 };
 
 export const COLLECTION_ORDER: CollectionKey[] = ['startups', 'funds', 'research'];
@@ -56,7 +56,7 @@ export const COLLECTIONS: CollectionDefinition[] = COLLECTION_ORDER.map((key) =>
 }));
 
 export const RECENT_SUMMARY_HEADING: SummaryHeading = {
-  title: 'Joined this month',
+  title: 'New this month',
   description: 'Teams that joined in the last 30 days',
 };
 

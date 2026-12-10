@@ -69,7 +69,7 @@ describe('useGetTeamsPreview', () => {
       }),
     });
 
-    const { result } = renderHook(() => useGetTeamsPreview({ query: 'isFund=true', limit: 3, sort: 'impact:desc' }), {
+    const { result } = renderHook(() => useGetTeamsPreview({ query: 'isFund=true', limit: 3, sort: 'name:desc' }), {
       wrapper,
     });
 
@@ -78,7 +78,19 @@ describe('useGetTeamsPreview', () => {
       { id: 't1', href: '/teams/t1', name: 'Spark', image: 'l.png', subline: 'AI', isSquare: true },
     ]);
     const [url, , withToken] = (customFetch as jest.Mock).mock.calls[0];
-    expect(url).toMatch(/\/v1\/teams-search\?page=1&limit=3&sort=impact:desc&isFund=true$/);
+    expect(url).toMatch(/\/v1\/teams-search\?page=1&limit=3&sort=name:desc&isFund=true$/);
     expect(withToken).toBe(false);
+  });
+
+  it('sends no sort when the list has none, so the cards follow the Default order', async () => {
+    (customFetch as jest.Mock).mockResolvedValue({ ok: true, json: async () => ({ teams: [], total: 0 }) });
+
+    const { result } = renderHook(() => useGetTeamsPreview({ query: 'isFund=true', limit: 3, sort: undefined }), {
+      wrapper,
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    const [url] = (customFetch as jest.Mock).mock.calls[0];
+    expect(url).toMatch(/\/v1\/teams-search\?page=1&limit=3&isFund=true$/);
   });
 });

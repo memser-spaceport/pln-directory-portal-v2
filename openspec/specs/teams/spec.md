@@ -51,27 +51,17 @@ Once `/teams` has loaded in the browser, filtering, sorting, the All and Followi
 - **WHEN** the page hydrates
 - **THEN** the browser console shows no hydration mismatch error
 
-### Requirement: Impact order by default
+### Requirement: Teams sort
 
-The sort dropdown (toolbar on wide screens, mobile Filters bar below) SHALL offer Impact, A-Z (Ascending) and Z-A (Descending), in that order; there SHALL be no Default option. With no `sort` param, or the old `sort=Name,default`, the list SHALL be in Impact order and Impact SHALL show as selected. Every `/v1/teams-search` request for the Teams list (the server-rendered first page and the browser's pages) SHALL send `sort=impact:desc` in that case, and the URL's `Field,dir` lowercased as `field:dir` otherwise, so `sort=Name,asc|desc` links keep working. The server page and the browser SHALL build the same query, so the server page stays the list's key. Choosing Impact SHALL remove the `sort` param; choosing A-Z or Z-A SHALL set `Name,asc` or `Name,desc`. The Teams list SHALL never ask for the priority order. Other callers of `/v1/teams-search` (the homepage counts, the following count, the focus area counts) SHALL NOT change.
+The toolbar's sort dropdown SHALL offer Default, A-Z (Ascending) and Z-A (Descending), with Default selected when the URL has no `sort`; Default is the API's team priority order (no `sort` sent; `Name,default` sends `name:default`). The mobile Filters bar SHALL offer A-Z and Z-A as before LAB-3573. The URL's `Field,dir` SHALL be sent lowercased as `field:dir`. The server page and the browser SHALL build the same query (`buildTeamsListQuery`), so the server page stays the list's key, and the collection card previews and pill counts SHALL send the same sort as the list.
+
+The Impact order (`sort=impact:desc`, LAB-3573) was withdrawn after stakeholder feedback: the list no longer offers or requests it.
 
 #### Scenario: Default order
 
 - **GIVEN** a viewer opens `/teams` with no `sort` param
 - **WHEN** the list loads
-- **THEN** the dropdown shows Impact and the list request carries `sort=impact:desc`
-
-#### Scenario: Old Default link
-
-- **GIVEN** a viewer opens `/teams?sort=Name,default`
-- **WHEN** the list loads
-- **THEN** the dropdown shows Impact and the list request carries `sort=impact:desc`, not the priority order
-
-#### Scenario: Back to Impact
-
-- **GIVEN** the URL has `sort=Name,desc`
-- **WHEN** the viewer chooses Impact
-- **THEN** the `sort` param is removed and the list returns to Impact order
+- **THEN** the dropdown shows Default and the list request carries no `sort`
 
 ### Requirement: Teams search sits by the page title
 
@@ -91,29 +81,35 @@ The Teams list SHALL have one search field, named "Search teams" with the placeh
 
 ### Requirement: Teams quick-filter pills
 
-A row of pills SHALL sit under the toolbar: All, Founder-led startups, Investment funds, Research labs, Joined this month. One pill at most is pressed. Each pill except All SHALL show its count: the `total` of `/v1/teams-search` for that pill's params, in the page's sort, with the viewer's token only when signed in. Each pill SHALL set existing list params:
+A row of pills SHALL sit under the toolbar: All, Startups, Investment funds, Research teams, New this month. One pill at most is pressed. Each pill except All SHALL show its count: the `total` of `/v1/teams-search` for that pill's params, in the page's sort, with the viewer's token only when signed in. Each pill SHALL set existing list params:
 
-| Pill                 | Params                                                                          |
-| -------------------- | ------------------------------------------------------------------------------- |
-| All                  | none of the pill params                                                         |
-| Founder-led startups | `fundingStage=Pre-seed\|Seed\|Series A\|Series B\|Series C\|Series D\|Series E` |
-| Investment funds     | `isFund=true`                                                                   |
-| Research labs        | `tags=DeSci\|Frontier Tech\|BCI`                                                |
-| Joined this month    | `isRecent=true` (teams created in the last 30 days)                             |
+| Pill             | Params                                                                          |
+| ---------------- | ------------------------------------------------------------------------------- |
+| All              | none of the pill params                                                         |
+| Startups         | `fundingStage=Pre-seed\|Seed\|Series A\|Series B\|Series C\|Series D\|Series E` |
+| Investment funds | `isFund=true`                                                                   |
+| Research teams   | `tags=DeSci\|Frontier Tech\|BCI`                                                |
+| New this month   | `isRecent=true` (teams created in the last 30 days)                             |
 
-Choosing a pill SHALL first clear every pill param — `fundingStage`, `isFund`, `investmentFocus`, `minTypicalCheckSize`, `maxTypicalCheckSize`, `tags`, `isRecent` — then set its own. Investment focus and check size are cleared because the rail applies them to funds only. `searchBy`, sort, the Following tab and the other rail filters SHALL stay. Pressing the pressed pill SHALL return to All. A pill is pressed when the set pill params are exactly its own (`fundingStage` and `tags` compared as sets, in any order); All is pressed when none is set; when some are set but match no pill, no pill is pressed. The pills and cards SHALL not show until the page's filters have been read from the URL. On the Following tab there are no pills, cards or header.
+Choosing a pill SHALL first clear every pill param — `fundingStage`, `isFund`, `investmentFocus`, `minTypicalCheckSize`, `maxTypicalCheckSize`, `tags`, `isRecent` — then set its own. Investment focus and check size are cleared because the rail applies them to funds only. `searchBy`, sort, the Following tab and the other rail filters SHALL stay. Pressing the pressed pill SHALL return to All. A pill is pressed when the set pill params are exactly its own (`fundingStage` and `tags` compared as sets, in any order); All is pressed when none is set; when some are set but match no pill, no pill is pressed. The pills and cards SHALL not show until the page's filters have been read from the URL. On the Following tab there are no pills, cards or header. New this month SHALL show only when its count is 10 or more, and SHALL stay hidden while its count is unknown (loading or failed), so it never flashes in and out. With it hidden, an `isRecent=true` link still filters the list, but no pill is pressed and no header shows, as for params that match no pill.
 
 #### Scenario: Switching pills
 
 - **GIVEN** `/teams?isFund=true&minTypicalCheckSize=10&searchBy=lab` with Investment funds pressed
-- **WHEN** the viewer presses Research labs
+- **WHEN** the viewer presses Research teams
 - **THEN** the URL has `searchBy=lab&tags=DeSci|Frontier Tech|BCI` and no `isFund` or check size
 
 #### Scenario: Rail tags in another order
 
 - **GIVEN** the viewer checks BCI, DeSci and Frontier Tech in the rail's Tags
 - **WHEN** the pills render
-- **THEN** Research labs is pressed
+- **THEN** Research teams is pressed
+
+#### Scenario: Few new teams
+
+- **GIVEN** fewer than 10 teams joined in the last 30 days
+- **WHEN** an admin opens `/teams?isRecent=true`
+- **THEN** the list shows those teams, the New this month pill does not show, no pill is pressed and no header shows
 
 #### Scenario: Clear All
 
@@ -123,7 +119,7 @@ Choosing a pill SHALL first clear every pill param — `fundingStage`, `isFund`,
 
 ### Requirement: Teams collection cards at rest
 
-When no list filter and no search is set (sort, page, the Following tab and URL params the list does not track do not count), the page SHALL show three cards above the list: Founder-led startups ("Teams at Pre-seed to Series E"), Investment funds ("Teams with an investment fund profile") and Research labs ("Teams tagged DeSci, Frontier Tech or BCI"), with the same cover, panel, count and "See all" as the Members cards. Each card SHALL list the first 3 teams from `/v1/teams-search` with the pill's params, `limit=3` and the page's sort, each with its logo (or the default team logo), name and its first two industry tags joined with " · ", linking to `/teams/<uid>`. "See all" and a press anywhere on the card outside a team link SHALL apply that card's pill. An "All teams N" heading (N = the list total) SHALL sit between the cards and the list, at rest only. Any filter, search or pill SHALL hide the cards. The team grid SHALL fill the content width so its edges line up with the pills and cards.
+When no list filter and no search is set (sort, page, the Following tab and URL params the list does not track do not count), the page SHALL show three cards above the list: Startups ("Teams at Pre-seed to Series E"), Investment funds ("Teams with an investment fund profile") and Research teams ("Teams tagged DeSci, Frontier Tech or BCI"), with the same cover, panel, count and "See all" as the Members cards. Each card SHALL list the first 3 teams from `/v1/teams-search` with the pill's params, `limit=3` and the page's sort, each with its logo (or the default team logo), name and its first two industry tags joined with " · ", linking to `/teams/<uid>`. "See all" and a press anywhere on the card outside a team link SHALL apply that card's pill. An "All teams N" heading (N = the list total) SHALL sit between the cards and the list, at rest only. Any filter, search or pill SHALL hide the cards. The team grid SHALL fill the content width so its edges line up with the pills and cards.
 
 #### Scenario: See all
 
@@ -133,7 +129,7 @@ When no list filter and no search is set (sort, page, the Following tab and URL 
 
 ### Requirement: Teams collection header for a chosen pill
 
-When a pill other than All is pressed, the page SHALL show that collection's header above the list in place of the cards: its title and description (Joined this month: "Teams that joined in the last 30 days"), then a stats strip "N teams | N members | N projects | N posts this month" from `GET /v1/teams-search/stats` with the pill's own params only (not the search or other rail filters), with the viewer's token only when signed in. A zero figure SHALL be left out; a figure of 1 SHALL use the singular. Placeholders SHALL hold the figures while they load; if the stats fail, the strip SHALL not show and the title and description stay. There are no breakdown lists.
+When a pill other than All is pressed, the page SHALL show that collection's header above the list in place of the cards: its title and description (New this month: "Teams that joined in the last 30 days"), then a stats strip "N teams | N members | N projects | N posts this month" from `GET /v1/teams-search/stats` with the pill's own params only (not the search or other rail filters), with the viewer's token only when signed in. A zero figure SHALL be left out; a figure of 1 SHALL use the singular. Placeholders SHALL hold the figures while they load; if the stats fail, the strip SHALL not show and the title and description stay. There are no breakdown lists.
 
 #### Scenario: Funds header
 
@@ -141,14 +137,24 @@ When a pill other than All is pressed, the page SHALL show that collection's hea
 - **WHEN** they press Investment funds and then search for "capital"
 - **THEN** the header reads "Investment funds", "Teams with an investment fund profile" and the funds' totals, unchanged by the search
 
+### Requirement: Teams collections are for directory admins
+
+The pills, the collection cards, the "All teams N" heading and the collection header SHALL show only to viewers with the `directory.admin.full` permission (`currentUser.rbac.effectivePermissions`), in every environment, while the groups roll out. Other viewers SHALL see the page as it was before the groups: the title search (with its own permission) and the sort stay, and no pill count, card preview, roles or stats request SHALL be made for them. An `isRecent=true` link SHALL still filter the list for every viewer.
+
+#### Scenario: Viewer without admin access
+
+- **GIVEN** a signed-in viewer without `directory.admin.full`
+- **WHEN** they open `/teams`
+- **THEN** no pills, cards, "All teams" heading or collection header show, and no preview or stats request is sent
+
 ### Requirement: Teams empty result under the pills
 
 A search or pill with no match SHALL show the existing empty result under the search and the pills, so the viewer can choose another pill or All. The Following tab with no followed team SHALL show its own empty state.
 
 #### Scenario: No match
 
-- **GIVEN** the Research labs pill is pressed
-- **WHEN** the viewer searches for a name no research lab has
+- **GIVEN** the Research teams pill is pressed
+- **WHEN** the viewer searches for a name no research team has
 - **THEN** the pills stay and the list shows the empty result
 
 ### Requirement: Team viewers page access

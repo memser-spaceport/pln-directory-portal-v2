@@ -9,10 +9,12 @@ const TOTALS: Record<string, number> = {
   'fundingStage=Pre-seed|Seed|Series A|Series B|Series C|Series D|Series E': 9,
   'isFund=true': 2,
   'tags=DeSci|Frontier Tech|BCI': 3,
-  'isRecent=true': 4,
+  'isRecent=true': 12,
 };
 
-const mockPreviewCalls: { query: string; limit: number; sort: string }[] = [];
+let mockRecentTotal: number | undefined = TOTALS['isRecent=true'];
+
+const mockPreviewCalls: { query: string; limit: number; sort: string | undefined }[] = [];
 
 const STATS = { teams: 9, members: 40, projects: 0, postsThisMonth: 1 };
 let mockStats: { data?: typeof STATS; isLoading: boolean; isError: boolean } = {
@@ -30,9 +32,12 @@ jest.mock('@/components/page/teams/TeamsQuickFilters/hooks/useGetTeamsStats', ()
 }));
 
 jest.mock('@/components/page/teams/TeamsQuickFilters/hooks/useGetTeamsPreview', () => ({
-  useGetTeamsPreview: (input: { query: string; limit: number; sort: string }) => {
+  useGetTeamsPreview: (input: { query: string; limit: number; sort: string | undefined }) => {
     mockPreviewCalls.push(input);
     const query = decodeURIComponent(input.query);
+    if (query === 'isRecent=true') {
+      return { data: mockRecentTotal === undefined ? undefined : { total: mockRecentTotal, entries: [] } };
+    }
     return {
       data: {
         total: TOTALS[query],
@@ -55,6 +60,7 @@ const allTeamsHeading = () => screen.queryByRole('heading', { name: 'All teams 2
 describe('TeamsQuickFilters', () => {
   beforeEach(() => {
     mockPreviewCalls.length = 0;
+    mockRecentTotal = TOTALS['isRecent=true'];
     mockStats = { data: STATS, isLoading: false, isError: false };
     mockStatsQueries.length = 0;
     setUrlParams('');
@@ -82,14 +88,14 @@ describe('TeamsQuickFilters', () => {
       within(group)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['All', 'Founder-led startups9', 'Investment funds2', 'Research labs3', 'Joined this month4']);
+    ).toEqual(['All', 'Startups9', 'Investment funds2', 'Research teams3', 'New this month12']);
     expect(pill(/^All$/)).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it("asks teams-search for three teams per card and one for Joined this month, in the page's sort", () => {
+  it("asks teams-search for three teams per card and one for New this month, in the page's sort", () => {
     const { unmount } = render(<TeamsQuickFilters totalTeams={25} />);
     expect(mockPreviewCalls.slice(0, 4).map((call) => call.limit)).toEqual([3, 3, 3, 1]);
-    expect(mockPreviewCalls.slice(0, 4).map((call) => call.sort)).toEqual(Array(4).fill('impact:desc'));
+    expect(mockPreviewCalls.slice(0, 4).map((call) => call.sort)).toEqual(Array(4).fill(undefined));
     unmount();
 
     mockPreviewCalls.length = 0;
@@ -98,26 +104,56 @@ describe('TeamsQuickFilters', () => {
     expect(mockPreviewCalls.slice(0, 4).map((call) => call.sort)).toEqual(Array(4).fill('name:desc'));
   });
 
-  it('Founder-led startups sets the funding stages and clears the other pill params, keeping search', () => {
+  it.each([
+    ['fewer than 10', 9],
+    ['unknown (loading or failed)', undefined],
+  ])('hides New this month while its total is %s', (_label, total) => {
+    mockRecentTotal = total;
+    render(<TeamsQuickFilters totalTeams={25} />);
+
+    expect(screen.queryByRole('button', { name: /^New this month/ })).not.toBeInTheDocument();
+    expect(pill(/^Startups/)).toBeInTheDocument();
+  });
+
+  it('shows New this month from 10', () => {
+    mockRecentTotal = 10;
+    render(<TeamsQuickFilters totalTeams={25} />);
+
+    expect(pill(/^New this month 10$/)).toBeInTheDocument();
+  });
+
+  it('keeps an isRecent deep link as a filter with the pill hidden: no pressed pill, no header, no cards', () => {
+    mockRecentTotal = 3;
+    setUrlParams('isRecent=true');
+    render(<TeamsQuickFilters totalTeams={25} />);
+
+    const pressed = screen.getAllByRole('button').filter((b) => b.getAttribute('aria-pressed') === 'true');
+    expect(pressed).toHaveLength(0);
+    expect(screen.queryByRole('region', { name: /^About / })).not.toBeInTheDocument();
+    expect(cards()).toHaveLength(0);
+    expect(storeParams()).toEqual({ isRecent: 'true' });
+  });
+
+  it('Startups sets the funding stages and clears the other pill params, keeping search', () => {
     setUrlParams('isFund=true&minTypicalCheckSize=10&tags=AI&searchBy=lab');
     render(<TeamsQuickFilters totalTeams={25} />);
 
-    fireEvent.click(pill(/^Founder-led startups/));
+    fireEvent.click(pill(/^Startups/));
 
     expect(storeParams()).toEqual({
       searchBy: 'lab',
       fundingStage: 'Pre-seed|Seed|Series A|Series B|Series C|Series D|Series E',
     });
-    expect(pill(/^Founder-led startups/)).toHaveAttribute('aria-pressed', 'true');
+    expect(pill(/^Startups/)).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('Research labs sets the research tags; Joined this month sets isRecent', () => {
+  it('Research teams sets the research tags; New this month sets isRecent', () => {
     render(<TeamsQuickFilters totalTeams={25} />);
 
-    fireEvent.click(pill(/^Research labs/));
+    fireEvent.click(pill(/^Research teams/));
     expect(storeParams()).toEqual({ tags: 'DeSci|Frontier Tech|BCI' });
 
-    fireEvent.click(pill(/^Joined this month/));
+    fireEvent.click(pill(/^New this month/));
     expect(storeParams()).toEqual({ isRecent: 'true' });
   });
 
@@ -131,11 +167,11 @@ describe('TeamsQuickFilters', () => {
     expect(pill(/^All$/)).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('takes the research tags in another order for Research labs', () => {
+  it('takes the research tags in another order for Research teams', () => {
     setUrlParams('tags=BCI|DeSci|Frontier Tech');
     render(<TeamsQuickFilters totalTeams={25} />);
 
-    expect(pill(/^Research labs/)).toHaveAttribute('aria-pressed', 'true');
+    expect(pill(/^Research teams/)).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('presses no pill when a pill param is set that matches none of them', () => {
@@ -150,9 +186,9 @@ describe('TeamsQuickFilters', () => {
     render(<TeamsQuickFilters totalTeams={25} />);
 
     expect(cards().map((card) => card.getAttribute('aria-label'))).toEqual([
-      'Founder-led startups',
+      'Startups',
       'Investment funds',
-      'Research labs',
+      'Research teams',
     ]);
     expect(allTeamsHeading()).toBeInTheDocument();
     expect(screen.getByText('Teams with an investment fund profile')).toBeInTheDocument();
@@ -182,7 +218,7 @@ describe('TeamsQuickFilters', () => {
   it("a card's See all applies its pill and the cards go", () => {
     render(<TeamsQuickFilters totalTeams={25} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'See all Research labs' }));
+    fireEvent.click(screen.getByRole('button', { name: 'See all Research teams' }));
 
     expect(storeParams()).toEqual({ tags: 'DeSci|Frontier Tech|BCI' });
     expect(cards()).toHaveLength(0);
@@ -205,12 +241,12 @@ describe('TeamsQuickFilters', () => {
     it.each([
       [
         'fundingStage=Pre-seed|Seed|Series A|Series B|Series C|Series D|Series E',
-        'Founder-led startups',
+        'Startups',
         'Teams at Pre-seed to Series E',
       ],
       ['isFund=true', 'Investment funds', 'Teams with an investment fund profile'],
-      ['tags=DeSci|Frontier Tech|BCI', 'Research labs', 'Teams tagged DeSci, Frontier Tech or BCI'],
-      ['isRecent=true', 'Joined this month', 'Teams that joined in the last 30 days'],
+      ['tags=DeSci|Frontier Tech|BCI', 'Research teams', 'Teams tagged DeSci, Frontier Tech or BCI'],
+      ['isRecent=true', 'New this month', 'Teams that joined in the last 30 days'],
     ])('shows the header for %s: %s', (query, title, description) => {
       setUrlParams(query);
       render(<TeamsQuickFilters totalTeams={25} />);

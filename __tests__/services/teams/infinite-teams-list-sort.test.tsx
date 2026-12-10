@@ -60,10 +60,10 @@ describe('useInfiniteTeamsList — the sort the API actually accepts', () => {
     expect(query.get('sort')).toBe('name:desc');
   });
 
-  it('sends the old Default option as Impact, never the priority order', async () => {
+  it('rewrites the default option rather than passing it through untouched', async () => {
     const query = await queryFor({ sort: SORT_OPTIONS.DEFAULT } as never);
 
-    expect(query.get('sort')).toBe('impact:desc');
+    expect(query.get('sort')).toBe('name:default');
   });
 
   it('never sends the comma form the toolbar stores', async () => {
@@ -79,10 +79,10 @@ describe('useInfiniteTeamsList — the sort the API actually accepts', () => {
     expect(query.get('sort')).toBe('name:asc');
   });
 
-  it('sends impact:desc when the toolbar has none set', async () => {
+  it('omits sort entirely when the toolbar has none set', async () => {
     const query = await queryFor({} as never);
 
-    expect(query.get('sort')).toBe('impact:desc');
+    expect(query.get('sort')).toBeNull();
   });
 });
 

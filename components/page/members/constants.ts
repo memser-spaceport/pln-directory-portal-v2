@@ -1,5 +1,4 @@
 import { SORT_OPTIONS } from '@/utils/constants';
-import { MEMBERS_IMPACT_SORT } from '@/services/members/constants';
 import { OFFICE_HOURS_FILTER_PARAM_KEY, TOPICS_FILTER_PARAM_KEY } from '@/app/constants/filters';
 
 /**
@@ -32,7 +31,7 @@ export const MEMBERS_TRACKED_PARAMS = [
 export const MEMBERS_NON_FILTER_PARAMS: readonly string[] = ['sort'];
 
 export const MEMBERS_SORT_OPTIONS = [
-  { value: MEMBERS_IMPACT_SORT, label: 'Impact' },
+  { value: SORT_OPTIONS.DEFAULT, label: 'Default' },
   { value: SORT_OPTIONS.ASCENDING, label: 'A-Z (Ascending)' },
   { value: SORT_OPTIONS.DESCENDING, label: 'Z-A (Descending)' },
 ];

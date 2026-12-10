@@ -8,6 +8,7 @@ import { PAGE_ROUTES, VIEW_TYPE_OPTIONS } from '@/utils/constants';
 import { getAnalyticsTeamInfo, getAnalyticsUserInfo, triggerLoader } from '@/utils/common.utils';
 import { useTeamAnalytics } from '@/analytics/teams.analytics';
 import { CardsLoader } from '@/components/core/loaders/CardsLoader';
+import { useCanSeeDirectoryCollections } from '@/components/page/DirectoryCollections/hooks/useCanSeeDirectoryCollections';
 import InfiniteScroll from 'react-infinite-scroll-component';
 
 import { TeamAddCard } from './components/TeamAddCard';
@@ -57,6 +58,7 @@ export function TeamList(props: TeamListProps) {
   } = props;
 
   const analytics = useTeamAnalytics();
+  const canSeeCollections = useCanSeeDirectoryCollections();
   const isFollowingOnly = searchParams.followingOnly === 'true';
 
   const onTeamClickHandler = (e: React.MouseEvent, team: ITeam) => {
@@ -82,7 +84,7 @@ export function TeamList(props: TeamListProps) {
       </div>
       <TeamsSearch className={s.mobileSearch} />
       <TeamsMobileFilters userInfo={userInfo} searchParams={searchParams} filterValues={filterValues} />
-      {!isFollowingOnly && <TeamsQuickFilters totalTeams={totalTeams} />}
+      {canSeeCollections && !isFollowingOnly && <TeamsQuickFilters totalTeams={totalTeams} />}
       {data.length === 0 && emptyState}
       {data.length > 0 && (
         <InfiniteScroll

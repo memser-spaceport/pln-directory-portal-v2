@@ -25,6 +25,6 @@ it('is the same string for the same filters in the same (URL) order', () => {
   );
 });
 
-it('sends only the Impact sort for no filters', () => {
-  expect(buildTeamsListQuery({} as never)).toBe('sort=impact%3Adesc');
+it('sends nothing extra for no filters', () => {
+  expect(buildTeamsListQuery({} as never)).toBe('');
 });

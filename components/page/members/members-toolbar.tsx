@@ -5,8 +5,7 @@ import FilterCount from '@/components/ui/filter-count';
 import useUpdateQueryParams from '@/hooks/useUpdateQueryParams';
 import { IUserInfo } from '@/types/shared.types';
 import { getAnalyticsUserInfo, triggerLoader } from '@/utils/common.utils';
-import { EVENTS } from '@/utils/constants';
-import { MEMBERS_IMPACT_SORT } from '@/services/members/constants';
+import { EVENTS, SORT_OPTIONS } from '@/utils/constants';
 import { SortDropdown } from '@/components/common/filters/SortDropdown';
 
 import { MEMBERS_SORT_OPTIONS } from './constants';
@@ -25,7 +24,7 @@ const MembersToolbar = (props: IMembersToolbar) => {
   const userInfo = props?.userInfo;
   const searchParams = props?.searchParams;
 
-  const sortBy = searchParams['sort'] || MEMBERS_IMPACT_SORT;
+  const sortBy = searchParams['sort'] || SORT_OPTIONS.DEFAULT;
 
   const analytics = useMemberAnalytics();
   const filterCount = countMembersFilters(new URLSearchParams(searchParams));
@@ -38,7 +37,7 @@ const MembersToolbar = (props: IMembersToolbar) => {
     if (value === sortBy) return;
     triggerLoader(true);
     analytics.onSorByClicked(getAnalyticsUserInfo(userInfo), value);
-    updateQueryParams('sort', value === MEMBERS_IMPACT_SORT ? '' : value, searchParams);
+    updateQueryParams('sort', value === SORT_OPTIONS.DEFAULT ? '' : value, searchParams);
   };
 
   return (

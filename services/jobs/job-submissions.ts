@@ -50,6 +50,8 @@ export interface JobSubmissionItem {
   isManual: boolean;
   canEdit: boolean;
   canDecide: boolean;
+  canApprove: boolean;
+  canResubmit: boolean;
   canSetInactive: boolean;
 }
 
@@ -126,7 +128,10 @@ export const fetchSubmissions = async (): Promise<JobSubmissionItem[]> => {
 export const createSubmission = (teamUid: string, fields: JobSubmissionFields) =>
   send<JobSubmissionItem>('/submissions', { method: 'POST', body: JSON.stringify({ teamUid, ...fields }) });
 
-export const patchSubmission = (uid: string, body: JobSubmissionFields | { status: 'APPROVED' | 'REJECTED' }) =>
+export const patchSubmission = (
+  uid: string,
+  body: JobSubmissionFields | { status: 'APPROVED' | 'REJECTED' | 'OPEN' },
+) =>
   send<JobSubmissionItem>(`/submissions/${encodeURIComponent(uid)}`, {
     method: 'PATCH',
     body: JSON.stringify(body),
@@ -144,6 +149,8 @@ const listingOf = (item: JobSubmissionItem): RoleListing => ({
   jobOpeningUid: item.jobOpeningUid,
   canEdit: item.canEdit,
   canDecide: item.canDecide,
+  canApprove: item.canApprove,
+  canResubmit: item.canResubmit,
   canSetInactive: item.canSetInactive,
 });
 
@@ -177,13 +184,51 @@ const emptyTeam = (item: JobSubmissionItem): IJobTeamGroup => ({
   roles: [],
 });
 
+/**
+ * Adds the viewer's non-live rows to the location counts.
+ * A live row is already in the public count.
+ */
+export const addPrivateLocationCounts = (
+  facets: { value: string; count: number }[] | undefined,
+  items: JobSubmissionItem[],
+): { value: string; count: number }[] | undefined => {
+  if (!facets || !Array.isArray(items) || items.length === 0) return facets;
+  const extra = new Map<string, number>();
+  for (const item of items) {
+    if (item.status === 'LIVE') continue;
+    const seen = new Set<string>();
+    for (const loc of item.location ?? []) {
+      const value = loc.trim();
+      if (!value || seen.has(value)) continue;
+      seen.add(value);
+      extra.set(value, (extra.get(value) ?? 0) + 1);
+    }
+  }
+  if (extra.size === 0) return facets;
+  const counts = new Map(facets.map((facet) => [facet.value, facet.count]));
+  for (const [value, count] of extra) counts.set(value, (counts.get(value) ?? 0) + count);
+  return [...counts.entries()]
+    .map(([value, count]) => ({ value, count }))
+    .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
+};
+
 /** Adds private rows without changing a group's public `totalRoles`. */
-export const mergePrivateRoles = (groups: IJobTeamGroup[], items: JobSubmissionItem[]): IJobTeamGroup[] => {
+export const mergePrivateRoles = (
+  groups: IJobTeamGroup[],
+  items: JobSubmissionItem[],
+  locations: string[] = [],
+): IJobTeamGroup[] => {
   if (!Array.isArray(items) || items.length === 0) return groups;
+  const selected = new Set(locations.filter(Boolean));
+  const visible =
+    selected.size === 0
+      ? items
+      : items.filter((item) => item.status === 'LIVE' || item.location.some((value) => selected.has(value)));
+  if (visible.length === 0) return groups;
   const next = groups.map((group) => ({ ...group, roles: group.roles.map((role) => ({ ...role })) }));
   const byTeam = new Map(next.map((group) => [group.team.uid, group]));
 
-  for (const item of items) {
+  for (const item of visible) {
     const listing = listingOf(item);
     if (item.status === 'LIVE' && item.jobOpeningUid) {
       const group = byTeam.get(item.teamUid);

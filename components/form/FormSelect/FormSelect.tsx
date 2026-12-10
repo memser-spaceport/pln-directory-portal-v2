@@ -1,4 +1,5 @@
 import { clsx } from 'clsx';
+import get from 'lodash/get';
 import Select, { components, ControlProps, ClearIndicatorProps, InputProps, SelectInstance } from 'react-select';
 import { useMedia, useToggle } from 'react-use';
 import React, { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
@@ -93,6 +94,7 @@ export const FormSelect = (props: Props) => {
   } = useFormContext();
 
   const value = watch(name);
+  const fieldError = get(errors, name) as { message?: string } | undefined;
 
   const renderSelectOption = (option: Option) => {
     const renderOption =
@@ -176,7 +178,7 @@ export const FormSelect = (props: Props) => {
           hideOptionsWhenEmpty={hideOptionsWhenEmpty}
         />
       )}
-      <Field.Root className={s.field} invalid={!!errors[name]}>
+      <Field.Root className={s.field} invalid={!!fieldError}>
         {label && (
           <Field.Label
             className={clsx(s.label, {
@@ -287,7 +289,7 @@ export const FormSelect = (props: Props) => {
                 outline: '2px solid rgba(27, 77, 255, 0.65)',
                 outlineOffset: 2,
               },
-              ...(!!errors[name]
+              ...(!!fieldError
                 ? {
                     borderColor: 'var(--action-border-error-focus) !important',
                   }
@@ -412,11 +414,11 @@ export const FormSelect = (props: Props) => {
             },
           }}
         />
-        {!errors[name] && description ? (
+        {!fieldError && description ? (
           <Field.Description className={s.fieldDescription}>{description}</Field.Description>
         ) : (
-          <Field.Error className={s.errorMsg} match={!!errors[name]}>
-            {(errors?.[name]?.message as string) ?? ''}
+          <Field.Error className={s.errorMsg} match={!!fieldError}>
+            {fieldError?.message ?? ''}
           </Field.Error>
         )}
       </Field.Root>

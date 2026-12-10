@@ -45,13 +45,13 @@ describe('ReferRoleRow without an applyUrl', () => {
     expect(screen.queryByLabelText('Apply to Community Manager')).not.toBeInTheDocument();
   });
 
-  it('renders the title as plain text, not a link that does nothing', () => {
+  it('opens the job page when the posting has no link', () => {
     renderRow(null);
 
-    expect(screen.getByText('Community Manager')).toBeInTheDocument();
-    // `.titleLink` carries a pointer cursor and a hover underline, so an href-less
-    // anchor would advertise a click it cannot honour.
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Community Manager' })).toHaveAttribute(
+      'href',
+      '/jobs/openings/role-1',
+    );
   });
 
   it('still offers Refer, which does not depend on the posting URL', () => {

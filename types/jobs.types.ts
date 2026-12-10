@@ -76,6 +76,8 @@ export interface RoleListing {
   jobOpeningUid: string | null;
   canEdit: boolean;
   canDecide: boolean;
+  canApprove?: boolean;
+  canResubmit?: boolean;
   canSetInactive: boolean;
 }
 

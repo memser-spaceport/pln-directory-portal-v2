@@ -10,6 +10,8 @@ import { FocusAreaFilter, getJobsFocusAreaCount, toJobsTreeFilterItems } from '@
 import { createFilterGetter } from '@/services/teams/utils/createFilterGetter';
 import { useJobsFilterStore } from '@/services/jobs/store';
 import { useInfiniteJobsList } from '@/services/jobs/hooks/useJobsQueries';
+import { useJobSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
+import { addPrivateLocationCounts } from '@/services/jobs/job-submissions';
 import {
   buildWorkplaceTypeFacetItems,
   filterStateFromURL,
@@ -51,6 +53,11 @@ export function JobsFilterBody({ isLoggedIn }: JobsFilterBodyProps) {
     useGetFilterValuesWithDisabledState();
 
   const { totalRoles } = useInfiniteJobsList();
+  const submissions = useJobSubmissions(isLoggedIn);
+  const locationCounts = useMemo(
+    () => addPrivateLocationCounts(location, submissions.data ?? []),
+    [location, submissions.data],
+  );
   const { setParam, params } = useJobsFilterStore();
   const analytics = useJobsAnalytics();
 
@@ -74,7 +81,7 @@ export function JobsFilterBody({ isLoggedIn }: JobsFilterBodyProps) {
     facetToFilterItems(seniority ? sortSeniorityValues(seniority) : undefined),
     { formatLabel: (item) => seniorityDisplayLabel(item.value) },
   );
-  const getLocations = createFilterGetter(facetToFilterItems(location));
+  const getLocations = createFilterGetter(facetToFilterItems(locationCounts));
   const getWorkplaceTypes = createFilterGetter(facetToFilterItems(buildWorkplaceTypeFacetItems(workMode)), {
     formatLabel: (item) => workplaceTypeDisplayLabel(item.value),
   });

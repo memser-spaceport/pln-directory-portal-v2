@@ -25,6 +25,7 @@ import { mergePrivateRoles } from '@/services/jobs/job-submissions';
 import { useSubmitRoleStore } from '@/services/jobs/job-submission-store';
 import { useCanSubmitRole, useJobSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
 import { JOBS_SORT_OPTIONS, SHOW_JOB_BOARD_APPLY } from '@/services/jobs/constants';
+import { URL_QUERY_VALUE_SEPARATOR } from '@/utils/constants';
 import { withPendingApply } from '@/services/jobs/job-apply-resume';
 import { JOB_DETAIL_PARAM } from '@/services/jobs/job-detail-link';
 import { useJobApplySurface } from '@/components/page/jobs/hooks/useJobApplySurface';
@@ -81,9 +82,13 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
   const submissionQuery = useJobSubmissions(isLoggedIn);
   const { canSubmit } = useCanSubmitRole(userInfo, isLoggedIn);
   const openCreate = useSubmitRoleStore((state) => state.actions.openCreate);
+  const selectedLocations = useMemo(() => {
+    const parts = searchParams.getAll('location').flatMap((value) => value.split(URL_QUERY_VALUE_SEPARATOR));
+    return [...new Set(parts.map((value) => value.trim()).filter(Boolean))];
+  }, [searchParams]);
   const visibleGroups = useMemo(
-    () => mergePrivateRoles(groups, submissionQuery.data ?? []),
-    [groups, submissionQuery.data],
+    () => mergePrivateRoles(groups, submissionQuery.data ?? [], selectedLocations),
+    [groups, submissionQuery.data, selectedLocations],
   );
   const pendingSaveHandled = useRef(false);
   const autoApplyHandled = useRef(false);

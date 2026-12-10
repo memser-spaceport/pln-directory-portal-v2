@@ -1,4 +1,4 @@
-import { mergePrivateRoles, type JobSubmissionItem } from '@/services/jobs/job-submissions';
+import { addPrivateLocationCounts, mergePrivateRoles, type JobSubmissionItem } from '@/services/jobs/job-submissions';
 import type { IJobTeamGroup } from '@/types/jobs.types';
 
 const group = (uid: string): IJobTeamGroup => ({
@@ -36,6 +36,8 @@ const item = (overrides: Partial<JobSubmissionItem>): JobSubmissionItem => ({
   isManual: true,
   canEdit: false,
   canDecide: false,
+  canApprove: false,
+  canResubmit: false,
   canSetInactive: false,
   ...overrides,
 });
@@ -57,6 +59,27 @@ describe('mergePrivateRoles', () => {
 
     expect(merged.roles).toHaveLength(1);
     expect(merged.roles[0].listing?.status).toBe('LIVE');
+  });
+
+  it('hides a private row that misses the selected location', () => {
+    const [merged] = mergePrivateRoles([group('team-1')], [item({ location: ['London'] })], ['Remote']);
+
+    expect(merged.roles.map((role) => role.roleTitle)).toEqual(['Public']);
+  });
+
+  it('keeps a private row that matches the selected location', () => {
+    const [merged] = mergePrivateRoles([group('team-1')], [item({ location: ['Remote'] })], ['Remote']);
+
+    expect(merged.roles.map((role) => role.roleTitle)).toEqual(['Public', 'New role']);
+  });
+
+  it('adds non-live locations to the filter counts', () => {
+    const counts = addPrivateLocationCounts(
+      [{ value: 'Remote', count: 1 }],
+      [item({ location: ['Remote'] }), item({ uid: 'sub-2', status: 'LIVE', location: ['Remote'] })],
+    );
+
+    expect(counts).toEqual([{ value: 'Remote', count: 2 }]);
   });
 
   it('adds a group when the team has no public roles', () => {

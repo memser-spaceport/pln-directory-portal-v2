@@ -38,7 +38,13 @@ function readOwnedParams(params: URLSearchParams, ownedParams: readonly string[]
   return owned;
 }
 
-function isSameParams(input: { owned: PillParams; pillParams: PillParams; setParams: readonly string[] }): boolean {
+interface SameParamsInput {
+  owned: PillParams;
+  pillParams: PillParams;
+  setParams: readonly string[];
+}
+
+function isSameParams(input: SameParamsInput): boolean {
   const { owned, pillParams, setParams } = input;
 
   const keys = Object.keys(pillParams);

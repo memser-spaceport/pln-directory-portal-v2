@@ -2,7 +2,9 @@
 
 import { IUserInfo } from '@/types/shared.types';
 import { getAnalyticsUserInfo, getFilterCount, getQuery, triggerLoader } from '@/utils/common.utils';
-import { EVENTS, SORT_OPTIONS, VIEW_TYPE_OPTIONS } from '@/utils/constants';
+import { EVENTS, VIEW_TYPE_OPTIONS } from '@/utils/constants';
+import { TEAMS_IMPACT_SORT } from '@/services/teams/constants';
+import { resolveTeamsSort } from '@/services/teams/utils/resolveTeamsSort';
 import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import FilterCount from '../../../ui/filter-count';
 import Image from 'next/image';
@@ -10,13 +12,9 @@ import { useTeamAnalytics } from '@/analytics/teams.analytics';
 import { SortDropdown } from '@/components/common/filters/SortDropdown';
 import { useGetTeamsFilterAsObjectFromStore } from '@/hooks/teams/useGetTeamsFilterAsObjectFromStore';
 import { useTeamFilterStore } from '@/services/teams';
-import s from './TeamsToolbar.module.scss';
 
-const TEAMS_SORT_OPTIONS = [
-  { value: SORT_OPTIONS.DEFAULT, label: 'Default' },
-  { value: SORT_OPTIONS.ASCENDING, label: 'A-Z (Ascending)' },
-  { value: SORT_OPTIONS.DESCENDING, label: 'Z-A (Descending)' },
-];
+import { TEAMS_SORT_OPTIONS } from '../constants';
+import s from './TeamsToolbar.module.scss';
 
 /**
  * Interface for the toolbar props
@@ -39,7 +37,7 @@ export const TeamsToolbar = (props: IToolbar) => {
   const searchParams = useGetTeamsFilterAsObjectFromStore();
 
   const searchBy = searchParams.searchBy || '';
-  const sortBy = searchParams.sort || SORT_OPTIONS.DEFAULT;
+  const sortBy = resolveTeamsSort(searchParams.sort);
   const view = searchParams.viewType || VIEW_TYPE_OPTIONS.GRID;
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -96,14 +94,18 @@ export const TeamsToolbar = (props: IToolbar) => {
   };
 
   const onSortChange = (value: string) => {
+    // An old `Name,default` link already lists in Impact order: drop the param without a loader that nothing would end.
     if (value === sortBy) {
+      if (searchParams.sort) {
+        setParam('sort', undefined);
+      }
       return;
     }
 
     triggerLoader(true);
 
     analytics.onTeamSortByChanged('teams', value, getAnalyticsUserInfo(userInfo));
-    setParam('sort', value);
+    setParam('sort', value === TEAMS_IMPACT_SORT ? undefined : value);
   };
 
   const onClearSearchClicked = () => {

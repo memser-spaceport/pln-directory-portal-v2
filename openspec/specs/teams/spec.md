@@ -51,6 +51,28 @@ Once `/teams` has loaded in the browser, filtering, sorting, the All and Followi
 - **WHEN** the page hydrates
 - **THEN** the browser console shows no hydration mismatch error
 
+### Requirement: Impact order by default
+
+The sort dropdown (toolbar on wide screens, mobile Filters bar below) SHALL offer Impact, A-Z (Ascending) and Z-A (Descending), in that order; there SHALL be no Default option. With no `sort` param, or the old `sort=Name,default`, the list SHALL be in Impact order and Impact SHALL show as selected. Every `/v1/teams-search` request for the Teams list (the server-rendered first page and the browser's pages) SHALL send `sort=impact:desc` in that case, and the URL's `Field,dir` lowercased as `field:dir` otherwise, so `sort=Name,asc|desc` links keep working. The server page and the browser SHALL build the same query, so the server page stays the list's key. Choosing Impact SHALL remove the `sort` param; choosing A-Z or Z-A SHALL set `Name,asc` or `Name,desc`. The Teams list SHALL never ask for the priority order. Other callers of `/v1/teams-search` (the homepage counts, the following count, the focus area counts) SHALL NOT change.
+
+#### Scenario: Default order
+
+- **GIVEN** a viewer opens `/teams` with no `sort` param
+- **WHEN** the list loads
+- **THEN** the dropdown shows Impact and the list request carries `sort=impact:desc`
+
+#### Scenario: Old Default link
+
+- **GIVEN** a viewer opens `/teams?sort=Name,default`
+- **WHEN** the list loads
+- **THEN** the dropdown shows Impact and the list request carries `sort=impact:desc`, not the priority order
+
+#### Scenario: Back to Impact
+
+- **GIVEN** the URL has `sort=Name,desc`
+- **WHEN** the viewer chooses Impact
+- **THEN** the `sort` param is removed and the list returns to Impact order
+
 ### Requirement: Team viewers page access
 
 `/teams/{uid}/viewers` SHALL exist unless `NEXT_PUBLIC_SHOW_TEAM_VIEWERS` is `false` (on by default). It SHALL be for signed-in members; a signed-out visitor SHALL go to sign-in and come back with the same `utm_*` parameters. Only the team's current members (leads included) and directory admins SHALL see the viewers; the API decides who that is. Anyone else SHALL see a short "only the team's members" message. An unknown team SHALL be not found. The page SHALL NOT be indexed.

@@ -19,6 +19,16 @@ export const prototypeRegistry: PrototypeEntry[] = [
     load: () => import('./entries/template/TemplatePrototype'),
   },
   {
+    key: 'lab-3603-job-submission',
+    status: 'ideation',
+    version: 1,
+    title: 'LAB-3603 Simpler job submission and the In review queue',
+    description:
+      'The Job Board form needs only Team, Role title, Category and Description. It starts on the member\u2019s eligible primary team and stays editable; a team page fixes the team. The team page names its list "Open Jobs" and adds an "In review" tab with counts for the team\u2019s approved members and Directory Admins. Admins filter the board to In review. A mock Telegram Asks alert, a LabOS Agent chat and a LabOS MCP call reach the same rules and the same In review view. Mock data only.',
+    category: 'Jobs',
+    load: () => import('./entries/lab-3603-job-submission/Lab3603Prototype'),
+  },
+  {
     key: 'lab-3488-team-event-attendance',
     status: 'ideation',
     version: 1,

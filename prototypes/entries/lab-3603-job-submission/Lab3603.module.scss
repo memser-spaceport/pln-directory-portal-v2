@@ -1,0 +1,369 @@
+@use 'styles/media';
+
+.root {
+  min-height: 100dvh;
+  padding-bottom: 96px; /* Review scaffolding: room for the prototype comment button. */
+  background: var(--background-neutral-subtle, #f1f5f9);
+}
+
+/* Review band: the same look as lab-3488's and lab-3386's bars. Not design. */
+.protoBar {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 12px 16px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+}
+
+.protoTag {
+  align-self: flex-start;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: var(--foreground-brand-primary, #1b4dff);
+  background: var(--background-brand-subtle, rgba(27, 77, 255, 0.08));
+}
+
+.protoGroupWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.protoGroup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--background-base-white, #fff);
+}
+
+.protoOption {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.protoOptionActive {
+  background: var(--background-brand-soft-surface, #f2f5ff);
+  color: var(--foreground-brand-primary, #1b4dff);
+}
+
+.protoCheck {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 12px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.protoNote {
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* A review note inside a mocked page (dashed, like the band). Not design. */
+.reviewNote {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px dashed var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 12px;
+  line-height: 18px;
+
+  code {
+    font-size: 12px;
+    word-break: break-all;
+  }
+}
+
+/* ---------- Job Board ---------- */
+
+/* Filter rail beside the list, like DashboardPagesLayout. On phones the rail sits above the list
+   (production moves it into a drawer; the prototype keeps it in view). */
+.board {
+  display: flex;
+  gap: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 16px;
+
+  @include media.mobile-only {
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+
+.rail {
+  flex: 0 0 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--background-base-white, #fff);
+  align-self: flex-start;
+
+  @include media.mobile-only {
+    flex-basis: auto;
+    align-self: stretch;
+  }
+}
+
+.boardMain {
+  flex: 1;
+  min-width: 0;
+  max-width: 900px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* JobsContent's .toolbar with lab-2427's submit button at the end. */
+.boardToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 4px 4px 8px;
+}
+
+.boardTitle {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  margin: 0;
+  line-height: 1.2;
+}
+
+.boardCount {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--foreground-neutral-secondary, #455468);
+  letter-spacing: 0;
+}
+
+.groupList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.reviewList {
+  gap: 8px;
+}
+
+.plainItem {
+  list-style: none;
+}
+
+.rowHighlight {
+  box-shadow: inset 0 0 0 1px var(--border-brand-primary, #1b4dff);
+}
+
+/* ---------- Team page ---------- */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 736px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.teamHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.teamAvatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  background: var(--background-base-white, #fff);
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.teamName {
+  margin: 0;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.tabs {
+  margin-bottom: 12px;
+}
+
+/* TeamOpenRoles' .empty and .list, verbatim values; the color takes the secondary token pair. */
+.empty {
+  margin: 0 0 12px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.list {
+  gap: 8px;
+  display: grid;
+}
+
+.gate {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.gateTitle {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.gateText {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+/* ---------- Submit form ---------- */
+
+/* lab-2427 SubmitRoleModal .pair, verbatim. */
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+
+  @include media.mobile-only {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
+
+/* ---------- Mock chats: Telegram, Agent, MCP (outside surfaces, drawn plainly) ---------- */
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chatMessage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 560px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--background-base-white, #fff);
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+}
+
+.chatMine {
+  align-self: flex-end;
+  background: var(--background-brand-soft-surface, #f2f5ff);
+}
+
+.chatSender {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.chatText {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.chatLink {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-brand-primary, #1b4dff);
+  word-break: break-all;
+}
+
+.chatActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+
+  dt {
+    color: var(--foreground-neutral-secondary, #455468);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--foreground-neutral-primary, #0a0c11);
+    min-width: 0;
+  }
+}
+
+.muted.muted {
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.code {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--background-neutral-subtle, #f1f5f9);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.nativeSelect {
+  max-width: 100%;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  background: var(--background-base-white, #fff);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}

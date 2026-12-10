@@ -66,6 +66,7 @@ interface RoleOwnerMenuProps {
   onRefer: () => void;
   onApprove?: () => void;
   onReject?: () => void;
+  onResubmit?: () => void;
   onEdit?: () => void;
   onMarkInactive?: () => void;
   onBringBack?: () => void;
@@ -108,6 +109,7 @@ export function RoleOwnerMenu({
   onRefer,
   onApprove,
   onReject,
+  onResubmit,
   onEdit,
   onMarkInactive,
   onBringBack,
@@ -176,6 +178,11 @@ export function RoleOwnerMenu({
         <Menu.Positioner className={menu.positioner} side="bottom" align="end" sideOffset={6}>
           <Menu.Popup className={menu.popup} onClick={(e) => e.stopPropagation()}>
             {origin && <div className={menu.popupTitle}>{origin}</div>}
+            {onResubmit && (
+              <Menu.Item className={menu.item} onClick={onResubmit}>
+                Submit for review
+              </Menu.Item>
+            )}
             {onApprove && (
               <Menu.Item className={menu.item} onClick={onApprove}>
                 Approve

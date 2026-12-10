@@ -172,13 +172,18 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
         isManual: Boolean(role.isManual),
         canEdit: listing.canEdit,
         canDecide: listing.canDecide,
+        canApprove: Boolean(listing.canApprove),
+        canResubmit: Boolean(listing.canResubmit),
         canSetInactive: listing.canSetInactive,
       }
     : null;
+  const canActOnListing = Boolean(
+    listing?.canEdit || listing?.canDecide || listing?.canApprove || listing?.canResubmit,
+  );
   const showOwnerMenu =
     Boolean(ownsListing) ||
-    (source === 'job-board' && (canManageRole || Boolean(listing?.canEdit || listing?.canDecide))) ||
-    Boolean(source !== 'job-board' && (listing?.canEdit || listing?.canDecide));
+    (source === 'job-board' && (canManageRole || canActOnListing)) ||
+    Boolean(source !== 'job-board' && canActOnListing);
   const hideJobUid = listing?.jobOpeningUid ?? role.uid;
   const onMarkInactive =
     source === 'job-board' && (listing ? listing.canSetInactive && listing.status === 'LIVE' : canManageRole)
@@ -279,8 +284,12 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
             <a className={`${s.title} ${s.titleLink}`} {...linkProps}>
               {roleTitle}
             </a>
-          ) : (
+          ) : role.listing && !role.listing.jobOpeningUid ? (
             <span className={s.title}>{roleTitle}</span>
+          ) : (
+            <a className={`${s.title} ${s.titleLink}`} href={jobOpeningPath(role.uid)}>
+              {roleTitle}
+            </a>
           )}
           {/* Mobile-only: "New" aligned to the top-right, in line with the role name. */}
           {showNew && <span className={`${s.newBadge} ${s.newBadgeMobile}`}>● New</span>}
@@ -315,13 +324,18 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
               postingHref={showPosting && hasApplyUrl ? (linkProps.href as string) : undefined}
               memberUid={currentUser?.uid}
               onApprove={
-                submissionItem && listing?.canDecide
+                submissionItem && (listing?.canApprove || listing?.canDecide)
                   ? () => decide.mutate({ item: submissionItem, status: 'APPROVED' })
                   : undefined
               }
               onReject={
                 submissionItem && listing?.canDecide
                   ? () => decide.mutate({ item: submissionItem, status: 'REJECTED' })
+                  : undefined
+              }
+              onResubmit={
+                submissionItem && listing?.canResubmit
+                  ? () => decide.mutate({ item: submissionItem, status: 'OPEN' })
                   : undefined
               }
               onEdit={submissionItem && listing?.canEdit ? () => openEdit(submissionItem) : undefined}

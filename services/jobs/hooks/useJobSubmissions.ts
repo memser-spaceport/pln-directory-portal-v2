@@ -101,13 +101,19 @@ export function useJobSubmissionActions() {
   });
 
   const decide = useMutation({
-    mutationFn: (input: { item: JobSubmissionItem; status: 'APPROVED' | 'REJECTED' }) => {
+    mutationFn: (input: { item: JobSubmissionItem; status: 'APPROVED' | 'REJECTED' | 'OPEN' }) => {
       if (!input.item.submissionUid) throw new Error('This role cannot be reviewed.');
       return patchSubmission(input.item.submissionUid, { status: input.status });
     },
     onSuccess: (_data, input) => {
       refresh();
-      toast.success(input.status === 'APPROVED' ? 'Role approved.' : 'Role rejected.');
+      toast.success(
+        input.status === 'APPROVED'
+          ? 'Role approved.'
+          : input.status === 'OPEN'
+            ? 'Role is in review again.'
+            : 'Role rejected.',
+      );
     },
     onError: (error: Error) => toast.error(error.message),
   });

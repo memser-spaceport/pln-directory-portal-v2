@@ -1,4 +1,6 @@
-import { PillParams } from '../types';
+import { PillParams } from '@/components/page/DirectoryCollections/types';
+import { applyPill as applyDirectoryPill } from '@/components/page/DirectoryCollections/utils/applyPill';
+
 import { PILL_OWNED_PARAMS } from '../constants';
 
 interface Input {
@@ -7,13 +9,8 @@ interface Input {
   pillParams: PillParams;
 }
 
-/** Clears every pill-owned param and sets the chosen pill's; search and the other rail filters stay. */
 export function applyPill(input: Input): URLSearchParams {
   const { params, pillParams } = input;
 
-  const next = new URLSearchParams(params);
-  PILL_OWNED_PARAMS.forEach((key) => next.delete(key));
-  Object.entries(pillParams).forEach(([key, value]) => next.set(key, value));
-
-  return next;
+  return applyDirectoryPill({ params, pillParams, ownedParams: PILL_OWNED_PARAMS });
 }

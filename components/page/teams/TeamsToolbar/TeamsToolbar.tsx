@@ -5,7 +5,6 @@ import { getAnalyticsUserInfo, getFilterCount, getQuery, triggerLoader } from '@
 import { EVENTS, VIEW_TYPE_OPTIONS } from '@/utils/constants';
 import { TEAMS_IMPACT_SORT } from '@/services/teams/constants';
 import { resolveTeamsSort } from '@/services/teams/utils/resolveTeamsSort';
-import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import FilterCount from '../../../ui/filter-count';
 import Image from 'next/image';
 import { useTeamAnalytics } from '@/analytics/teams.analytics';
@@ -14,6 +13,7 @@ import { useGetTeamsFilterAsObjectFromStore } from '@/hooks/teams/useGetTeamsFil
 import { useTeamFilterStore } from '@/services/teams';
 
 import { TEAMS_SORT_OPTIONS } from '../constants';
+import { TeamsSearch } from '../TeamsSearch';
 import s from './TeamsToolbar.module.scss';
 
 /**
@@ -36,12 +36,9 @@ export const TeamsToolbar = (props: IToolbar) => {
   const { setParam } = useTeamFilterStore();
   const searchParams = useGetTeamsFilterAsObjectFromStore();
 
-  const searchBy = searchParams.searchBy || '';
   const sortBy = resolveTeamsSort(searchParams.sort);
   const view = searchParams.viewType || VIEW_TYPE_OPTIONS.GRID;
 
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [searchInput, setSearchInput] = useState(searchBy);
   const analytics = useTeamAnalytics();
 
   const query = getQuery(searchParams);
@@ -68,31 +65,6 @@ export const TeamsToolbar = (props: IToolbar) => {
     setParam('viewType', type);
   };
 
-  /**
-   * Handles the input change event for the search field.
-   * @param e - The change event.
-   */
-  const onInputChange = (e: ChangeEvent<HTMLInputElement>) => {
-    setSearchInput(e?.target?.value);
-  };
-
-  /**
-   * Handles the form submission for searching teams.
-   * @param e - The submit event.
-   */
-  const onSubmitHandler = (e: React.SyntheticEvent) => {
-    e.preventDefault();
-    if (searchBy.trim() === searchInput.trim()) {
-      return;
-    }
-    triggerLoader(true);
-    analytics.onTeamSearch(searchInput, getAnalyticsUserInfo(userInfo));
-    if (searchParams?.page) {
-      searchParams.page = '1';
-    }
-    setParam('searchBy', searchInput);
-  };
-
   const onSortChange = (value: string) => {
     // An old `Name,default` link already lists in Impact order: drop the param without a loader that nothing would end.
     if (value === sortBy) {
@@ -108,18 +80,6 @@ export const TeamsToolbar = (props: IToolbar) => {
     setParam('sort', value === TEAMS_IMPACT_SORT ? undefined : value);
   };
 
-  const onClearSearchClicked = () => {
-    setSearchInput('');
-    setParam('searchBy', '');
-  };
-
-  useEffect(() => {
-    if (searchBy) {
-      inputRef.current?.focus();
-    }
-    setSearchInput(searchBy);
-  }, [searchParams]);
-
   return (
     <div className={s.wrapper} data-testid="teams-toolbar">
       <div className={s.toolbar}>
@@ -132,38 +92,7 @@ export const TeamsToolbar = (props: IToolbar) => {
             <h1 className={s.title}>Teams</h1>
             <p className={s.count}>({totalTeams})</p>
           </div>
-          <div className={s.searchContainer}>
-            <form className={s.searchForm} onSubmit={onSubmitHandler} data-testid="search-form">
-              <input
-                ref={inputRef}
-                value={searchInput}
-                onChange={(e) => onInputChange(e)}
-                className={s.searchInput}
-                placeholder="Search for a team"
-                onFocus={(e) =>
-                  e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)
-                }
-                data-testid="search-input"
-              />
-
-              <div className={s.searchOptions}>
-                {searchInput && (
-                  <button
-                    title="Clear"
-                    type="button"
-                    onClick={onClearSearchClicked}
-                    className={s.clearBtn}
-                    data-testid="clear-search-button"
-                  >
-                    <Image loading="lazy" alt="close" src="/icons/close-gray.svg" height={16} width={16} />
-                  </button>
-                )}
-                <button title="Search" className={s.searchBtn} type="submit" data-testid="search-button">
-                  <Image loading="lazy" alt="search" src="/icons/search.svg" height={16} width={16} />
-                </button>
-              </div>
-            </form>
-          </div>
+          <TeamsSearch className={s.search} />
         </div>
 
         <div className={s.right}>

@@ -1,14 +1,10 @@
 'use client';
 
 import { useMembersFilterHydration } from '@/services/members/useMembersFilterHydration';
+import { DirectoryCollections } from '@/components/page/DirectoryCollections';
 
+import { ALL_TITLE, ART_SEED } from './constants';
 import { useMembersQuickFilters } from './hooks/useMembersQuickFilters';
-import { QuickFilterPills } from './components/QuickFilterPills';
-import { AllMembersHeading } from './components/AllMembersHeading';
-import { CollectionSummary } from './components/CollectionSummary';
-import { MemberCollectionCard } from './components/MemberCollectionCard';
-
-import s from './MembersQuickFilters.module.scss';
 
 interface Props {
   /** The list's total for the "All members" heading; undefined while the list still shows a filtered total. */
@@ -28,24 +24,15 @@ export function MembersQuickFilters(props: Props) {
   }
 
   return (
-    <div className={s.root}>
-      <QuickFilterPills pills={pills} onChoose={choose} />
-      {summary && <CollectionSummary summary={summary} />}
-      {isAtRest && (
-        <>
-          <div className={s.collections}>
-            {collections.map((collection, index) => (
-              <MemberCollectionCard
-                key={collection.key}
-                collection={collection}
-                tone={index}
-                onSeeAll={() => choose(collection.key)}
-              />
-            ))}
-          </div>
-          <AllMembersHeading total={totalMembers} />
-        </>
-      )}
-    </div>
+    <DirectoryCollections
+      pills={pills}
+      onChoose={choose}
+      summary={summary}
+      isAtRest={isAtRest}
+      collections={collections}
+      artSeed={ART_SEED}
+      allTitle={ALL_TITLE}
+      total={totalMembers}
+    />
   );
 }

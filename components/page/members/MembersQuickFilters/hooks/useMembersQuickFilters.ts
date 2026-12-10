@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
 
 import { useFilterStore } from '@/services/members/store';
+import { ALL_PILL } from '@/components/page/DirectoryCollections/constants';
+import { buildPills } from '@/components/page/DirectoryCollections/utils/buildPills';
 
 import { QuickFilterKey } from '../types';
-import { ALL_PILL, FOUNDER_ROLE_QUERY, RESEARCH_ROLE_QUERY } from '../constants';
+import { FOUNDER_ROLE_QUERY, PILL_LABELS, PILL_ORDER, RESEARCH_ROLE_QUERY } from '../constants';
 import { applyPill } from '../utils/applyPill';
-import { buildPills } from '../utils/buildPills';
 import { getPillParams } from '../utils/getPillParams';
 import { getActivePill } from '../utils/getActivePill';
 import { getHiddenPills } from '../utils/getHiddenPills';
@@ -43,7 +44,14 @@ export function useMembersQuickFilters() {
   };
 
   return {
-    pills: buildPills({ activePill, pillParamsByKey, previews, hiddenKeys }),
+    pills: buildPills({
+      order: PILL_ORDER,
+      labels: PILL_LABELS,
+      activePill,
+      pillParamsByKey,
+      previews,
+      hiddenKeys,
+    }),
     collections: buildCollections({ previews, hiddenKeys }),
     isAtRest: countMembersFilters(params) === 0,
     summary,

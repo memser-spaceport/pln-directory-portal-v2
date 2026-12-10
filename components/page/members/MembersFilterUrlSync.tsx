@@ -5,11 +5,12 @@ import { ReactNode, useEffect } from 'react';
 import { useMemberAnalytics } from '@/analytics/members.analytics';
 import { setFilterAnalyticsCallback } from '@/services/members/store';
 import { useFilterStore } from '@/services/members/store';
+import { useMembersFilterHydration } from '@/services/members/useMembersFilterHydration';
 
 import { FilterStoreUrlSync } from '@/components/common/filters/FilterStoreUrlSync';
+import { FilterHydrationMark } from '@/components/common/filters/FilterHydrationMark';
 
 import { MEMBERS_TRACKED_PARAMS } from './constants';
-import { MembersFilterHydrationMark } from './MembersFilterHydrationMark';
 
 interface Props {
   children: ReactNode;
@@ -31,7 +32,7 @@ export function MembersFilterUrlSync({ children, debounceTime = 700 }: Props) {
       debounceTime={debounceTime}
       refreshOnClear
     >
-      <MembersFilterHydrationMark />
+      <FilterHydrationMark store={useMembersFilterHydration} />
       {children}
     </FilterStoreUrlSync>
   );

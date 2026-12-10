@@ -1,6 +1,9 @@
-import { CollectionSummaryData, PillParamsByKey, QuickFilterKey } from '../types';
-import { ALL_PILL } from '../constants';
-import { getVisibleStats } from '../utils/getVisibleStats';
+import { CollectionSummaryData } from '@/components/page/DirectoryCollections/types';
+import { ALL_PILL } from '@/components/page/DirectoryCollections/constants';
+import { getVisibleStats } from '@/components/page/DirectoryCollections/utils/getVisibleStats';
+
+import { PillParamsByKey, QuickFilterKey } from '../types';
+import { STAT_LABELS, STAT_ORDER } from '../constants';
 import { getSummaryHeading } from '../utils/getSummaryHeading';
 import { toMembersSearchQuery } from '../utils/toMembersSearchQuery';
 import { useGetMembersStats } from './useGetMembersStats';
@@ -28,7 +31,7 @@ export function useCollectionSummary(input: Input): CollectionSummaryData | unde
 
   return {
     heading: getSummaryHeading(pillKey),
-    stats: stats.data ? getVisibleStats(stats.data) : undefined,
+    stats: stats.data ? getVisibleStats({ stats: stats.data, order: STAT_ORDER, labels: STAT_LABELS }) : undefined,
     isLoading: stats.isLoading,
   };
 }

@@ -1,0 +1,3 @@
+import { createFilterHydrationStore } from '@/services/filters/createFilterHydrationStore';
+
+export const useTeamsFilterHydration = createFilterHydrationStore();

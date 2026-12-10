@@ -1,6 +1,6 @@
-import { CollectionDefinition, CollectionKey, PillParams, QuickFilterKey, StatKey, SummaryHeading } from './types';
+import { PillParams, StatLabel, SummaryHeading } from '@/components/page/DirectoryCollections/types';
 
-export const ALL_PILL = 'all' as const;
+import { CollectionDefinition, CollectionKey, QuickFilterKey, StatKey } from './types';
 
 export const PILL_ORDER: QuickFilterKey[] = ['all', 'founders', 'investors', 'researchers', 'recent'];
 
@@ -30,16 +30,15 @@ export const INVESTOR_PILL_PARAMS: PillParams = { isInvestor: 'true' };
 
 export const RECENT_PILL_PARAMS: PillParams = { isRecent: 'true' };
 
+/** Roles are a set: the rail's Roles checkboxes may write them in another order. */
+export const SET_PILL_PARAMS = ['roles'];
+
 /** What the rail's Roles search would be typed with for each role-based pill. */
 export const FOUNDER_ROLE_QUERY = 'founder';
 export const RESEARCH_ROLE_QUERY = 'research';
 
 /** The roles autocomplete's page size: a role pill uses the top this many roles that match its query. */
 export const ROLES_LIMIT = 50;
-
-export const COLLECTION_PREVIEW_LIMIT = 3;
-
-export const COUNT_ONLY_LIMIT = 1;
 
 export const COLLECTION_HEADINGS: Record<CollectionKey, SummaryHeading> = {
   founders: { title: 'Founders', description: 'Anyone with founder in their role' },
@@ -59,9 +58,13 @@ export const RECENT_SUMMARY_HEADING: SummaryHeading = {
   description: 'Who joined in the last 30 days',
 };
 
+export const ART_SEED = 'members';
+
+export const ALL_TITLE = 'All members';
+
 export const STAT_ORDER: StatKey[] = ['members', 'teams', 'officeHoursHeld', 'projects'];
 
-export const STAT_LABELS: Record<StatKey, { one: string; other: string }> = {
+export const STAT_LABELS: Record<StatKey, StatLabel> = {
   members: { one: 'member', other: 'members' },
   teams: { one: 'team', other: 'teams' },
   officeHoursHeld: { one: 'office hour held', other: 'office hours held' },

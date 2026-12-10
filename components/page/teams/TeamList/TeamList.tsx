@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { ReactNode } from 'react';
 import { ITeam, ITeamFilterSelectedItems, ITeamsSearchParams } from '@/types/teams.types';
 import { IUserInfo } from '@/types/shared.types';
 import { PAGE_ROUTES, VIEW_TYPE_OPTIONS } from '@/utils/constants';
@@ -13,6 +14,8 @@ import { TeamAddCard } from './components/TeamAddCard';
 import { TeamGridView } from './components/TeamGridView';
 import { TeamsMobileFilters } from './components/TeamsMobileFilters';
 import { TeamsScopeTabs } from '@/components/page/teams/TeamsScopeTabs';
+import { TeamsSearch } from '../TeamsSearch';
+import { TeamsQuickFilters } from '../TeamsQuickFilters';
 
 import s from './TeamList.module.scss';
 
@@ -33,6 +36,8 @@ interface TeamListProps {
    * threading it down doesn't defeat TeamGridView's memo.
    */
   onOpenTeamNews?: (teamUid: string, teamName: string) => void;
+  /** Shown in place of the grid when no team matches, under the search and the pills so the viewer can step back. */
+  emptyState: ReactNode;
 }
 
 export function TeamList(props: TeamListProps) {
@@ -48,6 +53,7 @@ export function TeamList(props: TeamListProps) {
     filterValues,
     isLoggedIn,
     onOpenTeamNews,
+    emptyState,
   } = props;
 
   const analytics = useTeamAnalytics();
@@ -74,42 +80,47 @@ export function TeamList(props: TeamListProps) {
           </div>
         )}
       </div>
+      <TeamsSearch className={s.mobileSearch} />
       <TeamsMobileFilters userInfo={userInfo} searchParams={searchParams} filterValues={filterValues} />
-      <InfiniteScroll
-        scrollableTarget="body"
-        loader={null}
-        hasMore={hasNextPage}
-        dataLength={data.length}
-        next={fetchNextPage}
-        style={{ overflow: 'unset' }}
-      >
-        <div className={s.grid}>
-          {!isFollowingOnly && userInfo && userInfo?.rbac?.status === 'APPROVED' && data?.length > 0 && (
-            <TeamAddCard userInfo={userInfo} viewType={VIEW_TYPE_OPTIONS.GRID} />
-          )}
-          {data.map((team: ITeam) => (
-            <div key={team.id} className={s.team} onClick={(e) => onTeamClickHandler(e, team)}>
-              <Link
-                prefetch={false}
-                href={`${PAGE_ROUTES.TEAMS}/${team?.id}`}
-                onClick={(e) => {
-                  if (e.defaultPrevented) return;
-                }}
-              >
-                <TeamGridView
-                  userInfo={userInfo}
-                  team={team}
-                  viewType={VIEW_TYPE_OPTIONS.GRID}
-                  isLoggedIn={isLoggedIn}
-                  searchParams={searchParams}
-                  onOpenTeamNews={onOpenTeamNews}
-                />
-              </Link>
-            </div>
-          ))}
-          {isFetchingNextPage && <CardsLoader />}
-        </div>
-      </InfiniteScroll>
+      {!isFollowingOnly && <TeamsQuickFilters totalTeams={totalTeams} />}
+      {data.length === 0 && emptyState}
+      {data.length > 0 && (
+        <InfiniteScroll
+          scrollableTarget="body"
+          loader={null}
+          hasMore={hasNextPage}
+          dataLength={data.length}
+          next={fetchNextPage}
+          style={{ overflow: 'unset' }}
+        >
+          <div className={s.grid}>
+            {!isFollowingOnly && userInfo && userInfo?.rbac?.status === 'APPROVED' && data?.length > 0 && (
+              <TeamAddCard userInfo={userInfo} viewType={VIEW_TYPE_OPTIONS.GRID} />
+            )}
+            {data.map((team: ITeam) => (
+              <div key={team.id} className={s.team} onClick={(e) => onTeamClickHandler(e, team)}>
+                <Link
+                  prefetch={false}
+                  href={`${PAGE_ROUTES.TEAMS}/${team?.id}`}
+                  onClick={(e) => {
+                    if (e.defaultPrevented) return;
+                  }}
+                >
+                  <TeamGridView
+                    userInfo={userInfo}
+                    team={team}
+                    viewType={VIEW_TYPE_OPTIONS.GRID}
+                    isLoggedIn={isLoggedIn}
+                    searchParams={searchParams}
+                    onOpenTeamNews={onOpenTeamNews}
+                  />
+                </Link>
+              </div>
+            ))}
+            {isFetchingNextPage && <CardsLoader />}
+          </div>
+        </InfiniteScroll>
+      )}
     </div>
   );
 }

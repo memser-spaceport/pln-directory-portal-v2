@@ -1,7 +1,7 @@
 import { toMembersApiSort } from '@/services/members/utils/toMembersApiSort';
+import { COLLECTION_PREVIEW_LIMIT, COUNT_ONLY_LIMIT } from '@/components/page/DirectoryCollections/constants';
 
 import { PillParamsByKey, PreviewsByKey } from '../types';
-import { COLLECTION_PREVIEW_LIMIT, COUNT_ONLY_LIMIT } from '../constants';
 import { toMembersSearchQuery } from '../utils/toMembersSearchQuery';
 import { useGetMembersPreview } from './useGetMembersPreview';
 

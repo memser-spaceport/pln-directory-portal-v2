@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { toast } from '@/components/core/ToastContainer';
 import type { IUserInfo } from '@/types/shared.types';
+import { useCurrentUserStore } from '@/services/auth/store';
 
 import { JobsQueryKey } from '../constants';
 import {
@@ -12,7 +13,8 @@ import {
   createSubmission,
   fetchSubmissionTeams,
   fetchSubmissionList,
-  fetchSubmissionReviewTotal,
+  matchesSubmissionFilter,
+  submissionListCount,
   isDirectoryAdmin,
   patchSubmission,
   setJobInactive,
@@ -20,6 +22,7 @@ import {
   type JobSubmissionFields,
   type JobSubmissionItem,
   type JobSubmissionList,
+  type JobSubmissionListFilter,
   type JobSubmissionTeam,
 } from '../job-submissions';
 
@@ -43,34 +46,63 @@ export function useSubmissionTeams(isLoggedIn: boolean) {
 }
 
 /**
- * Every private row the viewer can read, up to the page cap (LAB-3603). The In review views and their counts
- * come from this one list, so the board, the cards and the team page agree. The API decides which rows come back.
- *
- * The key holds the viewer's uid. A cache that one account filled never feeds another account's views.
+ * LAB-3603: every private list cache entry is scoped to one viewer. The uid comes from the store, which
+ * `StoreInitializer` fills from the same cookie user the pages get, so reads and writes use one key.
  */
-export function useJobSubmissions(isLoggedIn: boolean, viewerUid?: string | null) {
+const useSubmissionsViewerUid = () => useCurrentUserStore((state) => state.currentUser?.uid ?? null);
+
+/** All private list entries of one viewer. Writes and invalidation never reach past this prefix. */
+export const submissionsViewerKey = (viewerUid: string | null) => [JobsQueryKey.Submissions, viewerUid] as const;
+
+export const submissionsListKey = (viewerUid: string | null, filter: JobSubmissionListFilter = {}) =>
+  [...submissionsViewerKey(viewerUid), filter.status ?? 'all', filter.teamUid ?? 'all'] as const;
+
+const filterOfKey = (key: readonly unknown[]): JobSubmissionListFilter => ({
+  status: key[2] === 'IN_REVIEW' ? 'IN_REVIEW' : undefined,
+  teamUid: typeof key[3] === 'string' && key[3] !== 'all' ? key[3] : undefined,
+});
+
+/**
+ * The shared private list: the first 100 rows, as on lab-2427. All jobs and the other statuses use it.
+ * The In review views do not count from it; see `useReviewSubmissions`.
+ */
+export function useJobSubmissions(isLoggedIn: boolean) {
+  const viewerUid = useSubmissionsViewerUid();
   const query = useQuery({
-    queryKey: [JobsQueryKey.Submissions, viewerUid ?? null],
+    queryKey: submissionsListKey(viewerUid),
     // A wrapper: react-query passes its context as the first argument, and that is not a list filter.
-    queryFn: () => fetchSubmissionList(),
-    enabled: enabledFor(isLoggedIn),
+    queryFn: () => fetchSubmissionList({}, { maxPages: 1 }),
+    enabled: enabledFor(isLoggedIn) && Boolean(viewerUid),
     staleTime: 30_000,
   });
   const list = isLoggedIn ? query.data : undefined;
-  return { ...query, data: asList<JobSubmissionItem>(list?.items), complete: list?.complete ?? true };
+  return { ...query, data: asList<JobSubmissionItem>(list?.items) };
 }
 
 /**
- * LAB-3603 R7: the Directory Admin queue count from the API total. Asked only when the list stopped at the page
- * cap, so the usual case costs no extra request. `null`: use the list count and show it as a floor.
+ * LAB-3603 R7, R8, R12: the In review rows, filtered by the API with `status=IN_REVIEW` and, for one team,
+ * `teamUid`, before the page and the total. With no `teamUid` it is the board queue: every team for a Directory
+ * Admin, the viewer's own teams for anyone else. The API decides the rows.
  */
-export function useSubmissionReviewTotal(enabled: boolean, viewerUid?: string | null) {
-  return useQuery({
-    queryKey: [JobsQueryKey.Submissions, viewerUid ?? null, 'review-total'],
-    queryFn: fetchSubmissionReviewTotal,
-    enabled,
+export function useReviewSubmissions(
+  isLoggedIn: boolean,
+  { teamUid, enabled = true }: { teamUid?: string; enabled?: boolean } = {},
+) {
+  const viewerUid = useSubmissionsViewerUid();
+  const filter: JobSubmissionListFilter = { status: 'IN_REVIEW', teamUid };
+  const query = useQuery({
+    queryKey: submissionsListKey(viewerUid, filter),
+    queryFn: () => fetchSubmissionList(filter),
+    enabled: enabledFor(isLoggedIn) && Boolean(viewerUid) && enabled,
     staleTime: 30_000,
   });
+  const list = isLoggedIn ? query.data : undefined;
+  return {
+    ...query,
+    data: asList<JobSubmissionItem>(list?.items),
+    /** The reliable API total, else the rows read. `undefined` until the read ends. */
+    count: submissionListCount(list),
+  };
 }
 
 export function useCanSubmitRole(user: IUserInfo | null | undefined, isLoggedIn: boolean, teamUid?: string) {
@@ -86,8 +118,9 @@ export function useCanSubmitRole(user: IUserInfo | null | undefined, isLoggedIn:
 
 const useRefreshRoles = () => {
   const client = useQueryClient();
+  const viewerUid = useSubmissionsViewerUid();
   return () => {
-    void client.invalidateQueries({ queryKey: [JobsQueryKey.Submissions] });
+    void client.invalidateQueries({ queryKey: submissionsViewerKey(viewerUid) });
     void client.invalidateQueries({ queryKey: [JobsQueryKey.List] });
   };
 };
@@ -98,14 +131,26 @@ const useRefreshRoles = () => {
  * Without it, the row waited for the list read, and a stale read left
  * "Inactive" and "Bring back" on a role the API already showed as LIVE.
  * The invalidation after it still brings the list in line with the API.
+ *
+ * LAB-3603: only the active viewer's entries change, and each entry keeps its own filter, so a row that
+ * leaves In review also leaves the In review lists. Another account's cache is never written.
  */
 const useApplyWriteResult = () => {
   const client = useQueryClient();
+  const viewerUid = useSubmissionsViewerUid();
   return (item: JobSubmissionItem | undefined) => {
-    if (!item || typeof item !== 'object' || !item.uid || !item.status) return;
-    client.setQueriesData<JobSubmissionList>({ queryKey: [JobsQueryKey.Submissions] }, (list) =>
-      list && Array.isArray(list.items) ? { ...list, items: upsertSubmission(list.items, item) } : list,
-    );
+    if (!item || typeof item !== 'object' || !item.uid || !item.status || !viewerUid) return;
+    for (const [key, list] of client.getQueriesData<JobSubmissionList>({ queryKey: submissionsViewerKey(viewerUid) })) {
+      if (!list || !Array.isArray(list.items)) continue;
+      const filter = filterOfKey(key);
+      const items = upsertSubmission(list.items, item).filter((row) => matchesSubmissionFilter(row, filter));
+      const delta = items.length - list.items.length;
+      client.setQueryData<JobSubmissionList>(key, {
+        ...list,
+        items,
+        total: typeof list.total === 'number' ? Math.max(0, list.total + delta) : list.total,
+      });
+    }
   };
 };
 

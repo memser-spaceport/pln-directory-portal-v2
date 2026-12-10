@@ -13,10 +13,10 @@ import { unionViewerInfo } from '@/components/page/team-details/utils/viewerPerm
 import { useCurrentUserStore } from '@/services/auth/store';
 
 import { SubmitRoleModal } from '@/components/page/jobs/SubmitRoleModal/SubmitRoleModal';
-import { canSeeTeamReview, mergePrivateRoles } from '@/services/jobs/job-submissions';
+import { canSeeTeamReview, mergePrivateRoles, unionSubmissions } from '@/services/jobs/job-submissions';
 import { IN_REVIEW_VALUE, TEAM_JOBS_TAB_PARAM } from '@/services/jobs/reviewParam';
 import { useMemberTeamUids } from '@/components/page/jobs/hooks/useMemberTeamUids';
-import { useCanSubmitRole, useJobSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
+import { useCanSubmitRole, useJobSubmissions, useReviewSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
 
 import { RoleApplicantsLine } from './components/RoleApplicantsLine';
 import { TeamOpenRoles } from './TeamOpenRoles';
@@ -70,17 +70,8 @@ const readInReviewRequest = () =>
 export function TeamOpenRolesSection({ group, teamUid, teamName, isLoggedIn, userInfo }: TeamOpenRolesSectionProps) {
   const resolvedUid = teamUid || group?.team.uid || '';
   const resolvedName = teamName || group?.team.name || 'This team';
-  const submissionQuery = useJobSubmissions(isLoggedIn, userInfo?.uid);
+  const submissionQuery = useJobSubmissions(isLoggedIn);
   const { canSubmit, canSeeSubmissions } = useCanSubmitRole(userInfo, isLoggedIn, resolvedUid);
-  const merged = useMemo(() => {
-    const base = group ? [group] : [];
-    return mergePrivateRoles(
-      base,
-      (submissionQuery.data ?? []).filter((item) => item.teamUid === resolvedUid),
-    );
-  }, [group, submissionQuery.data, resolvedUid]);
-  const visibleGroup = merged[0] ?? null;
-  const groups = useMemo(() => (visibleGroup ? [visibleGroup] : []), [visibleGroup]);
   const hasSubmissions = (submissionQuery.data ?? []).some(
     (item) => item.teamUid === resolvedUid && item.submissionUid,
   );
@@ -130,19 +121,33 @@ export function TeamOpenRolesSection({ group, teamUid, teamName, isLoggedIn, use
   /* `?jobs=in-review`, the Telegram Asks link target. Read on the client only, so the server HTML stays the same
      for everyone and the param does nothing for a viewer without access. */
   const requestedInReview = useSyncExternalStore(subscribeToNothing, readInReviewRequest, () => false);
+  /* LAB-3603 R8: the team's In review rows, filtered by the API with `status=IN_REVIEW` and `teamUid` before the
+     page. Asked only for a viewer with the controls. Open Jobs and the other statuses keep the shared list. */
+  const reviewQuery = useReviewSubmissions(isLoggedIn, { teamUid: resolvedUid, enabled: canReview });
+  const merged = useMemo(() => {
+    const base = group ? [group] : [];
+    return mergePrivateRoles(
+      base,
+      unionSubmissions(submissionQuery.data ?? [], reviewQuery.data ?? []).filter(
+        (item) => item.teamUid === resolvedUid,
+      ),
+    );
+  }, [group, submissionQuery.data, reviewQuery.data, resolvedUid]);
+  const visibleGroup = merged[0] ?? null;
+  const groups = useMemo(() => (visibleGroup ? [visibleGroup] : []), [visibleGroup]);
   const review = useMemo(
     () =>
       canReview
         ? {
             requestedInReview,
-            status: submissionQuery.isError
+            status: reviewQuery.isError
               ? ('error' as const)
-              : submissionQuery.isSuccess
+              : reviewQuery.isSuccess
                 ? ('ready' as const)
                 : ('loading' as const),
           }
         : undefined,
-    [canReview, requestedInReview, submissionQuery.isError, submissionQuery.isSuccess],
+    [canReview, requestedInReview, reviewQuery.isError, reviewQuery.isSuccess],
   );
 
   const ownsListings = SHOW_ROLE_OWNER_MENU && isTeamLeaderOrAdmin(viewer, resolvedUid);

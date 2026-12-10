@@ -10,7 +10,7 @@ import { FocusAreaFilter, getJobsFocusAreaCount, toJobsTreeFilterItems } from '@
 import { createFilterGetter } from '@/services/teams/utils/createFilterGetter';
 import { useJobsFilterStore } from '@/services/jobs/store';
 import { useInfiniteJobsList } from '@/services/jobs/hooks/useJobsQueries';
-import { useJobSubmissions, useSubmissionReviewTotal } from '@/services/jobs/hooks/useJobSubmissions';
+import { useJobSubmissions, useReviewSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
 import { addPrivateLocationCounts, isDirectoryAdmin } from '@/services/jobs/job-submissions';
 import { useCurrentUserStore } from '@/services/auth/store';
 import {
@@ -57,23 +57,15 @@ export function JobsFilterBody({ isLoggedIn }: JobsFilterBodyProps) {
   const { totalRoles } = useInfiniteJobsList();
   /* LAB-3603 R7: the store viewer, because the cookie viewer carries no permissions. */
   const currentUser = useCurrentUserStore((state) => state.currentUser);
-  const submissions = useJobSubmissions(isLoggedIn, currentUser?.uid);
+  const submissions = useJobSubmissions(isLoggedIn);
   const locationCounts = useMemo(
     () => addPrivateLocationCounts(location, submissions.data ?? []),
     [location, submissions.data],
   );
   const showReviewFilter = isLoggedIn && isDirectoryAdmin(currentUser);
-  /* The list count, unless the list stopped at its page cap. Then the API total, when the API applies the
-     filter. Without it the count is a floor of what was read. */
-  const reviewTotal = useSubmissionReviewTotal(
-    showReviewFilter && submissions.isSuccess && !submissions.complete,
-    currentUser?.uid,
-  );
-  const listReviewCount = submissions.isSuccess
-    ? (submissions.data ?? []).filter((item) => item.status === 'IN_REVIEW').length
-    : undefined;
-  const inReviewCount =
-    !submissions.complete && typeof reviewTotal.data === 'number' ? reviewTotal.data : listReviewCount;
+  /* The API total of the `status=IN_REVIEW` read, filtered before the page. The same read feeds the queue. */
+  const reviewQuery = useReviewSubmissions(isLoggedIn, { enabled: showReviewFilter });
+  const inReviewCount = reviewQuery.count;
   const { setParam, params } = useJobsFilterStore();
   const analytics = useJobsAnalytics();
 

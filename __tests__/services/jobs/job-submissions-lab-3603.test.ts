@@ -14,7 +14,7 @@ import {
   defaultSubmissionTeamUid,
   fetchSubmissionTeams,
   fetchSubmissionList,
-  fetchSubmissionReviewTotal,
+  unionSubmissions,
   fetchSubmissions,
   matchesSubmissionFilter,
   mergePrivateRoles,
@@ -207,24 +207,62 @@ describe('fetchSubmissions', () => {
     expect(mockCustomFetch).toHaveBeenCalledTimes(1);
   });
 
-  it('fetchSubmissionReviewTotal returns the API total when the API applied the filter', async () => {
-    mockCustomFetch.mockResolvedValueOnce(ok({ total: 7000, items: page(0, 100, { status: 'IN_REVIEW' }) }));
-    await expect(fetchSubmissionReviewTotal()).resolves.toBe(7000);
+  it('sends status=IN_REVIEW and teamUid, and keeps the API total when the API applied the filter', async () => {
+    mockCustomFetch.mockResolvedValueOnce(
+      ok({
+        total: 2,
+        items: [
+          item({ uid: 'a', status: 'IN_REVIEW', teamUid: 'team-1' }),
+          item({ uid: 'b', status: 'IN_REVIEW', teamUid: 'team-1' }),
+        ],
+      }),
+    );
+    const list = await fetchSubmissionList({ status: 'IN_REVIEW', teamUid: 'team-1' });
     const params = urlOf(mockCustomFetch.mock.calls[0]).searchParams;
     expect(params.get('status')).toBe('IN_REVIEW');
-    expect(params.get('page')).toBe('1');
+    expect(params.get('teamUid')).toBe('team-1');
+    expect(list).toMatchObject({ total: 2, complete: true });
+    expect(mockCustomFetch).toHaveBeenCalledTimes(1);
   });
 
-  it('fetchSubmissionReviewTotal returns null when the lab-2427 API ignored status', async () => {
+  it('keeps a review total past one page without reading every org row', async () => {
+    mockCustomFetch
+      .mockResolvedValueOnce(ok({ total: 130, items: page(0, 100, { status: 'IN_REVIEW' }) }))
+      .mockResolvedValueOnce(ok({ total: 130, items: page(100, 30, { status: 'IN_REVIEW' }) }));
+    const list = await fetchSubmissionList({ status: 'IN_REVIEW' });
+    expect(mockCustomFetch).toHaveBeenCalledTimes(2);
+    expect(list).toMatchObject({ total: 130, complete: true });
+    expect(list.items).toHaveLength(130);
+  });
+
+  it('gives no total when the lab-2427 API ignored status, and counts the matching rows', async () => {
     mockCustomFetch.mockResolvedValueOnce(
-      ok({ total: 7000, items: [item({ uid: 'a', status: 'IN_REVIEW' }), item({ uid: 'b', status: 'REJECTED' })] }),
+      ok({ total: 2, items: [item({ uid: 'a', status: 'IN_REVIEW' }), item({ uid: 'b', status: 'REJECTED' })] }),
     );
-    await expect(fetchSubmissionReviewTotal()).resolves.toBeNull();
+    const list = await fetchSubmissionList({ status: 'IN_REVIEW' });
+    expect(list.total).toBeNull();
+    expect(list.items.map((row) => row.uid)).toEqual(['a']);
   });
 
-  it('fetchSubmissionReviewTotal returns null without a total', async () => {
+  it('gives no total when the API sends none', async () => {
     mockCustomFetch.mockResolvedValueOnce(ok({ items: [] }));
-    await expect(fetchSubmissionReviewTotal()).resolves.toBeNull();
+    await expect(fetchSubmissionList({ status: 'IN_REVIEW' })).resolves.toMatchObject({ total: null });
+  });
+
+  it('reads one page for the shared list with maxPages 1, as on lab-2427', async () => {
+    mockCustomFetch.mockResolvedValueOnce(ok({ total: 300, items: page(0, 100) }));
+    const list = await fetchSubmissionList({}, { maxPages: 1 });
+    expect(mockCustomFetch).toHaveBeenCalledTimes(1);
+    expect(list.complete).toBe(false);
+  });
+
+  it('unionSubmissions keeps each row once, first list first', () => {
+    const a = item({ uid: 'x', status: 'LIVE' });
+    const b = item({ uid: 'x', status: 'IN_REVIEW' });
+    expect(unionSubmissions([a], [b, item({ uid: 'y' })]).map((row) => [row.uid, row.status])).toEqual([
+      ['x', 'LIVE'],
+      ['y', item({ uid: 'y' }).status],
+    ]);
   });
 
   it('matchesSubmissionFilter keeps every row with no filter', () => {

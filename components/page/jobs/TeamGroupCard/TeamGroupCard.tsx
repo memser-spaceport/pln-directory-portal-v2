@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import clsx from 'clsx';
@@ -19,7 +19,8 @@ import { useGetFocusTags } from './hooks/useGetFocusTags';
 import { ReferRoleRow, type RowApplyProps, type RowSaveProps } from './component/ReferRoleRow';
 import { OpenRoleRow } from './component/OpenRoleRow';
 import { isProtocolLabsTeam } from '@/services/jobs/protocol-labs-team';
-import { isDirectoryAdmin } from '@/services/jobs/job-submissions';
+import { isDirectoryAdmin, mergePrivateRoles } from '@/services/jobs/job-submissions';
+import { useReviewSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
 import {
   ROLE_REVIEW_TAB_ALL,
   ROLE_REVIEW_TAB_IN_REVIEW,
@@ -98,8 +99,21 @@ function TeamGroupCardImpl({
     canReview || managesTeam
       ? groupRoles
       : groupRoles.filter((role) => !role.listing || role.listing.status === 'LIVE');
-  const reviewRoles = canReview ? allRoles.filter((role) => role.listing?.status === 'IN_REVIEW') : [];
   const showInReview = canReview && reviewTab === ROLE_REVIEW_TAB_IN_REVIEW;
+  /* LAB-3603 R12: the open In review tab reads this team's rows with `status=IN_REVIEW` and `teamUid`, filtered
+     by the API before the page. Until it ends, the tab shows the rows the board already has. */
+  const teamReview = useReviewSubmissions(canReview, { teamUid: team.uid, enabled: showInReview });
+  const scopedReviewRoles = useMemo(
+    () =>
+      showInReview && teamReview.isSuccess
+        ? (mergePrivateRoles([{ ...group, roles: [] }], teamReview.data)[0]?.roles ?? [])
+        : null,
+    [showInReview, teamReview.isSuccess, teamReview.data, group],
+  );
+  const reviewRoles = canReview
+    ? (scopedReviewRoles ?? allRoles.filter((role) => role.listing?.status === 'IN_REVIEW'))
+    : [];
+  const reviewCount = showInReview && typeof teamReview.count === 'number' ? teamReview.count : reviewRoles.length;
   const roles = showInReview ? reviewRoles : allRoles;
 
   const visibleRoles = expanded ? roles : roles.slice(0, INITIAL_ROLES_SHOWN);
@@ -176,7 +190,7 @@ function TeamGroupCardImpl({
           onChange={setReviewTab}
           allLabel="All jobs"
           allCount={allRoles.length}
-          inReviewCount={reviewRoles.length}
+          inReviewCount={reviewCount}
         />
       )}
 

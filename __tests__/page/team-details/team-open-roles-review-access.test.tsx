@@ -27,10 +27,16 @@ jest.mock('@/components/page/jobs/hooks/useMemberTeamUids', () => ({
   },
 }));
 
+const reviewCalls: unknown[][] = [];
 let submissions = { data: [] as unknown[], isSuccess: true, isError: false };
 let canSubmit = false;
 jest.mock('@/services/jobs/hooks/useJobSubmissions', () => ({
-  useJobSubmissions: () => submissions,
+  useJobSubmissions: () => ({ data: [], isSuccess: true, isError: false }),
+  // LAB-3603: the team In review read (status=IN_REVIEW, teamUid) drives the tab state.
+  useReviewSubmissions: (...args: unknown[]) => {
+    reviewCalls.push(args);
+    return submissions;
+  },
   useCanSubmitRole: () => ({ canSubmit, canSeeSubmissions: false, teams: [], isAdmin: false, primaryTeamUid: null }),
 }));
 
@@ -113,6 +119,16 @@ describe('TeamOpenRolesSection review access', () => {
     submissions = { data: [], isSuccess: false, isError: true };
     rerender(<TeamOpenRolesSection group={GROUP} teamUid="team-1" isLoggedIn userInfo={approved()} />);
     expect(review()).toBe('error:true');
+  });
+
+  it('asks the In review read with status and teamUid only for a viewer with access', () => {
+    reviewCalls.length = 0;
+    render(<TeamOpenRolesSection group={GROUP} teamUid="team-1" isLoggedIn userInfo={approved()} />);
+    expect(reviewCalls.at(-1)).toEqual([true, { teamUid: 'team-1', enabled: false }]);
+
+    memberTeams = new Set(['team-1']);
+    render(<TeamOpenRolesSection group={GROUP} teamUid="team-1" isLoggedIn userInfo={approved()} />);
+    expect(reviewCalls.at(-1)).toEqual([true, { teamUid: 'team-1', enabled: true }]);
   });
 
   it('keeps Open Jobs first without the param', () => {

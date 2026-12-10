@@ -175,17 +175,28 @@ export const matchesSubmissionFilter = (item: JobSubmissionItem, filter: JobSubm
 
 export interface JobSubmissionList {
   items: JobSubmissionItem[];
-  /** `false` when the read stopped at `MAX_PAGES` and the API still had rows. Counts are then a floor. */
+  /** `false` when the read stopped at its page cap and the API still had rows. Counts are then a floor. */
   complete: boolean;
+  /**
+   * The API `total`, only when it is reliable: the API sent a number, and every row on every page matched the
+   * filter. The lab-2427 API strips `status` and `teamUid`, so its total counts every row; that gives `null`.
+   */
+  total: number | null;
 }
 
 /**
- * Every page of the private list, up to `MAX_PAGES` (LAB-3603). One page held at most 100 rows, so counts and
- * the In review views lost rows past it. A row that shows up on two pages, after a write moved it, counts once.
+ * The private list (LAB-3603). `status` and `teamUid` go to the API, which filters before the page and the
+ * total (#3913). The same filter applies again here, for an API that strips them. A row that shows up on two
+ * pages, after a write moved it, counts once. `maxPages: 1` is the lab-2427 read of the first 100 rows.
  */
-export const fetchSubmissionList = async (filter: JobSubmissionListFilter = {}): Promise<JobSubmissionList> => {
+export const fetchSubmissionList = async (
+  filter: JobSubmissionListFilter = {},
+  { maxPages = MAX_PAGES }: { maxPages?: number } = {},
+): Promise<JobSubmissionList> => {
   const seen = new Map<string, JobSubmissionItem>();
-  for (let page = 1; page <= MAX_PAGES; page += 1) {
+  let filterApplied = true;
+  let reported: number | null = null;
+  for (let page = 1; page <= maxPages; page += 1) {
     const params = new URLSearchParams({ page: String(page), limit: String(PAGE_LIMIT) });
     if (filter.status) params.set('status', filter.status);
     if (filter.teamUid) params.set('teamUid', filter.teamUid);
@@ -195,31 +206,36 @@ export const fetchSubmissionList = async (filter: JobSubmissionListFilter = {}):
     });
     const items = Array.isArray(body?.items) ? body.items : [];
     for (const item of items) {
-      if (item?.uid && matchesSubmissionFilter(item, filter) && !seen.has(item.uid)) seen.set(item.uid, item);
+      if (!item?.uid) continue;
+      if (!matchesSubmissionFilter(item, filter)) {
+        filterApplied = false;
+        continue;
+      }
+      if (!seen.has(item.uid)) seen.set(item.uid, item);
     }
-    const total = typeof body?.total === 'number' ? body.total : 0;
-    if (items.length < PAGE_LIMIT || page * PAGE_LIMIT >= total) return { items: [...seen.values()], complete: true };
+    reported = typeof body?.total === 'number' ? body.total : null;
+    const total = reported ?? 0;
+    if (items.length < PAGE_LIMIT || page * PAGE_LIMIT >= total) {
+      return { items: [...seen.values()], complete: true, total: filterApplied ? reported : null };
+    }
   }
-  return { items: [...seen.values()], complete: false };
+  return { items: [...seen.values()], complete: false, total: filterApplied ? reported : null };
 };
 
 export const fetchSubmissions = async (filter: JobSubmissionListFilter = {}): Promise<JobSubmissionItem[]> =>
   (await fetchSubmissionList(filter)).items;
 
-/**
- * LAB-3603 R7: the API total of the review queue, from one page. `null` when the API did not apply the filter.
- * The lab-2427 API strips unknown query keys (`status`, `teamUid`), so a page with any other status means the
- * total counts every row and is not a review count.
- */
-export const fetchSubmissionReviewTotal = async (): Promise<number | null> => {
-  const params = new URLSearchParams({ page: '1', limit: String(PAGE_LIMIT), status: 'IN_REVIEW' });
-  const body = await send<{ items?: JobSubmissionItem[]; total?: number }>(`/submissions?${params}`, {
-    method: 'GET',
-    cache: 'no-store',
-  });
-  const items = Array.isArray(body?.items) ? body.items : [];
-  if (typeof body?.total !== 'number' || items.some((item) => item?.status !== 'IN_REVIEW')) return null;
-  return body.total;
+/** The count to show for a filtered list: the reliable API total, else the rows read. */
+export const submissionListCount = (list: JobSubmissionList | undefined): number | undefined => {
+  if (!list || !Array.isArray(list.items)) return undefined;
+  return typeof list.total === 'number' ? list.total : list.items.length;
+};
+
+/** Two private lists as one, each row once by `uid`. The first list wins. */
+export const unionSubmissions = (...lists: JobSubmissionItem[][]): JobSubmissionItem[] => {
+  const seen = new Map<string, JobSubmissionItem>();
+  for (const list of lists) for (const item of list) if (item?.uid && !seen.has(item.uid)) seen.set(item.uid, item);
+  return [...seen.values()];
 };
 
 /**

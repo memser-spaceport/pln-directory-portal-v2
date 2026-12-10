@@ -64,6 +64,7 @@ import { ReferRoleRow } from '@/components/page/jobs/TeamGroupCard/component/Ref
 import { mergePrivateRoles } from '@/services/jobs/job-submissions';
 import { useJobSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
 import { JobsQueryKey } from '@/services/jobs/constants';
+import { useCurrentUserStore } from '@/services/auth/store';
 import type { IJobTeamGroup } from '@/types/jobs.types';
 import type { IUserInfo } from '@/types/shared.types';
 
@@ -122,6 +123,8 @@ const openMenu = async () => {
 beforeEach(() => {
   api.listReads = 0;
   api.calls = [];
+  // LAB-3603: the private list cache is keyed by the signed-in viewer, so the store needs one.
+  useCurrentUserStore.getState().actions.setCurrentUser(ADMIN);
 });
 
 describe('Bring back on a board row (LAB-3593)', () => {

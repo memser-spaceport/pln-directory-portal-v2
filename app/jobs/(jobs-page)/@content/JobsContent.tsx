@@ -26,13 +26,14 @@ import {
   isDirectoryAdmin,
   mergePrivateRoles,
   roleFromSubmission,
+  unionSubmissions,
 } from '@/services/jobs/job-submissions';
 import { IN_REVIEW_VALUE, REVIEW_PARAM } from '@/services/jobs/reviewParam';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { unionViewerInfo } from '@/components/page/team-details/utils/viewerPermissions';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useSubmitRoleStore } from '@/services/jobs/job-submission-store';
-import { useCanSubmitRole, useJobSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
+import { useCanSubmitRole, useJobSubmissions, useReviewSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
 import { JOBS_SORT_OPTIONS, SHOW_JOB_BOARD_APPLY } from '@/services/jobs/constants';
 import { URL_QUERY_VALUE_SEPARATOR } from '@/utils/constants';
 import { withPendingApply } from '@/services/jobs/job-apply-resume';
@@ -98,7 +99,7 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
   const storeUser = useCurrentUserStore((state) => state.currentUser);
   const viewer = useMemo(() => unionViewerInfo(userInfo, storeUser), [userInfo, storeUser]);
   const isAdminViewer = isLoggedIn && isDirectoryAdmin(viewer);
-  const submissionQuery = useJobSubmissions(isLoggedIn, viewer?.uid);
+  const submissionQuery = useJobSubmissions(isLoggedIn);
   const memberUid = userInfo?.uid;
   const memberTeamUids = useMemberTeamUids(memberUid);
   /* LAB-3603 R12: the teams whose cards offer All jobs and In review. Membership comes from the member
@@ -109,12 +110,17 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
   );
   /* LAB-3603 R12: private rows join a card only for a team the viewer may read. The API already scopes the
      rows; this guard keeps a stale or wrong payload off a signed-out or unrelated card. */
+  /* LAB-3603 R7, R12: the In review rows come from their own read, filtered by the API with `status=IN_REVIEW`
+     before the page and the total. It runs only for a viewer who can review some team. */
+  const reviewQuery = useReviewSubmissions(isLoggedIn, {
+    enabled: isAdminViewer || [...memberTeamUids].some(canReviewTeam),
+  });
   const readablePrivateRows = useMemo(
     () =>
-      (submissionQuery.data ?? []).filter(
+      unionSubmissions(submissionQuery.data ?? [], reviewQuery.data ?? []).filter(
         (item) => canReviewTeam(item.teamUid) || (viewer?.leadingTeams ?? []).includes(item.teamUid),
       ),
-    [submissionQuery.data, canReviewTeam, viewer],
+    [submissionQuery.data, reviewQuery.data, canReviewTeam, viewer],
   );
   /* R7: the Directory Admin queue across teams. The param alone shows nothing to anyone else. */
   const reviewQueue = isAdminViewer && searchParams.get(REVIEW_PARAM) === IN_REVIEW_VALUE;
@@ -127,10 +133,10 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
       reviewQueue
         ? mergePrivateRoles(
             [],
-            readablePrivateRows.filter((item) => item.status === 'IN_REVIEW'),
+            (reviewQuery.data ?? []).filter((item) => item.status === 'IN_REVIEW'),
           )
         : [],
-    [reviewQueue, readablePrivateRows],
+    [reviewQueue, reviewQuery.data],
   );
   const visibleGroups = reviewQueue ? reviewGroups : boardGroups;
   const pendingSaveHandled = useRef(false);
@@ -522,9 +528,9 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
         <JobAlertBanner filterState={alertFilterState} resultCount={totalRoles} isLoggedIn={isLoggedIn} />
       )}
 
-      {reviewQueue && submissionQuery.isError ? (
+      {reviewQueue && reviewQuery.isError ? (
         <EmptyState title="The jobs in review did not load" description="Refresh the page to try again." />
-      ) : reviewQueue && !submissionQuery.isSuccess ? (
+      ) : reviewQueue && !reviewQuery.isSuccess ? (
         <CardsLoader />
       ) : reviewQueue && visibleGroups.length === 0 ? (
         <EmptyState title="No jobs in review" description="All submitted jobs have a decision." />

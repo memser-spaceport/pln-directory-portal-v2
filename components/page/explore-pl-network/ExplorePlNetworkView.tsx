@@ -7,7 +7,7 @@ import { SpvFooter } from '@/components/page/spv-spotlight/SpvFooter/SpvFooter';
 import { useExplorePlNetworkAnalytics, type ExploreTeamParams } from '@/analytics/explore-pl-network.analytics';
 import { aileron } from './aileron';
 import { EXPLORE_SECTIONS, EXPLORE_SUPPORT_EMAIL, type ExploreSectionId } from './data/content';
-import type { PortfolioTeam } from './data/portfolio';
+import type { ExploreTile } from './data/portfolio';
 import { EditorialIntro } from './EditorialIntro/EditorialIntro';
 import { PortfolioPanel } from './PortfolioPanel/PortfolioPanel';
 import { ExploreLogoWall } from './ExploreLogoWall/ExploreLogoWall';
@@ -20,7 +20,7 @@ const scrollToTop = () => {
   window.history.replaceState(null, '', window.location.pathname + window.location.search);
 };
 
-const teamParams = (logo: PortfolioTeam): ExploreTeamParams => ({
+const teamParams = (logo: ExploreTile): ExploreTeamParams => ({
   logo_id: logo.id,
   team_uid: logo.uid ?? null,
   island: logo.island,
@@ -34,7 +34,7 @@ const teamParams = (logo: PortfolioTeam): ExploreTeamParams => ({
  * list); the VC logo wall; footer. Static marketing copy; the portfolio
  * teams come merged from the Directory and the fallback file (page.tsx).
  */
-export function ExplorePlNetworkView({ teams }: { teams: PortfolioTeam[] }) {
+export function ExplorePlNetworkView({ teams }: { teams: ExploreTile[] }) {
   const analytics = useExplorePlNetworkAnalytics();
 
   useEffect(() => {

@@ -17,6 +17,7 @@ import { getFeaturedData } from '@/services/featured.service';
 import { getDiscoverData } from '@/services/discovery.service';
 import { getTeamList } from '@/app/actions/teams.actions';
 import { PORTFOLIO_FALLBACK } from '@/components/page/explore-pl-network/data/portfolio';
+import { SignedOutHome } from '@/components/page/home/HomeV2';
 import type { ITeamNewsItem } from '@/types/team-news.types';
 
 // Build-time flag: mocked as a module (Turbopack inlines process.env), switchable per test.
@@ -130,6 +131,37 @@ const fetchedUrls = () => (global.fetch as jest.Mock).mock.calls.map(([url]) => 
 
 const renderHome = async (searchParams: { news?: string; view?: string } = {}) =>
   render(await Home({ searchParams: Promise.resolve(searchParams) }));
+
+/** The props the server page hands the signed-out Home: what its client code is sent. */
+const signedOutHomeProps = async (searchParams: { news?: string } = {}) => {
+  const page = (await Home({ searchParams: Promise.resolve(searchParams) })) as React.ReactElement<{
+    children: React.ReactNode;
+  }>;
+  const home = React.Children.toArray(page.props.children).find(
+    (child): child is React.ReactElement<React.ComponentProps<typeof SignedOutHome>> =>
+      React.isValidElement(child) && child.type === SignedOutHome,
+  );
+  return home!.props;
+};
+
+// LAB-3591: one Directory team with its own colour logo, as the portfolio API returns it.
+const apiTeamRow = PORTFOLIO_FALLBACK.find((r) => r.uid && r.island === 'neurotech')!;
+const apiTeam = {
+  id: apiTeamRow.uid!,
+  teamUid: apiTeamRow.uid!,
+  name: apiTeamRow.name,
+  logoUrl: 'https://s3.example.com/colour.png',
+  mapLogoUrl: null,
+  island: apiTeamRow.island,
+  startYear: apiTeamRow.startYear,
+  endYear: apiTeamRow.endYear,
+  oneLiner: null,
+  stage: null,
+  website: null,
+};
+/** The fields only the server reads, which LAB-3591 keeps off the client. */
+const SERVER_ONLY_TILE_FIELDS = ['uid', 'projectUid', 'source', 'directoryLogo'];
+const SERVER_ONLY_STORY_FIELDS = ['focusAreas', 'subFocusAreas', 'createdAt', 'discussion', 'editorialRank', 'sources'];
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -288,6 +320,16 @@ describe('/home with the new Home flag on', () => {
     expect(props.roles.total).toBe(171);
     expect(props.events.events.map((e: { uid: string }) => e.uid)).toEqual(['e3']);
     expect(props.portfolio).toHaveLength(PORTFOLIO_FALLBACK.length);
+    // LAB-3591: tiles with their links, and the focus-area piles, as signed out.
+    expect(props.portfolio.every((t: Record<string, unknown>) => typeof t.href === 'string' && !('uid' in t))).toBe(
+      true,
+    );
+    expect(Object.keys(props.focusAreaLogoPiles)).toEqual([
+      'digital-human-rights',
+      'economies--governance',
+      'ai--robotics',
+      'neurotech',
+    ]);
     // The page's user info stays on the server.
     expect(props).not.toHaveProperty('userInfo');
   });
@@ -382,6 +424,51 @@ describe('/home with the new Home flag on', () => {
 
     expect(screen.getByRole('heading', { name: 'This week in the network' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 3, name: /^Headline/ })).not.toBeInTheDocument();
+  });
+
+  // LAB-3591: the client gets the map tiles with their links and the four logo piles, never the rows' raw fields.
+  it('sends the map as tiles with their profile links, and the focus-area logo piles built on the server', async () => {
+    (getPortfolioTeams as jest.Mock).mockResolvedValue([apiTeam]);
+
+    const { portfolio, focusAreaLogoPiles } = await signedOutHomeProps();
+
+    expect(portfolio.map((t) => t.id)).toEqual(PORTFOLIO_FALLBACK.map((r) => r.id));
+    for (const tile of portfolio) {
+      for (const field of SERVER_ONLY_TILE_FIELDS) expect(tile).not.toHaveProperty(field);
+    }
+    expect(portfolio.find((t) => t.id === apiTeamRow.id)!.href).toBe(`/teams/${apiTeamRow.uid}`);
+    const searched = PORTFOLIO_FALLBACK.find((r) => !r.uid && !r.projectUid)!;
+    expect(portfolio.find((t) => t.id === searched.id)!.href).toBe(
+      `/teams?searchBy=${encodeURIComponent(searched.name)}`,
+    );
+    expect(focusAreaLogoPiles).toEqual({
+      'digital-human-rights': [],
+      'economies--governance': [],
+      'ai--robotics': [],
+      neurotech: [{ name: apiTeamRow.name, logo: 'https://s3.example.com/colour.png' }],
+    });
+  });
+
+  it('sends the stories, and a deep-linked one, with only the fields the list and the story modal read', async () => {
+    const full = (uid: string) =>
+      ({
+        ...story(uid, { contentHtml: '<p>Body</p>', editorialRank: 1, isFollowed: false, viewCount: 3 }),
+        sources: [{ url: `https://example.com/${uid}`, domain: 'example.com' }],
+      }) as ITeamNewsItem;
+    (getTeamNewsGroupedByFocusArea as jest.Mock).mockResolvedValue({
+      groups: [{ focusArea: { uid: 'fa', title: 'AI & Robotics' }, total: 1, items: [full('s1')] }],
+    });
+    (getTeamNewsItemByUid as jest.Mock).mockResolvedValue(full('linked'));
+
+    const { stories, deepLinkedItem } = await signedOutHomeProps({ news: 'linked' });
+
+    for (const sent of [stories[0], deepLinkedItem!]) {
+      for (const field of SERVER_ONLY_STORY_FIELDS) expect(sent).not.toHaveProperty(field);
+      expect(sent).not.toHaveProperty('isFollowed');
+      expect(sent).toMatchObject({ contentHtml: '<p>Body</p>', viewCount: 3, sourceUrl: expect.any(String) });
+    }
+    expect(stories.map((s) => s.uid)).toEqual(['s1']);
+    expect(deepLinkedItem!.uid).toBe('linked');
   });
 });
 

@@ -6,7 +6,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { useHomeAnalytics } from '@/analytics/home.analytics';
 import type { IHomeEvents, IHomeRoles } from '@/types/home.types';
 import type { ITeamNewsItem } from '@/types/team-news.types';
-import type { PortfolioTeam } from '@/components/page/explore-pl-network/data/portfolio';
+import type { PortfolioTile } from '@/components/page/explore-pl-network/data/portfolio';
 import { useHomeFeed, type HomeFeedProps } from '@/components/page/home/TeamNews/hooks/useHomeFeed';
 import { SHOW_POPULAR_THIS_WEEK } from '@/components/page/home/TeamNews/constants';
 import { PopularThisWeekCard } from '@/components/page/home/TeamNews/components/NewsRail/components/PopularThisWeekCard';
@@ -14,6 +14,7 @@ import home from '@/app/page.module.css';
 
 import { DealsSection } from './DealsSection';
 import { FocusAreaCards } from './FocusAreaCards';
+import type { FocusAreaLogoPiles } from './utils/focusAreaCards';
 import { HomePostNews } from './HomePostNews';
 import { HomeRail } from './HomeRail';
 import { NetworkOverview } from './NetworkOverview';
@@ -37,6 +38,7 @@ export function SignedInHome({
   roles,
   events,
   portfolio,
+  focusAreaLogoPiles,
   projectFocusAreaCounts = null,
   teamFocusAreaCounts = null,
 }: {
@@ -46,8 +48,10 @@ export function SignedInHome({
   roles: IHomeRoles | null;
   /** Null when the events call failed: the section is left out. */
   events: IHomeEvents | null;
-  /** The merged portfolio, for the focus-area cards. */
-  portfolio: PortfolioTeam[];
+  /** The merged portfolio as map tiles, for the network overview's map. */
+  portfolio: PortfolioTile[];
+  /** The focus-area cards' logo piles, built on the server from the merged portfolio. */
+  focusAreaLogoPiles: FocusAreaLogoPiles;
   /** Projects per directory focus-area title; null when it failed, so every card keeps its Projects link. */
   projectFocusAreaCounts?: Record<string, number> | null;
   /** Teams per directory focus-area title (the Teams links' totals); null when it failed, so the cards show no count. */
@@ -118,7 +122,11 @@ export function SignedInHome({
           <h2 id="home-focus-title" className={s.rowTitle}>
             Browse by focus area
           </h2>
-          <FocusAreaCards teams={portfolio} projectCounts={projectFocusAreaCounts} teamCounts={teamFocusAreaCounts} />
+          <FocusAreaCards
+            logoPiles={focusAreaLogoPiles}
+            projectCounts={projectFocusAreaCounts}
+            teamCounts={teamFocusAreaCounts}
+          />
         </section>
       </div>
 

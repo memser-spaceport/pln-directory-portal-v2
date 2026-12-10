@@ -50,10 +50,15 @@ import {
 } from '@/components/page/home/HomeV2/utils/upcomingEvents';
 import { getJobsList } from '@/app/actions/jobs.actions';
 import { getUpcomingEvents } from '@/services/events/events.service';
-import { getPortfolioTeams } from '@/services/explore-pl-network/portfolio.service';
+import { getPortfolioTeams, type PortfolioApiTeam } from '@/services/explore-pl-network/portfolio.service';
 import { getProjectFocusAreaCounts } from '@/services/focus-areas/project-focus-area-counts.service';
 import { getTeamFocusAreaCounts } from '@/services/focus-areas/team-focus-area-counts.service';
-import { FOCUS_AREA_DIRECTORY_TITLE } from '@/components/page/home/HomeV2/utils/focusAreaCards';
+import {
+  buildFocusAreaLogoPiles,
+  FOCUS_AREA_DIRECTORY_TITLE,
+} from '@/components/page/home/HomeV2/utils/focusAreaCards';
+import { toHomeStory } from '@/components/page/home/HomeV2/utils/homeStory';
+import { toPortfolioTile } from '@/components/page/explore-pl-network/data/directoryUrl';
 import { mergePortfolio } from '@/components/page/explore-pl-network/data/mergePortfolio';
 import { PORTFOLIO_FALLBACK } from '@/components/page/explore-pl-network/data/portfolio';
 import type { IHomeEvents, IHomeRoles } from '@/types/home.types';
@@ -211,6 +216,15 @@ async function getNewestRoles(): Promise<IHomeRoles | null> {
   return { roles: flattenNewestRoles(result.data.groups ?? [], HOME_ROLES_MAX), total: result.data.totalRoles ?? 0 };
 }
 
+/**
+ * The portfolio as Home's client code takes it (LAB-3591): the merged rows as map tiles (each with its profile link)
+ * and the focus-area cards' logo piles. A failed portfolio call (null) draws both from the fallback file.
+ */
+function homePortfolio(apiTeams: PortfolioApiTeam[] | null) {
+  const teams = mergePortfolio(PORTFOLIO_FALLBACK, apiTeams ?? []);
+  return { portfolio: teams.map(toPortfolioTile), focusAreaLogoPiles: buildFocusAreaLogoPiles(teams) };
+}
+
 async function getRailEvents(): Promise<IHomeEvents> {
   const { events, total } = await getUpcomingEvents({ days: HOME_EVENTS_DAYS, limit: HOME_EVENTS_LIMIT });
   return { events: selectUpcomingEvents(events, Date.now()), total };
@@ -245,14 +259,17 @@ const getSignedOutPageData = async (deepLinkedNewsUid?: string) => {
     ? [...(newsResponse.groups ?? []).flatMap((group) => group.items), ...(newsResponse.allTabExtraItems ?? [])]
     : [];
 
+  const deepLinkedItem = settled(deepLinkedResult);
+
   return {
-    stories: pickThisWeek(newsItems, THIS_WEEK_RENDER_MAX),
+    // Picked from the full items, then trimmed to what the list and the story modal read (LAB-3591).
+    stories: pickThisWeek(newsItems, THIS_WEEK_RENDER_MAX).map(toHomeStory),
     // As the news page counts its stories (unique uids across the groups and the All tab's extras).
     newsCount: new Set(newsItems.map((item) => item.uid)).size,
-    deepLinkedItem: settled(deepLinkedResult),
+    deepLinkedItem: deepLinkedItem ? toHomeStory(deepLinkedItem) : null,
     roles: settled(rolesResult),
     events: settled(eventsResult),
-    portfolio: mergePortfolio(PORTFOLIO_FALLBACK, settled(portfolioResult) ?? []),
+    ...homePortfolio(settled(portfolioResult)),
     projectFocusAreaCounts: settled(projectCountsResult),
     teamFocusAreaCounts: settled(teamCountsResult),
   };
@@ -316,7 +333,7 @@ const getSignedInPageData = async (deepLinkedNewsUid?: string) => {
     },
     roles: settled(rolesResult),
     events: settled(eventsResult),
-    portfolio: mergePortfolio(PORTFOLIO_FALLBACK, settled(portfolioResult) ?? []),
+    ...homePortfolio(settled(portfolioResult)),
     projectFocusAreaCounts: settled(projectCountsResult),
     teamFocusAreaCounts: settled(teamCountsResult),
   };

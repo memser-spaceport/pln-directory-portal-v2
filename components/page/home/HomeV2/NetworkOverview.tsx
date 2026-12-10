@@ -4,7 +4,7 @@ import clsx from 'clsx';
 
 import { ExploreLogoWall } from '@/components/page/explore-pl-network/ExploreLogoWall/ExploreLogoWall';
 import { aileron } from '@/components/page/explore-pl-network/aileron';
-import type { PortfolioTeam } from '@/components/page/explore-pl-network/data/portfolio';
+import type { PortfolioTile } from '@/components/page/explore-pl-network/data/portfolio';
 import explore from '@/components/page/explore-pl-network/ExplorePlNetworkView.module.scss';
 
 import { EntitiesRow } from './EntitiesRow';
@@ -17,7 +17,7 @@ import s from './HomeV2.module.scss';
  * the PL entities, and the investor logo wall linked to the backers' sites. The focus-area cards stay above it, on the
  * page ground.
  */
-export function NetworkOverview({ portfolio }: { portfolio: PortfolioTeam[] }) {
+export function NetworkOverview({ portfolio }: { portfolio: PortfolioTile[] }) {
   return (
     <div className={clsx(explore.root, s.whiteBand, s.overviewBand, aileron.variable)}>
       <div className={clsx(explore.content, s.whiteSheet)}>

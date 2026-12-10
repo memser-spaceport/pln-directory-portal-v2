@@ -17,6 +17,7 @@ import {
 } from '@/services/jobs/job-apply-resume';
 import { authEvents, readInvalidEmailPayload } from '@/components/core/login/utils/authEvents';
 import { jobOpeningPath } from '@/services/jobs/job-detail-link';
+import { rememberReferral } from '@/services/members/referral';
 import { useToggleJobInterest } from '@/services/jobs/hooks/useJobInterests';
 import { JobApplyFlowController } from '@/components/page/jobs/JobApplyFlowController/JobApplyFlowController';
 import type { RowApplyProps } from '@/components/page/jobs/TeamGroupCard/component/ReferRoleRow/ReferRoleRow';
@@ -84,6 +85,12 @@ export function useJobApplySurface({
 }: JobApplySurfaceArgs): JobApplySurface {
   const searchParams = useSearchParams();
   const analytics = useJobsAnalytics();
+
+  useEffect(() => {
+    if (source !== 'job-board') return;
+    const ref = searchParams.get('ref');
+    if (ref) rememberReferral(ref, 'job_share');
+  }, [searchParams, source]);
 
   const viewer = useJobBoardViewer({ isLoggedIn, userInfo, enabled });
   const applyFlow = useJobApplyFlow({

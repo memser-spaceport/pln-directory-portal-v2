@@ -1,6 +1,10 @@
 import { act, render, renderHook } from '@testing-library/react';
 
-jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(window.location.search) }));
+jest.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(window.location.search),
+  /* The drawer refreshes the team profile after a Bring back (LAB-3593). */
+  useRouter: () => ({ refresh: jest.fn(), push: jest.fn(), replace: jest.fn() }),
+}));
 const mockAnalytics = {
   onJobApplyClicked: jest.fn(),
   onJobApplyStepViewed: jest.fn(),

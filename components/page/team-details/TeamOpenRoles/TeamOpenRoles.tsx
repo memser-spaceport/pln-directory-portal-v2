@@ -100,8 +100,9 @@ export const TeamOpenRoles = memo(function TeamOpenRoles({
   // The API returns a group's roles in `uid` order — arbitrary. On the board that's
   // masked because *teams* are ordered by recency, but a single team's list would
   // scatter the "New" badges and relative times. Sort by the date the row displays.
+  // A private row with no date sorts last (LAB-3593).
   const roles = useMemo(
-    () => [...group.roles].sort((a, b) => Date.parse(getJobDate(b)) - Date.parse(getJobDate(a))),
+    () => [...group.roles].sort((a, b) => (Date.parse(getJobDate(b)) || 0) - (Date.parse(getJobDate(a)) || 0)),
     [group.roles],
   );
 

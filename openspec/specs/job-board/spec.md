@@ -767,6 +767,7 @@ The Job Board toolbar and a team profile Open roles header SHALL show **Submit a
 
 In review, Rejected, and Inactive rows SHALL render inside that team's group on the Job Board and on the team profile, for an approved member of the team and for a Directory Admin. A non-live status SHALL use the Badge on the right of the row, after the time. In review SHALL use the warning Badge. A Live submission SHALL keep the normal row and SHALL NOT add a status pill. A team card the viewer manages SHALL show “N in review” in the count block and SHALL NOT show “+N new”. The public role count SHALL NOT include non-live rows. The location filter number SHALL include non-live rows this viewer can see. A selected location SHALL hide private rows that do not include it. A team with no submissions SHALL NOT get an empty card on the Job Board. On the team profile, an approved member of that team, or a Directory Admin, who sees no submissions SHALL read that there are no submitted roles. A Job Aspirant who is approved SHALL see the rows and SHALL NOT see Submit a job.
 
+
 #### Scenario: No submissions on a team profile
 
 - **GIVEN** an approved member of a team
@@ -774,6 +775,29 @@ In review, Rejected, and Inactive rows SHALL render inside that team's group on 
 - **WHEN** the member opens the team profile
 - **THEN** the Open roles section says there are no submitted roles
 
+#### Scenario: A private row without a date
+
+- **GIVEN** an In review, Rejected, or Inactive row that has no posted or first-detected date
+- **WHEN** a team lead or a Directory Admin opens the Job Board
+- **THEN** the row shows no age
+- **AND** the row does not show "26y ago"
+
 ### Requirement: Review, edit, hide, and restore
 
 A Directory Admin SHALL see Approve and Reject on an In review row, on the Job Board and the team profile. A Directory Admin SHALL see Approve on a Rejected row. A Directory Admin, a team lead, or an approved member of that team SHALL see Submit for review on a Rejected row. Submit for review SHALL put the role back In review. Approve on a Rejected row SHALL publish the role. A team lead or a Directory Admin SHALL open Edit on a submission row. The same form SHALL save the six fields and SHALL NOT change status. Mark inactive and Bring back SHALL be in the Job Board row menu, and in the team profile role drawer, for a manual or enriched role. An integration role SHALL NOT offer hide. A non-lead SHALL NOT see Edit, Mark inactive, or Bring back.
+After Mark inactive or Bring back succeeds, the row and the role drawer SHALL show the status in the write response at once, with no page reload. The private list read SHALL NOT come from the HTTP cache. A role that the crawler closed SHALL show Closed and SHALL NOT offer Mark inactive or Bring back. On the team profile, the page SHALL refresh its server data in place after the write (LAB-3593).
+
+#### Scenario: Bring back a role
+
+- **GIVEN** an Inactive row on the Job Board
+- **WHEN** a team lead presses Bring back and the API answers LIVE
+- **THEN** the row drops the Inactive Badge without a page reload
+- **AND** the row menu shows Mark inactive and not Bring back
+
+#### Scenario: Bring back a role that the crawler closed
+
+- **GIVEN** an Inactive row whose source posting is closed
+- **WHEN** a team lead presses Bring back and the API answers CLOSED
+- **THEN** the row shows the Closed Badge
+- **AND** the row menu shows neither Mark inactive nor Bring back
+

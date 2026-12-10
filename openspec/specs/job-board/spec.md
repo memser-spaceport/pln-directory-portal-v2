@@ -724,29 +724,35 @@ The team Candidates page SHALL show candidates only to a signed-in lead of the t
 - **THEN** the page shows no candidates, because the server refuses them
 
 ### Requirement: GitHub contact in the job-board profile drawer
+
 The Contact Details edit form in the job-board profile drawer SHALL show a GitHub field with the same label, placeholder, logo and validation as the member profile's Contact Details edit. On save, the form SHALL send the bare GitHub handle in the member update request, and SHALL keep the other saved contacts and the sharing preferences.
 
 #### Scenario: Member adds a GitHub handle in the drawer
+
 - **GIVEN** a signed-in member opens the job-board profile drawer (Update profile, or the Apply step "Complete your profile")
 - **WHEN** the member presses Edit in Contact Details
 - **THEN** the "Edit Contact Details" form shows a "Github" field next to Email, LinkedIn, Telegram, X (Twitter) and Bluesky
 - **AND** the field shows the member's saved GitHub handle when one exists
 
 #### Scenario: Member saves a GitHub URL
+
 - **GIVEN** the drawer's "Edit Contact Details" form is open
 - **WHEN** the member enters `https://github.com/<name>` or `<name>` in the GitHub field and saves
 - **THEN** the member update request carries the bare handle `<name>` as the GitHub handle
 - **AND** the saved Discord handle and the contact sharing preferences keep their values
 
 #### Scenario: Invalid GitHub value
+
 - **GIVEN** the drawer's "Edit Contact Details" form is open
 - **WHEN** the member enters a value that is not a GitHub handle or GitHub URL and saves
 - **THEN** the form shows the same validation message as the member profile's Contact Details edit and sends no request
 
 ### Requirement: GitHub contact and repositories after a drawer save
+
 After a successful save of the drawer's Contact Details form, the drawer's Contact Details view SHALL list the GitHub handle, and the Repositories section SHALL show the public repositories of that GitHub user, or the empty text when there are none, without a page reload.
 
 #### Scenario: Repositories fill after the save
+
 - **GIVEN** a member with no GitHub handle opens the job-board profile drawer
 - **WHEN** the member saves a GitHub handle in Contact Details
 - **THEN** the drawer closes the form with no error
@@ -767,7 +773,6 @@ The Job Board toolbar and a team profile Open roles header SHALL show **Submit a
 
 In review, Rejected, and Inactive rows SHALL render inside that team's group on the Job Board and on the team profile, for an approved member of the team and for a Directory Admin. A non-live status SHALL use the Badge on the right of the row, after the time. In review SHALL use the warning Badge. A Live submission SHALL keep the normal row and SHALL NOT add a status pill. A team card the viewer manages SHALL show “N in review” in the count block and SHALL NOT show “+N new”. The public role count SHALL NOT include non-live rows. The location filter number SHALL include non-live rows this viewer can see. A selected location SHALL hide private rows that do not include it. A team with no submissions SHALL NOT get an empty card on the Job Board. On the team profile, an approved member of that team, or a Directory Admin, who sees no submissions SHALL read that there are no submitted roles. A Job Aspirant who is approved SHALL see the rows and SHALL NOT see Submit a job.
 
-
 #### Scenario: No submissions on a team profile
 
 - **GIVEN** an approved member of a team
@@ -784,8 +789,7 @@ In review, Rejected, and Inactive rows SHALL render inside that team's group on 
 
 ### Requirement: Review, edit, hide, and restore
 
-A Directory Admin SHALL see Approve and Reject on an In review row, on the Job Board and the team profile. A Directory Admin SHALL see Approve on a Rejected row. A Directory Admin, a team lead, or an approved member of that team SHALL see Submit for review on a Rejected row. Submit for review SHALL put the role back In review. Approve on a Rejected row SHALL publish the role. A team lead or a Directory Admin SHALL open Edit on a submission row. The same form SHALL save the six fields and SHALL NOT change status. Mark inactive and Bring back SHALL be in the Job Board row menu, and in the team profile role drawer, for a manual or enriched role. An integration role SHALL NOT offer hide. A non-lead SHALL NOT see Edit, Mark inactive, or Bring back.
-After Mark inactive or Bring back succeeds, the row and the role drawer SHALL show the status in the write response at once, with no page reload. The private list read SHALL NOT come from the HTTP cache. A role that the crawler closed SHALL show Closed and SHALL NOT offer Mark inactive or Bring back. On the team profile, the page SHALL refresh its server data in place after the write (LAB-3593).
+The View job button SHALL stay on the row when the owner menu is shown, on the Job Board and on the team profile. A Directory Admin SHALL see Approve and Reject on an In review row, on the Job Board and the team profile. A Directory Admin SHALL see Approve on a Rejected row. A Directory Admin, a team lead, or an approved member of that team SHALL see Submit for review on a Rejected row. Submit for review SHALL put the role back In review. Approve on a Rejected row SHALL publish the role. A team lead or a Directory Admin SHALL open Edit on a submission row. The same form SHALL save the six fields and SHALL NOT change status. Mark inactive and Bring back SHALL be in the Job Board row menu, and in the team profile role drawer, for a manual or enriched role. An integration role SHALL NOT offer hide. A non-lead SHALL NOT see Edit, Mark inactive, or Bring back. After Mark inactive or Bring back succeeds, the row and the role drawer SHALL show the status in the write response at once, with no page reload. The private list read SHALL NOT come from the HTTP cache. A role that the crawler closed SHALL show Closed and SHALL NOT offer Mark inactive or Bring back. On the team profile, the page SHALL refresh its server data in place after the write (LAB-3593).
 
 #### Scenario: Bring back a role
 
@@ -800,4 +804,3 @@ After Mark inactive or Bring back succeeds, the row and the role drawer SHALL sh
 - **WHEN** a team lead presses Bring back and the API answers CLOSED
 - **THEN** the row shows the Closed Badge
 - **AND** the row menu shows neither Mark inactive nor Bring back
-

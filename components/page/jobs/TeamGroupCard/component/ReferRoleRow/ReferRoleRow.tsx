@@ -397,16 +397,15 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
               offer left. And having applied is no reason to stop being able to
               reread the job. The drawer's own footer carries the Applied
               control, where the offer it replaces is. */}
-          {/* Absent for the listing's own team: View job is the first item in
-              their ⋯, and a lead is not applying to their own role. */}
-          {!showOwnerMenu &&
-            (viewJob
-              ? !hideViewJob && (
-                  <Button size="s" style="fill" variant="primary" className={ap.applyButton} onClick={viewJob}>
-                    View job
-                  </Button>
-                )
-              : inAppApply &&
+          {/* The owner menu does not replace this button. */}
+          {viewJob
+            ? !hideViewJob && (
+                <Button size="s" style="fill" variant="primary" className={ap.applyButton} onClick={viewJob}>
+                  View job
+                </Button>
+              )
+            : !showOwnerMenu &&
+              inAppApply &&
                 (applied ? (
                   /* Same slot, same geometry: a row you've applied to must not
                resize the list around it. `disabled` is the honest semantics —
@@ -432,7 +431,7 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
                   >
                     Apply
                   </Button>
-                )))}
+                ))}
         </div>
       </div>
 

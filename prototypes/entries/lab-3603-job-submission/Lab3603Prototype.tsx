@@ -23,6 +23,8 @@ import s from './Lab3603.module.scss';
  *   Role title, Category and Description are required. On a team page the team is fixed.
  * - R5, R6: mock LabOS Agent and MCP submissions with a review step, a confirm and a receipt.
  * - R7: a Directory Admin filters the Job Board to "In review", with an empty state.
+ * - Board cards: team members (own teams) and admins (all teams) switch each card between
+ *   All jobs and In review. Other viewers get no control, counts or private rows.
  * - R10, R11: a mock Telegram Asks alert links to the team's In review view through the same access check.
  *
  * Access follows the written Goal: approved members see their own team's jobs in review, Directory Admins see all.

@@ -367,3 +367,25 @@
   line-height: 20px;
   color: var(--foreground-neutral-primary, #0a0c11);
 }
+
+/* Vova follow-up: per-card All jobs / In review control on the Job Board. */
+.cardTabs {
+  margin: 0;
+  align-self: flex-start;
+}
+
+/* The shared pill variant fixes the root at 32px on phones, which clips the list padding.
+   The doubled class wins over that rule without touching the shared component. */
+.cardTabs.cardTabs {
+  height: auto;
+}
+
+.cardEmpty {
+  margin: 0;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--background-neutral-secondary, #f8fafc);
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  text-align: center;
+}

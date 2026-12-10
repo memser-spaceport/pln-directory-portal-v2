@@ -1,18 +1,22 @@
 'use client';
 
+import { useState } from 'react';
 import { clsx } from 'clsx';
 
+import { Tabs } from '@/components/common/Tabs';
 import { EmptyState } from '@/components/common/EmptyState';
 import { FilterSection } from '@/components/common/filters/FilterSection';
 import { CheckboxListItemRepresentation } from '@/components/common/filters/GenericCheckboxList/components/CheckboxListItemRepresentation/CheckboxListItemRepresentation';
 import card from '@/components/page/jobs/TeamGroupCard/TeamGroupCard.module.scss';
 import deals from '@/components/page/deals/DealsToolbar/DealsToolbar.module.scss';
 
-import { canSubmit, teamFor, visibleJobs, type MockViewer } from './access';
+import { canSeeReview, canSubmit, teamFor, visibleJobs, type MockViewer } from './access';
 import { MOCK_TEAMS, type MockJob } from './mocks';
 import { PlusIcon } from './PlusIcon';
 import { RoleRow } from './RoleRow';
 import s from './Lab3603.module.scss';
+
+type CardView = 'all' | 'review';
 
 interface JobBoardViewProps {
   viewer: MockViewer;
@@ -34,6 +38,8 @@ export function JobBoardView({
   const shown = visibleJobs(viewer, jobs);
   const live = jobs.filter((job) => job.status === 'LIVE');
   /* R7: the In review filter is for Directory Admins only. It counts every team's pending jobs. */
+  // Vova follow-up: each team card has its own All jobs / In review control. State is per card.
+  const [cardView, setCardView] = useState<Record<string, CardView>>({});
   const reviewAll = jobs.filter((job) => job.status === 'IN_REVIEW');
   const filterOn = viewer.isAdmin && inReviewOnly;
   const groups = MOCK_TEAMS.map((team) => ({ team, roles: shown.filter((job) => job.teamUid === team.uid) })).filter(
@@ -102,8 +108,13 @@ export function JobBoardView({
           <div className={s.groupList}>
             {groups.map(({ team, roles }) => {
               const openCount = roles.filter((job) => job.status === 'LIVE').length;
+              // The control shows only on cards where the viewer may see jobs in review (R8, R11).
+              const reviewAccess = canSeeReview(viewer, team.uid);
+              const review = roles.filter((job) => job.status === 'IN_REVIEW');
+              const current: CardView = reviewAccess ? (cardView[team.uid] ?? 'all') : 'all';
+              const list = current === 'review' ? review : roles;
               return (
-                <article key={team.uid} className={card.card}>
+                <article key={team.uid} className={card.card} data-team={team.uid}>
                   <header className={card.header}>
                     <div className={card.avatar}>
                       <span className={card.avatarInitials}>{team.initials}</span>
@@ -118,13 +129,29 @@ export function JobBoardView({
                       <div className={card.countLabel}>{openCount === 1 ? 'open role' : 'open roles'}</div>
                     </div>
                   </header>
-                  <ul className={card.roleList}>
-                    {roles.map((job) => (
-                      <li key={job.uid} className={s.plainItem}>
-                        <RoleRow job={job} highlight={job.uid === highlightUid} />
-                      </li>
-                    ))}
-                  </ul>
+                  {reviewAccess && (
+                    <Tabs
+                      variant="pill"
+                      value={current}
+                      onValueChange={(value) => setCardView((prev) => ({ ...prev, [team.uid]: value as CardView }))}
+                      tabs={[
+                        { label: 'All jobs', value: 'all', badge: String(roles.length) },
+                        { label: 'In review', value: 'review', badge: String(review.length) },
+                      ]}
+                      classes={{ root: s.cardTabs }}
+                    />
+                  )}
+                  {list.length === 0 ? (
+                    <p className={s.cardEmpty}>There are no jobs in review for this team.</p>
+                  ) : (
+                    <ul className={card.roleList}>
+                      {list.map((job) => (
+                        <li key={job.uid} className={s.plainItem}>
+                          <RoleRow job={job} highlight={job.uid === highlightUid} />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </article>
               );
             })}

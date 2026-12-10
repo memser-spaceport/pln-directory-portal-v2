@@ -10,6 +10,7 @@ import qs from 'qs';
 import { OFFICE_HOURS_FILTER_PARAM_KEY, TOPICS_FILTER_PARAM_KEY } from '@/app/constants/filters';
 import MembersToolbar from '@/components/page/members/members-toolbar';
 import { MEMBERS_SEARCH_QS_OPTIONS } from '@/services/members/constants';
+import { toMembersApiSort } from '@/services/members/utils/toMembersApiSort';
 import { BrowseAllLink } from '@/components/page/browse/BrowseIndexPage';
 
 async function Page(props: { searchParams: Promise<Record<string, string>> }) {
@@ -73,10 +74,7 @@ const getPageData = async (searchParams: Record<string, string>) => {
         roles: searchParams.roles?.split('|'),
         topics: searchParams.topics?.split('|') || '',
         investorType: invType,
-        sort: searchParams.sort
-          ?.split(',')
-          .map((s) => s.toLowerCase())
-          .join(':'),
+        sort: toMembersApiSort(searchParams.sort),
       },
       MEMBERS_SEARCH_QS_OPTIONS,
     );

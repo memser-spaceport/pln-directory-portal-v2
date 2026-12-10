@@ -4,6 +4,8 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 
 import { MembersListQueryParams } from '@/services/members/types';
 import { MembersQueryKeys, MEMBERS_SEARCH_QS_OPTIONS } from '@/services/members/constants';
+import { toMembersApiSort } from '@/services/members/utils/toMembersApiSort';
+import { uniqueMembersById } from '@/services/members/utils/uniqueMembersById';
 import { IMember, IMemberListOptions } from '@/types/members.types';
 import { getMemberListForQuery } from '@/app/actions/members.actions';
 import { getCookiesFromClient } from '@/utils/third-party.helper';
@@ -29,10 +31,7 @@ async function infiniteFetcher(searchParams: MembersListQueryParams['searchParam
       roles: searchParams.roles?.split('|'),
       topics: searchParams.topics?.split('|') || '',
       investorType: invType,
-      sort: searchParams.sort
-        ?.split(',')
-        .map((s: string) => s.toLowerCase())
-        .join(':'),
+      sort: toMembersApiSort(searchParams.sort),
       investmentFocus: searchParams.investmentFocus?.split('|').filter(Boolean),
     },
     MEMBERS_SEARCH_QS_OPTIONS,
@@ -88,7 +87,7 @@ export function useInfiniteMembersList(
     }
   }, [error, isError]);
 
-  const items: IMember[] = data?.pages?.flatMap((page) => page.items) ?? [];
+  const items: IMember[] = uniqueMembersById(data?.pages?.flatMap((page) => page.items) ?? []);
 
   return {
     data: items,

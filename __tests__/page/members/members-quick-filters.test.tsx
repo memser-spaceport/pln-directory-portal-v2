@@ -18,7 +18,7 @@ const TOTALS: Record<string, number> = {
   'isRecent=true': 2,
 };
 
-const mockPreviewCalls: { query: string | undefined; limit: number }[] = [];
+const mockPreviewCalls: { query: string | undefined; limit: number; sort: string }[] = [];
 
 const STATS = { members: 12, teams: 0, officeHoursHeld: 1, projects: 5 };
 let mockStats: { data?: typeof STATS; isLoading: boolean; isError: boolean } = {
@@ -40,7 +40,7 @@ jest.mock('@/components/page/members/MembersQuickFilters/hooks/useGetCollectionR
 }));
 
 jest.mock('@/components/page/members/MembersQuickFilters/hooks/useGetMembersPreview', () => ({
-  useGetMembersPreview: (input: { query: string | undefined; limit: number }) => {
+  useGetMembersPreview: (input: { query: string | undefined; limit: number; sort: string }) => {
     mockPreviewCalls.push(input);
     if (input.query === undefined) {
       return { data: undefined };
@@ -122,6 +122,17 @@ describe('MembersQuickFilters', () => {
     render(<MembersQuickFilters totalMembers={27} />);
 
     expect(mockPreviewCalls.slice(0, 4).map((call) => call.limit)).toEqual([3, 3, 3, 1]);
+  });
+
+  it("asks for the cards in the page's sort: Impact without one, the URL's otherwise", () => {
+    const { unmount } = render(<MembersQuickFilters totalMembers={27} />);
+    expect(mockPreviewCalls.slice(0, 4).map((call) => call.sort)).toEqual(Array(4).fill('impact:desc'));
+    unmount();
+
+    mockPreviewCalls.length = 0;
+    setUrlParams('sort=Name,desc');
+    render(<MembersQuickFilters totalMembers={27} />);
+    expect(mockPreviewCalls.slice(0, 4).map((call) => call.sort)).toEqual(Array(4).fill('name:desc'));
   });
 
   it('Investors sets isInvestor and clears the params the other pills own, keeping search', () => {

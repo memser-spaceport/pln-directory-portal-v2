@@ -68,7 +68,7 @@ Choosing a pill SHALL first clear every pill param — `roles`, `isInvestor`, `i
 
 ### Requirement: Collection cards at rest
 
-When no list filter and no search is set (sort, view type and other URL params such as `utm_*` do not count), the page SHALL show three cards above the list: Founders ("Anyone with founder in their role"), Investors ("Members with an investor profile") and Researchers ("Anyone with research in their role"). Each card SHALL have an abstract art cover with a frosted panel holding its title, count and description, a "See all" button, and the first 3 members from `/v1/members-search` with the pill's params and `limit=3`, in the API's order, with the viewer's token, each with avatar, name and "Team · Role", linking to `/members/<uid>`. "See all" and a press anywhere on the card outside a member link SHALL apply that card's pill. On phones the cards SHALL show the cover only. Any filter, search or pill SHALL hide the cards. An "All members N" heading (N = the list total) SHALL sit between the cards and the list, at rest only.
+When no list filter and no search is set (sort, view type and other URL params such as `utm_*` do not count), the page SHALL show three cards above the list: Founders ("Anyone with founder in their role"), Investors ("Members with an investor profile") and Researchers ("Anyone with research in their role"). Each card SHALL have an abstract art cover with a frosted panel holding its title, count and description, a "See all" button, and the first 3 members from `/v1/members-search` with the pill's params, `limit=3` and the list's sort (`sort=impact:desc` when the URL has none), in the API's order, with the viewer's token, each with avatar, name and "Team · Role", linking to `/members/<uid>`. "See all" and a press anywhere on the card outside a member link SHALL apply that card's pill. On phones the cards SHALL show the cover only. Any filter, search or pill SHALL hide the cards. An "All members N" heading (N = the list total) SHALL sit between the cards and the list, at rest only.
 
 #### Scenario: See all
 
@@ -91,6 +91,22 @@ When Founders, Investors, Researchers or Joined this month is pressed, the page 
 - **GIVEN** `/v1/members-search/stats` answers with an error
 - **WHEN** the viewer presses Founders
 - **THEN** the header shows "Founders" and its description without figures
+
+### Requirement: Impact order by default
+
+The sort dropdown (toolbar from 1024px, mobile Filters bar below) SHALL offer Impact, A-Z (Ascending) and Z-A (Descending), in that order. With no `sort` param the list SHALL be in Impact order and Impact SHALL show as selected. Every `/v1/members-search` list request (the first page, later pages and the collection card previews) SHALL send `sort=impact:desc` when the URL has no `sort`, and the URL's `Field,dir` lowercased as `field:dir` when it has one, so old `sort=Name,asc|desc` links keep working and a card's first members are the ones "See all" shows first. Impact order is computed for each page request, so a member can move between pages; the list SHALL show each member once, where it first appeared. Choosing Impact SHALL remove the `sort` param; choosing A-Z or Z-A SHALL set `Name,asc` or `Name,desc`. The stats request SHALL NOT send `sort`. `sort` SHALL not count as a filter, and Reset SHALL not change because of it. With a search term the API keeps relevance order.
+
+#### Scenario: Default order
+
+- **GIVEN** a viewer opens `/members` with no `sort` param
+- **WHEN** the list loads
+- **THEN** the dropdown shows Impact and the list request carries `sort=impact:desc`
+
+#### Scenario: Back to Impact
+
+- **GIVEN** the URL has `sort=Name,desc`
+- **WHEN** the viewer chooses Impact
+- **THEN** the `sort` param is removed and the list returns to Impact order
 
 ### Requirement: Empty result
 

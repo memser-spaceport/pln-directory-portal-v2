@@ -230,3 +230,11 @@
     text-decoration: underline;
   }
 }
+
+/* LAB-3603 R12: the In review tab of a team with no job in review. */
+.reviewEmpty {
+  margin: 0;
+  color: var(--text-neutral-secondary, #455468);
+  font-size: 14px;
+  line-height: 20px;
+}

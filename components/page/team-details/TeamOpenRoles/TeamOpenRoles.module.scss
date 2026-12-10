@@ -52,3 +52,22 @@
   border-radius: 16px;
   background-color: var(--background-neutral-subtle, #f9fafb);
 }
+
+/* LAB-3603 R8: Open Jobs and In review, under the header. */
+.tabs {
+  display: flex;
+  margin-bottom: 12px;
+}
+
+/* LAB-3603 R1: rows that are not open and not in review, under the tabs. */
+.otherGroup {
+  margin-top: 16px;
+}
+
+.otherTitle {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--text-neutral-secondary, #64748b);
+}

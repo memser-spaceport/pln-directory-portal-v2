@@ -761,7 +761,7 @@ After a successful save of the drawer's Contact Details form, the drawer's Conta
 
 ### Requirement: Submit a role
 
-The Job Board toolbar and a team profile Open roles header SHALL show **Submit a job**, with a plus icon, to a Directory Admin, and to an approved member who is not a Job Aspirant and who has a current team. On the Job Board the button SHALL sit beside Sort by. On a phone it SHALL sit on the title row. On a team profile it SHALL be the section-header link. Access level SHALL NOT hide the button. The team profile control SHALL open `/jobs?submit=<teamUid>`. The form SHALL use the Submit a Deal modal and its fields. It SHALL require title, category, seniority, work mode, location, and description. The description SHALL stop at 15000 characters. Category and seniority SHALL share a row, and work mode and location SHALL share a row. Location SHALL be one field. The field SHALL suggest the board's locations, and Remote SHALL be a suggestion. Enter SHALL add the typed place as a pill, including a place that is not on the list. The field SHALL hold at most 20 places. An optional posting link SHALL be accepted, and a link with no protocol SHALL be stored as https. The form SHALL NOT ask for pay. One current team SHALL show that team and no picker. Several teams from the Job Board SHALL list only those teams. A team profile SHALL fix that team for a member. A Directory Admin SHALL pick a team from a dropdown that lists the first teams and searches the rest. Empty required fields SHALL block submit. Success SHALL be a toast that names the role and says it is In review until the PL team approves it. The Job Board SHALL then scroll to that team and open the role drawer. The drawer SHALL show the same status pill as the row for a non-live role. The only events SHALL be `job-submit-form-opened` and `job-submit-form-submitted`.
+The Job Board toolbar and a team profile Open roles header SHALL show **Submit a job**, with a plus icon, to a Directory Admin, and to an approved member who is not a Job Aspirant and who has a current team. On the Job Board the button SHALL sit beside Sort by. On a phone it SHALL sit on the title row. On a team profile it SHALL be the section-header link. Access level SHALL NOT hide the button. The team profile control SHALL open `/jobs?submit=<teamUid>`. The form SHALL use the Submit a Deal modal and its fields. It SHALL require only title, category, and description, and a team when it asks for one. Seniority, work mode, and location SHALL be optional and SHALL show "(optional)" in the label. An empty seniority or work mode SHALL be sent as `null`, and an empty location as `[]` (LAB-3603). The description SHALL stop at 15000 characters. Category and seniority SHALL share a row, and work mode and location SHALL share a row. Location SHALL be one field. The field SHALL suggest the board's locations, and Remote SHALL be a suggestion. Enter SHALL add the typed place as a pill, including a place that is not on the list. The field SHALL hold at most 20 places. An optional posting link SHALL be accepted, and a link with no protocol SHALL be stored as https. The form SHALL NOT ask for pay. One current team SHALL show that team and no picker. Several teams from the Job Board SHALL list only those teams. The picker SHALL start on `primaryTeamUid` from `GET /v1/job-openings/submission-teams` when that team is in the list. With no primary team, or an API that does not send it, the picker SHALL start empty. A team the member already chose SHALL NOT change when the teams read ends. A team profile SHALL fix that team for a member. A Directory Admin SHALL pick a team from a dropdown that lists the first teams and searches the rest. A press on Submit with an empty required field SHALL show the field errors and SHALL NOT send a request. Submit SHALL be disabled only while a request is in flight. Success SHALL be a toast that names the role and says it is In review until the PL team approves it. The Job Board SHALL then scroll to that team and open the role drawer. The drawer SHALL show the same status pill as the row for a non-live role. The only events SHALL be `job-submit-form-opened` and `job-submit-form-submitted`.
 
 #### Scenario: An approved member opens the form
 
@@ -769,16 +769,55 @@ The Job Board toolbar and a team profile Open roles header SHALL show **Submit a
 - **WHEN** the member presses Submit a job on the Job Board
 - **THEN** the form opens and `job-submit-form-opened` is sent
 
+#### Scenario: A member with several teams submits a job
+
+- **GIVEN** an approved member with two teams and a primary team
+- **WHEN** the member opens Submit a job on the Job Board
+- **THEN** the Team field shows the primary team
+- **AND** the member can submit with only title, category, and description
+
 ### Requirement: Private role rows
 
 In review, Rejected, and Inactive rows SHALL render inside that team's group on the Job Board and on the team profile, for an approved member of the team and for a Directory Admin. A non-live status SHALL use the Badge on the right of the row, after the time. In review SHALL use the warning Badge. A Live submission SHALL keep the normal row and SHALL NOT add a status pill. A team card the viewer manages SHALL show “N in review” in the count block and SHALL NOT show “+N new”. The public role count SHALL NOT include non-live rows. The location filter number SHALL include non-live rows this viewer can see. A selected location SHALL hide private rows that do not include it. A team with no submissions SHALL NOT get an empty card on the Job Board. On the team profile, an approved member of that team, or a Directory Admin, who sees no submissions SHALL read that there are no submitted roles. A Job Aspirant who is approved SHALL see the rows and SHALL NOT see Submit a job.
+
+The shared private list SHALL read the first page of `GET /v1/job-openings/submissions` with `limit=100`, as before. All jobs, Open Jobs and Other statuses SHALL use it. The In review views SHALL use their own read with `status=IN_REVIEW`, and with `teamUid` for one team, which the API applies before the page and the `total` (LAB-3603, #3913). That read SHALL follow pages up to 50 (5000 rows), SHALL count a row once, and SHALL show the API `total` when every row matched the filter. Otherwise it SHALL show the rows it read. A failed page SHALL fail the read, so no partial count shows. The lab-2427 API strips `status` and `teamUid` and sends every row; the client SHALL apply the same filter again, and then has no reliable total. Every cache entry SHALL be keyed by the signed-in viewer uid. A write result and its refresh SHALL change only that viewer's entries, and each entry SHALL keep its own filter. A signed-out viewer SHALL get no private rows. The Job Board SHALL add a private row to a card only for a team the viewer may review or leads, and a card without that access SHALL show published rows only.
+
+### Requirement: In review views
+
+The client SHALL show In review controls for a team only to a Directory Admin, or to an approved member of that team. Team membership SHALL come from the viewer's member profile, not from `submission-teams`, so an approved Job Aspirant on the team SHALL get the controls and SHALL NOT get Submit a job. The controls SHALL NOT widen access: the private list API SHALL decide which rows the viewer gets.
+
+- **Team profile.** The In review tab SHALL use a `status=IN_REVIEW` and `teamUid` read, sent only for a viewer with the controls. A viewer without the controls SHALL see the header "Open Jobs (N)". A viewer with the controls SHALL see the header "Jobs" and two pill tabs: "Open Jobs" with the published rows only, and "In review" with the In review rows. Each tab SHALL show its count. While the private list loads or after it fails, the In review tab SHALL show no count, and the tab SHALL say that the rows load or did not load. An empty tab SHALL say "There are no open jobs." or "There are no jobs in review."
+- **Other statuses.** A Rejected, Inactive or Closed row that the API gives the viewer SHALL show under the tabs in a group named "Other statuses (N)", with its status badge. It SHALL NOT count as an open job or a job in review. A viewer without the controls SHALL see a lead's own In review rows in this group too. A viewer without the controls SHALL see "Open Jobs (N)" with the published count.
+- **Team profile link.** `/teams/<teamUid>?jobs=in-review` SHALL open the In review tab for a viewer with the controls, after access is known. A signed-out viewer, or a viewer without the controls, SHALL see the normal section and no In review rows. The param SHALL NOT change the server HTML. This is the target of the Telegram Asks link.
+- **Job Board card.** A card for a team with the controls SHALL show two pill tabs: "All jobs" with every row the viewer can see, and "In review" with the In review rows. Each card SHALL keep its own tab. The open In review tab SHALL read that team with `status=IN_REVIEW` and `teamUid`, and SHALL show the API `total` as its count. A card SHALL send that read only while its In review tab is open. An empty In review tab SHALL say "There are no jobs in review for this team." The "N in review" count in the count block SHALL stay for a team the viewer manages.
+- **Job Board queue.** A Directory Admin SHALL see a "Review" filter section with an "In review" checkbox and the count of In review rows across teams. The count and the queue SHALL come from the `status=IN_REVIEW` read. The checkbox SHALL set `review=in-review` in the URL. The board SHALL then list only the In review rows, grouped by team, with no infinite load. The public jobs API SHALL NOT get the param. The board SHALL show a loader while the private list loads, an error message if it fails, and "No jobs in review" when it is empty. For any other viewer the param SHALL do nothing.
+
+#### Scenario: A Job Aspirant opens the team's In review link
+
+- **GIVEN** an approved Job Aspirant who is a member of a team
+- **WHEN** the member opens `/teams/<teamUid>?jobs=in-review`
+- **THEN** the In review tab is selected and lists the team's In review rows
+- **AND** the member does not see Submit a job
+
+#### Scenario: A signed-out visitor opens the In review link
+
+- **GIVEN** a signed-out visitor
+- **WHEN** the visitor opens `/teams/<teamUid>?jobs=in-review`
+- **THEN** the section shows "Open Jobs (N)" and no tabs
+
+#### Scenario: A Directory Admin reads the queue
+
+- **GIVEN** a Directory Admin on the Job Board
+- **WHEN** the admin ticks In review in the Review filter section
+- **THEN** the board lists only In review rows, from all teams
 
 #### Scenario: No submissions on a team profile
 
 - **GIVEN** an approved member of a team
 - **AND** that team has no submissions
 - **WHEN** the member opens the team profile
-- **THEN** the Open roles section says there are no submitted roles
+- **THEN** the Jobs section shows the Open Jobs and In review tabs
+- **AND** each empty tab says that it has no jobs
 
 #### Scenario: A private row without a date
 

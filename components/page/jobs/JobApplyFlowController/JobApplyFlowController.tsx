@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { toast } from '@/components/core/ToastContainer';
 import { useMutation } from '@tanstack/react-query';
 import { isEmailTakenError, signUpToJobBoard } from '@/services/jobs/job-applications.service';
+import { readReferral } from '@/services/members/referral';
 import { getMember } from '@/services/members.service';
 import { MembersQueryKeys } from '@/services/members/constants';
 import { useCurrentUserStore } from '@/services/auth/store';
@@ -173,6 +174,7 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
         // always an affiliation rather than a new team. Omitted entirely when
         // they skipped it — the endpoint reads that as no affiliation.
         ...(details.teamUid ? { team: { uid: details.teamUid } } : {}),
+        ...(readReferral() ?? {}),
       });
     } catch (error) {
       analytics.onJobApplySignUpFailed({

@@ -10,7 +10,7 @@ import { SortDropdown } from '@/components/common/filters/SortDropdown';
 import { useGetTeamsFilterAsObjectFromStore } from '@/hooks/teams/useGetTeamsFilterAsObjectFromStore';
 import { useTeamFilterStore } from '@/services/teams';
 
-import { TEAMS_SORT_OPTIONS } from './constants';
+import { TEAMS_SORT_OPTIONS } from '../constants';
 import { TeamsSearch } from '../TeamsSearch';
 import s from './TeamsToolbar.module.scss';
 

@@ -88,7 +88,6 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
   const createMutation = useCreateJobAlert();
   const { groups, totalGroups, totalRoles, hasNextPage, fetchNextPage, isFetchingNextPage, isLoading, isError } =
     useInfiniteJobsList(serverPage);
-  const submissionQuery = useJobSubmissions(isLoggedIn);
   const { canSubmit } = useCanSubmitRole(userInfo, isLoggedIn);
   const openCreate = useSubmitRoleStore((state) => state.actions.openCreate);
   const selectedLocations = useMemo(() => {
@@ -99,21 +98,39 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
   const storeUser = useCurrentUserStore((state) => state.currentUser);
   const viewer = useMemo(() => unionViewerInfo(userInfo, storeUser), [userInfo, storeUser]);
   const isAdminViewer = isLoggedIn && isDirectoryAdmin(viewer);
+  const submissionQuery = useJobSubmissions(isLoggedIn, viewer?.uid);
+  const memberUid = userInfo?.uid;
+  const memberTeamUids = useMemberTeamUids(memberUid);
+  /* LAB-3603 R12: the teams whose cards offer All jobs and In review. Membership comes from the member
+     profile, not from the submit check, so an approved Job Aspirant reads their team's queue too. */
+  const canReviewTeam = useCallback(
+    (teamUid: string) => isLoggedIn && canSeeTeamReview(viewer, memberTeamUids, teamUid),
+    [isLoggedIn, viewer, memberTeamUids],
+  );
+  /* LAB-3603 R12: private rows join a card only for a team the viewer may read. The API already scopes the
+     rows; this guard keeps a stale or wrong payload off a signed-out or unrelated card. */
+  const readablePrivateRows = useMemo(
+    () =>
+      (submissionQuery.data ?? []).filter(
+        (item) => canReviewTeam(item.teamUid) || (viewer?.leadingTeams ?? []).includes(item.teamUid),
+      ),
+    [submissionQuery.data, canReviewTeam, viewer],
+  );
   /* R7: the Directory Admin queue across teams. The param alone shows nothing to anyone else. */
   const reviewQueue = isAdminViewer && searchParams.get(REVIEW_PARAM) === IN_REVIEW_VALUE;
   const boardGroups = useMemo(
-    () => mergePrivateRoles(groups, submissionQuery.data ?? [], selectedLocations),
-    [groups, submissionQuery.data, selectedLocations],
+    () => mergePrivateRoles(groups, readablePrivateRows, selectedLocations),
+    [groups, readablePrivateRows, selectedLocations],
   );
   const reviewGroups = useMemo(
     () =>
       reviewQueue
         ? mergePrivateRoles(
             [],
-            (submissionQuery.data ?? []).filter((item) => item.status === 'IN_REVIEW'),
+            readablePrivateRows.filter((item) => item.status === 'IN_REVIEW'),
           )
         : [],
-    [reviewQueue, submissionQuery.data],
+    [reviewQueue, readablePrivateRows],
   );
   const visibleGroups = reviewQueue ? reviewGroups : boardGroups;
   const pendingSaveHandled = useRef(false);
@@ -288,8 +305,6 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
 
   /* Bookmarking (LAB-2629). Independent of the apply flow — hence `userInfo.uid`
      rather than its viewer: a member awaiting approval can still keep roles. */
-  const memberUid = userInfo?.uid;
-  const memberTeamUids = useMemberTeamUids(memberUid);
   /* The Saved filter, read back off the URL it lives in. The row's clock uses
      it to report the save instead of the posting's age. */
   const savedScope = isLoggedIn && searchParams.get('saved') === 'true';
@@ -298,13 +313,6 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
      signed out too, with no `memberUid`: the press then opens the sign-in door
      and saves nothing. */
   const saveProps = useMemo(() => ({ memberUid, savedScope, memberTeamUids }), [memberUid, savedScope, memberTeamUids]);
-
-  /* LAB-3603 R12: the teams whose cards offer All jobs and In review. Membership comes from the member
-     profile, not from the submit check, so an approved Job Aspirant reads their team's queue too. */
-  const canReviewTeam = useCallback(
-    (teamUid: string) => isLoggedIn && canSeeTeamReview(viewer, memberTeamUids, teamUid),
-    [isLoggedIn, viewer, memberTeamUids],
-  );
 
   /* ONE stable callback for every card — `TeamGroupCard` is memoized, and a
      closure minted per group re-renders every scrolled-in card on each host

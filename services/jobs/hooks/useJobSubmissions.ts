@@ -11,13 +11,15 @@ import {
   canSubmitRole,
   createSubmission,
   fetchSubmissionTeams,
-  fetchSubmissions,
+  fetchSubmissionList,
+  fetchSubmissionReviewTotal,
   isDirectoryAdmin,
   patchSubmission,
   setJobInactive,
   upsertSubmission,
   type JobSubmissionFields,
   type JobSubmissionItem,
+  type JobSubmissionList,
   type JobSubmissionTeam,
 } from '../job-submissions';
 
@@ -41,18 +43,34 @@ export function useSubmissionTeams(isLoggedIn: boolean) {
 }
 
 /**
- * Every private row the viewer can read, all pages (LAB-3603). The In review views and their counts come
- * from this one list, so the board, the cards and the team page agree. The API decides which rows come back.
+ * Every private row the viewer can read, up to the page cap (LAB-3603). The In review views and their counts
+ * come from this one list, so the board, the cards and the team page agree. The API decides which rows come back.
+ *
+ * The key holds the viewer's uid. A cache that one account filled never feeds another account's views.
  */
-export function useJobSubmissions(isLoggedIn: boolean) {
+export function useJobSubmissions(isLoggedIn: boolean, viewerUid?: string | null) {
   const query = useQuery({
-    queryKey: [JobsQueryKey.Submissions],
+    queryKey: [JobsQueryKey.Submissions, viewerUid ?? null],
     // A wrapper: react-query passes its context as the first argument, and that is not a list filter.
-    queryFn: () => fetchSubmissions(),
+    queryFn: () => fetchSubmissionList(),
     enabled: enabledFor(isLoggedIn),
     staleTime: 30_000,
   });
-  return { ...query, data: asList<JobSubmissionItem>(query.data) };
+  const list = isLoggedIn ? query.data : undefined;
+  return { ...query, data: asList<JobSubmissionItem>(list?.items), complete: list?.complete ?? true };
+}
+
+/**
+ * LAB-3603 R7: the Directory Admin queue count from the API total. Asked only when the list stopped at the page
+ * cap, so the usual case costs no extra request. `null`: use the list count and show it as a floor.
+ */
+export function useSubmissionReviewTotal(enabled: boolean, viewerUid?: string | null) {
+  return useQuery({
+    queryKey: [JobsQueryKey.Submissions, viewerUid ?? null, 'review-total'],
+    queryFn: fetchSubmissionReviewTotal,
+    enabled,
+    staleTime: 30_000,
+  });
 }
 
 export function useCanSubmitRole(user: IUserInfo | null | undefined, isLoggedIn: boolean, teamUid?: string) {
@@ -85,7 +103,9 @@ const useApplyWriteResult = () => {
   const client = useQueryClient();
   return (item: JobSubmissionItem | undefined) => {
     if (!item || typeof item !== 'object' || !item.uid || !item.status) return;
-    client.setQueryData<JobSubmissionItem[]>([JobsQueryKey.Submissions], (items) => upsertSubmission(items, item));
+    client.setQueriesData<JobSubmissionList>({ queryKey: [JobsQueryKey.Submissions] }, (list) =>
+      list && Array.isArray(list.items) ? { ...list, items: upsertSubmission(list.items, item) } : list,
+    );
   };
 };
 

@@ -128,15 +128,23 @@ export const TeamOpenRoles = memo(function TeamOpenRoles({
     () => [...group.roles].sort((a, b) => (Date.parse(getJobDate(b)) || 0) - (Date.parse(getJobDate(a)) || 0)),
     [group.roles],
   );
-  /* LAB-3603 R8: Open Jobs is every row except the review queue, so a row is in one tab only. */
-  const openRoles = useMemo(
-    () => (canReview ? allRoles.filter((role) => role.listing?.status !== 'IN_REVIEW') : allRoles),
-    [allRoles, canReview],
-  );
-  const reviewRoles = useMemo(
-    () => (canReview ? allRoles.filter((role) => role.listing?.status === 'IN_REVIEW') : []),
-    [allRoles, canReview],
-  );
+  /* LAB-3603 R1, R8: Open Jobs is the published list only. In review is the review queue. A Rejected, Inactive or
+     Closed row that the API gave this viewer stays visible in its own group, with its status badge, and is
+     never named open or in review. Without review access an IN_REVIEW row (a lead's own) goes there too. */
+  const { openRoles, reviewRoles, otherRoles } = useMemo(() => {
+    const parts = {
+      openRoles: [] as typeof allRoles,
+      reviewRoles: [] as typeof allRoles,
+      otherRoles: [] as typeof allRoles,
+    };
+    for (const role of allRoles) {
+      const status = role.listing?.status;
+      if (!status || status === 'LIVE') parts.openRoles.push(role);
+      else if (status === 'IN_REVIEW' && canReview) parts.reviewRoles.push(role);
+      else parts.otherRoles.push(role);
+    }
+    return parts;
+  }, [allRoles, canReview]);
   const showInReview = canReview && tab === ROLE_REVIEW_TAB_IN_REVIEW;
   const roles = showInReview ? reviewRoles : openRoles;
 
@@ -158,12 +166,84 @@ export const TeamOpenRoles = memo(function TeamOpenRoles({
         ? 'There are no open jobs.'
         : null;
 
+  const renderRow = (role: (typeof allRoles)[number], index: number) => {
+    const trackClick = () => {
+      analytics.onJobClicked({
+        job_id: role.uid,
+        team_id: team.uid,
+        team_name: team.name,
+        role_title: role.roleTitle,
+        role_category: role.roleCategory,
+        seniority: role.seniority,
+        focus_areas: team.focusAreas,
+        position_in_list: index,
+        source: 'team-profile',
+      });
+    };
+
+    /* `onClick` only ever reaches the row's outbound <a>. With the flow on,
+         the title becomes a button and the arrow is gone, so it would never
+         fire again — and `job-clicked` is this surface's only funnel event.
+         The board has `jobs-page-viewed` and its own row click for a
+         denominator; a team profile has neither, and the apply payload
+         carries no `position_in_list`. So the View job press reports both:
+         one event for "a role was opened from here, at this position", one
+         for "the flow began". Exactly one of the two paths can fire. */
+    const rowApply: RowApplyProps | undefined =
+      apply && apply.onViewJob
+        ? {
+            ...apply,
+            onViewJob: (target) => {
+              trackClick();
+              apply.onViewJob?.(target);
+            },
+          }
+        : apply;
+
+    const footer = renderRoleFooter?.(role.uid);
+
+    /* The footer is the row's SIBLING, inside a wrapper, rather than
+         anything inside `ReferRoleRow`. That row is the job board's,
+         unchanged, and its root is a horizontal `space-between` pill — a
+         line underneath would mean turning it into a column, in a component
+         the board renders too. */
+    return footer ? (
+      <div key={role.uid} className={s.roleBlock}>
+        <ReferRoleRow
+          role={role}
+          teamId={team.uid}
+          teamName={team.name}
+          team={team}
+          currentUser={userInfo ?? null}
+          source="team-profile"
+          apply={rowApply}
+          onClick={trackClick}
+          ownsListing={ownsListings}
+        />
+        {footer}
+      </div>
+    ) : (
+      <ReferRoleRow
+        key={role.uid}
+        role={role}
+        teamId={team.uid}
+        teamName={team.name}
+        team={team}
+        currentUser={userInfo ?? null}
+        source="team-profile"
+        apply={rowApply}
+        onClick={trackClick}
+        ownsListing={ownsListings}
+      />
+    );
+  };
+
   return (
     <DetailsSection>
       {/* "roles", not "jobs" — the board's own count block reads "N open roles";
           "Jobs" is only the name of the page you'd land on. One count source for both
           the heading and the expander, so the two can never disagree. */}
-      <DetailsSectionHeader title={canReview ? 'Jobs' : `Open Jobs (${roles.length})`}>
+      <DetailsSectionHeader title={canReview ? 'Jobs' : `Open Jobs (${openRoles.length})`}>
         {showSubmit && (
           <Link
             href={`/jobs?submit=${encodeURIComponent(team.uid)}&teamName=${encodeURIComponent(team.name)}`}
@@ -217,79 +297,7 @@ export const TeamOpenRoles = memo(function TeamOpenRoles({
       )}
       {!canReview && emptySubmissions && <p className={s.empty}>There are no submitted roles.</p>}
 
-      <div className={s.list}>
-        {visible.map((role, index) => {
-          const trackClick = () => {
-            analytics.onJobClicked({
-              job_id: role.uid,
-              team_id: team.uid,
-              team_name: team.name,
-              role_title: role.roleTitle,
-              role_category: role.roleCategory,
-              seniority: role.seniority,
-              focus_areas: team.focusAreas,
-              position_in_list: index,
-              source: 'team-profile',
-            });
-          };
-
-          /* `onClick` only ever reaches the row's outbound <a>. With the flow on,
-             the title becomes a button and the arrow is gone, so it would never
-             fire again — and `job-clicked` is this surface's only funnel event.
-             The board has `jobs-page-viewed` and its own row click for a
-             denominator; a team profile has neither, and the apply payload
-             carries no `position_in_list`. So the View job press reports both:
-             one event for "a role was opened from here, at this position", one
-             for "the flow began". Exactly one of the two paths can fire. */
-          const rowApply: RowApplyProps | undefined =
-            apply && apply.onViewJob
-              ? {
-                  ...apply,
-                  onViewJob: (target) => {
-                    trackClick();
-                    apply.onViewJob?.(target);
-                  },
-                }
-              : apply;
-
-          const footer = renderRoleFooter?.(role.uid);
-
-          /* The footer is the row's SIBLING, inside a wrapper, rather than
-             anything inside `ReferRoleRow`. That row is the job board's,
-             unchanged, and its root is a horizontal `space-between` pill — a
-             line underneath would mean turning it into a column, in a component
-             the board renders too. */
-          return footer ? (
-            <div key={role.uid} className={s.roleBlock}>
-              <ReferRoleRow
-                role={role}
-                teamId={team.uid}
-                teamName={team.name}
-                team={team}
-                currentUser={userInfo ?? null}
-                source="team-profile"
-                apply={rowApply}
-                onClick={trackClick}
-                ownsListing={ownsListings}
-              />
-              {footer}
-            </div>
-          ) : (
-            <ReferRoleRow
-              key={role.uid}
-              role={role}
-              teamId={team.uid}
-              teamName={team.name}
-              team={team}
-              currentUser={userInfo ?? null}
-              source="team-profile"
-              apply={rowApply}
-              onClick={trackClick}
-              ownsListing={ownsListings}
-            />
-          );
-        })}
-      </div>
+      <div className={s.list}>{visible.map(renderRow)}</div>
 
       {roles.length > ROLES_SHOWN && (
         // Expands in place rather than opening a modal or leaving for the board: this is
@@ -311,6 +319,13 @@ export const TeamOpenRoles = memo(function TeamOpenRoles({
         >
           {expanded ? 'Show less' : `View all ${roles.length} roles`}
         </button>
+      )}
+
+      {otherRoles.length > 0 && (
+        <div className={s.otherGroup}>
+          <h3 className={s.otherTitle}>Other statuses ({otherRoles.length})</h3>
+          <div className={s.list}>{otherRoles.map((role, index) => renderRow(role, roles.length + index))}</div>
+        </div>
       )}
     </DetailsSection>
   );

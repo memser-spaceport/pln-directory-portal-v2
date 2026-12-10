@@ -10,7 +10,7 @@ import { FocusAreaFilter, getJobsFocusAreaCount, toJobsTreeFilterItems } from '@
 import { createFilterGetter } from '@/services/teams/utils/createFilterGetter';
 import { useJobsFilterStore } from '@/services/jobs/store';
 import { useInfiniteJobsList } from '@/services/jobs/hooks/useJobsQueries';
-import { useJobSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
+import { useJobSubmissions, useSubmissionReviewTotal } from '@/services/jobs/hooks/useJobSubmissions';
 import { addPrivateLocationCounts, isDirectoryAdmin } from '@/services/jobs/job-submissions';
 import { useCurrentUserStore } from '@/services/auth/store';
 import {
@@ -55,17 +55,25 @@ export function JobsFilterBody({ isLoggedIn }: JobsFilterBodyProps) {
     useGetFilterValuesWithDisabledState();
 
   const { totalRoles } = useInfiniteJobsList();
-  const submissions = useJobSubmissions(isLoggedIn);
+  /* LAB-3603 R7: the store viewer, because the cookie viewer carries no permissions. */
+  const currentUser = useCurrentUserStore((state) => state.currentUser);
+  const submissions = useJobSubmissions(isLoggedIn, currentUser?.uid);
   const locationCounts = useMemo(
     () => addPrivateLocationCounts(location, submissions.data ?? []),
     [location, submissions.data],
   );
-  /* LAB-3603 R7: the store viewer, because the cookie viewer carries no permissions. */
-  const currentUser = useCurrentUserStore((state) => state.currentUser);
   const showReviewFilter = isLoggedIn && isDirectoryAdmin(currentUser);
-  const inReviewCount = submissions.isSuccess
+  /* The list count, unless the list stopped at its page cap. Then the API total, when the API applies the
+     filter. Without it the count is a floor of what was read. */
+  const reviewTotal = useSubmissionReviewTotal(
+    showReviewFilter && submissions.isSuccess && !submissions.complete,
+    currentUser?.uid,
+  );
+  const listReviewCount = submissions.isSuccess
     ? (submissions.data ?? []).filter((item) => item.status === 'IN_REVIEW').length
     : undefined;
+  const inReviewCount =
+    !submissions.complete && typeof reviewTotal.data === 'number' ? reviewTotal.data : listReviewCount;
   const { setParam, params } = useJobsFilterStore();
   const analytics = useJobsAnalytics();
 

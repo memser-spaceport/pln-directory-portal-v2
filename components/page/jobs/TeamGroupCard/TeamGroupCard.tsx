@@ -89,15 +89,21 @@ function TeamGroupCardImpl({
 }: TeamGroupCardProps) {
   const [expanded, toggleExpanded] = useToggle(false);
   const [reviewTab, setReviewTab] = useState<RoleReviewTab>(ROLE_REVIEW_TAB_ALL);
-  const { team, roles: allRoles, totalRoles } = group;
+  const { team, roles: groupRoles, totalRoles } = group;
+  const currentUser = useCurrentUserStore((state) => state.currentUser);
+  const managesTeam = isDirectoryAdmin(currentUser) || (currentUser?.leadingTeams ?? []).includes(team.uid);
+  /* LAB-3603 R12: a viewer who can neither review nor manage this team sees published rows only, even when a
+     stale or wrong payload holds private rows. The host also filters them out before the merge. */
+  const allRoles =
+    canReview || managesTeam
+      ? groupRoles
+      : groupRoles.filter((role) => !role.listing || role.listing.status === 'LIVE');
   const reviewRoles = canReview ? allRoles.filter((role) => role.listing?.status === 'IN_REVIEW') : [];
   const showInReview = canReview && reviewTab === ROLE_REVIEW_TAB_IN_REVIEW;
   const roles = showInReview ? reviewRoles : allRoles;
 
   const visibleRoles = expanded ? roles : roles.slice(0, INITIAL_ROLES_SHOWN);
   const collapsedRoles = expanded ? [] : roles.slice(INITIAL_ROLES_SHOWN);
-  const currentUser = useCurrentUserStore((state) => state.currentUser);
-  const managesTeam = isDirectoryAdmin(currentUser) || (currentUser?.leadingTeams ?? []).includes(team.uid);
   const inReviewCount = managesTeam ? allRoles.filter((role) => role.listing?.status === 'IN_REVIEW').length : 0;
   const newCount = managesTeam ? 0 : allRoles.filter((r) => isNew(getJobDate(r))).length;
 

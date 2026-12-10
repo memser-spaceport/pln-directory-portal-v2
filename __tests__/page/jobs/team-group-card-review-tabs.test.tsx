@@ -48,13 +48,17 @@ const group = (uid: string, roles: IJobRole[]): IJobTeamGroup => ({
 });
 
 describe('TeamGroupCard review tabs', () => {
-  it('offers no tabs to a viewer who cannot review the team', () => {
+  it('shows only published rows to a viewer who cannot review the team, even with a stale pending payload', () => {
     render(
-      <TeamGroupCard group={group('a', [role('public'), role('pending', 'IN_REVIEW')])} onRoleClick={jest.fn()} />,
+      <TeamGroupCard
+        group={group('a', [role('public'), role('live', 'LIVE'), role('pending', 'IN_REVIEW')])}
+        onRoleClick={jest.fn()}
+      />,
     );
 
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
-    expect(screen.getAllByTestId('row').map((row) => row.textContent)).toEqual(['public', 'pending']);
+    expect(screen.queryByText(/in review/i)).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('row').map((row) => row.textContent)).toEqual(['public', 'live']);
   });
 
   it('counts All jobs and In review, and filters the rows', async () => {

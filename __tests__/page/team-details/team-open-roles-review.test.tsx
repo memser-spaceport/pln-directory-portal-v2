@@ -17,7 +17,7 @@ jest.mock('@/components/page/jobs/TeamGroupCard/component/ReferRoleRow', () => (
 import { TeamOpenRoles } from '@/components/page/team-details/TeamOpenRoles';
 import type { IJobRole, IJobTeamGroup } from '@/types/jobs.types';
 
-const role = (uid: string, status?: 'IN_REVIEW' | 'LIVE' | 'REJECTED'): IJobRole => ({
+const role = (uid: string, status?: 'IN_REVIEW' | 'LIVE' | 'REJECTED' | 'INACTIVE'): IJobRole => ({
   uid,
   roleTitle: uid,
   roleCategory: null,
@@ -72,12 +72,32 @@ describe('TeamOpenRoles review views', () => {
     expect(screen.getByText('Jobs')).toBeInTheDocument();
     const open = screen.getByRole('tab', { name: /Open Jobs/ });
     const inReview = screen.getByRole('tab', { name: /In review/ });
-    expect(within(open).getByText('2')).toBeInTheDocument();
+    expect(within(open).getByText('1')).toBeInTheDocument();
     expect(within(inReview).getByText('1')).toBeInTheDocument();
+    // R1: Open Jobs is the published list. The rejected row stays visible, in its own group.
     expect(rows()).toEqual(['public', 'rejected']);
+    expect(screen.getByText('Other statuses (1)')).toBeInTheDocument();
 
     await userEvent.click(inReview);
-    expect(rows()).toEqual(['pending']);
+    expect(rows()).toEqual(['pending', 'rejected']);
+  });
+
+  it('keeps Open Jobs to published rows and puts Rejected and Inactive rows in their own group', () => {
+    render(
+      <TeamOpenRoles
+        group={group([
+          role('public'),
+          role('live', 'LIVE'),
+          role('rejected', 'REJECTED'),
+          role('inactive', 'INACTIVE'),
+        ])}
+        userInfo={undefined}
+      />,
+    );
+
+    expect(screen.getByText('Open Jobs (2)')).toBeInTheDocument();
+    expect(screen.getByText('Other statuses (2)')).toBeInTheDocument();
+    expect(rows()).toEqual(['public', 'live', 'rejected', 'inactive']);
   });
 
   it('opens on In review when the page asked for it', () => {

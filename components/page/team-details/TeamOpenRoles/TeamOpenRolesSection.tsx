@@ -70,7 +70,7 @@ const readInReviewRequest = () =>
 export function TeamOpenRolesSection({ group, teamUid, teamName, isLoggedIn, userInfo }: TeamOpenRolesSectionProps) {
   const resolvedUid = teamUid || group?.team.uid || '';
   const resolvedName = teamName || group?.team.name || 'This team';
-  const submissionQuery = useJobSubmissions(isLoggedIn);
+  const submissionQuery = useJobSubmissions(isLoggedIn, userInfo?.uid);
   const { canSubmit, canSeeSubmissions } = useCanSubmitRole(userInfo, isLoggedIn, resolvedUid);
   const merged = useMemo(() => {
     const base = group ? [group] : [];

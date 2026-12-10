@@ -13,6 +13,8 @@ import {
   createSubmission,
   defaultSubmissionTeamUid,
   fetchSubmissionTeams,
+  fetchSubmissionList,
+  fetchSubmissionReviewTotal,
   fetchSubmissions,
   matchesSubmissionFilter,
   mergePrivateRoles,
@@ -121,7 +123,7 @@ describe('fetchSubmissions', () => {
   const page = (from: number, count: number, extra: Partial<JobSubmissionItem> = {}) =>
     Array.from({ length: count }, (_, index) => item({ uid: `s${from + index}`, ...extra }));
 
-  it('reads every page, so counts past 100 rows are right', async () => {
+  it('reads every page below the cap, so counts past 100 rows are right', async () => {
     mockCustomFetch
       .mockResolvedValueOnce(ok({ page: 1, limit: 100, total: 150, items: page(0, 100) }))
       .mockResolvedValueOnce(ok({ page: 2, limit: 100, total: 150, items: page(100, 50) }));
@@ -144,7 +146,7 @@ describe('fetchSubmissions', () => {
     expect(new Set(items.map((row) => row.uid)).size).toBe(101);
   });
 
-  it('sends the filter and applies it again for an API that ignores it', async () => {
+  it('applies the filter again when the lab-2427 API strips status and teamUid', async () => {
     mockCustomFetch.mockResolvedValueOnce(
       ok({
         total: 3,
@@ -172,10 +174,57 @@ describe('fetchSubmissions', () => {
     expect(params.has('teamUid')).toBe(false);
   });
 
+  it('stops at 50 pages and marks the list as not complete', async () => {
+    let from = 0;
+    mockCustomFetch.mockImplementation(async () => {
+      const items = page(from, 100);
+      from += 100;
+      return ok({ total: 9000, items });
+    });
+
+    const list = await fetchSubmissionList();
+
+    expect(mockCustomFetch).toHaveBeenCalledTimes(50);
+    expect(list.items).toHaveLength(5000);
+    expect(list.complete).toBe(false);
+  });
+
+  it('marks a list that ended below the cap as complete', async () => {
+    mockCustomFetch.mockResolvedValueOnce(ok({ total: 2, items: page(0, 2) }));
+    await expect(fetchSubmissionList()).resolves.toMatchObject({ complete: true });
+  });
+
+  it('fails the whole read when a later page fails, so no partial count shows', async () => {
+    mockCustomFetch
+      .mockResolvedValueOnce(ok({ total: 150, items: page(0, 100) }))
+      .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
+    await expect(fetchSubmissionList()).rejects.toBeTruthy();
+  });
+
   it('stops on a short page even when total is missing', async () => {
     mockCustomFetch.mockResolvedValueOnce(ok({ items: page(0, 3) }));
     await expect(fetchSubmissions()).resolves.toHaveLength(3);
     expect(mockCustomFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('fetchSubmissionReviewTotal returns the API total when the API applied the filter', async () => {
+    mockCustomFetch.mockResolvedValueOnce(ok({ total: 7000, items: page(0, 100, { status: 'IN_REVIEW' }) }));
+    await expect(fetchSubmissionReviewTotal()).resolves.toBe(7000);
+    const params = urlOf(mockCustomFetch.mock.calls[0]).searchParams;
+    expect(params.get('status')).toBe('IN_REVIEW');
+    expect(params.get('page')).toBe('1');
+  });
+
+  it('fetchSubmissionReviewTotal returns null when the lab-2427 API ignored status', async () => {
+    mockCustomFetch.mockResolvedValueOnce(
+      ok({ total: 7000, items: [item({ uid: 'a', status: 'IN_REVIEW' }), item({ uid: 'b', status: 'REJECTED' })] }),
+    );
+    await expect(fetchSubmissionReviewTotal()).resolves.toBeNull();
+  });
+
+  it('fetchSubmissionReviewTotal returns null without a total', async () => {
+    mockCustomFetch.mockResolvedValueOnce(ok({ items: [] }));
+    await expect(fetchSubmissionReviewTotal()).resolves.toBeNull();
   });
 
   it('matchesSubmissionFilter keeps every row with no filter', () => {

@@ -173,11 +173,17 @@ const MAX_PAGES = 50;
 export const matchesSubmissionFilter = (item: JobSubmissionItem, filter: JobSubmissionListFilter = {}): boolean =>
   (!filter.status || item.status === filter.status) && (!filter.teamUid || item.teamUid === filter.teamUid);
 
+export interface JobSubmissionList {
+  items: JobSubmissionItem[];
+  /** `false` when the read stopped at `MAX_PAGES` and the API still had rows. Counts are then a floor. */
+  complete: boolean;
+}
+
 /**
- * Every page of the private list (LAB-3603). One page held at most 100 rows, so counts and the In review
- * views lost rows past it. A row that shows up on two pages, after a write moved it, counts once.
+ * Every page of the private list, up to `MAX_PAGES` (LAB-3603). One page held at most 100 rows, so counts and
+ * the In review views lost rows past it. A row that shows up on two pages, after a write moved it, counts once.
  */
-export const fetchSubmissions = async (filter: JobSubmissionListFilter = {}): Promise<JobSubmissionItem[]> => {
+export const fetchSubmissionList = async (filter: JobSubmissionListFilter = {}): Promise<JobSubmissionList> => {
   const seen = new Map<string, JobSubmissionItem>();
   for (let page = 1; page <= MAX_PAGES; page += 1) {
     const params = new URLSearchParams({ page: String(page), limit: String(PAGE_LIMIT) });
@@ -192,9 +198,28 @@ export const fetchSubmissions = async (filter: JobSubmissionListFilter = {}): Pr
       if (item?.uid && matchesSubmissionFilter(item, filter) && !seen.has(item.uid)) seen.set(item.uid, item);
     }
     const total = typeof body?.total === 'number' ? body.total : 0;
-    if (items.length < PAGE_LIMIT || page * PAGE_LIMIT >= total) break;
+    if (items.length < PAGE_LIMIT || page * PAGE_LIMIT >= total) return { items: [...seen.values()], complete: true };
   }
-  return [...seen.values()];
+  return { items: [...seen.values()], complete: false };
+};
+
+export const fetchSubmissions = async (filter: JobSubmissionListFilter = {}): Promise<JobSubmissionItem[]> =>
+  (await fetchSubmissionList(filter)).items;
+
+/**
+ * LAB-3603 R7: the API total of the review queue, from one page. `null` when the API did not apply the filter.
+ * The lab-2427 API strips unknown query keys (`status`, `teamUid`), so a page with any other status means the
+ * total counts every row and is not a review count.
+ */
+export const fetchSubmissionReviewTotal = async (): Promise<number | null> => {
+  const params = new URLSearchParams({ page: '1', limit: String(PAGE_LIMIT), status: 'IN_REVIEW' });
+  const body = await send<{ items?: JobSubmissionItem[]; total?: number }>(`/submissions?${params}`, {
+    method: 'GET',
+    cache: 'no-store',
+  });
+  const items = Array.isArray(body?.items) ? body.items : [];
+  if (typeof body?.total !== 'number' || items.some((item) => item?.status !== 'IN_REVIEW')) return null;
+  return body.total;
 };
 
 /**

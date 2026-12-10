@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
 import type { IJobTeamGroup } from '@/types/jobs.types';
 import type { IUserInfo } from '@/types/shared.types';
@@ -13,7 +13,9 @@ import { unionViewerInfo } from '@/components/page/team-details/utils/viewerPerm
 import { useCurrentUserStore } from '@/services/auth/store';
 
 import { SubmitRoleModal } from '@/components/page/jobs/SubmitRoleModal/SubmitRoleModal';
-import { mergePrivateRoles } from '@/services/jobs/job-submissions';
+import { canSeeTeamReview, mergePrivateRoles } from '@/services/jobs/job-submissions';
+import { IN_REVIEW_VALUE, TEAM_JOBS_TAB_PARAM } from '@/services/jobs/reviewParam';
+import { useMemberTeamUids } from '@/components/page/jobs/hooks/useMemberTeamUids';
 import { useCanSubmitRole, useJobSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
 
 import { RoleApplicantsLine } from './components/RoleApplicantsLine';
@@ -59,20 +61,23 @@ interface TeamOpenRolesSectionProps {
  */
 const SHOW_ROLE_OWNER_MENU = false;
 
-export function TeamOpenRolesSection({
-  group,
-  teamUid,
-  teamName,
-  isLoggedIn,
-  userInfo,
-}: TeamOpenRolesSectionProps) {
+/* `?jobs=in-review` is read once on the client. The server snapshot is `false`, so the server HTML is the same
+   for every viewer, and the page never changes the param, so there is nothing to subscribe to. */
+const subscribeToNothing = () => () => {};
+const readInReviewRequest = () =>
+  new URLSearchParams(window.location.search).get(TEAM_JOBS_TAB_PARAM) === IN_REVIEW_VALUE;
+
+export function TeamOpenRolesSection({ group, teamUid, teamName, isLoggedIn, userInfo }: TeamOpenRolesSectionProps) {
   const resolvedUid = teamUid || group?.team.uid || '';
   const resolvedName = teamName || group?.team.name || 'This team';
   const submissionQuery = useJobSubmissions(isLoggedIn);
   const { canSubmit, canSeeSubmissions } = useCanSubmitRole(userInfo, isLoggedIn, resolvedUid);
   const merged = useMemo(() => {
     const base = group ? [group] : [];
-    return mergePrivateRoles(base, (submissionQuery.data ?? []).filter((item) => item.teamUid === resolvedUid));
+    return mergePrivateRoles(
+      base,
+      (submissionQuery.data ?? []).filter((item) => item.teamUid === resolvedUid),
+    );
   }, [group, submissionQuery.data, resolvedUid]);
   const visibleGroup = merged[0] ?? null;
   const groups = useMemo(() => (visibleGroup ? [visibleGroup] : []), [visibleGroup]);
@@ -116,6 +121,29 @@ export function TeamOpenRolesSection({
     userInfo: viewer,
     team: group?.team,
   });
+
+  /* LAB-3603 R8: who sees Open Jobs and In review. Membership is the member profile's, not the submit
+     check's, so an approved Job Aspirant on the team reads its queue. The private list API still decides
+     which rows come back; this only decides whether to show the control. Signed out, nothing is asked. */
+  const memberTeamUids = useMemberTeamUids(isLoggedIn ? viewer?.uid : undefined);
+  const canReview = isLoggedIn && canSeeTeamReview(viewer, memberTeamUids, resolvedUid);
+  /* `?jobs=in-review`, the Telegram Asks link target. Read on the client only, so the server HTML stays the same
+     for everyone and the param does nothing for a viewer without access. */
+  const requestedInReview = useSyncExternalStore(subscribeToNothing, readInReviewRequest, () => false);
+  const review = useMemo(
+    () =>
+      canReview
+        ? {
+            requestedInReview,
+            status: submissionQuery.isError
+              ? ('error' as const)
+              : submissionQuery.isSuccess
+                ? ('ready' as const)
+                : ('loading' as const),
+          }
+        : undefined,
+    [canReview, requestedInReview, submissionQuery.isError, submissionQuery.isSuccess],
+  );
 
   const ownsListings = SHOW_ROLE_OWNER_MENU && isTeamLeaderOrAdmin(viewer, resolvedUid);
 
@@ -165,7 +193,7 @@ export function TeamOpenRolesSection({
 
   return (
     <>
-      {(visibleGroup || canSubmit || canSeeSubmissions) && (
+      {(visibleGroup || canSubmit || canSeeSubmissions || canReview) && (
         <TeamOpenRoles
           group={
             visibleGroup ?? {
@@ -186,6 +214,7 @@ export function TeamOpenRolesSection({
           ownsListings={ownsListings}
           showSubmit={canSubmit}
           emptySubmissions={canSeeSubmissions && !hasSubmissions}
+          review={review}
         />
       )}
       {surface.controller}

@@ -21,7 +21,16 @@ import { jobAlertFilterStateFromURL, hasActiveFilters, filterStateToURLSearchPar
 import { SortDropdown } from '@/components/common/filters/SortDropdown/SortDropdown';
 import { SubmitRoleModal } from '@/components/page/jobs/SubmitRoleModal/SubmitRoleModal';
 import deals from '@/components/page/deals/DealsToolbar/DealsToolbar.module.scss';
-import { mergePrivateRoles, roleFromSubmission } from '@/services/jobs/job-submissions';
+import {
+  canSeeTeamReview,
+  isDirectoryAdmin,
+  mergePrivateRoles,
+  roleFromSubmission,
+} from '@/services/jobs/job-submissions';
+import { IN_REVIEW_VALUE, REVIEW_PARAM } from '@/services/jobs/reviewParam';
+import { useCurrentUserStore } from '@/services/auth/store';
+import { unionViewerInfo } from '@/components/page/team-details/utils/viewerPermissions';
+import { EmptyState } from '@/components/common/EmptyState';
 import { useSubmitRoleStore } from '@/services/jobs/job-submission-store';
 import { useCanSubmitRole, useJobSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
 import { JOBS_SORT_OPTIONS, SHOW_JOB_BOARD_APPLY } from '@/services/jobs/constants';
@@ -86,10 +95,27 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
     const parts = searchParams.getAll('location').flatMap((value) => value.split(URL_QUERY_VALUE_SEPARATOR));
     return [...new Set(parts.map((value) => value.trim()).filter(Boolean))];
   }, [searchParams]);
-  const visibleGroups = useMemo(
+  /* LAB-3603: the store viewer carries the permissions the cookie lacks. See `unionViewerInfo`. */
+  const storeUser = useCurrentUserStore((state) => state.currentUser);
+  const viewer = useMemo(() => unionViewerInfo(userInfo, storeUser), [userInfo, storeUser]);
+  const isAdminViewer = isLoggedIn && isDirectoryAdmin(viewer);
+  /* R7: the Directory Admin queue across teams. The param alone shows nothing to anyone else. */
+  const reviewQueue = isAdminViewer && searchParams.get(REVIEW_PARAM) === IN_REVIEW_VALUE;
+  const boardGroups = useMemo(
     () => mergePrivateRoles(groups, submissionQuery.data ?? [], selectedLocations),
     [groups, submissionQuery.data, selectedLocations],
   );
+  const reviewGroups = useMemo(
+    () =>
+      reviewQueue
+        ? mergePrivateRoles(
+            [],
+            (submissionQuery.data ?? []).filter((item) => item.status === 'IN_REVIEW'),
+          )
+        : [],
+    [reviewQueue, submissionQuery.data],
+  );
+  const visibleGroups = reviewQueue ? reviewGroups : boardGroups;
   const pendingSaveHandled = useRef(false);
   const autoApplyHandled = useRef(false);
 
@@ -273,6 +299,13 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
      and saves nothing. */
   const saveProps = useMemo(() => ({ memberUid, savedScope, memberTeamUids }), [memberUid, savedScope, memberTeamUids]);
 
+  /* LAB-3603 R12: the teams whose cards offer All jobs and In review. Membership comes from the member
+     profile, not from the submit check, so an approved Job Aspirant reads their team's queue too. */
+  const canReviewTeam = useCallback(
+    (teamUid: string) => isLoggedIn && canSeeTeamReview(viewer, memberTeamUids, teamUid),
+    [isLoggedIn, viewer, memberTeamUids],
+  );
+
   /* ONE stable callback for every card — `TeamGroupCard` is memoized, and a
      closure minted per group re-renders every scrolled-in card on each host
      state change (every modal open/close, every submit). */
@@ -401,8 +434,20 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
         >
-          <path d="M9 3.75V14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M3.75 9H14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M9 3.75V14.25"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M3.75 9H14.25"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
         Submit a job
       </button>
@@ -469,13 +514,19 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
         <JobAlertBanner filterState={alertFilterState} resultCount={totalRoles} isLoggedIn={isLoggedIn} />
       )}
 
-      {visibleGroups.length === 0 ? (
+      {reviewQueue && submissionQuery.isError ? (
+        <EmptyState title="The jobs in review did not load" description="Refresh the page to try again." />
+      ) : reviewQueue && !submissionQuery.isSuccess ? (
+        <CardsLoader />
+      ) : reviewQueue && visibleGroups.length === 0 ? (
+        <EmptyState title="No jobs in review" description="All submitted jobs have a decision." />
+      ) : visibleGroups.length === 0 ? (
         <JobAlertEmptyState filterState={alertFilterState} isLoggedIn={isLoggedIn} />
       ) : (
         <InfiniteScroll
           scrollableTarget="body"
           loader={null}
-          hasMore={hasNextPage ?? false}
+          hasMore={reviewQueue ? false : (hasNextPage ?? false)}
           dataLength={visibleGroups.length}
           next={fetchNextPage}
           style={{ overflow: 'unset' }}
@@ -491,6 +542,7 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
                 apply={applyProps}
                 save={saveProps}
                 openRole={openRoleProps}
+                canReview={canReviewTeam(group.team.uid)}
               />
             ))}
             {isFetchingNextPage && <CardsLoader />}

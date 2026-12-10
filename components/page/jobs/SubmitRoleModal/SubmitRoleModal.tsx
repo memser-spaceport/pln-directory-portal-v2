@@ -22,6 +22,7 @@ import { useSubmitRoleStore } from '@/services/jobs/job-submission-store';
 import {
   ROLE_SENIORITY_VALUES,
   ROLE_WORK_MODES,
+  defaultSubmissionTeamUid,
   type JobSubmissionFields,
 } from '@/services/jobs/job-submissions';
 import { useCanSubmitRole, useJobSubmissionActions } from '@/services/jobs/hooks/useJobSubmissions';
@@ -69,11 +70,11 @@ const EMPTY: FormValues = {
   roleTitle: '',
   roleCategory: null,
   seniority: null,
-    workMode: null,
-    locations: [],
-    description: '',
-    applyUrl: '',
-  };
+  workMode: null,
+  locations: [],
+  description: '',
+  applyUrl: '',
+};
 
 const plainText = (html: string) =>
   html
@@ -92,17 +93,18 @@ const schemaFor = (askTeam: boolean) =>
     team: askTeam ? requiredOption() : yup.mixed<Option>().nullable(),
     roleTitle: yup.string().trim().required('Required').max(TITLE_MAX, `Max. ${TITLE_MAX} characters.`),
     roleCategory: requiredOption(),
-    seniority: requiredOption(),
-    workMode: requiredOption(),
-    locations: yup
-      .array()
-      .of(yup.string().trim().min(1).max(200))
-      .min(1, 'Required')
-      .max(20, 'Max. 20 locations.'),
+    // LAB-3603 R3: seniority, work mode and location are optional.
+    seniority: yup.mixed<Option>().nullable(),
+    workMode: yup.mixed<Option>().nullable(),
+    locations: yup.array().of(yup.string().trim().min(1).max(200)).max(20, 'Max. 20 locations.'),
     description: yup
       .string()
       .test('not-empty-html', 'Required', (value) => hasRichTextContent(value))
-      .test('max-length', `Max. ${DESCRIPTION_MAX} characters.`, (value) => plainText(value ?? '').length <= DESCRIPTION_MAX),
+      .test(
+        'max-length',
+        `Max. ${DESCRIPTION_MAX} characters.`,
+        (value) => plainText(value ?? '').length <= DESCRIPTION_MAX,
+      ),
     applyUrl: yup
       .string()
       .transform((value) => withHttpProtocol(value ?? ''))
@@ -131,7 +133,7 @@ export function SubmitRoleModal() {
   const { open, fixedTeam, editing, actions } = useSubmitRoleStore();
   const user = useCurrentUserStore((state) => state.currentUser);
   const isLoggedIn = useIsLoggedIn();
-  const { teams, isAdmin } = useCanSubmitRole(user, isLoggedIn);
+  const { teams, isAdmin, primaryTeamUid } = useCanSubmitRole(user, isLoggedIn);
   const { create, edit } = useJobSubmissionActions();
   const analytics = useJobsAnalytics();
   const [categories, setCategories] = useState<string[]>([]);
@@ -166,21 +168,21 @@ export function SubmitRoleModal() {
     resolver,
     mode: 'onChange',
   });
-  const {
-    handleSubmit,
-    reset,
-    setValue,
-    getValues,
-    formState: { isValid },
-  } = methods;
+  const { handleSubmit, reset, setValue, getValues, getFieldState } = methods;
+
+  /* LAB-3603 R2: a new job from the board starts on the viewer's primary team. No primary team, or one the
+     viewer cannot submit for, leaves the field empty. A fixed team (team page, admin deep link) wins. */
+  const primaryOption = useMemo(() => {
+    const uid = defaultSubmissionTeamUid(teams, primaryTeamUid);
+    const team = uid ? teams.find((item) => item.uid === uid) : undefined;
+    return team ? { label: team.name, value: team.uid } : null;
+  }, [teams, primaryTeamUid]);
 
   useEffect(() => setPortalTarget(document.body), []);
 
   useEffect(() => {
     if (!open) return;
-    const category = editing?.roleCategory
-      ? { label: editing.roleCategory, value: editing.roleCategory }
-      : null;
+    const category = editing?.roleCategory ? { label: editing.roleCategory, value: editing.roleCategory } : null;
     const seniority = editing?.seniority
       ? (SENIORITY_OPTIONS.find((option) => option.value === editing.seniority) ?? {
           label: editing.seniority,
@@ -207,13 +209,21 @@ export function SubmitRoleModal() {
           }
         : {
             ...EMPTY,
-            team: askTeam && fixedTeam ? { label: fixedTeam.name, value: fixedTeam.uid } : null,
+            team: askTeam ? (fixedTeam ? { label: fixedTeam.name, value: fixedTeam.uid } : primaryOption) : null,
           },
     );
     if (!editing) analytics.onJobSubmitFormOpened({ team_id: fixedTeam?.uid ?? null });
     // Reset once per open. A later teams refresh must not wipe typed text.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, editing, fixedTeam?.uid]);
+
+  // The teams read can end after the form opens. Fill the primary team then, unless the viewer chose a team.
+  useEffect(() => {
+    if (!open || editing || fixedTeam || !askTeam || !primaryOption) return;
+    if (getValues('team') || getFieldState('team').isDirty) return;
+    setValue('team', primaryOption, { shouldValidate: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, editing, fixedTeam, askTeam, primaryOption]);
 
   useEffect(() => {
     if (!open) return;
@@ -260,9 +270,7 @@ export function SubmitRoleModal() {
     selectedCategory && !categories.includes(selectedCategory) ? [selectedCategory, ...categories] : categories
   ).map((value) => ({ label: value, value }));
 
-  const teamOptions = isAdmin
-    ? adminTeams
-    : teams.map((team) => ({ label: team.name, value: team.uid }));
+  const teamOptions = isAdmin ? adminTeams : teams.map((team) => ({ label: team.name, value: team.uid }));
 
   const onClose = () => {
     actions.close();
@@ -276,8 +284,8 @@ export function SubmitRoleModal() {
     const fields: JobSubmissionFields = {
       roleTitle: values.roleTitle.trim(),
       roleCategory: values.roleCategory!.value,
-      seniority: values.seniority!.value as JobSubmissionFields['seniority'],
-      workMode: values.workMode!.value as JobSubmissionFields['workMode'],
+      seniority: (values.seniority?.value || null) as JobSubmissionFields['seniority'],
+      workMode: (values.workMode?.value || null) as JobSubmissionFields['workMode'],
       location,
       descriptionHtml: values.description,
       applyUrl: values.applyUrl.trim() || null,
@@ -353,32 +361,31 @@ export function SubmitRoleModal() {
                 />
                 <FormSelect
                   name="seniority"
-                  label="Seniority"
+                  label="Seniority (optional)"
                   placeholder="Select"
+                  isClearable
                   options={
                     methods.getValues('seniority') &&
                     !SENIORITY_OPTIONS.some((option) => option.value === methods.getValues('seniority')?.value)
                       ? [methods.getValues('seniority') as Option, ...SENIORITY_OPTIONS]
                       : SENIORITY_OPTIONS
                   }
-                  isRequired
                   menuPortalTarget={portalTarget}
                 />
               </div>
               <div className={s.pair}>
                 <FormSelect
                   name="workMode"
-                  label="Work mode"
+                  label="Work mode (optional)"
                   placeholder="Select"
+                  isClearable
                   options={WORK_MODE_OPTIONS}
-                  isRequired
                   menuPortalTarget={portalTarget}
                 />
                 <SkillsTagsInput
                   name="locations"
-                  selectLabel="Location"
+                  selectLabel="Location (optional)"
                   placeholder="Add a location"
-                  isRequired
                   pinFirst={REMOTE_LOCATION}
                   maxItems={20}
                   maxItemLength={200}
@@ -411,7 +418,8 @@ export function SubmitRoleModal() {
                 description="Leave this empty to take applications in LabOS. A link sends Apply to that page."
                 onBlur={() => {
                   const next = withHttpProtocol(getValues('applyUrl') ?? '');
-                  if (next !== getValues('applyUrl')) setValue('applyUrl', next, { shouldValidate: true, shouldDirty: true });
+                  if (next !== getValues('applyUrl'))
+                    setValue('applyUrl', next, { shouldValidate: true, shouldDirty: true });
                 }}
               />
             </div>
@@ -422,7 +430,8 @@ export function SubmitRoleModal() {
           <Button style="border" variant="neutral" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={submit} disabled={!isValid || pending}>
+          {/* LAB-3603 R3: a press on an incomplete form shows the field errors, so only a request in flight disables it. */}
+          <Button onClick={submit} disabled={pending}>
             {editing ? 'Save' : 'Submit for review'}
           </Button>
         </div>

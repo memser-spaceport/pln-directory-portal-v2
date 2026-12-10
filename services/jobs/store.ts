@@ -1,5 +1,6 @@
 import { createFilterStore, useFilterCount } from '@/services/filters';
 
+import { REVIEW_PARAM } from './reviewParam';
 import { SAVED_PARAM } from './savedParam';
 import {
   PAY_CURRENCY_PARAM,
@@ -20,6 +21,7 @@ export const useJobsFilterStore = createFilterStore({
     'workplaceType',
     'sort',
     SAVED_PARAM,
+    REVIEW_PARAM,
     TEAM_TYPE_PARAM,
     WINDOW_DAYS_PARAM,
     ...PAY_FILTER_PARAMS,

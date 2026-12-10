@@ -59,15 +59,28 @@ export interface JobSubmissionItem {
   canSetInactive: boolean;
 }
 
+/** LAB-3603 R3–R4: only team, title, category and description are required. */
 export interface JobSubmissionFields {
   roleTitle: string;
   roleCategory: string;
-  seniority: (typeof ROLE_SENIORITY_VALUES)[number];
-  workMode: (typeof ROLE_WORK_MODES)[number]['value'];
+  seniority: (typeof ROLE_SENIORITY_VALUES)[number] | null;
+  workMode: (typeof ROLE_WORK_MODES)[number]['value'] | null;
   location: string[];
   descriptionHtml: string;
   applyUrl?: string | null;
 }
+
+export interface JobSubmissionTeamsResponse {
+  teams: JobSubmissionTeam[];
+  /** LAB-3603 R2: the caller's primary team when the caller can submit for it. An older API sends nothing. */
+  primaryTeamUid: string | null;
+}
+
+/** LAB-3603 R2: the primary team, only when it is one of the teams the picker lists. */
+export const defaultSubmissionTeamUid = (
+  teams: JobSubmissionTeam[],
+  primaryTeamUid: string | null | undefined,
+): string | null => (primaryTeamUid && teams.some((team) => team.uid === primaryTeamUid) ? primaryTeamUid : null);
 
 export const isDirectoryAdmin = (user?: IUserInfo | null): boolean =>
   Boolean(user?.roles?.includes('DIRECTORYADMIN')) || isAdminUser(user);
@@ -83,6 +96,23 @@ export const canSubmitRole = (
   if (isJobAspirantMember(user)) return false;
   if (teamUid) return teams.some((team) => team.uid === teamUid);
   return teams.length > 0;
+};
+
+/**
+ * LAB-3603 R8, R12: who gets the In review controls for a team.
+ *
+ * Membership comes from the viewer's member profile, not from `submission-teams`, so the control does not
+ * depend on the submit check. An approved Job Aspirant on the team reads the rows but cannot submit. This is
+ * an affordance only: the private list API decides which rows the viewer gets.
+ */
+export const canSeeTeamReview = (
+  user: IUserInfo | null | undefined,
+  memberTeamUids: ReadonlySet<string>,
+  teamUid: string,
+): boolean => {
+  if (!user || !teamUid) return false;
+  if (isDirectoryAdmin(user)) return true;
+  return user.rbac?.status === 'APPROVED' && memberTeamUids.has(teamUid);
 };
 
 /** Approved members and Directory Admins see the empty sentence. A Job Aspirant who is approved does too. */
@@ -119,18 +149,52 @@ const send = async <T>(path: string, init: RequestInit): Promise<T> => {
 };
 
 /* `no-store`: a list read after a status change must never come from the HTTP cache (LAB-3593). */
-export const fetchSubmissionTeams = async (): Promise<JobSubmissionTeam[]> => {
-  const body = await send<{ teams: JobSubmissionTeam[] }>('/submission-teams', { method: 'GET', cache: 'no-store' });
-  return body.teams ?? [];
-};
-
-export const fetchSubmissions = async (): Promise<JobSubmissionItem[]> => {
-  const params = new URLSearchParams({ page: '1', limit: '100' });
-  const body = await send<{ items: JobSubmissionItem[] }>(`/submissions?${params}`, {
+export const fetchSubmissionTeams = async (): Promise<JobSubmissionTeamsResponse> => {
+  const body = await send<Partial<JobSubmissionTeamsResponse>>('/submission-teams', {
     method: 'GET',
     cache: 'no-store',
   });
-  return body.items ?? [];
+  return {
+    teams: Array.isArray(body?.teams) ? body.teams : [],
+    primaryTeamUid: typeof body?.primaryTeamUid === 'string' ? body.primaryTeamUid : null,
+  };
+};
+
+export interface JobSubmissionListFilter {
+  status?: 'IN_REVIEW';
+  teamUid?: string;
+}
+
+const PAGE_LIMIT = 100;
+/** A stop for a list that never ends. 50 pages of 100 rows is far above any team's or the board's queue. */
+const MAX_PAGES = 50;
+
+/** Same filter as the API, applied again here: an API without LAB-3603 drops unknown params and sends every row. */
+export const matchesSubmissionFilter = (item: JobSubmissionItem, filter: JobSubmissionListFilter = {}): boolean =>
+  (!filter.status || item.status === filter.status) && (!filter.teamUid || item.teamUid === filter.teamUid);
+
+/**
+ * Every page of the private list (LAB-3603). One page held at most 100 rows, so counts and the In review
+ * views lost rows past it. A row that shows up on two pages, after a write moved it, counts once.
+ */
+export const fetchSubmissions = async (filter: JobSubmissionListFilter = {}): Promise<JobSubmissionItem[]> => {
+  const seen = new Map<string, JobSubmissionItem>();
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const params = new URLSearchParams({ page: String(page), limit: String(PAGE_LIMIT) });
+    if (filter.status) params.set('status', filter.status);
+    if (filter.teamUid) params.set('teamUid', filter.teamUid);
+    const body = await send<{ items?: JobSubmissionItem[]; total?: number }>(`/submissions?${params}`, {
+      method: 'GET',
+      cache: 'no-store',
+    });
+    const items = Array.isArray(body?.items) ? body.items : [];
+    for (const item of items) {
+      if (item?.uid && matchesSubmissionFilter(item, filter) && !seen.has(item.uid)) seen.set(item.uid, item);
+    }
+    const total = typeof body?.total === 'number' ? body.total : 0;
+    if (items.length < PAGE_LIMIT || page * PAGE_LIMIT >= total) break;
+  }
+  return [...seen.values()];
 };
 
 /**

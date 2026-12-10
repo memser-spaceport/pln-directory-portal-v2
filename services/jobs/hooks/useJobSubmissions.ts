@@ -32,13 +32,23 @@ export function useSubmissionTeams(isLoggedIn: boolean) {
     enabled: enabledFor(isLoggedIn),
     staleTime: 60_000,
   });
-  return { ...query, data: asList<JobSubmissionTeam>(query.data) };
+  return {
+    ...query,
+    data: asList<JobSubmissionTeam>(query.data?.teams),
+    /** LAB-3603 R2. `null` while loading, for an older API, or when the caller cannot submit for it. */
+    primaryTeamUid: query.data?.primaryTeamUid ?? null,
+  };
 }
 
+/**
+ * Every private row the viewer can read, all pages (LAB-3603). The In review views and their counts come
+ * from this one list, so the board, the cards and the team page agree. The API decides which rows come back.
+ */
 export function useJobSubmissions(isLoggedIn: boolean) {
   const query = useQuery({
     queryKey: [JobsQueryKey.Submissions],
-    queryFn: fetchSubmissions,
+    // A wrapper: react-query passes its context as the first argument, and that is not a list filter.
+    queryFn: () => fetchSubmissions(),
     enabled: enabledFor(isLoggedIn),
     staleTime: 30_000,
   });
@@ -51,6 +61,7 @@ export function useCanSubmitRole(user: IUserInfo | null | undefined, isLoggedIn:
     canSubmit: canSubmitRole(user, teams.data ?? [], teamUid),
     canSeeSubmissions: teamUid ? canSeeTeamSubmissions(user, teams.data ?? [], teamUid) : false,
     teams: teams.data ?? [],
+    primaryTeamUid: teams.primaryTeamUid,
     isAdmin: isDirectoryAdmin(user),
   };
 }

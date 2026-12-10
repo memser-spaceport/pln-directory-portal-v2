@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useMemo, type ReactNode } from 'react';
+import { memo, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
 import { useToggle } from 'react-use';
@@ -19,6 +19,13 @@ import hab from '@/components/common/profile/DetailsSection/components/DetailsSe
 // density of the same thing — the only differences here are how many show at once
 // and the `source` the row reports.
 import { ReferRoleRow, type RowApplyProps } from '@/components/page/jobs/TeamGroupCard/component/ReferRoleRow';
+
+import {
+  ROLE_REVIEW_TAB_ALL,
+  ROLE_REVIEW_TAB_IN_REVIEW,
+  RoleReviewTabs,
+  type RoleReviewTab,
+} from '@/components/page/jobs/RoleReviewTabs';
 
 import s from './TeamOpenRoles.module.scss';
 
@@ -61,6 +68,15 @@ interface TeamOpenRolesProps {
   showSubmit?: boolean;
   /** Approved members and Directory Admins, when this team has no submissions. */
   emptySubmissions?: boolean;
+  /**
+   * LAB-3603 R8: the viewer may read this team's review rows. The section then shows Open Jobs and In review.
+   * Absent, the section shows "Open Jobs (n)" and no review control.
+   */
+  review?: {
+    /** The page asked for the In review tab (`?jobs=in-review`). Applied once, when access is known. */
+    requestedInReview: boolean;
+    status: 'loading' | 'error' | 'ready';
+  };
 }
 
 /**
@@ -90,8 +106,15 @@ export const TeamOpenRoles = memo(function TeamOpenRoles({
   ownsListings,
   showSubmit,
   emptySubmissions,
+  review,
 }: TeamOpenRolesProps) {
   const [expanded, toggleExpanded] = useToggle(false);
+  /* `null` until the viewer picks a tab. Until then the page's request decides, so access that arrives
+     after the first render (the viewer and the member profile load on the client) still opens In review. */
+  const [pickedTab, setTab] = useState<RoleReviewTab | null>(null);
+  const canReview = Boolean(review);
+  const tab: RoleReviewTab =
+    pickedTab ?? (canReview && review?.requestedInReview ? ROLE_REVIEW_TAB_IN_REVIEW : ROLE_REVIEW_TAB_ALL);
   const analytics = useJobsAnalytics();
   const teamAnalytics = useTeamAnalytics();
 
@@ -101,35 +124,98 @@ export const TeamOpenRoles = memo(function TeamOpenRoles({
   // masked because *teams* are ordered by recency, but a single team's list would
   // scatter the "New" badges and relative times. Sort by the date the row displays.
   // A private row with no date sorts last (LAB-3593).
-  const roles = useMemo(
+  const allRoles = useMemo(
     () => [...group.roles].sort((a, b) => (Date.parse(getJobDate(b)) || 0) - (Date.parse(getJobDate(a)) || 0)),
     [group.roles],
   );
+  /* LAB-3603 R8: Open Jobs is every row except the review queue, so a row is in one tab only. */
+  const openRoles = useMemo(
+    () => (canReview ? allRoles.filter((role) => role.listing?.status !== 'IN_REVIEW') : allRoles),
+    [allRoles, canReview],
+  );
+  const reviewRoles = useMemo(
+    () => (canReview ? allRoles.filter((role) => role.listing?.status === 'IN_REVIEW') : []),
+    [allRoles, canReview],
+  );
+  const showInReview = canReview && tab === ROLE_REVIEW_TAB_IN_REVIEW;
+  const roles = showInReview ? reviewRoles : openRoles;
 
-  if (!roles.length && !showSubmit && !emptySubmissions) return null;
+  if (!allRoles.length && !showSubmit && !emptySubmissions && !canReview) return null;
 
   const visible = expanded ? roles : roles.slice(0, ROLES_SHOWN);
+  const reviewReady = review?.status === 'ready';
+  const tabEmpty = !canReview
+    ? null
+    : showInReview
+      ? review?.status === 'loading'
+        ? 'Loading the jobs in review.'
+        : review?.status === 'error'
+          ? 'The jobs in review did not load. Refresh the page to try again.'
+          : roles.length === 0
+            ? 'There are no jobs in review.'
+            : null
+      : roles.length === 0
+        ? 'There are no open jobs.'
+        : null;
 
   return (
     <DetailsSection>
       {/* "roles", not "jobs" — the board's own count block reads "N open roles";
           "Jobs" is only the name of the page you'd land on. One count source for both
           the heading and the expander, so the two can never disagree. */}
-      <DetailsSectionHeader title={`Open roles (${roles.length})`}>
+      <DetailsSectionHeader title={canReview ? 'Jobs' : `Open Jobs (${roles.length})`}>
         {showSubmit && (
           <Link
             href={`/jobs?submit=${encodeURIComponent(team.uid)}&teamName=${encodeURIComponent(team.name)}`}
             className={clsx(btn.root, btn.medium, btn.link, btn.primary, hab.root)}
           >
-            <svg width="14" height="14" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <path d="M9 3.75V14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M3.75 9H14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 18 18"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <path
+                d="M9 3.75V14.25"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M3.75 9H14.25"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
             Submit a job
           </Link>
         )}
       </DetailsSectionHeader>
-      {emptySubmissions && <p className={s.empty}>There are no submitted roles.</p>}
+      {canReview && (
+        <div className={s.tabs}>
+          <RoleReviewTabs
+            value={tab}
+            onChange={(next) => {
+              setTab(next);
+              if (expanded) toggleExpanded();
+            }}
+            allLabel="Open Jobs"
+            allCount={openRoles.length}
+            inReviewCount={reviewReady ? reviewRoles.length : undefined}
+          />
+        </div>
+      )}
+      {tabEmpty && (
+        <p className={s.empty} role={review?.status === 'error' && showInReview ? 'alert' : undefined}>
+          {tabEmpty}
+        </p>
+      )}
+      {!canReview && emptySubmissions && <p className={s.empty}>There are no submitted roles.</p>}
 
       <div className={s.list}>
         {visible.map((role, index) => {

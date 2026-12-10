@@ -11,7 +11,8 @@ import { createFilterGetter } from '@/services/teams/utils/createFilterGetter';
 import { useJobsFilterStore } from '@/services/jobs/store';
 import { useInfiniteJobsList } from '@/services/jobs/hooks/useJobsQueries';
 import { useJobSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
-import { addPrivateLocationCounts } from '@/services/jobs/job-submissions';
+import { addPrivateLocationCounts, isDirectoryAdmin } from '@/services/jobs/job-submissions';
+import { useCurrentUserStore } from '@/services/auth/store';
 import {
   buildWorkplaceTypeFacetItems,
   filterStateFromURL,
@@ -30,6 +31,7 @@ import {
 } from '@/services/jobs/jobsParams';
 
 import { SavedJobsFilter } from './components/SavedJobsFilter/SavedJobsFilter';
+import { ReviewJobsFilter } from './components/ReviewJobsFilter/ReviewJobsFilter';
 import { ANY_OPTION_VALUE, SingleChoiceFilter } from './components/SingleChoiceFilter/SingleChoiceFilter';
 import { PayFilter } from './components/PayFilter/PayFilter';
 import { facetToFilterItems } from './utils/facetToFilterItems';
@@ -58,6 +60,12 @@ export function JobsFilterBody({ isLoggedIn }: JobsFilterBodyProps) {
     () => addPrivateLocationCounts(location, submissions.data ?? []),
     [location, submissions.data],
   );
+  /* LAB-3603 R7: the store viewer, because the cookie viewer carries no permissions. */
+  const currentUser = useCurrentUserStore((state) => state.currentUser);
+  const showReviewFilter = isLoggedIn && isDirectoryAdmin(currentUser);
+  const inReviewCount = submissions.isSuccess
+    ? (submissions.data ?? []).filter((item) => item.status === 'IN_REVIEW').length
+    : undefined;
   const { setParam, params } = useJobsFilterStore();
   const analytics = useJobsAnalytics();
 
@@ -137,6 +145,12 @@ export function JobsFilterBody({ isLoggedIn }: JobsFilterBodyProps) {
       {isLoggedIn && (
         <FilterSection title="My Activity">
           <SavedJobsFilter />
+        </FilterSection>
+      )}
+
+      {showReviewFilter && (
+        <FilterSection title="Review">
+          <ReviewJobsFilter count={inReviewCount} />
         </FilterSection>
       )}
 

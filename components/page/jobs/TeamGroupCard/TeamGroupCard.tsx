@@ -1,6 +1,6 @@
 'use client';
 
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import clsx from 'clsx';
@@ -20,6 +20,12 @@ import { ReferRoleRow, type RowApplyProps, type RowSaveProps } from './component
 import { OpenRoleRow } from './component/OpenRoleRow';
 import { isProtocolLabsTeam } from '@/services/jobs/protocol-labs-team';
 import { isDirectoryAdmin } from '@/services/jobs/job-submissions';
+import {
+  ROLE_REVIEW_TAB_ALL,
+  ROLE_REVIEW_TAB_IN_REVIEW,
+  RoleReviewTabs,
+  type RoleReviewTab,
+} from '@/components/page/jobs/RoleReviewTabs';
 
 import s from './TeamGroupCard.module.scss';
 import { useCurrentUserStore } from '@/services/auth/store';
@@ -64,6 +70,11 @@ interface TeamGroupCardProps {
     /** The team whose press is in flight, if any. */
     pendingTeamUid?: string | null;
   };
+  /**
+   * LAB-3603 R12: the viewer may read this team's review rows (Directory Admin, or an approved member of the
+   * team). The card then offers All jobs and In review. A boolean, so the memoized card keeps a stable prop.
+   */
+  canReview?: boolean;
 }
 
 function TeamGroupCardImpl({
@@ -74,17 +85,21 @@ function TeamGroupCardImpl({
   apply,
   save,
   openRole,
+  canReview = false,
 }: TeamGroupCardProps) {
   const [expanded, toggleExpanded] = useToggle(false);
-  const { team, roles, totalRoles } = group;
+  const [reviewTab, setReviewTab] = useState<RoleReviewTab>(ROLE_REVIEW_TAB_ALL);
+  const { team, roles: allRoles, totalRoles } = group;
+  const reviewRoles = canReview ? allRoles.filter((role) => role.listing?.status === 'IN_REVIEW') : [];
+  const showInReview = canReview && reviewTab === ROLE_REVIEW_TAB_IN_REVIEW;
+  const roles = showInReview ? reviewRoles : allRoles;
 
   const visibleRoles = expanded ? roles : roles.slice(0, INITIAL_ROLES_SHOWN);
   const collapsedRoles = expanded ? [] : roles.slice(INITIAL_ROLES_SHOWN);
   const currentUser = useCurrentUserStore((state) => state.currentUser);
-  const managesTeam =
-    isDirectoryAdmin(currentUser) || (currentUser?.leadingTeams ?? []).includes(team.uid);
-  const inReviewCount = managesTeam ? roles.filter((role) => role.listing?.status === 'IN_REVIEW').length : 0;
-  const newCount = managesTeam ? 0 : roles.filter((r) => isNew(getJobDate(r))).length;
+  const managesTeam = isDirectoryAdmin(currentUser) || (currentUser?.leadingTeams ?? []).includes(team.uid);
+  const inReviewCount = managesTeam ? allRoles.filter((role) => role.listing?.status === 'IN_REVIEW').length : 0;
+  const newCount = managesTeam ? 0 : allRoles.filter((r) => isNew(getJobDate(r))).length;
 
   const focusTags = useGetFocusTags(team);
   const teamTypeLabel = teamTypeDisplayLabel(team.teamType);
@@ -145,13 +160,23 @@ function TeamGroupCardImpl({
           <div className={s.countNumber}>{totalRoles}</div>
           <div className={s.countLabel}>{totalRoles === 1 ? 'open role' : 'open roles'}</div>
           {newCount > 0 && <div className={s.newCount}>+{newCount} new</div>}
-          {inReviewCount > 0 && (
-            <div className={`${s.newCount} ${s.reviewCount}`}>
-              {inReviewCount} in review
-            </div>
-          )}
+          {inReviewCount > 0 && <div className={`${s.newCount} ${s.reviewCount}`}>{inReviewCount} in review</div>}
         </div>
       </header>
+
+      {canReview && (
+        <RoleReviewTabs
+          value={reviewTab}
+          onChange={setReviewTab}
+          allLabel="All jobs"
+          allCount={allRoles.length}
+          inReviewCount={reviewRoles.length}
+        />
+      )}
+
+      {showInReview && roles.length === 0 && (
+        <p className={s.reviewEmpty}>There are no jobs in review for this team.</p>
+      )}
 
       <ul className={s.roleList}>
         {visibleRoles.map((role, idx) => (

@@ -21,7 +21,7 @@ import { jobAlertFilterStateFromURL, hasActiveFilters, filterStateToURLSearchPar
 import { SortDropdown } from '@/components/common/filters/SortDropdown/SortDropdown';
 import { SubmitRoleModal } from '@/components/page/jobs/SubmitRoleModal/SubmitRoleModal';
 import deals from '@/components/page/deals/DealsToolbar/DealsToolbar.module.scss';
-import { mergePrivateRoles } from '@/services/jobs/job-submissions';
+import { mergePrivateRoles, roleFromSubmission } from '@/services/jobs/job-submissions';
 import { useSubmitRoleStore } from '@/services/jobs/job-submission-store';
 import { useCanSubmitRole, useJobSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
 import { JOBS_SORT_OPTIONS, SHOW_JOB_BOARD_APPLY } from '@/services/jobs/constants';
@@ -136,6 +136,33 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
     deepLink: true,
   });
   const { viewer: boardViewer, flow, applyProps } = surface;
+  const submitted = useSubmitRoleStore((state) => state.submitted);
+  const clearSubmitted = useSubmitRoleStore((state) => state.actions.clearSubmitted);
+  const openedSubmission = useRef<string | null>(null);
+  useEffect(() => {
+    if (!submitted || openedSubmission.current === submitted.uid) return;
+    openedSubmission.current = submitted.uid;
+    document.querySelector(`[data-job-team="${CSS.escape(submitted.teamUid)}"]`)?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    });
+    const group = visibleGroups.find((item) => item.team.uid === submitted.teamUid && !item.team.boardGroup);
+    const uid = submitted.jobOpeningUid ?? submitted.uid;
+    const role =
+      group?.roles.find((item) => item.uid === uid || item.listing?.submissionUid === submitted.submissionUid) ??
+      roleFromSubmission(submitted);
+    const team = group?.team ?? {
+      uid: submitted.teamUid,
+      name: submitted.teamName,
+      logoUrl: null,
+      focusAreas: [],
+      subFocusAreas: [],
+    };
+    if (SHOW_JOB_BOARD_APPLY) {
+      flow.onViewJob({ role, teamId: team.uid, teamName: team.name, team });
+    }
+    clearSubmitted();
+  }, [submitted, visibleGroups, flow, clearSubmitted]);
   /* The banner's "Sign in". Signing in never resumes an application — only
      signing up does — so any `applyTo` left in the URL by an abandoned
      sign-up is dropped here rather than inherited through the round trip. */

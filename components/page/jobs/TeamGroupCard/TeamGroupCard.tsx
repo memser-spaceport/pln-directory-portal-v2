@@ -9,7 +9,7 @@ import { useToggle } from 'react-use';
 
 import type { IJobRole, IJobTeam, IJobTeamGroup } from '@/types/jobs.types';
 import { PAGE_ROUTES } from '@/utils/constants';
-import { getJobDate, isNew, teamInitials, teamTypeDisplayLabel } from '@/utils/jobs.utils';
+import { getJobDate, isNew, jobGroupKey, teamInitials, teamTypeDisplayLabel } from '@/utils/jobs.utils';
 import { TagsList } from '@/components/common/profile/TagsList';
 
 import { TeamNewsCountChip } from '@/components/page/team-news/TeamNewsCountChip';
@@ -97,7 +97,7 @@ function TeamGroupCardImpl({
     save && !save.memberTeamUids.has(team.uid) ? { memberUid: save.memberUid, savedScope: save.savedScope } : undefined;
 
   return (
-    <article className={clsx(s.card, isProtocolLabs && s.plCard)}>
+    <article className={clsx(s.card, isProtocolLabs && s.plCard)} data-job-team={jobGroupKey(team)}>
       <header className={s.header}>
         <div className={s.avatar}>
           {team.logoUrl ? (

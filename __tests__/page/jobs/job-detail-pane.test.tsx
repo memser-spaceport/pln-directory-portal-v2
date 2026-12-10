@@ -65,6 +65,23 @@ describe('the job detail pane', () => {
     }));
   });
 
+  it('shows the status pill on a role that is not live', () => {
+    renderPane({
+      role: role({
+        listing: {
+          status: 'IN_REVIEW',
+          submissionUid: 'sub-1',
+          jobOpeningUid: null,
+          canEdit: true,
+          canDecide: false,
+          canSetInactive: false,
+        },
+      }),
+    });
+
+    expect(screen.getByText('In review')).toBeInTheDocument();
+  });
+
   it('leads with the role, under the team that posted it', () => {
     renderPane();
 

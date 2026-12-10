@@ -180,7 +180,7 @@ const listingOf = (item: JobSubmissionItem): RoleListing => ({
   canSetInactive: item.canSetInactive,
 });
 
-const toRole = (item: JobSubmissionItem): IJobRole => ({
+export const roleFromSubmission = (item: JobSubmissionItem): IJobRole => ({
   uid: item.jobOpeningUid ?? item.uid,
   roleTitle: item.title,
   roleCategory: item.roleCategory,
@@ -275,7 +275,7 @@ export const mergePrivateRoles = (
       existing.listing = listing;
       continue;
     }
-    group.roles.push(toRole(item));
+    group.roles.push(roleFromSubmission(item));
   }
   return next;
 };

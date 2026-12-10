@@ -85,7 +85,10 @@ export function useJobSubmissionActions() {
   const create = useMutation({
     mutationFn: (input: { teamUid: string; fields: JobSubmissionFields }) =>
       createSubmission(input.teamUid, input.fields),
-    onSuccess: refresh,
+    onSuccess: (item) => {
+      applyWriteResult(item);
+      refresh();
+    },
   });
 
   const edit = useMutation({

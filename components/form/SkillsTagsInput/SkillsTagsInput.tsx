@@ -1,10 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Field } from '@base-ui-components/react/field';
 import clsx from 'clsx';
 import { uniq } from 'lodash';
-import { useFormContext } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 
 import { CloseIcon } from '@/components/icons';
 import { useMemberAnalytics } from '@/analytics/members.analytics';
@@ -17,6 +18,17 @@ interface SkillsTagsInputProps {
   selectLabel: string;
   placeholder?: string;
   suggestions?: string[];
+  isRequired?: boolean;
+  /** Keeps this suggestion at the top of the list. */
+  pinFirst?: string;
+  maxItems?: number;
+  maxItemLength?: number;
+  /** Skills split a pasted list. A location is one place, commas included. */
+  splitOnComma?: boolean;
+  /** Member-profile skill analytics. Off for other fields. */
+  trackCustom?: boolean;
+  /** Draws the list on document.body so a scrolling modal does not clip it. */
+  portalMenu?: boolean;
 }
 
 export function SkillsTagsInput({
@@ -24,16 +36,26 @@ export function SkillsTagsInput({
   selectLabel,
   placeholder = 'Add keyword',
   suggestions = [],
+  isRequired,
+  pinFirst,
+  maxItems,
+  maxItemLength,
+  splitOnComma = true,
+  trackCustom = true,
+  portalMenu = false,
 }: SkillsTagsInputProps) {
   const [inputText, setInputText] = useState('');
   const [isFocused, setIsFocused] = useState(false);
+  const [menuBox, setMenuBox] = useState<{ top: number; left: number; width: number } | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const {
     setValue,
-    getValues,
     formState: { errors },
   } = useFormContext();
-  const val = (getValues()[name] as string[]) ?? [];
+  const watched = useWatch({ name }) as string[] | undefined;
+  const val = watched ?? [];
   const { onMemberCustomSkillAdded } = useMemberAnalytics();
+  const atMax = maxItems !== undefined && val.length >= maxItems;
 
   const selectedLower = useMemo(() => new Set(val.map((item) => item.toLowerCase())), [val]);
 
@@ -49,11 +71,20 @@ export function SkillsTagsInput({
         if (!trimmedInputLower) return true;
         return item.toLowerCase().includes(trimmedInputLower);
       })
-      .sort((a, b) => a.localeCompare(b));
-  }, [selectedLower, suggestions, trimmedInputLower]);
+      .sort((a, b) => {
+        if (pinFirst) {
+          const pin = pinFirst.toLowerCase();
+          if (a.toLowerCase() === pin) return -1;
+          if (b.toLowerCase() === pin) return 1;
+        }
+        return a.localeCompare(b);
+      });
+  }, [pinFirst, selectedLower, suggestions, trimmedInputLower]);
 
   const canAddCustom =
+    !atMax &&
     trimmedInput.length > 0 &&
+    (maxItemLength === undefined || trimmedInput.length <= maxItemLength) &&
     !selectedLower.has(trimmedInputLower) &&
     !suggestions.some((item) => item.toLowerCase() === trimmedInputLower);
 
@@ -65,22 +96,21 @@ export function SkillsTagsInput({
   };
 
   const commitTitles = (text: string) => {
-    const parsed = text
-      .trim()
-      .split(',')
+    const parsed = (splitOnComma ? text.trim().split(',') : [text.trim()])
       .map((item) => resolveTitle(item))
-      .filter(Boolean);
+      .filter((item) => item && (maxItemLength === undefined || item.length <= maxItemLength));
 
     if (parsed.length === 0) return;
 
     const next = [...val];
     const nextLower = new Set(val.map((item) => item.toLowerCase()));
     for (const title of parsed) {
+      if (maxItems !== undefined && next.length >= maxItems) break;
       const key = title.toLowerCase();
       if (nextLower.has(key)) continue;
       nextLower.add(key);
       next.push(title);
-      if (suggestions.length > 0 && !suggestions.some((item) => item.toLowerCase() === key)) {
+      if (trackCustom && suggestions.length > 0 && !suggestions.some((item) => item.toLowerCase() === key)) {
         onMemberCustomSkillAdded();
       }
     }
@@ -95,12 +125,56 @@ export function SkillsTagsInput({
     setInputText('');
   };
 
+  const placeMenu = () => {
+    const box = wrapRef.current?.getBoundingClientRect();
+    if (!box) return;
+    setMenuBox({ top: box.bottom + 4, left: box.left, width: box.width });
+  };
+
+  const showMenu = isFocused && !atMax && (canAddCustom || filteredSuggestions.length > 0);
+  const menu = showMenu ? (
+    <ul
+      className={clsx(t.suggestions, portalMenu && t.suggestionsPortal)}
+      role="listbox"
+      style={portalMenu && menuBox ? { top: menuBox.top, left: menuBox.left, width: menuBox.width } : undefined}
+    >
+      {canAddCustom && (
+        <li>
+          <button
+            type="button"
+            className={clsx(t.suggestionItem, t.suggestionItemCustom)}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => commitTitles(trimmedInput)}
+          >
+            Add &ldquo;{trimmedInput}&rdquo;
+          </button>
+        </li>
+      )}
+      {filteredSuggestions.map((item) => (
+        <li key={item}>
+          <button
+            type="button"
+            className={t.suggestionItem}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => commitSuggestion(item)}
+          >
+            {item}
+          </button>
+        </li>
+      ))}
+    </ul>
+  ) : null;
+
   return (
     <div className={s.Content}>
-      <div className={s.inputLabel}>{selectLabel}</div>
+      <div className={clsx(s.inputLabel, { [s.required]: isRequired })}>{selectLabel}</div>
       <div
+        ref={wrapRef}
         className={t.fieldWrap}
-        onFocus={() => setIsFocused(true)}
+        onFocus={() => {
+          setIsFocused(true);
+          if (portalMenu) placeMenu();
+        }}
         onBlur={(event) => {
           const next = event.relatedTarget as Node | null;
           if (next && event.currentTarget.contains(next)) return;
@@ -131,7 +205,10 @@ export function SkillsTagsInput({
               placeholder={val.length > 0 ? '' : placeholder}
               className={clsx(s.textInput, { [s.hidePlaceholder]: val.length > 0 })}
               value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
+              onChange={(e) => {
+                setInputText(e.target.value);
+                if (portalMenu) placeMenu();
+              }}
               onBlur={() => {
                 if (inputText.trim() === '') return;
                 commitTitles(inputText);
@@ -160,35 +237,11 @@ export function SkillsTagsInput({
             </button>
           )}
         </div>
-        {isFocused && (canAddCustom || filteredSuggestions.length > 0) && (
-          <ul className={t.suggestions} role="listbox">
-            {canAddCustom && (
-              <li>
-                <button
-                  type="button"
-                  className={clsx(t.suggestionItem, t.suggestionItemCustom)}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => commitTitles(trimmedInput)}
-                >
-                  Add &ldquo;{trimmedInput}&rdquo;
-                </button>
-              </li>
-            )}
-            {filteredSuggestions.map((item) => (
-              <li key={item}>
-                <button
-                  type="button"
-                  className={t.suggestionItem}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => commitSuggestion(item)}
-                >
-                  {item}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        {portalMenu && menu && menuBox ? createPortal(menu, document.body) : menu}
       </div>
+      {typeof (errors[name] as { message?: unknown } | undefined)?.message === 'string' && (
+        <p className={s.errorMsg}>{(errors[name] as { message: string }).message}</p>
+      )}
     </div>
   );
 }

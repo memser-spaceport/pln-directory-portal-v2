@@ -11,6 +11,7 @@ import { Modal } from '@/components/common/Modal';
 import { CloseIcon } from '@/components/icons';
 import { FormField } from '@/components/form/FormField';
 import { FormSelect } from '@/components/form/FormSelect';
+import { SkillsTagsInput } from '@/components/form/SkillsTagsInput';
 import type { Option } from '@/components/form/FormSelect/types';
 import { FormEditor } from '@/components/form/FormEditor/FormEditor';
 import { toast } from '@/components/core/ToastContainer';
@@ -38,7 +39,7 @@ interface FormValues {
   roleCategory: Option | null;
   seniority: Option | null;
   workMode: Option | null;
-  locations: (Option | null)[];
+  locations: string[];
   description: string;
   applyUrl: string;
 }
@@ -52,14 +53,6 @@ const withHttpProtocol = (value: string) => {
   const trimmed = value.trim();
   if (!trimmed || /^https?:\/\//i.test(trimmed)) return trimmed;
   return `https://${trimmed}`;
-};
-
-const locationChoices = (places: string[], rows: (Option | null)[], index: number): Option[] => {
-  const current = rows[index]?.value;
-  const taken = new Set(rows.map((row, rowIndex) => (rowIndex === index ? '' : row?.value)).filter(Boolean));
-  const names = [REMOTE_LOCATION, ...places.filter((name) => name && name !== REMOTE_LOCATION)];
-  if (current && !names.includes(current)) names.push(current);
-  return names.filter((name) => !taken.has(name)).map((name) => ({ label: name, value: name }));
 };
 
 const SENIORITY_OPTIONS: Option[] = ROLE_SENIORITY_VALUES.map((value) => ({
@@ -77,7 +70,7 @@ const EMPTY: FormValues = {
   roleCategory: null,
   seniority: null,
     workMode: null,
-    locations: [null],
+    locations: [],
     description: '',
     applyUrl: '',
   };
@@ -103,17 +96,9 @@ const schemaFor = (askTeam: boolean) =>
     workMode: requiredOption(),
     locations: yup
       .array()
-      .of(
-        yup
-          .mixed<Option>()
-          .nullable()
-          .test('picked', 'Required', (value) => Boolean(value && value.value)),
-      )
+      .of(yup.string().trim().min(1).max(200))
       .min(1, 'Required')
-      .test('unique', 'Choose each location once.', (values) => {
-        const picked = (values ?? []).map((value) => value?.value).filter(Boolean);
-        return new Set(picked).size === picked.length;
-      }),
+      .max(20, 'Max. 20 locations.'),
     description: yup
       .string()
       .test('not-empty-html', 'Required', (value) => hasRichTextContent(value))
@@ -186,10 +171,8 @@ export function SubmitRoleModal() {
     reset,
     setValue,
     getValues,
-    watch,
     formState: { isValid },
   } = methods;
-  const locationRows = watch('locations');
 
   useEffect(() => setPortalTarget(document.body), []);
 
@@ -218,9 +201,7 @@ export function SubmitRoleModal() {
             roleCategory: category,
             seniority,
             workMode,
-            locations: editing.location.length
-              ? editing.location.map((value) => ({ label: value, value }))
-              : [null],
+            locations: editing.location,
             description: editing.descriptionHtml ?? '',
             applyUrl: editing.applyUrl ?? '',
           }
@@ -291,11 +272,7 @@ export function SubmitRoleModal() {
   const submit = handleSubmit(async (values) => {
     const teamUid = askTeam ? values.team?.value : soleTeam?.uid;
     if (!teamUid) return;
-    const location = values.locations.map((option) => option?.value).filter((value): value is string => Boolean(value));
-    if (location.length === 0 || location.length > 20) {
-      methods.setError('locations', { message: 'Choose at least one location.' });
-      return;
-    }
+    const location = values.locations.map((value) => value.trim()).filter(Boolean);
     const fields: JobSubmissionFields = {
       roleTitle: values.roleTitle.trim(),
       roleCategory: values.roleCategory!.value,
@@ -311,12 +288,13 @@ export function SubmitRoleModal() {
         onClose();
         return;
       }
-      await create.mutateAsync({ teamUid, fields });
+      const created = await create.mutateAsync({ teamUid, fields });
       analytics.onJobSubmitFormSubmitted({ team_id: teamUid });
       toast.success(
         `${fields.roleTitle} is submitted for review. It's in your team's card, marked In review, until the PL team approves it.`,
       );
-      onClose();
+      setAdminTeams([]);
+      actions.noteSubmitted(created);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'The request failed.');
     }
@@ -396,52 +374,19 @@ export function SubmitRoleModal() {
                   isRequired
                   menuPortalTarget={portalTarget}
                 />
-                <div className={s.locations}>
-                  {(locationRows ?? [null]).map((row, index) => (
-                    <div key={`${index}-${row?.value ?? 'empty'}`} className={s.locationRow}>
-                      <FormSelect
-                        name={`locations.${index}`}
-                        label={index === 0 ? 'Location' : undefined}
-                        aria-label={index === 0 ? undefined : 'Another location'}
-                        placeholder="Select"
-                        options={locationChoices(places, locationRows ?? [], index)}
-                        isRequired={index === 0}
-                        menuPortalTarget={portalTarget}
-                      />
-                      {(locationRows ?? []).length > 1 && (
-                        <button
-                          type="button"
-                          className={s.removeLocation}
-                          onClick={() => {
-                            const next = (getValues('locations') ?? []).filter((_, rowIndex) => rowIndex !== index);
-                            setValue('locations', next.length ? next : [null], { shouldValidate: true, shouldDirty: true });
-                          }}
-                          aria-label="Remove location"
-                        >
-                          <CloseIcon width={16} height={16} color="#455468" />
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                  {(locationRows ?? []).length < 20 && (
-                    <button
-                      type="button"
-                      className={s.addLocation}
-                      onClick={() =>
-                        setValue('locations', [...(getValues('locations') ?? []), null], {
-                          shouldValidate: true,
-                          shouldDirty: true,
-                        })
-                      }
-                    >
-                      <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <path d="M9 3.75V14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                        <path d="M3.75 9H14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                      </svg>
-                      Add a location
-                    </button>
-                  )}
-                </div>
+                <SkillsTagsInput
+                  name="locations"
+                  selectLabel="Location"
+                  placeholder="Add a location"
+                  isRequired
+                  pinFirst={REMOTE_LOCATION}
+                  maxItems={20}
+                  maxItemLength={200}
+                  splitOnComma={false}
+                  trackCustom={false}
+                  portalMenu
+                  suggestions={[REMOTE_LOCATION, ...places.filter((name) => name && name !== REMOTE_LOCATION)]}
+                />
               </div>
               <FormEditor
                 name="description"

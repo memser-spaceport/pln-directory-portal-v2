@@ -4,7 +4,8 @@ import { notFound } from 'next/navigation';
 import { getMember } from '@/services/members.service';
 import { getCookiesFromHeaders } from '@/utils/next-helpers';
 import { PAGE_ROUTES, SOCIAL_IMAGE_URL } from '@/utils/constants';
-import { absoluteUrl, EMPTY_PROFILE_ROBOTS, memberBioSnippet, PROFILE_ERROR_ROBOTS } from '@/utils/seo';
+import { absoluteUrl, EMPTY_PROFILE_ROBOTS, PROFILE_ERROR_ROBOTS } from '@/utils/seo';
+import { memberDescription } from '@/utils/member/memberDescription';
 import { isMemberIndexable } from '@/utils/member-indexing';
 
 type LayoutProps = {
@@ -61,7 +62,7 @@ export async function generateMetadata({ params }: LayoutProps): Promise<Metadat
   }
 
   const member = result.data.formattedData;
-  const description = memberBioSnippet(member.bio) || `${member.name} on Protocol Labs Directory`;
+  const description = memberDescription(member) || `${member.name} on Protocol Labs Directory`;
   const image = member.profile || SOCIAL_IMAGE_URL;
 
   const indexable = isMemberIndexable({ bio: member.bio, hasPhoto: !!(member.profile || member.imageUid) });

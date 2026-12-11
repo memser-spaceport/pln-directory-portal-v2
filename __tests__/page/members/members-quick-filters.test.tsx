@@ -19,6 +19,7 @@ const TOTALS: Record<string, number> = {
 };
 
 let mockRecentTotal: number | undefined = TOTALS['isRecent=true'];
+let mockCardState: 'ready' | 'loading' | 'error' = 'ready';
 
 const mockPreviewCalls: { query: string | undefined; limit: number; sort: string }[] = [];
 
@@ -51,6 +52,9 @@ jest.mock('@/components/page/members/MembersQuickFilters/hooks/useGetMembersPrev
     if (query === 'isRecent=true') {
       return { data: mockRecentTotal === undefined ? undefined : { total: mockRecentTotal, items: [] } };
     }
+    if (mockCardState !== 'ready') {
+      return { data: undefined, isError: mockCardState === 'error' };
+    }
     return {
       data: {
         total: TOTALS[query],
@@ -71,6 +75,7 @@ describe('MembersQuickFilters', () => {
   beforeEach(() => {
     mockPreviewCalls.length = 0;
     mockRecentTotal = TOTALS['isRecent=true'];
+    mockCardState = 'ready';
     mockRoles = { ...DEFAULT_ROLES };
     mockStats = { data: STATS, isLoading: false, isError: false };
     mockStatsQueries.length = 0;
@@ -231,6 +236,29 @@ describe('MembersQuickFilters', () => {
       'href',
       '/members/isInvestor=true-1',
     );
+  });
+
+  it('holds the count and rows with placeholders while the preview loads', () => {
+    mockCardState = 'loading';
+    render(<MembersQuickFilters totalMembers={27} />);
+
+    const founders = screen.getByRole('region', { name: 'Founders' });
+    expect(founders).toHaveAttribute('aria-busy', 'true');
+    expect(within(founders).getByText('Anyone with founder in their role')).toBeInTheDocument();
+    expect(within(founders).getByRole('button', { name: 'See all Founders' })).toBeInTheDocument();
+    expect(within(founders).queryByRole('link')).not.toBeInTheDocument();
+    expect(founders.querySelectorAll('.react-loading-skeleton')).toHaveLength(10);
+  });
+
+  it('leaves the count and rows empty when the preview fails', () => {
+    mockCardState = 'error';
+    render(<MembersQuickFilters totalMembers={27} />);
+
+    const founders = screen.getByRole('region', { name: 'Founders' });
+    expect(founders).toHaveAttribute('aria-busy', 'false');
+    expect(within(founders).getByText('Anyone with founder in their role')).toBeInTheDocument();
+    expect(within(founders).queryByRole('link')).not.toBeInTheDocument();
+    expect(founders.querySelector('.react-loading-skeleton')).not.toBeInTheDocument();
   });
 
   it.each([

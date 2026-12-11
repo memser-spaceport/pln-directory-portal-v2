@@ -13,6 +13,7 @@ const TOTALS: Record<string, number> = {
 };
 
 let mockRecentTotal: number | undefined = TOTALS['isRecent=true'];
+let mockCardState: 'ready' | 'loading' | 'error' = 'ready';
 
 const mockPreviewCalls: { query: string; limit: number; sort: string | undefined }[] = [];
 
@@ -38,6 +39,9 @@ jest.mock('@/components/page/teams/TeamsQuickFilters/hooks/useGetTeamsPreview', 
     if (query === 'isRecent=true') {
       return { data: mockRecentTotal === undefined ? undefined : { total: mockRecentTotal, entries: [] } };
     }
+    if (mockCardState !== 'ready') {
+      return { data: undefined, isError: mockCardState === 'error' };
+    }
     return {
       data: {
         total: TOTALS[query],
@@ -61,6 +65,7 @@ describe('TeamsQuickFilters', () => {
   beforeEach(() => {
     mockPreviewCalls.length = 0;
     mockRecentTotal = TOTALS['isRecent=true'];
+    mockCardState = 'ready';
     mockStats = { data: STATS, isLoading: false, isError: false };
     mockStatsQueries.length = 0;
     setUrlParams('');
@@ -198,6 +203,30 @@ describe('TeamsQuickFilters', () => {
     expect(allTeamsHeading()).toBeInTheDocument();
     expect(screen.getByText('Teams with an investment fund profile')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /First of isFund=true/ })).toHaveAttribute('href', '/teams/isFund=true-1');
+  });
+
+  it('holds the count and rows with placeholders while the preview loads', () => {
+    mockCardState = 'loading';
+    render(<TeamsQuickFilters totalTeams={25} />);
+
+    const startups = screen.getByRole('region', { name: 'Startups' });
+    expect(startups).toHaveAttribute('aria-busy', 'true');
+    expect(within(startups).getByRole('heading', { name: 'Startups' })).toBeInTheDocument();
+    expect(within(startups).getByText('Teams at Pre-seed to Series E')).toBeInTheDocument();
+    expect(within(startups).getByRole('button', { name: 'See all Startups' })).toBeInTheDocument();
+    expect(within(startups).queryByRole('link')).not.toBeInTheDocument();
+    expect(startups.querySelectorAll('.react-loading-skeleton')).toHaveLength(10);
+  });
+
+  it('leaves the count and rows empty when the preview fails', () => {
+    mockCardState = 'error';
+    render(<TeamsQuickFilters totalTeams={25} />);
+
+    const startups = screen.getByRole('region', { name: 'Startups' });
+    expect(startups).toHaveAttribute('aria-busy', 'false');
+    expect(within(startups).getByText('Teams at Pre-seed to Series E')).toBeInTheDocument();
+    expect(within(startups).queryByRole('link')).not.toBeInTheDocument();
+    expect(startups.querySelector('.react-loading-skeleton')).not.toBeInTheDocument();
   });
 
   it.each([

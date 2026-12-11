@@ -74,13 +74,19 @@ Choosing a pill SHALL first clear every pill param — `roles`, `isInvestor`, `i
 
 ### Requirement: Collection cards at rest
 
-When no list filter and no search is set (sort, view type and other URL params such as `utm_*` do not count), the page SHALL show three cards above the list: Founders ("Anyone with founder in their role"), Investors ("Members with an investor profile") and Researchers ("Anyone with research in their role"). Each card SHALL have an abstract art cover with a frosted panel holding its title, count and description, a "See all" button, and the first 3 members from `/v1/members-search` with the pill's params, `limit=3` and the list's sort (`sort=priority:asc` when the URL has none), in the API's order, with the viewer's token, each with avatar, name and "Team · Role", linking to `/members/<uid>`. "See all" and a press anywhere on the card outside a member link SHALL apply that card's pill. On phones the cards SHALL show the cover only. Any filter, search or pill SHALL hide the cards. An "All members N" heading (N = the list total) SHALL sit between the cards and the list, at rest only.
+When no list filter and no search is set (sort, view type and other URL params such as `utm_*` do not count), the page SHALL show three cards above the list: Founders ("Anyone with founder in their role"), Investors ("Members with an investor profile") and Researchers ("Anyone with research in their role"). Each card SHALL have an abstract art cover with a frosted panel holding its title, count and description, a "See all" button, and the first 3 members from `/v1/members-search` with the pill's params, `limit=3` and the list's sort (`sort=priority:asc` when the URL has none), in the API's order, with the viewer's token, each with avatar, name and "Team · Role", linking to `/members/<uid>`. "See all" and a press anywhere on the card outside a member link SHALL apply that card's pill. While a card's preview has not arrived, placeholders SHALL hold the count and the three rows, each row a circle and two lines in the row's own size. If the preview fails, the count and the rows SHALL stay empty; the title, description and See all stay. On phones the cards SHALL show the cover only. Any filter, search or pill SHALL hide the cards. An "All members N" heading (N = the list total) SHALL sit between the cards and the list, at rest only.
 
 #### Scenario: See all
 
 - **GIVEN** the viewer at rest on `/members`
 - **WHEN** they press See all on the Researchers card
 - **THEN** the Researchers pill is pressed and the cards go
+
+#### Scenario: Preview still loading
+
+- **GIVEN** the viewer at rest on `/members`
+- **WHEN** a card's preview has not arrived
+- **THEN** that card shows its title, description and See all, and placeholders for the count and the three rows
 
 ### Requirement: Collection header for a chosen pill
 
@@ -100,7 +106,7 @@ When Founders, Investors, Researchers or New this month is pressed, the page SHA
 
 ### Requirement: Default order by team priority
 
-The sort dropdown (toolbar from 1024px, mobile Filters bar below) SHALL offer Default, A-Z (Ascending) and Z-A (Descending), in that order. With no `sort` param (or `sort=Name,default`) the list SHALL be in Default order and Default SHALL show as selected. Default orders members by the priority of their main team (lower first; no main team or no priority last), then by name and uid; the API owns that order. Every `/v1/members-search` list request (the first page, later pages and the collection card previews) SHALL send `sort=priority:asc` in that case, and the URL's `Field,dir` lowercased as `field:dir` otherwise (`Name,asc|desc` → `name:asc|desc`), so a card's first members are the ones "See all" shows first. The server page and the browser SHALL build the sort the same way. Choosing Default SHALL remove the `sort` param; choosing A-Z or Z-A SHALL set `Name,asc` or `Name,desc`. The stats request SHALL NOT send `sort`. `sort` SHALL not count as a filter, and Reset SHALL not change because of it. With a search term the API keeps the order search had before LAB-3573.
+The sort dropdown (toolbar from 1024px, mobile Filters bar below) SHALL offer Default, A-Z (Ascending) and Z-A (Descending), in that order. With no `sort` param (or `sort=Name,default`) the list SHALL be in Default order and Default SHALL show as selected. Default orders members by the priority of their main team (lower first; no main team or no priority last), then by how much of the profile is filled (higher first), then by uid; the API owns that order. Every `/v1/members-search` list request (the first page, later pages and the collection card previews) SHALL send `sort=priority:asc` in that case, and the URL's `Field,dir` lowercased as `field:dir` otherwise (`Name,asc|desc` → `name:asc|desc`), so a card's first members are the ones "See all" shows first. The server page and the browser SHALL build the sort the same way. Choosing Default SHALL remove the `sort` param; choosing A-Z or Z-A SHALL set `Name,asc` or `Name,desc`. The stats request SHALL NOT send `sort`. `sort` SHALL not count as a filter, and Reset SHALL not change because of it. With a search term the API keeps the order search had before LAB-3573.
 
 The Impact order (`sort=impact:desc`, LAB-3573) was withdrawn after stakeholder feedback: the list no longer offers or requests it.
 

@@ -1,10 +1,13 @@
 import { MouseEvent } from 'react';
+import Skeleton from 'react-loading-skeleton';
+import 'react-loading-skeleton/dist/skeleton.css';
 
 import { ArrowRightIcon } from '@/components/icons';
 
+import { ENTRY_PLACEHOLDERS } from '../../constants';
 import { DirectoryCollection } from '../../types';
 import { AbstractArt } from './components/AbstractArt';
-import { CollectionEntry } from './components/CollectionEntry';
+import { CollectionEntry, CollectionEntrySkeleton } from './components/CollectionEntry';
 
 import s from './CollectionCard.module.scss';
 
@@ -30,13 +33,31 @@ export function CollectionCard(props: Props) {
   };
 
   return (
-    <section className={s.card} onClick={handleCardClick} aria-label={collection.title}>
+    <section
+      className={s.card}
+      onClick={handleCardClick}
+      aria-label={collection.title}
+      aria-busy={collection.isLoading}
+    >
       <div className={s.cover}>
         <AbstractArt seed={`${artSeed}-${collection.key}`} tone={tone} className={s.art} />
         <div className={s.coverHeader}>
           <div className={s.heading}>
             <h2 className={s.title}>
-              {collection.title} {collection.total !== undefined && <span className={s.count}>{collection.total}</span>}
+              {collection.title}{' '}
+              {collection.isLoading ? (
+                <span className={s.countSkeleton} aria-hidden="true">
+                  <Skeleton
+                    width={24}
+                    height={14}
+                    borderRadius={4}
+                    baseColor="rgba(255, 255, 255, 0.35)"
+                    highlightColor="rgba(255, 255, 255, 0.6)"
+                  />
+                </span>
+              ) : (
+                collection.total !== undefined && <span className={s.count}>{collection.total}</span>
+              )}
             </h2>
             <p className={s.description}>{collection.description}</p>
           </div>
@@ -47,9 +68,9 @@ export function CollectionCard(props: Props) {
         </div>
       </div>
       <div className={s.people}>
-        {collection.entries.map((entry) => (
-          <CollectionEntry key={entry.id} entry={entry} />
-        ))}
+        {collection.isLoading
+          ? ENTRY_PLACEHOLDERS.map((index) => <CollectionEntrySkeleton key={index} isSquare={collection.isSquare} />)
+          : collection.entries.map((entry) => <CollectionEntry key={entry.id} entry={entry} />)}
       </div>
     </section>
   );

@@ -25,7 +25,7 @@ export function useMembersQuickFilters() {
     () => getPillParams({ founderRoles: founderRoles.data, researchRoles: researchRoles.data }),
     [founderRoles.data, researchRoles.data],
   );
-  const previews = useCollectionPreviews(pillParamsByKey, params.get('sort'));
+  const { previews, loading } = useCollectionPreviews(pillParamsByKey, params.get('sort'));
   const hiddenKeys = getHiddenPills({ founderRoles, researchRoles, recent: previews.recent });
   const activePill = getActivePill({ params, pillParamsByKey, hiddenKeys });
   const isPillPending = isRolePillPending({
@@ -52,7 +52,7 @@ export function useMembersQuickFilters() {
       previews,
       hiddenKeys,
     }),
-    collections: buildCollections({ previews, hiddenKeys }),
+    collections: buildCollections({ previews, hiddenKeys, loading }),
     isAtRest: countMembersFilters(params) === 0,
     summary,
     choose,

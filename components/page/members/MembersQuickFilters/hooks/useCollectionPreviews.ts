@@ -1,12 +1,12 @@
 import { toMembersApiSort } from '@/services/members/utils/toMembersApiSort';
 import { COLLECTION_PREVIEW_LIMIT, COUNT_ONLY_LIMIT } from '@/components/page/DirectoryCollections/constants';
 
-import { PillParamsByKey, PreviewsByKey } from '../types';
+import { PillParamsByKey } from '../types';
 import { toMembersSearchQuery } from '../utils/toMembersSearchQuery';
 import { useGetMembersPreview } from './useGetMembersPreview';
 
 /** One viewer-scoped members-search per pill, in the page's sort: the cards' first members and every pill's count. */
-export function useCollectionPreviews(pillParamsByKey: PillParamsByKey, urlSort: string | null): PreviewsByKey {
+export function useCollectionPreviews(pillParamsByKey: PillParamsByKey, urlSort: string | null) {
   const sort = toMembersApiSort(urlSort);
   const founders = useGetMembersPreview({
     query: toMembersSearchQuery(pillParamsByKey.founders),
@@ -30,5 +30,16 @@ export function useCollectionPreviews(pillParamsByKey: PillParamsByKey, urlSort:
     sort: toMembersApiSort(null),
   });
 
-  return { founders: founders.data, investors: investors.data, researchers: researchers.data, recent: recent.data };
+  return {
+    previews: { founders: founders.data, investors: investors.data, researchers: researchers.data, recent: recent.data },
+    loading: {
+      founders: isPreviewLoading(founders),
+      investors: isPreviewLoading(investors),
+      researchers: isPreviewLoading(researchers),
+    },
+  };
+}
+
+function isPreviewLoading(query: { data?: unknown; isError?: boolean }) {
+  return query.data === undefined && !query.isError;
 }

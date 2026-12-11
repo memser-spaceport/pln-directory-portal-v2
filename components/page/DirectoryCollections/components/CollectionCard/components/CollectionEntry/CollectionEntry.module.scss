@@ -58,3 +58,27 @@
 .square {
   border-radius: 8px;
 }
+
+.placeholder:hover {
+  background: none;
+}
+
+.imageSkeleton {
+  display: block;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  line-height: 1;
+}
+
+.nameSkeleton {
+  display: block;
+  height: 20px;
+  line-height: 20px;
+}
+
+.sublineSkeleton {
+  display: block;
+  height: 18px;
+  line-height: 18px;
+}

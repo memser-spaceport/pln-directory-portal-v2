@@ -95,6 +95,15 @@
   line-height: 20px;
 }
 
+// The count's line box, on the glass bar. Light bars: the default grey skeleton would sit on the dark glass.
+.countSkeleton {
+  display: inline-block;
+  margin-left: 4px;
+  height: 20px;
+  line-height: 20px;
+  vertical-align: middle;
+}
+
 .description {
   margin: 0;
   color: rgba(255, 255, 255, 0.86);

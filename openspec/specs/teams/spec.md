@@ -119,13 +119,19 @@ Choosing a pill SHALL first clear every pill param — `fundingStage`, `isFund`,
 
 ### Requirement: Teams collection cards at rest
 
-When no list filter and no search is set (sort, page, the Following tab and URL params the list does not track do not count), the page SHALL show three cards above the list: Startups ("Teams at Pre-seed to Series E"), Investment funds ("Teams with an investment fund profile") and Research teams ("Teams tagged DeSci, Frontier Tech or BCI"), with the same cover, panel, count and "See all" as the Members cards. Each card SHALL list the first 3 teams from `/v1/teams-search` with the pill's params, `limit=3` and the page's sort, each with its logo (or the default team logo), name and its first two industry tags joined with " · ", linking to `/teams/<uid>`. "See all" and a press anywhere on the card outside a team link SHALL apply that card's pill. An "All teams N" heading (N = the list total) SHALL sit between the cards and the list, at rest only. Any filter, search or pill SHALL hide the cards. The team grid SHALL fill the content width so its edges line up with the pills and cards.
+When no list filter and no search is set (sort, page, the Following tab and URL params the list does not track do not count), the page SHALL show three cards above the list: Startups ("Teams at Pre-seed to Series E"), Investment funds ("Teams with an investment fund profile") and Research teams ("Teams tagged DeSci, Frontier Tech or BCI"), with the same cover, panel, count and "See all" as the Members cards. Each card SHALL list the first 3 teams from `/v1/teams-search` with the pill's params, `limit=3` and the page's sort, each with its logo (or the default team logo), name and its first two industry tags joined with " · ", linking to `/teams/<uid>`. "See all" and a press anywhere on the card outside a team link SHALL apply that card's pill. While a card's preview has not arrived, placeholders SHALL hold the count and the three rows, each row a rounded square and two lines in the row's own size. If the preview fails, the count and the rows SHALL stay empty; the title, description and See all stay. An "All teams N" heading (N = the list total) SHALL sit between the cards and the list, at rest only. Any filter, search or pill SHALL hide the cards. The team grid SHALL fill the content width so its edges line up with the pills and cards.
 
 #### Scenario: See all
 
 - **GIVEN** the viewer at rest on `/teams`
 - **WHEN** they press See all on the Investment funds card
 - **THEN** the Investment funds pill is pressed and the cards go
+
+#### Scenario: Preview still loading
+
+- **GIVEN** the viewer at rest on `/teams`
+- **WHEN** a card's preview has not arrived
+- **THEN** that card shows its title, description and See all, and placeholders for the count and the three rows
 
 ### Requirement: Teams collection header for a chosen pill
 

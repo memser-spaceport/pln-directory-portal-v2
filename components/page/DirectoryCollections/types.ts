@@ -25,6 +25,10 @@ export interface DirectoryCollection<K extends string = string> {
   description: string;
   total?: number;
   entries: CollectionEntry[];
+  /** The preview has not arrived. The count and the rows are placeholders. */
+  isLoading: boolean;
+  /** Team logos sit in a rounded square; member photos in a circle. */
+  isSquare?: boolean;
 }
 
 export interface CollectionPreview {

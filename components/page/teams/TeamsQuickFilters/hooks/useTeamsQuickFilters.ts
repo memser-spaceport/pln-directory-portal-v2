@@ -14,7 +14,7 @@ import { useCollectionPreviews } from './useCollectionPreviews';
 
 export function useTeamsQuickFilters() {
   const { params, setAllParams } = useTeamFilterStore();
-  const previews = useCollectionPreviews(params.get('sort'));
+  const { previews, loading } = useCollectionPreviews(params.get('sort'));
   const hiddenKeys: PillKey[] = isRecentPillHidden(previews.recent) ? ['recent'] : [];
   const activePill = getActivePill({
     params,
@@ -40,7 +40,7 @@ export function useTeamsQuickFilters() {
       previews,
       hiddenKeys,
     }),
-    collections: buildCollections(previews),
+    collections: buildCollections(previews, loading),
     isAtRest: countTeamsFilters(params) === 0,
     summary,
     choose,

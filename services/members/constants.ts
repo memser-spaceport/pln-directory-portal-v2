@@ -32,7 +32,7 @@ export enum MembersQueryKeys {
  */
 export const MEMBERS_SEARCH_QS_OPTIONS = { arrayFormat: 'repeat' } as const;
 
-/** The members list's Default order (LAB-3573): by the priority of each member's main team. */
+/** The members list's Default order (LAB-3573): main-team priority, then profile fill. */
 export const MEMBERS_DEFAULT_API_SORT = 'priority:asc';
 
 /** The member viewers page, `/members/{uid}/viewers` (LAB-3547). Off: the route is a 404. */

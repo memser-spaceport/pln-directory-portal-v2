@@ -19,7 +19,24 @@ import { PENDING_SAVE_STORAGE_KEY } from '@/services/job-alerts/constants';
 import { filterStateFromURL, jobGroupKey } from '@/utils/jobs.utils';
 import { jobAlertFilterStateFromURL, hasActiveFilters, filterStateToURLSearchParams } from '@/utils/job-alerts.utils';
 import { SortDropdown } from '@/components/common/filters/SortDropdown/SortDropdown';
+import { SubmitRoleModal } from '@/components/page/jobs/SubmitRoleModal/SubmitRoleModal';
+import deals from '@/components/page/deals/DealsToolbar/DealsToolbar.module.scss';
+import {
+  canSeeTeamReview,
+  filterReviewQueue,
+  isDirectoryAdmin,
+  mergePrivateRoles,
+  roleFromSubmission,
+  unionSubmissions,
+} from '@/services/jobs/job-submissions';
+import { IN_REVIEW_VALUE, REVIEW_PARAM } from '@/services/jobs/reviewParam';
+import { useCurrentUserStore } from '@/services/auth/store';
+import { unionViewerInfo } from '@/components/page/team-details/utils/viewerPermissions';
+import { EmptyState } from '@/components/common/EmptyState';
+import { useSubmitRoleStore } from '@/services/jobs/job-submission-store';
+import { useCanSubmitRole, useJobSubmissions, useReviewSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
 import { JOBS_SORT_OPTIONS, SHOW_JOB_BOARD_APPLY } from '@/services/jobs/constants';
+import { URL_QUERY_VALUE_SEPARATOR } from '@/utils/constants';
 import { withPendingApply } from '@/services/jobs/job-apply-resume';
 import { JOB_DETAIL_PARAM } from '@/services/jobs/job-detail-link';
 import { useJobApplySurface } from '@/components/page/jobs/hooks/useJobApplySurface';
@@ -73,10 +90,77 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
   const createMutation = useCreateJobAlert();
   const { groups, totalGroups, totalRoles, hasNextPage, fetchNextPage, isFetchingNextPage, isLoading, isError } =
     useInfiniteJobsList(serverPage);
+  const { canSubmit } = useCanSubmitRole(userInfo, isLoggedIn);
+  const openCreate = useSubmitRoleStore((state) => state.actions.openCreate);
+  const selectedLocations = useMemo(() => {
+    const parts = searchParams.getAll('location').flatMap((value) => value.split(URL_QUERY_VALUE_SEPARATOR));
+    return [...new Set(parts.map((value) => value.trim()).filter(Boolean))];
+  }, [searchParams]);
+  /* LAB-3603: the store viewer carries the permissions the cookie lacks. See `unionViewerInfo`. */
+  const storeUser = useCurrentUserStore((state) => state.currentUser);
+  const viewer = useMemo(() => unionViewerInfo(userInfo, storeUser), [userInfo, storeUser]);
+  const isAdminViewer = isLoggedIn && isDirectoryAdmin(viewer);
+  const submissionQuery = useJobSubmissions(isLoggedIn);
+  const memberUid = userInfo?.uid;
+  const memberTeamUids = useMemberTeamUids(memberUid);
+  /* LAB-3603 R12: the teams whose cards offer All jobs and In review. Membership comes from the member
+     profile, not from the submit check, so an approved Job Aspirant reads their team's queue too. */
+  const canReviewTeam = useCallback(
+    (teamUid: string) => isLoggedIn && canSeeTeamReview(viewer, memberTeamUids, teamUid),
+    [isLoggedIn, viewer, memberTeamUids],
+  );
+  /* LAB-3603 R12: private rows join a card only for a team the viewer may read. The API already scopes the
+     rows; this guard keeps a stale or wrong payload off a signed-out or unrelated card. */
+  /* LAB-3603 R7, R12: the In review rows come from their own read, filtered by the API with `status=IN_REVIEW`
+     before the page and the total. It runs only for a viewer who can review some team. */
+  const reviewQuery = useReviewSubmissions(isLoggedIn, {
+    enabled: isAdminViewer || [...memberTeamUids].some(canReviewTeam),
+  });
+  const readablePrivateRows = useMemo(
+    () =>
+      unionSubmissions(submissionQuery.data ?? [], reviewQuery.data ?? []).filter(
+        (item) => canReviewTeam(item.teamUid) || (viewer?.leadingTeams ?? []).includes(item.teamUid),
+      ),
+    [submissionQuery.data, reviewQuery.data, canReviewTeam, viewer],
+  );
+  /* R7: the Directory Admin queue across teams. The param alone shows nothing to anyone else. */
+  const reviewQueue = isAdminViewer && searchParams.get(REVIEW_PARAM) === IN_REVIEW_VALUE;
+  const boardGroups = useMemo(
+    () => mergePrivateRoles(groups, readablePrivateRows, selectedLocations),
+    [groups, readablePrivateRows, selectedLocations],
+  );
+  /* LAB-3603 QA follow-up: the queue applies the board's search and filters to its rows, as the public list does
+     in the API. The submissions API filters only by status and team. See `filterReviewQueue`. */
+  const reviewRows = useMemo(
+    () =>
+      reviewQueue
+        ? filterReviewQueue(
+            (reviewQuery.data ?? []).filter((item) => item.status === 'IN_REVIEW'),
+            new URLSearchParams(searchParams.toString()),
+          )
+        : [],
+    [reviewQueue, reviewQuery.data, searchParams],
+  );
+  const reviewGroups = useMemo(() => (reviewQueue ? mergePrivateRoles([], reviewRows) : []), [reviewQueue, reviewRows]);
+  const visibleGroups = reviewQueue ? reviewGroups : boardGroups;
+  /* The header counts the rows on screen: the queue rows in the queue, else the public total. */
+  const headerRoles = reviewQueue ? reviewGroups.reduce((sum, group) => sum + group.roles.length, 0) : totalRoles;
+  const headerTeams = reviewQueue ? reviewGroups.length : totalGroups;
   const pendingSaveHandled = useRef(false);
   const autoApplyHandled = useRef(false);
 
   const alertFilterState = useMemo(() => jobAlertFilterStateFromURL(searchParams), [searchParams]);
+  const submitTeamUid = searchParams.get('submit');
+  useEffect(() => {
+    if (!submitTeamUid) return;
+    openCreate({ uid: submitTeamUid, name: searchParams.get('teamName') || 'Selected team' });
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('submit');
+    params.delete('teamName');
+    const qs = params.toString();
+    const path = window.location.pathname;
+    router.replace(qs ? `${path}?${qs}` : path, { scroll: false });
+  }, [openCreate, router, searchParams, submitTeamUid]);
   const hasFilters = hasActiveFilters(alertFilterState);
   const { userAlert: fetchedAlert, filtersMatchAlert } = useJobAlertMatch(alertFilterState, isLoggedIn);
   const userAlert = DEV_MOCK_ALERT ? MOCK_USER_ALERT : fetchedAlert;
@@ -101,13 +185,40 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
     source: 'job-board',
     isLoggedIn,
     userInfo,
-    groups,
+    groups: visibleGroups,
     isLoading,
     /* The board's share links are `/jobs/openings/<uid>`. `?job=` still tracks
        the open drawer on this page so a refresh restores it. */
     deepLink: true,
   });
   const { viewer: boardViewer, flow, applyProps } = surface;
+  const submitted = useSubmitRoleStore((state) => state.submitted);
+  const clearSubmitted = useSubmitRoleStore((state) => state.actions.clearSubmitted);
+  const openedSubmission = useRef<string | null>(null);
+  useEffect(() => {
+    if (!submitted || openedSubmission.current === submitted.uid) return;
+    openedSubmission.current = submitted.uid;
+    document.querySelector(`[data-job-team="${CSS.escape(submitted.teamUid)}"]`)?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    });
+    const group = visibleGroups.find((item) => item.team.uid === submitted.teamUid && !item.team.boardGroup);
+    const uid = submitted.jobOpeningUid ?? submitted.uid;
+    const role =
+      group?.roles.find((item) => item.uid === uid || item.listing?.submissionUid === submitted.submissionUid) ??
+      roleFromSubmission(submitted);
+    const team = group?.team ?? {
+      uid: submitted.teamUid,
+      name: submitted.teamName,
+      logoUrl: null,
+      focusAreas: [],
+      subFocusAreas: [],
+    };
+    if (SHOW_JOB_BOARD_APPLY) {
+      flow.onViewJob({ role, teamId: team.uid, teamName: team.name, team });
+    }
+    clearSubmitted();
+  }, [submitted, visibleGroups, flow, clearSubmitted]);
   /* The banner's "Sign in". Signing in never resumes an application — only
      signing up does — so any `applyTo` left in the URL by an abandoned
      sign-up is dropped here rather than inherited through the round trip. */
@@ -207,8 +318,6 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
 
   /* Bookmarking (LAB-2629). Independent of the apply flow — hence `userInfo.uid`
      rather than its viewer: a member awaiting approval can still keep roles. */
-  const memberUid = userInfo?.uid;
-  const memberTeamUids = useMemberTeamUids(memberUid);
   /* The Saved filter, read back off the URL it lives in. The row's clock uses
      it to report the save instead of the posting's age. */
   const savedScope = isLoggedIn && searchParams.get('saved') === 'true';
@@ -323,11 +432,12 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
     });
   }, [isLoading, isError, paramsKey, totalRoles, searchParams, analytics]);
 
-  if (isError) return <Error />;
+  /* The In review queue has its own read and states below, so a public list error or load does not hide it. */
+  if (isError && !reviewQueue) return <Error />;
   // Only show the full-page skeleton on the very first load. During URL transitions,
   // keepPreviousData makes `groups` populated; we should keep rendering the page so
   // the user doesn't see a blank screen between filter changes (e.g. Clear).
-  if (isLoading && groups.length === 0) return <ContentPanelSkeletonLoader />;
+  if (isLoading && groups.length === 0 && !reviewQueue) return <ContentPanelSkeletonLoader />;
 
   const onSort = (value: string) => {
     setParam('sort', value === 'newest' ? null : value);
@@ -335,6 +445,35 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
   };
 
   const showIndicator = Boolean(userAlert && hasFilters && filtersMatchAlert && !indicatorDismissed);
+
+  const submitJobButton = () =>
+    canSubmit ? (
+      <button type="button" className={deals.submitButton} onClick={() => openCreate(null)}>
+        <svg
+          className={deals.submitIcon}
+          viewBox="0 0 18 18"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <path
+            d="M9 3.75V14.25"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M3.75 9H14.25"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        Submit a job
+      </button>
+    ) : null;
 
   return (
     <div className={s.root}>
@@ -362,48 +501,65 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
         <p className={s.title} role="heading" aria-level={1}>
           Job Board{' '}
           <span className={s.titleCount}>
-            ({totalRoles} {totalRoles === 1 ? 'role' : 'roles'} across {totalGroups}{' '}
-            {totalGroups === 1 ? 'team' : 'teams'})
+            ({headerRoles} {headerRoles === 1 ? 'role' : 'roles'} across {headerTeams}{' '}
+            {headerTeams === 1 ? 'team' : 'teams'})
           </span>
         </p>
+        {submitJobButton()}
       </div>
       <div className={s.mobileFilters}>
         <JobsMobileFilters isLoggedIn={isLoggedIn} />
       </div>
       <div className={s.toolbar}>
         <div className={s.titleGroup}>
-          <h1 className={s.title}>
-            Job Board{' '}
-            <span className={s.titleCount}>
-              ({totalRoles} {totalRoles === 1 ? 'role' : 'roles'} across {totalGroups}{' '}
-              {totalGroups === 1 ? 'team' : 'teams'})
-            </span>
-          </h1>
+          <div className={s.titleLine}>
+            <h1 className={s.title}>
+              Job Board{' '}
+              <span className={s.titleCount}>
+                ({headerRoles} {headerRoles === 1 ? 'role' : 'roles'} across {headerTeams}{' '}
+                {headerTeams === 1 ? 'team' : 'teams'})
+              </span>
+            </h1>
+          </div>
         </div>
-        <SortDropdown options={JOBS_SORT_OPTIONS} currentSort={sort} onSortChange={onSort} sortByLabel="Sort by:" />
+        <div className={s.toolbarActions}>
+          <SortDropdown options={JOBS_SORT_OPTIONS} currentSort={sort} onSortChange={onSort} sortByLabel="Sort by:" />
+          {submitJobButton()}
+        </div>
       </div>
 
       {showIndicator && userAlert && (
         <JobAlertIndicator alert={userAlert} onDismiss={() => setIndicatorDismissed(true)} />
       )}
 
-      {hasFilters && groups.length > 0 && (
+      {/* A job alert is for public roles, so the In review queue offers none. */}
+      {!reviewQueue && hasFilters && groups.length > 0 && (
         <JobAlertBanner filterState={alertFilterState} resultCount={totalRoles} isLoggedIn={isLoggedIn} />
       )}
 
-      {groups.length === 0 ? (
+      {reviewQueue && reviewQuery.isError ? (
+        <EmptyState title="The jobs in review did not load" description="Refresh the page to try again." />
+      ) : reviewQueue && !reviewQuery.isSuccess ? (
+        <CardsLoader />
+      ) : reviewQueue &&
+        visibleGroups.length === 0 &&
+        (reviewQuery.data ?? []).some((item) => item.status === 'IN_REVIEW') ? (
+        <EmptyState title="No jobs in review match your search" description="Change the search or the filters." />
+      ) : reviewQueue && visibleGroups.length === 0 ? (
+        <EmptyState title="No jobs in review" description="All submitted jobs have a decision." />
+      ) : visibleGroups.length === 0 ? (
         <JobAlertEmptyState filterState={alertFilterState} isLoggedIn={isLoggedIn} />
       ) : (
         <InfiniteScroll
           scrollableTarget="body"
           loader={null}
-          hasMore={hasNextPage ?? false}
-          dataLength={groups.length}
+          hasMore={reviewQueue ? false : (hasNextPage ?? false)}
+          dataLength={visibleGroups.length}
           next={fetchNextPage}
           style={{ overflow: 'unset' }}
         >
           <div className={s.list}>
-            {groups.map((group, groupIndex) => (
+            {visibleGroups.map((group, groupIndex) => (
               <TeamGroupCard
                 key={jobGroupKey(group.team)}
                 group={group}
@@ -413,6 +569,8 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
                 apply={applyProps}
                 save={saveProps}
                 openRole={openRoleProps}
+                canReview={canReviewTeam(group.team.uid)}
+                showReviewTabs={!reviewQueue}
               />
             ))}
             {isFetchingNextPage && <CardsLoader />}
@@ -424,6 +582,7 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
           for the same reason the news modal is: a filter change mid-application
           must not yank an open modal. */}
       {surface.controller}
+      <SubmitRoleModal />
 
       {/* Same reason again, and it matters more here: the note is the whole
           submission and is held nowhere else, so a filter change that unmounted

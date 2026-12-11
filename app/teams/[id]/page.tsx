@@ -193,7 +193,13 @@ async function Page(props: {
             apply drawer it owns must outlive the list. See `TeamOpenRolesSection`. */}
         {/* `!!` like the jobs page does: `isLoggedIn` comes from a parsed header
             and is `any`, so logged out it is an empty string rather than false. */}
-        <TeamOpenRolesSection group={openRoles ?? null} isLoggedIn={!!isLoggedIn} userInfo={userInfo} />
+        <TeamOpenRolesSection
+          group={openRoles ?? null}
+          teamUid={team.id || teamId}
+          teamName={team.name || 'This team'}
+          isLoggedIn={!!isLoggedIn}
+          userInfo={userInfo}
+        />
 
         <TeamFocusAreas team={team} focusAreas={focusAreas || []} teamFocusAreas={team?.teamFocusAreas || []} />
 

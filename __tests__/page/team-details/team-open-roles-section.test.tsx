@@ -44,6 +44,10 @@ jest.mock('@/components/page/jobs/hooks/useJobApplySurface', () => ({
   },
 }));
 
+jest.mock('@/components/page/jobs/SubmitRoleModal/SubmitRoleModal', () => ({
+  SubmitRoleModal: () => null,
+}));
+
 jest.mock('@/components/page/team-details/TeamOpenRoles/TeamOpenRoles', () => ({
   TeamOpenRoles: (props: {
     group: { team: { uid: string } };

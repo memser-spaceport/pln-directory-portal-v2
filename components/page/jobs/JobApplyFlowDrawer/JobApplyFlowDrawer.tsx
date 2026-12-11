@@ -206,6 +206,8 @@ interface JobApplyFlowDrawerProps {
   justSignedUp?: boolean;
   /** Pressing Apply on the review step, which the flow answers by routing. */
   onApply: () => void;
+  /** Team profile only. A lead or Directory Admin hides or restores this role. */
+  listingControl?: { label: string; onClick: () => void };
   /**
    * Creating the account from step 2 — the same handler the modal gets, because
    * it is the same act through a different door.
@@ -326,6 +328,7 @@ export function JobApplyFlowDrawer(props: JobApplyFlowDrawerProps) {
     applyGoesExternal,
     justSignedUp = false,
     onApply,
+    listingControl,
     onSignUp,
     onSignIn,
     onProfileSaved,
@@ -1318,6 +1321,11 @@ export function JobApplyFlowDrawer(props: JobApplyFlowDrawerProps) {
                 one, and `.footerAction`'s auto-margin — which is how a lone
                 button finds the right edge — would then be applying to a child
                 of the wrapper rather than to the row. */}
+                {at === 'review' && listingControl && (
+                  <Button variant="neutral" style="border" size="m" onClick={listingControl.onClick}>
+                    {listingControl.label}
+                  </Button>
+                )}
                 {footer.actionNote ? (
                   <div className={d.footerActionColumn}>
                     {footer.action}

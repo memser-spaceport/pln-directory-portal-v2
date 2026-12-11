@@ -1,7 +1,8 @@
 import { clsx } from 'clsx';
+import get from 'lodash/get';
 import Select, { components, ControlProps, ClearIndicatorProps, InputProps, SelectInstance } from 'react-select';
 import { useMedia, useToggle } from 'react-use';
-import React, { ReactNode, useMemo, useRef, useState } from 'react';
+import React, { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Field } from '@base-ui-components/react/field';
 import { useFormContext } from 'react-hook-form';
@@ -49,6 +50,8 @@ interface Props {
   menuPortalTarget?: HTMLElement | null;
   onMenuOpen?: () => void;
   onMenuClose?: () => void;
+  /** Fires as the person types in the closed field or the mobile search. */
+  onInputChange?: (value: string) => void;
   /**
    * The select's accessible name, for the rows that have no `label` of their own.
    *
@@ -81,6 +84,7 @@ export const FormSelect = (props: Props) => {
     menuPortalTarget,
     onMenuOpen: onMenuOpenProp,
     onMenuClose: onMenuCloseProp,
+    onInputChange,
   } = props;
 
   const {
@@ -90,6 +94,7 @@ export const FormSelect = (props: Props) => {
   } = useFormContext();
 
   const value = watch(name);
+  const fieldError = get(errors, name) as { message?: string } | undefined;
 
   const renderSelectOption = (option: Option) => {
     const renderOption =
@@ -137,6 +142,9 @@ export const FormSelect = (props: Props) => {
   const [open, toggleOpen] = useToggle(false);
   const isMobile = useMedia('(max-width: 960px)', false);
   const [searchTerm, setSearchTerm] = useState('');
+  useEffect(() => {
+    if (isMobile) onInputChange?.(searchTerm);
+  }, [isMobile, onInputChange, searchTerm]);
 
   // Create options array with notFoundContent as the last option
   const enhancedOptions = React.useMemo(() => {
@@ -170,7 +178,7 @@ export const FormSelect = (props: Props) => {
           hideOptionsWhenEmpty={hideOptionsWhenEmpty}
         />
       )}
-      <Field.Root className={s.field} invalid={!!errors[name]}>
+      <Field.Root className={s.field} invalid={!!fieldError}>
         {label && (
           <Field.Label
             className={clsx(s.label, {
@@ -237,6 +245,9 @@ export const FormSelect = (props: Props) => {
           onMenuClose={() => {
             onMenuCloseProp?.();
           }}
+          onInputChange={(input, meta) => {
+            if (meta.action === 'input-change') onInputChange?.(input);
+          }}
           onKeyDown={(event) => {
             /* A closed list: Enter opens it. An open list keeps react-select's Enter, which chooses the row. */
             if (event.key !== 'Enter' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -278,7 +289,7 @@ export const FormSelect = (props: Props) => {
                 outline: '2px solid rgba(27, 77, 255, 0.65)',
                 outlineOffset: 2,
               },
-              ...(!!errors[name]
+              ...(!!fieldError
                 ? {
                     borderColor: 'var(--action-border-error-focus) !important',
                   }
@@ -403,11 +414,11 @@ export const FormSelect = (props: Props) => {
             },
           }}
         />
-        {!errors[name] && description ? (
+        {!fieldError && description ? (
           <Field.Description className={s.fieldDescription}>{description}</Field.Description>
         ) : (
-          <Field.Error className={s.errorMsg} match={!!errors[name]}>
-            {(errors?.[name]?.message as string) ?? ''}
+          <Field.Error className={s.errorMsg} match={!!fieldError}>
+            {fieldError?.message ?? ''}
           </Field.Error>
         )}
       </Field.Root>

@@ -99,16 +99,31 @@ async function fetchMainTeamFromMember(
 
 export default function PostHogIdentifier() {
   const posthog = usePostHog();
+  const currentUid = useCurrentUserStore((s) => s.currentUser?.uid);
   const lastUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
+    if (!currentUid || !posthog) {
+      return;
+    }
+
+    let cancelled = false;
+
     const identifyUser = async () => {
       try {
+        // identify() before init is a no-op, and the client object does not change when init finishes.
+        if (!posthog.__loaded) {
+          await import('@/providers/analytics-provider');
+        }
+        if (cancelled || !posthog.__loaded) {
+          return;
+        }
+
         const authTokenCookie = Cookies.get('authToken');
 
         const userInfo = useCurrentUserStore.getState().currentUser;
 
-        if (!userInfo || !posthog) {
+        if (!userInfo) {
           return;
         }
 
@@ -156,6 +171,10 @@ export default function PostHogIdentifier() {
           }
         }
 
+        if (cancelled) {
+          return;
+        }
+
         // Identify user with PostHog including team metadata
         posthog.identify(userId, {
           email: userInfo.email,
@@ -173,9 +192,12 @@ export default function PostHogIdentifier() {
       }
     };
 
-    // Identify user on component mount
-    identifyUser();
-  }, [posthog]);
+    void identifyUser();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [posthog, currentUid]);
 
   // Listen for logout events to clear cache
   useEffect(() => {

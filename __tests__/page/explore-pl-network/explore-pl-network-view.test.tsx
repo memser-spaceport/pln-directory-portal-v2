@@ -5,6 +5,7 @@ import '@testing-library/jest-dom';
 import { ExplorePlNetworkView } from '@/components/page/explore-pl-network/ExplorePlNetworkView';
 import { MAP_STATES } from '@/components/page/explore-pl-network/data/islands';
 import { PORTFOLIO_FALLBACK } from '@/components/page/explore-pl-network/data/portfolio';
+import { toExploreTile } from '@/components/page/explore-pl-network/data/directoryUrl';
 import { mergePortfolio } from '@/components/page/explore-pl-network/data/mergePortfolio';
 import { PL_ENTITIES } from '@/components/page/explore-pl-network/data/content';
 
@@ -15,7 +16,7 @@ jest.mock('@/analytics/explore-pl-network.analytics', () => ({
     new Proxy(mockAnalytics, { get: (target, key: string) => (target[key] ??= jest.fn()) }),
 }));
 
-const teams = mergePortfolio(PORTFOLIO_FALLBACK, []);
+const teams = mergePortfolio(PORTFOLIO_FALLBACK, []).map(toExploreTile);
 
 describe('ExplorePlNetworkView', () => {
   beforeEach(() => render(<ExplorePlNetworkView teams={teams} />));

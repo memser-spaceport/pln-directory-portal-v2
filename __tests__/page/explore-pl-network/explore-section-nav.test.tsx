@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import { ExplorePlNetworkView } from '@/components/page/explore-pl-network/ExplorePlNetworkView';
 import { PORTFOLIO_FALLBACK } from '@/components/page/explore-pl-network/data/portfolio';
+import { toExploreTile } from '@/components/page/explore-pl-network/data/directoryUrl';
 import { mergePortfolio } from '@/components/page/explore-pl-network/data/mergePortfolio';
 
 jest.mock('next/font/local', () => () => ({ className: 'aileron', variable: 'aileron-var' }));
@@ -13,7 +14,7 @@ jest.mock('@/analytics/explore-pl-network.analytics', () => ({
     new Proxy(mockAnalytics, { get: (target, key: string) => (target[key] ??= jest.fn()) }),
 }));
 
-const teams = mergePortfolio(PORTFOLIO_FALLBACK, []);
+const teams = mergePortfolio(PORTFOLIO_FALLBACK, []).map(toExploreTile);
 const SECTIONS = [
   { id: 'focus-areas', label: 'Focus areas' },
   { id: 'entities', label: 'Entities' },

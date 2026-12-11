@@ -30,6 +30,10 @@ type StubRowProps = {
 };
 
 const rowProps: StubRowProps[] = [];
+jest.mock('@/components/page/jobs/SubmitRoleModal/SubmitRoleModal', () => ({
+  SubmitRoleModal: () => null,
+}));
+
 jest.mock('@/components/page/jobs/TeamGroupCard/component/ReferRoleRow', () => ({
   ReferRoleRow: (props: StubRowProps) => {
     rowProps.push(props);
@@ -108,7 +112,7 @@ describe('TeamOpenRoles', () => {
   it('shows the first two roles under a counted heading', () => {
     renderSection(groupOf(FIVE_ROLES));
 
-    expect(screen.getByText('Open roles (5)')).toBeInTheDocument();
+    expect(screen.getByText('Open Jobs (5)')).toBeInTheDocument();
     expect(screen.getAllByTestId('role-row')).toHaveLength(2);
   });
 
@@ -152,7 +156,7 @@ describe('TeamOpenRoles', () => {
   it('offers no expander when everything already fits', () => {
     renderSection(groupOf(FIVE_ROLES.slice(0, 2)));
 
-    expect(screen.getByText('Open roles (2)')).toBeInTheDocument();
+    expect(screen.getByText('Open Jobs (2)')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
@@ -160,7 +164,7 @@ describe('TeamOpenRoles', () => {
     const user = userEvent.setup();
     renderSection(groupOf(FIVE_ROLES));
 
-    expect(screen.getByText('Open roles (5)')).toBeInTheDocument();
+    expect(screen.getByText('Open Jobs (5)')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'View all 5 roles' }));
 
     expect(screen.getAllByTestId('role-row')).toHaveLength(5);

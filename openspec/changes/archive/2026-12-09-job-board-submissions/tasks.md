@@ -1,0 +1,4 @@
+- [x] Submit a role button, modal, and the two events
+- [x] Keep `isManual` roles in LabOS, including the sign-up path
+- [x] Merge private rows and the team-profile empty sentence
+- [x] Approve, Reject, Edit, Mark inactive, and Bring back

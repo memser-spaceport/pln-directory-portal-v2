@@ -10,6 +10,14 @@ import { FocusAreaFilter, getJobsFocusAreaCount, toJobsTreeFilterItems } from '@
 import { createFilterGetter } from '@/services/teams/utils/createFilterGetter';
 import { useJobsFilterStore } from '@/services/jobs/store';
 import { useInfiniteJobsList } from '@/services/jobs/hooks/useJobsQueries';
+import { useJobSubmissions, useReviewSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
+import {
+  addPrivateLocationCounts,
+  isDirectoryAdmin,
+  reviewQueueRoleCategoryFacet,
+} from '@/services/jobs/job-submissions';
+import { IN_REVIEW_VALUE, REVIEW_PARAM } from '@/services/jobs/reviewParam';
+import { useCurrentUserStore } from '@/services/auth/store';
 import {
   buildWorkplaceTypeFacetItems,
   filterStateFromURL,
@@ -28,6 +36,7 @@ import {
 } from '@/services/jobs/jobsParams';
 
 import { SavedJobsFilter } from './components/SavedJobsFilter/SavedJobsFilter';
+import { ReviewJobsFilter } from './components/ReviewJobsFilter/ReviewJobsFilter';
 import { ANY_OPTION_VALUE, SingleChoiceFilter } from './components/SingleChoiceFilter/SingleChoiceFilter';
 import { PayFilter } from './components/PayFilter/PayFilter';
 import { facetToFilterItems } from './utils/facetToFilterItems';
@@ -51,6 +60,17 @@ export function JobsFilterBody({ isLoggedIn }: JobsFilterBodyProps) {
     useGetFilterValuesWithDisabledState();
 
   const { totalRoles } = useInfiniteJobsList();
+  /* LAB-3603 R7: the store viewer, because the cookie viewer carries no permissions. */
+  const currentUser = useCurrentUserStore((state) => state.currentUser);
+  const submissions = useJobSubmissions(isLoggedIn);
+  const locationCounts = useMemo(
+    () => addPrivateLocationCounts(location, submissions.data ?? []),
+    [location, submissions.data],
+  );
+  const showReviewFilter = isLoggedIn && isDirectoryAdmin(currentUser);
+  /* The API total of the `status=IN_REVIEW` read, filtered before the page. The same read feeds the queue. */
+  const reviewQuery = useReviewSubmissions(isLoggedIn, { enabled: showReviewFilter });
+  const inReviewCount = reviewQuery.count;
   const { setParam, params } = useJobsFilterStore();
   const analytics = useJobsAnalytics();
 
@@ -69,12 +89,25 @@ export function JobsFilterBody({ isLoggedIn }: JobsFilterBodyProps) {
     [setParam, analytics, totalRoles, params],
   );
 
-  const getRoleCategories = createFilterGetter(facetToFilterItems(roleCategory));
+  /* LAB-3603 QA follow-up: in the In review queue, the Role Category options come from the queue rows of the same
+     read, so a category with only pending rows has an option. The other facets stay public. */
+  const reviewQueue = showReviewFilter && params.get(REVIEW_PARAM) === IN_REVIEW_VALUE;
+  const queueRoleCategory = useMemo(
+    () =>
+      reviewQueue && reviewQuery.isSuccess
+        ? reviewQueueRoleCategoryFacet(
+            (reviewQuery.data ?? []).filter((item) => item.status === 'IN_REVIEW'),
+            params,
+          )
+        : undefined,
+    [reviewQueue, reviewQuery.isSuccess, reviewQuery.data, params],
+  );
+  const getRoleCategories = createFilterGetter(facetToFilterItems(queueRoleCategory ?? roleCategory));
   const getSeniorities = createFilterGetter(
     facetToFilterItems(seniority ? sortSeniorityValues(seniority) : undefined),
     { formatLabel: (item) => seniorityDisplayLabel(item.value) },
   );
-  const getLocations = createFilterGetter(facetToFilterItems(location));
+  const getLocations = createFilterGetter(facetToFilterItems(locationCounts));
   const getWorkplaceTypes = createFilterGetter(facetToFilterItems(buildWorkplaceTypeFacetItems(workMode)), {
     formatLabel: (item) => workplaceTypeDisplayLabel(item.value),
   });
@@ -130,6 +163,12 @@ export function JobsFilterBody({ isLoggedIn }: JobsFilterBodyProps) {
       {isLoggedIn && (
         <FilterSection title="My Activity">
           <SavedJobsFilter />
+        </FilterSection>
+      )}
+
+      {showReviewFilter && (
+        <FilterSection title="Review">
+          <ReviewJobsFilter count={inReviewCount} />
         </FilterSection>
       )}
 

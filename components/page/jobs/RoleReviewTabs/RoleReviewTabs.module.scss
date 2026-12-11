@@ -1,0 +1,25 @@
+@use 'styles/media';
+
+/* The pill Tabs root is 32px high on phones, and a badge pushes the list past that. */
+.root {
+  align-self: flex-start;
+  max-width: 100%;
+
+  @include media.mobile-only {
+    height: auto;
+  }
+}
+
+.list {
+  width: max-content;
+}
+
+.badge {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: rgba(14, 15, 17, 0.06);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+}

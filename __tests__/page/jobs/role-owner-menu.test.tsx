@@ -108,6 +108,24 @@ describe('the View job button', () => {
     expect(screen.getByRole('button', { name: 'View job' })).toBeInTheDocument();
   });
 
+  it('stays when the owner menu is shown', () => {
+    render(
+      <ReferRoleRow
+        role={ROLE}
+        teamId="team-1"
+        teamName="Acme"
+        team={TEAM}
+        currentUser={MEMBER}
+        source="team-profile"
+        ownsListing
+        apply={{ onApply: jest.fn(), onViewJob: jest.fn(), memberUid: 'm1' }}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'View job' })).toBeInTheDocument();
+    expect(trigger()).toBeInTheDocument();
+  });
+
   it('is dropped where the host asks', () => {
     render(
       <ReferRoleRow

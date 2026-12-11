@@ -18,6 +18,7 @@ import {
   workplaceTypeDisplayLabel,
 } from '@/utils/jobs.utils';
 
+import { Badge } from '@/components/common/Badge';
 import { TagsList } from '@/components/common/profile/TagsList';
 import { DetailsSection } from '@/components/common/profile/DetailsSection/DetailsSection';
 import { DetailsSectionHeader } from '@/components/common/profile/DetailsSection/components/DetailsSectionHeader';
@@ -27,6 +28,7 @@ import { jobApplyHref } from '@/components/page/jobs/TeamGroupCard/component/Ref
 import { useGetFocusTags } from '@/components/page/jobs/TeamGroupCard/hooks/useGetFocusTags';
 import type { JobSurface } from '@/analytics/jobs.analytics';
 import { useRoleDescriptionHtml } from '@/services/jobs/hooks/useRoleDescriptionHtml';
+import { LISTING_STATUS_LABEL } from '@/services/jobs/job-submissions';
 
 // The team card's avatar, so the mark beside the team's name here is the mark
 // beside it on the board rather than a second drawing of the same thing.
@@ -198,6 +200,11 @@ export function JobDetailPane(props: JobDetailPaneProps) {
             {meta.length > 0 && <p className={d.meta}>{meta.join(' · ')}</p>}
 
             <div className={d.stampRow}>
+              {role.listing && role.listing.status !== 'LIVE' && (
+                <Badge variant={role.listing.status === 'IN_REVIEW' ? 'warning' : 'default'}>
+                  {LISTING_STATUS_LABEL[role.listing.status]}
+                </Badge>
+              )}
               {date && isNew(date) && !applied && <span className={rr.newBadge}>● New</span>}
               {(applied && appliedAt) || date ? (
                 <span className={clsx(rr.relative, d.stampTone)}>

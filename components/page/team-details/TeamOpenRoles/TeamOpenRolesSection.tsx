@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
 import type { IJobTeamGroup } from '@/types/jobs.types';
 import type { IUserInfo } from '@/types/shared.types';
@@ -12,12 +12,20 @@ import { isTeamLeaderOrAdmin } from '@/components/page/team-details/utils/isTeam
 import { unionViewerInfo } from '@/components/page/team-details/utils/viewerPermissions';
 import { useCurrentUserStore } from '@/services/auth/store';
 
+import { SubmitRoleModal } from '@/components/page/jobs/SubmitRoleModal/SubmitRoleModal';
+import { canSeeTeamReview, mergePrivateRoles, unionSubmissions } from '@/services/jobs/job-submissions';
+import { IN_REVIEW_VALUE, TEAM_JOBS_TAB_PARAM } from '@/services/jobs/reviewParam';
+import { useMemberTeamUids } from '@/components/page/jobs/hooks/useMemberTeamUids';
+import { useCanSubmitRole, useJobSubmissions, useReviewSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
+
 import { RoleApplicantsLine } from './components/RoleApplicantsLine';
 import { TeamOpenRoles } from './TeamOpenRoles';
 
 interface TeamOpenRolesSectionProps {
   /** `null` when this team isn't hiring — the section stays absent, the host does not. */
   group: IJobTeamGroup | null;
+  teamUid?: string;
+  teamName?: string;
   isLoggedIn: boolean;
   userInfo: IUserInfo | undefined;
 }
@@ -53,10 +61,20 @@ interface TeamOpenRolesSectionProps {
  */
 const SHOW_ROLE_OWNER_MENU = false;
 
-export function TeamOpenRolesSection({ group, isLoggedIn, userInfo }: TeamOpenRolesSectionProps) {
-  const groups = useMemo(() => (group ? [group] : []), [group]);
+/* `?jobs=in-review` is read once on the client. The server snapshot is `false`, so the server HTML is the same
+   for every viewer, and the page never changes the param, so there is nothing to subscribe to. */
+const subscribeToNothing = () => () => {};
+const readInReviewRequest = () =>
+  new URLSearchParams(window.location.search).get(TEAM_JOBS_TAB_PARAM) === IN_REVIEW_VALUE;
 
-  const teamUid = group?.team.uid ?? '';
+export function TeamOpenRolesSection({ group, teamUid, teamName, isLoggedIn, userInfo }: TeamOpenRolesSectionProps) {
+  const resolvedUid = teamUid || group?.team.uid || '';
+  const resolvedName = teamName || group?.team.name || 'This team';
+  const submissionQuery = useJobSubmissions(isLoggedIn);
+  const { canSubmit, canSeeSubmissions } = useCanSubmitRole(userInfo, isLoggedIn, resolvedUid);
+  const hasSubmissions = (submissionQuery.data ?? []).some(
+    (item) => item.teamUid === resolvedUid && item.submissionUid,
+  );
   /**
    * The applicants count line, for a lead of this team (or an admin).
    *
@@ -95,10 +113,47 @@ export function TeamOpenRolesSection({ group, isLoggedIn, userInfo }: TeamOpenRo
     team: group?.team,
   });
 
-  const ownsListings = SHOW_ROLE_OWNER_MENU && isTeamLeaderOrAdmin(viewer, teamUid);
+  /* LAB-3603 R8: who sees Open Jobs and In review. Membership is the member profile's, not the submit
+     check's, so an approved Job Aspirant on the team reads its queue. The private list API still decides
+     which rows come back; this only decides whether to show the control. Signed out, nothing is asked. */
+  const memberTeamUids = useMemberTeamUids(isLoggedIn ? viewer?.uid : undefined);
+  const canReview = isLoggedIn && canSeeTeamReview(viewer, memberTeamUids, resolvedUid);
+  /* `?jobs=in-review`, the Telegram Asks link target. Read on the client only, so the server HTML stays the same
+     for everyone and the param does nothing for a viewer without access. */
+  const requestedInReview = useSyncExternalStore(subscribeToNothing, readInReviewRequest, () => false);
+  /* LAB-3603 R8: the team's In review rows, filtered by the API with `status=IN_REVIEW` and `teamUid` before the
+     page. Asked only for a viewer with the controls. Open Jobs and the other statuses keep the shared list. */
+  const reviewQuery = useReviewSubmissions(isLoggedIn, { teamUid: resolvedUid, enabled: canReview });
+  const merged = useMemo(() => {
+    const base = group ? [group] : [];
+    return mergePrivateRoles(
+      base,
+      unionSubmissions(submissionQuery.data ?? [], reviewQuery.data ?? []).filter(
+        (item) => item.teamUid === resolvedUid,
+      ),
+    );
+  }, [group, submissionQuery.data, reviewQuery.data, resolvedUid]);
+  const visibleGroup = merged[0] ?? null;
+  const groups = useMemo(() => (visibleGroup ? [visibleGroup] : []), [visibleGroup]);
+  const review = useMemo(
+    () =>
+      canReview
+        ? {
+            requestedInReview,
+            status: reviewQuery.isError
+              ? ('error' as const)
+              : reviewQuery.isSuccess
+                ? ('ready' as const)
+                : ('loading' as const),
+          }
+        : undefined,
+    [canReview, requestedInReview, reviewQuery.isError, reviewQuery.isSuccess],
+  );
+
+  const ownsListings = SHOW_ROLE_OWNER_MENU && isTeamLeaderOrAdmin(viewer, resolvedUid);
 
   const { data: counts } = useApplicantCounts({
-    teamUid,
+    teamUid: resolvedUid,
     viewerUid: viewer?.uid,
     enabled: canReadApplicantCounts,
   });
@@ -111,12 +166,12 @@ export function TeamOpenRolesSection({ group, isLoggedIn, userInfo }: TeamOpenRo
     (roleUid: string) =>
       canReadApplicantCounts ? (
         <RoleApplicantsLine
-          teamId={teamUid}
+          teamId={resolvedUid}
           roleUid={roleUid}
           count={counts?.find((count) => count.roleUid === roleUid)}
         />
       ) : null,
-    [canReadApplicantCounts, teamUid, counts],
+    [canReadApplicantCounts, resolvedUid, counts],
   );
 
   const surface = useJobApplySurface({
@@ -143,16 +198,32 @@ export function TeamOpenRolesSection({ group, isLoggedIn, userInfo }: TeamOpenRo
 
   return (
     <>
-      {group && (
+      {(visibleGroup || canSubmit || canSeeSubmissions || canReview) && (
         <TeamOpenRoles
-          group={group}
+          group={
+            visibleGroup ?? {
+              team: {
+                uid: resolvedUid,
+                name: resolvedName,
+                logoUrl: null,
+                focusAreas: [],
+                subFocusAreas: [],
+              },
+              totalRoles: 0,
+              roles: [],
+            }
+          }
           userInfo={userInfo}
           apply={surface.applyProps}
           renderRoleFooter={canReadApplicantCounts ? renderRoleFooter : undefined}
           ownsListings={ownsListings}
+          showSubmit={canSubmit}
+          emptySubmissions={canSeeSubmissions && !hasSubmissions}
+          review={review}
         />
       )}
       {surface.controller}
+      <SubmitRoleModal />
     </>
   );
 }

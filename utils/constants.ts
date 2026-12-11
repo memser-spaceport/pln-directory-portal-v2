@@ -77,6 +77,8 @@ export const FEEDBACK_ANALYTICS = {
 
 export const JOBS_ANALYTICS = {
   ON_JOBS_PAGE_VIEWED: 'jobs-page-viewed',
+  ON_JOB_SUBMIT_FORM_OPENED: 'job-submit-form-opened',
+  ON_JOB_SUBMIT_FORM_SUBMITTED: 'job-submit-form-submitted',
   ON_JOBS_FILTERS_APPLIED: 'jobs-filters-applied',
   ON_JOBS_FILTERS_CLEARED: 'jobs-filters-cleared',
   ON_JOBS_SEARCHED: 'jobs-searched',
@@ -936,8 +938,6 @@ export const ALL_EVENTS_ANALYTICS = {
   // LAB-3576: the recent past unfolded above Today, and the side column's cards.
   ON_EVENTS_PAST_UNFOLDED: 'events-past-unfolded',
   ON_EVENTS_SIDE_CARD_CLICKED: 'events-side-card-clicked',
-  ON_EVENTS_SHARE_BANNER_LINK_COPIED: 'events-share-banner-link-copied',
-  ON_EVENTS_SHARE_BANNER_DISMISSED: 'events-share-banner-dismissed',
 };
 
 /** Submitting and managing events in LabOS: the submit form, the edit page and My Submissions. */

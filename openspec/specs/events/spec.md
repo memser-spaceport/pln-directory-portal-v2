@@ -791,7 +791,13 @@ A List card SHALL show each of the event's focus areas as a tag with its colour 
 
 ### Requirement: Share copies a link to the view
 
-After the view switch, from 1024px, the toolbar SHALL show "Share", styled like the Filters button (LAB-3540 section 0.2). A press SHALL open the menu "Share this view" with "Copy link" and "Embed on a website". "Copy link" SHALL copy `<origin>/events/all` with the same `view`, `cal`, `when`, `year` and filters as the Embed link, and the calendar's `month` in Calendar, and `going=true` when "Events I'm going to" is on; it SHALL NOT carry the open event. Only a signed-in member can turn on "Events I'm going to". A signed-out visitor who opens a link with `going=true` SHALL see no event ("No live or upcoming events match"), with the "Events I'm going to" chip to remove, as before LAB-3540. After sign-in, the same link SHALL show their own events. It SHALL read "Link copied" for 2 seconds and keep the menu open. Signed-out visitors SHALL get the same link. "Embed on a website" SHALL close the menu and open the Embed dialog. When the dialog closes, focus SHALL go back to Share. Escape and a press outside SHALL close the menu. Copy link records no analytics event.
+After the view switch, from 1024px, the toolbar SHALL show "Share", styled like the Filters button (LAB-3540 section 0.2). A press SHALL open the menu "Share this view" with "Copy link" and "Embed on a website". Between the title and the items (Polina's design, LAB-3569) a line in grey text SHALL say what the link opens, with the view and the first filter in dark text: "Opens the List view." with no filter, "Opens the List view, filtered to Economies & Governance." with one, and with more "Opens the List view, filtered to Economies & Governance" and a grey "+N" badge counting the other filters, with no period. The view SHALL be the one on show ("List view", "Calendar view", "Map view"); the filters SHALL be every applied filter, in the applied-filter chips' order and words, focus area and city included. The first filter and its badge SHALL wrap to the next line together. The badge SHALL read "and N more filters" ("and 1 more filter") to a screen reader, and the line SHALL describe the menu. "Copy link" SHALL copy `<origin>/events/all` with the same `view`, `cal`, `when`, `year` and filters as the Embed link, and the calendar's `month` in Calendar, and `going=true` when "Events I'm going to" is on; it SHALL NOT carry the open event. Only a signed-in member can turn on "Events I'm going to". A signed-out visitor who opens a link with `going=true` SHALL see no event ("No live or upcoming events match"), with the "Events I'm going to" chip to remove, as before LAB-3540. After sign-in, the same link SHALL show their own events. It SHALL read "Link copied" for 2 seconds and keep the menu open. Signed-out visitors SHALL get the same link. "Embed on a website" SHALL close the menu and open the Embed dialog. When the dialog closes, focus SHALL go back to Share. Escape and a press outside SHALL close the menu. Copy link records no analytics event.
+
+#### Scenario: What the link opens
+
+- **GIVEN** the List with the focus areas Economies & Governance and Neurotech and the mode Hybrid
+- **WHEN** the visitor presses Share
+- **THEN** the menu says "Opens the List view, filtered to Economies & Governance" with a "+2" badge, under "Share this view"
 
 #### Scenario: Copy a filtered Calendar
 
@@ -802,7 +808,7 @@ After the view switch, from 1024px, the toolbar SHALL show "Share", styled like 
 
 ### Requirement: Live & upcoming and Past
 
-In every view the toolbar SHALL start with the tabs "Live & upcoming" and "Past" (LAB-3418, Polina's design on LAB-3424; Calendar since LAB-3460), as the design system's line tabs (LAB-3576): the selected one in brand blue with a 2px brand underline on the toolbar's hairline, each with its count in the design system's badge, which turns brand on the selected tab. Live & upcoming SHALL be the default; `?when=past` in the address SHALL open Past, and a link with it SHALL show Past from its first paint, in the page and in the embed: the server's HTML SHALL have Past's tab, view, filters and loading state, with no past event in it, and SHALL open no drawer. The server's HTML of any other address, the Calendar's too, SHALL be the plain page's. `when` is not a filter: it SHALL NOT count as one, show a chip or be cleared with the filters, and it SHALL mean nothing in Calendar, where the tab follows the calendar instead and is never written to the address; List and Map go by the address's `when` again. Both counts SHALL follow the filters, whichever tab is on. Until past events have loaded, and when they fail to, Past SHALL have no count, and its tab SHALL keep the room of a three-digit one, so the tabs are as wide after a failure as before. With its count, the tab SHALL have the same padding as the other, the first starting on the content edge, and on phones the label and the count SHALL be centred in it. Switching tabs SHALL change only what is under the toolbar: the toolbar's controls SHALL NOT move, nor when the count comes, except by the count's own difference from the room kept for it. The filters' options and their counts SHALL come from the events of the tab on show. Below 640px the tabs SHALL fill the row in equal halves, and their labels SHALL NOT wrap; the year and Embed SHALL be on the row under them, on every tab. In List and Map, Back and Forward SHALL bring back the tab of that address, and a tab chosen after them SHALL be in the address again.
+In every view the toolbar SHALL start with the tabs "Live & upcoming" and "Past" (LAB-3418, Polina's design on LAB-3424; Calendar since LAB-3460), as the design system's line tabs (LAB-3576): the selected one in brand blue with a 2px brand underline on the toolbar's hairline, each with its count in the design system's badge, which turns brand on the selected tab. Live & upcoming SHALL be the default; `?when=past` in the address SHALL open Past, and a link with it SHALL show Past from its first paint, in the page and in the embed: the server's HTML SHALL have Past's tab, view, filters and loading state, with no past event in it, and SHALL open no drawer. The server's HTML of any other address, the Calendar's too, SHALL be the plain page's. `when` is not a filter: it SHALL NOT count as one, show a chip or be cleared with the filters, and it SHALL mean nothing in Calendar, where the tab follows the calendar instead and is never written to the address; List and Map go by the address's `when` again, and only by it: in List the unfolded past above Today SHALL NOT select Past, wherever the page is scrolled. Both counts SHALL follow the filters, whichever tab is on. Until past events have loaded, and when they fail to, Past SHALL have no count, and its tab SHALL keep the room of a three-digit one, so the tabs are as wide after a failure as before. With its count, the tab SHALL have the same padding as the other, the first starting on the content edge, and on phones the label and the count SHALL be centred in it. Switching tabs SHALL change only what is under the toolbar: the toolbar's controls SHALL NOT move, nor when the count comes, except by the count's own difference from the room kept for it. The filters' options and their counts SHALL come from the events of the tab on show. Below 640px the tabs SHALL fill the row in equal halves, and their labels SHALL NOT wrap; the year and Embed SHALL be on the row under them, on every tab. In List and Map, Back and Forward SHALL bring back the tab of that address, and a tab chosen after them SHALL be in the address again.
 
 In Calendar (LAB-3460, Polina's prototype of 2026-11-26) the selected tab SHALL follow the month or week on show: one that ended before today SHALL select Past, any other Live & upcoming, as the visitor steps back and forth, picks a month, or opens a link with `month=`. A press on Past SHALL move the calendar to the latest past event that matches, capped at the last month (in Month) or week (in Week) that ended before today, so the period it lands on is wholly past; a press on Live & upcoming SHALL move it to today. A press on the tab already selected SHALL move it too. Both counts SHALL be the List's: every year's past events under the filters, with no year. Before past events have loaded, and when they fail to, a press on Past SHALL land on the last month or week that ended before today (or on the latest past event the page already knows); the calendar SHALL NOT move when they come. A press SHALL ask for nothing. Only a press that switches the tab SHALL be recorded (`events-when-changed` with `view` = `calendar`); stepping, a month picked, or a press on the tab already selected SHALL record nothing. When the filters leave the Calendar with nothing to show (its empty state), Live & upcoming SHALL be selected, and a press on either tab SHALL move and record nothing. Calendar SHALL show no year dropdown: its month picker jumps years, and Embed alone is on the row under the tabs on phones. Back and Forward SHALL bring back the month of that address, and the tab follows it (see the Calendar view).
 
@@ -1275,12 +1281,12 @@ The page SHALL record these PostHog events:
 - `events-city-selected` with `city` and `from` (`tile`, `filter`, `near-you` or `pill`), in addition, whenever a single city is chosen; `pill` when a location pill makes it the only city (LAB-3576).
 - `events-past-unfolded` with `count` (the past events it shows), when the bar above the List unfolds the recent past on Live & upcoming (LAB-3576); folding records nothing;
 - `events-side-card-clicked` with `card` (`going` or `hosts`) and `action` (`event`, `profile`, `host` or `contributors`), when a row or link of "You're going" / "You went" or "Who hosts" is pressed (LAB-3576); a host row also records the Host filter change as `events-filters-applied` with `key` = `host`;
-- `events-share-banner-link-copied` with `view` and `filters_count`, when the share banner's "Copy link" copies the link (LAB-3576); its "Embed" opens the Embed dialog, whose own events record the rest. The toolbar Share menu's "Copy link" still records nothing.
-- `events-share-banner-dismissed` with `view` and `filters_count` (the filters applied), when the share banner's ✕ hides it (LAB-3592);
 - `events-location-dialog-opened` with `from` (`add`, `change` or `no-events`), when a Near you row opens the "Your location" dialog, and `events-location-saved` with the same `from` when a location is saved there (LAB-3394);
 - `events-embed-link-copied` with `view`, `filters_count` (the applied values the link carries) and `details` (`embed`, or `labos` when ticked, LAB-3392), when Copy link in the Embed dialog copies the link (LAB-3352, LAB-3365);
 - `events-embed-code-copied` with `view`, `filters_count` and `details`, when Copy code copies the iframe code (LAB-3365);
 - `events-embed-viewed` with the `view` it opened on, `referrer_host` (the framing site's host, or null) and `details` (`embed` or `labos`), once per load of `/events/embed`, but not for the Embed dialog's preview, where LabOS frames itself (LAB-3365).
+
+The toolbar Share menu's "Copy link" SHALL record nothing.
 
 No filter event SHALL be recorded for filters read from the address on landing, and a later change to another param (the view, the open event) SHALL NOT cancel a pending filter event.
 
@@ -1755,7 +1761,7 @@ The page SHALL send `events-submit-form-opened`; `events-submit-form-submitted` 
 
 ### Requirement: The sticky head and the pill rows
 
-The toolbar, the Filters bar (below 1024px), the focus area pills and the location pills SHALL stick under the navbar as one block in List, Calendar and Map while the events scroll (LAB-3576). The block's height changes (rows wrap, chips come and go), so it SHALL be measured: the List's date labels, the side calendar and every scroll target (a day pressed in the side calendar, the Today rule, the live list) SHALL sit under its resting bottom. Once it floats over the events it SHALL draw a shadow under it.
+The toolbar, the Filters bar (below 1024px), the focus area pills and the location pills SHALL stick under the navbar as one block in List, Calendar and Map while the events scroll (LAB-3576). The block's height changes (rows wrap, chips come and go), so it SHALL be measured: the List's date labels, the side calendar and every scroll target (a day pressed in the side calendar, the Today rule) SHALL sit under its resting bottom. Once it floats over the events it SHALL draw a shadow under it.
 
 From 1024px the block SHALL be the toolbar, then the focus area pills, then the location pills. Below 1024px the pill rows SHALL sit above the Filters bar, and the Live & upcoming | Past tabs SHALL scroll away under the navbar. While the visitor scrolls down, the block SHALL slide up until only the Filters bar stays under the navbar; scrolling up (or reaching the top of the page) SHALL bring the pill rows back. The slide SHALL move only the block, never the events below it. The embed SHALL have no pill rows and no sticky block beyond what it has today.
 
@@ -1800,7 +1806,7 @@ Under the focus area pills, in List, Calendar and Map, a row of location pills S
 
 On the List's Live & upcoming tab, when there are past events that match, a dashed full-width bar SHALL sit above the list (LAB-3576, the R&D mock of 2026-12-08). It SHALL read "Show the 10 most recent past events" when more than 10 past events match, else "Show the N past events" ("Show the past event" for one). It SHALL NOT show before past events have loaded, when they fail to, when none matches, on Past, in Calendar, in Map or in the embed. A press SHALL unfold the most recent past events that match (at most 10) above the live list, oldest first, so time runs down to a "Today · <Mon D>" rule across the list, and SHALL scroll so the rule sits mid-screen with the live list below it. The bar SHALL then read "Hide past events". The rule SHALL carry "Hide past events" while the past is unfolded; a press on it SHALL fold the past away and keep the live list where it is on screen. The past events SHALL take the filters of the page, and the bar's count SHALL follow them. When the unfolded past goes (the Past tab, or filters that leave no past event), it SHALL fold, and when it comes back the bar SHALL show folded: only a press on the bar unfolds it, with its scroll and its `events-past-unfolded`. For a signed-in member, an unfolded past event they went to SHALL carry "Went", as on Past; which events they went to SHALL be asked for once the past is unfolded, not on every load.
 
-A past event on Live & upcoming, and every event on the Past tab, SHALL be drawn as past: a dashed border, no fill and a greyed picture or cover; its date label is greyed too. The Past tab SHALL start with the same "Today · <Mon D>" rule above its list, with no "Hide past events". While the unfolded past reaches the top of the list (the Today rule is below the sticky head), the Past tab SHALL show as selected without changing the address; scrolling back under Today SHALL select Live & upcoming again. A press on Live & upcoming while the unfolded past shows SHALL scroll the live list up under the head. A press on Past SHALL open the Past tab as before (`when=past`, most recent first, "Show all N past events" at its foot).
+A past event on Live & upcoming, and every event on the Past tab, SHALL be drawn as past: a dashed border, no fill and a greyed picture or cover; its date label is greyed too. The Past tab SHALL start with the same "Today · <Mon D>" rule above its list, with no "Hide past events". The tabs SHALL NOT follow the scroll in List: Live & upcoming SHALL stay selected while the past is unfolded, wherever the page is scrolled, and a press on it, already selected, SHALL do nothing. Only a press on Past SHALL select Past and open the Past tab as before (`when=past`, most recent first, "Show all N past events" at its foot).
 
 #### Scenario: Unfold the recent past
 
@@ -1815,12 +1821,12 @@ A past event on Live & upcoming, and every event on the Past tab, SHALL be drawn
 - **WHEN** they press "Hide past events" on the Today rule
 - **THEN** the past events fold away and the live event at the top of the screen stays in place
 
-#### Scenario: The tabs follow the scroll
+#### Scenario: The tabs do not follow the scroll
 
 - **GIVEN** the past unfolded
 - **WHEN** the visitor scrolls up until past events reach the top of the list
-- **THEN** Past shows as selected and the address still has no `when`
-- **AND** pressing Live & upcoming brings the live list up under the head
+- **THEN** Live & upcoming stays selected and the address still has no `when`
+- **AND** only a press on Past selects Past and writes `when=past`
 
 #### Scenario: The past stays folded after Past
 
@@ -1883,36 +1889,44 @@ From 1200px, the List's side column SHALL end with a "Who hosts" card on both ta
 - **WHEN** a visitor opens the page
 - **THEN** there is no "Who hosts" card
 
-### Requirement: The share banner
+### Requirement: The share tip
 
-While at least one filter is applied (focus area, location, or any rail filter), the page SHALL show a banner under the toolbar and chips, above the view, in List, Calendar and Map (LAB-3576): the job board's filtered-view banner, with "Share these events with their filters." and "The link opens this view: <filters>.", where <filters> are the applied filters' labels joined with " · " (for example "Neurotech · Lisbon"). It SHALL have "Embed", which opens the Embed dialog, and "Copy link", which copies the same link as Share → Copy link, reads "Link copied" with a tick for 2 seconds, and announces it. It shows only while filters are applied, and goes when they are cleared. The toolbar's Share menu SHALL stay. The embed SHALL have no banner.
+From 1024px, where Share shows, the first time on the page that the visitor's own change (a pill, the rail, the search, a Who hosts row) takes the applied filters from none to one or more, the page SHALL show a tip under the toolbar's Share, once per visitor (one-time callout `events_share_tip`). It SHALL look like the header's Help callout, with "Share these events with the filters you picked." and "Got it" (LAB-3569). It replaces the share banner and records no analytics event.
 
-#### Scenario: Filter, then share
+#### Scenario: First filter
 
-- **GIVEN** a signed-out visitor on the List
-- **WHEN** they press the "Neurotech" pill and the "Lisbon" pill
-- **THEN** the banner shows "The link opens this view: Neurotech · Lisbon."
-- **AND** "Copy link" copies `<origin>/events/all?focus=FA4&city=Lisbon`, which reopens the same view with both pills on
+- **GIVEN** a visitor who has never dismissed the tip, on `/events/all` at 1440px with no filter
+- **WHEN** they press the "Neurotech" pill
+- **THEN** the tip shows under Share with "Got it"
+- **WHEN** they press "Got it"
+- **THEN** the tip goes and does not come back on a later visit
 
-#### Scenario: Clearing the filters
+### Requirement: Dismissing the share tip
 
-- **GIVEN** the banner on screen
-- **WHEN** the visitor presses "Clear all"
-- **THEN** the banner goes
+"Got it", Escape or opening the Share menu SHALL dismiss the share tip for good; a press elsewhere SHALL NOT. Opening Share with no tip on screen SHALL NOT mark it seen. Clearing the filters while it shows SHALL close it without marking it seen; only the visitor's next filter SHALL bring it back, not Back or Forward to an address with filters.
 
-### Requirement: Dismissing the share banner
+#### Scenario: Opening Share
 
-The share banner SHALL have the job board banner's ✕ ("Dismiss") (LAB-3592). Pressing it SHALL hide the banner for the filters applied, in List, Calendar and Map, and move focus to the toolbar's Share, or to the Filters bar's button while Share is hidden. Any change to the applied filters SHALL bring it back while filters remain. A view switch, the Live & upcoming | Past tab and the year SHALL NOT. The choice SHALL NOT be saved: a reload shows it again.
+- **GIVEN** the tip on screen
+- **WHEN** the visitor presses Share
+- **THEN** the menu "Share this view" opens and the tip goes for good
 
-#### Scenario: Dismiss, then change a filter
+#### Scenario: Back after clearing
 
-- **GIVEN** the banner on the List with "Neurotech" and "Hybrid" applied
-- **WHEN** the visitor presses ✕
-- **THEN** the banner goes and focus is on Share
-- **WHEN** they switch to Calendar
-- **THEN** the banner stays hidden
-- **WHEN** they press the "Lisbon" pill
-- **THEN** the banner is back with "The link opens this view: Neurotech · Lisbon · Hybrid."
+- **GIVEN** the tip shown after the "Neurotech" pill, then the pill pressed again (no filter)
+- **WHEN** the visitor presses Back to `?focus=FA4`
+- **THEN** no tip shows
+
+### Requirement: When the share tip waits
+
+The share tip is desktop-only. Filters in the address on landing SHALL NOT show it, nor SHALL a filter added to filters already applied. While the event drawer or a dialog is open it SHALL wait, and show once they close if filters remain. Below 1024px it SHALL NOT show: a resize or rotation below 1024px SHALL hide it without marking it seen, and back at 1024px or wider it MAY show again. A first filter applied below 1024px SHALL still arm it, so it shows once the screen is 1024px or wider; only the visitor's own change from none to one or more arms it, whether or not Share is displayed at that moment. The embed SHALL have no tip.
+
+#### Scenario: Landing with filters
+
+- **WHEN** a visitor opens `/events/all?mode=Hybrid` and presses the "Lisbon" pill
+- **THEN** no tip shows
+- **WHEN** they press "Clear all" and then the "Neurotech" pill
+- **THEN** the tip shows
 
 ### Requirement: Motion
 

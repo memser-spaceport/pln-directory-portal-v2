@@ -5,6 +5,7 @@ import clsx from 'clsx';
 import isEmpty from 'lodash/isEmpty';
 import { useToggle } from 'react-use';
 
+import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { CheckIcon } from '@/components/icons';
 import { useJobsAnalytics, type JobSurface } from '@/analytics/jobs.analytics';
@@ -31,6 +32,10 @@ import btn from '@/components/common/Button/Button.module.scss';
 import ap from './ReferRoleRowApply.module.scss';
 import { IUserInfo } from '@/types/shared.types';
 import { useLoginRedirect } from '@/components/core/login/utils';
+import { LISTING_STATUS_LABEL, isDirectoryAdmin, type JobSubmissionItem } from '@/services/jobs/job-submissions';
+import type { JobSubmissionViewStatus } from '@/types/jobs.types';
+import { useSubmitRoleStore } from '@/services/jobs/job-submission-store';
+import { useJobSubmissionActions } from '@/services/jobs/hooks/useJobSubmissions';
 
 /**
  * In-app Apply, switched on by prop PRESENCE — the row imports no feature flag.
@@ -117,6 +122,10 @@ interface ReferRoleRowProps {
   save?: RowSaveProps;
 }
 
+function statusBadgeVariant(status: JobSubmissionViewStatus): 'warning' | 'default' {
+  return status === 'IN_REVIEW' ? 'warning' : 'default';
+}
+
 /** Left-click stays in-place (drawer / feed new-tab). Modified clicks follow the href. */
 function interceptUnmodifiedClick(event: MouseEvent<HTMLAnchorElement>, onOpen: () => void) {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -139,6 +148,51 @@ function interceptUnmodifiedClick(event: MouseEvent<HTMLAnchorElement>, onOpen: 
  */
 export function ReferRoleRow(props: ReferRoleRowProps) {
   const { role, teamId, teamName, currentUser, source, onClick, apply, team, save, ownsListing, hideViewJob } = props;
+  const { decide, inactive } = useJobSubmissionActions();
+  const openEdit = useSubmitRoleStore((state) => state.actions.openEdit);
+  const listing = role.listing;
+  const canManageRole =
+    (isDirectoryAdmin(currentUser) || (currentUser?.leadingTeams ?? []).includes(teamId)) &&
+    role.managedBy !== 'INTEGRATION';
+  const submissionItem: JobSubmissionItem | null = listing
+    ? {
+        uid: listing.submissionUid ?? role.uid,
+        submissionUid: listing.submissionUid,
+        jobOpeningUid: listing.jobOpeningUid,
+        teamUid: teamId,
+        teamName,
+        title: role.roleTitle,
+        status: listing.status,
+        roleCategory: role.roleCategory,
+        seniority: role.seniority,
+        workMode: role.workMode,
+        location: role.location,
+        descriptionHtml: role.descriptionHtml ?? null,
+        applyUrl: role.applyUrl,
+        isManual: Boolean(role.isManual),
+        canEdit: listing.canEdit,
+        canDecide: listing.canDecide,
+        canApprove: Boolean(listing.canApprove),
+        canResubmit: Boolean(listing.canResubmit),
+        canSetInactive: listing.canSetInactive,
+      }
+    : null;
+  const canActOnListing = Boolean(
+    listing?.canEdit || listing?.canDecide || listing?.canApprove || listing?.canResubmit,
+  );
+  const showOwnerMenu =
+    Boolean(ownsListing) ||
+    (source === 'job-board' && (canManageRole || canActOnListing)) ||
+    Boolean(source !== 'job-board' && canActOnListing);
+  const hideJobUid = listing?.jobOpeningUid ?? role.uid;
+  const onMarkInactive =
+    source === 'job-board' && (listing ? listing.canSetInactive && listing.status === 'LIVE' : canManageRole)
+      ? () => inactive.mutate({ jobUid: hideJobUid, inactive: true })
+      : undefined;
+  const onBringBack =
+    source === 'job-board' && listing?.canSetInactive && listing.status === 'INACTIVE'
+      ? () => inactive.mutate({ jobUid: hideJobUid, inactive: false })
+      : undefined;
 
   const goToLogin = useLoginRedirect();
 
@@ -230,8 +284,12 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
             <a className={`${s.title} ${s.titleLink}`} {...linkProps}>
               {roleTitle}
             </a>
-          ) : (
+          ) : role.listing && !role.listing.jobOpeningUid ? (
             <span className={s.title}>{roleTitle}</span>
+          ) : (
+            <a className={`${s.title} ${s.titleLink}`} href={jobOpeningPath(role.uid)}>
+              {roleTitle}
+            </a>
           )}
           {/* Mobile-only: "New" aligned to the top-right, in line with the role name. */}
           {showNew && <span className={`${s.newBadge} ${s.newBadgeMobile}`}>● New</span>}
@@ -250,12 +308,12 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
             {clockLabel}
           </span>
         )}
+        {listing && listing.status !== 'LIVE' && (
+          <Badge variant={statusBadgeVariant(listing.status)}>{LISTING_STATUS_LABEL[listing.status]}</Badge>
+        )}
 
         <div className={s.actionButtons}>
-          {ownsListing ? (
-            /* One control instead of three. The same presses are all in here —
-               see `RoleOwnerMenu`, which also explains why the design's
-               `Mark inactive` and `Delete` are not. */
+          {showOwnerMenu ? (
             <RoleOwnerMenu
               role={role}
               teamId={teamId}
@@ -265,6 +323,24 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
               onViewJob={viewJob ?? undefined}
               postingHref={showPosting && hasApplyUrl ? (linkProps.href as string) : undefined}
               memberUid={currentUser?.uid}
+              onApprove={
+                submissionItem && (listing?.canApprove || listing?.canDecide)
+                  ? () => decide.mutate({ item: submissionItem, status: 'APPROVED' })
+                  : undefined
+              }
+              onReject={
+                submissionItem && listing?.canDecide
+                  ? () => decide.mutate({ item: submissionItem, status: 'REJECTED' })
+                  : undefined
+              }
+              onResubmit={
+                submissionItem && listing?.canResubmit
+                  ? () => decide.mutate({ item: submissionItem, status: 'OPEN' })
+                  : undefined
+              }
+              onEdit={submissionItem && listing?.canEdit ? () => openEdit(submissionItem) : undefined}
+              onMarkInactive={onMarkInactive}
+              onBringBack={onBringBack}
             />
           ) : inAppApply ? (
             /* Quiet text button: with a filled Apply in the row, the two are not
@@ -278,7 +354,7 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
             </Button>
           )}
 
-          {!ownsListing && (
+          {!showOwnerMenu && (
             <ReferMenu role={role} teamId={teamId} teamName={teamName} source={source} memberUid={currentUser?.uid} />
           )}
 
@@ -292,7 +368,7 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
             />
           )}
 
-          {!ownsListing &&
+          {!showOwnerMenu &&
             showPosting &&
             hasApplyUrl &&
             !viewJob &&
@@ -321,16 +397,15 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
               offer left. And having applied is no reason to stop being able to
               reread the job. The drawer's own footer carries the Applied
               control, where the offer it replaces is. */}
-          {/* Absent for the listing's own team: View job is the first item in
-              their ⋯, and a lead is not applying to their own role. */}
-          {!ownsListing &&
-            (viewJob
-              ? !hideViewJob && (
-                  <Button size="s" style="fill" variant="primary" className={ap.applyButton} onClick={viewJob}>
-                    View job
-                  </Button>
-                )
-              : inAppApply &&
+          {/* The owner menu does not replace this button. */}
+          {viewJob
+            ? !hideViewJob && (
+                <Button size="s" style="fill" variant="primary" className={ap.applyButton} onClick={viewJob}>
+                  View job
+                </Button>
+              )
+            : !showOwnerMenu &&
+              inAppApply &&
                 (applied ? (
                   /* Same slot, same geometry: a row you've applied to must not
                resize the list around it. `disabled` is the honest semantics —
@@ -356,7 +431,7 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
                   >
                     Apply
                   </Button>
-                )))}
+                ))}
         </div>
       </div>
 

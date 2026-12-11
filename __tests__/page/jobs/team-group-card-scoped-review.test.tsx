@@ -75,6 +75,16 @@ describe('TeamGroupCard scoped In review read', () => {
     expect(within(screen.getByRole('tab', { name: /In review/ })).getByText('140')).toBeInTheDocument();
   });
 
+  /* LAB-3603 QA: the board's In review queue passes rows it already filtered. The store has no user here, so
+     `canReview` alone keeps the rows. */
+  it('shows the passed rows with no tabs and no team read in the board queue', () => {
+    render(<TeamGroupCard group={group} onRoleClick={jest.fn()} canReview showReviewTabs={false} />);
+
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('row').map((row) => row.textContent)).toEqual(['public']);
+    expect(mockUseReview).toHaveBeenLastCalledWith(true, { teamUid: 'team-a', enabled: false });
+  });
+
   it('never asks for a viewer who cannot review the team', () => {
     render(<TeamGroupCard group={group} onRoleClick={jest.fn()} />);
     expect(mockUseReview).toHaveBeenLastCalledWith(false, { teamUid: 'team-a', enabled: false });

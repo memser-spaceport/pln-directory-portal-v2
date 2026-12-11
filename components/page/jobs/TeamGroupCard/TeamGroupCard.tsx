@@ -76,6 +76,12 @@ interface TeamGroupCardProps {
    * team). The card then offers All jobs and In review. A boolean, so the memoized card keeps a stable prop.
    */
   canReview?: boolean;
+  /**
+   * LAB-3603 QA follow-up: the card offers its own All jobs and In review tabs. The board's In review queue sets
+   * it to `false`: the card then shows the rows the board passed, which the board already filtered, and reads no
+   * team queue. Access stays with `canReview`. Default `true`.
+   */
+  showReviewTabs?: boolean;
 }
 
 function TeamGroupCardImpl({
@@ -87,6 +93,7 @@ function TeamGroupCardImpl({
   save,
   openRole,
   canReview = false,
+  showReviewTabs = true,
 }: TeamGroupCardProps) {
   const [expanded, toggleExpanded] = useToggle(false);
   const [reviewTab, setReviewTab] = useState<RoleReviewTab>(ROLE_REVIEW_TAB_ALL);
@@ -99,7 +106,8 @@ function TeamGroupCardImpl({
     canReview || managesTeam
       ? groupRoles
       : groupRoles.filter((role) => !role.listing || role.listing.status === 'LIVE');
-  const showInReview = canReview && reviewTab === ROLE_REVIEW_TAB_IN_REVIEW;
+  const reviewTabs = canReview && showReviewTabs;
+  const showInReview = reviewTabs && reviewTab === ROLE_REVIEW_TAB_IN_REVIEW;
   /* LAB-3603 R12: the open In review tab reads this team's rows with `status=IN_REVIEW` and `teamUid`, filtered
      by the API before the page. Until it ends, the tab shows the rows the board already has. */
   const teamReview = useReviewSubmissions(canReview, { teamUid: team.uid, enabled: showInReview });
@@ -184,7 +192,7 @@ function TeamGroupCardImpl({
         </div>
       </header>
 
-      {canReview && (
+      {reviewTabs && (
         <RoleReviewTabs
           value={reviewTab}
           onChange={setReviewTab}

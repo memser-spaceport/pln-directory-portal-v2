@@ -791,6 +791,14 @@ The client SHALL show In review controls for a team only to a Directory Admin, o
 - **Team profile link.** `/teams/<teamUid>?jobs=in-review` SHALL open the In review tab for a viewer with the controls, after access is known. A signed-out viewer, or a viewer without the controls, SHALL see the normal section and no In review rows. The param SHALL NOT change the server HTML. This is the target of the Telegram Asks link.
 - **Job Board card.** A card for a team with the controls SHALL show two pill tabs: "All jobs" with every row the viewer can see, and "In review" with the In review rows. Each card SHALL keep its own tab. The open In review tab SHALL read that team with `status=IN_REVIEW` and `teamUid`, and SHALL show the API `total` as its count. A card SHALL send that read only while its In review tab is open. An empty In review tab SHALL say "There are no jobs in review for this team." The "N in review" count in the count block SHALL stay for a team the viewer manages.
 - **Job Board queue.** A Directory Admin SHALL see a "Review" filter section with an "In review" checkbox and the count of In review rows across teams. The count and the queue SHALL come from the `status=IN_REVIEW` read. The checkbox SHALL set `review=in-review` in the URL. The board SHALL then list only the In review rows, grouped by team, with no infinite load. The public jobs API SHALL NOT get the param. The board SHALL show a loader while the private list loads, an error message if it fails, and "No jobs in review" when it is empty. For any other viewer the param SHALL do nothing.
+- **Job Board queue filters.** The queue SHALL apply the board search and filters to its rows, as the public list does (LAB-3603 QA). The client SHALL apply them, because the submissions API filters only by status and team.
+  - Search SHALL match the role title or the team name, with no case.
+  - Role Category, seniority and location SHALL keep a row with one of the selected values. Workplace type SHALL map to work modes as in the public request.
+  - A row with no value for an active filter SHALL NOT match. Team focus, team type, posted date and pay SHALL NOT apply, because a submission row does not have them.
+  - The header SHALL count the queue rows and teams on screen. If the filters hide every row, the board SHALL show "No jobs in review match your search".
+  - The Role Category options SHALL come from the queue rows of the same read, with the other filters applied. A selected category with no rows SHALL stay with 0. The other options SHALL stay public.
+  - The queue SHALL NOT show the job alert banner. A public list error or load SHALL NOT hide the queue.
+  - Cards in the queue SHALL show the rows that the board passed. They SHALL show no card tabs and SHALL send no team read. Access SHALL NOT change.
 
 #### Scenario: A Job Aspirant opens the team's In review link
 
@@ -810,6 +818,13 @@ The client SHALL show In review controls for a team only to a Directory Admin, o
 - **GIVEN** a Directory Admin on the Job Board
 - **WHEN** the admin ticks In review in the Review filter section
 - **THEN** the board lists only In review rows, from all teams
+
+#### Scenario: A Directory Admin filters the queue
+
+- **GIVEN** a Directory Admin on the Job Board with In review ticked
+- **WHEN** the admin selects Role Category Product, or searches for text that matches no row
+- **THEN** the board lists only the In review rows that match
+- **AND** the header counts those rows and their teams, for example "(0 roles across 0 teams)"
 
 #### Scenario: No submissions on a team profile
 

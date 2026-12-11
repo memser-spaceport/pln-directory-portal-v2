@@ -291,6 +291,7 @@ export const activitiesData: ActivitiesData = {
     {
       id: 'bring-new-members',
       category: 'Projects',
+      isSunset: true,
       activity: 'Refer New Alignment Asset Participants',
       networkValue: 'Help grow the Alignment Asset program by referring new participants',
       points: '200',
@@ -312,6 +313,7 @@ export const activitiesData: ActivitiesData = {
     {
       id: 'rank-supportive-members',
       category: 'Brand',
+      isSunset: true,
       activity: 'Top the Leaderboard',
       networkValue: 'Collect bonus points by finishing in the top 5 on the leaderboard in any snapshot period',
       points: '100',

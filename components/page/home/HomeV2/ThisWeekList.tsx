@@ -4,7 +4,6 @@ import clsx from 'clsx';
 import Link from 'next/link';
 import { useRef, type RefObject } from 'react';
 
-import type { ITeamNewsItem } from '@/types/team-news.types';
 import { formatTimeAgo } from '@/utils/formatTimeAgo';
 import { Badge } from '@/components/common/Badge';
 import { FollowButton } from '@/components/ui/FollowButton';
@@ -17,6 +16,7 @@ import jobsCss from '@/components/page/jobs/TeamGroupCard/TeamGroupCard.module.s
 import { CommentCount } from './CommentCount';
 import { LikeButton } from './LikeButton';
 import { ViewCount } from './ViewCount';
+import type { HomeStory } from './utils/homeStory';
 import { useColumnCut } from './utils/useColumnCut';
 import s from './HomeV2.module.scss';
 
@@ -40,11 +40,11 @@ export function ThisWeekList({
   allCount,
   onSeeAll,
 }: {
-  stories: ITeamNewsItem[];
+  stories: HomeStory[];
   /** Comment counts by story uid; a missing uid reads as 0. */
   commentCounts?: Record<string, number>;
   /** `position` is the row's place in the list, from 1. */
-  onOpen: (story: ITeamNewsItem, position: number) => void;
+  onOpen: (story: HomeStory, position: number) => void;
   onFollowNeedsAccount: () => void;
   onLikeNeedsAccount: () => void;
   /** The sidebar the list is cut to. */

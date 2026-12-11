@@ -5,7 +5,7 @@ import { useState } from 'react';
 
 import { useHomeAnalytics } from '@/analytics/home.analytics';
 import { PortfolioPanel } from '@/components/page/explore-pl-network/PortfolioPanel/PortfolioPanel';
-import type { PortfolioTeam } from '@/components/page/explore-pl-network/data/portfolio';
+import type { PortfolioTile } from '@/components/page/explore-pl-network/data/portfolio';
 
 import s from './HomeV2.module.scss';
 
@@ -13,7 +13,7 @@ import s from './HomeV2.module.scss';
  * Production `PortfolioPanel` (the islands map and its list), as Home shows it signed out and signed in. On phones the
  * map is about 3,000px of hexes, so Home clamps it to 640px under a fade with "Show the whole map".
  */
-export function PortfolioMap({ teams }: { teams: PortfolioTeam[] }) {
+export function PortfolioMap({ teams }: { teams: PortfolioTile[] }) {
   const [open, setOpen] = useState(false);
   const analytics = useHomeAnalytics();
 

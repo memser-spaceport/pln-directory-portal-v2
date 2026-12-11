@@ -15,6 +15,10 @@ import '@testing-library/jest-dom';
  * empties.
  */
 
+jest.mock('@/components/page/jobs/SubmitRoleModal/SubmitRoleModal', () => ({
+  SubmitRoleModal: () => null,
+}));
+
 jest.mock('@/services/jobs/constants', () => ({
   ...jest.requireActual('@/services/jobs/constants'),
   SHOW_JOB_BOARD_APPLY: true,

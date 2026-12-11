@@ -6,6 +6,7 @@ import { useState, type ReactNode } from 'react';
 import type { ITeamNewsItem } from '@/types/team-news.types';
 import { Button } from '@/components/common/Button';
 import { PortfolioPanel } from '@/components/page/explore-pl-network/PortfolioPanel/PortfolioPanel';
+import { toPortfolioTile } from '@/components/page/explore-pl-network/data/directoryUrl';
 import { LinkedLogoWall } from './LinkedLogoWall';
 import { aileron } from '@/components/page/explore-pl-network/aileron';
 import explore from '@/components/page/explore-pl-network/ExplorePlNetworkView.module.scss';
@@ -178,7 +179,7 @@ export function NetworkOverview({
           </div>
           {/* On phones the map is ~3,000px of hexes; Home clamps it so the story keeps moving. */}
           <div className={clsx(s.mapClamp, mapOpen && s.mapClampOpen)}>
-            <PortfolioPanel teams={PORTFOLIO_TEAMS} />
+            <PortfolioPanel teams={PORTFOLIO_TEAMS.map(toPortfolioTile)} />
             {!mapOpen && (
               <button type="button" className={s.mapMore} onClick={() => setMapOpen(true)}>
                 Show the whole map

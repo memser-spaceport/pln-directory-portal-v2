@@ -1,0 +1,14 @@
+@use 'styles/media';
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+
+  @include media.mobile-only {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
+

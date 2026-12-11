@@ -50,7 +50,7 @@ describe('entity JSON-LD', () => {
         image: 'https://images.example/luise.webp',
         jobTitle: 'VP of Sales',
         worksFor: { '@type': 'Organization', name: 'Hex Trust', url: 'https://os.pl.xyz/teams/t1' },
-        description: 'Luise is the VP of Sales at Hex Trust.',
+        description: 'Luise is the VP of Sales at Hex Trust. Skills: Strategy, Custody.',
         knowsAbout: ['Strategy', 'Custody'],
       });
     });
@@ -76,6 +76,7 @@ describe('entity JSON-LD', () => {
         name: 'Solo',
         url: 'https://os.pl.xyz/members/m2',
         jobTitle: 'Dev',
+        description: 'Solo, Dev at Team Nine.',
         worksFor: { '@type': 'Organization', name: 'Team Nine', url: 'https://os.pl.xyz/teams/t9' },
       });
     });
@@ -97,6 +98,14 @@ describe('entity JSON-LD', () => {
       expect(person('<p><em>Bio is AI generated &amp; may not be accurate.</em></p>')).not.toHaveProperty(
         'description',
       );
+    });
+
+    /* LAB-3587: the same text as the meta description, with room for 500 characters. */
+    it('describes a member with no bio by their role, team and skills, and cuts a long bio at 500', () => {
+      const person = (fields: object) => ofType(buildMemberJsonLd({ ...member, ...fields }), 'Person');
+
+      expect(person({ bio: null }).description).toBe('Luise Vad, VP of Sales at Hex Trust. Skills: Strategy, Custody.');
+      expect(person({ bio: `<p>${'Open storage. '.repeat(60)}</p>` }).description).toHaveLength(500);
     });
   });
 

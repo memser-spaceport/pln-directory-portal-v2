@@ -51,6 +51,118 @@ Once `/teams` has loaded in the browser, filtering, sorting, the All and Followi
 - **WHEN** the page hydrates
 - **THEN** the browser console shows no hydration mismatch error
 
+### Requirement: Teams sort
+
+The toolbar's sort dropdown SHALL offer Default, A-Z (Ascending) and Z-A (Descending), with Default selected when the URL has no `sort`; Default is the API's team priority order (no `sort` sent; `Name,default` sends `name:default`). The mobile Filters bar SHALL offer A-Z and Z-A as before LAB-3573. The URL's `Field,dir` SHALL be sent lowercased as `field:dir`. The server page and the browser SHALL build the same query (`buildTeamsListQuery`), so the server page stays the list's key, and the collection card previews and pill counts SHALL send the same sort as the list.
+
+The Impact order (`sort=impact:desc`, LAB-3573) was withdrawn after stakeholder feedback: the list no longer offers or requests it.
+
+#### Scenario: Default order
+
+- **GIVEN** a viewer opens `/teams` with no `sort` param
+- **WHEN** the list loads
+- **THEN** the dropdown shows Default and the list request carries no `sort`
+
+### Requirement: Teams search sits by the page title
+
+The Teams list SHALL have one search field, named "Search teams" with the placeholder "Search for a team", next to "Teams (N)", for viewers with the `team.search.read` permission; others SHALL see no search field. It SHALL write the `searchBy` param after a 700 ms pause in typing, show the param's value when the page opens, and empty when Clear All runs. From 1024px it SHALL sit in the toolbar; below 1024px it SHALL sit under the "Teams (N)" header. The filter rail SHALL NOT have a Team Search section.
+
+#### Scenario: Search narrows the list
+
+- **GIVEN** a viewer with `team.search.read` on `/teams`
+- **WHEN** they type "spark" in the search by the title
+- **THEN** the URL gets `searchBy=spark` and the list shows the teams that match
+
+#### Scenario: No permission
+
+- **GIVEN** a viewer without `team.search.read`
+- **WHEN** they open `/teams`
+- **THEN** no search field shows, on desktop or mobile, and the rail has none either
+
+### Requirement: Teams quick-filter pills
+
+A row of pills SHALL sit under the toolbar: All, Startups, Investment funds, Research teams, New this month. One pill at most is pressed. Each pill except All SHALL show its count: the `total` of `/v1/teams-search` for that pill's params, in the page's sort, with the viewer's token only when signed in. Each pill SHALL set existing list params:
+
+| Pill             | Params                                                                          |
+| ---------------- | ------------------------------------------------------------------------------- |
+| All              | none of the pill params                                                         |
+| Startups         | `fundingStage=Pre-seed\|Seed\|Series A\|Series B\|Series C\|Series D\|Series E` |
+| Investment funds | `isFund=true`                                                                   |
+| Research teams   | `tags=DeSci\|Frontier Tech\|BCI`                                                |
+| New this month   | `isRecent=true` (teams created in the last 30 days)                             |
+
+Choosing a pill SHALL first clear every pill param — `fundingStage`, `isFund`, `investmentFocus`, `minTypicalCheckSize`, `maxTypicalCheckSize`, `tags`, `isRecent` — then set its own. Investment focus and check size are cleared because the rail applies them to funds only. `searchBy`, sort, the Following tab and the other rail filters SHALL stay. Pressing the pressed pill SHALL return to All. A pill is pressed when the set pill params are exactly its own (`fundingStage` and `tags` compared as sets, in any order); All is pressed when none is set; when some are set but match no pill, no pill is pressed. The pills and cards SHALL not show until the page's filters have been read from the URL. On the Following tab there are no pills, cards or header. New this month SHALL show only when its count is 10 or more, and SHALL stay hidden while its count is unknown (loading or failed), so it never flashes in and out. With it hidden, an `isRecent=true` link still filters the list, but no pill is pressed and no header shows, as for params that match no pill.
+
+#### Scenario: Switching pills
+
+- **GIVEN** `/teams?isFund=true&minTypicalCheckSize=10&searchBy=lab` with Investment funds pressed
+- **WHEN** the viewer presses Research teams
+- **THEN** the URL has `searchBy=lab&tags=DeSci|Frontier Tech|BCI` and no `isFund` or check size
+
+#### Scenario: Rail tags in another order
+
+- **GIVEN** the viewer checks BCI, DeSci and Frontier Tech in the rail's Tags
+- **WHEN** the pills render
+- **THEN** Research teams is pressed
+
+#### Scenario: Few new teams
+
+- **GIVEN** fewer than 10 teams joined in the last 30 days
+- **WHEN** an admin opens `/teams?isRecent=true`
+- **THEN** the list shows those teams, the New this month pill does not show, no pill is pressed and no header shows
+
+#### Scenario: Clear All
+
+- **GIVEN** a pill is pressed
+- **WHEN** the viewer presses Clear All in the rail
+- **THEN** the pill params leave the URL and All is pressed
+
+### Requirement: Teams collection cards at rest
+
+When no list filter and no search is set (sort, page, the Following tab and URL params the list does not track do not count), the page SHALL show three cards above the list: Startups ("Teams at Pre-seed to Series E"), Investment funds ("Teams with an investment fund profile") and Research teams ("Teams tagged DeSci, Frontier Tech or BCI"), with the same cover, panel, count and "See all" as the Members cards. Each card SHALL list the first 3 teams from `/v1/teams-search` with the pill's params, `limit=3` and the page's sort, each with its logo (or the default team logo), name and its first two industry tags joined with " · ", linking to `/teams/<uid>`. "See all" and a press anywhere on the card outside a team link SHALL apply that card's pill. While a card's preview has not arrived, placeholders SHALL hold the count and the three rows, each row a rounded square and two lines in the row's own size. If the preview fails, the count and the rows SHALL stay empty; the title, description and See all stay. An "All teams N" heading (N = the list total) SHALL sit between the cards and the list, at rest only. Any filter, search or pill SHALL hide the cards. The team grid SHALL fill the content width so its edges line up with the pills and cards.
+
+#### Scenario: See all
+
+- **GIVEN** the viewer at rest on `/teams`
+- **WHEN** they press See all on the Investment funds card
+- **THEN** the Investment funds pill is pressed and the cards go
+
+#### Scenario: Preview still loading
+
+- **GIVEN** the viewer at rest on `/teams`
+- **WHEN** a card's preview has not arrived
+- **THEN** that card shows its title, description and See all, and placeholders for the count and the three rows
+
+### Requirement: Teams collection header for a chosen pill
+
+When a pill other than All is pressed, the page SHALL show that collection's header above the list in place of the cards: its title and description (New this month: "Teams that joined in the last 30 days"), then a stats strip "N teams | N members | N projects | N posts this month" from `GET /v1/teams-search/stats` with the pill's own params only (not the search or other rail filters), with the viewer's token only when signed in. A zero figure SHALL be left out; a figure of 1 SHALL use the singular. Placeholders SHALL hold the figures while they load; if the stats fail, the strip SHALL not show and the title and description stay. There are no breakdown lists.
+
+#### Scenario: Funds header
+
+- **GIVEN** a viewer on `/teams`
+- **WHEN** they press Investment funds and then search for "capital"
+- **THEN** the header reads "Investment funds", "Teams with an investment fund profile" and the funds' totals, unchanged by the search
+
+### Requirement: Teams collections are for directory admins
+
+The pills, the collection cards, the "All teams N" heading and the collection header SHALL show only to viewers with the `directory.admin.full` permission (`currentUser.rbac.effectivePermissions`), in every environment, while the groups roll out. Other viewers SHALL see the page as it was before the groups: the title search (with its own permission) and the sort stay, and no pill count, card preview, roles or stats request SHALL be made for them. An `isRecent=true` link SHALL still filter the list for every viewer.
+
+#### Scenario: Viewer without admin access
+
+- **GIVEN** a signed-in viewer without `directory.admin.full`
+- **WHEN** they open `/teams`
+- **THEN** no pills, cards, "All teams" heading or collection header show, and no preview or stats request is sent
+
+### Requirement: Teams empty result under the pills
+
+A search or pill with no match SHALL show the existing empty result under the search and the pills, so the viewer can choose another pill or All. The Following tab with no followed team SHALL show its own empty state.
+
+#### Scenario: No match
+
+- **GIVEN** the Research teams pill is pressed
+- **WHEN** the viewer searches for a name no research team has
+- **THEN** the pills stay and the list shows the empty result
+
 ### Requirement: Team viewers page access
 
 `/teams/{uid}/viewers` SHALL exist unless `NEXT_PUBLIC_SHOW_TEAM_VIEWERS` is `false` (on by default). It SHALL be for signed-in members; a signed-out visitor SHALL go to sign-in and come back with the same `utm_*` parameters. Only the team's current members (leads included) and directory admins SHALL see the viewers; the API decides who that is. Anyone else SHALL see a short "only the team's members" message. An unknown team SHALL be not found. The page SHALL NOT be indexed.

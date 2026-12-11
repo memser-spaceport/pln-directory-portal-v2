@@ -4,13 +4,12 @@ import clsx from 'clsx';
 import dynamic from 'next/dynamic';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
-import type { ITeamNewsItem } from '@/types/team-news.types';
 import type { IHomeEvents, IHomeRoles } from '@/types/home.types';
 import { useHomeAnalytics } from '@/analytics/home.analytics';
 import { Button } from '@/components/common/Button';
 import { ExploreLogoWall } from '@/components/page/explore-pl-network/ExploreLogoWall/ExploreLogoWall';
 import { aileron } from '@/components/page/explore-pl-network/aileron';
-import type { PortfolioTeam } from '@/components/page/explore-pl-network/data/portfolio';
+import type { PortfolioTile } from '@/components/page/explore-pl-network/data/portfolio';
 import explore from '@/components/page/explore-pl-network/ExplorePlNetworkView.module.scss';
 import { NewsDetailModal } from '@/components/page/home/TeamNews/components/NewsDetailModal';
 import { useNewsDeepLink } from '@/components/page/home/TeamNews/hooks/useNewsDeepLink';
@@ -26,6 +25,8 @@ import { PortfolioMap } from './PortfolioMap';
 import { HomeRail } from './HomeRail';
 import { JoinNetworkModal } from './JoinNetworkModal';
 import { ThisWeekList } from './ThisWeekList';
+import type { FocusAreaLogoPiles } from './utils/focusAreaCards';
+import type { HomeStory } from './utils/homeStory';
 import { HOME_NEWS_VIEW_HREF, JOIN_FACES } from './constants';
 import { readPageScroll, writePageScroll } from './pageScroll';
 import { useHomeAuthDoors } from './useHomeAuthDoors';
@@ -54,21 +55,25 @@ export function SignedOutHome({
   roles,
   events,
   portfolio,
+  focusAreaLogoPiles,
   projectFocusAreaCounts = null,
   teamFocusAreaCounts = null,
 }: {
   /** Every story in the 14-day window, as the news page counts them: "See all N updates". */
   newsCount?: number;
-  /** This week's stories, in pick order. The list cuts them to the sidebar. */
-  stories: ITeamNewsItem[];
-  /** A shared `?news=<uid>` story outside the three, so its modal still opens. */
-  deepLinkedItem?: ITeamNewsItem | null;
+  /** This week's stories, in pick order, trimmed to what the list and the modal read. The list cuts them to the
+   *  sidebar. */
+  stories: HomeStory[];
+  /** A shared `?news=<uid>` story outside the three, so its modal still opens. Trimmed the same way. */
+  deepLinkedItem?: HomeStory | null;
   /** Null when the job board call failed: the section is left out. */
   roles: IHomeRoles | null;
   /** Null when the events call failed: the section is left out. */
   events: IHomeEvents | null;
-  /** The merged portfolio (Directory over the fallback file). */
-  portfolio: PortfolioTeam[];
+  /** The merged portfolio (Directory over the fallback file) as map tiles. */
+  portfolio: PortfolioTile[];
+  /** The focus-area cards' logo piles, built on the server from the merged portfolio. */
+  focusAreaLogoPiles: FocusAreaLogoPiles;
   /** Projects per directory focus-area title; null when it failed, so every card keeps its Projects link. */
   projectFocusAreaCounts?: Record<string, number> | null;
   /** Teams per directory focus-area title (the Teams links' totals); null when it failed, so the cards show no count. */
@@ -178,7 +183,11 @@ export function SignedOutHome({
             </div>
             {/* On phones the map is ~3,000px of hexes; Home clamps it so the story keeps moving. */}
             <PortfolioMap teams={portfolio} />
-            <FocusAreaCards teams={portfolio} projectCounts={projectFocusAreaCounts} teamCounts={teamFocusAreaCounts} />
+            <FocusAreaCards
+              logoPiles={focusAreaLogoPiles}
+              projectCounts={projectFocusAreaCounts}
+              teamCounts={teamFocusAreaCounts}
+            />
           </section>
 
           <section className={clsx(explore.sectionTeams, s.storySection)} aria-labelledby="home-entities-title">

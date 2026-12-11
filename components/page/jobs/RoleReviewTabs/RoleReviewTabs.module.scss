@@ -1,0 +1,56 @@
+@use 'styles/media';
+
+/* The pill Tabs root is 32px high on phones, and a badge pushes the list past that. */
+.root {
+  align-self: flex-start;
+  max-width: 100%;
+
+  @include media.mobile-only {
+    height: auto;
+  }
+}
+
+.list {
+  width: max-content;
+}
+
+.badge {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: rgba(14, 15, 17, 0.06);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* Repeated classes beat the shared pill rules (padding 6px 12px, type 16px). */
+.compactRoot.compactRoot {
+  height: auto;
+}
+
+.compactList.compactList.compactList {
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.compactTab.compactTab.compactTab {
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+}
+
+.compactIndicator.compactIndicator.compactIndicator {
+  top: 4px;
+  height: calc(100% - 8px);
+  border-radius: 8px;
+}
+
+.compactBadge.compactBadge {
+  min-width: 18px;
+  padding: 0 5px;
+  font-size: 12px;
+  line-height: 16px;
+}

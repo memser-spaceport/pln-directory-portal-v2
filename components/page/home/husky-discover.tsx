@@ -1,7 +1,6 @@
 'use client';
 
 import { useHuskyAnalytics } from '@/analytics/husky.analytics';
-import HuskyAi from '@/components/core/husky/husky-ai';
 import PageLoader from '@/components/core/page-loader';
 import {} from '@/services/husky.service';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -10,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from '@/components/core/ToastContainer';
 import { getHuskyResponseBySlug, incrementHuskyViewCount } from '@/services/discovery.service';
 import { PAGE_ROUTES, TOAST_MESSAGES } from '@/utils/constants';
+import { loadHuskyAi, type HuskyAiComponent } from './load-husky-ai';
 
 let huskyRecorded = false;
 
@@ -23,6 +23,8 @@ function HuskyDiscover(props: any) {
   const [slugId, setSlugId] = useState(huskyShareId ?? '');
   const [initialChats, setInitialChats] = useState<any[]>([]);
   const [isLoading, setLoadingStatus] = useState(false);
+  // LAB-3589: the Husky chat code, fetched only when an answer is about to show.
+  const [HuskyAi, setHuskyAi] = useState<HuskyAiComponent | null>(null);
   const { trackSharedBlog } = useHuskyAnalytics();
 
   const onDialogClose = () => {
@@ -57,10 +59,17 @@ function HuskyDiscover(props: any) {
   useEffect(() => {
     function dialogHandler(e: any) {
       if (dialogRef.current) {
-        increaseViewAndShow(e?.detail);
-        setInitialChats([e?.detail]);
-        dialogRef.current.showModal();
-        trackSharedBlog(e?.detail?.slug, 'discover', e?.detail?.question);
+        // LAB-3589: open once the Husky code is in, as the shared link does.
+        loadHuskyAi()
+          .then((component) => {
+            if (!dialogRef.current) return;
+            setHuskyAi(() => component);
+            increaseViewAndShow(e?.detail);
+            setInitialChats([e?.detail]);
+            dialogRef.current.showModal();
+            trackSharedBlog(e?.detail?.slug, 'discover', e?.detail?.question);
+          })
+          .catch((error) => console.error(error));
       }
     }
     document.addEventListener('open-husky-discover', dialogHandler);
@@ -77,9 +86,14 @@ function HuskyDiscover(props: any) {
     }
     if (modalCode === 'husky' && huskyShareId && huskyShareId === slugId) {
       setLoadingStatus(true);
+      // LAB-3589: fetch the Husky code alongside the answer; the dialog opens once both are in.
+      const huskyAi = loadHuskyAi();
+      huskyAi.catch(() => undefined); // a failure is handled below, if the answer arrives
       getHuskyResponseBySlug(huskyShareId, true)
-        .then((result) => {
+        .then(async (result) => {
           if (result.data) {
+            const component = await huskyAi;
+            setHuskyAi(() => component);
             setInitialChats([result.data]);
             if (!huskyRecorded) {
               trackSharedBlog(huskyShareId, 'shareurl', result.data?.question);
@@ -111,7 +125,7 @@ function HuskyDiscover(props: any) {
           <img onClick={onDialogClose} className="hd__head__close" src="/icons/close.svg" />
         </div>
         <div className="hd__content">
-          {initialChats.length > 0 && (
+          {initialChats.length > 0 && HuskyAi && (
             <HuskyAi
               blogId={slugId}
               isLoggedIn={isLoggedIn}

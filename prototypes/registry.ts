@@ -19,6 +19,16 @@ export const prototypeRegistry: PrototypeEntry[] = [
     load: () => import('./entries/template/TemplatePrototype'),
   },
   {
+    key: 'lab-3603-job-submission',
+    status: 'ideation',
+    version: 1,
+    title: 'LAB-3603 Simpler job submission and the In review queue',
+    description:
+      'The Job Board form needs only Team, Role title, Category and Description. It starts on the member\u2019s eligible primary team and stays editable; a team page fixes the team. The team page names its list "Open Jobs" and adds an "In review" tab with counts for the team\u2019s approved members and Directory Admins. Admins filter the board to In review. A mock Telegram Asks alert, a LabOS Agent chat and a LabOS MCP call reach the same rules and the same In review view. Mock data only.',
+    category: 'Jobs',
+    load: () => import('./entries/lab-3603-job-submission/Lab3603Prototype'),
+  },
+  {
     key: 'lab-3488-team-event-attendance',
     status: 'ideation',
     version: 1,
@@ -102,7 +112,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
     version: 3,
     title: 'Teams — ordered by impact',
     description:
-      'Two options for the teams listing, switched in the review band, both full width with a pill row under the toolbar (All, then tiers or collections, then Joined this month). A · Impact order: wide illustrated cards for Priority and Portfolio teams, then every team split into Priority, Portfolio and Other, most active first inside each. B · Collections: illustrated cards for Founder-led startups, Investment funds, Research labs and Protocol Labs support, then all teams in impact order. "Find" plays three searches (a seed fund, help hiring, a neurotech lab) in the current option and says the path and the result. Cards end in a fact line ("184 members · 22 projects"). Mock data only.',
+      'A finding tool for signed-in members. Two options, switched in a black review dock fixed to the bottom of the screen; B · Collections opens first as the recommendation. Dock conditions: Viewer (signed out drops the "like you" reasons) and Flagship (off removes the tier everywhere, with no boost in the order, pending sign-off from the owner of team priority). Both options are full width with a pill row under the toolbar (All, then tiers or collections, then Joined this month). A · Impact order: wide illustrated cards for Flagship and Portfolio teams (Flagship is PL priority, renamed so no internal ranking shows), then every team split into Flagship, Portfolio and Other, most active first inside each. B · Collections: illustrated cards for Founder-led startups, Investment funds, Research labs and Protocol Labs support, then all teams in impact order. "Find" plays three searches (a seed fund, help hiring, a neurotech lab) in the current option and says the path and the result. Collection cards carry their title and See all on frosted panels inside the cover. Each team card ends in one "why follow" line picked for a mocked viewer (a founder at Driftless Labs, Lisbon): close to you, then what they offer (hiring, raising, investing, asks), then momentum, then what they maintain; Flagship / Portfolio marks sit in the corner where no heading already says it. "Card line" in the review band switches back to the ranking facts. Mock data only.',
     category: 'Teams',
     load: () => import('./entries/directory-impact/TeamsImpactPrototype'),
   },
@@ -182,7 +192,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
     version: 3,
     title: 'Members — ordered by impact',
     description:
-      'Two options for the members listing, switched in the review band, both full width with a pill row under the toolbar (All, then tiers or collections, then Joined this month). A · Impact order: wide illustrated cards for members in priority and portfolio teams, then every member split by their team tier, most active first inside each. B · Collections: illustrated cards for Founders, Investors, Researchers and Protocol Labs support, then all members in impact order. "Find" plays three searches (a seed investor, legal help, a neurotech researcher) in the current option and says the path and the result. Cards end in a fact line ("12 office hours held · 4 projects"). Mock data only.',
+      'A finding tool for signed-in members. Two options, switched in a black review dock fixed to the bottom of the screen; B · Collections opens first as the recommendation, with collections derived from existing fields (rules shown in each description; a member can be in several). Dock conditions: Viewer (signed out drops the "like you" reasons) and Flagship (off removes the tier everywhere, with no boost in the order, pending sign-off from the owner of team priority). Both options are full width with a pill row under the toolbar (All, then tiers or collections, then Joined this month). A · Impact order: wide illustrated cards for members in flagship (PL priority) and portfolio teams, then every member split by their team tier, most active first inside each. B · Collections: illustrated cards for Founders, Investors, Researchers and Protocol Labs support, then all members in impact order. "Find" plays three searches (a seed investor, legal help, a neurotech researcher) in the current option and says the path and the result. Collection cards carry their title and See all on frosted panels inside the cover. Each member card ends in one "why follow" line picked for a mocked viewer (a founder at Driftless Labs, Lisbon): your team, same city or event, then what they offer (invests, what to ask them about (the Available to connect badge already says they hold office hours), open to work), then momentum, then what they are known for; Speaker / Host marks sit in the corner. "Card line" in the review band switches back to the ranking facts. Mock data only.',
     category: 'Members',
     load: () => import('./entries/directory-impact/MembersImpactPrototype'),
   },

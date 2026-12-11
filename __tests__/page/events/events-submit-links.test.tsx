@@ -5,34 +5,41 @@ import { render, screen } from '@testing-library/react';
 import { NO_PLANS, eventResponse } from '@/components/page/events/EventDrawer/EventDrawer.fixtures';
 import { EventDrawerView, type EventDrawerViewProps } from '@/components/page/events/EventDrawer/EventDrawerView';
 import { AllEventsHeader } from '@/components/page/events/all-events/AllEventsHeader';
+import { SubmitEventLink } from '@/components/page/events/all-events/SubmitEventLink';
 import { toEventDetail } from '@/services/events/event-drawer.mappers';
 import type { EventDetailResponse } from '@/services/events/event-drawer.types';
 
-/* Where the All Events header and the event drawer lead: the submit form, My Submissions and the edit page. */
+/* Where the All Events header, "Submit an event" and the event drawer lead: the submit form, My Submissions and the edit page. */
 
 jest.mock('react-calendar', () => ({ __esModule: true, default: () => <div data-testid="calendar" /> }));
 
 describe('All Events header', () => {
-  it('opens the old portal in a new tab, with no "My Submissions", while events are not submitted in LabOS', () => {
-    render(<AllEventsHeader submitHref="https://irl.test/auth/labos" />);
+  it('shows "My Submissions" with its arrow when given, and no "Submit an event" (it is in the sticky bars, LAB-3576)', () => {
+    render(<AllEventsHeader mySubmissionsHref="/events/mine" />);
+    expect(screen.getByRole('link', { name: 'My Submissions' })).toHaveAttribute('href', '/events/mine');
+    expect(screen.queryByRole('link', { name: 'Submit an event' })).toBeNull();
+  });
+
+  it('has no links without "My Submissions"', () => {
+    render(<AllEventsHeader />);
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+  });
+});
+
+describe('Submit an event (LAB-3576)', () => {
+  it('opens the old portal in a new tab while events are not submitted in LabOS', () => {
+    render(<SubmitEventLink href="https://irl.test/auth/labos" inApp={false} />);
     const submit = screen.getByRole('link', { name: 'Submit an event' });
     expect(submit).toHaveAttribute('href', 'https://irl.test/auth/labos');
     expect(submit).toHaveAttribute('target', '_blank');
-    expect(screen.queryByRole('link', { name: 'My Submissions' })).toBeNull();
+    expect(submit).toHaveAttribute('rel', 'noreferrer');
   });
 
-  it('opens the LabOS form in the same tab and shows a signed-in member "My Submissions"', () => {
-    render(<AllEventsHeader submitHref="/events/submit" submitInApp mySubmissionsHref="/events/mine" />);
+  it('opens the LabOS form in the same tab', () => {
+    render(<SubmitEventLink href="/events/submit" inApp />);
     const submit = screen.getByRole('link', { name: 'Submit an event' });
     expect(submit).toHaveAttribute('href', '/events/submit');
     expect(submit).not.toHaveAttribute('target');
-    expect(screen.getByRole('link', { name: 'My Submissions' })).toHaveAttribute('href', '/events/mine');
-  });
-
-  it('shows a signed-out visitor "Submit an event" and no "My Submissions"', () => {
-    render(<AllEventsHeader submitHref="/events/submit" submitInApp />);
-    expect(screen.getByRole('link', { name: 'Submit an event' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'My Submissions' })).toBeNull();
   });
 });
 

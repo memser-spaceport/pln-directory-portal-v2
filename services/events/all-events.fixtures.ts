@@ -22,6 +22,7 @@ export function allEventsItem(over: Partial<AllEventsItem> = {}): AllEventsItem 
     mode: 'In-Person',
     access: null,
     hosts: [],
+    hostLogo: null,
     focusAreas: [],
     tags: [],
     featured: false,

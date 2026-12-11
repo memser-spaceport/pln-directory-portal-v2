@@ -11,7 +11,12 @@ import { createFilterGetter } from '@/services/teams/utils/createFilterGetter';
 import { useJobsFilterStore } from '@/services/jobs/store';
 import { useInfiniteJobsList } from '@/services/jobs/hooks/useJobsQueries';
 import { useJobSubmissions, useReviewSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
-import { addPrivateLocationCounts, isDirectoryAdmin } from '@/services/jobs/job-submissions';
+import {
+  addPrivateLocationCounts,
+  isDirectoryAdmin,
+  reviewQueueRoleCategoryFacet,
+} from '@/services/jobs/job-submissions';
+import { IN_REVIEW_VALUE, REVIEW_PARAM } from '@/services/jobs/reviewParam';
 import { useCurrentUserStore } from '@/services/auth/store';
 import {
   buildWorkplaceTypeFacetItems,
@@ -84,7 +89,20 @@ export function JobsFilterBody({ isLoggedIn }: JobsFilterBodyProps) {
     [setParam, analytics, totalRoles, params],
   );
 
-  const getRoleCategories = createFilterGetter(facetToFilterItems(roleCategory));
+  /* LAB-3603 QA follow-up: in the In review queue, the Role Category options come from the queue rows of the same
+     read, so a category with only pending rows has an option. The other facets stay public. */
+  const reviewQueue = showReviewFilter && params.get(REVIEW_PARAM) === IN_REVIEW_VALUE;
+  const queueRoleCategory = useMemo(
+    () =>
+      reviewQueue && reviewQuery.isSuccess
+        ? reviewQueueRoleCategoryFacet(
+            (reviewQuery.data ?? []).filter((item) => item.status === 'IN_REVIEW'),
+            params,
+          )
+        : undefined,
+    [reviewQueue, reviewQuery.isSuccess, reviewQuery.data, params],
+  );
+  const getRoleCategories = createFilterGetter(facetToFilterItems(queueRoleCategory ?? roleCategory));
   const getSeniorities = createFilterGetter(
     facetToFilterItems(seniority ? sortSeniorityValues(seniority) : undefined),
     { formatLabel: (item) => seniorityDisplayLabel(item.value) },

@@ -3,6 +3,9 @@ import type { IUserInfo } from '@/types/shared.types';
 import { customFetch } from '@/utils/fetch-wrapper';
 import { isJobAspirantMember } from '@/components/page/member-details/job-aspirant-profile';
 import { isAdminUser } from '@/utils/user/isAdminUser';
+import { workplaceTypesToWorkModes } from '@/utils/jobs-api-query';
+
+import { pickJobsParams } from './jobsParams';
 
 const API = `${process.env.DIRECTORY_API_URL}/v1/job-openings`;
 
@@ -229,6 +232,59 @@ export const fetchSubmissions = async (filter: JobSubmissionListFilter = {}): Pr
 export const submissionListCount = (list: JobSubmissionList | undefined): number | undefined => {
   if (!list || !Array.isArray(list.items)) return undefined;
   return typeof list.total === 'number' ? list.total : list.items.length;
+};
+
+/**
+ * LAB-3603 QA follow-up: the board's search and filters, applied to the Directory Admin In review rows.
+ *
+ * The submissions API filters only by `status` and `teamUid`, so the board applies the rest here. Each rule
+ * copies the public list (`buildWhere` in the API's `job-openings-query.service.ts`): `q` matches the role title
+ * or the team name with no case; Role Category, seniority and location keep a row with one of the selected
+ * values; workplace type maps to work modes as the public request does. A row with no value for an active
+ * filter does not match. Team focus, team type, posted date and pay are not on a submission row, so they do not
+ * apply here.
+ */
+export const filterReviewQueue = (items: JobSubmissionItem[], searchParams: URLSearchParams): JobSubmissionItem[] => {
+  if (!Array.isArray(items)) return [];
+  const picked = pickJobsParams(searchParams);
+  const q = picked.get('q')?.toLowerCase() ?? '';
+  const roleCategories = new Set(picked.getAll('roleCategory'));
+  const seniorities = new Set(picked.getAll('seniority'));
+  const locations = new Set(picked.getAll('location'));
+  const workModes = new Set(workplaceTypesToWorkModes(picked.getAll('workplaceType')));
+  const has = (selected: Set<string>, value: string | null | undefined) =>
+    selected.size === 0 || (Boolean(value) && selected.has(value as string));
+  return items.filter(
+    (item) =>
+      (!q || (item.title ?? '').toLowerCase().includes(q) || (item.teamName ?? '').toLowerCase().includes(q)) &&
+      has(roleCategories, item.roleCategory) &&
+      has(seniorities, item.seniority) &&
+      has(workModes, item.workMode) &&
+      (locations.size === 0 || (item.location ?? []).some((value) => locations.has(value))),
+  );
+};
+
+/**
+ * LAB-3603 QA follow-up: the Role Category options for the Directory Admin In review queue, counted from its rows.
+ *
+ * The public facets list only categories that live roles have, so a category with only pending rows had no
+ * option. Like a public facet, the count applies every other filter but not Role Category itself. A selected
+ * category with no rows stays in the list with 0, so the admin can clear it.
+ */
+export const reviewQueueRoleCategoryFacet = (
+  items: JobSubmissionItem[],
+  searchParams: URLSearchParams,
+): { value: string; count: number }[] => {
+  const others = new URLSearchParams(searchParams);
+  others.delete('roleCategory');
+  const counts = new Map<string, number>();
+  for (const item of filterReviewQueue(items, others)) {
+    if (item.roleCategory) counts.set(item.roleCategory, (counts.get(item.roleCategory) ?? 0) + 1);
+  }
+  for (const value of pickJobsParams(searchParams).getAll('roleCategory')) {
+    if (!counts.has(value)) counts.set(value, 0);
+  }
+  return [...counts].map(([value, count]) => ({ value, count }));
 };
 
 /** Two private lists as one, each row once by `uid`. The first list wins. */

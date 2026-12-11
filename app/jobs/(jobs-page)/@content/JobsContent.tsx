@@ -23,6 +23,7 @@ import { SubmitRoleModal } from '@/components/page/jobs/SubmitRoleModal/SubmitRo
 import deals from '@/components/page/deals/DealsToolbar/DealsToolbar.module.scss';
 import {
   canSeeTeamReview,
+  filterReviewQueue,
   isDirectoryAdmin,
   mergePrivateRoles,
   roleFromSubmission,
@@ -128,17 +129,23 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
     () => mergePrivateRoles(groups, readablePrivateRows, selectedLocations),
     [groups, readablePrivateRows, selectedLocations],
   );
-  const reviewGroups = useMemo(
+  /* LAB-3603 QA follow-up: the queue applies the board's search and filters to its rows, as the public list does
+     in the API. The submissions API filters only by status and team. See `filterReviewQueue`. */
+  const reviewRows = useMemo(
     () =>
       reviewQueue
-        ? mergePrivateRoles(
-            [],
+        ? filterReviewQueue(
             (reviewQuery.data ?? []).filter((item) => item.status === 'IN_REVIEW'),
+            new URLSearchParams(searchParams.toString()),
           )
         : [],
-    [reviewQueue, reviewQuery.data],
+    [reviewQueue, reviewQuery.data, searchParams],
   );
+  const reviewGroups = useMemo(() => (reviewQueue ? mergePrivateRoles([], reviewRows) : []), [reviewQueue, reviewRows]);
   const visibleGroups = reviewQueue ? reviewGroups : boardGroups;
+  /* The header counts the rows on screen: the queue rows in the queue, else the public total. */
+  const headerRoles = reviewQueue ? reviewGroups.reduce((sum, group) => sum + group.roles.length, 0) : totalRoles;
+  const headerTeams = reviewQueue ? reviewGroups.length : totalGroups;
   const pendingSaveHandled = useRef(false);
   const autoApplyHandled = useRef(false);
 
@@ -425,11 +432,12 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
     });
   }, [isLoading, isError, paramsKey, totalRoles, searchParams, analytics]);
 
-  if (isError) return <Error />;
+  /* The In review queue has its own read and states below, so a public list error or load does not hide it. */
+  if (isError && !reviewQueue) return <Error />;
   // Only show the full-page skeleton on the very first load. During URL transitions,
   // keepPreviousData makes `groups` populated; we should keep rendering the page so
   // the user doesn't see a blank screen between filter changes (e.g. Clear).
-  if (isLoading && groups.length === 0) return <ContentPanelSkeletonLoader />;
+  if (isLoading && groups.length === 0 && !reviewQueue) return <ContentPanelSkeletonLoader />;
 
   const onSort = (value: string) => {
     setParam('sort', value === 'newest' ? null : value);
@@ -493,8 +501,8 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
         <p className={s.title} role="heading" aria-level={1}>
           Job Board{' '}
           <span className={s.titleCount}>
-            ({totalRoles} {totalRoles === 1 ? 'role' : 'roles'} across {totalGroups}{' '}
-            {totalGroups === 1 ? 'team' : 'teams'})
+            ({headerRoles} {headerRoles === 1 ? 'role' : 'roles'} across {headerTeams}{' '}
+            {headerTeams === 1 ? 'team' : 'teams'})
           </span>
         </p>
         {submitJobButton()}
@@ -508,8 +516,8 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
             <h1 className={s.title}>
               Job Board{' '}
               <span className={s.titleCount}>
-                ({totalRoles} {totalRoles === 1 ? 'role' : 'roles'} across {totalGroups}{' '}
-                {totalGroups === 1 ? 'team' : 'teams'})
+                ({headerRoles} {headerRoles === 1 ? 'role' : 'roles'} across {headerTeams}{' '}
+                {headerTeams === 1 ? 'team' : 'teams'})
               </span>
             </h1>
           </div>
@@ -524,7 +532,8 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
         <JobAlertIndicator alert={userAlert} onDismiss={() => setIndicatorDismissed(true)} />
       )}
 
-      {hasFilters && groups.length > 0 && (
+      {/* A job alert is for public roles, so the In review queue offers none. */}
+      {!reviewQueue && hasFilters && groups.length > 0 && (
         <JobAlertBanner filterState={alertFilterState} resultCount={totalRoles} isLoggedIn={isLoggedIn} />
       )}
 
@@ -532,6 +541,10 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
         <EmptyState title="The jobs in review did not load" description="Refresh the page to try again." />
       ) : reviewQueue && !reviewQuery.isSuccess ? (
         <CardsLoader />
+      ) : reviewQueue &&
+        visibleGroups.length === 0 &&
+        (reviewQuery.data ?? []).some((item) => item.status === 'IN_REVIEW') ? (
+        <EmptyState title="No jobs in review match your search" description="Change the search or the filters." />
       ) : reviewQueue && visibleGroups.length === 0 ? (
         <EmptyState title="No jobs in review" description="All submitted jobs have a decision." />
       ) : visibleGroups.length === 0 ? (
@@ -557,6 +570,7 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
                 save={saveProps}
                 openRole={openRoleProps}
                 canReview={canReviewTeam(group.team.uid)}
+                showReviewTabs={!reviewQueue}
               />
             ))}
             {isFetchingNextPage && <CardsLoader />}

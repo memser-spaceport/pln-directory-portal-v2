@@ -407,6 +407,33 @@ export const activitiesData: ActivitiesData = {
       },
     },
     {
+      id: 'build-migration-guide',
+      category: 'Projects',
+      activity: 'Build a Migration Guide',
+      networkValue: 'Write a guide or script that helps people move from an outside tool to a network product.',
+      points: '250',
+      frequency: 'Recurring',
+      verificationType: 'Manual Review',
+      cta: 'confirm',
+      popupContent: {
+        title: 'Build a Migration Guide',
+        overview:
+          'Write a migration guide or script that helps people switch from a tool outside the network to a network product. For example, a guide for moving from a legacy BI tool to a tool like Artio, which was developed by a network team.',
+        networkBenefits: 'Network products become easier to adopt when switching costs drop, so adoption compounds.',
+        rules: [
+          'Pick a network product and a common outside tool people migrate from.',
+          'Write a step-by-step guide or script that walks a user through the full move. A script must come with written documentation.',
+          'Publish it in the PLaybook guides section and submit it with Confirm.',
+          'Collect 250 points once your guide is published and accepted. Only the first accepted guide for each tool and product pair collects points.',
+          'Each participant can collect points for one guide per month.',
+        ],
+        links: [
+          { text: 'PLaybook guides', url: '/apps/cmuqgrc1j043ov34fw48iu5ou/guides' },
+          { text: 'Artio', url: 'https://www.artio.so/' },
+        ],
+      },
+    },
+    {
       id: 'host-x-space',
       category: 'Brand',
       activity: 'Host or Co-Host an X Space',

@@ -73,7 +73,8 @@ interface TeamGroupCardProps {
   };
   /**
    * LAB-3603 R12: the viewer may read this team's review rows (Directory Admin, or an approved member of the
-   * team). The card then offers All jobs and In review. A boolean, so the memoized card keeps a stable prop.
+   * team). The card then offers All jobs and In review when it already has an In review row. A boolean, so
+   * the memoized card keeps a stable prop.
    */
   canReview?: boolean;
   /**
@@ -106,7 +107,8 @@ function TeamGroupCardImpl({
     canReview || managesTeam
       ? groupRoles
       : groupRoles.filter((role) => !role.listing || role.listing.status === 'LIVE');
-  const reviewTabs = canReview && showReviewTabs;
+  const reviewTabs =
+    canReview && showReviewTabs && allRoles.some((role) => role.listing?.status === 'IN_REVIEW');
   const showInReview = reviewTabs && reviewTab === ROLE_REVIEW_TAB_IN_REVIEW;
   /* LAB-3603 R12: the open In review tab reads this team's rows with `status=IN_REVIEW` and `teamUid`, filtered
      by the API before the page. Until it ends, the tab shows the rows the board already has. */
@@ -194,6 +196,7 @@ function TeamGroupCardImpl({
 
       {reviewTabs && (
         <RoleReviewTabs
+          compact
           value={reviewTab}
           onChange={setReviewTab}
           allLabel="All jobs"

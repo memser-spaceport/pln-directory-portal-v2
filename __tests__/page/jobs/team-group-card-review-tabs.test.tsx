@@ -93,6 +93,8 @@ describe('TeamGroupCard review tabs', () => {
     );
     const [first, second] = screen.getAllByRole('article');
 
+    expect(within(second).queryByRole('tab')).not.toBeInTheDocument();
+
     await userEvent.click(within(first).getByRole('tab', { name: /In review/ }));
 
     expect(
@@ -107,12 +109,10 @@ describe('TeamGroupCard review tabs', () => {
     ).toEqual(['b-public']);
   });
 
-  it('says so when the team has no job in review', async () => {
+  it('hides the tabs when the viewer can review the team but no job is in review', () => {
     render(<TeamGroupCard group={group('a', [role('public')])} onRoleClick={jest.fn()} canReview />);
 
-    await userEvent.click(screen.getByRole('tab', { name: /In review/ }));
-
-    expect(screen.getByText('There are no jobs in review for this team.')).toBeInTheDocument();
-    expect(screen.queryByTestId('row')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('row').map((row) => row.textContent)).toEqual(['public']);
   });
 });

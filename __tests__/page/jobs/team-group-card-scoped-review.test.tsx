@@ -36,6 +36,27 @@ const group: IJobTeamGroup = {
     },
   ],
 };
+const groupWithReview: IJobTeamGroup = {
+  ...group,
+  roles: [
+    ...group.roles,
+    {
+      ...group.roles[0],
+      uid: 'pending',
+      roleTitle: 'pending',
+      listing: {
+        status: 'IN_REVIEW',
+        submissionUid: 'pending',
+        jobOpeningUid: null,
+        canEdit: false,
+        canDecide: false,
+        canApprove: false,
+        canResubmit: false,
+        canSetInactive: false,
+      },
+    },
+  ],
+};
 const serverRow = (uid: string) => ({
   uid,
   submissionUid: uid,
@@ -63,7 +84,7 @@ beforeEach(() => {
 
 describe('TeamGroupCard scoped In review read', () => {
   it('asks nothing until the In review tab opens, then asks for this team only', async () => {
-    render(<TeamGroupCard group={group} onRoleClick={jest.fn()} canReview />);
+    render(<TeamGroupCard group={groupWithReview} onRoleClick={jest.fn()} canReview />);
 
     expect(mockUseReview).toHaveBeenLastCalledWith(true, { teamUid: 'team-a', enabled: false });
 

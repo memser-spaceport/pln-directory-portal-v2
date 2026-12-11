@@ -16,13 +16,15 @@ interface RoleReviewTabsProps {
   allCount: number;
   /** `undefined` while the private list loads or after it failed: the badge is then absent, not a false 0. */
   inReviewCount: number | undefined;
+  /** Board cards use a shorter pill. The team page keeps the default size. */
+  compact?: boolean;
 }
 
 /**
  * LAB-3603 R8, R12: the two views of one team's jobs. The host decides who sees it; the API decides which
  * rows exist. Counts are strings, because the shared Tabs component hides a `0` badge as falsy.
  */
-export function RoleReviewTabs({ value, onChange, allLabel, allCount, inReviewCount }: RoleReviewTabsProps) {
+export function RoleReviewTabs({ value, onChange, allLabel, allCount, inReviewCount, compact }: RoleReviewTabsProps) {
   return (
     <Tabs
       variant="pill"
@@ -30,7 +32,13 @@ export function RoleReviewTabs({ value, onChange, allLabel, allCount, inReviewCo
       onValueChange={(next) =>
         onChange(next === ROLE_REVIEW_TAB_IN_REVIEW ? ROLE_REVIEW_TAB_IN_REVIEW : ROLE_REVIEW_TAB_ALL)
       }
-      classes={{ root: s.root, list: s.list, badge: s.badge }}
+      classes={{
+        root: compact ? `${s.root} ${s.compactRoot}` : s.root,
+        list: compact ? `${s.list} ${s.compactList}` : s.list,
+        tab: compact ? s.compactTab : undefined,
+        indicator: compact ? s.compactIndicator : undefined,
+        badge: compact ? `${s.badge} ${s.compactBadge}` : s.badge,
+      }}
       tabs={[
         { value: ROLE_REVIEW_TAB_ALL, label: allLabel, badge: String(allCount) },
         {

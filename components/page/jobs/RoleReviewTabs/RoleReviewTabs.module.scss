@@ -23,3 +23,34 @@
   line-height: 18px;
   text-align: center;
 }
+
+/* Repeated classes beat the shared pill rules (padding 6px 12px, type 16px). */
+.compactRoot.compactRoot {
+  height: auto;
+}
+
+.compactList.compactList.compactList {
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.compactTab.compactTab.compactTab {
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+}
+
+.compactIndicator.compactIndicator.compactIndicator {
+  top: 4px;
+  height: calc(100% - 8px);
+  border-radius: 8px;
+}
+
+.compactBadge.compactBadge {
+  min-width: 18px;
+  padding: 0 5px;
+  font-size: 12px;
+  line-height: 16px;
+}

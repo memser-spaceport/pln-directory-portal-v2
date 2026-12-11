@@ -13,7 +13,6 @@ import { useTeamFilterStore, useTeamFilterCount } from '@/services/teams';
 import { FiltersSidePanel } from '@/components/common/filters/FiltersSidePanel';
 import { FilterSection } from '@/components/common/filters/FilterSection';
 import { GenericCheckboxList } from '@/components/common/filters/GenericCheckboxList';
-import { FiltersSearch } from '@/components/page/teams/FiltersSearch';
 import { FundFilterToggle } from '@/components/core/FundFilterToggle';
 import { useTeamAnalytics } from '@/analytics/teams.analytics';
 import { FilterCheckSizeInput } from '@/components/page/members/MembersFilter/FilterCheckSizeInput';
@@ -112,12 +111,6 @@ export function TeamsFilter(props: TeamsFilterProps) {
 
   return (
     <FiltersSidePanel onClose={handleClose} clearParams={handleClearParams} appliedFiltersCount={appliedFiltersCount}>
-      {canSearch && (
-        <FilterSection title="Team Search">
-          <FiltersSearch searchParams={searchParams} userInfo={userInfo} />
-        </FilterSection>
-      )}
-
       {/* Team Status (Active/Inactive/All) — Directory Admin only */}
       {isDirectoryAdmin && (
         <FilterSection title="Team Status">

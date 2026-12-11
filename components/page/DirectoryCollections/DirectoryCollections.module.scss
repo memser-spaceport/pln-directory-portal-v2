@@ -1,0 +1,23 @@
+@use 'styles/media';
+
+// From 1024 the sides line up with the toolbar's 40px (the list column already has 16px).
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 8px 16px 16px;
+
+  @include media.breakpoint-1024 {
+    padding: 0 24px 16px;
+  }
+}
+
+.collections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+
+  @include media.breakpoint-1024 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

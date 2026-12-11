@@ -2,6 +2,8 @@ import qs from 'qs';
 
 import type { ITeam, ITeamsSearchParams } from '@/types/teams.types';
 
+import { toTeamsApiSort } from './utils/toTeamsApiSort';
+
 const toPriorityValues = (val: string | undefined) =>
   (val ?? '')
     ?.split('|')
@@ -18,10 +20,7 @@ const toPriorityValues = (val: string | undefined) =>
 export function buildTeamsListQuery(searchParams: ITeamsSearchParams): string {
   return qs.stringify({
     ...searchParams,
-    sort: searchParams.sort
-      ?.split(',')
-      .map((s: string) => s.toLowerCase())
-      .join(':'),
+    sort: toTeamsApiSort(searchParams.sort),
     investmentFocus: searchParams.investmentFocus?.split('|').filter(Boolean),
     priorities: toPriorityValues(searchParams.priorities),
   });

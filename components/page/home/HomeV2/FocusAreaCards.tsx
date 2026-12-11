@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useHomeAnalytics } from '@/analytics/home.analytics';
 import { logoSrc } from '@/components/page/explore-pl-network/data/logoSrc';
 
-import { ArrowRightIcon } from './icons';
+import { ArrowRightIcon } from '@/components/icons';
 import { buildFocusAreaCards, type FocusAreaLogoPiles } from './utils/focusAreaCards';
 import s from './HomeV2.module.scss';
 

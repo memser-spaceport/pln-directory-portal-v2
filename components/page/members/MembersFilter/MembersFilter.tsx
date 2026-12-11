@@ -22,7 +22,6 @@ import { FilterTagInput } from '@/components/form/FilterTagInput';
 import { CalendarIcon } from '@/components/icons';
 import { FiltersSidePanel } from '@/components/common/filters/FiltersSidePanel';
 
-import { FilterSearch } from './FilterSearch';
 import { FilterSection } from '@/components/common/filters/FilterSection';
 import { FilterCheckboxListWithSearch } from './FilterCheckboxListWithSearch';
 import { GenericCheckboxList } from '@/components/common/filters/GenericCheckboxList';
@@ -31,7 +30,6 @@ import { useAffinityAccess } from '@/services/access-control/hooks/useAffinityAc
 import { useOfficeHoursAccess } from '@/services/access-control/hooks/useOfficeHoursAccess';
 
 import s from './MembersFilter.module.scss';
-import { useCurrentUserStore } from '@/services/auth/store';
 
 export interface IMembersFilter {
   filterValues: any | undefined;
@@ -44,8 +42,6 @@ export interface IMembersFilter {
 export const MembersFilter = (props: IMembersFilter) => {
   const { userInfo, onClose } = props;
 
-  const { currentUser } = useCurrentUserStore();
-  const canSearch = currentUser?.rbac?.effectivePermissions.some((p) => p.code === 'member.search.read');
   const { hasAccess: hasAffinityAccess } = useAffinityAccess();
   const { canViewDemand: canViewOfficeHours } = useOfficeHoursAccess();
 
@@ -95,13 +91,6 @@ export const MembersFilter = (props: IMembersFilter) => {
 
   return (
     <FiltersSidePanel onClose={handleClose} clearParams={handleClearParams} appliedFiltersCount={appliedFiltersCount}>
-      {canSearch && (
-        <FilterSection>
-          <FilterSearch label="Search for a member" placeholder="E.g. John Smith" />
-          {/*<FiltersPanelToggle label="Include Friends of Protocol Labs" paramKey="includeFriends" />*/}
-        </FilterSection>
-      )}
-
       {canViewOfficeHours && (
         <FilterSection
           title="Office Hours"

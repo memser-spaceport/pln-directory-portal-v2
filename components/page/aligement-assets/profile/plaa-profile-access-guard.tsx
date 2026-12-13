@@ -1,11 +1,14 @@
 'use client';
 
 import { ReactNode } from 'react';
+import Link from 'next/link';
 
 import { useCurrentUserStore } from '@/services/auth/store';
 import { usePlaaAccess } from '@/services/rbac/hooks/usePlaaAccess';
 
+import { ProfileOnboardingCard } from './profile-onboarding-card';
 import styles from './plaa-profile-access-guard.module.css';
+import profileStyles from './profile.module.css';
 
 interface PlaaProfileAccessGuardProps {
   readonly children: ReactNode;
@@ -13,16 +16,15 @@ interface PlaaProfileAccessGuardProps {
 
 /**
  * The Profile page carries a member's own balance and contribution history, so
- * it's restricted to PLAA members (`plaa.access`) rather than every logged-in
- * LabOS member. Fails closed: a failed permission lookup denies rather than
- * renders.
+ * it's restricted to PLAA members. A PLAA guest gets the onboarding card
+ * instead. Fails closed: a failed permission lookup denies rather than renders.
  *
  * This gates page visibility, not the data — the underlying endpoints are
  * authenticated and /me-scoped but don't check `plaa.access` server-side.
  */
 export function PlaaProfileAccessGuard({ children }: PlaaProfileAccessGuardProps) {
   const { currentUser, isHydrated } = useCurrentUserStore();
-  const { canView, isLoading, isError } = usePlaaAccess();
+  const { canView, canBrowse, isLoading, isError } = usePlaaAccess();
 
   // Rendering the refusal mid-fetch would flash a false negative at a member
   // who does have access.
@@ -35,6 +37,18 @@ export function PlaaProfileAccessGuard({ children }: PlaaProfileAccessGuardProps
   // the refusal below is a dead end with no way to sign in.
   if (isHydrated && !currentUser) {
     return <>{children}</>;
+  }
+
+  if (!isError && !canView && canBrowse) {
+    return (
+      <ProfileOnboardingCard
+        action={
+          <Link href="/alignment-asset/overview#overview-steps" className={profileStyles.notOnboardedBtn}>
+            Get started
+          </Link>
+        }
+      />
+    );
   }
 
   if (isError || !canView) {

@@ -57,6 +57,12 @@
   cursor: pointer;
 }
 
+a.notOnboardedBtn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 .notOnboardedBtn:hover {
   background: #0f3cd9;
 }

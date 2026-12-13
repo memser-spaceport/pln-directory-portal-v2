@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import PlaaMenu, { PlaaActiveItem } from './plaa-menu';
 import PlaaBackButton from './plaa-back-btn';
+import { PlaaGeoGate } from './plaa-geo-gate';
 import { useAlignmentAssetsAnalytics } from '@/analytics/alignment-assets.analytics';
 import { PlaaBot } from '@/components/core/plaa-bot/PlaaBot';
 import styles from '@/app/alignment-asset/plaa.module.css';
@@ -102,7 +103,9 @@ export default function PlaaLayoutWrapper({ children, isLoggedIn }: PlaaLayoutWr
           </aside>
 
           <div className={`${styles.plaa__content} ${activeItem === 'home' ? styles['plaa__content--fluid'] : ''}`}>
-            <div className={styles['plaa__content-inner']}>{children}</div>
+            <div className={styles['plaa__content-inner']}>
+              <PlaaGeoGate isLoggedIn={isLoggedIn}>{children}</PlaaGeoGate>
+            </div>
           </div>
         </div>
 

@@ -7,6 +7,7 @@ import PlaaBackButton from './plaa-back-btn';
 import { PlaaGeoGate } from './plaa-geo-gate';
 import { useAlignmentAssetsAnalytics } from '@/analytics/alignment-assets.analytics';
 import { PlaaBot } from '@/components/core/plaa-bot/PlaaBot';
+import { usePlaaAccess } from '@/services/rbac/hooks/usePlaaAccess';
 import styles from '@/app/alignment-asset/plaa.module.css';
 
 interface PlaaLayoutWrapperProps {
@@ -61,6 +62,8 @@ export default function PlaaLayoutWrapper({ children, isLoggedIn }: PlaaLayoutWr
   }
 
   const { onMobileNavMenuClicked, onMobileNavMenuClosed } = useAlignmentAssetsAnalytics();
+  const { canBrowse, isLoading, isError } = usePlaaAccess();
+  const showMenu = !isLoggedIn || isLoading || isError || canBrowse;
 
   // Scroll to top when pathname changes (tab switch)
   useEffect(() => {
@@ -85,22 +88,24 @@ export default function PlaaLayoutWrapper({ children, isLoggedIn }: PlaaLayoutWr
   return (
     <>
       <div className={styles.plaa} data-plaa-layout="">
-        {/* Mobile Menu Button */}
-        <button
-          className={styles.plaa__menuBtn}
-          onClick={handleOpenMenu}
-          aria-label="Open menu"
-          aria-expanded={isMobileMenuOpen}
-        >
-          <img src="/icons/menu-icon.svg" alt="Menu" width={16} height={16} />
-        </button>
+        {showMenu && (
+          <button
+            className={styles.plaa__menuBtn}
+            onClick={handleOpenMenu}
+            aria-label="Open menu"
+            aria-expanded={isMobileMenuOpen}
+          >
+            <img src="/icons/menu-icon.svg" alt="Menu" width={16} height={16} />
+          </button>
+        )}
 
         {/* Main Layout */}
         <div className={styles.plaa__main}>
-          {/* Fixed Sidebar */}
-          <aside className={styles.plaa__sidebar}>
-            <PlaaMenu activeItem={activeItem} isLoggedIn={isLoggedIn} />
-          </aside>
+          {showMenu && (
+            <aside className={styles.plaa__sidebar}>
+              <PlaaMenu activeItem={activeItem} isLoggedIn={isLoggedIn} />
+            </aside>
+          )}
 
           <div className={`${styles.plaa__content} ${activeItem === 'home' ? styles['plaa__content--fluid'] : ''}`}>
             <div className={styles['plaa__content-inner']}>

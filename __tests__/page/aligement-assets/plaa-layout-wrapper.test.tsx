@@ -17,8 +17,9 @@ jest.mock('@/analytics/alignment-assets.analytics', () => ({
   }),
 }));
 
+let mockAccess = { canView: false, canBrowse: true, isLoading: false, isError: false };
 jest.mock('@/services/rbac/hooks/usePlaaAccess', () => ({
-  usePlaaAccess: () => ({ canView: false, isLoading: false, isError: false }),
+  usePlaaAccess: () => mockAccess,
 }));
 
 beforeAll(() => {
@@ -27,6 +28,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   mockPathname = '/alignment-asset/overview';
+  mockAccess = { canView: false, canBrowse: true, isLoading: false, isError: false };
 });
 
 const mobileMenu = () => screen.queryByRole('dialog');
@@ -49,4 +51,19 @@ test('keeps the mobile menu open while the page stays the same', () => {
   rerender(<PlaaLayoutWrapper>other child</PlaaLayoutWrapper>);
 
   expect(mobileMenu()).toBeInTheDocument();
+});
+
+test('hides the PLAA menu from a signed-in user without PLAA access', () => {
+  mockAccess = { canView: false, canBrowse: false, isLoading: false, isError: false };
+  render(<PlaaLayoutWrapper isLoggedIn>page</PlaaLayoutWrapper>);
+
+  expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Open menu' })).not.toBeInTheDocument();
+});
+
+test('shows the PLAA menu to a guest', () => {
+  render(<PlaaLayoutWrapper isLoggedIn>page</PlaaLayoutWrapper>);
+
+  expect(screen.getByRole('complementary')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Open menu' })).toBeInTheDocument();
 });

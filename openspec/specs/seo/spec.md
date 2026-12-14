@@ -371,13 +371,22 @@ The server HTML of every page SHALL link to the pages of each nav dropdown: `/me
 
 ### Requirement: Sitemap entries carry only what Google reads
 
-`/sitemap.xml` entries SHALL carry `loc` and, where known, `lastmod`, and no `changefreq` or `priority`. A profile's `lastmod` SHALL be its `updatedAt`. A job opening's `lastmod` SHALL be the `lastModified` the API's job crawl index gives (the posting's own date); a job without one SHALL have no `lastmod`, never the nightly sync time. robots.txt SHALL have no `Host:` line.
+`/sitemap.xml` entries SHALL carry `loc` and, where known, `lastmod`, and no `changefreq` or `priority`. A profile's `lastmod` SHALL be its `updatedAt`. A project's comes from the full projects list, because the list drops `updatedAt` from `select` (LAB-3610). A job opening's `lastmod` SHALL be the `lastModified` the API's job crawl index gives (the posting's own date); a job without one SHALL have no `lastmod`, never the nightly sync time. robots.txt SHALL have no `Host:` line.
+
+In the static pages section (LAB-3610), `/teams`, `/members` and `/projects` SHALL have the newest `lastmod` of the profiles in that section's sitemap, and `/jobs` the newest job `lastmod`. Each browse page SHALL have the newest `lastmod` of the profiles listed on it. A page with no dated profile, and the pages with no real date (the homepage, the events calendar, Demo Day), SHALL have no `lastmod`. No `lastmod` SHALL be the time the sitemap is built or requested.
 
 #### Scenario: Job synced last night, posted in October
 
 - **GIVEN** a job whose crawl-index entry has `updatedAt` from last night's sync and `lastModified` 2026-10-01
 - **WHEN** the sitemap is generated
 - **THEN** the job's `lastmod` is 2026-10-01 and the entry has no `changefreq` or `priority`
+
+#### Scenario: Browse pages dated by their own profiles
+
+- **GIVEN** 401 teams, of which only page 2 of the team browse index has a dated team, updated 2026-07-01
+- **WHEN** the static pages sitemap is generated
+- **THEN** `/teams` and `/teams/browse?page=2` have `lastmod` 2026-07-01
+- **AND** `/teams/browse?page=3`, the homepage, `/events/all` and `/demoday` have no `lastmod`
 
 ### Requirement: Share cards match the search result
 

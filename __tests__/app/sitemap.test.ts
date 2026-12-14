@@ -197,4 +197,126 @@ describe('sitemap', () => {
     );
     expect(urls.some((url) => url.includes('?page='))).toBe(false);
   });
+
+  /* LAB-3610: the projects list answers `select=uid,updatedAt` with uid and logo only, so projects.xml had no lastmod.
+     The full list carries each project's updatedAt. */
+  it("dates each project by its own updatedAt from the full list, which `select` can't ask for", async () => {
+    (global.fetch as jest.Mock).mockImplementation((url: string) => {
+      if (url.endsWith('/v1/projects?pagination=false')) {
+        return jsonOk({
+          projects: [
+            { uid: 'project-1', name: 'One', logo: null, updatedAt: '2026-04-01T00:00:00.000Z' },
+            { uid: 'project-2', name: 'Two', logo: null },
+          ],
+        });
+      }
+      if (url.includes('/v1/projects?')) {
+        return jsonOk({
+          projects: [
+            { uid: 'project-1', logo: null },
+            { uid: 'project-2', logo: null },
+          ],
+        });
+      }
+      return jsonOk({});
+    });
+
+    const entries = await sitemapSection('projects');
+
+    expect(entries).toEqual([
+      { url: 'https://os.pl.xyz/projects/project-1', lastModified: new Date('2026-04-01T00:00:00.000Z') },
+      { url: 'https://os.pl.xyz/projects/project-2' },
+    ]);
+  });
+
+  it('still lists every project, undated, when the full project list cannot be read', async () => {
+    (global.fetch as jest.Mock).mockImplementation((url: string) => {
+      if (url.endsWith('/v1/projects?pagination=false')) {
+        return Promise.resolve({ ok: false, json: async () => ({}) });
+      }
+      if (url.includes('/v1/projects?')) {
+        return jsonOk({ projects: [{ uid: 'project-1', logo: null }] });
+      }
+      return jsonOk({});
+    });
+
+    expect(await sitemapSection('projects')).toEqual([{ url: 'https://os.pl.xyz/projects/project-1' }]);
+  });
+
+  /* LAB-3610: a listing or browse page is dated by the newest profile on it; a page with no real date gets no lastmod,
+     never the time the sitemap was built. */
+  it('dates listings and browse pages by their newest profile, and leaves pages with no real date undated', async () => {
+    // 401 teams A to Z: page 1 is t000..t199, page 2 t200..t399, page 3 t400.
+    const teams = Array.from({ length: 401 }, (_, i) => {
+      const uid = `t${String(i).padStart(3, '0')}`;
+      return { uid, name: uid };
+    });
+    (global.fetch as jest.Mock).mockImplementation((url: string) => {
+      if (url.includes('/v1/teams/crawl-index')) {
+        return jsonOk({
+          teams: [
+            { uid: 't010', updatedAt: '2026-05-01T00:00:00.000Z' },
+            { uid: 't150', updatedAt: '2026-06-01T00:00:00.000Z' },
+            { uid: 't300', updatedAt: '2026-07-01T00:00:00.000Z' },
+            ...teams.filter((team) => !['t010', 't150', 't300'].includes(team.uid)).map(({ uid }) => ({ uid })),
+          ],
+        });
+      }
+      if (url.includes('/v1/teams?pagination=false&select=uid,name')) return jsonOk({ teams });
+      if (url.includes('/v1/members/crawl-index')) return jsonOk({ members: [{ uid: 'm1' }] });
+      if (url.includes('/v1/members?pagination=false&select=uid,name')) {
+        return jsonOk({ members: [{ uid: 'm1', name: 'Ada' }] });
+      }
+      if (url.endsWith('/v1/projects?pagination=false')) {
+        return jsonOk({ projects: [{ uid: 'p1', name: 'Proj', updatedAt: '2026-08-01T00:00:00.000Z' }] });
+      }
+      if (url.includes('/v1/projects?pagination=false&select=uid,name')) {
+        return jsonOk({ projects: [{ uid: 'p1', name: 'Proj' }] });
+      }
+      if (url.includes('/v1/job-openings/crawl-index')) {
+        return jsonOk({
+          jobs: [
+            { uid: 'j1', lastModified: '2026-09-01T00:00:00.000Z', updatedAt: '2026-12-14T03:00:00.000Z' },
+            { uid: 'j2', lastModified: '2026-10-01T00:00:00.000Z' },
+          ],
+        });
+      }
+      return jsonOk({});
+    });
+
+    const entries = await sitemapSection('pages');
+    const lastmod = Object.fromEntries(entries.map((entry) => [entry.url, entry.lastModified]));
+
+    expect(lastmod['https://os.pl.xyz/teams']).toEqual(new Date('2026-07-01T00:00:00.000Z'));
+    expect(lastmod['https://os.pl.xyz/teams/browse']).toEqual(new Date('2026-06-01T00:00:00.000Z'));
+    expect(lastmod['https://os.pl.xyz/teams/browse?page=2']).toEqual(new Date('2026-07-01T00:00:00.000Z'));
+    expect(lastmod['https://os.pl.xyz/projects']).toEqual(new Date('2026-08-01T00:00:00.000Z'));
+    expect(lastmod['https://os.pl.xyz/projects/browse']).toEqual(new Date('2026-08-01T00:00:00.000Z'));
+    expect(lastmod['https://os.pl.xyz/jobs']).toEqual(new Date('2026-10-01T00:00:00.000Z'));
+
+    const undated = [
+      'https://os.pl.xyz/teams/browse?page=3',
+      'https://os.pl.xyz/members',
+      'https://os.pl.xyz/members/browse',
+      'https://os.pl.xyz/',
+      'https://os.pl.xyz/events/all',
+      'https://os.pl.xyz/demoday',
+    ];
+    for (const url of undated) {
+      const entry = entries.find((item) => item.url === url);
+      expect(entry).toBeDefined();
+      expect(entry).not.toHaveProperty('lastModified');
+    }
+  });
+
+  it('dates no static or browse page when the API cannot be read', async () => {
+    (global.fetch as jest.Mock).mockImplementation(() => Promise.resolve({ ok: false, json: async () => ({}) }));
+
+    const entries = await sitemapSection('pages');
+
+    expect(entries.length).toBeGreaterThan(0);
+    for (const entry of entries) {
+      expect(entry).not.toHaveProperty('lastModified');
+    }
+  });
 });

@@ -1908,6 +1908,14 @@ $band-inset-phone: 24px;
     0px 0px 1px 0px rgba(15, 23, 42, 0.12),
     0px 4px 4px 0px rgba(15, 23, 42, 0.04);
 
+  // When the box is taller than its stories (beside a taller lead, or in a row with a taller story), each story takes
+  // its share of the height and keeps its meta line and actions on its floor (`.cardStretch`). Otherwise no change.
+  > li {
+    display: flex;
+    flex: 1 0 auto;
+    min-width: 0;
+  }
+
   > li + li {
     border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
   }

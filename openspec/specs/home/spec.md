@@ -569,6 +569,17 @@ The lead SHALL show its image beside the text from 640px, with a 24px headline (
 - **THEN** it shows no Follow, no `#tag` links and no Views count
 - **AND** pressing it opens the story
 
+### Requirement: News page front page card height
+
+When a card or a box of side stories is stretched taller than its content, by a taller card beside it or in its row, each story SHALL keep the team, headline, summary and `#tag` links at its top, and its event type, sources, time and actions at its bottom; the stories in one box SHALL share the spare height. A card that is not stretched SHALL keep its usual spacing.
+
+#### Scenario: One side story beside a taller lead
+
+- **GIVEN** a band whose side column holds one story, and the lead is taller than that story
+- **WHEN** a member views the band from 1200px
+- **THEN** the story's event type, source, time and actions sit at the bottom of the side box
+- **AND** its team, headline and summary stay at the top
+
 ### Requirement: News page front page widths
 
 From 1200px the lead and its side column SHALL sit side by side, 2 : 1. From 960px rows SHALL hold 3 stories. Between 640 and 1199px the side column SHALL go under its lead, and rows SHALL hold 2 stories, with a third taking the row's width. Below 640px the page SHALL be one column in band order, and the lead SHALL show its image under the text.

@@ -54,7 +54,8 @@ async function fetchJson(url: string): Promise<unknown | null> {
     if (!response.ok) {
       return null;
     }
-    return response.json();
+    // Awaited here so a 200 with a body that isn't JSON lands in the catch, not in the caller.
+    return await response.json();
   } catch {
     return null;
   }

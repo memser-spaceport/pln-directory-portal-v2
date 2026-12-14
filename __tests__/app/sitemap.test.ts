@@ -198,6 +198,23 @@ describe('sitemap', () => {
     expect(urls.some((url) => url.includes('?page='))).toBe(false);
   });
 
+  it('still lists page 1 of each browse index and every section when a 200 has a body that is not JSON', async () => {
+    (global.fetch as jest.Mock).mockImplementation(() =>
+      Promise.resolve({ ok: true, json: () => Promise.reject(new SyntaxError('Unexpected end of JSON input')) }),
+    );
+
+    const urls = (await sitemapSection('pages')).map((entry) => entry.url);
+
+    expect(urls).toEqual(
+      expect.arrayContaining([
+        'https://os.pl.xyz/teams/browse',
+        'https://os.pl.xyz/members/browse',
+        'https://os.pl.xyz/projects/browse',
+      ]),
+    );
+    await expect(sitemap()).resolves.toEqual(expect.any(Array));
+  });
+
   /* LAB-3610: the projects list answers `select=uid,updatedAt` with uid and logo only, so projects.xml had no lastmod.
      The full list carries each project's updatedAt. */
   it("dates each project by its own updatedAt from the full list, which `select` can't ask for", async () => {

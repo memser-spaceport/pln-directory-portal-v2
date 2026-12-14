@@ -23,7 +23,6 @@ export function CollectionSummary(props: Props) {
     >
       <div className={s.heading}>
         <h2 className={s.title}>{heading ? heading.title : <Skeleton width={120} />}</h2>
-        <p className={s.description}>{heading ? heading.description : <Skeleton width={240} />}</p>
       </div>
       <SummaryStats stats={summary.stats} isLoading={summary.isLoading} />
     </section>

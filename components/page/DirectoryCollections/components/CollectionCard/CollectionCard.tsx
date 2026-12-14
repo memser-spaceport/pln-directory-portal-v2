@@ -59,7 +59,6 @@ export function CollectionCard(props: Props) {
                 collection.total !== undefined && <span className={s.count}>{collection.total}</span>
               )}
             </h2>
-            <p className={s.description}>{collection.description}</p>
           </div>
           <button type="button" className={s.seeAll} onClick={onSeeAll} aria-label={`See all ${collection.title}`}>
             See all

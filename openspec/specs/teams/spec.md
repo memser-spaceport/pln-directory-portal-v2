@@ -119,7 +119,7 @@ Choosing a pill SHALL first clear every pill param — `fundingStage`, `isFund`,
 
 ### Requirement: Teams collection cards at rest
 
-When no list filter and no search is set (sort, page, the Following tab and URL params the list does not track do not count), the page SHALL show three cards above the list: Startups ("Teams at Pre-seed to Series E"), Investment funds ("Teams with an investment fund profile") and Research teams ("Teams tagged DeSci, Frontier Tech or BCI"), with the same cover, panel, count and "See all" as the Members cards. Each card SHALL list the first 3 teams from `/v1/teams-search` with the pill's params, `limit=3` and the page's sort, each with its logo (or the default team logo), name and its first two industry tags joined with " · ", linking to `/teams/<uid>`. "See all" and a press anywhere on the card outside a team link SHALL apply that card's pill. While a card's preview has not arrived, placeholders SHALL hold the count and the three rows, each row a rounded square and two lines in the row's own size. If the preview fails, the count and the rows SHALL stay empty; the title, description and See all stay. An "All teams N" heading (N = the list total) SHALL sit between the cards and the list, at rest only. Any filter, search or pill SHALL hide the cards. The team grid SHALL fill the content width so its edges line up with the pills and cards.
+When no list filter and no search is set (sort, page, the Following tab and URL params the list does not track do not count), the page SHALL show three cards above the list: Startups, Investment funds and Research teams, with the same cover, panel, count and "See all" as the Members cards. The card SHALL NOT show a subtitle. Each card SHALL list the first 3 teams from `/v1/teams-search` with the pill's params, `limit=3` and the page's sort, each with its logo (or the default team logo), name and its first two industry tags joined with " · ", linking to `/teams/<uid>`. "See all" and a press anywhere on the card outside a team link SHALL apply that card's pill. While a card's preview has not arrived, placeholders SHALL hold the count and the three rows, each row a rounded square and two lines in the row's own size. If the preview fails, the count and the rows SHALL stay empty; the title and See all stay. An "All teams N" heading (N = the list total) SHALL sit between the cards and the list, at rest only. Any filter, search or pill SHALL hide the cards. The team grid SHALL fill the content width so its edges line up with the pills and cards.
 
 #### Scenario: See all
 
@@ -131,17 +131,17 @@ When no list filter and no search is set (sort, page, the Following tab and URL 
 
 - **GIVEN** the viewer at rest on `/teams`
 - **WHEN** a card's preview has not arrived
-- **THEN** that card shows its title, description and See all, and placeholders for the count and the three rows
+- **THEN** that card shows its title and See all, and placeholders for the count and the three rows
 
 ### Requirement: Teams collection header for a chosen pill
 
-When a pill other than All is pressed, the page SHALL show that collection's header above the list in place of the cards: its title and description (New this month: "Teams that joined in the last 30 days"), then a stats strip "N teams | N members | N projects | N posts this month" from `GET /v1/teams-search/stats` with the pill's own params only (not the search or other rail filters), with the viewer's token only when signed in. A zero figure SHALL be left out; a figure of 1 SHALL use the singular. Placeholders SHALL hold the figures while they load; if the stats fail, the strip SHALL not show and the title and description stay. There are no breakdown lists.
+When a pill other than All is pressed, the page SHALL show that collection's header above the list in place of the cards: its title, then a stats strip "N teams | N members | N projects | N posts this month" from `GET /v1/teams-search/stats` with the pill's own params only (not the search or other rail filters), with the viewer's token only when signed in. The header SHALL NOT show a subtitle. A zero figure SHALL be left out; a figure of 1 SHALL use the singular. Placeholders SHALL hold the figures while they load; if the stats fail, the strip SHALL not show and the title stays. There are no breakdown lists.
 
 #### Scenario: Funds header
 
 - **GIVEN** a viewer on `/teams`
 - **WHEN** they press Investment funds and then search for "capital"
-- **THEN** the header reads "Investment funds", "Teams with an investment fund profile" and the funds' totals, unchanged by the search
+- **THEN** the header reads "Investment funds" and the funds' totals, unchanged by the search
 
 ### Requirement: Teams collections are for directory admins
 

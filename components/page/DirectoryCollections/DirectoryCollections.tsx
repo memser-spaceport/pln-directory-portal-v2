@@ -1,3 +1,5 @@
+import { clsx } from 'clsx';
+
 import { CollectionSummaryData, DirectoryCollection, QuickFilterPill } from './types';
 import { AllHeading } from './components/AllHeading';
 import { CollectionCard } from './components/CollectionCard';
@@ -31,7 +33,7 @@ export function DirectoryCollections<K extends string>(props: Props<K>) {
       {summary && <CollectionSummary summary={summary} />}
       {isAtRest && (
         <>
-          <div className={s.collections}>
+          <div className={clsx(s.collections, collections.length >= 4 && s.collectionsFour)}>
             {collections.map((collection, index) => (
               <CollectionCard
                 key={collection.key}

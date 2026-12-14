@@ -21,3 +21,10 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+// Four member cards, including PL Staff, stay on one row. Three team cards keep the rule above.
+.collectionsFour {
+  @include media.breakpoint-1024 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

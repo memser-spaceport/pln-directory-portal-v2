@@ -5,16 +5,11 @@ import { useFilterStore } from '@/services/members/store';
 import { useMembersFilterHydration } from '@/services/members/useMembersFilterHydration';
 import { MembersQuickFilters } from '@/components/page/members/MembersQuickFilters';
 
-const DEFAULT_ROLES: Record<string, { data?: string[]; isError: boolean; isLoading?: boolean }> = {
-  founder: { data: ['Founder', 'Co-Founder'], isError: false },
-  research: { data: ['Researcher'], isError: false },
-};
-let mockRoles = { ...DEFAULT_ROLES };
-
 const TOTALS: Record<string, number> = {
-  'roles=Founder&roles=Co-Founder': 12,
-  'isInvestor=true': 7,
-  'roles=Researcher': 4,
+  'collection=founders': 12,
+  'collection=investors': 7,
+  'collection=researchers': 4,
+  'collection=plStaff': 3,
   'isRecent=true': 11,
 };
 
@@ -36,10 +31,6 @@ jest.mock('@/components/page/members/MembersQuickFilters/hooks/useGetMembersStat
     mockStatsQueries.push(query);
     return query === undefined ? { data: undefined, isLoading: false, isError: false } : mockStats;
   },
-}));
-
-jest.mock('@/components/page/members/MembersQuickFilters/hooks/useGetCollectionRoles', () => ({
-  useGetCollectionRoles: (query: string) => mockRoles[query],
 }));
 
 jest.mock('@/components/page/members/MembersQuickFilters/hooks/useGetMembersPreview', () => ({
@@ -76,15 +67,15 @@ describe('MembersQuickFilters', () => {
     mockPreviewCalls.length = 0;
     mockRecentTotal = TOTALS['isRecent=true'];
     mockCardState = 'ready';
-    mockRoles = { ...DEFAULT_ROLES };
     mockStats = { data: STATS, isLoading: false, isError: false };
     mockStatsQueries.length = 0;
+    TOTALS['collection=researchers'] = 4;
     setUrlParams('');
     act(() => useMembersFilterHydration.getState().setHydrated(true));
   });
 
   it('shows nothing until the URL sync has read the URL into the filter store', () => {
-    // A filtered URL (`?isInvestor=true`) while the store still holds nothing: before the sync, All and the
+    // A filtered URL (`?collection=investors`) while the store still holds nothing: before the sync, All and the
     // cards would claim the list is unfiltered.
     act(() => useMembersFilterHydration.getState().setHydrated(false));
     render(<MembersQuickFilters totalMembers={27} />);
@@ -92,32 +83,22 @@ describe('MembersQuickFilters', () => {
     expect(screen.queryByRole('group', { name: 'Quick filters' })).not.toBeInTheDocument();
     expect(cards()).toHaveLength(0);
 
-    setUrlParams('isInvestor=true');
+    setUrlParams('collection=investors');
     act(() => useMembersFilterHydration.getState().setHydrated(true));
 
     expect(pill(/^Investors/)).toHaveAttribute('aria-pressed', 'true');
     expect(cards()).toHaveLength(0);
   });
 
-  it.each([
-    ['fails to load', { isError: true }],
-    ['match no role', { data: [], isError: false }],
-  ])('hides the Researchers pill and card when its roles %s', (_label, roles) => {
-    mockRoles = { ...DEFAULT_ROLES, research: roles };
+  it('hides a group whose count is 0', () => {
+    TOTALS['collection=researchers'] = 0;
     render(<MembersQuickFilters totalMembers={27} />);
 
     expect(screen.queryByRole('button', { name: /^Researchers/ })).not.toBeInTheDocument();
-    expect(cards().map((card) => card.getAttribute('aria-label'))).toEqual(['Founders', 'Investors']);
+    expect(cards().map((card) => card.getAttribute('aria-label'))).toEqual(['Founders', 'Investors', 'PL Staff']);
   });
 
-  it('disables the Founders pill while its roles load', () => {
-    mockRoles = { ...DEFAULT_ROLES, founder: { data: undefined, isError: false } };
-    render(<MembersQuickFilters totalMembers={27} />);
-
-    expect(pill(/^Founders/)).toBeDisabled();
-  });
-
-  it('shows the five pills with the members-search totals, All pressed at rest', () => {
+  it('shows the six pills with the members-search totals, All pressed at rest', () => {
     render(<MembersQuickFilters totalMembers={27} />);
 
     const group = screen.getByRole('group', { name: 'Quick filters' });
@@ -125,25 +106,26 @@ describe('MembersQuickFilters', () => {
       within(group)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['All', 'Founders12', 'Investors7', 'Researchers4', 'New this month11']);
+    ).toEqual(['All', 'Founders12', 'Investors7', 'Researchers4', 'PL Staff3', 'New this month11']);
     expect(pill(/^All$/)).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('asks members-search for three members per card and one for the New this month count', () => {
     render(<MembersQuickFilters totalMembers={27} />);
 
-    expect(mockPreviewCalls.slice(0, 4).map((call) => call.limit)).toEqual([3, 3, 3, 1]);
+    expect(mockPreviewCalls.slice(0, 5).map((call) => call.limit)).toEqual([3, 3, 3, 3, 1]);
   });
 
   it("asks for the cards in the page's sort (Default without one) and for New this month's count in Default", () => {
     const { unmount } = render(<MembersQuickFilters totalMembers={27} />);
-    expect(mockPreviewCalls.slice(0, 4).map((call) => call.sort)).toEqual(Array(4).fill('priority:asc'));
+    expect(mockPreviewCalls.slice(0, 5).map((call) => call.sort)).toEqual(Array(5).fill('priority:asc'));
     unmount();
 
     mockPreviewCalls.length = 0;
     setUrlParams('sort=Name,desc');
     render(<MembersQuickFilters totalMembers={27} />);
-    expect(mockPreviewCalls.slice(0, 4).map((call) => call.sort)).toEqual([
+    expect(mockPreviewCalls.slice(0, 5).map((call) => call.sort)).toEqual([
+      'name:desc',
       'name:desc',
       'name:desc',
       'name:desc',
@@ -181,22 +163,30 @@ describe('MembersQuickFilters', () => {
     expect(storeParams()).toEqual({ isRecent: 'true' });
   });
 
-  it('Investors sets isInvestor and clears the params the other pills own, keeping search', () => {
+  it('Investors sets collection and clears the params the other pills own, keeping search', () => {
     setUrlParams('roles=Founder&isRecent=true&investorType=FUND&search=mira');
     render(<MembersQuickFilters totalMembers={27} />);
 
     fireEvent.click(pill(/^Investors/));
 
-    expect(storeParams()).toEqual({ search: 'mira', isInvestor: 'true' });
+    expect(storeParams()).toEqual({ search: 'mira', collection: 'investors' });
     expect(pill(/^Investors/)).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('Founders sets roles to every loaded founder role, pipe-joined', () => {
+  it('Founders sets collection=founders', () => {
     render(<MembersQuickFilters totalMembers={27} />);
 
     fireEvent.click(pill(/^Founders/));
 
-    expect(storeParams()).toEqual({ roles: 'Founder|Co-Founder' });
+    expect(storeParams()).toEqual({ collection: 'founders' });
+  });
+
+  it('PL Staff sets collection=plStaff', () => {
+    render(<MembersQuickFilters totalMembers={27} />);
+
+    fireEvent.click(pill(/^PL Staff/));
+
+    expect(storeParams()).toEqual({ collection: 'plStaff' });
   });
 
   it('New this month sets isRecent', () => {
@@ -226,15 +216,20 @@ describe('MembersQuickFilters', () => {
     expect(pressed).toHaveLength(0);
   });
 
-  it('shows the Founders, Investors and Researchers cards only at rest', () => {
+  it('shows the Founders, Investors, Researchers and PL Staff cards only at rest', () => {
     render(<MembersQuickFilters totalMembers={27} />);
 
-    expect(cards().map((card) => card.getAttribute('aria-label'))).toEqual(['Founders', 'Investors', 'Researchers']);
+    expect(cards().map((card) => card.getAttribute('aria-label'))).toEqual([
+      'Founders',
+      'Investors',
+      'Researchers',
+      'PL Staff',
+    ]);
     expect(allMembersHeading()).toBeInTheDocument();
-    expect(screen.getByText('Anyone with founder in their role')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /First of isInvestor=true/ })).toHaveAttribute(
+    expect(screen.getByText('People with a current founder role')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /First of collection=investors/ })).toHaveAttribute(
       'href',
-      '/members/isInvestor=true-1',
+      '/members/collection=investors-1',
     );
   });
 
@@ -244,7 +239,7 @@ describe('MembersQuickFilters', () => {
 
     const founders = screen.getByRole('region', { name: 'Founders' });
     expect(founders).toHaveAttribute('aria-busy', 'true');
-    expect(within(founders).getByText('Anyone with founder in their role')).toBeInTheDocument();
+    expect(within(founders).getByText('People with a current founder role')).toBeInTheDocument();
     expect(within(founders).getByRole('button', { name: 'See all Founders' })).toBeInTheDocument();
     expect(within(founders).queryByRole('link')).not.toBeInTheDocument();
     expect(founders.querySelectorAll('.react-loading-skeleton')).toHaveLength(10);
@@ -256,14 +251,14 @@ describe('MembersQuickFilters', () => {
 
     const founders = screen.getByRole('region', { name: 'Founders' });
     expect(founders).toHaveAttribute('aria-busy', 'false');
-    expect(within(founders).getByText('Anyone with founder in their role')).toBeInTheDocument();
+    expect(within(founders).getByText('People with a current founder role')).toBeInTheDocument();
     expect(within(founders).queryByRole('link')).not.toBeInTheDocument();
     expect(founders.querySelector('.react-loading-skeleton')).not.toBeInTheDocument();
   });
 
   it.each([
     ['a search', 'search=mira'],
-    ['a pill', 'isInvestor=true'],
+    ['a pill', 'collection=investors'],
     ['another rail filter', 'topics=AI'],
   ])('hides the cards with %s', (_label, query) => {
     setUrlParams(query);
@@ -285,7 +280,7 @@ describe('MembersQuickFilters', () => {
     setUrlParams('sort=Name,desc&viewType=list&utm_source=email&dialog=invite&searchBy=old');
     render(<MembersQuickFilters totalMembers={27} />);
 
-    expect(cards()).toHaveLength(3);
+    expect(cards()).toHaveLength(4);
   });
 
   it("a card's See all applies its pill and the cards go", () => {
@@ -293,7 +288,7 @@ describe('MembersQuickFilters', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'See all Researchers' }));
 
-    expect(storeParams()).toEqual({ roles: 'Researcher' });
+    expect(storeParams()).toEqual({ collection: 'researchers' });
     expect(pill(/^Researchers/)).toHaveAttribute('aria-pressed', 'true');
     expect(cards()).toHaveLength(0);
     expect(allMembersHeading()).not.toBeInTheDocument();
@@ -302,11 +297,11 @@ describe('MembersQuickFilters', () => {
   it('a press on the card itself applies its pill, but a press on a member link does not', () => {
     render(<MembersQuickFilters totalMembers={27} />);
 
-    fireEvent.click(screen.getByRole('link', { name: /First of isInvestor=true/ }));
+    fireEvent.click(screen.getByRole('link', { name: /First of collection=investors/ }));
     expect(storeParams()).toEqual({});
 
     fireEvent.click(screen.getByText('Members with an investor profile'));
-    expect(storeParams()).toEqual({ isInvestor: 'true' });
+    expect(storeParams()).toEqual({ collection: 'investors' });
   });
 
   it('Clear All brings back All and the cards', () => {
@@ -317,16 +312,21 @@ describe('MembersQuickFilters', () => {
     act(() => useFilterStore.getState().clearParams());
 
     expect(pill(/^All$/)).toHaveAttribute('aria-pressed', 'true');
-    expect(cards()).toHaveLength(3);
+    expect(cards()).toHaveLength(4);
   });
 
   describe('collection header', () => {
     const summary = () => screen.queryByRole('region', { name: /^About / });
 
     it.each([
-      ['roles=Founder|Co-Founder', 'Founders', 'Anyone with founder in their role'],
-      ['isInvestor=true', 'Investors', 'Members with an investor profile'],
-      ['roles=Researcher', 'Researchers', 'Anyone with research in their role'],
+      ['collection=founders', 'Founders', 'People with a current founder role'],
+      ['collection=investors', 'Investors', 'Members with an investor profile'],
+      [
+        'collection=researchers',
+        'Researchers',
+        'Researchers, scientists, professors, and members of research teams',
+      ],
+      ['collection=plStaff', 'PL Staff', 'People on the Protocol Labs team'],
       ['isRecent=true', 'New this month', 'Who joined in the last 30 days'],
     ])('shows the header for %s: %s', (query, title, description) => {
       setUrlParams(query);
@@ -340,32 +340,10 @@ describe('MembersQuickFilters', () => {
     });
 
     it('is not busy once the figures are in', () => {
-      setUrlParams('isInvestor=true');
+      setUrlParams('collection=investors');
       render(<MembersQuickFilters totalMembers={27} />);
 
       expect(summary()).toHaveAttribute('aria-busy', 'false');
-    });
-
-    it('holds a pending header, with no title, for a roles deep link while the role sets load', () => {
-      mockRoles = {
-        founder: { data: undefined, isError: false, isLoading: true },
-        research: { data: undefined, isError: false, isLoading: true },
-      };
-      setUrlParams('roles=Founder|Co-Founder&search=ada');
-      render(<MembersQuickFilters totalMembers={27} />);
-
-      const pending = screen.getByRole('region', { name: 'Loading collection' });
-      expect(pending).toHaveAttribute('aria-busy', 'true');
-      expect(within(pending).queryByText(/Founders|Researchers/)).not.toBeInTheDocument();
-      expect(summary()).not.toBeInTheDocument();
-    });
-
-    it('has no pending header when another pill param is set alongside roles', () => {
-      mockRoles = { ...DEFAULT_ROLES, founder: { data: undefined, isError: false, isLoading: true } };
-      setUrlParams('roles=Founder&isInvestor=true');
-      render(<MembersQuickFilters totalMembers={27} />);
-
-      expect(screen.queryByRole('region', { name: 'Loading collection' })).not.toBeInTheDocument();
     });
 
     it('is not shown at rest', () => {
@@ -380,7 +358,7 @@ describe('MembersQuickFilters', () => {
     });
 
     it('shows the non-zero stats as figures, singular for one, and leaves zeros out', () => {
-      setUrlParams('isInvestor=true');
+      setUrlParams('collection=investors');
       render(<MembersQuickFilters totalMembers={27} />);
 
       const terms = within(summary()!)
@@ -404,7 +382,7 @@ describe('MembersQuickFilters', () => {
 
     it('holds the stats row with placeholders while the stats load', () => {
       mockStats = { data: undefined, isLoading: true, isError: false };
-      setUrlParams('isInvestor=true');
+      setUrlParams('collection=investors');
       const { container } = render(<MembersQuickFilters totalMembers={27} />);
 
       expect(within(summary()!).getByRole('heading', { name: 'Investors' })).toBeInTheDocument();
@@ -413,12 +391,12 @@ describe('MembersQuickFilters', () => {
       expect(within(summary()!).queryByRole('term')).not.toBeInTheDocument();
     });
 
-    it("asks for the stats of the pill's own params, with repeated keys, not the search", () => {
-      setUrlParams('roles=Founder|Co-Founder&search=ada');
+    it("asks for the stats of the pill's own params, not the search", () => {
+      setUrlParams('collection=founders&search=ada');
       render(<MembersQuickFilters totalMembers={27} />);
 
       expect(mockStatsQueries.filter(Boolean).map((query) => decodeURIComponent(query!))).toContain(
-        'roles=Founder&roles=Co-Founder',
+        'collection=founders',
       );
       expect(mockStatsQueries.filter(Boolean).every((query) => !query!.includes('search'))).toBe(true);
     });

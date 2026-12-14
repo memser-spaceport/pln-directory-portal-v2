@@ -302,7 +302,8 @@ export function SubmitRoleModal() {
         `${fields.roleTitle} is submitted for review. It's in your team's card, marked In review, until the PL team approves it.`,
       );
       setAdminTeams([]);
-      actions.noteSubmitted(created);
+      const onTeamPage = window.location.pathname.startsWith('/teams/');
+      actions.noteSubmitted(created, !onTeamPage);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'The request failed.');
     }

@@ -6,7 +6,14 @@
 import type { MetadataRoute } from 'next';
 import { DEMO_DAY_PATH, EVENTS_LIST_PATH, PAGE_ROUTES } from '@/utils/constants';
 import { jobOpeningPath } from '@/services/jobs/job-detail-link';
-import { browsePageCount, browsePath, loadBrowseEntries, type BrowseKind } from '@/services/browse/browseIndex';
+import {
+  BROWSE_ROUTES,
+  browsePageCount,
+  browsePageItems,
+  browsePath,
+  loadBrowseEntries,
+  type BrowseKind,
+} from '@/services/browse/browseIndex';
 import { getApplicationBaseUrl } from '@/utils/seo';
 
 const STATIC_PATHS = [
@@ -47,7 +54,8 @@ async function fetchJson(url: string): Promise<unknown | null> {
     if (!response.ok) {
       return null;
     }
-    return response.json();
+    // Awaited here so a 200 with a body that isn't JSON lands in the catch, not in the caller.
+    return await response.json();
   } catch {
     return null;
   }
@@ -90,6 +98,24 @@ async function fetchJobCrawlIndex(): Promise<SitemapEntity[]> {
 }
 
 /**
+ * Projects have no crawl index, and the list drops `updatedAt` from `select` (it answers `select=uid,updatedAt` with uid
+ * and logo only), so the full list dates them (LAB-3610). If it can't be read, the undated list stands in.
+ */
+async function fetchProjects(): Promise<SitemapEntity[]> {
+  const apiBase = process.env.DIRECTORY_API_URL;
+  if (!apiBase) {
+    return [];
+  }
+
+  const data = await fetchJson(`${apiBase}/v1/projects?pagination=false`);
+  const items = (data as { projects?: unknown } | null)?.projects;
+  if (Array.isArray(items)) {
+    return parseEntities(items);
+  }
+  return fetchEntities('/v1/projects', 'projects');
+}
+
+/**
  * A listing's crawl index: the profiles meant to be indexed, `{ <listKey>: [{ uid, updatedAt }] }`. Until the API serves
  * it, the full list stands in, so the sitemap never loses a section.
  *
@@ -113,18 +139,51 @@ async function fetchCrawlIndex(path: string, listKey: string): Promise<SitemapEn
 
 const BROWSE_KINDS: BrowseKind[] = ['teams', 'members', 'projects'];
 
+/** Each listing's profiles with their dates: the same reads as its section sitemap. */
+const DATED_PROFILES: Record<BrowseKind, () => Promise<SitemapEntity[]>> = {
+  teams: () => fetchCrawlIndex('/v1/teams', 'teams'),
+  members: () => fetchCrawlIndex('/v1/members', 'members'),
+  projects: fetchProjects,
+};
+
+type SitemapPage = { path: string; lastModified?: Date };
+
+/** The latest of the dates, or undefined when none is known: never the time the sitemap is built. */
+function newest(dates: (Date | undefined)[]): Date | undefined {
+  let latest: Date | undefined;
+  for (const date of dates) {
+    if (date && (!latest || date > latest)) latest = date;
+  }
+  return latest;
+}
+
 /**
- * Every page of the browse indexes (LAB-3093). Nothing else links to page 2 onwards but page 1, and Search Console still
- * called `/teams/browse` "unknown to Google" ten days after release. Page 1 is listed even when the API can't be read.
+ * A listing and every page of its browse index (LAB-3093). Nothing else links to page 2 onwards but page 1, and Search
+ * Console still called `/teams/browse` "unknown to Google" ten days after release. Page 1 is listed even when the API
+ * can't be read. Each page is dated by the newest profile on it, the listing by its newest profile (LAB-3610).
  */
-async function browsePaths(): Promise<string[]> {
-  const counts = await Promise.all(
-    BROWSE_KINDS.map(async (kind) => {
-      const entries = await loadBrowseEntries(kind);
-      return { kind, pages: entries ? browsePageCount(entries.length) : 1 };
-    }),
-  );
-  return counts.flatMap(({ kind, pages }) => Array.from({ length: pages }, (_, i) => browsePath(kind, i + 1)));
+async function listingPages(kind: BrowseKind): Promise<{ listing: SitemapPage; browse: SitemapPage[] }> {
+  const [entries, profiles] = await Promise.all([loadBrowseEntries(kind), DATED_PROFILES[kind]()]);
+  const dates = new Map(profiles.map((profile) => [profile.uid, profile.lastModified]));
+  const pageCount = entries ? browsePageCount(entries.length) : 1;
+  const browse = Array.from({ length: pageCount }, (_, i) => ({
+    path: browsePath(kind, i + 1),
+    lastModified: entries ? newest(browsePageItems(entries, i + 1).map((entry) => dates.get(entry.uid))) : undefined,
+  }));
+  return { listing: { path: BROWSE_ROUTES[kind], lastModified: newest([...dates.values()]) }, browse };
+}
+
+/** The static pages and browse pages. A page gets a `lastmod` only from a real date (LAB-3610). */
+async function staticPages(): Promise<SitemapPage[]> {
+  const [listings, jobs] = await Promise.all([Promise.all(BROWSE_KINDS.map(listingPages)), fetchJobCrawlIndex()]);
+  const dated = new Map<string, Date | undefined>([
+    ...listings.map(({ listing }): [string, Date | undefined] => [listing.path, listing.lastModified]),
+    [PAGE_ROUTES.JOBS, newest(jobs.map((job) => job.lastModified))],
+  ]);
+  return [
+    ...STATIC_PATHS.map((path) => ({ path, lastModified: dated.get(path) })),
+    ...listings.flatMap(({ browse }) => browse),
+  ];
 }
 
 // No changefreq or priority anywhere (LAB-3094): Google ignores both. lastmod is the one field it reads.
@@ -152,13 +211,14 @@ export async function sitemapSection(section: SitemapSection): Promise<MetadataR
 
   switch (section) {
     case 'pages':
-      return [...STATIC_PATHS, ...(await browsePaths())].map((path) => ({ url: `${baseUrl}${path}` }));
+      return (await staticPages()).map((page) => ({
+        url: `${baseUrl}${page.path}`,
+        ...(page.lastModified ? { lastModified: page.lastModified } : {}),
+      }));
     case 'teams':
-      return entityEntries(await fetchCrawlIndex('/v1/teams', 'teams'), PAGE_ROUTES.TEAMS, baseUrl);
     case 'members':
-      return entityEntries(await fetchCrawlIndex('/v1/members', 'members'), PAGE_ROUTES.MEMBERS, baseUrl);
     case 'projects':
-      return entityEntries(await fetchEntities('/v1/projects', 'projects'), PAGE_ROUTES.PROJECTS, baseUrl);
+      return entityEntries(await DATED_PROFILES[section](), BROWSE_ROUTES[section], baseUrl);
     case 'jobs':
       return (await fetchJobCrawlIndex()).map((job) => ({
         url: `${baseUrl}${jobOpeningPath(job.uid)}`,

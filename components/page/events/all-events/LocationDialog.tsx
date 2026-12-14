@@ -21,7 +21,7 @@ import l from '@/components/page/member-details/ProfileDetails/components/Profil
 
 import s from './LocationDialog.module.scss';
 
-const PLAA_CODES = [PERMISSIONS.PLAA.PERM_ACCESS, PERMISSIONS.PLAA.PERM_GUEST, PERMISSIONS.PLAA.PERM_MEMBER];
+const PLAA_CODES = [PERMISSIONS.PLAA.PERM_GUEST, PERMISSIONS.PLAA.PERM_MEMBER];
 
 /** Which control opened the dialog (analytics): the no-location row, Near you's "Change", or the no-events row. */
 export type LocationDialogFrom = 'add' | 'change' | 'no-events';

@@ -11,7 +11,7 @@ import { LocationSelect } from '@/components/ui/LocationSelect';
 
 import s from './ProfileLocationInput.module.scss';
 
-const PLAA_PERMISSIONS = [PERMISSIONS.PLAA.PERM_ACCESS, PERMISSIONS.PLAA.PERM_GUEST, PERMISSIONS.PLAA.PERM_MEMBER];
+const PLAA_PERMISSIONS = [PERMISSIONS.PLAA.PERM_GUEST, PERMISSIONS.PLAA.PERM_MEMBER];
 
 const PLAA_PAGE_HREF = '/alignment-asset';
 

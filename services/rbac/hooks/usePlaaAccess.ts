@@ -8,7 +8,7 @@ import { usePermissions } from '@/services/rbac/hooks/usePermissions';
 import { canBrowsePlaa, canViewPlaa } from '@/services/rbac/utils/plaa/canViewPlaa';
 
 export interface PlaaAccess {
-  /** PLAA member: `plaa.member`, or the legacy `plaa.access`. */
+  /** PLAA member: `plaa.member`. */
   canView: boolean;
   /** Member or `plaa.guest`: may open the PLAA pages. */
   canBrowse: boolean;

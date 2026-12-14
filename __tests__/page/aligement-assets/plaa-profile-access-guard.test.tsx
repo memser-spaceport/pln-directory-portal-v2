@@ -51,7 +51,7 @@ describe('PlaaProfileAccessGuard', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('hides the profile from a logged-in member without plaa.access', () => {
+  it('hides the profile from a logged-in member without PLAA access', () => {
     mockUsePlaaAccess.mockReturnValue({ canView: false, isLoading: false, isError: false });
 
     render(

@@ -20,7 +20,7 @@ interface PlaaProfileAccessGuardProps {
  * instead. Fails closed: a failed permission lookup denies rather than renders.
  *
  * This gates page visibility, not the data — the underlying endpoints are
- * authenticated and /me-scoped but don't check `plaa.access` server-side.
+ * authenticated and /me-scoped but don't check `plaa.member` server-side.
  */
 export function PlaaProfileAccessGuard({ children }: PlaaProfileAccessGuardProps) {
   const { currentUser, isHydrated } = useCurrentUserStore();

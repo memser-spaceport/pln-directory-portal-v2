@@ -29,7 +29,7 @@ function TestForm({ member }: { member: IMember }) {
 }
 
 describe('ProfileLocationInput PLAA warning', () => {
-  it.each(['plaa.access', 'plaa.guest', 'plaa.member'])(
+  it.each(['plaa.guest', 'plaa.member'])(
     'warns a member holding %s that a location change can remove it',
     (permission) => {
       render(<TestForm member={memberWith([permission])} />);
@@ -38,6 +38,12 @@ describe('ProfileLocationInput PLAA warning', () => {
       expect(screen.getByRole('link', { name: 'The PLAA program' })).toHaveAttribute('href', '/alignment-asset');
     },
   );
+
+  it('shows no warning to a member holding only the retired plaa.access', () => {
+    render(<TestForm member={memberWith(['plaa.access'])} />);
+
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
 
   it('shows no warning to a member without PLAA access', () => {
     render(<TestForm member={memberWith(['founder_guides.view'])} />);

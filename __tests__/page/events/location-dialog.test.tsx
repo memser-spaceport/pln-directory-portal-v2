@@ -175,6 +175,12 @@ describe('LocationDialog (LAB-3394)', () => {
     expect(screen.getByRole('note')).toHaveTextContent('You may lose access to the page if you change your location.');
   });
 
+  it('does not warn a member holding only the retired plaa.access', () => {
+    perms.codes = ['plaa.access'];
+    renderDialog();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
   it('closes on Cancel', () => {
     const { onClose } = renderDialog();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));

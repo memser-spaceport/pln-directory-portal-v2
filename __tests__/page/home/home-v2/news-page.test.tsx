@@ -87,8 +87,21 @@ jest.mock('@/components/page/sign-up/components/SignupWizard', () => ({
 }));
 const mockRouterPush = jest.fn();
 jest.mock('@/utils/formatTimeAgo', () => ({ formatTimeAgo: () => '2d ago' }));
+// The real card, with the props each story got (its analytics `position` and front-page `layout`).
+const mockCardProps = jest.fn();
+jest.mock('@/components/page/home/TeamNews/components/NewsCard', () => {
+  const { NewsCard } = jest.requireActual('@/components/page/home/TeamNews/components/NewsCard');
+  return {
+    NewsCard: (props: { item: { uid: string }; position?: number; layout?: string }) => {
+      mockCardProps(props);
+      return <NewsCard {...props} />;
+    },
+  };
+});
 
 // ---- Fixtures ----
+
+const IMAGE = 'https://cdn.example.com/a.jpg';
 
 const story = (uid: string, eventType: TeamNewsEventType, overrides: Partial<ITeamNewsItem> = {}): ITeamNewsItem => ({
   uid,
@@ -218,7 +231,6 @@ describe('News page: head and grid', () => {
   });
 
   it("puts a story's image on its card at full width, and leaves a story without one text only", () => {
-    const IMAGE = 'https://cdn.example.com/a.jpg';
     renderPage([story('a', 'LAUNCH', { imageUrl: IMAGE }), story('b', 'FUNDING')]);
 
     expect(card('Headline a').querySelector('.wide img')).toHaveAttribute('src', IMAGE);
@@ -240,6 +252,98 @@ describe('News page: head and grid', () => {
 
     expect(screen.getByText(/isn’t available right now/)).toBeInTheDocument();
     expect(document.querySelector('.catRow')).not.toBeInTheDocument();
+  });
+});
+
+// LAB-3607: the prototype's "Front page" layout. Stories with images keep their order among themselves (lead, then the
+// row of 3), and so do stories without (the side column), whatever the sort put between them.
+describe('News page: front page (LAB-3607)', () => {
+  const img = (uid: string) => story(uid, 'LAUNCH', { imageUrl: IMAGE, tags: ['ai'] });
+  const plain = (uid: string) => story(uid, 'FUNDING', { tags: ['ai'] });
+  const mixed = () => [img('m1'), img('m2'), plain('p1'), img('m3'), img('m4'), img('m5'), plain('p2'), plain('p3')];
+  const bandOf = (title: string) =>
+    card(title).closest('[class*="frontLeadBand"], [class*="frontRow"], [class*="frontList"]');
+  const layoutOf = (title: string) => {
+    const el = card(title);
+    if (el.classList.contains('cardLead')) return 'lead';
+    if (el.classList.contains('cardBrief')) return 'brief';
+    return 'card';
+  };
+
+  it('puts a lead beside 2 stories without images, then a row of 3 with images; the next lead swaps sides', () => {
+    renderPage(mixed());
+
+    expect(headlines()).toEqual([
+      'Headline m1',
+      'Headline p1',
+      'Headline p2',
+      'Headline m2',
+      'Headline m3',
+      'Headline m4',
+      'Headline m5',
+      'Headline p3',
+    ]);
+    expect(['m1', 'p1', 'p2', 'm2', 'm5', 'p3'].map((uid) => layoutOf(`Headline ${uid}`))).toEqual([
+      'lead',
+      'brief',
+      'brief',
+      'card',
+      'lead',
+      'brief',
+    ]);
+    expect(bandOf('Headline m1')).not.toHaveClass('frontLeadBandFlip');
+    expect(bandOf('Headline m5')).toHaveClass('frontLeadBandFlip');
+    expect(bandOf('Headline m2')).toHaveClass('frontRow');
+  });
+
+  it("draws the lead's image beside its text, and the side stories without Follow, tags or views", () => {
+    renderPage(mixed());
+
+    const lead = card('Headline m1');
+    expect(lead.querySelector('.leadText h3')).toHaveTextContent('Headline m1');
+    expect(lead.querySelector('.leadText + .cardMedia img')).toHaveAttribute('src', IMAGE);
+    expect(within(lead).getByRole('button', { name: 'Follow Team m1' })).toBeInTheDocument();
+    expect(within(lead).getByRole('button', { name: 'Show only #ai updates' })).toBeInTheDocument();
+    expect(lead.querySelector('.viewCount')).toBeInTheDocument();
+
+    const brief = card('Headline p1');
+    expect(within(brief).queryByRole('button', { name: /^Follow/ })).not.toBeInTheDocument();
+    expect(within(brief).queryByRole('button', { name: /#ai/ })).not.toBeInTheDocument();
+    expect(brief.querySelector('.viewCount')).not.toBeInTheDocument();
+    expect(within(brief).getByRole('button', { name: /^Like/ })).toBeInTheDocument();
+  });
+
+  it('reports each story at its place on the page', () => {
+    renderPage(mixed());
+
+    const lastPosition = new Map<string, number | undefined>();
+    for (const [props] of mockCardProps.mock.calls) lastPosition.set(props.item.uid, props.position);
+    const onPage = Array.from(grid().querySelectorAll('[data-story-uid]')).map((el) =>
+      el.getAttribute('data-story-uid'),
+    );
+
+    expect(onPage.map((uid) => lastPosition.get(uid!))).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    // Third in the sorted list, second on the page: beside the lead.
+    expect(lastPosition.get('p1')).toBe(1);
+    expect(lastPosition.get('m2')).toBe(3);
+  });
+
+  it('puts stories without images in rows of 3 when no story has one', () => {
+    renderPage([plain('p1'), plain('p2'), plain('p3'), plain('p4')]);
+
+    expect(bandOf('Headline p1')).toHaveClass('frontListWide');
+    expect(headlines()).toEqual(['Headline p1', 'Headline p2', 'Headline p3', 'Headline p4']);
+  });
+
+  it('re-places the stories when a filter changes the list', () => {
+    renderPage(mixed());
+
+    fireEvent.click(within(pillRow()).getByRole('button', { name: /Launch/ }));
+
+    expect(headlines()).toEqual(['Headline m1', 'Headline m2', 'Headline m3', 'Headline m4', 'Headline m5']);
+    expect(bandOf('Headline m1')).toHaveClass('frontRow');
+    expect(layoutOf('Headline m4')).toBe('card');
+    expect(bandOf('Headline m4')).toHaveClass('frontRowTwo');
   });
 });
 
@@ -321,8 +425,8 @@ describe('News page: filters', () => {
 
   it('stacks hashtags: a story must carry every one, with a chip each in the scope row', () => {
     renderPage([
-      story('ai-only', 'LAUNCH', { tags: ['ai'] }),
-      story('ai-robotics', 'FUNDING', { tags: ['ai', 'robotics'] }),
+      story('ai-only', 'LAUNCH', { tags: ['ai'], imageUrl: IMAGE }),
+      story('ai-robotics', 'FUNDING', { tags: ['ai', 'robotics'], imageUrl: IMAGE }),
     ]);
 
     fireEvent.click(within(card('Headline ai-only')).getByRole('button', { name: 'Show only #ai updates' }));
@@ -345,7 +449,7 @@ describe('News page: signed out', () => {
   });
 
   it('asks for an account on Follow, opens Join the network on Like, and has no For You', () => {
-    renderPage([story('a', 'LAUNCH')], { signedIn: false });
+    renderPage([story('a', 'LAUNCH', { imageUrl: IMAGE })], { signedIn: false });
 
     expect(within(pillRow()).queryByRole('button', { name: /For You/ })).not.toBeInTheDocument();
 

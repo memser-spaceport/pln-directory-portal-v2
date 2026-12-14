@@ -1853,21 +1853,118 @@ $band-inset-phone: 24px;
   line-height: 20px;
 }
 
-// 2 columns from tablet up, 1 on phones; cards in a row share a height.
-.newsGrid {
+// The front page (LAB-3607), ported from the prototype's "Front page" layout (homepage, `?view=news`): bands of a lead
+// story beside a column of stories without images, then a row of 3 with images (`utils/frontPageBands.ts`). Phones get
+// one column in band order.
+.front {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 8px 0 0;
+}
+
+// The lead beside its side column, 2 : 1 from 1200px; the lead swaps sides each band. Below 1200px the lead, then the
+// column. A lead with no side column takes the full width.
+.frontLeadBand {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
-  margin: 8px 0 0;
+
+  @include media.desktop {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+.frontLeadBand.frontLeadBandFlip {
+  @include media.desktop {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+
+    > .frontLead {
+      order: 2;
+    }
+  }
+}
+
+.frontLeadBand.frontLeadBandSolo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.frontLead {
+  display: flex;
+  min-width: 0;
+}
+
+// The stories without images: one white box, hairlines between the stories.
+.frontList {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 20px;
+  list-style: none;
+  background: var(--background-neutral-default, #ffffff);
+  border-radius: 16px;
+  box-shadow:
+    0px 0px 1px 0px rgba(15, 23, 42, 0.12),
+    0px 4px 4px 0px rgba(15, 23, 42, 0.04);
+
+  > li + li {
+    border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  }
+}
+
+// Left over once the stories with images run out: 3 to a row from 960px, a hairline between rows.
+.frontList.frontListWide {
+  @include media.tablet-landscape {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 32px;
+
+    > li + li {
+      border-top: none;
+    }
+
+    > li:nth-child(n + 4) {
+      border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+    }
+  }
+}
+
+// 3 stories with images from 960px; 2 from 640px, where a third takes the row's width; 1 on phones. Cards in a row share
+// a height.
+.frontRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
   padding: 0;
   list-style: none;
-
-  @include media.tablet-portrait {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 
   > li {
     display: flex;
     min-width: 0;
+  }
+
+  @include media.tablet-portrait {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > :nth-child(3):last-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @include media.tablet-landscape {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    > :nth-child(3):last-child {
+      grid-column: auto;
+    }
+  }
+}
+
+// The last 2 share the width.
+.frontRow.frontRowTwo {
+  @include media.tablet-landscape {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

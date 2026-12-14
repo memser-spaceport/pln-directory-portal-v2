@@ -4,7 +4,8 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import PlaaMenu, { PlaaActiveItem } from './plaa-menu';
 import PlaaBackButton from './plaa-back-btn';
-import { PlaaGeoGate } from './plaa-geo-gate';
+import { PlaaNoAccessCard } from './plaa-no-access-card';
+import { SUPPORT_EMAIL } from '@/constants/plaa';
 import { useAlignmentAssetsAnalytics } from '@/analytics/alignment-assets.analytics';
 import { PlaaBot } from '@/components/core/plaa-bot/PlaaBot';
 import { usePlaaAccess } from '@/services/rbac/hooks/usePlaaAccess';
@@ -51,6 +52,23 @@ const getPageInfo = (
   return pageMap[pathSegment] || pageMap['overview'];
 };
 
+function content(access: 'open' | 'loading' | 'error' | 'none', children: React.ReactNode) {
+  if (access === 'open') return children;
+  if (access === 'loading') return null;
+  if (access === 'error') {
+    return (
+      <PlaaNoAccessCard title="We could not check your PLAA access">
+        Please reload the page. If this keeps happening, contact the Alignment Asset team.
+      </PlaaNoAccessCard>
+    );
+  }
+  return (
+    <PlaaNoAccessCard title="PLAA is currently not available for your account.">
+      For more details, please contact <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
+    </PlaaNoAccessCard>
+  );
+}
+
 export default function PlaaLayoutWrapper({ children, isLoggedIn }: PlaaLayoutWrapperProps) {
   const pathname = usePathname();
   const { activeItem, title } = getPageInfo(pathname ?? '');
@@ -63,7 +81,8 @@ export default function PlaaLayoutWrapper({ children, isLoggedIn }: PlaaLayoutWr
 
   const { onMobileNavMenuClicked, onMobileNavMenuClosed } = useAlignmentAssetsAnalytics();
   const { canBrowse, isLoading, isError } = usePlaaAccess();
-  const showMenu = !isLoggedIn || isLoading || isError || canBrowse;
+  const access = !isLoggedIn || canBrowse ? 'open' : isLoading ? 'loading' : isError ? 'error' : 'none';
+  const showMenu = access !== 'none';
 
   // Scroll to top when pathname changes (tab switch)
   useEffect(() => {
@@ -108,9 +127,7 @@ export default function PlaaLayoutWrapper({ children, isLoggedIn }: PlaaLayoutWr
           )}
 
           <div className={`${styles.plaa__content} ${activeItem === 'home' ? styles['plaa__content--fluid'] : ''}`}>
-            <div className={styles['plaa__content-inner']}>
-              <PlaaGeoGate isLoggedIn={isLoggedIn}>{children}</PlaaGeoGate>
-            </div>
+            <div className={styles['plaa__content-inner']}>{content(access, children)}</div>
           </div>
         </div>
 

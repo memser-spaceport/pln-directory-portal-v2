@@ -6,8 +6,8 @@ import Link from 'next/link';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { usePlaaAccess } from '@/services/rbac/hooks/usePlaaAccess';
 
+import { PlaaNoAccessCard } from '../plaa-no-access-card';
 import { ProfileOnboardingCard } from './profile-onboarding-card';
-import styles from './plaa-profile-access-guard.module.css';
 import profileStyles from './profile.module.css';
 
 interface PlaaProfileAccessGuardProps {
@@ -39,7 +39,7 @@ export function PlaaProfileAccessGuard({ children }: PlaaProfileAccessGuardProps
     return <>{children}</>;
   }
 
-  if (!isError && !canView && canBrowse) {
+  if (canBrowse && !canView) {
     return (
       <ProfileOnboardingCard
         action={
@@ -53,13 +53,10 @@ export function PlaaProfileAccessGuard({ children }: PlaaProfileAccessGuardProps
 
   if (isError || !canView) {
     return (
-      <div className={styles.noAccess}>
-        <h2 className={styles.title}>You don&apos;t have access to this page</h2>
-        <p className={styles.body}>
-          The Alignment Asset profile is available to PLAA members. If you think you should have access, contact the
-          Alignment Asset team.
-        </p>
-      </div>
+      <PlaaNoAccessCard title="You don't have access to this page">
+        The Alignment Asset profile is available to PLAA members. If you think you should have access, contact the
+        Alignment Asset team.
+      </PlaaNoAccessCard>
     );
   }
 

@@ -67,3 +67,37 @@ test('shows the PLAA menu to a guest', () => {
   expect(screen.getByRole('complementary')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Open menu' })).toBeInTheDocument();
 });
+
+test('tells a signed-in user without PLAA access whom to contact, instead of the page', () => {
+  mockAccess = { canView: false, canBrowse: false, isLoading: false, isError: false };
+  render(<PlaaLayoutWrapper isLoggedIn>page</PlaaLayoutWrapper>);
+
+  expect(screen.queryByText('page')).not.toBeInTheDocument();
+  expect(screen.getByText('PLAA is currently not available for your account.')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'plaa-wg@plrs.xyz' })).toHaveAttribute('href', 'mailto:plaa-wg@plrs.xyz');
+});
+
+test('holds the page back while access loads, so the message never flashes at a guest', () => {
+  mockAccess = { canView: false, canBrowse: false, isLoading: true, isError: false };
+  render(<PlaaLayoutWrapper isLoggedIn>page</PlaaLayoutWrapper>);
+
+  expect(screen.queryByText('page')).not.toBeInTheDocument();
+  expect(screen.queryByText(/not available/)).not.toBeInTheDocument();
+  expect(screen.getByRole('complementary')).toBeInTheDocument();
+});
+
+test('does not show the page when the access lookup failed', () => {
+  mockAccess = { canView: false, canBrowse: false, isLoading: false, isError: true };
+  render(<PlaaLayoutWrapper isLoggedIn>page</PlaaLayoutWrapper>);
+
+  expect(screen.queryByText('page')).not.toBeInTheDocument();
+  expect(screen.getByText(/could not check your PLAA access/i)).toBeInTheDocument();
+});
+
+test('leaves signed-out visitors to the login redirect', () => {
+  mockAccess = { canView: false, canBrowse: false, isLoading: false, isError: false };
+  render(<PlaaLayoutWrapper isLoggedIn={false}>page</PlaaLayoutWrapper>);
+
+  expect(screen.getByText('page')).toBeInTheDocument();
+  expect(screen.getByRole('complementary')).toBeInTheDocument();
+});

@@ -137,7 +137,7 @@ describe('useActivityConfirmToast', () => {
     expect(shownText()).toContain('Host Office Hours credited 1 time');
   });
 
-  it('shows the non-member message when the access record lacks plaa.access', () => {
+  it('shows the non-member message when the access record has no PLAA membership', () => {
     mockUsePlaaAccess.mockReturnValue({ canView: false, isLoading: false, isError: false });
 
     renderHook(() => useActivityConfirmToast()).result.current(hostOfficeHours);

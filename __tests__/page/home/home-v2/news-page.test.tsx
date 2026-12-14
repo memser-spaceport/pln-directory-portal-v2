@@ -59,8 +59,11 @@ jest.mock('@/components/page/home/HomeV2/useHomeAuthDoors', () => ({
     signIn: jest.fn(),
   }),
 }));
+// One jest.fn per event, kept across renders, so a test can read what an event was sent with.
+const mockTeamNewsAnalytics: Record<string, jest.Mock> = {};
 jest.mock('@/analytics/team-news.analytics', () => ({
-  useTeamNewsAnalytics: () => new Proxy({}, { get: () => jest.fn() }),
+  useTeamNewsAnalytics: () =>
+    new Proxy(mockTeamNewsAnalytics, { get: (target, key: string) => (target[key] ??= jest.fn()) }),
 }));
 jest.mock('@/analytics/home.analytics', () => ({
   useHomeAnalytics: () => new Proxy({}, { get: () => jest.fn() }),
@@ -311,6 +314,37 @@ describe('News page: front page (LAB-3607)', () => {
     expect(within(brief).queryByRole('button', { name: /#ai/ })).not.toBeInTheDocument();
     expect(brief.querySelector('.viewCount')).not.toBeInTheDocument();
     expect(within(brief).getByRole('button', { name: /^Like/ })).toBeInTheDocument();
+  });
+
+  // The hook's own lookup is the sorted list's index: m2 is 2nd there but 4th on the page, p1 3rd but 2nd, p2 7th but 3rd.
+  it('sends card clicks, Comments and Likes with the place on the page, also from the story dialog', () => {
+    renderPage(mixed());
+    const sent = (event: string) =>
+      mockTeamNewsAnalytics[event].mock.calls.map(([item, position]: [ITeamNewsItem, number]) => [item.uid, position]);
+
+    fireEvent.click(card('Headline p1'));
+    fireEvent.click(screen.getByRole('button', { name: /close/i }));
+    fireEvent.click(card('Headline m2'));
+    fireEvent.click(screen.getByRole('button', { name: /close/i }));
+    fireEvent.click(within(card('Headline p2')).getByRole('button', { name: /comments/i }));
+    expect(sent('onTeamNewsCardClicked')).toEqual([
+      ['p1', 1],
+      ['m2', 3],
+      ['p2', 2],
+    ]);
+
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Like/ }));
+    fireEvent.click(screen.getByRole('button', { name: /close/i }));
+    fireEvent.click(within(card('Headline m2')).getByRole('button', { name: /^Like/ }));
+    for (const [, callbacks] of mockUpvoteMutate.mock.calls) callbacks.onSuccess(undefined);
+    expect(sent('onTeamNewsUpvoteToggled')).toEqual([
+      ['p2', 2],
+      ['m2', 3],
+    ]);
+    expect(mockTeamNewsAnalytics.onTeamNewsUpvoteToggled.mock.calls.map((call) => call[3])).toEqual([
+      'news-modal',
+      'home',
+    ]);
   });
 
   it('reports each story at its place on the page', () => {

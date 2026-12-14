@@ -138,8 +138,15 @@ export function NewsPage({
 
   // News only: the hook lists no forum posts here, and the stream has no roll-ups or deals.
   const stories = entries.flatMap((entry) => (entry.kind === 'news' ? entry.cluster.items.slice(0, 1) : []));
-  // Analytics `position` is the story's index in the rendered order, which the bands set.
+  // Analytics `position` is the story's index in the rendered order, which the bands set. The click and Like events take
+  // it from here too: the hook's own lookup is the sorted list's index, which the bands reorder.
   const bands = buildFrontPageBands(stories, hasNewsImage);
+  const renderedPositions = new Map(
+    bands
+      .flatMap((band) => (band.kind === 'lead' ? [band.lead, ...band.side] : band.items))
+      .map((p) => [p.item.uid, p.position]),
+  );
+  const renderedPosition = (item: ITeamNewsItem) => renderedPositions.get(item.uid);
   const trimmedQuery = query.trim();
   // The scope row counts what the tags and the search leave, as the pills do here.
   const scopedCount = trimmedQuery
@@ -159,10 +166,10 @@ export function NewsPage({
       onFollowToggle={handleFollowToggle}
       upvoteCount={item.upvoteCount ?? 0}
       viewerHasUpvoted={Boolean(item.viewerHasUpvoted)}
-      onUpvoteToggle={handleUpvoteToggle}
+      onUpvoteToggle={(story) => handleUpvoteToggle(story, 'home', position)}
       onNeedsAccount={askForAccount}
       onLikeNeedsAccount={askToJoin}
-      onOpenDetail={(story, via) => handleStoryOpen(story, via === 'comments' ? 'view-all-comments' : 'row')}
+      onOpenDetail={(story, via) => handleStoryOpen(story, via === 'comments' ? 'view-all-comments' : 'row', position)}
       onVisible={recordVisible}
       onTagSelect={(tag) => handleScopeTagToggle(tag, 'card')}
       activeTags={topicScope.length > 0 ? topicScope : undefined}
@@ -331,7 +338,7 @@ export function NewsPage({
               <NewsDetailModal
                 item={activeNewsItem}
                 onClose={closeNews}
-                onUpvoteToggle={(item) => handleUpvoteToggle(item, 'news-modal')}
+                onUpvoteToggle={(item) => handleUpvoteToggle(item, 'news-modal', renderedPosition(item))}
                 isFollowing={followedTeamUids.has(activeNewsItem.teamUid)}
                 onFollowToggle={handleFollowToggle}
                 onTagSelect={(tag) => handleScopeTagToggle(tag, 'modal')}

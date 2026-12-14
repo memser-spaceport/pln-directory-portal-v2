@@ -387,7 +387,7 @@ With the flag on, a news story whose `imageUrl` is set SHALL show that image (LA
 
 - **Signed-in stream card:** a 168 × 95 thumbnail right of the text from 640px wide. Below 640px it SHALL take the card's full width under the text, before the meta line.
 - **Story dialog:** the header image under the headline and above the body, at the dialog's full width up to 632 × 356. This applies to the dialog the new Home opens, signed in or signed out.
-- **News page card** (`?view=news`, LAB-3126): the card's full width under the tags and above the meta line, on every width, at most 592 × 333. Image and meta line SHALL sit on the card's floor, so the images in a row line up.
+- **News page card** (`?view=news`, LAB-3126): the card's full width under the tags and above the meta line, on every width (LAB-3607: no 592px cap, so a row's third story that takes the row's width between 640 and 959px has a full-width image). Image and meta line SHALL sit on the card's floor, so the images in a row line up. The front page's lead story (LAB-3607) SHALL show its image beside the text from 640px, at the text column's height and at least 240px tall; below 640px it is the card's image above.
 - The signed-out This week rows SHALL NOT show an image.
 
 The image SHALL NOT be a separate control: clicking it SHALL open the story as the rest of the row does. While it loads, and if it fails, the frame SHALL show a soft brand gradient tile, never a broken image. A story without `imageUrl` and without `image` SHALL be text-only.
@@ -501,13 +501,13 @@ It SHALL also record `home-role-clicked`, `home-event-clicked`, `home-see-all-cl
 
 ### Requirement: The news page
 
-"See all news" (signed in) and "See all updates" (signed out) SHALL open `/?view=news`: the last 14 days' network news only, with no forum posts, roll-ups or deals. The head SHALL show "← Home", "Network news" as the page's only `<h1>`, and "N stories from network teams". The stories SHALL be production's boxed news card with its `#tag` links, in 2 columns from 640px and 1 below. Signed out, Follow SHALL open sign-up. Like SHALL open the "Join the network" card as a modal. Closing the sign-up form opened from that modal, or from "Personalize my news", SHALL leave the reader at the same scroll position. The story dialog SHALL open without a scale animation, and closing it SHALL NOT show the dialog again.
+"See all news" (signed in) and "See all updates" (signed out) SHALL open `/?view=news`: the last 14 days' network news only, with no forum posts, roll-ups or deals. The head SHALL show "← Home", "Network news" as the page's only `<h1>`, and "N stories from network teams". The stories SHALL be production's news card with its `#tag` links, placed as the front page below. Signed out, Follow SHALL open sign-up. Like SHALL open the "Join the network" card as a modal. Closing the sign-up form opened from that modal, or from "Personalize my news", SHALL leave the reader at the same scroll position. The story dialog SHALL open without a scale animation, and closing it SHALL NOT show the dialog again.
 
 #### Scenario: News only
 
 - **GIVEN** the flag is on and a member with forum access
 - **WHEN** they open `/?view=news` at 1440, 768 or 375 px wide
-- **THEN** only news cards show, in 2, 2 and 1 columns
+- **THEN** only news cards show, in the front page's bands
 
 #### Scenario: Signed out
 
@@ -523,6 +523,72 @@ It SHALL also record `home-role-clicked`, `home-event-clicked`, `home-see-all-cl
 - **GIVEN** the news call fails
 - **WHEN** anyone opens the news page
 - **THEN** the page says news isn't available right now, and does not show the error page
+
+### Requirement: News page front page
+
+The news page SHALL place the filtered, sorted stories in bands (LAB-3607, the prototype's "Front page" layout): a lead story with an image beside a column of 2 stories without images, then a row of 3 stories with images. Stories with images SHALL keep their order among themselves, and so SHALL stories without. The filters, tags, search and Sort by SHALL decide only which stories show and their order.
+
+#### Scenario: Bands
+
+- **GIVEN** stories with and without images, in their sort order
+- **WHEN** anyone opens the news page at 1440 px wide
+- **THEN** the first story with an image leads at 2/3 of the width, beside the first 2 stories without images
+- **AND** the next 3 stories with images follow in a row
+- **AND** the next band's lead sits on the right, the one after on the left
+
+#### Scenario: A story without an image beside a newer lead
+
+- **GIVEN** a story without an image that is older than the 4 newest stories with images
+- **WHEN** it is the first story without an image in the list
+- **THEN** it sits in the first band's side column
+
+### Requirement: News page front page fallbacks
+
+When there are too few stories of one kind, the bands SHALL fall back as follows. With 1 story without an image left, the side column SHALL hold it. With none left, the rest of the stories with images SHALL go in rows of 3; a last 2 SHALL share a row and a last 1 SHALL take the full width with its image beside the text. Stories without images left once the stories with images run out SHALL go in rows of 3 from 960px.
+
+#### Scenario: No stories without images
+
+- **GIVEN** a filter that leaves 5 stories, all with images
+- **WHEN** anyone opens the news page at 1440 px wide
+- **THEN** the stories show as a row of 3, then a row of 2 at half the width each
+
+#### Scenario: No stories with images
+
+- **GIVEN** a filter that leaves only stories without images
+- **WHEN** anyone opens the news page at 1440 px wide
+- **THEN** they show in one box, 3 to a row
+
+### Requirement: News page front page cards
+
+The lead SHALL show its image beside the text from 640px, with a 24px headline (3 lines) and a 4-line summary. A story in a side column SHALL show the team, headline, summary, event type, time, Share, Like and Comments, without Follow, `#tag` links, image or Views, in one box with hairlines between stories. A row's stories SHALL be the boxed news card. Each card's analytics `position` SHALL be its index in the page's rendered order.
+
+#### Scenario: Side column story
+
+- **GIVEN** a story without an image in a band's side column
+- **WHEN** a member views it
+- **THEN** it shows no Follow, no `#tag` links and no Views count
+- **AND** pressing it opens the story
+
+### Requirement: News page front page card height
+
+When a card or a box of side stories is stretched taller than its content, by a taller card beside it or in its row, each story SHALL keep the team, headline, summary and `#tag` links at its top, and its event type, sources, time and actions at its bottom; the stories in one box SHALL share the spare height. A card that is not stretched SHALL keep its usual spacing.
+
+#### Scenario: One side story beside a taller lead
+
+- **GIVEN** a band whose side column holds one story, and the lead is taller than that story
+- **WHEN** a member views the band from 1200px
+- **THEN** the story's event type, source, time and actions sit at the bottom of the side box
+- **AND** its team, headline and summary stay at the top
+
+### Requirement: News page front page widths
+
+From 1200px the lead and its side column SHALL sit side by side, 2 : 1. From 960px rows SHALL hold 3 stories. Between 640 and 1199px the side column SHALL go under its lead, and rows SHALL hold 2 stories, with a third taking the row's width. Below 640px the page SHALL be one column in band order, and the lead SHALL show its image under the text.
+
+#### Scenario: Phone
+
+- **GIVEN** the news page on a 390 px wide phone
+- **WHEN** the reader scrolls it
+- **THEN** each band's lead comes first, then its side stories, then its row, one story per line
 
 ### Requirement: Back to top on the news page
 

@@ -16,10 +16,12 @@ import { SHOW_NEWS_PREFERENCES } from '@/utils/news-categories';
 import { AutoMarkNewsCommentNotification } from '@/components/page/home/TeamNews/AutoMarkNewsCommentNotification';
 import { NewsCard } from '@/components/page/home/TeamNews/components/NewsCard';
 import { NewsDetailModal } from '@/components/page/home/TeamNews/components/NewsDetailModal';
+import { hasNewsImage } from '@/components/page/home/TeamNews/components/NewsImage';
 import { NewsSearch } from '@/components/page/home/TeamNews/components/NewsSearch';
 import { useHomeFeed, type HomeFeedProps } from '@/components/page/home/TeamNews/hooks/useHomeFeed';
 import { FOR_YOU_CAT } from '@/components/page/home/TeamNews/constants';
 import { matchesTeamNewsQuery } from '@/components/page/home/TeamNews/utils/matchesTeamNewsQuery';
+import type { ITeamNewsItem } from '@/types/team-news.types';
 import tn from '@/components/page/home/TeamNews/TeamNews.module.scss';
 import home from '@/app/page.module.css';
 
@@ -28,6 +30,7 @@ import { JoinNetworkModal } from './JoinNetworkModal';
 import { TagScopeRow } from './TagScopeRow';
 import { readPageScroll, writePageScroll } from './pageScroll';
 import { useHomeAuthDoors } from './useHomeAuthDoors';
+import { buildFrontPageBands, type PlacedStory } from './utils/frontPageBands';
 import { chipVocabulary, selectNarrowByTags } from './utils/narrowByTags';
 import s from './HomeV2.module.scss';
 
@@ -49,8 +52,11 @@ const noop = () => {};
  *   phones, the full-width field under the head).
  * - The stream's filter bar on the stream's state (`useHomeFeed`, news only): For You (when it has stories) · All · Top
  *   · Funding · Launch · Announcement with counts, Sort by. Tags stack in the scope row, as on the stream.
- * - The grid: 2 columns from 640px, 1 on phones. Each story is production's boxed `NewsCard` with its `#tag` links and
- *   its image on the card's floor.
+ * - The front page (LAB-3607, the prototype's "Front page" layout): bands of a lead story with its image beside a
+ *   column of stories without images, then a row of 3 with images; the lead swaps sides each band
+ *   (`buildFrontPageBands`). The filters and Sort by decide the stories and their order; the bands only place them.
+ *   Each story is production's `NewsCard` with its `#tag` links: `lead`, `brief` (the side column) or the boxed card
+ *   with its image on the floor. One column on phones, in band order.
  *
  * Signed out, Follow is the sign-up ask and Like opens the Join card. The card still opens the story.
  *
@@ -132,11 +138,43 @@ export function NewsPage({
 
   // News only: the hook lists no forum posts here, and the stream has no roll-ups or deals.
   const stories = entries.flatMap((entry) => (entry.kind === 'news' ? entry.cluster.items.slice(0, 1) : []));
+  // Analytics `position` is the story's index in the rendered order, which the bands set. The click and Like events take
+  // it from here too: the hook's own lookup is the sorted list's index, which the bands reorder.
+  const bands = buildFrontPageBands(stories, hasNewsImage);
+  const renderedPositions = new Map(
+    bands
+      .flatMap((band) => (band.kind === 'lead' ? [band.lead, ...band.side] : band.items))
+      .map((p) => [p.item.uid, p.position]),
+  );
+  const renderedPosition = (item: ITeamNewsItem) => renderedPositions.get(item.uid);
   const trimmedQuery = query.trim();
   // The scope row counts what the tags and the search leave, as the pills do here.
   const scopedCount = trimmedQuery
     ? feedItems.filter((item) => matchesTeamNewsQuery(item, trimmedQuery.toLowerCase())).length
     : feedItems.length;
+
+  // The filter is in the key, as on the stream: a card starts fresh when the filter changes.
+  const storyKey = (item: ITeamNewsItem) => `${String(activeCategory)}::${topicScope.join(',')}::${item.uid}`;
+  const renderCard = ({ item, position }: PlacedStory<ITeamNewsItem>, layout?: 'lead' | 'brief') => (
+    <NewsCard
+      item={item}
+      position={position}
+      stretch
+      showImage
+      layout={layout}
+      isFollowing={followedTeamUids.has(item.teamUid)}
+      onFollowToggle={handleFollowToggle}
+      upvoteCount={item.upvoteCount ?? 0}
+      viewerHasUpvoted={Boolean(item.viewerHasUpvoted)}
+      onUpvoteToggle={(story) => handleUpvoteToggle(story, 'home', position)}
+      onNeedsAccount={askForAccount}
+      onLikeNeedsAccount={askToJoin}
+      onOpenDetail={(story, via) => handleStoryOpen(story, via === 'comments' ? 'view-all-comments' : 'row', position)}
+      onVisible={recordVisible}
+      onTagSelect={(tag) => handleScopeTagToggle(tag, 'card')}
+      activeTags={topicScope.length > 0 ? topicScope : undefined}
+    />
+  );
 
   return (
     <div className={home.home}>
@@ -219,32 +257,48 @@ export function NewsPage({
           )}
 
           {stories.length > 0 ? (
-            <ul className={s.newsGrid} data-news-feed-root>
-              {stories.map((item, index) => (
-                // The filter is in the key, as on the stream: a card starts fresh when the filter changes.
-                <li key={`${String(activeCategory)}::${topicScope.join(',')}::${item.uid}`}>
-                  <NewsCard
-                    item={item}
-                    position={index}
-                    stretch
-                    showImage
-                    isFollowing={followedTeamUids.has(item.teamUid)}
-                    onFollowToggle={handleFollowToggle}
-                    upvoteCount={item.upvoteCount ?? 0}
-                    viewerHasUpvoted={Boolean(item.viewerHasUpvoted)}
-                    onUpvoteToggle={handleUpvoteToggle}
-                    onNeedsAccount={askForAccount}
-                    onLikeNeedsAccount={askToJoin}
-                    onOpenDetail={(story, via) =>
-                      handleStoryOpen(story, via === 'comments' ? 'view-all-comments' : 'row')
+            <div className={s.front} data-news-feed-root>
+              {bands.map((band) => {
+                if (band.kind === 'lead') {
+                  return (
+                    <div
+                      key={storyKey(band.lead.item)}
+                      className={clsx(
+                        s.frontLeadBand,
+                        band.flip && s.frontLeadBandFlip,
+                        band.side.length === 0 && s.frontLeadBandSolo,
+                      )}
+                    >
+                      <div className={s.frontLead}>{renderCard(band.lead, 'lead')}</div>
+                      {band.side.length > 0 && (
+                        <ul className={s.frontList}>
+                          {band.side.map((placed) => (
+                            <li key={storyKey(placed.item)}>{renderCard(placed, 'brief')}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                }
+                const [first] = band.items;
+                return (
+                  <ul
+                    key={storyKey(first.item)}
+                    className={
+                      band.kind === 'list'
+                        ? clsx(s.frontList, s.frontListWide)
+                        : clsx(s.frontRow, band.items.length === 2 && s.frontRowTwo)
                     }
-                    onVisible={recordVisible}
-                    onTagSelect={(tag) => handleScopeTagToggle(tag, 'card')}
-                    activeTags={topicScope.length > 0 ? topicScope : undefined}
-                  />
-                </li>
-              ))}
-            </ul>
+                  >
+                    {band.items.map((placed) => (
+                      <li key={storyKey(placed.item)}>
+                        {renderCard(placed, band.kind === 'list' ? 'brief' : undefined)}
+                      </li>
+                    ))}
+                  </ul>
+                );
+              })}
+            </div>
           ) : (
             <p className={s.weekEmpty}>
               {unavailable ? (
@@ -284,7 +338,7 @@ export function NewsPage({
               <NewsDetailModal
                 item={activeNewsItem}
                 onClose={closeNews}
-                onUpvoteToggle={(item) => handleUpvoteToggle(item, 'news-modal')}
+                onUpvoteToggle={(item) => handleUpvoteToggle(item, 'news-modal', renderedPosition(item))}
                 isFollowing={followedTeamUids.has(activeNewsItem.teamUid)}
                 onFollowToggle={handleFollowToggle}
                 onTagSelect={(tag) => handleScopeTagToggle(tag, 'modal')}

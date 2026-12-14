@@ -1,28 +1,13 @@
-import { encodeFilterValues } from '@/services/filters/encodeFilterValues';
-
 import { PillParamsByKey } from '../types';
-import { INVESTOR_PILL_PARAMS, RECENT_PILL_PARAMS } from '../constants';
+import { RECENT_PILL_PARAMS } from '../constants';
 
-interface Input {
-  founderRoles: string[] | undefined;
-  researchRoles: string[] | undefined;
-}
-
-export function getPillParams(input: Input): PillParamsByKey {
-  const { founderRoles, researchRoles } = input;
-
+/** Each group is one `collection` value. The API owns who is in it. New this month stays `isRecent`. */
+export function getPillParams(): PillParamsByKey {
   return {
-    founders: toRolesParams(founderRoles),
-    investors: INVESTOR_PILL_PARAMS,
-    researchers: toRolesParams(researchRoles),
+    founders: { collection: 'founders' },
+    investors: { collection: 'investors' },
+    researchers: { collection: 'researchers' },
+    plStaff: { collection: 'plStaff' },
     recent: RECENT_PILL_PARAMS,
   };
-}
-
-function toRolesParams(roles: string[] | undefined) {
-  if (!roles?.length) {
-    return undefined;
-  }
-
-  return { roles: encodeFilterValues(roles) };
 }

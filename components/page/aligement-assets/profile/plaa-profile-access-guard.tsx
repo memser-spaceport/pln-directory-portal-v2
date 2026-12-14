@@ -18,6 +18,9 @@ interface PlaaProfileAccessGuardProps {
  * The Profile page carries a member's own balance and contribution history, so
  * it's restricted to PLAA members. A PLAA guest gets the onboarding card
  * instead. Fails closed: a failed permission lookup denies rather than renders.
+ *
+ * This gates page visibility, not the data — the underlying endpoints are
+ * authenticated and /me-scoped but don't check `plaa.access` server-side.
  */
 export function PlaaProfileAccessGuard({ children }: PlaaProfileAccessGuardProps) {
   const { currentUser, isHydrated } = useCurrentUserStore();

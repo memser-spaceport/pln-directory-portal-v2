@@ -35,7 +35,7 @@ describe('OverviewPage persona', () => {
     jest.clearAllMocks();
   });
 
-  it('shows the active member view to a PLAA member', () => {
+  it('shows the active member view to a plaa.access holder', () => {
     mockUsePlaaAccess.mockReturnValue({ canView: true, isLoading: false, isError: false });
 
     render(<OverviewPage {...PROPS} />);
@@ -44,7 +44,7 @@ describe('OverviewPage persona', () => {
     expect(screen.queryByText('Prospective visitor overview')).not.toBeInTheDocument();
   });
 
-  it('shows the prospective visitor view to a logged-in member without PLAA membership', () => {
+  it('shows the prospective visitor view to a logged-in member without plaa.access', () => {
     mockUsePlaaAccess.mockReturnValue({ canView: false, isLoading: false, isError: false });
 
     render(<OverviewPage {...PROPS} />);

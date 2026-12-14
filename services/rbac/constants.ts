@@ -34,6 +34,7 @@ export const PERMISSIONS = {
     PERM_VIEW: 'founder_guides.view',
   },
   PLAA: {
+    PERM_ACCESS: 'plaa.access',
     PERM_GUEST: 'plaa.guest',
     PERM_MEMBER: 'plaa.member',
   },

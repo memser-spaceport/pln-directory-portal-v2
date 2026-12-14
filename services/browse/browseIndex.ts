@@ -23,7 +23,8 @@ export const BROWSE_ROUTES: Record<BrowseKind, string> = {
 async function fetchJson(url: string): Promise<unknown | null> {
   try {
     const response = await fetch(url, { next: { revalidate: 3600 } });
-    return response.ok ? response.json() : null;
+    // Awaited here so a 200 with a body that isn't JSON lands in the catch, not in the caller.
+    return response.ok ? await response.json() : null;
   } catch {
     return null;
   }

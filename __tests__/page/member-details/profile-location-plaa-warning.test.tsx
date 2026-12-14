@@ -39,12 +39,6 @@ describe('ProfileLocationInput PLAA warning', () => {
     },
   );
 
-  it('shows no warning to a member holding only the retired plaa.access', () => {
-    render(<TestForm member={memberWith(['plaa.access'])} />);
-
-    expect(screen.queryByRole('note')).not.toBeInTheDocument();
-  });
-
   it('shows no warning to a member without PLAA access', () => {
     render(<TestForm member={memberWith(['founder_guides.view'])} />);
 

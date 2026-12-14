@@ -13,15 +13,13 @@ import m from '@/components/page/deals/SubmitDealModal/SubmitDealModal.module.sc
 import type { ResolvedLocation } from '@/services/location.service';
 import { useMember } from '@/services/members/hooks/useMember';
 import { useUpdateMember } from '@/services/members/hooks/useUpdateMember';
-import { PERMISSIONS } from '@/services/rbac/constants';
 import { usePermissions } from '@/services/rbac/hooks/usePermissions';
+import { canBrowsePlaa } from '@/services/rbac/utils/plaa/canViewPlaa';
 import { buildMemberUpdatePayload } from '@/utils/member/buildMemberUpdatePayload';
 
 import l from '@/components/page/member-details/ProfileDetails/components/ProfileLocationInput/ProfileLocationInput.module.scss';
 
 import s from './LocationDialog.module.scss';
-
-const PLAA_CODES = [PERMISSIONS.PLAA.PERM_GUEST, PERMISSIONS.PLAA.PERM_MEMBER];
 
 /** Which control opened the dialog (analytics): the no-location row, Near you's "Change", or the no-events row. */
 export type LocationDialogFrom = 'add' | 'change' | 'no-events';
@@ -52,7 +50,7 @@ export function LocationDialog({
   const loadFailed = !isFetching && (isError || (!!memberData && 'isError' in memberData));
   const { mutateAsync, isPending } = useUpdateMember();
   const { permsSet } = usePermissions();
-  const plaa = PLAA_CODES.some((code) => permsSet.has(code));
+  const plaa = canBrowsePlaa(permsSet);
   const [picked, setPicked] = useState<ResolvedLocation | null>(null);
 
   const saved = memberInfo?.location;

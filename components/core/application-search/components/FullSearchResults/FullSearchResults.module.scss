@@ -54,3 +54,10 @@
     top: 40px;
   }
 }
+
+/* LAB-3398 R16: under "No results" for a signed-in viewer. */
+.invite {
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+}

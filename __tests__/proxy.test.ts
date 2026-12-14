@@ -10,6 +10,8 @@ import { calculateExpiry, decodeToken } from '@/utils/auth.utils';
 jest.mock('@/services/auth.service', () => ({
   checkIsValidToken: jest.fn(),
   renewAccessToken: jest.fn(),
+  isTransientRefreshFailure: (result: { transient?: boolean; status?: number } | null | undefined) =>
+    Boolean(result?.transient) || (result?.status ?? 0) === 429 || (result?.status ?? 0) >= 500,
 }));
 
 jest.mock('@/utils/auth.utils', () => ({
@@ -130,6 +132,36 @@ describe('proxy: legacy AI App ?path= deep links', () => {
 
     expect(status).toBe(307);
     expect(location?.pathname).toBe('/members');
+  });
+});
+
+describe('proxy: events portal focusArea links', () => {
+  it('sends focusArea to focus on /events/all, keeping the year and the UTM params', async () => {
+    const { status, location } = await run(
+      '/events/all?year=2026&focusArea=FA1&utm_source=plrd&utm_medium=referral&utm_campaign=fa1-digital-human-rights',
+    );
+
+    expect(status).toBe(307);
+    expect(location?.pathname).toBe('/events/all');
+    expect(location?.searchParams.get('focus')).toBe('FA1');
+    expect(location?.searchParams.has('focusArea')).toBe(false);
+    expect(location?.searchParams.get('year')).toBe('2026');
+    expect(location?.searchParams.get('utm_source')).toBe('plrd');
+    expect(location?.searchParams.get('utm_medium')).toBe('referral');
+    expect(location?.searchParams.get('utm_campaign')).toBe('fa1-digital-human-rights');
+  });
+
+  it('leaves the new focus links alone', async () => {
+    const { status, location } = await run('/events/all?focus=FA2');
+
+    expect(status).toBe(200);
+    expect(location).toBeNull();
+  });
+
+  it('leaves focusArea alone on other pages', async () => {
+    const { location } = await run('/projects?focusArea=FA1');
+
+    expect(location).toBeNull();
   });
 });
 

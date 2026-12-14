@@ -4,6 +4,8 @@
  * Generic types for creating reusable filter stores across different pages
  */
 
+import type { StoreApi, UseBoundStore } from 'zustand';
+
 export interface FilterState {
   params: URLSearchParams;
   setParam: (key: string, value?: string) => void;
@@ -45,8 +47,16 @@ export interface FilterStoreConfig {
   onFilterChange?: (key: string, value: string | undefined, allParams: URLSearchParams) => void;
 
   /**
-   * Debounce time in milliseconds for analytics callback
+   * Debounce time in milliseconds for analytics callback. 0 reports every change at once.
    * @default 300
    */
   analyticsDebounceMs?: number;
 }
+
+export interface FilterHydration {
+  /** True while a page's URL sync is mounted and has read the URL into its filter store. */
+  isHydrated: boolean;
+  setHydrated: (isHydrated: boolean) => void;
+}
+
+export type FilterHydrationStore = UseBoundStore<StoreApi<FilterHydration>>;

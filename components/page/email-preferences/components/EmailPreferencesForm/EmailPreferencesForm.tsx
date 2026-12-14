@@ -10,13 +10,12 @@ import { Newsletter } from '@/components/page/email-preferences/components/Newsl
 import { InvestorCommunications } from '@/components/page/email-preferences/components/InvestorCommunications';
 import { DemoDayUpdates } from '@/components/page/email-preferences/components/DemoDayUpdates';
 import { SuggestedCandidatesEmail } from '@/components/page/email-preferences/components/SuggestedCandidatesEmail';
+import { ActivationEmails } from '@/components/page/email-preferences/components/ActivationEmails';
 import { ForumDigestSettings } from '@/services/forum/hooks/useGetForumDigestSettings';
 import { InvestorSettings } from '@/services/members/hooks/useGetInvestorSettings';
 import { MemberInvestorSettings } from '@/services/members/hooks/useGetMemberInvestorSettings';
 import { DemoDaySubscriptionSettings } from '@/services/members/hooks/useGetDemoDaySubscription';
 import { getMemberInfo } from '@/services/members.service';
-import { USE_ACCESS_CONTROL_V2 } from '@/utils/feature-flags';
-import { useInvestorAccess } from '@/services/access-control/hooks/useInvestorAccess';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { SHOW_SUGGESTED_CANDIDATES_EMAIL } from '@/services/jobs/constants';
 
@@ -34,7 +33,6 @@ interface Props {
 
 export const EmailPreferencesForm = ({ uid, userInfo, initialData }: Props) => {
   const router = useRouter();
-  const { isInvestor: v2IsInvestor } = useInvestorAccess();
   const { currentUser } = useCurrentUserStore();
   // The digest itself is available to everyone; forum access only controls
   // whether the "Forum activity" content type can be enabled inside it.
@@ -64,9 +62,10 @@ export const EmailPreferencesForm = ({ uid, userInfo, initialData }: Props) => {
     <div className={s.root}>
       <h5 className={s.title}>Email Preferences</h5>
       <ForumDigest userInfo={userInfo} initialData={initialData.settings} hasForumAccess={hasForumAccess} />
-      {!v2IsInvestor && <Newsletter userInfo={userInfo} initialData={initialData.memberInfo} />}
+      <Newsletter userInfo={userInfo} initialData={initialData.memberInfo} />
       <DemoDayUpdates userInfo={userInfo} initialData={initialData.demoDaySubscription} />
       {SHOW_SUGGESTED_CANDIDATES_EMAIL && isTeamLead && <SuggestedCandidatesEmail userInfo={userInfo} />}
+      <ActivationEmails userInfo={userInfo} />
       <InvestorCommunications
         userInfo={userInfo}
         initialData={initialData.investorSettings}

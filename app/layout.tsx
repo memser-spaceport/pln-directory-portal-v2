@@ -21,7 +21,9 @@ import { UserInfoChecker, UserInfoValidator } from '@/components/core/login';
 import { MobileBottomNav } from '@/components/core/MobileBottomNav';
 // DELETE WITH: the `design-canvas/` folder.
 import { AppChromeGate } from './design-canvas/AppChromeGate';
+import { EmbedChromeGate } from '@/components/core/EmbedChromeGate';
 import { TopNavGate } from '@/components/core/TopNavGate';
+import { SignInPageGate } from '@/components/core/SignInPageGate';
 import { DemoDayStats } from '@/components/core/DemoDayStats';
 import { ContactSupport } from '@/components/ContactSupport/ContactSupport';
 import { ContactSupportUrlSync } from '@/components/ContactSupport/ContactSupportUrlSync';
@@ -36,6 +38,7 @@ import {
   PostHogPageview,
   RatingContainer,
   GlobalFeedback,
+  LabosAgentRoot,
 } from './ClientDynamics';
 import { ScrollTopOnNavigation } from '@/components/core/ScrollTopOnNavigation';
 
@@ -94,25 +97,42 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <PostHogIdentifier />
                 <ContactSupportUrlSync isLoggedIn={isLoggedIn} />
                 {/* DELETE WITH: the `design-canvas/` folder — unwrap both, keep the components. */}
-                <AppChromeGate>
-                  <TopNavGate>
-                    <SiteHeader userInfo={userInfo} isLoggedIn={isLoggedIn} authToken={authToken} />
-                  </TopNavGate>
-                </AppChromeGate>
+                {/* The events embed (LAB-3352) is framed by other sites: none of the site's chrome on it. */}
+                <EmbedChromeGate>
+                  <AppChromeGate>
+                    <TopNavGate>
+                      {/* The sign-in page for other apps (LAB-3563) shows none of the directory's navigation. */}
+                      <SignInPageGate>
+                        <SiteHeader userInfo={userInfo} isLoggedIn={isLoggedIn} authToken={authToken} />
+                      </SignInPageGate>
+                    </TopNavGate>
+                  </AppChromeGate>
+                </EmbedChromeGate>
                 <AuthBox isLoggedIn={isLoggedIn} />
-                <ContactSupport userInfo={userInfo} />
-                <AppChromeGate>
-                  <GlobalFeedback isLoggedIn={isLoggedIn} />
-                </AppChromeGate>
+                <EmbedChromeGate>
+                  <ContactSupport userInfo={userInfo} />
+                  <AppChromeGate>
+                    <SignInPageGate>
+                      <GlobalFeedback isLoggedIn={isLoggedIn} />
+                    </SignInPageGate>
+                  </AppChromeGate>
+                </EmbedChromeGate>
                 <DemoDayStats />
                 <main className="layout__main">{children}</main>
-                <AppChromeGate>
-                  <MobileBottomNav />
-                </AppChromeGate>
+                <EmbedChromeGate>
+                  <AppChromeGate>
+                    <SignInPageGate>
+                      <MobileBottomNav />
+                    </SignInPageGate>
+                  </AppChromeGate>
+                </EmbedChromeGate>
+                <LabosAgentRoot />
                 <Loader />
                 <ToastContainer />
                 <BroadCastChannel />
-                <RatingContainer userInfo={userInfo} isLoggedIn={isLoggedIn} authToken={authToken} />
+                <EmbedChromeGate>
+                  <RatingContainer userInfo={userInfo} isLoggedIn={isLoggedIn} authToken={authToken} />
+                </EmbedChromeGate>
                 <MemberRegisterDialog />
                 {/* <OnboardingFlowTrigger isLoggedIn={isLoggedIn} userInfo={userInfo} /> */}
                 <LoginFlowTrigger isLoggedIn={isLoggedIn} userInfo={userInfo} />

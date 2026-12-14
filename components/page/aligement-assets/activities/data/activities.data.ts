@@ -273,10 +273,9 @@ export const activitiesData: ActivitiesData = {
       frequency: 'Repeatable',
       verificationType: 'Manual Review',
       cta: 'confirm',
-      audience: 'pl-infra-members',
       popupContent: {
         title: 'Provide Product Testing + Feedback',
-        overview: `Test an approved product, tool, workflow, or process on a real work task and provide meaningful, actionable feedback on the experience.\n\nCurrent eligible requests for product testing:\n\n[**Max**](https://os.pl.xyz/pl-infra/ai-apps/cmunhqj0l00hgsd4fl7e86h4g) — Get set up on Max, explore your initial Radar results, and complete the [Max First Impressions Survey](https://docs.google.com/forms/d/e/1FAIpQLScfjyPU7fS9fVDsJkJ5JjbkcRRX1bHSGJjc5OQ2Y4to4ptY-A/viewform) to share feedback on ease of use and the relevance of the outputs. Collect 100 points for completing the test and survey. Feedback is eligible through Monday, November 30, 2026.`,
+        overview: `Test an approved product, tool, workflow, or process on a real work task and provide meaningful, actionable feedback on the experience.\n\nCurrent eligible requests for product testing:\n\n[**Impulse AI**](https://www.impulselabs.ai/) — Use Impulse to train a prediction model, then share your feedback in the [Impulse feedback form](https://forms.gle/jDy3gXjSGidcToHeA). Sign-up is free. You can test it in either of two ways:\n• Upload a dataset to Impulse and ask it to train a model.\n• Copy the prompt from the Impulse homepage into Claude Code or Codex to connect Impulse, then ask your agent to download a public dataset and train a model with it.\n\nSomething to try: ask your agent to find a question on Kalshi that public data can answer, such as TSA flight numbers, and build a model that predicts the answer.\n\nCollect 100 points for completing the test and the form, once per member. Feedback is eligible through Sunday, January 31, 2027.`,
         networkBenefits:
           'Helps teams improve shared products and workflows through real-world use, identifying friction, missing capabilities, and opportunities to improve the user experience.',
         rules: [
@@ -291,6 +290,7 @@ export const activitiesData: ActivitiesData = {
     {
       id: 'bring-new-members',
       category: 'Projects',
+      isSunset: true,
       activity: 'Refer New Alignment Asset Participants',
       networkValue: 'Help grow the Alignment Asset program by referring new participants',
       points: '200',
@@ -312,6 +312,7 @@ export const activitiesData: ActivitiesData = {
     {
       id: 'rank-supportive-members',
       category: 'Brand',
+      isSunset: true,
       activity: 'Top the Leaderboard',
       networkValue: 'Collect bonus points by finishing in the top 5 on the leaderboard in any snapshot period',
       points: '100',
@@ -354,6 +355,33 @@ export const activitiesData: ActivitiesData = {
     },
 
     // ─── Recurring ────────────────────────────────────────────────────────────
+    {
+      id: 'list-your-deal-on-labos',
+      category: 'Projects',
+      activity: 'List Your Deal on LabOS',
+      networkValue: `List your organization's recurring deal on LabOS, and collect 500 points once three other members use it`,
+      points: '500',
+      frequency: 'Recurring',
+      verificationType: 'Auto',
+      cta: 'submit',
+      popupContent: {
+        title: 'List Your Deal on LabOS',
+        overview:
+          'List a deal on a recurring product or service from your PL network team or company on LabOS Deals. Once three other members mark your deal as used, you collect 500 points.',
+        networkBenefits: `Gives PL-funded teams discounts on the tools and expertise they need, and puts members' organizations in front of founders across the network.`,
+        rules: [
+          `Submit the deal on LabOS Deals using **List Your Product** on behalf of your network team. Individual or freelance offers don't qualify.`,
+          `The deal must be for a recurring product or service that gives other members a real benefit, such as a software subscription, consulting, audits or advisory work. It must be an exclusive, ongoing offer that isn't publicly available, not a one-time, limited-time or event offer.`,
+          'It must be worth $100 or more on an annual basis or include at least one month free. It must be open to all PL-network teams, with simple redemption through a code or link.',
+          `Legal services, capital raising or fundraising services, and broker-dealer services don't qualify.`,
+          'The PL team reviews each deal before it goes live. Only approved deals qualify.',
+          `You collect 500 points, once per deal, after three other members click **Mark as Using** on your live deal. Any LabOS member counts, whether or not they take part in PLAA. A click that is later undone doesn't count.`,
+        ],
+        ctaLink: '/deals',
+        links: [{ text: 'LabOS Deals', url: '/deals' }],
+        disclaimer: `Deals are offered by listing teams, not Protocol Labs, and approval isn't an endorsement. Points have no cash value and aren't an investment. Protocol Labs may change or end this activity, remove deals or adjust points at any time.`,
+      },
+    },
     {
       id: 'share-project-update',
       category: 'Projects',
@@ -570,20 +598,19 @@ export const activitiesData: ActivitiesData = {
       frequency: 'Recurring',
       verificationType: 'Manual Review',
       cta: 'confirm',
-      audience: 'pl-infra-members',
       popupContent: {
         title: 'Contribute a Reusable Prompt or Skill',
         overview:
-          'Contribute a reusable resource, prompt or AI skill to the PLaybook for PL Infra users. Receive 100 points for an approved resource or prompt and also 250 points for an approved skill, up to 350 points total.',
+          'Contribute a reusable resource, prompt or AI skill to the PLaybook. Receive 100 points for an approved resource or prompt and also 250 points for an approved skill, up to 350 points total.',
         networkBenefits:
-          'Builds a library of useful, reusable AI resources while encouraging PL Infra members to share proven knowledge resources, workflows and tools with the broader network.',
+          'Builds a library of useful, reusable AI resources while encouraging members to share proven knowledge resources, workflows and tools with the broader network.',
         rules: [
           '100 points are awarded for an approved reusable resource or prompt; 250 points are awarded for an approved skill (up to 350 points total)',
-          'Available to current PLAA participants with verified PL Infra membership',
+          'Available to all current PLAA participants',
           'Submit up to one prompt or AI-related resource and one AI skill',
           'Contributions must be publication-verified, useful, reproducible, safe, and non-duplicative',
         ],
-        links: [{ text: 'PLaybook', url: '/pl-infra/ai-apps/cmuqgrc1j043ov34fw48iu5ou' }],
+        links: [{ text: 'PLaybook', url: '/apps/cmuqgrc1j043ov34fw48iu5ou' }],
       },
     },
 
@@ -666,16 +693,15 @@ export const activitiesData: ActivitiesData = {
       frequency: 'One-Time',
       verificationType: 'Submission',
       cta: 'submit',
-      audience: 'pl-infra-members',
       popupContent: {
         title: 'Share Your Contacts with the Network',
         overview:
-          "Help the PL Capital team find warm paths to relevant connections through your professional network. Use the Fundraising Command Center to submit your LinkedIn connections securely, then review the matches it finds and decide which, if any, you're comfortable introducing.",
+          "Help the PL Capital team find warm paths to relevant connections through your professional network. Use the Fundraising Command Center (access opening to all users soon) to submit your LinkedIn connections securely, then review the matches it finds and decide which, if any, you're comfortable introducing.",
         networkBenefits:
           'Replaces cold outreach with warm relationship paths that members have checked themselves, gathered through a private, controlled process.',
         rules: [
-          'Available to PL Infra members only.',
-          "Submit your connections only through the Fundraising Command Center. Don't share your contacts any other way, such as in a shared spreadsheet.",
+          'Download your LinkedIn connections export before November 30, 2026. LinkedIn is changing how members download their data after that date.',
+          'Submit your connections only through the Fundraising Command Center, which is coming soon to all members.',
           'Review and label the matches the app returns by the stated deadline. You can decline any match or introduction.',
           "Don't share message history or sensitive personal information.",
           "Points are awarded once, for completing the mapping task. Introductions, meetings, investment interest and capital raised don't collect points, here or under **Make a Network Introduction**.",

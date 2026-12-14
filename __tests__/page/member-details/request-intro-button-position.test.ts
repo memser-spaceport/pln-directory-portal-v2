@@ -119,6 +119,11 @@ describe('Request intro position on a member page', () => {
     expect(tsx).toMatch(/<MemberContactAction/);
   });
 
+  it('the header holds no Schedule Meeting (LAB-3400: it sits in the Office Hours section)', () => {
+    expect(tsx).not.toMatch(/ScheduleMeeting/);
+    expect(fs.existsSync(path.join(process.cwd(), `${DIR}/components/ScheduleMeetingButton`))).toBe(false);
+  });
+
   it('the role and location row wraps, and a wrapped line hides the divider it starts with', () => {
     const list = declarations(topLevelBlock(scss, '.metaList'));
     expect(list['flex-wrap']).toBe('wrap');

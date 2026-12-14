@@ -8,6 +8,8 @@ import { IUserInfo } from '@/types/shared.types';
 import { ITeamFilterSelectedItems, ITeamsSearchParams } from '@/types/teams.types';
 import { useTeamAnalytics } from '@/analytics/teams.analytics';
 
+import { TEAMS_SORT_OPTIONS } from '../../../constants';
+
 interface TeamsMobileFiltersProps {
   filterValues?: ITeamFilterSelectedItems;
   userInfo?: IUserInfo;
@@ -23,14 +25,9 @@ interface TeamsMobileFiltersProps {
  */
 export const TeamsMobileFilters = ({ filterValues, userInfo, searchParams }: TeamsMobileFiltersProps) => {
   const { params, setParam } = useTeamFilterStore();
-  const currentSort = params.get('sort') || SORT_OPTIONS.ASCENDING;
+  const currentSort = params.get('sort') || SORT_OPTIONS.DEFAULT;
   const filterCount = useTeamFilterCount();
   const analytics = useTeamAnalytics();
-
-  const sortOptions = [
-    { value: SORT_OPTIONS.ASCENDING, label: 'A-Z (Ascending)' },
-    { value: SORT_OPTIONS.DESCENDING, label: 'Z-A (Descending)' },
-  ];
 
   const handleSortChange = (sortOption: string) => {
     setParam('sort', sortOption);
@@ -44,7 +41,7 @@ export const TeamsMobileFilters = ({ filterValues, userInfo, searchParams }: Tea
     <MobileFilterWrapper
       filterCount={filterCount}
       currentSort={currentSort}
-      sortOptions={sortOptions}
+      sortOptions={TEAMS_SORT_OPTIONS}
       sortByLabel="Sort by:"
       onSortChange={handleSortChange}
       onFilterClose={handleFilterClose}

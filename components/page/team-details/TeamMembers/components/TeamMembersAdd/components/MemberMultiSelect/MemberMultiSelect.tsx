@@ -12,6 +12,7 @@ import { useOnClickOutside } from '@/hooks/useOnClickOutside';
 
 import { Button } from '@/components/common/Button';
 import { Checkbox } from '@/components/common/Checkbox';
+import { InviteThemCopy } from '@/components/common/InviteThemCopy';
 
 import { ArrowDownIcon, SearchIcon } from './icons';
 
@@ -29,13 +30,17 @@ interface Props {
   options: MemberOption[];
   value: MemberOption[];
   onChange: (value: MemberOption[]) => void;
+  /** LAB-3398 R15: false while the member list is pending or absent. It hides "Invite them.". */
+  inviteReady?: boolean;
 }
 
 const ITEM_HEIGHT = 48;
 const MAX_VISIBLE_ITEMS = 6;
+/** LAB-3398: room for the two-line "Invite them." copy. */
+const INVITE_HEIGHT = 72;
 
 export function MemberMultiSelect(props: Props) {
-  const { label, placeholder = 'Search and select members', options, value, onChange } = props;
+  const { label, placeholder = 'Search and select members', options, value, onChange, inviteReady = true } = props;
 
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -121,6 +126,8 @@ export function MemberMultiSelect(props: Props) {
   );
 
   const listHeight = Math.min(filteredOptions.length, MAX_VISIBLE_ITEMS) * ITEM_HEIGHT;
+  // LAB-3398 R15: "Invite them." only for a real query with no match, after the member list loads.
+  const showsInvite = inviteReady && search.trim().length > 0 && isEmpty(filteredOptions);
 
   return (
     <div ref={rootRef} className={s.root}>
@@ -169,9 +176,19 @@ export function MemberMultiSelect(props: Props) {
           </div>
 
           {/* Virtualized list */}
-          <div ref={scrollParentRef} className={s.listContainer} style={{ height: listHeight || ITEM_HEIGHT }}>
+          <div
+            ref={scrollParentRef}
+            className={s.listContainer}
+            style={{ height: listHeight || (showsInvite ? INVITE_HEIGHT : ITEM_HEIGHT) }}
+          >
             {isEmpty(filteredOptions) ? (
-              <div className={s.emptyList}>No members found</div>
+              <div className={s.emptyList}>
+                {showsInvite ? (
+                  <InviteThemCopy className={s.emptyInvite} testId="member-select-invite" />
+                ) : (
+                  'No members found'
+                )}
+              </div>
             ) : (
               <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
                 {virtualizer.getVirtualItems().map((virtualItem) => {
@@ -218,13 +235,16 @@ export function MemberMultiSelect(props: Props) {
                 Select
               </Button>
             </div>
-            <div className={s.footerHint}>
-              User not listed here?{' '}
-              <Link href={PAGE_ROUTES.SIGNUP} className={s.footerLink} target="_blank">
-                Invite them first
-              </Link>{' '}
-              to add them to your team
-            </div>
+            {/* LAB-3398 R15: one invite CTA. The empty list shows "Invite them." instead. */}
+            {!showsInvite && (
+              <div className={s.footerHint}>
+                User not listed here?{' '}
+                <Link href={PAGE_ROUTES.SIGNUP} className={s.footerLink} target="_blank">
+                  Invite them first
+                </Link>{' '}
+                to add them to your team
+              </div>
+            )}
           </div>
         </div>
       )}

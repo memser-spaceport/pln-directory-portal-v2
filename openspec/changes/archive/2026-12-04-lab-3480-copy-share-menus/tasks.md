@@ -1,0 +1,2 @@
+- [x] Move the three Share menus onto the shared hook, with tests.
+- [x] Run npm run lint and focused npm run test suites.

@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { TeamsToolbar } from '@/components/page/teams/TeamsToolbar';
 import { IUserInfo } from '@/types/shared.types';
 import '@testing-library/jest-dom';
@@ -54,28 +54,6 @@ describe('TeamsToolbar Component', () => {
     expect(screen.getByTestId('teams-toolbar')).toBeInTheDocument();
     expect(screen.getByText(/Teams/i)).toBeInTheDocument();
     expect(screen.getByText('(10)')).toBeInTheDocument();
-  });
-
-  it('handles input change', () => {
-    render(<TeamsToolbar totalTeams={10} userInfo={mockUserInfo} />);
-    const input = screen.getByTestId('search-input');
-    fireEvent.change(input, { target: { value: 'New Team' } });
-    expect(input).toHaveValue('New Team');
-  });
-
-  it('submits the search form and calls setParam', () => {
-    render(<TeamsToolbar totalTeams={10} userInfo={mockUserInfo} />);
-    fireEvent.change(screen.getByTestId('search-input'), { target: { value: 'New Team' } });
-    fireEvent.submit(screen.getByTestId('search-form'));
-    expect(mockSetParam).toHaveBeenCalledWith('searchBy', 'New Team');
-  });
-
-  it('clears the search input', () => {
-    render(<TeamsToolbar totalTeams={10} userInfo={mockUserInfo} />);
-    const input = screen.getByTestId('search-input');
-    fireEvent.change(input, { target: { value: 'New Team' } });
-    fireEvent.click(screen.getByTestId('clear-search-button'));
-    expect(input).toHaveValue('');
   });
 
   it('calls setParam with sort value on sort change', () => {

@@ -50,6 +50,22 @@
   cursor: not-allowed;
 }
 
+.secondaryButton {
+  background: transparent;
+  color: #156ff7;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 9px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 4px;
+}
+
+.secondaryButton:hover {
+  background: #f1f5f9;
+}
+
 .manageLink {
   margin-top: 8px;
   color: #156ff7;

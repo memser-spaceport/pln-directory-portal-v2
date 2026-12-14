@@ -77,6 +77,8 @@ export const FEEDBACK_ANALYTICS = {
 
 export const JOBS_ANALYTICS = {
   ON_JOBS_PAGE_VIEWED: 'jobs-page-viewed',
+  ON_JOB_SUBMIT_FORM_OPENED: 'job-submit-form-opened',
+  ON_JOB_SUBMIT_FORM_SUBMITTED: 'job-submit-form-submitted',
   ON_JOBS_FILTERS_APPLIED: 'jobs-filters-applied',
   ON_JOBS_FILTERS_CLEARED: 'jobs-filters-cleared',
   ON_JOBS_SEARCHED: 'jobs-searched',
@@ -315,6 +317,7 @@ export const SETTINGS_ANALYTICS_EVENTS = {
   SETTINGS_SUBSCRIBE_TO_DEMO_DAY_UPDATES_CHANGE: 'settings-subscribe-to-demo-day-updates-change',
   SETTINGS_DEMO_DAY_UPDATES_NOTIFICATION_TOGGLE_CLICKED: 'settings-demo-day-updates-notification-toggle-clicked',
   SETTINGS_SUGGESTED_CANDIDATES_EMAIL_TOGGLE_CLICKED: 'settings-suggested-candidates-email-toggle-clicked',
+  SETTINGS_ACTIVATION_EMAILS_TOGGLE_CLICKED: 'settings-activation-emails-toggle-clicked',
   // News preferences (LAB-2941)
   SETTINGS_NEWS_PREFERENCES_OPENED: 'settings-news-preferences-opened',
   SETTINGS_NEWS_PREFERENCES_TAG_TOGGLED: 'settings-news-preferences-tag-toggled',
@@ -459,6 +462,10 @@ export const TEAMS_ANALYTICS_EVENTS = {
   TEAM_PAGINATION_OPTION_CLICKED: 'team-pagination-option-clicked',
   TEAM_EDIT_BY_LEAD: 'team-edit-by-lead',
   TEAM_EDIT_BY_ADMIN: 'team-edit-by-admin',
+  // Team viewers page, /teams/{uid}/viewers (LAB-3504)
+  TEAM_VIEWERS_PAGE_VIEWED: 'team-viewers-page-viewed',
+  TEAM_VIEWERS_MEMBER_CLICKED: 'team-viewers-member-clicked',
+  TEAM_VIEWERS_UPDATE_PROFILE_CLICKED: 'team-viewers-update-profile-clicked',
   TEAM_DETAIL_ABOUT_SHOW_MORE_CLICKED: 'team-detail-about-show-more-clicked',
   TEAM_DETAIL_ABOUT_SHOW_LESS_CLICKED: 'team-detail-show-less-clicked',
   TEAM_DETAIL_ABOUT_EDIT_CLICKED: 'team-detail-edit-clicked',
@@ -641,6 +648,11 @@ export const MEMBER_ANALYTICS_EVENTS = {
   MEMBER_DETAIL_ADD_TEAM_MODAL_SUBMIT: 'member-detail-add-team-modal-submit',
   MEMBER_DETAIL_PRIMARY_ROLE_SELECTED: 'member-detail-primary-role-selected',
   MEMBER_DETAIL_PRIMARY_TEAM_SELECTED: 'member-detail-primary-team-selected',
+
+  // Member viewers page, /members/{uid}/viewers (LAB-3547)
+  MEMBER_VIEWERS_PAGE_VIEWED: 'member-viewers-page-viewed',
+  MEMBER_VIEWERS_MEMBER_CLICKED: 'member-viewers-member-clicked',
+  MEMBER_VIEWERS_UPDATE_PROFILE_CLICKED: 'member-viewers-update-profile-clicked',
 
   // Signup actions
   SIGNUP_ADD_TEAM_DROPDOWN_CLICKED: 'signup-add-team-dropdown-clicked',
@@ -829,6 +841,26 @@ export const INTRO_REQUEST_ANALYTICS_EVENTS = {
   ASK_SUBMITTED: 'ask-submitted',
 };
 
+/** LabOS agent v0 events (LAB-3297, Dana's S0 spec with the v0 addendum). Lengths, counts and enums only. */
+export const LABOS_AGENT_ANALYTICS_EVENTS = {
+  DOCK_OPENED: 'agent-dock-opened',
+  DOCK_CLOSED: 'agent-dock-closed',
+  MESSAGE_SENT: 'agent-message-sent',
+  ANSWER_SHOWN: 'agent-answer-shown',
+  ANSWER_FAILED: 'agent-answer-failed',
+  SOURCE_CLICKED: 'agent-source-clicked',
+  ACTION_PROPOSED: 'agent-action-proposed',
+  ACTION_CONFIRMED: 'agent-action-confirmed',
+  ACTION_CANCELLED: 'agent-action-cancelled',
+  ACTION_FAILED: 'agent-action-failed',
+  /** LAB-3429: the "AI agent chat" header action. The name keeps the code name (`ai-search`). */
+  OPEN_AI_SEARCH_CLICKED: 'agent-open-ai-search-clicked',
+  /** LAB-3429: the member resized the agent slot (a drag, a key, or a reset). */
+  PANEL_RESIZED: 'agent-panel-resized',
+  /** LAB-3485: the member opened an answer's sources list (the "N sources" pill). */
+  SOURCES_OPENED: 'agent-sources-opened',
+};
+
 export const AFFINITY_ANALYTICS_EVENTS = {
   RELATIONSHIP_REFRESH_CLICKED: 'affinity-relationship-refresh-clicked',
   RELATIONSHIP_REFRESH_SUCCEEDED: 'affinity-relationship-refresh-succeeded',
@@ -876,10 +908,46 @@ export const EVENT_DRAWER_ANALYTICS = {
   ON_EVENT_NOT_GOING_MARKED: 'event-not-going-marked',
   ON_EVENT_PLANS_SAVED: 'event-plans-saved',
   ON_EVENT_ATTENDEES_OPENED: 'event-attendees-opened',
+  // LAB-3361: the drawer's toolbar.
+  ON_EVENT_LINK_COPIED: 'event-drawer-link-copied',
+  ON_EVENT_EVENTS_APP_OPENED: 'event-drawer-events-app-opened',
+  ON_EVENT_DRAWER_STEPPED: 'event-drawer-stepped',
   /** The owner's "Add event" on their profile (LAB-3218). */
   ON_PROFILE_EVENT_ADD_CLICKED: 'profile-event-add-clicked',
   /** The owner removed an event from the ⋯ menu on their profile (LAB-3218). */
   ON_PROFILE_EVENT_REMOVED: 'profile-event-removed',
+};
+
+/** The native All Events page (LAB-3247). Fired on a member's own change, never on landing from a link. */
+export const ALL_EVENTS_ANALYTICS = {
+  // LAB-3352: the Embed link, and loads of the embed page.
+  ON_EVENTS_EMBED_LINK_COPIED: 'events-embed-link-copied',
+  ON_EVENTS_EMBED_VIEWED: 'events-embed-viewed',
+  // LAB-3365: Copy code in the Embed dialog.
+  ON_EVENTS_EMBED_CODE_COPIED: 'events-embed-code-copied',
+  ON_EVENTS_VIEW_CHANGED: 'events-view-changed',
+  // LAB-3418: Live & upcoming | Past.
+  ON_EVENTS_WHEN_CHANGED: 'events-when-changed',
+  // LAB-3418: Past's year.
+  ON_EVENTS_YEAR_CHANGED: 'events-year-changed',
+  ON_EVENTS_FILTERS_APPLIED: 'events-filters-applied',
+  ON_EVENTS_CITY_SELECTED: 'events-city-selected',
+  // LAB-3394: setting the location from Near you.
+  ON_EVENTS_LOCATION_DIALOG_OPENED: 'events-location-dialog-opened',
+  ON_EVENTS_LOCATION_SAVED: 'events-location-saved',
+  // LAB-3576: the recent past unfolded above Today, and the side column's cards.
+  ON_EVENTS_PAST_UNFOLDED: 'events-past-unfolded',
+  ON_EVENTS_SIDE_CARD_CLICKED: 'events-side-card-clicked',
+};
+
+/** Submitting and managing events in LabOS: the submit form, the edit page and My Submissions. */
+export const EVENTS_SUBMIT_ANALYTICS = {
+  ON_EVENTS_SUBMIT_FORM_OPENED: 'events-submit-form-opened',
+  ON_EVENTS_SUBMIT_FORM_SUBMITTED: 'events-submit-form-submitted',
+  ON_EVENTS_SUBMIT_FORM_FAILED: 'events-submit-form-failed',
+  ON_EVENTS_MY_SUBMISSIONS_OPENED: 'events-my-submissions-opened',
+  ON_EVENTS_EVENT_EDITED: 'events-event-edited',
+  ON_EVENTS_EVENT_DELETED: 'events-event-deleted',
 };
 
 export const EVENTS_ANALYTICS = {
@@ -2971,6 +3039,11 @@ export const DIGEST_ANALYTICS_EVENTS = {
   ON_DIGEST_TOPICS_SAVED: 'digest-topics-saved',
   ON_DIGEST_TOPICS_MODAL_OPENED: 'digest-topics-modal-opened',
   ON_DIGEST_TOPICS_SIGN_IN_PROMPTED: 'digest-topics-sign-in-prompted',
+  // A signed-out press that needs sign-in: a forum thread (LAB-3348), More / Less (LAB-3351), Follow, Comments, Open
+  // the forum, Sign in to personalize (LAB-3347).
+  ON_DIGEST_SIGN_IN_PROMPTED: 'digest-sign-in-prompted',
+  // LAB-3347: the reader's answer to the sign-in prompt: sign-in, sign-up or close.
+  ON_DIGEST_SIGN_IN_PROMPT_ANSWERED: 'digest-sign-in-prompt-answered',
   // LAB-3312: the digest email page (/digest/email), opened from the email footer.
   ON_DIGEST_EMAIL_PAGE_VIEWED: 'digest-email-page-viewed',
   ON_DIGEST_EMAIL_UNSUBSCRIBED: 'digest-email-unsubscribed',

@@ -14,3 +14,9 @@
   gap: 12px;
   width: 100%;
 }
+
+/* The invite code is still loading (LAB-3398). */
+.pendingItem[data-disabled] {
+  cursor: progress;
+  opacity: 0.5;
+}

@@ -16,8 +16,8 @@ import {
 
 import styles from './PlaaBuybackBanner.module.scss';
 
-const AUCTION_START_ISO = '2026-09-22T16:00:00Z'; // 12:00 PM ET
-const AUCTION_END_ISO = '2026-09-29T16:00:00Z'; // 12:00 PM ET
+const AUCTION_START_ISO = '2026-12-10T17:00:00Z'; // 12:00 PM ET (EST)
+const AUCTION_END_ISO = '2026-12-15T17:00:00Z'; // 12:00 PM ET (EST)
 const AUCTION_START_MS = Date.parse(AUCTION_START_ISO);
 const AUCTION_END_MS = Date.parse(AUCTION_END_ISO);
 const AUCTION_URL = 'https://auction-interface.fly.dev/';
@@ -82,7 +82,7 @@ export function PlaaBuybackBannerBar({ slide }: { slide: BuybackBannerSlide }) {
             <path d="m7.5 12.5 4 4" />
           </g>
         </svg>
-        September Buyback Auction
+        December Buyback Auction
       </span>
 
       <span className={styles.divider} />
@@ -90,7 +90,13 @@ export function PlaaBuybackBannerBar({ slide }: { slide: BuybackBannerSlide }) {
       <span className={styles.countdown}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.6" />
-          <path d="M12 7.5V12l3 2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M12 7.5V12l3 2"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
         {slide.countdownLabel}
       </span>

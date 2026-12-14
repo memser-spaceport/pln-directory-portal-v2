@@ -1,10 +1,11 @@
 'use client';
 
 import clsx from 'clsx';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Menu } from '@base-ui-components/react/menu';
 
 import { PAGE_ROUTES } from '@/utils/constants';
+import { AI_SEARCH_FROM_PARAM, AI_SEARCH_FROM_SEARCH } from '@/components/constants/aiSearchHandoff';
 
 import { useHuskyAnalytics } from '@/analytics/husky.analytics';
 
@@ -32,6 +33,8 @@ export const ChatTitleBar = (props: Props) => {
   const router = useRouter();
   const { toggleSidebar } = useSidebar();
   const analytics = useHuskyAnalytics();
+  // LAB-3493: only a chat the header search opened (`?from=search`) goes back to search.
+  const fromSearch = useSearchParams().get(AI_SEARCH_FROM_PARAM) === AI_SEARCH_FROM_SEARCH;
 
   // Someone else's shared chat is read here; Delete belongs to the copy a follow-up makes.
   const ownThreadId = chat && !chat.sharedBy ? chat.threadId : undefined;
@@ -52,12 +55,16 @@ export const ChatTitleBar = (props: Props) => {
   };
 
   return (
-    <div className={clsx(s.root, chat ? s.pinned : s.bare)}>
-      <button type="button" className={s.back} onClick={() => goBackToSearch(router)}>
-        <ArrowBackIcon width={16} height={16} />
-        <span className={clsx(s.backLabel, chat && s.backLabelBesideChat)}>Back to search</span>
-      </button>
-      {chat && <span className={s.barDivider} aria-hidden="true" />}
+    <div className={clsx(s.root, chat ? s.pinned : s.bare, !chat && fromSearch && s.bareBack)}>
+      {fromSearch && (
+        <>
+          <button type="button" className={s.back} onClick={() => goBackToSearch(router)}>
+            <ArrowBackIcon width={16} height={16} />
+            <span className={clsx(s.backLabel, chat && s.backLabelBesideChat)}>Back to search</span>
+          </button>
+          {chat && <span className={s.barDivider} aria-hidden="true" />}
+        </>
+      )}
       <button type="button" className={clsx(s.button, s.belowRail)} onClick={openHistory}>
         <img src="/icons/history.svg" alt="" width={18} height={18} />
         History

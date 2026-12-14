@@ -27,34 +27,6 @@ export function selectUpcomingEvents(
     .slice(0, limit);
 }
 
-const MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
-
-/** "NOV" for the date tile. UTC, so the server and the browser draw the same day. */
-export const eventMonth = (iso: string) => MONTH.format(new Date(iso)).toUpperCase();
-
-/** The day of the month for the date tile (UTC). */
-export const eventDay = (iso: string) => new Date(iso).getUTCDate();
-
-/** "Nov 3–7" (or "Nov 30–Dec 2") when an event runs over several days; null for a one-day event. */
-export function eventRange(startIso: string, endIso: string): string | null {
-  const start = new Date(startIso);
-  const end = new Date(endIso);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
-
-  const sameDay =
-    start.getUTCFullYear() === end.getUTCFullYear() &&
-    start.getUTCMonth() === end.getUTCMonth() &&
-    start.getUTCDate() === end.getUTCDate();
-  if (sameDay || end < start) return null;
-
-  const startLabel = `${MONTH.format(start)} ${start.getUTCDate()}`;
-  const endLabel =
-    start.getUTCMonth() === end.getUTCMonth() && start.getUTCFullYear() === end.getUTCFullYear()
-      ? `${end.getUTCDate()}`
-      : `${MONTH.format(end)} ${end.getUTCDate()}`;
-  return `${startLabel}–${endLabel}`;
-}
-
 /**
  * The calendar's anchor for an event: pln-events opens an event's details from `/embed/calendar#<slug>`, where the slug
  * is `stringToSlug(event_name)` (pln-events `utils/helper.ts`, used by `service/events.service.ts`), computed on every

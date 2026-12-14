@@ -2,6 +2,7 @@
 
 import { useState, ReactNode, useRef, useEffect, useCallback, useMemo } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronDownIcon } from '@/components/icons';
 import SupportSection from '@/components/page/aligement-assets/rounds/sections/support-section';
@@ -480,6 +481,131 @@ function buildFaqCategories(kpiWeights: KpiWeightEntry[] | undefined): FAQCatego
           answer:
             'We cannot provide tax advice and the response to this question should not be construed as tax advice. We encourage you to consult with a tax professional. The tax treatment of PLAA, the settlement of PLAA and any subsequent redemption of such PLAA for cash or other consideration is uncertain and may vary based on your particular circumstances. PLAA settled through tokens may be treated as taxable income upon settlement based on the value of the PLAA at that time. In addition, the redemption or buyback of PLAA may result in capital gain or loss. Any such capital loss may not be available to offset income recognized upon settlement of PLAA. Participation in any PLAA buyback event is voluntary.',
         },
+        {
+          question: 'What are the tax implications of PLAA - Portugal?',
+          answer: (
+            <div>
+              <p style={{ marginBottom: '8px' }}>
+                <strong>The short version</strong>
+              </p>
+              <p style={{ marginBottom: '16px' }}>
+                PLAA is a contractual right you receive to participate in buyback auctions sponsored by the Surus Trust.
+                Generally speaking, there will be no tax consequences with the receipt of PLAA, but there are tax
+                consequences if you successfully redeem PLAA for cash in a buyback auction.
+              </p>
+              <p style={{ marginBottom: '8px' }}>
+                <strong>What is PLAA</strong>
+              </p>
+              <p style={{ marginBottom: '16px' }}>
+                When you collect PLAA through contributions or a grant for services provided, you receive a PLAA Right:
+                a contractual right to participate in reverse auctions run by the PLAA1 Trust. We refer to it as PLAA
+                for convenience. Note that PLAA is deliberately limited. It does not give you a token, equity or
+                partnership interest, a claim on the Trust&apos;s assets, the ability to sell or transfer it, or any
+                guaranteed payout by the Trust. For more information, see our PLAA FAQ.
+              </p>
+              <p style={{ marginBottom: '8px' }}>
+                <strong>Tax</strong>
+              </p>
+              <p style={{ marginBottom: '16px' }}>
+                Generally speaking, from a Portuguese tax perspective, a PLAA Right is too limited a right to give rise
+                to taxable income when you receive it. Taxation therefore only arises upon a successful buyback bid,
+                when you actually receive money, which will be taxed as employment income or as business income,
+                depending on whether you are an employee or an independent contractor. It should also be taken into
+                account for social security purposes. This document and other educational related content around PLAA
+                seeks to provide high level information for educational purposes only. PL is not in a position to
+                provide PLAA holders with tax advice and we recommend consulting with a local, independent tax advisor
+                regarding your tax obligations. PL offers an allowance for employees and certain contractors to seek tax
+                advice.
+              </p>
+              <p style={{ marginBottom: '8px' }}>
+                <strong>What are the tax consequences of receiving PLAA?</strong>
+              </p>
+              <p style={{ marginBottom: '16px' }}>
+                From a Portuguese tax perspective, the granting of PLAA Rights for completing activities or as part of
+                Infra Rewards should not be treated as a taxable event, since at this stage the PLAA represents a very
+                limited right (e.g. it cannot be transferred to or traded with third parties and has no identifiable
+                market value).
+              </p>
+              <p style={{ marginBottom: '8px' }}>
+                <strong>What are the tax consequences of redeeming PLAA in an Auction?</strong>
+              </p>
+              <p style={{ marginBottom: '16px' }}>
+                From a Portuguese perspective, when the PLAA1 Trust accepts your bid and pays you, that payment should
+                generally be treated as ordinary income and taxed at your regular income tax rate, like salary or a
+                bonus.
+              </p>
+              <p style={{ marginBottom: '16px' }}>
+                If you are an independent contractor, the payment should also be treated as ordinary income from a
+                business activity and is taxed at your regular income tax rate.
+              </p>
+              <p style={{ marginBottom: '16px' }}>
+                The application of withholding tax to the PLAA income is not clear-cut, but unless the Portuguese Tax
+                Authorities require PL to do so at a later stage, no withholding tax should apply, since income is due
+                by a non-resident entity without a permanent establishment in Portugal. You should, in any case, declare
+                income from the PLAA in your tax returns.
+              </p>
+              <p style={{ marginBottom: '8px' }}>
+                <strong>Would capital gains rates apply to PLAA?</strong>
+              </p>
+              <p style={{ marginBottom: '16px' }}>
+                Capital gains require an asset that appreciates while you hold it. PLAA Rights convert to onchain PLAA
+                Tokens for a brief moment after your bid is accepted and are immediately bought back at the buyback
+                clearing price. There&apos;s no holding window in this design, so no capital gain to claim.
+              </p>
+              <p style={{ marginBottom: '8px' }}>
+                <strong>Any particularities if I benefit from RNH or IFICI?</strong>
+              </p>
+              <p style={{ marginBottom: '16px' }}>
+                Taxpayers who benefit from the RNH (<em>Residente não habitual</em>) or the IFICI (
+                <em>Incentivo fiscal à investigação científica e inovação</em>) regimes may, under certain conditions,
+                be exempt from tax on employment income and income from services, or benefit from a 20% flat rate.
+              </p>
+              <p style={{ marginBottom: '16px' }}>
+                Taxpayers holding either status who meet the relevant conditions should be able to apply these benefits
+                to income derived from the PLAA.
+              </p>
+              <p style={{ marginBottom: '8px' }}>
+                <strong>Is income from PLAA subject to Social Security Contributions?</strong>
+              </p>
+              <p style={{ marginBottom: '16px' }}>
+                Yes, income derived from PLAA should be considered for the purpose of assessing the relevant income in
+                regard to social security contributions.
+              </p>
+              <p style={{ marginBottom: '8px' }}>
+                <strong>What you should do</strong>
+              </p>
+              <ol style={{ paddingLeft: '24px', marginBottom: '16px' }}>
+                <li style={{ marginBottom: '8px' }}>
+                  Plan for ordinary income tax on any auction proceeds you receive.
+                </li>
+                <li style={{ marginBottom: '8px' }}>
+                  Keep records of your auction payouts (like you would any other income).
+                </li>
+                <li>
+                  Talk to your own tax advisor, especially if your tax or social security situation is complex (e.g. RNH
+                  or IFICI status, or if you simultaneously earn employment income and income as an independent
+                  contractor).
+                </li>
+              </ol>
+              <p style={{ marginBottom: '8px' }}>
+                <strong>Important disclaimer</strong>
+              </p>
+              <p style={{ marginBottom: 0 }}>
+                <em>
+                  This document is for general informational purposes only and is not legal, tax, or investment advice.
+                  It reflects PL-Init&apos;s current understanding of PLAA&apos;s tax classification, which involves an
+                  unsettled and evolving area of tax law. The applicable tax authorities have not definitively confirmed
+                  this classification, and it may change based on future guidance, regulation, or audit. PL-Init makes
+                  no representation or warranty as to the accuracy, completeness, or continued validity of this
+                  classification, and disclaims any liability for outcomes, penalties, or additional tax obligations
+                  arising from reliance on this document. Tax treatment varies by jurisdiction and individual
+                  circumstances and may differ from what&apos;s described here. Consult your own independent, qualified
+                  tax advisor or legal counsel before making any decisions or filings related to PLAA.
+                </em>
+              </p>
+            </div>
+          ),
+        },
       ],
     },
     {
@@ -543,6 +669,60 @@ function buildFaqCategories(kpiWeights: KpiWeightEntry[] | undefined): FAQCatego
             </div>
           ),
         },
+        {
+          question: 'What is Reserve PLAA, and what changed in the PLAA1 Trust Agreement?',
+          answer: (
+            <div>
+              <p style={{ marginBottom: '16px' }}>
+                Effective November 30, 2026, the PLAA1 Trust Agreement and the Private Placement Memorandum were updated
+                to allow the Trustee to create Reserve PLAA. Reserve PLAA are PLAA the Trust sets aside for possible
+                future issuance to participants. They cannot be used by the Trust, the Trustee, or the Originator in any
+                buyback auction, and the Trust or the Trustee may retire them at any time.
+              </p>
+              <p style={{ marginBottom: '16px' }}>
+                You do not need to do anything, and you do not need to re-sign your Rights Contract. You can review the
+                updated Private Placement Memorandum and PLAA1 Trust Agreement on the Surus website.
+              </p>
+              <p style={{ margin: 0, fontStyle: 'italic' }}>
+                This is general information from PLAA program documents, not legal, tax, or investment advice.
+              </p>
+            </div>
+          ),
+        },
+        {
+          question: 'How does Reserve PLAA affect NAV per PLAA on the Portfolio and Holdings page?',
+          answer: (
+            <div>
+              <p style={{ marginBottom: '8px' }}>
+                Starting in December 2026, the{' '}
+                <Link
+                  href="/alignment-asset/portfolio-holdings"
+                  style={{ color: '#156ff7', textDecoration: 'underline' }}
+                >
+                  Portfolio and Holdings
+                </Link>{' '}
+                page will show two figures:
+              </p>
+              <ul style={{ paddingLeft: '20px', listStyleType: 'disc', marginBottom: '16px' }}>
+                <li style={{ marginBottom: '4px' }}>
+                  NAV per issued PLAA: the Trust&apos;s net asset value (NAV) divided by the PLAA that have been issued.
+                </li>
+                <li>
+                  Fully diluted NAV per PLAA: the same NAV divided by total PLAA, which includes both issued PLAA and
+                  the reserve pool.
+                </li>
+              </ul>
+              <p style={{ marginBottom: '16px' }}>
+                The Table View will also show the size of the current reserve pool and total PLAA. Because fully diluted
+                NAV per PLAA counts the reserve pool as well as issued PLAA, it is never higher than NAV per issued
+                PLAA.
+              </p>
+              <p style={{ margin: 0, fontStyle: 'italic' }}>
+                This is general information from PLAA program documents, not legal, tax, or investment advice.
+              </p>
+            </div>
+          ),
+        },
       ],
     },
     {
@@ -568,7 +748,8 @@ function buildFaqCategories(kpiWeights: KpiWeightEntry[] | undefined): FAQCatego
                 The clearing price is the asking price of the last bidder whose bid is accepted before the buyback pool
                 is exhausted. In other words, the highest price among all accepted bids. It is applied to all accepted
                 bids, up to the value of that bid. Bids at or below the clearing price are accepted; bids above are not.
-                The last accepted bid may be partially filled if the pool runs out.
+                Bids at the clearing price may be partially filled on a pro-rata basis if the remaining pool cannot
+                cover their full value.
               </p>
               <p style={{ marginBottom: '12px' }}>
                 Any changes to auction rules will be communicated at least 24 hours before an auction window opens.
@@ -580,23 +761,48 @@ function buildFaqCategories(kpiWeights: KpiWeightEntry[] | undefined): FAQCatego
           question: 'How are bids accepted?',
           answer: (
             <div>
-              <p style={{ marginBottom: '12px' }}>Bids are selected when they fall at or below the clearing price.</p>
+              <p style={{ marginBottom: '12px' }}>
+                Bids are accepted when their price is at or below the clearing price.
+              </p>
               <ol style={{ paddingLeft: '24px', marginBottom: '12px', listStyleType: 'lower-alpha' }}>
                 <li style={{ marginBottom: '4px' }}>
-                  Bids below the clearing price → filled up to their full bid value.
+                  Bids below the clearing price are accepted up to their full bid value.
                 </li>
                 <li>
-                  Bids at the clearing price → may be partially filled if the buyback pool runs out. In that case, each
-                  bid is filled only up to its total bid value (PLAA × bid price).
+                  Bids at the clearing price may be partially filled on a pro-rata basis if the remaining pool cannot
+                  cover their full value. The pro-rata split is in proportion to the PLAA each bid offered (see
+                  &ldquo;What happens if several bids are tied at the clearing price?&rdquo;).
                 </li>
               </ol>
               <p style={{ marginBottom: '12px' }}>
-                Each accepted bidder receives payment using the clearing price up to their total bid value. This means
-                that for example, if you bid 5 PLAA at $18 (total bid value $90) and the clearing price was $20, you
-                would only be able to redeem 4 PLAA for $72 (5 x $18 / $20) because your fill cannot exceed your
-                original bid value and only whole PLAA are accepted.
+                Every accepted bid is paid at the clearing price, up to its total bid value, in whole PLAA. For example,
+                if you bid 5 PLAA at $18 (total bid value $90) and the clearing price is $20, you redeem 4 PLAA for $80:
+                $90 ÷ $20 is 4.5, rounded down to 4 whole PLAA.
               </p>
               <p>Any changes to auction rules will be communicated at least 24 hours before an auction window opens.</p>
+            </div>
+          ),
+        },
+        {
+          question: 'What happens if several bids are tied at the clearing price?',
+          answer: (
+            <div>
+              <p style={{ marginBottom: '12px' }}>
+                If more than one bid is at the clearing price and the remaining buyback pool cannot cover their full
+                value, those bids are partially filled on a pro-rata basis: the remaining pool is split in proportion to
+                the PLAA each bid offered.
+              </p>
+              <p style={{ marginBottom: '12px' }}>
+                Each tied bid is still capped at its total bid value (PLAA × bid price), and only whole PLAA are
+                accepted, so fills are rounded down to the nearest whole PLAA.
+              </p>
+              <p>
+                <strong>Example:</strong> after all bids below the clearing price of $10 are filled, $1,000 of the pool
+                remains. Two bids are tied at $10: Bid A offers 300 PLAA and Bid B offers 200 PLAA, 500 PLAA in total.
+                Bid A offered 60% of the tied PLAA, so it receives 60% of the remaining $1,000: $600, redeeming 60 PLAA.
+                Bid B receives 40%: $400, redeeming 40 PLAA. Neither bidder redeems their full offer, and the PLAA not
+                redeemed stays in their account.
+              </p>
             </div>
           ),
         },
@@ -608,7 +814,7 @@ function buildFaqCategories(kpiWeights: KpiWeightEntry[] | undefined): FAQCatego
         {
           question: 'Do earlier bids have an advantage?',
           answer:
-            'No. Because this is a batch auction, timing of bids does not determine the winning bids. All bids are processed together when the auction closes.',
+            'No. Because this is a batch auction, timing of bids does not determine which bids are accepted. All bids are processed together when the auction closes.',
         },
         {
           question: 'Do I get paid the price I bid?',
@@ -620,9 +826,9 @@ function buildFaqCategories(kpiWeights: KpiWeightEntry[] | undefined): FAQCatego
               <p>
                 If your bid is accepted, you receive up to the total dollar value of your bid. When the clearing price
                 is higher than your bid price, this means you may redeem fewer PLAA, but the total cash amount you
-                receive stays within your bid&apos;s total value. In some cases, if multiple bids are accepted at the
-                clearing price and the buyback pool is fully used, those bids may be partially filled, again capped by
-                each bid&apos;s total value.
+                receive stays within your bid&apos;s total value. If the remaining pool cannot cover the full value of
+                bids at the clearing price, those bids are partially filled on a pro-rata basis, in proportion to the
+                PLAA each bid offered. Each fill is still capped at that bid&apos;s total value.
               </p>
             </div>
           ),
@@ -679,7 +885,7 @@ function buildFaqCategories(kpiWeights: KpiWeightEntry[] | undefined): FAQCatego
         {
           question: 'When do I receive payment for the PLAA redeemed?',
           answer:
-            'Payments will be processed as soon as reasonably practicable after auction winners are notified of their accepted bids and Surus receives any payment information required to complete settlement.',
+            'Payments will be processed as soon as reasonably practicable after accepted bidders are notified and Surus receives any payment information required to complete settlement.',
         },
       ],
     },

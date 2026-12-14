@@ -71,6 +71,7 @@ const events: IHomeEvent[] = [
     name: 'libp2p Day',
     startDate: '2026-11-20T09:00:00.000Z',
     endDate: '2026-11-20T18:00:00.000Z',
+    timezone: null,
     location: 'Lisbon',
     locationUid: 'loc-1',
   },
@@ -79,6 +80,7 @@ const events: IHomeEvent[] = [
     name: 'FIL Builders',
     startDate: '2026-11-24T09:00:00.000Z',
     endDate: '2026-11-26T18:00:00.000Z',
+    timezone: null,
     location: 'Berlin',
     locationUid: 'loc-2',
   },
@@ -265,5 +267,22 @@ describe('Home rail attendee count (LAB-3271)', () => {
 
     expect(row('libp2p Day')).not.toHaveTextContent(/going/);
     expect(row('FIL Builders')).not.toHaveTextContent(/going/);
+  });
+});
+
+describe('Home rail dates', () => {
+  it("reads the tile and the range in the event's time zone, as All Events does", () => {
+    const losAngeles: IHomeEvent = {
+      uid: 'la',
+      name: 'QA cutover',
+      startDate: '2026-12-10T18:00:00.000Z',
+      endDate: '2026-12-11T01:00:00.000Z',
+      timezone: 'America/Los_Angeles',
+      location: 'Los Angeles',
+    };
+    render(<EventsSection events={[losAngeles]} total={1} signedIn />);
+
+    expect(row('QA cutover')).toHaveTextContent(/^DEC10QA cutover/);
+    expect(row('QA cutover')).not.toHaveTextContent('Dec 10–11');
   });
 });

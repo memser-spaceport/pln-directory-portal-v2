@@ -115,25 +115,20 @@ export default function TeamsContent(props: TeamsContentProps) {
         />
       </div>
       <div className={styles.team__right__teamslist}>
-        {teams.length > 0 ? (
-          <TeamList
-            teams={teams}
-            totalTeams={totalTeams}
-            followingTotal={liveFollowingTotal}
-            hasNextPage={hasNextPage}
-            fetchNextPage={fetchNextPage}
-            isFetchingNextPage={isFetchingNextPage}
-            searchParams={searchParams}
-            userInfo={userInfo}
-            filterValues={filterValues}
-            isLoggedIn={isLoggedIn}
-            onOpenTeamNews={openTeamNews}
-          />
-        ) : isFollowingOnly ? (
-          <FollowingEmptyState />
-        ) : (
-          <EmptyResult onClearAll={clearParams} />
-        )}
+        <TeamList
+          teams={teams}
+          totalTeams={totalTeams}
+          followingTotal={liveFollowingTotal}
+          hasNextPage={hasNextPage}
+          fetchNextPage={fetchNextPage}
+          isFetchingNextPage={isFetchingNextPage}
+          searchParams={searchParams}
+          userInfo={userInfo}
+          filterValues={filterValues}
+          isLoggedIn={isLoggedIn}
+          onOpenTeamNews={openTeamNews}
+          emptyState={isFollowingOnly ? <FollowingEmptyState /> : <EmptyResult onClearAll={clearParams} />}
+        />
       </div>
       {browseLink}
 

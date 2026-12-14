@@ -104,7 +104,7 @@ describe('opening the AI Search page from the header search', () => {
   it('asks the question on /ai-search and remembers where to come back to', () => {
     openAiSearch({ router, term: 'filecoin', question: 'filecoin' });
 
-    expect(push).toHaveBeenCalledWith('/ai-search');
+    expect(push).toHaveBeenCalledWith('/ai-search?from=search');
     expect(localStorage.getItem('input')).toBe('filecoin');
     expect(JSON.parse(sessionStorage.getItem(AI_SEARCH_RETURN_KEY)!)).toEqual({
       path: '/home?tab=news',
@@ -114,10 +114,10 @@ describe('opening the AI Search page from the header search', () => {
 
   it('opens a past chat at its own URL, or the page with History open', () => {
     openAiSearch({ router, term: '', threadId: 'c-2' });
-    expect(push).toHaveBeenLastCalledWith('/ai-search/c-2');
+    expect(push).toHaveBeenLastCalledWith('/ai-search/c-2?from=search');
 
     openAiSearch({ router, term: '', showHistory: true });
-    expect(push).toHaveBeenLastCalledWith('/ai-search?history=open');
+    expect(push).toHaveBeenLastCalledWith('/ai-search?from=search&history=open');
     expect(localStorage.getItem('input')).toBeNull();
   });
 
@@ -136,14 +136,14 @@ describe('header search popover (desktop)', () => {
     renderDesktop();
     fireEvent.click(screen.getAllByRole('textbox')[0]);
 
-    expect(screen.getByText('Recent AI Search chats')).toBeInTheDocument();
+    expect(screen.getByText('Recent AI Agent chats')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'All chats (4)' })).toBeInTheDocument();
     expect(screen.getByText('Lumen Storage vs Saturn Grid')).toBeInTheDocument();
     expect(screen.getByText('PL members at Lisbon events')).toBeInTheDocument();
     expect(screen.queryByText('IPFS for scientific data')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Office hours at Lumen Storage'));
-    expect(push).toHaveBeenCalledWith('/ai-search/c-2');
+    expect(push).toHaveBeenCalledWith('/ai-search/c-2?from=search');
   });
 
   it('opens the page with History open from All chats', () => {
@@ -152,7 +152,7 @@ describe('header search popover (desktop)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'All chats (4)' }));
 
-    expect(push).toHaveBeenCalledWith('/ai-search?history=open');
+    expect(push).toHaveBeenCalledWith('/ai-search?from=search&history=open');
   });
 
   it('shows no chats section to a member without chats', () => {
@@ -160,7 +160,7 @@ describe('header search popover (desktop)', () => {
     renderDesktop();
     fireEvent.click(screen.getAllByRole('textbox')[0]);
 
-    expect(screen.queryByText('Recent AI Search chats')).not.toBeInTheDocument();
+    expect(screen.queryByText('Recent AI Agent chats')).not.toBeInTheDocument();
     expect(screen.getByText('Search members, teams, projects, events and forum posts.')).toBeInTheDocument();
   });
 
@@ -168,9 +168,9 @@ describe('header search popover (desktop)', () => {
     renderDesktop();
     typeTerm('  filecoin ');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open AI Search' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open AI Agent' }));
 
-    expect(push).toHaveBeenCalledWith('/ai-search');
+    expect(push).toHaveBeenCalledWith('/ai-search?from=search');
     expect(localStorage.getItem('input')).toBe('filecoin');
     expect(JSON.parse(sessionStorage.getItem(AI_SEARCH_RETURN_KEY)!)).toEqual({
       path: '/home?tab=news',
@@ -181,15 +181,15 @@ describe('header search popover (desktop)', () => {
   it('starts results at the top, with no AI Search row or suggested questions, in any state', () => {
     renderDesktop();
     fireEvent.click(screen.getAllByRole('textbox')[0]);
-    expect(screen.queryByText('Ask AI Search a question')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ask AI Agent a question')).not.toBeInTheDocument();
 
     typeTerm('lumen');
-    expect(screen.queryByText(/Chat with AI Search about/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ask AI Agent about/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /What does Lumen Storage work on\?/ })).not.toBeInTheDocument();
 
     mockResults = { top: [], teams: [], members: [], projects: [], events: [], forumThreads: [] };
     typeTerm('zzzz');
-    expect(screen.queryByText(/Chat with AI Search about/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ask AI Agent about/)).not.toBeInTheDocument();
   });
 
   it('sends a search with no results to the AI Search page, not the modal', () => {
@@ -198,9 +198,9 @@ describe('header search popover (desktop)', () => {
     typeTerm('zzzz');
 
     expect(screen.getByText(/No results for “zzzz”/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Ask AI Search instead' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ask AI Agent instead' }));
 
-    expect(push).toHaveBeenCalledWith('/ai-search');
+    expect(push).toHaveBeenCalledWith('/ai-search?from=search');
     expect(localStorage.getItem('input')).toBe('zzzz');
   });
 
@@ -211,7 +211,7 @@ describe('header search popover (desktop)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Ask AI about Lumen Storage' }));
 
-    expect(push).toHaveBeenCalledWith('/ai-search');
+    expect(push).toHaveBeenCalledWith('/ai-search?from=search');
     expect(localStorage.getItem('input')).toBe('Tell me about Lumen Storage');
   });
 
@@ -231,9 +231,9 @@ describe('header search popover (desktop)', () => {
     renderDesktop();
     typeTerm('   ');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open AI Search' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open AI Agent' }));
 
-    expect(push).toHaveBeenCalledWith('/ai-search');
+    expect(push).toHaveBeenCalledWith('/ai-search?from=search');
     expect(localStorage.getItem('input')).toBeNull();
   });
 
@@ -258,20 +258,20 @@ describe('header search sheet (phone)', () => {
   it('offers AI Search and the latest chats at rest, with no chat inside the sheet', () => {
     render(<AppSearchMobile isLoggedIn />);
 
-    expect(screen.getByText('Ask AI Search a question')).toBeInTheDocument();
+    expect(screen.getByText('Ask AI Agent a question')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'All chats (4)' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText('Ask AI Search a question'));
-    expect(push).toHaveBeenCalledWith('/ai-search');
+    fireEvent.click(screen.getByText('Ask AI Agent a question'));
+    expect(push).toHaveBeenCalledWith('/ai-search?from=search');
   });
 
   it('asks the typed term on the AI Search page', () => {
     render(<AppSearchMobile isLoggedIn />);
     typeTerm('filecoin');
 
-    fireEvent.click(screen.getByText(/Chat with AI Search about/));
+    fireEvent.click(screen.getByText(/Ask AI Agent about/));
 
-    expect(push).toHaveBeenCalledWith('/ai-search');
+    expect(push).toHaveBeenCalledWith('/ai-search?from=search');
     expect(localStorage.getItem('input')).toBe('filecoin');
   });
 });

@@ -1,6 +1,6 @@
 # auth Specification
 
-> Added by LAB-2979; session cookie rules added by LAB-2988; the email-not-found dialog by LAB-3127. How a page learns whether a member is signed in, and how the browser keeps the session.
+> Added by LAB-2979; session cookie rules added by LAB-2988; the email-not-found dialog by LAB-3127; a timed-out sign-in check keeps the session (LAB-3366). How a page learns whether a member is signed in, and how the browser keeps the session.
 
 ## Purpose
 
@@ -93,6 +93,26 @@ The `refreshToken` cookie SHALL be `httpOnly` every time it is written: at sign-
 - **WHEN** the refresh token cookie is written
 - **THEN** it is host-only on LabOS's own origin, as it is today, and deployed AI App subdomains never receive it
 
+### Requirement: Access token is not shared with AI Apps by default
+
+The `authToken` cookie SHALL be host-only on LabOS's own origin unless `AI_APPS_SHARE_AUTH_TOKEN` is set to `true`. Any other value, or no value, SHALL keep it host-only. Deployed AI Apps sign members in through their own auth gate, not with LabOS's token.
+
+#### Scenario: Sharing is not configured
+
+- **GIVEN** an environment with a shared `COOKIE_DOMAIN` and no `AI_APPS_SHARE_AUTH_TOKEN`
+- **WHEN** the `authToken` cookie is written
+- **THEN** it has no `Domain` attribute, and deployed AI App subdomains never receive it
+- **AND** any copy of it already on `COOKIE_DOMAIN` is expired
+- **AND** any copy on a wider parent of `COOKIE_DOMAIN` is expired too (for example `.os.pl.xyz` when `COOKIE_DOMAIN` is `dev.os.pl.xyz`)
+
+#### Scenario: Old shared copy sits on a wider domain
+
+- **GIVEN** a signed-in member whose `authToken` is still on a wider parent of `COOKIE_DOMAIN`
+- **AND** the session marker already records the previous host-only layout
+- **WHEN** they load any LabOS page
+- **THEN** they stay signed in
+- **AND** the copies on `COOKIE_DOMAIN` and on that wider parent are expired
+
 ### Requirement: Browser can tell a session exists without the refresh token
 
 LabOS SHALL keep a non-secret, script-readable session marker cookie. It holds the session expiry time and no credential. It SHALL be set, renewed and cleared together with `refreshToken`, with the same lifetime. Browser code that needs to know whether a session exists, or when it ends, SHALL read the marker.
@@ -111,7 +131,7 @@ LabOS SHALL keep a non-secret, script-readable session marker cookie. It holds t
 
 ### Requirement: Session refresh works without exposing the refresh token
 
-When the access token is missing or rejected, LabOS SHALL renew the session on the server from the httpOnly refresh token. The browser SHALL receive only the new access token and user info. If renewal fails, the member SHALL be signed out and told so, as today.
+When the access token is missing or rejected, LabOS SHALL renew the session on the server from the httpOnly refresh token. The browser SHALL receive only the new access token and user info. If the auth service rejects the refresh token, the member SHALL be signed out and told so. If the auth service does not answer, the member SHALL stay signed in.
 
 #### Scenario: API call with an expired access token
 
@@ -125,6 +145,31 @@ When the access token is missing or rejected, LabOS SHALL renew the session on t
 - **GIVEN** a member whose refresh token is expired or revoked
 - **WHEN** an action makes an authenticated API call
 - **THEN** the member is signed out and sees the sign-out message
+
+#### Scenario: Auth service does not answer a refresh
+
+- **GIVEN** a signed-in member whose access token has expired
+- **WHEN** an action renews the session and the auth service does not answer
+- **THEN** the member stays signed in
+- **AND** the session cookies stay
+
+### Requirement: A sign-in check that does not answer keeps the session
+
+The page sign-in check SHALL retry a timeout, a network error, and an HTTP 429 or 5xx from the auth service. Those failures SHALL NOT clear the session cookies. A public page SHALL render signed out for that one request. A protected page SHALL answer HTTP 503. LabOS SHALL clear the session only when the auth service says the token is invalid, expired, or must be signed out.
+
+#### Scenario: The sign-in check times out
+
+- **GIVEN** a signed-in member
+- **WHEN** the sign-in check cannot reach the auth service
+- **THEN** the session cookies stay
+- **AND** a public page renders signed out for that request
+- **AND** a protected page answers HTTP 503
+
+#### Scenario: The auth service rejects the refresh token
+
+- **GIVEN** a member whose access token is inactive and whose refresh token the auth service rejects
+- **WHEN** the member opens a page
+- **THEN** the session cookies are cleared
 
 ### Requirement: Sign-out clears the httpOnly session
 

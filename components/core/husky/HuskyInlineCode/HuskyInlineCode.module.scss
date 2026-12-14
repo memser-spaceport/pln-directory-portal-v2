@@ -1,0 +1,9 @@
+.root {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--background-neutral-subtle, #f1f5f9);
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-family: 'SF Mono', 'Roboto Mono', ui-monospace, monospace;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}

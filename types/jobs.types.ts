@@ -38,6 +38,8 @@ export interface IJobRole {
   postedDate: string | null;
   detectionDate: string | null;
   pay?: IJobPay | null;
+  /** Free text about equity from the source posting. Independent of `pay`. */
+  equityNote?: string | null;
   /**
    * How many members have signalled interest in this role. Nothing renders it —
    * the banner says the team will be notified, not how many others got there
@@ -58,11 +60,36 @@ export interface IJobRole {
    * letting both run.
    */
   viewerIsInterested?: boolean;
+  /** True when a Directory Admin approved a form submission into this row. */
+  isManual?: boolean;
+  /** Null on older crawler rows. An integration role cannot be hidden. */
+  managedBy?: 'ENRICHMENT' | 'INTEGRATION' | 'MANUAL' | null;
+  /** Present only on a row the private list added or labelled for this viewer. */
+  listing?: RoleListing;
+}
+
+export type JobSubmissionViewStatus = 'IN_REVIEW' | 'LIVE' | 'REJECTED' | 'INACTIVE' | 'CLOSED';
+
+export interface RoleListing {
+  status: JobSubmissionViewStatus;
+  submissionUid: string | null;
+  jobOpeningUid: string | null;
+  canEdit: boolean;
+  canDecide: boolean;
+  canApprove?: boolean;
+  canResubmit?: boolean;
+  canSetInactive: boolean;
 }
 
 export interface IJobTeam {
   uid: string;
   name: string;
+  /** "portfolio" when the team has the PL Portfolio affiliation, else "network". On the board list's groups;
+   *  absent elsewhere (e.g. the /for-you groups), where the card shows no tag. */
+  teamType?: 'portfolio' | 'network';
+  /** Set when the group is a source board listed under the host team (e.g. "MetaMask" under ConsenSys):
+   *  `name` is the board's, `uid` is the host team's, and there is no team page. */
+  boardGroup?: string | null;
   logoUrl: string | null;
   focusAreas: string[];
   subFocusAreas: string[];
@@ -123,6 +150,11 @@ export interface IJobsFiltersResponse {
   focus: IJobsFacetTreeItem[];
   location: IJobsFacetItem[];
   workMode: IJobsFacetItem[];
+  /** Counted without the teamType filter. */
+  teamType?: IJobsFacetItem[];
+  /** Currencies and periods of roles with public pay, for the pay filter's options. */
+  payCurrency?: IJobsFacetItem[];
+  payPeriod?: IJobsFacetItem[];
   // number of saved jobs
   saved?: number;
 }

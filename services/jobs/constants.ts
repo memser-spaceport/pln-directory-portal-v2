@@ -1,5 +1,7 @@
 export enum JobsQueryKey {
   List = 'jobs-list',
+  Submissions = 'job-submissions',
+  SubmissionTeams = 'job-submission-teams',
   /** One role's description, for a role that arrived without it (`IJobRole.descriptionOmitted`). */
   RoleDescription = 'jobs-role-description',
   Filters = 'jobs-filters',

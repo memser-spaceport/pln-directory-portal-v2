@@ -21,12 +21,25 @@
   z-index: 2;
 }
 
-// The new-chat page has nothing to title: Back to search leads, History sits at the far end while the rail is a drawer.
+// The new-chat page has nothing to title. Without Back to search the bar holds only History, which the rail
+// replaces from 960px, so it shows on phones and tablets only (prototype ai-search-page, `titleBarBare`).
 .bare {
-  justify-content: space-between;
-  padding-left: 12px;
   border-bottom: 0;
   background: transparent;
+
+  @include media.tablet-landscape {
+    display: none;
+  }
+}
+
+// A chat from search (LAB-3493): Back to search leads on every width, History sits at the far end while the rail is a drawer.
+.bareBack {
+  justify-content: space-between;
+  padding-left: 12px;
+
+  @include media.tablet-landscape {
+    display: flex;
+  }
 }
 
 .back {

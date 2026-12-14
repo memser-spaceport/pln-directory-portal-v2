@@ -50,18 +50,19 @@ describe('IrlCard', () => {
     expect(nameElement).toHaveClass('irlCard__body__name--long');
   });
 
-  it('renders "Joined" for past events', () => {
-    const pastEventProps = { ...mockProps, type: '', endDate: '2023-12-10T07:00:00.000Z' };
-    render(<IrlCard {...pastEventProps} />);
+  describe('attendee count for non-invite-only events', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
 
-    expect(screen.getByText('10 Joined')).toBeInTheDocument();
-  });
+    it.each([
+      ['Going', 'before', '2024-12-09T12:00:00.000Z'],
+      ['Joined', 'after', '2024-12-10T12:00:00.000Z'],
+    ])('renders "%s" %s the event ends', (label, _when, now) => {
+      jest.setSystemTime(new Date(now));
+      render(<IrlCard {...mockProps} type="" />);
 
-  it('renders "Going" for non invite-only events', () => {
-    const pastEventProps = { ...mockProps, type: '', endDate: '2026-12-10T07:00:00.000Z' };
-    render(<IrlCard {...pastEventProps} />);
-
-    expect(screen.getByText('10 Going')).toBeInTheDocument();
+      expect(screen.getByText(`10 ${label}`)).toBeInTheDocument();
+    });
   });
 
   it('clamps the description to 2 lines if the name is long', () => {

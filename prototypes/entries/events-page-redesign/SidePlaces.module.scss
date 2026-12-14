@@ -1,0 +1,185 @@
+/* The side pane's location cards: the mini calendar's card treatment (white, subtle border, 12px radius). */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 12px;
+  background: var(--background-base-white, #ffffff);
+}
+
+.title {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+  }
+}
+
+/* Near you rows: the team page's date tile, then name over venue (member-events-going's card). */
+.nearRow {
+  align-items: center;
+  gap: 12px;
+}
+
+.dateTile.dateTile {
+  background: var(--background-base-white, #ffffff);
+}
+
+.nearText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.meta {
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.empty {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.link {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* Who hosts (2026-12-08): team mark, name, count, the Near you row's hover. */
+.hostRow {
+  align-items: center;
+  gap: 10px;
+}
+
+.teamLogo {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  object-fit: cover;
+}
+
+.count {
+  flex: none;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.people {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+/* The cards' facepile: 20px faces, white ring, 6px overlap. */
+.facepile {
+  display: inline-flex;
+  flex: none;
+
+  img {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1.5px solid var(--background-base-white, #ffffff);
+
+    & + img {
+      margin-left: -6px;
+    }
+  }
+}
+
+/* "They should feel different" (2026-12-08): a mark before each heading, a black tick for You're
+   going, a pin for Near you. Tiles stay neutral in both ("don't make date green"). */
+.titleIcon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.titleGlyph {
+  flex: none;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+/* Real team logos are white marks: production's inverted tile behind them (2026-12-08). */
+.teamLogo.logoOnDark {
+  padding: 4px;
+  border-color: transparent;
+  background: var(--background-neutral-inverted, #1d2939);
+  object-fit: contain;
+}

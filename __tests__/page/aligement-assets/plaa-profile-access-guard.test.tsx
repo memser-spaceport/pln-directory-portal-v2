@@ -64,6 +64,24 @@ describe('PlaaProfileAccessGuard', () => {
     expect(screen.getByText(/don't have access/i)).toBeInTheDocument();
   });
 
+  it('shows a PLAA guest the onboarding card, linked to the onboarding steps', () => {
+    mockUsePlaaAccess.mockReturnValue({ canView: false, canBrowse: true, isLoading: false, isError: false });
+
+    render(
+      <PlaaProfileAccessGuard>
+        <div>Profile content</div>
+      </PlaaProfileAccessGuard>,
+    );
+
+    expect(screen.queryByText('Profile content')).not.toBeInTheDocument();
+    expect(screen.queryByText(/don't have access/i)).not.toBeInTheDocument();
+    expect(screen.getByText('Your profile starts here')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Get started' })).toHaveAttribute(
+      'href',
+      '/alignment-asset/overview#overview-steps',
+    );
+  });
+
   it('fails closed when the permission lookup errors', () => {
     // An unreachable access-control API must deny rather than fall through to
     // the page. (The data itself is /me-scoped, so this protects the caller's

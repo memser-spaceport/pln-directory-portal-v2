@@ -27,6 +27,7 @@ import s from './SignupWizard.module.scss';
 import { FormSelect } from '@/components/form/FormSelect';
 import ImageWithFallback from '@/components/common/ImageWithFallback';
 import { useMemberFormOptions } from '@/services/members/hooks/useMemberFormOptions';
+import { referralForSignUp, rememberReferral } from '@/services/members/referral';
 import { useMemberAnalytics } from '@/analytics/members.analytics';
 import { AddTeamInlineForm } from '@/components/form/AddTeamInlineForm';
 
@@ -75,6 +76,11 @@ export const SignupWizard = ({ onClose, signUpSource }: Props) => {
 
   const { mutateAsync } = useSignupV2();
 
+  useEffect(() => {
+    const invite = searchParams.get('invite');
+    if (invite) rememberReferral(invite, 'invite');
+  }, [searchParams]);
+
   // Re-trigger validation when isAddingTeam changes (yup context dependency)
   // useEffect(() => {
   //   trigger(['newTeamRole', 'newTeamName', 'newTeamWebsite']);
@@ -113,6 +119,12 @@ export const SignupWizard = ({ onClose, signUpSource }: Props) => {
 
     if (formData.about?.trim()) {
       newData.aboutYou = formData.about.trim();
+    }
+
+    const referral = referralForSignUp(searchParams.get('invite'));
+    if (referral) {
+      newData.referralCode = referral.referralCode;
+      newData.referralLinkType = referral.referralLinkType;
     }
 
     // Build the team/project object

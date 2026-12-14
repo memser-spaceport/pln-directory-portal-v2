@@ -8,6 +8,7 @@ import {
   GantryIcon,
   NewsIcon,
   SystemIcon,
+  OfficeHoursIcon,
 } from '@/components/core/UpdatesPanel/icons';
 
 export function getNotificationIcon(notification: PushNotification) {
@@ -33,6 +34,8 @@ export function getNotificationIcon(notification: PushNotification) {
       return <NewsIcon />;
     case 'AI_APP':
       return <AiAppsIcon />;
+    case 'OFFICE_HOURS_REQUEST':
+      return <OfficeHoursIcon />;
     case 'NEW_FEATURE':
     case 'SYSTEM':
     default:

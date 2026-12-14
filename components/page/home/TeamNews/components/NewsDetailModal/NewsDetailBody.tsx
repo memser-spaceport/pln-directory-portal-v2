@@ -9,14 +9,16 @@ import { SafeHtml } from '@/components/ui/SafeHtml';
 import { ArrowBackIcon, CloseIcon } from '@/components/icons';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { recordMemberSignal } from '@/services/member-signals/member-signals.service';
+import { recordTeamView } from '@/services/teams/teamViews.service';
 import { FollowButton } from '@/components/ui/FollowButton';
+import { AskAgentButton } from '@/components/core/labos-agent/AskAgentButton/AskAgentButton';
 import type { TeamNewsAnalyticsSource } from '@/analytics/team-news.analytics';
 import type { ITeamNewsItem } from '@/types/team-news.types';
 
 import { formatTimeAgo } from '@/utils/formatTimeAgo';
 import { getTeamLogoFallback } from '../../utils/getTeamLogoFallback';
 import { getEventTypeConfig } from '../../utils/getEventTypeConfig';
-import { getNewsSourcesWithPrimaryFallback } from '../../utils/getNewsSources';
+import { getNewsSourcesWithPrimaryFallback, type NewsSourceFields } from '../../utils/getNewsSources';
 
 import { UpvoteButton } from '../NewsCard/components/UpvoteButton';
 import { NewsShareMenu } from '../NewsShareMenu';
@@ -30,16 +32,41 @@ import s from './NewsDetailModal.module.scss';
 
 export const TITLE_ID = 'news-detail-modal-title';
 
-interface NewsDetailBodyProps {
+/**
+ * The story fields this body reads (LAB-3591). Home sends its stories trimmed to these, so a field read here that the
+ * trimmed story lacks is a type error, not a blank in the modal.
+ */
+export type NewsDetailItem = Pick<
+  ITeamNewsItem,
+  | 'uid'
+  | 'teamUid'
+  | 'teamName'
+  | 'teamLogoUrl'
+  | 'eventType'
+  | 'eventDate'
+  | 'title'
+  | 'summary'
+  | 'contentHtml'
+  | 'tags'
+  | 'imageUrl'
+  | 'image'
+  | 'isTeamPosted'
+  | 'viewCount'
+  | 'upvoteCount'
+  | 'viewerHasUpvoted'
+> &
+  NewsSourceFields;
+
+interface NewsDetailBodyProps<T extends NewsDetailItem> {
   /** Resolved from overlay-merged items — carries live viewerHasUpvoted/upvoteCount.
    *  The single source of truth; no separate viewer-state props that could disagree. */
-  item: ITeamNewsItem;
+  item: T;
   onClose: () => void;
   /** Leads the header with Back when a shell drills IN PLACE rather than opening
    *  its own overlay (the team profile's news archive). Absent on /home, where
    *  the modal is the only layer and there is nothing behind it to go back to. */
   onBack?: () => void;
-  onUpvoteToggle: (item: ITeamNewsItem) => void;
+  onUpvoteToggle: (item: T) => void;
   isFollowing?: boolean;
   /** Omitted on a team profile — the page is that team, and it carries its own
    *  follow block; a second control for the same thing would be two answers. */
@@ -76,7 +103,7 @@ interface NewsDetailBodyProps {
  * first. Both shells are flex columns, so head/body/footer land the same way in
  * each and a story reads identically wherever it's opened.
  */
-export function NewsDetailBody({
+export function NewsDetailBody<T extends NewsDetailItem>({
   item,
   onClose,
   onBack,
@@ -90,7 +117,7 @@ export function NewsDetailBody({
   activeTag,
   showImage = false,
   onGuestUpvote,
-}: NewsDetailBodyProps) {
+}: NewsDetailBodyProps<T>) {
   const router = useRouter();
   const { currentUser, isHydrated } = useCurrentUserStore();
 
@@ -98,7 +125,8 @@ export function NewsDetailBody({
   // team and member profile lists. The backend keeps one view per story per day.
   useEffect(() => {
     recordMemberSignal({ action: 'view', entityType: 'news-item', entityId: item.uid });
-  }, [item.uid]);
+    void recordTeamView(item.teamUid);
+  }, [item.uid, item.teamUid]);
 
   // Move focus into the newly rendered view — Back when the shell drilled in
   // place (the way out of where you just arrived), Close otherwise. A callback
@@ -258,6 +286,13 @@ export function NewsDetailBody({
       </div>
 
       <div className={s.footer}>
+        {/* LabOS agent (LAB-3298): absent unless the visitor passes the agent gate. Opening the agent closes the
+            story, so the panel is the only layer. */}
+        <AskAgentButton
+          className={s.askAgent}
+          context={{ page: 'news-story', newsUid: item.uid, label: item.title }}
+          onOpened={onClose}
+        />
         <span className={s.footerActions}>
           <NewsShareMenu item={item} source={source} variant="button" side="top" onOpenChange={onShareOpenChange} />
           <ViewCount count={item.viewCount} exact />

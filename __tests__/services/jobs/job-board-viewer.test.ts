@@ -157,6 +157,27 @@ describe('shouldApplyGoExternal', () => {
 
   it('hands every other employer their own posting until the account is approved', () => {
     expect(shouldApplyGoExternal({ viewer: 'logged-out', verdict: 'pending', team: team() })).toBe(true);
+    expect(
+      shouldApplyGoExternal({ viewer: 'logged-out', verdict: 'pending', team: team(), isManual: true }),
+    ).toBe(false);
+    expect(
+      shouldApplyGoExternal({
+        viewer: 'logged-out',
+        verdict: 'pending',
+        team: team(),
+        isManual: true,
+        applyUrl: 'https://jobs.example/engineer',
+      }),
+    ).toBe(true);
+    expect(
+      shouldApplyGoExternal({
+        viewer: 'profile-ready',
+        verdict: 'approved',
+        team: plTeam(),
+        isManual: true,
+        applyUrl: 'https://jobs.example/engineer',
+      }),
+    ).toBe(true);
     expect(shouldApplyGoExternal({ viewer: 'profile-ready', verdict: 'pending', team: team() })).toBe(true);
     expect(shouldApplyGoExternal({ viewer: 'profile-ready', verdict: 'approved', team: team() })).toBe(false);
   });

@@ -25,6 +25,9 @@ const analytics = {
   onEventNotGoingMarked: jest.fn(),
   onEventPlansSaved: jest.fn(),
   onEventAttendeesOpened: jest.fn(),
+  onEventDrawerStepped: jest.fn(),
+  onEventLinkCopied: jest.fn(),
+  onEventEventsAppOpened: jest.fn(),
 };
 jest.mock('@/analytics/events.analytics', () => ({ useEventsAnalytics: () => analytics }));
 
@@ -33,6 +36,7 @@ jest.mock('@/services/access-control/hooks/useIrlGoingAccess', () => ({ useIrlGo
 
 const queries: {
   detail: { data: EventDetailResponse | null | undefined; isError: boolean; refetch: jest.Mock };
+  detailOptions?: { anonymous?: boolean };
   plans: { data: MyGatheringPlans | undefined; isError: boolean };
   attendeesEnabled: boolean[];
 } = {
@@ -41,7 +45,10 @@ const queries: {
   attendeesEnabled: [],
 };
 jest.mock('@/services/events/hooks/useEventDrawerQueries', () => ({
-  useEventDetail: () => queries.detail,
+  useEventDetail: (_uid: string, options?: { anonymous?: boolean }) => {
+    queries.detailOptions = options;
+    return queries.detail;
+  },
   useMyGatheringPlans: () => queries.plans,
   useEventAttendees: ({ enabled }: { enabled: boolean }) => {
     queries.attendeesEnabled.push(enabled);
@@ -129,21 +136,30 @@ describe('EventDrawer (LAB-3216)', () => {
     expect(queries.detail.refetch).toHaveBeenCalled();
   });
 
-  it('signed out: the event and attendees, no question', () => {
+  it('signed out: the event and attendees, and the card asks (its "Yes" starts sign-in, LAB-3361)', () => {
     useCurrentUserStore.setState({ currentUser: null as never });
     render(<EventDrawer eventUid="labweek-lisbon" source="home" onClose={jest.fn()} />);
     expect(screen.getByRole('button', { name: '40 members going' })).toBeInTheDocument();
-    expect(screen.queryByText(/Are you going/)).not.toBeInTheDocument();
+    expect(screen.getByText('Are you going?')).toBeInTheDocument();
   });
 
-  it('signed out: "Yes, I\'m going" closes the drawer and starts sign-in, and saves nothing (LAB-3271)', async () => {
+  it('signed out: "Yes, I\'m going" starts sign-in with the drawer still open, and saves nothing (LAB-3368)', async () => {
     useCurrentUserStore.setState({ currentUser: null as never });
     const onClose = jest.fn();
     render(<EventDrawer eventUid="labweek-lisbon" source="home" onClose={onClose} />);
     await click(yes());
-    expect(onClose).toHaveBeenCalled();
     expect(goToLogin).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
     expect(markGoing.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('signed out: the going count starts sign-in too, with the drawer still open (LAB-3371)', async () => {
+    useCurrentUserStore.setState({ currentUser: null as never });
+    const onClose = jest.fn();
+    render(<EventDrawer eventUid="labweek-lisbon" source="home" onClose={onClose} />);
+    await click(await screen.findByRole('button', { name: '40 members going' }));
+    expect(goToLogin).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('Member without attendance permission', () => {
@@ -196,7 +212,7 @@ describe('EventDrawer (LAB-3216)', () => {
     const onGoing = jest.fn();
     render(<EventDrawer eventUid="labweek-lisbon" source="home" onClose={onClose} onGoing={onGoing} />);
     await click(yes());
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalled();
     expect(onGoing).toHaveBeenCalledWith({ eventName: 'LabWeek Lisbon' });
   });
@@ -305,5 +321,162 @@ describe('EventDrawer member signals (LAB-3267)', () => {
     render(<EventDrawer eventUid="labweek-lisbon" source="home" onClose={jest.fn()} />);
 
     expect(mockRecordSignal).not.toHaveBeenCalled();
+  });
+
+  describe('LAB-3361: previous / next and the toolbar', () => {
+    it('steps to the next event in the list: records it and asks the host to open it', () => {
+      const onNavigate = jest.fn();
+      render(
+        <EventDrawer
+          eventUid="labweek-lisbon"
+          source="all-events"
+          onClose={jest.fn()}
+          sequence={['labweek-lisbon', 'next-one']}
+          onNavigate={onNavigate}
+        />,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Next event' }));
+      expect(onNavigate).toHaveBeenCalledWith('next-one');
+      expect(analytics.onEventDrawerStepped).toHaveBeenCalledWith({
+        eventUid: 'next-one',
+        direction: 'next',
+        source: 'all-events',
+      });
+    });
+
+    it('a host without onNavigate gets no previous / next', () => {
+      render(
+        <EventDrawer eventUid="labweek-lisbon" source="home" onClose={jest.fn()} sequence={['labweek-lisbon', 'b']} />,
+      );
+      expect(screen.queryByRole('button', { name: 'Next event' })).not.toBeInTheDocument();
+    });
+
+    it('records Copy link', async () => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: jest.fn(async () => {}) },
+        configurable: true,
+      });
+      render(<EventDrawer eventUid="labweek-lisbon" source="home" onClose={jest.fn()} />);
+      await click(screen.getByRole('button', { name: 'Copy link' }));
+      expect(analytics.onEventLinkCopied).toHaveBeenCalledWith({ eventUid: 'labweek-lisbon' });
+    });
+  });
+});
+
+describe('EventDrawer in the embed (LAB-3392)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    flag.on = true;
+    access.canWrite = true;
+    access.isLoading = false;
+    queries.detail = { data: eventResponse(), isError: false, refetch: jest.fn() };
+    queries.plans = { data: NO_PLANS, isError: false };
+    queries.attendeesEnabled = [];
+    // The Embed dialog's preview is LabOS framing itself, so a member may well be signed in.
+    useCurrentUserStore.setState({ currentUser: { uid: 'viewer-1', name: 'Maya', leadingTeams: [] } as never });
+  });
+
+  const renderEmbed = () => render(<EventDrawer embed eventUid="labweek-lisbon" source="embed" onClose={jest.fn()} />);
+
+  it('reads the event signed out and asks with "RSVP on LabOS", in a new tab', () => {
+    renderEmbed();
+    expect(queries.detailOptions).toEqual({ anonymous: true });
+    expect(screen.getByText('Are you going?')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: "Yes, I'm going" })).toBeNull();
+    const rsvp = screen.getByRole('link', { name: /RSVP on LabOS/ });
+    expect(rsvp).toHaveAttribute('href', '/events/all?event=labweek-lisbon');
+    expect(rsvp).toHaveAttribute('target', '_blank');
+    expect(rsvp).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(analytics.onEventDrawerOpened).toHaveBeenCalledWith({ eventUid: 'labweek-lisbon', source: 'embed' });
+  });
+
+  it('shows who is going as text: no sign-in, no attendee list', () => {
+    renderEmbed();
+    expect(screen.getByText('40 members going')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '40 members going' })).toBeNull();
+    expect(goToLogin).not.toHaveBeenCalled();
+    expect(queries.attendeesEnabled.every((e) => e === false)).toBe(true);
+  });
+
+  it('has no "Open in PL Events" in the embed either, with the app address and the event id (LAB-3420)', () => {
+    const original = process.env.PL_EVENTS_BASE_URL;
+    process.env.PL_EVENTS_BASE_URL = 'https://events.test';
+    try {
+      renderEmbed();
+      expect(screen.getByRole('button', { name: 'Copy link' })).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /PL Events/ })).toBeNull();
+      expect(document.querySelector('a[href^="https://events.test"]')).toBeNull();
+      expect(analytics.onEventEventsAppOpened).not.toHaveBeenCalled();
+    } finally {
+      if (original === undefined) delete process.env.PL_EVENTS_BASE_URL;
+      else process.env.PL_EVENTS_BASE_URL = original;
+    }
+  });
+
+  it("records no member signal: a view inside another site's embed is nobody's", () => {
+    renderEmbed();
+    expect(mockRecordSignal).not.toHaveBeenCalled();
+  });
+});
+
+describe('EventDrawer: an event that has ended (LAB-3426)', () => {
+  const ended = { startDate: '2030-12-01T09:00:00.000Z', endDate: '2030-12-05T18:00:00.000Z' };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers({ now: new Date(ended.endDate) });
+    flag.on = true;
+    access.canWrite = true;
+    access.isLoading = false;
+    queries.detail = { data: eventResponse(ended), isError: false, refetch: jest.fn() };
+    queries.plans = { data: NO_PLANS, isError: false };
+    queries.attendeesEnabled = [];
+    useCurrentUserStore.setState({ currentUser: { uid: 'viewer-1', name: 'Maya', leadingTeams: [] } as never });
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it.each(['home', 'digest', 'member-profile', 'team-profile', 'add-event', 'all-events'] as const)(
+    'opened from %s: no going or plans action',
+    (source) => {
+      const viewer = { showOnProfile: true, roles: [] };
+      queries.detail.data = eventResponse({ ...ended, viewerGoing: true, viewer });
+      queries.plans = { data: GOING_PLANS, isError: false };
+      render(<EventDrawer eventUid="labweek-lisbon" source={source} initialStep="plans" onClose={jest.fn()} />);
+      expect(screen.getByText('You went')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /going|plans|Save/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Register' })).not.toBeInTheDocument();
+    },
+  );
+
+  it('the faces open the list of who went', () => {
+    render(<EventDrawer eventUid="labweek-lisbon" source="home" onClose={jest.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: '40 members went' }));
+    expect(queries.attendeesEnabled[queries.attendeesEnabled.length - 1]).toBe(true);
+    expect(analytics.onEventAttendeesOpened).toHaveBeenCalledWith({ eventUid: 'labweek-lisbon' });
+  });
+
+  it('signed out: the count starts sign-in, as before the end', async () => {
+    useCurrentUserStore.setState({ currentUser: null as never });
+    render(<EventDrawer eventUid="labweek-lisbon" source="all-events" onClose={jest.fn()} />);
+    expect(screen.queryByRole('button', { name: "Yes, I'm going" })).not.toBeInTheDocument();
+    await click(screen.getByRole('button', { name: '40 members went' }));
+    expect(goToLogin).toHaveBeenCalledTimes(1);
+  });
+
+  it('the embed: the same state, the count as text and no "RSVP on LabOS", and nothing of the member\'s own', () => {
+    queries.detail.data = eventResponse({ ...ended, viewerGoing: false, viewer: null });
+    render(<EventDrawer embed eventUid="labweek-lisbon" source="embed" onClose={jest.fn()} />);
+    expect(screen.getByText('This event has ended')).toBeInTheDocument();
+    expect(screen.getByText('40 members went').closest('button')).toBeNull();
+    expect(screen.queryByRole('link', { name: /RSVP on LabOS/ })).not.toBeInTheDocument();
+  });
+
+  it('opened after the end on a page that loaded before it, it shows the ended state', () => {
+    jest.setSystemTime(new Date('2030-12-05T17:00:00.000Z'));
+    const { rerender } = render(<EventDrawer eventUid={null} source="home" onClose={jest.fn()} />);
+    jest.setSystemTime(new Date('2030-12-05T18:00:00.000Z'));
+    rerender(<EventDrawer eventUid="labweek-lisbon" source="home" onClose={jest.fn()} />);
+    expect(screen.getByText('This event has ended')).toBeInTheDocument();
+    expect(screen.queryByText('Are you going?')).not.toBeInTheDocument();
   });
 });

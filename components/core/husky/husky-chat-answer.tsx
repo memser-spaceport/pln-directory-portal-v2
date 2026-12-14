@@ -1,5 +1,5 @@
 import Markdown from 'markdown-to-jsx';
-import HuskyCodeBlock from './husky-code-block';
+import { huskyCodeOverrides } from './huskyCodeOverrides';
 import { PopoverDp } from '../popover-dp';
 import InfoBox from '@/components/ui/info-box';
 import HuskySourceCard from './husky-source-card';
@@ -51,7 +51,7 @@ function HuskyChatAnswer({ mode, answer, sources, question }: HuskyChatAnswerPro
                 h4: { props: { style: { marginTop: '8px', marginBottom: '8px', fontSize: '16px' } } },
                 ol: { props: { style: { marginLeft: '16px' } } },
                 ul: { props: { style: { marginLeft: '16px' } } },
-                code: { component: HuskyCodeBlock },
+                ...huskyCodeOverrides,
                 table: { props: { style: { borderCollapse: 'collapse', width: '100%', marginBottom: '16px' } } },
                 thead: { props: { style: { backgroundColor: '#f5f5f5' } } },
                 th: { props: { style: { border: '1px solid #ddd', padding: '8px', textAlign: 'left' } } },

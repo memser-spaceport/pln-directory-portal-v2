@@ -8,7 +8,7 @@ import clsx from 'clsx';
 import { IUserInfo } from '@/types/shared.types';
 import { FloatingWidgets } from '@/components/page/member-info/components/FloatingWidgets';
 import { useLocalStorageParam } from '@/hooks/useLocalStorageParam';
-import { format } from 'date-fns-tz';
+import { eventDateText } from '@/services/events/event-labels/eventDateText';
 import { useUpcomingEvents } from '@/services/events/hooks/useUpcomingEvents';
 import Link from 'next/link';
 import { useMemberNotificationsSettings } from '@/services/members/hooks/useMemberNotificationsSettings';
@@ -83,12 +83,10 @@ export const UpcomingEventsWidget = ({ userInfo }: Props) => {
             <ul className={s.list}>
               {data.map((item) => {
                 try {
-                  const from = new Date(item.startDate);
-                  const to = new Date(item.endDate);
-
-                  const _from = format(from, 'MMM d');
-                  const _to = format(to, 'd');
-                  const _year = format(to, 'yy');
+                  const { startDate, endDate, timezone } = item;
+                  const _from = eventDateText({ date: startDate, timezone, pattern: 'MMM d' });
+                  const _to = eventDateText({ date: endDate, timezone, pattern: 'd' });
+                  const _year = eventDateText({ date: endDate, timezone, pattern: 'yy' });
 
                   return (
                     <Link

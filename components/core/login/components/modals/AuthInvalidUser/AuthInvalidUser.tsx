@@ -27,6 +27,8 @@ import { useGetDemoDayState } from '@/services/demo-day/hooks/useGetDemoDayState
 import s from './AuthInvalidUser.module.scss';
 import { clearAllAuthCookies } from '@/utils/third-party.helper';
 import { broadcastLogout } from '@/components/core/login/components/BroadcastChannel';
+import { stripApplySignInParamFromUrl } from '@/services/jobs/job-apply-resume';
+import { partnerSignUp } from '@/components/page/sign-in/partnerSignUp';
 
 interface ModalContent {
   title: string;
@@ -34,6 +36,8 @@ interface ModalContent {
   reason: string;
   /** ✕ in the corner instead of a Cancel button. */
   closeButton?: boolean;
+  /** Replaces the close for the ✕, Escape and backdrop click. */
+  onDismiss?: () => void;
   submit?: {
     label: ReactNode;
     onClick: () => void;
@@ -160,6 +164,13 @@ export function AuthInvalidUser() {
   useEffect(() => {
     function handleInvalidEmail(payload: InvalidEmailPayload) {
       const { code: errorType, email } = readInvalidEmailPayload(payload);
+
+      // The sign-in page of a partner app offers its own short sign-up in place (LAB-3563).
+      if (errorType === 'email_not_found' && partnerSignUp.offer(email)) {
+        triggerLoader(false);
+        analytics.onInvalidUserModalShown({ reason: errorType });
+        return;
+      }
       const isDemoDayDenied =
         errorType === 'no_demo_day_access' ||
         (isDemoDayScopePage(pathname) &&
@@ -211,6 +222,10 @@ export function AuthInvalidUser() {
             description: <EmailNotFoundDescription email={email} />,
             reason: 'email_not_found',
             closeButton: true,
+            onDismiss: () => {
+              stripApplySignInParamFromUrl();
+              handleModalClose();
+            },
             submit: {
               label: 'Sign up',
               onClick: () => {
@@ -271,7 +286,7 @@ export function AuthInvalidUser() {
       title={content.title}
       titleIcon={<WarningCircleIcon />}
       description={content.description}
-      onClose={content.closeButton ? handleModalClose : undefined}
+      onClose={content.closeButton ? (content.onDismiss ?? handleModalClose) : undefined}
       cancel={content.closeButton ? undefined : { onClick: content.onCancel ?? handleModalClose }}
       submit={
         content.submit

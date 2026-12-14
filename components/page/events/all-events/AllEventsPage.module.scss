@@ -1,0 +1,1468 @@
+@use 'styles/media';
+
+// The All Events page (LAB-3247), ported from prototypes/entries/events-page-redesign/
+// EventsPageRedesignPrototype.module.scss. Colours are the house token pairs; type sits on the PL scale
+// (12/16, 14/20, 16/24, 20/28, 24/32, 32/40). Every line of text is primary (#0a0c11) or secondary ink (#455468,
+// 7.9:1 on white); tertiary is for glyphs only. White cards on the bluish-grey page (#f1f5f9); 12px card radius,
+// 8px control radius. Differences from the prototype: the sticky offsets read the measured --app-header-height
+// (the prototype's nav was a fixed 80px), and the loading and error states are new.
+
+/* The page sits on the directory frame's bluish grey (DashboardPagesLayout's #f1f5f9), with white cards
+   on it (2026-11-18: "bg bluish grey and cards white"; it used to stay white like Home). */
+.shell {
+  background: var(--background-neutral-subtle, #f1f5f9);
+
+  > section,
+  > section > main {
+    background: var(--background-neutral-subtle, #f1f5f9);
+  }
+
+  /* The frame pads its content 30px 24px from 1024px; the page brings its own. */
+  > section > main {
+    @include media.breakpoint-1024 {
+      padding: 0;
+    }
+  }
+
+  /* The filter rail slides in from the left as the content glides over (`usePageMotion`, the same 200ms). The frame
+     hides an empty aside, so it runs each time the rail opens; closing has no slide. */
+  > section > aside {
+    @include media.breakpoint-1024 {
+      animation: railIn 200ms cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes railIn {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+/* The rail, when open: the frame's aside sizes it; this only fills it. */
+.railWrap {
+  height: 100%;
+}
+
+// Icon-only: a 28px hit area around the 16px sidebar mark, grey hover disc like the calendar's arrows.
+.hide {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  margin-right: 12px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--foreground-neutral-secondary, #455468);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+    color: var(--foreground-neutral-primary, #0a0c11);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 1px;
+  }
+}
+
+.page {
+  // The head's white bleeds to the page edges (LAB-3576); `clip` keeps those layers from widening the page without
+  // breaking sticky, as `hidden` would.
+  --head-ground: var(--background-base-white, #ffffff);
+  overflow-x: clip;
+  width: 100%;
+  min-height: 100vh;
+  padding: 32px 0 80px;
+  background: var(--background-neutral-subtle, #f1f5f9);
+  color: var(--foreground-neutral-primary, #0a0c11);
+
+  @include media.mobile-only {
+    padding: 20px 0 96px;
+  }
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+
+  @include media.mobile-only {
+    padding: 0 16px;
+  }
+}
+
+// DS Button is inline-block, so an svg child rides the baseline and `gap` is ignored.
+.btn.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* ---------- Header ---------- */
+
+/* The title, the description and "My Submissions" on white, full width, over the grey list (LAB-3576, the prototype's
+   `?head=white`, from the R&D mock): a spread box-shadow clipped to the header's own height carries the white to the
+   page edges, so the content column and every measurement stay as they are. Its top margin covers the page's top
+   padding, so the white starts under the site header; its bottom padding is the gap above the sticky head. "My
+   Submissions" sits on the description's line (`last baseline`; flex-end is the fallback). */
+.header {
+  display: flex;
+  align-items: flex-end;
+  align-items: last baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: -32px;
+  padding-top: 32px;
+  padding-bottom: 28px;
+  background: var(--head-ground);
+  box-shadow: 0 0 0 100vmax var(--head-ground);
+  clip-path: inset(0 -100vmax);
+
+  // Phones: the title and "My Submissions" share a row; the description runs under both.
+  @include media.mobile-only {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 16px;
+    margin-top: -20px;
+    padding-top: 20px;
+    padding-bottom: 20px;
+  }
+}
+
+.headerText {
+  @include media.mobile-only {
+    display: contents;
+  }
+}
+
+.title {
+  margin: 0;
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 600;
+
+  @include media.mobile-only {
+    font-size: 24px;
+    line-height: 32px;
+  }
+}
+
+.lede {
+  margin: 4px 0 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--foreground-neutral-secondary, #455468);
+
+  @include media.mobile-only {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+  }
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-secondary, #455468);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--foreground-brand-primary, #1b4dff);
+    text-decoration: underline;
+  }
+}
+
+/* "Go to that page" (the prototype of 2026-12-08): the DS ArrowBackIcon mirrored, as the DS has no forward arrow
+   (ArrowUpRight means leaving the site). 14px like the text, in the link's own ink. */
+.textLinkIcon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  transform: scaleX(-1);
+}
+
+/* In the header the link is inline text with the arrow on its line: as inline-flex its last baseline came from the
+   arrow's bottom edge, 2.5px above the description's line. */
+.headerActions .textLink {
+  display: inline;
+
+  .textLinkIcon {
+    display: inline-block;
+    margin-left: 4px;
+    vertical-align: -2px; // centres the 14px arrow on the 14px text's x-height
+  }
+}
+
+/* "Submit an event" in the sticky bars (LAB-3576): the DS filled primary Button's classes on the link, at the
+   toolbar's 32px from 1024px and the Filters bar's 28px below it. */
+.toolbarSubmit.toolbarSubmit,
+.mobileSubmit.mobileSubmit {
+  flex-shrink: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.toolbarSubmit.toolbarSubmit {
+  display: none;
+  height: 32px;
+  padding: 0 12px;
+
+  @include media.breakpoint-1024 {
+    display: inline-flex;
+  }
+}
+
+.mobileSubmit.mobileSubmit {
+  height: 28px;
+  padding: 0 10px;
+}
+
+/* ---------- City header ---------- */
+
+/* A city chosen: the top of the list becomes where you are and the way back. The dated list follows it with no heading
+   between. */
+.cityHeader {
+  // The list starts right under the header, as in the prototype (P13).
+  margin-top: 24px;
+}
+
+// The list's top band: the layout's 24px is the gap above it.
+.listBands > :first-child {
+  margin-top: 0;
+}
+
+.listBands {
+  margin-bottom: 24px;
+}
+
+// The city's gradient art with its three-letter code (LAB-3540 section 5): 64px, as the old picture.
+.cityArt {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+}
+
+.cityCode {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(10, 12, 17, 0.25);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.cityHeaderRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.cityHeaderTitle {
+  margin: 0;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+}
+
+.cityHeaderMeta {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+/* ---------- Toolbar ---------- */
+
+/* The sticky head (LAB-3576, the prototype of 2026-12-08): the toolbar, the Filters bar (below 1024px), the focus area
+   pills and the location pills stick under the site header as one block, so the quick filters and "Submit an event"
+   stay in reach. On the head's white, full width: a full-width ::before behind the content carries the white and, once
+   the block floats, its drop; ::after is the hairline that closes the band. Its height changes (rows wrap), so the page
+   measures it into `--events-stuck`, its resting bottom, where the date labels and the side calendar stick. From 1024px
+   `top` is the site header's height. Below it the page sets `top` (useStickyHead): the When tabs slide under the site
+   header, and while the visitor scrolls down the block slides further up so only the Filters bar stays. */
+.controls {
+  position: sticky;
+  top: var(--app-header-height, 80px);
+  // One under the site header (.layout__header, 5): at 5 too it came later in the page and painted over the header's
+  // menus (More, search results, account). The year and month menus portal to the body, so they don't depend on it.
+  z-index: 4;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  background: var(--head-ground);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 -100vmax;
+    z-index: -1;
+    background: var(--head-ground);
+    transition: box-shadow 0.15s ease;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: -100vmax;
+    right: -100vmax;
+    bottom: 0;
+    border-bottom: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  }
+
+  // From 1024px: 12px of the head's white above the toolbar, so once stuck the buttons don't touch the site header. The
+  // equal negative margin tucks it into the header's bottom padding, so the resting layout doesn't move.
+  @media (min-width: 1024px) {
+    margin-top: -12px;
+    padding-top: 12px;
+  }
+
+  // Phones and tablets: the pill rows above the Filters bar, so sliding the block up leaves the bar under the site
+  // header. Only `top` moves, never the height, so nothing under it jumps.
+  @media (max-width: 1023px) {
+    display: flex;
+    flex-direction: column;
+    transition: top 0.2s ease;
+  }
+
+  @include media.mobile-only {
+    margin-bottom: 16px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+// Floating: a soft drop under the band, so the cards read as passing beneath it.
+.controlsStuck::before {
+  box-shadow: 0 10px 12px -10px rgba(14, 15, 17, 0.16);
+}
+
+// The When tabs, Past's year and, from 1024px, More filters, the view switch, Share and Submit: the top row of
+// `.controls`. The tabs sit on its bottom hairline (their underline replaces it under the active tab); the controls
+// on the right ride 8px above it. Phones: the tabs carry their own hairline.
+.toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  flex-wrap: wrap;
+
+  @include media.mobile-only {
+    position: relative;
+    margin-bottom: 0;
+    border-bottom: none;
+  }
+}
+
+/* The When switch and Past's year: as tall as the switch, and wide enough for the switch with a year beside it, so the
+   bar is the same on every tab and in every view (LAB-3418; Calendar has the switch too since LAB-3460). On phones it fills
+   the row, with a second one under it for the year and Embed. */
+.toolbarStart {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 384px;
+  min-height: 38px;
+
+  @include media.mobile-only {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    min-width: 0;
+    min-height: 74px;
+  }
+}
+
+/* From 1024px: More filters, the view switch, Share and "Submit an event", 8px above the hairline. */
+.toolbarActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+
+  &:empty {
+    display: none;
+  }
+
+  @include media.mobile-only {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+  }
+}
+
+/* The embed (LAB-3352, the prototype's `?embed=1`): the view alone on the page's grey, then a link to the full page.
+   No site header or toolbar above it, so the List's sticky dates stick at the top of the frame. */
+.embedPage {
+  --app-header-height: 0px;
+  min-height: 100vh;
+  padding: 16px;
+  background: var(--background-neutral-subtle, #f1f5f9);
+  color: var(--foreground-neutral-primary, #0a0c11);
+
+  .dayHeading {
+    top: 16px;
+  }
+}
+
+.embedFoot {
+  margin-top: 16px;
+}
+
+.toolbarEnd {
+  /* Under 1024px the MobileFilterWrapper bar carries both Filters and View. No padding of its own: `.toolbarActions`
+     around it keeps all its controls 8px above the hairline, so More filters and the views line up with Share and
+     "Submit an event". */
+  display: none;
+  align-items: center;
+  gap: 8px;
+
+  @include media.breakpoint-1024 {
+    display: flex;
+  }
+}
+
+/* The rail's door: a bordered control the height of the view switch, count in the rail's badge. */
+.filtersBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  border-radius: 8px;
+  background: var(--background-base-white, #ffffff);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  cursor: pointer;
+
+  svg {
+    color: var(--foreground-neutral-secondary, #455468);
+  }
+
+  &:hover {
+    background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+}
+
+.filtersBtnOpen,
+.filtersBtnOpen:hover {
+  border-color: var(--border-brand-subtle, #aebfff);
+  background: var(--background-brand-soft-surface, #f2f5ff);
+  color: var(--foreground-brand-primary, #1b4dff);
+
+  svg {
+    color: currentColor;
+  }
+}
+
+/* The design system's Tabs, "enclosed" variant (LAB-3425), transcribed from pl-design-system/components/Tabs, which
+   this app cannot import: a grey track with 4px padding and gap, 6px-radius tabs in label-sm, white on hover, the active
+   one white with shadow-sm. Two deviations (LAB-3424 section 6): the track is transparent-dark-6, because the DS track's
+   background-neutral-subtle is this page's own grey; and a tab is 24px tall (track 32px), not the DS md 40px, so the
+   bar has one control height with the 32px Filters and Share buttons (LAB-3576, the prototype of 2026-12-07). Only the
+   view switch wears it now; the calendar's Week | Month keeps its own, in Calendar.module.scss. */
+.viewSwitch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--transparent-dark-6, rgba(14, 15, 17, 0.06));
+}
+
+.viewBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 12px 0 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
+  color: var(--foreground-neutral-secondary, #455468);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 120ms;
+
+  &:hover {
+    background: var(--background-base-white, #ffffff);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 1px;
+  }
+}
+
+.viewBtnActive {
+  background: var(--background-base-white, #ffffff);
+  color: var(--foreground-neutral-primary, #0a0c11);
+  box-shadow: var(--shadow-sm, 0px 1px 2px 0px rgba(14, 15, 17, 0.06), 0px 1px 3px 0px rgba(14, 15, 17, 0.12));
+}
+
+/* Live & upcoming | Past (LAB-3418): the design system's Tabs, *line* variant (LAB-3576, the prototype's redo of
+   2026-12-07, from pl-design-system/components/Tabs): label-sm, 8/16 padding, a 2px brand underline on the active tab
+   pulled 1px down onto the toolbar's hairline. Phones: equal halves of the whole row on their own hairline, so the
+   year goes under the tabs and moves nothing; a label never wraps. */
+.whenSwitch {
+  display: flex;
+  align-items: flex-end;
+
+  @include media.mobile-only {
+    flex: 1 1 100%;
+    border-bottom: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  }
+}
+
+.scopeBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px 10px;
+  margin-bottom: -1px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
+  color: var(--foreground-neutral-secondary, #455468);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 120ms,
+    border-color 120ms;
+
+  // The first tab starts on the content edge, under the title.
+  &:first-child {
+    padding-left: 0;
+  }
+
+  &:hover {
+    color: var(--foreground-neutral-primary, #0a0c11);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: -2px;
+    border-radius: 4px;
+  }
+
+  @include media.mobile-only {
+    &,
+    &:first-child {
+      flex: 1 1 0;
+      justify-content: center;
+      padding-left: 12px;
+      padding-right: 12px;
+    }
+  }
+}
+
+.scopeBtnActive,
+.scopeBtnActive:hover {
+  color: var(--foreground-brand-primary, #1b4dff);
+  border-bottom-color: var(--foreground-brand-primary, #1b4dff);
+
+  .scopeCount {
+    background: var(--background-brand-soft-surface, #f2f5ff);
+    color: var(--foreground-brand-primary, #1b4dff);
+  }
+}
+
+/* The design system's badge: full round, 12/16 500 in secondary ink. Its neutral-subtle ground is the page's grey, so
+   it is neutral-subtle on the white head (LAB-3576). */
+.scopeCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--background-neutral-subtle, #f1f5f9);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+/* The room of a three-digit badge, only while Past has no count (loading, or failed): the badge then takes its own. */
+.scopeSlot {
+  display: inline-flex;
+  min-width: 41px;
+}
+
+/* Past's year (LAB-3418): SortDropdown dressed as the Filters button (32px, muted border, primary ink, grey caret).
+   Doubled class beats the trigger's own. */
+.yearPicker.yearPicker {
+  margin-bottom: 8px;
+  height: 32px;
+  padding: 0 10px 0 12px;
+  gap: 6px;
+  border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  font-family: inherit;
+  letter-spacing: normal;
+  color: var(--foreground-neutral-primary, #0a0c11);
+
+  svg {
+    color: var(--foreground-neutral-secondary, #455468);
+  }
+
+  &:hover {
+    background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+}
+
+/* Phones and tablets: the directory's Filters pill + sheet, then "Submit an event" (LAB-3576). Last in the sticky head
+   (CSS order), so it is what stays under the site header while the pill rows slide away. Hidden from 1024px, where the
+   toolbar holds all of it. */
+.mobileFilters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  order: 2;
+  margin-top: 8px;
+  padding-block: 8px;
+  background: var(--head-ground);
+
+  @include media.breakpoint-1024 {
+    display: none;
+  }
+}
+
+/* The focus area pills, then the location pills 8px under them: one block of quick filters. */
+.pillRows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  @media (max-width: 1023px) {
+    margin-top: 12px;
+  }
+
+  // A 44px hit area round each pill on touch screens (the prototype's review fix 2): the rows step apart so the areas
+  // meet rather than overlap.
+  @media (pointer: coarse) {
+    gap: 16px;
+  }
+}
+
+/* Applied filters as removable chips, while the rail is closed (control chips: grey ✕, brand hover). */
+.chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+/* With the rail open on desktop, the rail itself shows what is applied. */
+.chipsRailOpen {
+  @include media.breakpoint-1024 {
+    display: none;
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 999px;
+  background: var(--background-base-white, #ffffff);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--border-brand-subtle, #aebfff);
+    color: var(--foreground-brand-primary, #1b4dff);
+  }
+
+  &:hover .chipX {
+    color: currentColor;
+  }
+}
+
+.chipX {
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.clear {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* ---------- Layout ---------- */
+
+/* A year picked on Past scrolls here (LAB-3418): under the site header, the toolbar where it stays in view (the page
+   measures it) and the layout's own gap. */
+.layout {
+  margin-top: 24px;
+  scroll-margin-top: calc(var(--events-stuck, calc(var(--app-header-height, 80px) + 144px)) + 24px);
+
+  @include media.mobile-only {
+    margin-top: 16px;
+    scroll-margin-top: calc(var(--events-stuck, calc(var(--app-header-height, 80px) + 144px)) + 16px);
+  }
+}
+
+.main {
+  min-width: 0;
+}
+
+/* Arriving from a link to one event (?event=): its tile / row is marked. */
+.highlight.highlight {
+  border-color: var(--foreground-brand-primary, #1b4dff);
+  box-shadow: 0 0 0 1px var(--foreground-brand-primary, #1b4dff);
+}
+
+/* ---------- Card parts ---------- */
+
+/* The list card's foot: the faces, the count, the access note. */
+.cardFoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.cardCount {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+// Access as meta text, same ink and size as the count it follows (not a Badge, 2026-11-17).
+.cardAccess {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-secondary, #455468);
+
+  > span:first-child {
+    margin-right: 4px;
+  }
+}
+
+// The faces and "N going" as one unit, so a narrow card wraps them together (LAB-3353).
+.goingFaces {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+// Facepile + "N went" as one press on a Past card (P1; the prototype's `.goingLink`): opens the drawer on who went.
+// The whole pair is the hit area; the count turns brand + underline on hover, the control lineage's hover.
+.goingLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: -2px -4px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:hover .cardCount {
+    color: var(--foreground-brand-primary, #1b4dff);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 1px;
+  }
+}
+
+// TeamFollowBlock's facepile, at 20px.
+.facepile {
+  display: inline-flex;
+
+  img {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--background-base-white, #ffffff);
+    background: var(--background-base-white, #ffffff);
+    object-fit: cover;
+
+    & + img {
+      margin-left: -6px;
+    }
+  }
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  background: var(--background-base-white, #ffffff); // a white card on the grey page
+  text-align: center;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.emptyText {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+/* ---------- List (Luma's events list, 2026-11-17) ----------
+   A date column (day over weekday, sticky while its events scroll), a dotted timeline with a
+   dot per day, and the day's cards beside it. */
+
+// On desktop the cards end at the right edge of the 4th of 5 columns with 12px gaps (LAB-3424 section 7). With the side
+// calendar (LAB-3540) the 5th column is the calendar's, and `.listGrid` sets the width. Below 1200px they fill it.
+@mixin list-width {
+  @include media.desktop {
+    max-width: calc((100% - 4 * 12px) * 4 / 5 + 3 * 12px);
+  }
+}
+
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include list-width;
+}
+
+/* With the side column (the prototype of 2026-12-04, "make event card shorter and right rail with calendar wider"): a
+   fixed 320px column 24px off the cards, which take the rest (LAB-3576; it was the 5th of five 12px-gap columns, from
+   LAB-3540). Below 1200px there is no side column: the list is full width. */
+.listGrid {
+  @include media.desktop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    column-gap: 24px;
+    align-items: start;
+
+    .timeline {
+      max-width: none;
+    }
+  }
+}
+
+.listCol {
+  min-width: 0;
+}
+
+// The side calendar, then You're going, Near you and Who hosts: sticky under the sticky head, as the date column. Capped
+// to the viewport, so its last card is never parked below the fold; it scrolls on its own, without a bar.
+.sidePane {
+  display: none;
+
+  @include media.desktop {
+    position: sticky;
+    top: calc(var(--events-stuck, calc(var(--app-header-height, 80px) + 144px)) + 16px);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    max-height: calc(100dvh - var(--events-stuck, calc(var(--app-header-height, 80px) + 144px)) - 32px);
+    overflow-y: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
+
+/* ---------- The recent past, above Today (LAB-3576, the R&D mock of 2026-12-08) ---------- */
+
+/* The bar: a dashed full-width press in the cards' column (past the 140px date column and its 32px gap). Dashed is the
+   product's mark for a slot holding something not shown here. Beside the side column it spans the column edge to
+   edge. */
+.pastBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-left: 172px;
+
+  @include list-width;
+
+  @include media.mobile-only {
+    padding-left: 0;
+  }
+}
+
+.listGrid .pastBar,
+.listGrid .todayRule {
+  @include media.desktop {
+    max-width: none;
+  }
+}
+
+.pastToggle {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px dashed var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  border-radius: 12px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-secondary, #455468);
+  cursor: pointer;
+
+  &:hover {
+    border-style: solid;
+    background: var(--background-base-white, #ffffff);
+    color: var(--foreground-neutral-primary, #0a0c11);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+}
+
+/* "Today · Dec 8": a brand hairline across the list's width with the date centred on it, where the past ends and
+   what's coming starts. With the past open, "Hide past events" follows the right-hand line. */
+.todayRule {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 24px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--foreground-brand-primary, #1b4dff);
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--foreground-brand-primary, #1b4dff);
+    opacity: 0.4;
+  }
+
+  @include list-width;
+}
+
+.todayHide {
+  order: 1;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-secondary, #455468);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--foreground-brand-primary, #1b4dff);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -12px -8px;
+    }
+  }
+}
+
+/* Past days (the unfolded past and the Past tab): the dates go quiet with their cards. */
+.timelinePast .dayHeading {
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+// "Show all N past events" under the recent list: under the cards, past the 140px date column and its 32px gap.
+.listMore {
+  padding: 8px 0 0 172px;
+
+  @include media.mobile-only {
+    padding-left: 0;
+  }
+}
+
+.listMoreBtn {
+  padding: 8px 14px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 8px;
+  background: var(--background-base-white, #ffffff);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+}
+
+.day {
+  position: relative;
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  column-gap: 32px;
+  padding-bottom: 24px;
+  // A date picked in the side calendar lands under the site header and the sticky toolbar, as the date column's top.
+  scroll-margin-top: calc(var(--events-stuck, calc(var(--app-header-height, 80px) + 144px)) + 16px);
+
+  // The dotted line, running through every day.
+  &::before {
+    content: '';
+    position: absolute;
+    top: 10px;
+    bottom: 0;
+    left: 156px;
+    border-left: 1px dashed var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  }
+
+  // One dot per day, level with the date.
+  &::after {
+    content: '';
+    position: absolute;
+    top: 7px;
+    left: 153px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  }
+
+  &:last-child::before {
+    display: none;
+  }
+
+  @include media.mobile-only {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+    padding-bottom: 20px;
+
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+}
+
+.dayHeading {
+  position: sticky;
+  // Under the header and the sticky controls (LAB-3550: measured by the page; 101px for the toolbar and one row of
+  // pills until it is) + 16.
+  top: calc(var(--events-stuck, calc(var(--app-header-height, 80px) + 144px)) + 16px);
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  // 14/20, the cards' time line: at 16/24 a date read as another section title (LAB-3424). The 20px line is also centred
+  // on the timeline's dot.
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--foreground-neutral-primary, #0a0c11);
+
+  @include media.mobile-only {
+    position: static;
+    flex-direction: row;
+    gap: 6px;
+  }
+}
+
+.dayWeekday {
+  font-weight: 400;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.dayEvents {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hostFaces {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-top: 2px;
+
+  img {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1px solid var(--background-base-white, #ffffff);
+    background: var(--background-neutral-subtle, #f1f5f9);
+
+    & + img {
+      margin-left: -5px;
+    }
+  }
+}
+
+/* A past card, as the R&D mock draws it (2026-12-08, "all past events should be grayed out"): no fill on the page's
+   grey, a dashed outline, the picture faded to grey, the title in the secondary ink. Still a press (it opens the ended
+   drawer); hover brings back the white. Declared before `.card` is fine: the doubled class wins. */
+.cardPast.cardPast {
+  border-style: dashed;
+  background: transparent;
+
+  .thumb {
+    filter: grayscale(1);
+    opacity: 0.5;
+  }
+
+  .cardTitle {
+    color: var(--foreground-neutral-secondary, #455468);
+  }
+
+  &:hover {
+    background: var(--background-base-white, #ffffff);
+  }
+}
+
+// Roomier (LAB-3540 section 7): 24px inside, 24px between the text and the picture, 6px between lines.
+.card {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  width: 100%;
+  padding: 24px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 12px;
+  background: var(--background-base-white, #ffffff);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  }
+
+  &:hover .cardTitle {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+
+  @include media.mobile-only {
+    padding: 12px;
+    gap: 12px;
+  }
+}
+
+.cardBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+// The focus area tags: 4px above them and 8px under them, with the 6px line gap.
+.cardTags.cardTags {
+  margin: -2px 0 2px;
+}
+
+.cardWhen {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+// The AI Apps deploy status pill (DeploymentLogsModal `.status.statusLive`, LAB-3424 section 4), in the flow of the 14/20
+// time line and nudged onto its middle, so on a narrow card the time wraps beside it.
+.livePill {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  // P5 (LAB-3418): Polina's green one step darker on the DS ramp, so the 11px text reads at 6.1:1 on its tint over a
+  // white card (green-600 #0a9952 was 3.4:1; green-700 #048746 still 4.2:1). Same hue; the tint is unchanged.
+  color: var(--semantic-success-800, #046a37);
+  background: var(--background-success-subtle, rgba(10, 153, 82, 0.08));
+  vertical-align: 1px;
+}
+
+.cardTitle {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.cardMeta {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.pin {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.thumb {
+  flex-shrink: 0;
+  width: 112px;
+  height: 112px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--background-neutral-subtle, #f1f5f9);
+
+  @include media.mobile-only {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* Phones: production's MobileFilterWrapper sticky bar, on the page's own bluish grey (#f1f5f9), so it reads as part
+   of the page, not a band. Kept grey over the white bar LAB-3317 first asked for (decided 2026-11-19). The wrapper is
+   display: contents so the bar's sticky still works against the page. */
+.mobileBar {
+  display: contents;
+
+  // The head is the sticky block, so the shared bar is a plain flex item in it, on the head's white.
+  > div {
+    position: static;
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 0;
+    padding-block: 0;
+    background: var(--head-ground);
+  }
+
+  // On white the pills' faint shadow draws no edge: they get the card border.
+  > div button {
+    border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  }
+}
+
+// Touch screens: a 44px-tall hit area round the bar's presses and Submit, around their unchanged look.
+@media (pointer: coarse) {
+  .mobileSubmit.mobileSubmit,
+  .textLink,
+  .mobileBar button {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -8px -4px;
+    }
+  }
+
+  .textLink::after {
+    inset: -12px -8px;
+  }
+}
+
+// The view switch's glyphs take the label's ink (secondary at rest, primary when active/hovered).
+.viewIcon {
+  flex-shrink: 0;
+}
+
+/* ---------- Loading and error (new in production; the prototype had mock data) ---------- */
+
+.skeletonDay {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  column-gap: 32px;
+  padding-bottom: 24px;
+
+  @include list-width;
+
+  @include media.mobile-only {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+  }
+}
+
+.skeletonBlock {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    var(--border-neutral-secondary, #e2e8f0) 0%,
+    var(--background-neutral-subtle, #f1f5f9) 50%,
+    var(--border-neutral-secondary, #e2e8f0) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.skeletonDate {
+  width: 80px;
+  height: 40px;
+
+  // One line there, as `.dayHeading`.
+  @include media.mobile-only {
+    height: 20px;
+  }
+}
+
+.skeletonCard {
+  height: 140px;
+  border-radius: 12px;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.toastLink {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+}

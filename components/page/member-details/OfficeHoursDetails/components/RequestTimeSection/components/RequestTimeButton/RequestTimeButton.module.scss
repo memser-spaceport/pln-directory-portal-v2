@@ -1,0 +1,27 @@
+@use 'styles/mixins';
+
+.button.button.button {
+  @include mixins.glossy-primary-button;
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+// The "Intro requested" receipt (RequestIntroEntry), in the button's 34px box.
+.sent {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+}

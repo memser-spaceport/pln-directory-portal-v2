@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * The Calendar view, two modes in one card (Week | Month, Week the default since 2026-11-17), not two top-level views.
+ * The Calendar view, two modes in one card (Week | Month; Month the default on desktop since 2026-11-20, Week on phones), not two top-level views.
  *
  * MONTH — the events app's month grid, brought back (Nov 16 standup: "bring back the previous
  * calendar look"). Transcribed from event-drawer-redesign/EventsCalendarPage, which transcribed
@@ -13,7 +13,10 @@
  *   - today's disc is PL brand blue, not the app's #22c55e: white 600 text on that green is
  *     2.3:1, on brand blue it is 7:1 (AA);
  *   - a bar you are going to carries a check and 600 weight (the Going filter lists the same events);
- *   - a day number opens that day's week in Week.
+ *   - a day number opens that day's week in Week;
+ *   - the grid is the viewport's height (2026-11-20): the card is 100dvh minus the navbar, the
+ *     weeks share it evenly, and a week with more bars than fit shows "+n more this week", which
+ *     opens that week in Week. Switching to Month scrolls the card to the top of the screen.
  *
  * WEEK — the LabWeek 2023 schedule board, from the user's screenshot (2026-11-17), replacing the
  * hour-grid "Schedule" guessed before the real layout was seen: a header cell per day, events that
@@ -25,7 +28,7 @@
  */
 
 import clsx from 'clsx';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 
 import { Button } from '@/components/common/Button';
 import { CaretLeftIcon, CaretRightIcon, CheckIcon } from '@/components/icons';
@@ -34,9 +37,11 @@ import c from '../event-drawer-redesign/EventsCalendarPage.module.scss';
 import { startTime, timeLine } from '../event-drawer-redesign/format';
 
 import { DETAILS, addDays, at, iso, zoneOf, type CalEvent } from './mocks';
+import { useFocusColor, useFocusPalette } from './FocusColor';
 import { EventImage } from '../events-shared/EventImage';
 import { GoingTag } from '../events-shared/GoingTag';
 import k from './EventsCalendar.module.scss';
+import { MonthYearPicker } from './MonthYearPicker';
 
 export type CalMode = 'month' | 'week';
 
@@ -73,9 +78,17 @@ export function EventsCalendar({
   goingUids,
   highlightUid,
   onOpen,
+  initialMonth,
+  onMonthChange,
+  jump,
+  onPeriodChange,
 }: {
   events: CalEvent[];
   todayIso: string;
+  /** `?month=2026-03`: the month a link opens on (wins over the anchor). */
+  initialMonth?: string | null;
+  /** Writes the month on show back to the URL. */
+  onMonthChange?: (key: string) => void;
   /** The day the calendar opens on: the linked event, the chosen city's first event, or today. */
   anchorIso: string;
   mode: CalMode;
@@ -85,8 +98,24 @@ export function EventsCalendar({
   /** The city the page is scoped to. Unused since the Week board: each card names its own zone. */
   city?: string | null;
   onOpen: (uid: string, from: CalEvent[]) => void;
+  /** The page's Live & upcoming | Past tabs (2026-11-26): a press moves the calendar to that side of
+      today. `seq` changes on every press, so pressing the same tab twice still moves it. */
+  jump?: { to: 'today' | 'past'; seq: number } | null;
+  /** Reports whether the month / week on show ended before today, so the tabs follow the stepping. */
+  onPeriodChange?: (past: boolean) => void;
 }) {
-  const [month, setMonth] = useState(() => ({ year: at(anchorIso).getFullYear(), month: at(anchorIso).getMonth() }));
+  type YM = { year: number; month: number };
+  const [month, setMonthState] = useState<YM>(() => {
+    const m = initialMonth?.match(/^(\d{4})-(\d{2})$/);
+    if (m && +m[2] >= 1 && +m[2] <= 12) return { year: +m[1], month: +m[2] - 1 };
+    return { year: at(anchorIso).getFullYear(), month: at(anchorIso).getMonth() };
+  });
+  // The month on show is kept in the URL (`?month=2026-03`) so a link opens on it.
+  const setMonth = (next: YM | ((prev: YM) => YM)) => {
+    const value = typeof next === 'function' ? next(month) : next;
+    setMonthState(value);
+    onMonthChange?.(`${value.year}-${String(value.month + 1).padStart(2, '0')}`);
+  };
   // Schedule opens on the anchor, or on the first day with something on it from there.
   const [day, setDay] = useState(() => {
     const first = events
@@ -120,8 +149,50 @@ export function EventsCalendar({
           addDays(weekStart, 6),
         ).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
 
+  // The tabs follow the calendar: a month or week that ended before today reads as Past.
+  const shownEnd = mode === 'month' ? iso(new Date(month.year, month.month + 1, 0)) : addDays(weekStart, 6);
+  const periodPast = shownEnd < todayIso;
+  useEffect(() => {
+    onPeriodChange?.(periodPast);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [periodPast]);
+
+  // A tab press: Live & upcoming is Today; Past is the latest past event, capped at the last month /
+  // week that ended before today, so the landing period is wholly past and the tab holds.
+  useEffect(() => {
+    if (!jump) return;
+    if (jump.to === 'today') {
+      goToday();
+      return;
+    }
+    const cap =
+      mode === 'month'
+        ? iso(new Date(at(todayIso).getFullYear(), at(todayIso).getMonth(), 0))
+        : addDays(mondayOf(todayIso), -1);
+    const latest = events
+      .filter((e) => e.endDate < todayIso)
+      .map((e) => (e.endDate < cap ? e.endDate : cap))
+      .sort()
+      .pop();
+    const target = latest ?? cap;
+    setMonth({ year: at(target).getFullYear(), month: at(target).getMonth() });
+    setDay(target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jump?.seq]);
+
+  // Month fills the viewport, so switching to it brings the whole card on screen.
+  // Compared with the previous mode, not a "first run" flag: dev Strict Mode runs effects twice.
+  const frameRef = useRef<HTMLDivElement>(null);
+  const prevMode = useRef(mode);
+  useEffect(() => {
+    if (prevMode.current !== mode && mode === 'month') {
+      frameRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    prevMode.current = mode;
+  }, [mode]);
+
   return (
-    <div className={k.frame}>
+    <div ref={frameRef} className={clsx(k.frame, mode === 'month' && k.frameFit)}>
       <div className={k.bar}>
         <div className={k.modes} role="tablist" aria-label="Calendar mode">
           {(['week', 'month'] as CalMode[]).map((m) => (
@@ -137,9 +208,28 @@ export function EventsCalendar({
             </button>
           ))}
         </div>
-        <h3 className={k.label}>{label}</h3>
+        {/* Week keeps its range as the heading; in Month the picker below says the month itself. */}
+        {mode === 'week' && <h3 className={k.label}>{label}</h3>}
         <div className={k.nav}>
-          <Button style="border" variant="neutral" size="s" onClick={goToday}>
+          {/* Jump to a month of any year (2026-11-26), beside the steppers it shortcuts. */}
+          <MonthYearPicker
+            year={mode === 'month' ? month.year : at(day).getFullYear()}
+            month={mode === 'month' ? month.month : at(day).getMonth()}
+            label={mode === 'month' ? label : at(day).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+            events={events}
+            onPick={(year, m) => {
+              setMonth({ year, month: m });
+              // Week lands on the month's first day with something on it, else the 1st.
+              const first = iso(new Date(year, m, 1));
+              const last = iso(new Date(year, m + 1, 0));
+              const busy = events
+                .filter((e) => e.endDate >= first && e.startDate <= last)
+                .map((e) => (e.startDate < first ? first : e.startDate))
+                .sort()[0];
+              setDay(busy ?? first);
+            }}
+          />
+          <Button style="border" variant="neutral" size="s" className={k.todayBtn} onClick={goToday}>
             Today
           </Button>
           <button
@@ -211,9 +301,10 @@ function MonthGrid({
   const first = iso(new Date(year, month, 1));
   const last = iso(new Date(year, month + 1, 0));
   const inMonth = events.filter((e) => e.endDate >= first && e.startDate <= last);
+  const [gridRef, capacity] = useBarCapacity(weeks.length);
 
   return (
-    <div className={k.month}>
+    <div ref={gridRef} className={k.month} style={{ '--weeks': weeks.length } as CSSProperties}>
       <div className={c.weekdays}>
         {WEEKDAYS.map((w) => (
           <span key={w}>{w}</span>
@@ -222,7 +313,11 @@ function MonthGrid({
       {weeks.map((week) => {
         const from = iso(week[0]);
         const to = iso(week[6]);
-        const bars = events.filter((ev) => ev.startDate <= to && ev.endDate >= from);
+        const all = events.filter((ev) => ev.startDate <= to && ev.endDate >= from);
+        // The grid is the viewport's height, so a busy week shows what fits and a "+n more" row.
+        const overflow = capacity !== null && all.length > capacity;
+        const bars = overflow ? all.slice(0, Math.max(capacity - 1, 0)) : all;
+        const hidden = all.length - bars.length;
         return (
           <div key={from} className={c.week}>
             {week.map((date, i) => {
@@ -255,16 +350,57 @@ function MonthGrid({
                 row={row + 2}
                 going={goingUids.has(ev.uid)}
                 highlighted={ev.uid === highlightUid}
+                ended={ev.endDate < todayIso}
                 onOpen={() => onOpen(ev.uid, inMonth)}
               />
             ))}
+            {hidden > 0 && (
+              <button
+                type="button"
+                className={k.more}
+                style={{ gridRow: bars.length + 2 }}
+                onClick={() => onOpenDay(from)}
+              >
+                +{hidden} more this week
+              </button>
+            )}
             {/* Keeps short weeks the app's height. */}
-            <span className={c.weekFill} style={{ gridRow: bars.length + 2 }} aria-hidden />
+            <span className={c.weekFill} style={{ gridRow: bars.length + (hidden > 0 ? 3 : 2) }} aria-hidden />
           </div>
         );
       })}
     </div>
   );
+}
+
+/**
+ * How many bar rows fit in one week row once the month grid is stretched to the viewport.
+ * The week row's fixed parts come from EventsCalendarPage.module.scss: the day number (8 + 24 + 4),
+ * the week's 8px bottom padding and 1px rule, the 1px fill row; each bar is 16px text + 4px padding
+ * (14px text on phones) with a 4px row gap.
+ */
+function useBarCapacity(weekCount: number) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [bars, setBars] = useState<number | null>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const head = (el.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0;
+      const weekH = (el.clientHeight - head) / weekCount;
+      const phone = window.matchMedia('(max-width: 639px)').matches;
+      const row = (phone ? 18 : 20) + 4;
+      const fixed = 36 + 8 + 1 + 1 + 4;
+      setBars(Math.max(1, Math.floor((weekH - fixed) / row)));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [weekCount]);
+
+  return [ref, bars] as const;
 }
 
 /** EventsCalendarPage's EventBar, transcribed (it is not exported there). */
@@ -275,6 +411,7 @@ function EventBar({
   row,
   going,
   highlighted,
+  ended,
   onOpen,
 }: {
   event: CalEvent;
@@ -283,20 +420,21 @@ function EventBar({
   row: number;
   going: boolean;
   highlighted: boolean;
+  ended: boolean;
   onOpen: () => void;
 }) {
   const detail = DETAILS[event.uid];
   const dayIndex = (d: string) => (at(d).getDay() + 6) % 7;
   const startCol = event.startDate < from ? 0 : dayIndex(event.startDate);
   const endCol = event.endDate > to ? 6 : dayIndex(event.endDate);
-  const color = detail.tags[0]?.color ?? '#1E88E5';
+  const color = useFocusColor(event.uid);
   const starts = event.startDate >= from;
 
   return (
     <button
       type="button"
       data-event-uid={event.uid}
-      className={clsx(c.bar, starts && c.barStart, going && k.barGoing, highlighted && k.barHighlight)}
+      className={clsx(c.bar, starts && c.barStart, going && k.barGoing, ended && k.ended, highlighted && k.barHighlight)}
       style={{
         gridColumn: `${startCol + 1} / ${endCol + 2}`,
         gridRow: row,
@@ -348,7 +486,7 @@ function WeekBoard({
   const single = (d: string) => inWeek.filter((e) => e.startDate === d && e.endDate === d).sort(byStart);
   const open = (uid: string) => onOpen(uid, [...spanning, ...days.flatMap(single)]);
 
-  const cardProps = { goingUids, highlightUid, onOpen: open };
+  const cardProps = { goingUids, highlightUid, onOpen: open, todayIso };
   const busyDays = days.filter((d) => single(d).length > 0);
 
   return (
@@ -403,6 +541,8 @@ type CardProps = {
   goingUids: Set<string>;
   highlightUid: string | null;
   onOpen: (uid: string) => void;
+  /** An event that ended before today is greyed, as on the list (2026-12-08). */
+  todayIso: string;
 };
 
 function DayHead({
@@ -439,17 +579,20 @@ function SpanCard({
   goingUids,
   highlightUid,
   onOpen,
+  todayIso,
 }: CardProps & { event: CalEvent; style?: CSSProperties }) {
   const detail = DETAILS[event.uid];
+  const color = useFocusColor(event.uid);
+  const palette = useFocusPalette(event.uid);
   return (
     <button
       type="button"
       data-event-uid={event.uid}
-      className={clsx(k.span, event.uid === highlightUid && k.cardHighlight)}
-      style={{ ...style, ...tint(event) }}
+      className={clsx(k.span, event.endDate < todayIso && k.ended, event.uid === highlightUid && k.cardHighlight)}
+      style={{ ...style, ...tint(color) }}
       onClick={() => onOpen(event.uid)}
     >
-      <EventImage uid={event.uid} className={k.spanThumb} />
+      <EventImage uid={event.uid} className={k.spanThumb} palette={palette} />
       <span className={k.spanText}>
         <span className={k.cardTitle}>{event.name}</span>
         <span className={k.cardMeta}>
@@ -463,16 +606,17 @@ function SpanCard({
 }
 
 /** A one-day event: title, first topic + "+n", local time, place with its zone. */
-function DayCard({ event, goingUids, highlightUid, onOpen }: CardProps & { event: CalEvent }) {
+function DayCard({ event, goingUids, highlightUid, onOpen, todayIso }: CardProps & { event: CalEvent }) {
   const detail = DETAILS[event.uid];
+  const color = useFocusColor(event.uid);
   const tags = detail.tags;
   const zone = zoneOf(detail);
   return (
     <button
       type="button"
       data-event-uid={event.uid}
-      className={clsx(k.card, event.uid === highlightUid && k.cardHighlight)}
-      style={tint(event)}
+      className={clsx(k.card, event.endDate < todayIso && k.ended, event.uid === highlightUid && k.cardHighlight)}
+      style={tint(color)}
       onClick={() => onOpen(event.uid)}
     >
       <span className={k.cardTitle}>{event.name}</span>
@@ -493,11 +637,10 @@ function DayCard({ event, goingUids, highlightUid, onOpen }: CardProps & { event
   );
 }
 
-/** The first topic's colour as a faint wash. The coloured left edge was removed 2026-11-17. */
-function tint(e: CalEvent) {
-  const color = DETAILS[e.uid].tags[0]?.color ?? '#1E88E5';
+/** The focus area's colour as a wash (10%, up from 6% on 2026-12-04 so areas tell apart). The coloured left edge was removed 2026-11-17. */
+function tint(color: string) {
   return {
-    background: `linear-gradient(${color}0f, ${color}0f), var(--background-base-white, #ffffff)`,
+    background: `linear-gradient(${color}1a, ${color}1a), var(--background-base-white, #ffffff)`,
   };
 }
 

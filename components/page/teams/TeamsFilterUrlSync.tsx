@@ -4,8 +4,10 @@ import { ReactNode, useEffect } from 'react';
 
 import { useTeamAnalytics } from '@/analytics/teams.analytics';
 import { setFilterAnalyticsCallback, useTeamFilterStore } from '@/services/teams';
+import { useTeamsFilterHydration } from '@/services/teams/useTeamsFilterHydration';
 
 import { FilterStoreUrlSync } from '@/components/common/filters/FilterStoreUrlSync';
+import { FilterHydrationMark } from '@/components/common/filters/FilterHydrationMark';
 
 /**
  * Teams filters in the browser — its Server Component never reads `searchParams` —
@@ -22,6 +24,7 @@ export function TeamsFilterUrlSync({ children }: { children: ReactNode }) {
 
   return (
     <FilterStoreUrlSync store={useTeamFilterStore} strategy="history">
+      <FilterHydrationMark store={useTeamsFilterHydration} />
       {children}
     </FilterStoreUrlSync>
   );

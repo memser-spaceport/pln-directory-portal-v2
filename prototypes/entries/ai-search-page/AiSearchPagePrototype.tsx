@@ -26,6 +26,8 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
+import { AiMarkOverride } from '@/prototypes/components/AiSearchIcon/AiSearchIcon';
+import { AgentMark } from '../agent/AgentMark';
 import { PrototypeNavBar } from '../nav-shared/PrototypeNavBar';
 import { newThreadId, seedThreads, type ChatThread } from '../ai-mode/threads';
 import { makeTurn } from '../ai-search/AnswerPanel';
@@ -37,19 +39,39 @@ import { teamScopeFromParams } from '../team-profile/aiSearchTab';
 import demo from '../team-profile/TeamProfile.module.scss';
 
 import { AiSearchPage } from './AiSearchPage';
+import type { ViewerKey } from '../agent/script';
+import { agentHandoffThread, agentTurn, createThreadAgent } from './agentActions';
 import { CHANGES, sharedChat, titleFor, withTitle, type SharedChat } from './mocks';
 import s from './AiSearchPagePrototype.module.scss';
 
 type Viewer = 'in' | 'out';
-type Start = 'new' | 'chat' | 'shared';
+type Start = 'agent' | 'new' | 'chat' | 'shared';
 
 export default function AiSearchPagePrototype() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
   const [viewer, setViewer] = useState<Viewer>('in');
-  const [start, setStart] = useState<Start>('new');
+  /* Opens on the chat brought over from the agent, unless a hand-off (`?q=`) brings its own. */
+  const [start, setStart] = useState<Start>(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('q') ? 'chat' : 'agent',
+  );
   const [showChanges, setShowChanges] = useState(false);
+  /* 2026-11-26 decision: AI agent chat IS the agent. It answers questions and does what the agent does,
+     with the same steps and confirm cards. (Versions 1 "agent acts, chat shows it" and 3 "Search | Agent
+     switch" were dropped.) `?role=` picks the member: portfolio founder (default), team lead, member. */
+  const [role, setRole] = useState<ViewerKey>('founder');
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const r = params.get('role');
+    if (r === 'lead' || r === 'member') setRole(r);
+  }, []);
+  const setParam = (key: string, value: string | null) => {
+    const url = new URL(window.location.href);
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+    window.history.replaceState(null, '', url);
+  };
 
   /* Signed in: the saved history. Signed out: this visit only, starting empty. */
   const [saved, setSaved] = useState<ChatThread[]>(() => seedThreads().map(withTitle));
@@ -57,23 +79,41 @@ export default function AiSearchPagePrototype() {
   const [activeId, setActiveId] = useState<number | null>(null);
   const [shared, setShared] = useState<SharedChat | null>(null);
 
+  /* A chat where the agent acted, first in History: the agent's own steps and cards, finished. Rebuilt per
+     member role, because what the agent may do follows the role. */
+  const agentThreadId = useRef<number | null>(null);
+  useEffect(() => {
+    const thread = agentHandoffThread(role);
+    const old = agentThreadId.current;
+    agentThreadId.current = thread.id;
+    /* One copy, always: drop the previous one by id, and by title in case a hot reload lost the id. */
+    setSaved((prev) => [thread, ...prev.filter((x) => x.id !== old && x.title !== thread.title)]);
+    setActiveId((cur) => (cur === old || (old === null && start === 'agent') ? thread.id : cur));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role]);
+
   const signedIn = viewer === 'in';
   const threads = signedIn ? saved : visit;
   const setThreads = signedIn ? setSaved : setVisit;
 
   /* The review band's "Opens on" puts the page in a starting state. */
-  const openOn = useCallback(
-    (next: Start, list: ChatThread[]) => {
-      setStart(next);
-      setShared(next === 'shared' ? sharedChat() : null);
-      setActiveId(next === 'chat' ? (list[0]?.id ?? null) : null);
-    },
-    [],
-  );
+  const openOn = useCallback((next: Start, list: ChatThread[]) => {
+    setStart(next);
+    setShared(next === 'shared' ? sharedChat() : null);
+    setActiveId(
+      next === 'agent'
+        ? agentThreadId.current
+        : next === 'chat'
+          ? (list.find((x) => x.id !== agentThreadId.current)?.id ?? null)
+          : null,
+    );
+  }, []);
 
   const switchViewer = (next: Viewer) => {
     setViewer(next);
-    openOn(start === 'chat' && next === 'out' && visit.length === 0 ? 'new' : start, next === 'in' ? saved : visit);
+    /* Signed out has no saved history, so no chat from the agent either. */
+    const out = next === 'out' && (start === 'agent' || (start === 'chat' && visit.length === 0));
+    openOn(out ? 'new' : start, next === 'in' ? saved : visit);
   };
 
   /* A profile's Ask AI (member-ask-ai, team-profile) opens this page in a new
@@ -92,7 +132,13 @@ export default function AiSearchPagePrototype() {
   useEffect(() => {
     if (arrived.current) return;
     const params = new URLSearchParams(window.location.search);
-    const q = params.get('q')?.trim();
+    /* The agent's "Open in AI Search" (agent entry, LAB-3389) hands over every question of its chat as a
+       repeated `q`, all already answered: one new saved thread, in the history list, the agent's chat untouched. */
+    const qs = params
+      .getAll('q')
+      .map((x) => x.trim())
+      .filter(Boolean);
+    const q = qs[0];
     const about = params.get('about');
     const scope =
       about === 'member'
@@ -100,22 +146,36 @@ export default function AiSearchPagePrototype() {
         : about === 'team'
           ? teamScopeFromParams(params)
           : null;
+    /* `history=1`: arrive with the History rail open (the agent's "All AI Search chats", LAB-3389). */
+    const showHistory = params.get('history') === '1';
     if (!q) {
-      if (scope) {
+      if (scope || showHistory) {
         arrived.current = true;
-        setRequest({ nonce: Date.now(), scope });
+        setRequest({ nonce: Date.now(), scope, showHistory });
       }
       return;
     }
     arrived.current = true;
     const out = params.get('viewer') === 'out';
-    const turn = makeTurn(q, scope);
+    const answered = params.get('answered') === '1';
     const thread: ChatThread = {
       id: newThreadId(),
       createdAt: new Date(),
       scope,
       title: titleFor(q),
-      turns: [params.get('answered') === '1' ? { ...turn, shown: turn.answer, status: 'done' } : turn],
+      turns: (() => {
+        /* Requests the agent acted on arrive as its finished cards, never run again; questions are answered
+           here, as before. One script reads them in order, as the agent did. */
+        const r = params.get('role');
+        const arrivalRole: ViewerKey = r === 'lead' || r === 'member' ? r : 'founder';
+        const agent = createThreadAgent(arrivalRole);
+        return qs.map((question) => {
+          const reply = scope ? null : agent(question);
+          if (reply) return agentTurn(question, reply, arrivalRole, 'history');
+          const turn = makeTurn(question, scope);
+          return answered ? { ...turn, shown: turn.answer, status: 'done' as const } : turn;
+        });
+      })(),
     };
     if (out) {
       setViewer('out');
@@ -130,7 +190,7 @@ export default function AiSearchPagePrototype() {
   /* Production's /husky layout titles the tab "AI Chat | Protocol Labs Directory". */
   useEffect(() => {
     const before = document.title;
-    document.title = 'AI Search | Protocol Labs Directory';
+    document.title = 'AI agent chat | Protocol Labs Directory';
     return () => {
       document.title = before;
     };
@@ -141,7 +201,7 @@ export default function AiSearchPagePrototype() {
   const shownId = shared?.thread.id ?? activeId;
 
   return (
-    <>
+    <AiMarkOverride.Provider value={renderAgentMark}>
       <PrototypeNavBar
         hasUnreadNews={false}
         newsHref="/prototypes/homepage?state=signed-in"
@@ -177,12 +237,12 @@ export default function AiSearchPagePrototype() {
           <div className={demo.demoSwitch}>
             {(
               [
+                ['agent', 'Chat with actions'],
                 ['new', 'New chat'],
                 ['chat', 'A chat'],
-                ['shared', 'Shared link'],
               ] as const
             )
-              .filter(([key]) => key !== 'chat' || threads.length > 0)
+              .filter(([key]) => (key !== 'chat' || threads.length > 0) && (key !== 'agent' || signedIn))
               .map(([key, label]) => (
                 <button
                   key={key}
@@ -195,6 +255,32 @@ export default function AiSearchPagePrototype() {
               ))}
           </div>
         </div>
+        {signedIn && (
+          <div className={demo.demoGroup}>
+            <span className={demo.demoLabel}>Member</span>
+            <div className={demo.demoSwitch}>
+              {(
+                [
+                  ['founder', 'Portfolio founder'],
+                  ['lead', 'Team lead'],
+                  ['member', 'Member'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`${demo.demoBtn} ${role === key ? demo.demoBtnActive : ''}`}
+                  onClick={() => {
+                    setRole(key);
+                    setParam('role', key === 'founder' ? null : key);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className={demo.demoGroup}>
           <span className={demo.demoLabel}>URL</span>
           <code className={demo.demoLabel}>{shownId != null ? `/ai-search/${shownId}` : '/ai-search'}</code>
@@ -243,8 +329,12 @@ export default function AiSearchPagePrototype() {
         onSignIn={() => switchViewer('in')}
         onSignUp={() => switchViewer('in')}
         request={request}
+        canShare={false}
+        /* Signed out there is no member to act for: answers only. Re-keyed so a role change starts fresh scripts. */
+        key={role}
+        agentViewer={signedIn ? role : undefined}
       />
-    </>
+    </AiMarkOverride.Provider>
   );
 }
 
@@ -258,4 +348,10 @@ function memberScope(hasOfficeHours: boolean): AiSearchScope {
     experience: MOCK_EXPERIENCE,
     onOpen: (target) => window.open(`/prototypes/member-ask-ai#member-${target}`, '_blank'),
   });
+}
+
+/* AI agent chat is the agent (2026-11-26), so the page wears the agent's mark wherever it showed the AI search
+   glyph: the rail's heading, the new-chat banner, the header's AI badge (user, 2026-12-01). */
+function renderAgentMark({ size, className }: { size?: number; className?: string }) {
+  return <AgentMark size={size} className={className} />;
 }

@@ -1,0 +1,37 @@
+# design-system Specification
+
+## Purpose
+
+Shared UI behaviour that looks the same on every page. First rule: the copied state of a copy control (LAB-3480).
+
+## Requirements
+
+### Requirement: One copied state for a copy control
+
+A copy control SHALL show the copied state on the control itself for 2 seconds. A new press SHALL start the 2 seconds again, and the newest press SHALL win. Labels SHALL be "Copied" or "<Thing> copied", with no "!". A polite live region SHALL read the new label.
+
+#### Scenario: Copy succeeds
+
+- **WHEN** the member presses a copy control and the copy succeeds
+- **THEN** an icon becomes a tick, and the text, or for an icon-only control the name and tooltip, says the copied label
+- **AND** a control with no icon changes only its text, and no tick appears
+
+### Requirement: A refused copy says so
+
+When the browser has no clipboard or refuses the write, the control SHALL say "Copy failed" for 2 seconds, keep its own icon, and send no copy event.
+
+#### Scenario: Clipboard refused
+
+- **WHEN** the clipboard refuses the write
+- **THEN** the control says "Copy failed", shows no tick, and sends no copy event
+
+### Requirement: A menu copy item keeps the menu open
+
+A copy item in a Share menu SHALL show the menu's green tick and "Link copied" for 2 seconds, and the menu SHALL stay open. A refused copy SHALL say "Copy failed" with the link icon, and the menu SHALL stay open.
+
+#### Scenario: Copy link in a Share menu
+
+- **GIVEN** the open Share menu of a news story, a job (Refer) or an owned job row
+- **WHEN** the member presses "Copy link"
+- **THEN** the item says "Link copied" with a green tick, or "Copy failed" with the link icon, and the menu stays open
+- **AND** the share event goes out only when the copy succeeds

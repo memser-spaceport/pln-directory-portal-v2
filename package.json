@@ -22,6 +22,7 @@
     "prettier:check": "prettier --check ."
   },
   "dependencies": {
+    "@ai-sdk/ui-utils": "1.2.1",
     "@base-ui-components/react": "^1.0.0-beta.3",
     "@dicebear/collection": "^9.2.2",
     "@dicebear/core": "^9.2.2",
@@ -59,7 +60,7 @@
     "markdown-it": "^14.1.0",
     "markdown-to-jsx": "^7.4.7",
     "md-editor-rt": "^4.17.0",
-    "next": "16.4.3",
+    "next": "16.4.6",
     "nuqs": "^2.8.9",
     "posthog-js": "^1.232.6",
     "prismjs": "^1.29.0",
@@ -88,7 +89,7 @@
     "react-virtuoso": "^4.12.0",
     "recharts": "^2.15.1",
     "sass": "^1.88.0",
-    "sharp": "^0.33.5",
+    "sharp": "^0.35.5",
     "socket.io-client": "^4.7.4",
     "text-clipper": "^2.2.0",
     "video.js": "^8.23.4",
@@ -126,7 +127,7 @@
     "@vitest/coverage-v8": "^3.2.4",
     "esbuild": "^0.25.9",
     "eslint": "^9.39.4",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.4.6",
     "eslint-plugin-storybook": "^9.1.5",
     "jest": "^29.7.0",
     "jest-environment-jsdom": "^29.7.0",
@@ -149,6 +150,10 @@
       "react-dom": "19.2.5"
     },
     "vite-plugin-storybook-nextjs": "3.2.5",
-    "eslint-plugin-react-hooks": "7.0.1"
-  }
+    "eslint-plugin-react-hooks": "7.0.1",
+    "react-linkify": {
+      "linkify-it": "^5.0.2"
+    }
+  },
+  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
 }

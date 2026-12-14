@@ -1,0 +1,87 @@
+@use 'styles/media';
+
+// One height in every state. Phones: two rows of 70px tiles (12 + 28 + 2 + 16 + 12) and the 8px gap; from 640: one
+// 46px row. Fewer figures, or none on error, leave the space empty rather than move the list.
+.row {
+  min-height: 148px;
+
+  @include media.tablet-portrait {
+    min-height: 46px;
+  }
+}
+
+// Phones: a two-up grid of soft tiles, an odd last tile spanning the row. From 640: one row, a hairline between.
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+
+  @include media.tablet-portrait {
+    display: flex;
+    gap: 0;
+  }
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  @include media.mobile-only {
+    padding: 12px;
+    border-radius: 8px;
+    background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+
+    &:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @include media.tablet-portrait {
+    padding: 0 20px;
+    border-left: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+
+    &:first-child {
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+}
+
+.figure {
+  order: -1;
+  margin: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.statLabel {
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  white-space: nowrap;
+
+  // On the phone tiles' grey the tertiary grey fades; one step darker.
+  @include media.mobile-only {
+    color: var(--foreground-neutral-secondary, #455468);
+  }
+}
+
+// Placeholders take the exact line boxes of the figure and the label.
+.figureSkeleton {
+  display: block;
+  height: 28px;
+  line-height: 28px;
+}
+
+.labelSkeleton {
+  display: block;
+  height: 16px;
+  line-height: 16px;
+}

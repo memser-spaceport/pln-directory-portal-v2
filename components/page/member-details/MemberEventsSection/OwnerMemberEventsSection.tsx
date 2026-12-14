@@ -7,13 +7,13 @@ import { Button } from '@/components/common/Button';
 import { DetailsSectionGreyContentContainer } from '@/components/common/profile/DetailsSection';
 import { ConfirmDialog } from '@/components/core/ConfirmDialog';
 import { toast } from '@/components/core/ToastContainer';
+import { AddEventPicker } from '@/components/page/events/AddEventPicker';
 import { EventDrawer, eventGoingToastText } from '@/components/page/events/EventDrawer';
 import { useIrlGoingAccess } from '@/services/access-control/hooks/useIrlGoingAccess';
 import { useRemoveGoing } from '@/services/events/hooks/useEventDrawerMutations';
 import { useMyUpcomingEventUids } from '@/services/events/hooks/useMyUpcomingEventUids';
 import type { MemberProfileEvent } from '@/services/events/profile-events.types';
 
-import { AddEventPicker } from './AddEventPicker';
 import { EventCardMenu } from './EventCardMenu';
 import { MemberEventsSection, type MemberEventsSectionProps } from './MemberEventsSection';
 import s from './OwnerControls.module.scss';

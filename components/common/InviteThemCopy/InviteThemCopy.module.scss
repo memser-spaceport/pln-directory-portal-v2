@@ -1,0 +1,15 @@
+.root {
+  /* Each consumer sets the margin and the alignment. */
+  color: var(--foreground-neutral-secondary, #475569);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.link {
+  color: var(--foreground-brand-primary, #156ff7);
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

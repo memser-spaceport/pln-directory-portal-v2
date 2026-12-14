@@ -26,6 +26,8 @@ export function getCategoryLabel(category: PushNotification['category']): string
       return 'Network News';
     case 'AI_APP':
       return 'AI Apps';
+    case 'OFFICE_HOURS_REQUEST':
+      return 'Office hours';
     case 'SYSTEM':
     default:
       return 'System';

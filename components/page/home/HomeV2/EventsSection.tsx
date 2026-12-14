@@ -19,10 +19,12 @@ import { useCurrentUserStore } from '@/services/auth/store';
 import { EventsQueryKeys } from '@/services/events/constants';
 import { usePrefetchEventDetail } from '@/services/events/hooks/useEventDrawerQueries';
 import { useMyUpcomingEventUids } from '@/services/events/hooks/useMyUpcomingEventUids';
+import { eventTile } from '@/services/events/event-labels/eventTile';
+import { eventRangeText } from '@/services/events/event-labels/eventRangeText';
 import { SHOW_EVENT_DRAWER } from '@/utils/event-drawer';
 
 import { EVENTS_HREF } from './constants';
-import { eventCalendarHref, eventDay, eventMonth, eventRange } from './utils/upcomingEvents';
+import { eventCalendarHref } from './utils/upcomingEvents';
 import s from './HomeV2.module.scss';
 
 /** Loaded on the first press (or the hover before it), so Home doesn't ship the drawer (calendar, forms) to everyone. */
@@ -96,7 +98,8 @@ export function EventsSection({ events, total, signedIn }: { events: IHomeEvent[
 
       <ul className={s.roleList}>
         {events.map((ev, index) => {
-          const range = eventRange(ev.startDate, ev.endDate);
+          const range = eventRangeText(ev);
+          const tile = eventTile(ev.startDate, ev.timezone);
           const going = drawerMode && signedIn && goingUids.has(ev.uid);
           const goingCount = ev.goingCount && ev.goingCount > 0 ? ev.goingCount : 0;
           const onPress = () =>
@@ -104,8 +107,8 @@ export function EventsSection({ events, total, signedIn }: { events: IHomeEvent[
           return (
             <li key={ev.uid} className={clsx(s.roleRow, s.jobRow, drawerMode && s.eventRow)}>
               <span className={s.dateTile} aria-hidden>
-                <span className={s.dateMonth}>{eventMonth(ev.startDate)}</span>
-                <span className={s.dateDay}>{eventDay(ev.startDate)}</span>
+                <span className={s.dateMonth}>{tile.month}</span>
+                <span className={s.dateDay}>{tile.day}</span>
               </span>
               <span className={s.jobText}>
                 {drawerMode ? (

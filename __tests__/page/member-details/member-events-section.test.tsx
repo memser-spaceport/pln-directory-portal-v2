@@ -2,7 +2,7 @@
  * LAB-3217: the member profile's Events section, viewer view. Scenarios from the `profiles` spec delta of
  * `openspec/changes/lab-3211-event-drawer-and-profile-events`; copy strings are sentinels (design D8).
  */
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 const mockDrawer = jest.fn();
@@ -185,10 +185,30 @@ describe('MemberEventsSection (LAB-3217)', () => {
       upcomingEmpty: <p>No upcoming events on your profile yet.</p>,
     });
 
-    // The empty slot keeps the upcoming group, so both groups are labelled.
     expect(title()).toHaveTextContent(/^Events$/);
     expect(screen.getByText('No upcoming events on your profile yet.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add event' })).toBeInTheDocument();
+  });
+
+  it('an empty upcoming group has no "You\'re going to" label, with or without past events', () => {
+    const empty = <p>No upcoming events on your profile yet.</p>;
+    const { rerender } = renderSection({ isOwner: true, upcoming: [], upcomingTotal: 0, upcomingEmpty: empty });
+    expect(groupLabels()).toEqual(['Past events']);
+    expect(screen.getByText('No upcoming events on your profile yet.')).toBeInTheDocument();
+
+    rerender(
+      <MemberEventsSection
+        firstName="Ana"
+        isOwner
+        upcoming={[]}
+        upcomingTotal={0}
+        past={[]}
+        pastTotal={0}
+        upcomingEmpty={empty}
+      />,
+    );
+    expect(groupLabels()).toEqual([]);
+    expect(screen.getByText('No upcoming events on your profile yet.')).toBeInTheDocument();
   });
 
   it('renders a card menu from the slot, and the menu can open the drawer at the plans step', () => {
@@ -208,13 +228,19 @@ describe('MemberEventsSection (LAB-3217)', () => {
 });
 
 describe('prefetching the event before the press', () => {
-  it('loads the event when the pointer reaches a card, and on keyboard focus', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('loads the event once the pointer rests on a card for 150ms, and at once on keyboard focus', () => {
     mockPrefetchEvent.mockClear();
     renderSection();
     const [event] = UPCOMING;
     const press = screen.getByRole('button', { name: new RegExp(`^${event.name}, `) });
 
     fireEvent.pointerEnter(press);
+    act(() => jest.advanceTimersByTime(149));
+    expect(mockPrefetchEvent).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(1));
     expect(mockPrefetchEvent).toHaveBeenCalledWith(event.uid);
 
     mockPrefetchEvent.mockClear();

@@ -83,6 +83,7 @@ function toEventFields(value: Record<string, unknown>): ProfileEventFields | nul
     type: str(value.type),
     startDate,
     endDate: Number.isNaN(Date.parse(endDate)) ? startDate : endDate,
+    timezone: str(value.timezone),
     logo: str(value.logo),
     locationUid: str(value.locationUid),
     location: str(value.location),

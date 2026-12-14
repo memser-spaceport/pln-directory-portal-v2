@@ -64,8 +64,41 @@ describe('ReferMenu', () => {
     expect(writeText).toHaveBeenCalledWith(jobBoardShareUrl(role.uid, 'copy_link'));
     expect(writeText.mock.calls[0][0]).not.toContain('/jobs/openings/');
     expect(writeText.mock.calls[0][0]).not.toContain('greenhouse.example');
-    expect(screen.getByRole('menuitem', { name: 'Link copied!' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Link copied' })).toBeInTheDocument();
+    expect(document.querySelector('[data-copy-status]')).toHaveTextContent('Link copied');
     expect(onJobReferShared).toHaveBeenCalledWith(expect.objectContaining({ network: 'copy_link', job_id: 'role-1' }));
+  });
+
+  it('LAB-3480: keeps "Link copied" for 2 s with the menu open, then returns to "Copy link"', async () => {
+    jest.useFakeTimers();
+    render(<ReferMenu role={role} teamId="team-1" teamName="Lattice Compute" source="job-board" />);
+    openMenu();
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }));
+    await act(async () => {});
+    act(() => {
+      jest.advanceTimersByTime(1999);
+    });
+    expect(screen.getByRole('menuitem', { name: 'Link copied' })).toBeInTheDocument();
+    act(() => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(screen.getByRole('menuitem', { name: 'Copy link' })).toBeInTheDocument();
+    jest.useRealTimers();
+  });
+
+  it('LAB-3480: a refused copy says "Copy failed", keeps the link icon and sends no share event', async () => {
+    writeText.mockRejectedValueOnce(new Error('denied'));
+    render(<ReferMenu role={role} teamId="team-1" teamName="Lattice Compute" source="job-board" />);
+    openMenu();
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }));
+    await act(async () => {});
+
+    expect(writeText).toHaveBeenCalledWith(COPIED);
+    expect(screen.getByRole('menuitem', { name: 'Copy failed' })).toBeInTheDocument();
+    expect(document.querySelector('[data-copy-status]')).toHaveTextContent('Copy failed');
+    expect(onJobReferShared).not.toHaveBeenCalledWith(expect.objectContaining({ network: 'copy_link' }));
   });
 
   it('shares the drawer link on LinkedIn and X', () => {

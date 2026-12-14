@@ -3,6 +3,7 @@ import { RedirectType, redirect } from 'next/navigation';
 
 import Error from '@/components/core/error';
 import { TeamApplicantsView } from '@/components/page/team-details/TeamApplicants';
+import { TeamPageViewRecorder } from '@/components/page/team-details/TeamPageViewRecorder';
 import {
   applicantsEarlyRedirect,
   type CandidatesLinkFields,
@@ -130,6 +131,7 @@ async function Page(props: { params: Promise<ITeamDetailParams>; searchParams: P
 
   return (
     <div className={styles.applicants}>
+      <TeamPageViewRecorder teamUid={teamId} />
       <TeamApplicantsView
         teamId={teamId}
         teamName={team?.name ?? ''}

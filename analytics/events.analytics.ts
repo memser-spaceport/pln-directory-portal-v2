@@ -1,12 +1,29 @@
 import { IAnalyticsUserInfo } from '@/types/shared.types';
-import { EVENT_DRAWER_ANALYTICS, EVENTS_ANALYTICS, HOME_ANALYTICS_EVENTS } from '@/utils/constants';
+import {
+  ALL_EVENTS_ANALYTICS,
+  EVENT_DRAWER_ANALYTICS,
+  EVENTS_ANALYTICS,
+  EVENTS_SUBMIT_ANALYTICS,
+  HOME_ANALYTICS_EVENTS,
+} from '@/utils/constants';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { usePostHog } from 'posthog-js/react';
 import { IUpcomingEvents } from '@/types/irl.types';
 import { UpcomingEvent } from '@/services/events/hooks/useUpcomingEvents';
+import type { FilterParam } from '@/services/events/all-events.filters';
 
 /** Where the event drawer was opened from. */
-export type EventDrawerSource = 'home' | 'member-profile' | 'team-profile' | 'add-event' | 'digest';
+export type EventDrawerSource =
+  | 'home'
+  | 'member-profile'
+  | 'team-profile'
+  | 'add-event'
+  | 'digest'
+  | 'all-events'
+  | 'embed';
+
+/** Where the embed opens an event's details (LAB-3392): its own drawer, or LabOS in a new tab. */
+export type EmbedDetails = 'embed' | 'labos';
 
 export const useEventsAnalytics = () => {
   const postHogProps = usePostHog();
@@ -25,6 +42,55 @@ export const useEventsAnalytics = () => {
       console.error(e);
     }
   };
+
+  /**
+   * The submit form, the edit page and My Submissions. These events carry the viewer's uid and whether they are
+   * signed in, and never an email, a name or the event's text.
+   */
+  const captureSubmitEvent = (eventName: string, eventParams: Record<string, string | number | boolean | null>) => {
+    try {
+      if (!postHogProps?.capture) return;
+      const loggedInUserUid = useCurrentUserStore.getState().currentUser?.uid ?? null;
+      postHogProps.capture(eventName, { ...eventParams, loggedInUserUid, is_authenticated: !!loggedInUserUid });
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  function onEventsSubmitFormOpened() {
+    captureSubmitEvent(EVENTS_SUBMIT_ANALYTICS.ON_EVENTS_SUBMIT_FORM_OPENED, {});
+  }
+
+  /** `result`: what the backend made of it. `submitted` waits for approval. */
+  function onEventsSubmitFormSubmitted(params: { result: 'approved' | 'submitted' | 'draft' }) {
+    captureSubmitEvent(EVENTS_SUBMIT_ANALYTICS.ON_EVENTS_SUBMIT_FORM_SUBMITTED, {
+      result: params.result,
+    });
+  }
+
+  /** `status`: the HTTP status, null when the request never got an answer. */
+  function onEventsSubmitFormFailed(params: { status: number | null }) {
+    captureSubmitEvent(EVENTS_SUBMIT_ANALYTICS.ON_EVENTS_SUBMIT_FORM_FAILED, { status: params.status });
+  }
+
+  function onEventsMySubmissionsOpened() {
+    captureSubmitEvent(EVENTS_SUBMIT_ANALYTICS.ON_EVENTS_MY_SUBMISSIONS_OPENED, {});
+  }
+
+  /** `action`: a draft saved, a draft submitted, or changes saved to a submitted or approved event. */
+  function onEventsEventEdited(params: { eventUid: string; action: 'draft-saved' | 'submitted' | 'updated' }) {
+    captureSubmitEvent(EVENTS_SUBMIT_ANALYTICS.ON_EVENTS_EVENT_EDITED, {
+      event_uid: params.eventUid,
+      action: params.action,
+    });
+  }
+
+  function onEventsEventDeleted(params: { eventUid: string; from: 'edit-page' | 'my-submissions' }) {
+    captureSubmitEvent(EVENTS_SUBMIT_ANALYTICS.ON_EVENTS_EVENT_DELETED, {
+      event_uid: params.eventUid,
+      from: params.from,
+    });
+  }
 
   function onIrlLocationClicked(location: any) {
     const params = {
@@ -167,6 +233,83 @@ export const useEventsAnalytics = () => {
     captureEvent(EVENT_DRAWER_ANALYTICS.ON_EVENT_DRAWER_OPENED, { event_uid: params.eventUid, source: params.source });
   }
 
+  /** All Events (LAB-3247): the member switched view; `mode` only for the calendar. */
+  function onEventsViewChanged(params: { view: 'list' | 'calendar' | 'map'; mode?: 'week' | 'month' }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_VIEW_CHANGED, params);
+  }
+
+  /** All Events (LAB-3418): the member switched Live & upcoming | Past, in List or Map, or in Calendar by a press (LAB-3460). */
+  function onEventsWhenChanged(params: { when: 'upcoming' | 'past'; view: 'list' | 'calendar' | 'map' }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_WHEN_CHANGED, params);
+  }
+
+  /** All Events (LAB-3418): the member picked a year on Past, or every year (`all`). */
+  function onEventsYearChanged(params: { year: string; view: 'list' | 'calendar' | 'map' }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_YEAR_CHANGED, params);
+  }
+
+  /** All Events: Copy link in the Embed dialog put the embed link on the clipboard (LAB-3352, LAB-3365). */
+  function onEventsEmbedLinkCopied(params: {
+    view: 'list' | 'calendar' | 'map';
+    filters_count: number;
+    details: EmbedDetails;
+  }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_EMBED_LINK_COPIED, params);
+  }
+
+  /** All Events: Copy code in the Embed dialog put the iframe code on the clipboard (LAB-3365). */
+  function onEventsEmbedCodeCopied(params: {
+    view: 'list' | 'calendar' | 'map';
+    filters_count: number;
+    details: EmbedDetails;
+  }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_EMBED_CODE_COPIED, params);
+  }
+
+  /** The embed page loaded, with the host of the page that framed it (null opened directly). */
+  function onEventsEmbedViewed(params: {
+    view: 'list' | 'calendar' | 'map';
+    referrer_host: string | null;
+    details: EmbedDetails;
+  }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_EMBED_VIEWED, params);
+  }
+
+  /** All Events: one filter changed, with every value it now holds (empty when it was cleared). */
+  function onEventsFiltersApplied(params: { key: FilterParam; values: string[] }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_FILTERS_APPLIED, params);
+  }
+
+  /**
+   * All Events: a single city chosen, from the rail's City filter, Near you's "All <city> events", or a location pill
+   * that leaves one city (`pill`, LAB-3576). `tile` was Browse by city's, removed in LAB-3540.
+   */
+  function onEventsCitySelected(params: { city: string; from: 'tile' | 'filter' | 'near-you' | 'pill' }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_CITY_SELECTED, params);
+  }
+
+  /** All Events (LAB-3576): the bar above the List unfolded the recent past, with how many it shows. */
+  function onEventsPastUnfolded(params: { count: number }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_PAST_UNFOLDED, params);
+  }
+
+  /** All Events (LAB-3576): a row or link of "You're going" / "You went" (`going`) or "Who hosts" (`hosts`). */
+  function onEventsSideCardClicked(params: {
+    card: 'going' | 'hosts';
+    action: 'event' | 'profile' | 'host' | 'contributors';
+  }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_SIDE_CARD_CLICKED, params);
+  }
+
+  /** All Events (LAB-3394): the location dialog opened from Near you's rows, and a location saved there. */
+  function onEventsLocationDialogOpened(params: { from: 'add' | 'change' | 'no-events' }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_LOCATION_DIALOG_OPENED, params);
+  }
+
+  function onEventsLocationSaved(params: { from: 'add' | 'change' | 'no-events' }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_LOCATION_SAVED, params);
+  }
+
   function onEventGoingMarked(params: { eventUid: string; source: EventDrawerSource }) {
     captureEvent(EVENT_DRAWER_ANALYTICS.ON_EVENT_GOING_MARKED, {
       event_uid: params.eventUid,
@@ -190,6 +333,29 @@ export const useEventsAnalytics = () => {
     captureEvent(EVENT_DRAWER_ANALYTICS.ON_EVENT_ATTENDEES_OPENED, { event_uid: params.eventUid });
   }
 
+  /** LAB-3361: the drawer's Copy link (the `/events/all?event=<uid>` address). */
+  function onEventLinkCopied(params: { eventUid: string }) {
+    captureEvent(EVENT_DRAWER_ANALYTICS.ON_EVENT_LINK_COPIED, { event_uid: params.eventUid });
+  }
+
+  /** LAB-3361: the drawer's "Open in PL Events". */
+  function onEventEventsAppOpened(params: { eventUid: string }) {
+    captureEvent(EVENT_DRAWER_ANALYTICS.ON_EVENT_EVENTS_APP_OPENED, { event_uid: params.eventUid });
+  }
+
+  /** LAB-3361: previous / next in the drawer's toolbar; `eventUid` is the event it moved to. */
+  function onEventDrawerStepped(params: {
+    eventUid: string;
+    direction: 'previous' | 'next';
+    source: EventDrawerSource;
+  }) {
+    captureEvent(EVENT_DRAWER_ANALYTICS.ON_EVENT_DRAWER_STEPPED, {
+      event_uid: params.eventUid,
+      direction: params.direction,
+      source: params.source,
+    });
+  }
+
   /** `from`: the section header (the owner has upcoming events) or the empty state. */
   function onProfileEventAddClicked(params: { from: 'header' | 'empty-state' }) {
     captureEvent(EVENT_DRAWER_ANALYTICS.ON_PROFILE_EVENT_ADD_CLICKED, { from: params.from });
@@ -200,11 +366,32 @@ export const useEventsAnalytics = () => {
   }
 
   return {
+    onEventsSubmitFormOpened,
+    onEventsSubmitFormSubmitted,
+    onEventsSubmitFormFailed,
+    onEventsMySubmissionsOpened,
+    onEventsEventEdited,
+    onEventsEventDeleted,
     onEventDrawerOpened,
+    onEventsViewChanged,
+    onEventsWhenChanged,
+    onEventsYearChanged,
+    onEventsEmbedLinkCopied,
+    onEventsEmbedCodeCopied,
+    onEventsEmbedViewed,
+    onEventsFiltersApplied,
+    onEventsCitySelected,
+    onEventsPastUnfolded,
+    onEventsSideCardClicked,
+    onEventsLocationDialogOpened,
+    onEventsLocationSaved,
     onEventGoingMarked,
     onEventNotGoingMarked,
     onEventPlansSaved,
     onEventAttendeesOpened,
+    onEventLinkCopied,
+    onEventEventsAppOpened,
+    onEventDrawerStepped,
     onProfileEventAddClicked,
     onProfileEventRemoved,
     onIrlLocationClicked,

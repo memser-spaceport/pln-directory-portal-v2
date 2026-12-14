@@ -3,6 +3,16 @@ import '@testing-library/jest-dom';
 
 const push = jest.fn();
 
+// LAB-3457: these tests cover AI search's own History rail, which members outside the agent gate keep.
+jest.mock('@/services/labos-agent/hooks/useLabosAgentAccess', () => ({
+  useLabosAgentAccessState: () => 'off',
+  useLabosAgentAccess: () => false,
+}));
+jest.mock('@/services/labos-agent/hooks/useLabosAgentThreads', () => ({
+  useLabosAgentThreads: () => ({ rows: [], isPending: false, hasNextPage: false, refetch: jest.fn() }),
+  useDeleteLabosAgentThread: () => ({ mutateAsync: jest.fn() }),
+}));
+
 jest.mock('@/analytics/husky.analytics', () => ({
   useHuskyAnalytics: () => ({
     trackMobileHeaderToggleClicked: jest.fn(),
@@ -71,8 +81,8 @@ describe('LAB-2772: the AI chat page is AI Search at /ai-search', () => {
     expect(PAGE_ROUTES.HUSKY).toBe('/ai-search');
   });
 
-  it('titles the browser tab "AI Search"', () => {
-    expect(metadata.title).toBe('AI Search | Protocol Labs Directory');
+  it('titles the browser tab "AI Agent"', () => {
+    expect(metadata.title).toBe('AI Agent | Protocol Labs Directory');
     expect(String(metadata.description)).not.toMatch(OLD_TEXT);
   });
 

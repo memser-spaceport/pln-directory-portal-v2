@@ -8,6 +8,7 @@ import { EditButton } from '@/components/common/profile/EditButton';
 import { DetailsSectionHeader } from '@/components/common/profile/DetailsSection/components/DetailsSectionHeader';
 
 import { OfficeHoursDialog } from '../../../components/OfficeHoursDialog';
+import { ScheduleMeetingButton } from './components/ScheduleMeetingButton';
 
 import s from './OfficeHoursView.module.scss';
 import { useMemberAnalytics } from '@/analytics/members.analytics';
@@ -179,9 +180,10 @@ export const OfficeHoursView = ({
             <div className={s.col}>
               <div className={s.description}>{getDesc()}</div>
             </div>
-            {hasOfficeHours && !isOwner && showPastBookings && (
+            {hasOfficeHours && !isOwner && (
               <div className={s.primaryButtonWrapper}>
-                <span className={s.subtext}>{member.scheduleMeetingCount} past bookings</span>
+                <ScheduleMeetingButton member={member} userInfo={userInfo} className={s.scheduleButton} />
+                {showPastBookings && <span className={s.subtext}>{member.scheduleMeetingCount} past bookings</span>}
               </div>
             )}
             {showAddButton && (

@@ -9,9 +9,18 @@ export type ForumErrorInfo = {
 
 export type ForumFetchResult = { data: Response; error: null } | { data: null; error: ForumErrorInfo };
 
-export async function fetchForumActivity(url: string): Promise<ForumFetchResult> {
+type ForumFetchOptions = {
+  // The forum answers 401 to guests on these endpoints, so skip the call when there is no token.
+  requireAuth?: boolean;
+};
+
+export async function fetchForumActivity(url: string, options: ForumFetchOptions = {}): Promise<ForumFetchResult> {
   const cookieStore = await cookies();
   const authToken = getParsedValue(cookieStore.get('authToken')?.value);
+
+  if (options.requireAuth && !authToken) {
+    return { data: null, error: { status: '401', statusText: 'Unauthorized' } };
+  }
 
   const response = await fetch(url, {
     headers: {

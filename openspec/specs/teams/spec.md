@@ -50,3 +50,402 @@ Once `/teams` has loaded in the browser, filtering, sorting, the All and Followi
 - **GIVEN** a browser opens `/teams`, with or without filters in the URL
 - **WHEN** the page hydrates
 - **THEN** the browser console shows no hydration mismatch error
+
+### Requirement: Teams sort
+
+The toolbar's sort dropdown SHALL offer Default, A-Z (Ascending) and Z-A (Descending), with Default selected when the URL has no `sort`; Default is the API's team priority order (no `sort` sent; `Name,default` sends `name:default`). The mobile Filters bar SHALL offer A-Z and Z-A as before LAB-3573. The URL's `Field,dir` SHALL be sent lowercased as `field:dir`. The server page and the browser SHALL build the same query (`buildTeamsListQuery`), so the server page stays the list's key, and the collection card previews and pill counts SHALL send the same sort as the list.
+
+The Impact order (`sort=impact:desc`, LAB-3573) was withdrawn after stakeholder feedback: the list no longer offers or requests it.
+
+#### Scenario: Default order
+
+- **GIVEN** a viewer opens `/teams` with no `sort` param
+- **WHEN** the list loads
+- **THEN** the dropdown shows Default and the list request carries no `sort`
+
+### Requirement: Teams search sits by the page title
+
+The Teams list SHALL have one search field, named "Search teams" with the placeholder "Search for a team", next to "Teams (N)", for viewers with the `team.search.read` permission; others SHALL see no search field. It SHALL write the `searchBy` param after a 700 ms pause in typing, show the param's value when the page opens, and empty when Clear All runs. From 1024px it SHALL sit in the toolbar; below 1024px it SHALL sit under the "Teams (N)" header. The filter rail SHALL NOT have a Team Search section.
+
+#### Scenario: Search narrows the list
+
+- **GIVEN** a viewer with `team.search.read` on `/teams`
+- **WHEN** they type "spark" in the search by the title
+- **THEN** the URL gets `searchBy=spark` and the list shows the teams that match
+
+#### Scenario: No permission
+
+- **GIVEN** a viewer without `team.search.read`
+- **WHEN** they open `/teams`
+- **THEN** no search field shows, on desktop or mobile, and the rail has none either
+
+### Requirement: Teams quick-filter pills
+
+A row of pills SHALL sit under the toolbar: All, Startups, Investment funds, Research teams, New this month. One pill at most is pressed. Each pill except All SHALL show its count: the `total` of `/v1/teams-search` for that pill's params, in the page's sort, with the viewer's token only when signed in. Each pill SHALL set existing list params:
+
+| Pill             | Params                                                                          |
+| ---------------- | ------------------------------------------------------------------------------- |
+| All              | none of the pill params                                                         |
+| Startups         | `fundingStage=Pre-seed\|Seed\|Series A\|Series B\|Series C\|Series D\|Series E` |
+| Investment funds | `isFund=true`                                                                   |
+| Research teams   | `tags=DeSci\|Frontier Tech\|BCI`                                                |
+| New this month   | `isRecent=true` (teams created in the last 30 days)                             |
+
+Choosing a pill SHALL first clear every pill param — `fundingStage`, `isFund`, `investmentFocus`, `minTypicalCheckSize`, `maxTypicalCheckSize`, `tags`, `isRecent` — then set its own. Investment focus and check size are cleared because the rail applies them to funds only. `searchBy`, sort, the Following tab and the other rail filters SHALL stay. Pressing the pressed pill SHALL return to All. A pill is pressed when the set pill params are exactly its own (`fundingStage` and `tags` compared as sets, in any order); All is pressed when none is set; when some are set but match no pill, no pill is pressed. The pills and cards SHALL not show until the page's filters have been read from the URL. On the Following tab there are no pills, cards or header. New this month SHALL show only when its count is 10 or more, and SHALL stay hidden while its count is unknown (loading or failed), so it never flashes in and out. With it hidden, an `isRecent=true` link still filters the list, but no pill is pressed and no header shows, as for params that match no pill.
+
+#### Scenario: Switching pills
+
+- **GIVEN** `/teams?isFund=true&minTypicalCheckSize=10&searchBy=lab` with Investment funds pressed
+- **WHEN** the viewer presses Research teams
+- **THEN** the URL has `searchBy=lab&tags=DeSci|Frontier Tech|BCI` and no `isFund` or check size
+
+#### Scenario: Rail tags in another order
+
+- **GIVEN** the viewer checks BCI, DeSci and Frontier Tech in the rail's Tags
+- **WHEN** the pills render
+- **THEN** Research teams is pressed
+
+#### Scenario: Few new teams
+
+- **GIVEN** fewer than 10 teams joined in the last 30 days
+- **WHEN** an admin opens `/teams?isRecent=true`
+- **THEN** the list shows those teams, the New this month pill does not show, no pill is pressed and no header shows
+
+#### Scenario: Clear All
+
+- **GIVEN** a pill is pressed
+- **WHEN** the viewer presses Clear All in the rail
+- **THEN** the pill params leave the URL and All is pressed
+
+### Requirement: Teams collection cards at rest
+
+When no list filter and no search is set (sort, page, the Following tab and URL params the list does not track do not count), the page SHALL show three cards above the list: Startups ("Teams at Pre-seed to Series E"), Investment funds ("Teams with an investment fund profile") and Research teams ("Teams tagged DeSci, Frontier Tech or BCI"), with the same cover, panel, count and "See all" as the Members cards. Each card SHALL list the first 3 teams from `/v1/teams-search` with the pill's params, `limit=3` and the page's sort, each with its logo (or the default team logo), name and its first two industry tags joined with " · ", linking to `/teams/<uid>`. "See all" and a press anywhere on the card outside a team link SHALL apply that card's pill. While a card's preview has not arrived, placeholders SHALL hold the count and the three rows, each row a rounded square and two lines in the row's own size. If the preview fails, the count and the rows SHALL stay empty; the title, description and See all stay. An "All teams N" heading (N = the list total) SHALL sit between the cards and the list, at rest only. Any filter, search or pill SHALL hide the cards. The team grid SHALL fill the content width so its edges line up with the pills and cards.
+
+#### Scenario: See all
+
+- **GIVEN** the viewer at rest on `/teams`
+- **WHEN** they press See all on the Investment funds card
+- **THEN** the Investment funds pill is pressed and the cards go
+
+#### Scenario: Preview still loading
+
+- **GIVEN** the viewer at rest on `/teams`
+- **WHEN** a card's preview has not arrived
+- **THEN** that card shows its title, description and See all, and placeholders for the count and the three rows
+
+### Requirement: Teams collection header for a chosen pill
+
+When a pill other than All is pressed, the page SHALL show that collection's header above the list in place of the cards: its title and description (New this month: "Teams that joined in the last 30 days"), then a stats strip "N teams | N members | N projects | N posts this month" from `GET /v1/teams-search/stats` with the pill's own params only (not the search or other rail filters), with the viewer's token only when signed in. A zero figure SHALL be left out; a figure of 1 SHALL use the singular. Placeholders SHALL hold the figures while they load; if the stats fail, the strip SHALL not show and the title and description stay. There are no breakdown lists.
+
+#### Scenario: Funds header
+
+- **GIVEN** a viewer on `/teams`
+- **WHEN** they press Investment funds and then search for "capital"
+- **THEN** the header reads "Investment funds", "Teams with an investment fund profile" and the funds' totals, unchanged by the search
+
+### Requirement: Teams collections are for directory admins
+
+The pills, the collection cards, the "All teams N" heading and the collection header SHALL show only to viewers with the `directory.admin.full` permission (`currentUser.rbac.effectivePermissions`), in every environment, while the groups roll out. Other viewers SHALL see the page as it was before the groups: the title search (with its own permission) and the sort stay, and no pill count, card preview, roles or stats request SHALL be made for them. An `isRecent=true` link SHALL still filter the list for every viewer.
+
+#### Scenario: Viewer without admin access
+
+- **GIVEN** a signed-in viewer without `directory.admin.full`
+- **WHEN** they open `/teams`
+- **THEN** no pills, cards, "All teams" heading or collection header show, and no preview or stats request is sent
+
+### Requirement: Teams empty result under the pills
+
+A search or pill with no match SHALL show the existing empty result under the search and the pills, so the viewer can choose another pill or All. The Following tab with no followed team SHALL show its own empty state.
+
+#### Scenario: No match
+
+- **GIVEN** the Research teams pill is pressed
+- **WHEN** the viewer searches for a name no research team has
+- **THEN** the pills stay and the list shows the empty result
+
+### Requirement: Team viewers page access
+
+`/teams/{uid}/viewers` SHALL exist unless `NEXT_PUBLIC_SHOW_TEAM_VIEWERS` is `false` (on by default). It SHALL be for signed-in members; a signed-out visitor SHALL go to sign-in and come back with the same `utm_*` parameters. Only the team's current members (leads included) and directory admins SHALL see the viewers; the API decides who that is. Anyone else SHALL see a short "only the team's members" message. An unknown team SHALL be not found. The page SHALL NOT be indexed.
+
+#### Scenario: Flag off
+
+- **GIVEN** `NEXT_PUBLIC_SHOW_TEAM_VIEWERS` is `false`
+- **WHEN** anyone opens `/teams/acme/viewers`
+- **THEN** they get the not-found page
+
+#### Scenario: Signed-out lead from the email
+
+- **GIVEN** the flag is on and Acme's team lead is signed out
+- **WHEN** they open `/teams/acme/viewers?utm_source=activation_email&utm_medium=email&utm_campaign=f1`
+- **THEN** they are asked to sign in
+- **AND** after signing in they land on `/teams/acme/viewers` with the same `utm_*` parameters
+
+#### Scenario: Team lead sees the viewers
+
+- **GIVEN** the flag is on and the signed-in member leads Acme
+- **WHEN** they open `/teams/acme/viewers`
+- **THEN** they see the list of members who viewed Acme's team profile in the last 2 weeks
+
+#### Scenario: Team member who is not a lead sees the viewers
+
+- **GIVEN** the flag is on and the signed-in member is on Acme's team but does not lead it
+- **WHEN** they open `/teams/acme/viewers`
+- **THEN** they see the list of viewers
+
+#### Scenario: Directory admin sees the viewers
+
+- **GIVEN** the flag is on and the signed-in member is a directory admin who is not on Acme's team
+- **WHEN** they open `/teams/acme/viewers`
+- **THEN** they see the list of viewers
+
+#### Scenario: Member outside the team who is not an admin
+
+- **GIVEN** the flag is on and the signed-in member is not on Acme's team and not a directory admin
+- **WHEN** they open `/teams/acme/viewers`
+- **THEN** they see "Only Acme’s team members can see who viewed its team profile." and a "Back to Acme" link
+- **AND** no viewer's name is on the page
+
+#### Scenario: Unknown team
+
+- **GIVEN** the flag is on
+- **WHEN** a signed-in member opens `/teams/<uid that is no team>/viewers`
+- **THEN** they get the not-found page
+
+### Requirement: Team viewers window wording
+
+The window SHALL be worded from the API's `windowDays`, the same window the F1 email uses: 14 days reads "2 weeks", so the page says "{N} members viewed {Team}’s team profile in the last 2 weeks." and "{N} viewers · last 2 weeks". A window of whole weeks SHALL be worded in weeks, any other in days.
+
+#### Scenario: The API's window is worded on the page
+
+- **GIVEN** the API answers with `windowDays` 30 and 3 viewers for Acme
+- **WHEN** its lead opens the viewers page
+- **THEN** they see "3 members viewed Acme’s team profile in the last 30 days." and "3 viewers · last 30 days"
+
+### Requirement: Team viewers page content
+
+The viewers page SHALL match the Figma frame "F1 landing · Who viewed Acme" on desktop and mobile: a "Back to {Team}" link, the title "Who viewed {Team}", "{N} members viewed {Team}’s team profile in the last 2 weeks.", a list headed "{N} viewers · last 2 weeks" with the role mix as the API words it, one row per viewer (most recent first), and the note "Only signed-in members who opened {Team}’s team page are counted. Someone who came back counts once." Counts of 1 SHALL use the singular.
+
+#### Scenario: Three viewers, one an investor, everything missing
+
+- **GIVEN** Acme had 3 different viewers in the last 2 weeks: an investor who viewed twice, 2 days ago last; a founder 6 days ago; an engineer 12 days ago
+- **AND** Acme has no focus areas, no upcoming events and no deal
+- **WHEN** its lead opens the viewers page
+- **THEN** they see "3 members viewed Acme’s team profile in the last 2 weeks." and "3 viewers · last 2 weeks" with "1 investor · 1 founder · 1 engineer"
+- **AND** the first row shows the investor with an Investor badge and "Viewed 2 times · last 2 days ago"
+- **AND** the second row shows "Viewed 6 days ago"
+- **AND** the missing card lists Focus areas, Events you’re going to and Deals for network teams
+
+### Requirement: Team viewers rows
+
+Each viewer row SHALL show the avatar, the name, an Investor badge for investors, "{role} · {team}", and "Viewed {n} times · last {when}" when they viewed more than once, otherwise "Viewed {when}". The whole row SHALL open that member's profile.
+
+#### Scenario: Row opens the member
+
+- **GIVEN** the lead is on the viewers page
+- **WHEN** they click a viewer's row
+- **THEN** that member's profile opens
+
+### Requirement: Team viewers outside the network
+
+When the API's `outsideNetwork.count` (V, signed-out visitors, LAB-3556) is above 0, the line SHALL read "{M} members and {V} visitors outside the network viewed {Team}’s team profile in the last 2 weeks." with M = `total` - V (singular for 1; with M = 0 only the visitors part), the heading SHALL count `total`, the role mix SHALL stay, and one row SHALL follow the member rows (no empty line). With V = 0, or an API without `outsideNetwork`, the page SHALL read as before.
+
+#### Scenario: Three members and twelve visitors
+
+- **WHEN** Acme's lead opens the viewers page with three member viewers and twelve signed-out visitors
+- **THEN** they see "3 members and 12 visitors outside the network viewed Acme’s team profile in the last 2 weeks." and "15 viewers · last 2 weeks"
+
+#### Scenario: Only visitors
+
+- **WHEN** Acme had no member viewer and four signed-out visitors
+- **THEN** the line reads "4 visitors outside the network viewed Acme’s team profile in the last 2 weeks." and the empty line is not shown
+
+### Requirement: Team viewers outside-network row and note
+
+The row SHALL show a neutral person avatar, "{V} visitors outside the network", "Viewed without signing in, so names aren't shown." and "Last visit {time}" (left out with no date), the same row as the member viewers page. It SHALL name nobody and SHALL not be a link or a button. With V above 0 the note SHALL read "Everyone who opened {Team}’s team page is counted, signed in or not. Someone who came back counts once."
+
+#### Scenario: Visitors row
+
+- **WHEN** Acme has 12 signed-out visitors, the latest a day ago
+- **THEN** the last row reads "12 visitors outside the network", "Viewed without signing in, so names aren't shown." and "Last visit 1 day ago", and it opens nothing
+- **AND** the note no longer says only signed-in members are counted
+
+### Requirement: Missing from your team profile card
+
+The viewers page SHALL show a "Missing from your team profile" card that lists only the team's empty fields, in this order: "Focus areas", "Events you’re going to", "Deals for network teams", with a "Keep your team profile up to date" button that opens the team profile in edit mode. With nothing missing there SHALL be no card.
+
+#### Scenario: Keep the profile up to date
+
+- **GIVEN** the lead is on the viewers page and something is missing
+- **WHEN** they click "Keep your team profile up to date"
+- **THEN** Acme's team profile opens in edit mode
+
+#### Scenario: Nothing missing
+
+- **GIVEN** Acme has focus areas, an upcoming event and a deal
+- **WHEN** its lead opens the viewers page
+- **THEN** there is no "Missing from your team profile" card
+
+### Requirement: Missing card only for viewers who may edit the team
+
+The "Missing from your team profile" card and its button SHALL show only to a viewer who may edit the team: its leads and directory admins, the same rule as `?edit=profile`. Other team members SHALL see the viewers with no card.
+
+#### Scenario: Team member who is not a lead
+
+- **GIVEN** a signed-in member of Acme who does not lead it, and something is missing
+- **WHEN** they open the viewers page
+- **THEN** they see the viewers
+- **AND** there is no "Missing from your team profile" card and no "Keep your team profile up to date" button
+
+#### Scenario: Directory admin
+
+- **GIVEN** a signed-in directory admin who is not on Acme's team, and something is missing
+- **WHEN** they open the viewers page
+- **THEN** they see the "Missing from your team profile" card once their admin role has loaded
+
+### Requirement: Team viewers page states
+
+With no viewers the page SHALL say so and show an empty list. When the viewers cannot be loaded it SHALL say so and offer "Try again". On a phone it SHALL be one column.
+
+#### Scenario: No viewers
+
+- **GIVEN** nobody counted viewed Acme's team profile in the last 2 weeks
+- **WHEN** its lead opens the viewers page
+- **THEN** they see "No members viewed Acme’s team profile in the last 2 weeks." and an empty list headed "0 viewers · last 2 weeks"
+
+#### Scenario: The viewers cannot be loaded
+
+- **GIVEN** the viewers API fails with a server error
+- **WHEN** the lead opens the viewers page
+- **THEN** they see "We couldn't load this page." and a "Try again" button
+- **AND** "Try again" loads the page again
+
+#### Scenario: Phone width
+
+- **GIVEN** a 390px-wide screen
+- **WHEN** the lead opens the viewers page
+- **THEN** the page is one column: header, list, note, then the missing card, with the role mix under the list title
+
+### Requirement: Team viewers page analytics
+
+The viewers page SHALL send `team-viewers-page-viewed` once per load when the list shows (team uid, viewer count, investor count, missing fields, `utm_source`, `utm_campaign`), `team-viewers-member-clicked` on a row click (team uid, member uid, position, investor flag) and `team-viewers-update-profile-clicked` on the profile button (team uid, missing fields). No event SHALL carry a viewer's name. The not-allowed and error states SHALL send none of them.
+
+#### Scenario: Lead arrives from the email
+
+- **GIVEN** Acme's lead opens `/teams/acme/viewers?utm_source=activation_email&utm_medium=email&utm_campaign=f1` and has 3 viewers, 1 an investor
+- **WHEN** the page shows the list
+- **THEN** `team-viewers-page-viewed` is sent once with `viewerCount` 3, `investorCount` 1, `utm_source` "activation_email" and `utm_campaign` "f1"
+
+#### Scenario: Lead opens a viewer
+
+- **GIVEN** the lead is on the viewers page
+- **WHEN** they click the second row
+- **THEN** `team-viewers-member-clicked` is sent with that member's uid and `position` 2
+
+#### Scenario: Lead clicks the profile button
+
+- **GIVEN** the lead is on the viewers page
+- **WHEN** they click "Keep your team profile up to date"
+- **THEN** `team-viewers-update-profile-clicked` is sent with the missing fields
+
+### Requirement: Team profile opens in edit mode from a link
+
+`/teams/{uid}?edit=profile` SHALL open the team's main edit form for the team's leads and directory admins. A signed-out visitor SHALL go to sign-in and come back to the edit form with the same `utm_*` parameters. Anyone else SHALL see the normal profile. Once handled, `edit` SHALL leave the address (the `utm_*` parameters stay), so a reload shows the normal profile. This SHALL NOT depend on the viewers page flag.
+
+#### Scenario: Lead clicks the email button
+
+- **GIVEN** Acme's lead is signed in
+- **WHEN** they open `/teams/acme?edit=profile&utm_source=activation_email`
+- **THEN** Acme's profile shows its edit form
+- **AND** the address becomes `/teams/acme?utm_source=activation_email`
+
+#### Scenario: Directory admin
+
+- **GIVEN** a signed-in directory admin who does not lead Acme
+- **WHEN** they open `/teams/acme?edit=profile`
+- **THEN** Acme's profile shows its edit form
+
+#### Scenario: Signed-out lead
+
+- **GIVEN** Acme's lead is signed out
+- **WHEN** they open `/teams/acme?edit=profile`
+- **THEN** they are asked to sign in
+- **AND** after signing in Acme's profile opens with its edit form
+
+#### Scenario: Member without edit rights
+
+- **GIVEN** a signed-in member who is not a lead of Acme and not an admin
+- **WHEN** they open `/teams/acme?edit=profile`
+- **THEN** they see Acme's normal profile with no edit form
+- **AND** `edit` is removed from the address
+
+#### Scenario: Reload after editing
+
+- **GIVEN** the lead opened the edit form from `?edit=profile` and closed it
+- **WHEN** they reload the page
+- **THEN** the normal profile shows, not the edit form
+
+### Requirement: Team profile opens the news post form from a link
+
+`/teams/{uid}?post=news` SHALL open the team news post form for a viewer who may post team news (the team's members and directory admins, active teams only). A signed-out visitor SHALL go to sign-in and come back with `post=news` and the same `utm_*` parameters. Anyone else SHALL see the normal profile. Once handled, `post` SHALL leave the address (the `utm_*` parameters stay). Opening from the link SHALL NOT send `team-news-create-clicked`.
+
+#### Scenario: Lead clicks "Post team updates" in the email
+
+- **GIVEN** Acme's lead is signed in
+- **WHEN** they open `/teams/acme?post=news&utm_source=activation_email`
+- **THEN** Acme's profile shows the news post form
+- **AND** the address becomes `/teams/acme?utm_source=activation_email`
+
+#### Scenario: Directory admin
+
+- **GIVEN** a signed-in directory admin who is not on Acme's team
+- **WHEN** they open `/teams/acme?post=news`
+- **THEN** the news post form opens once their admin role has loaded
+
+#### Scenario: Signed-out lead
+
+- **GIVEN** Acme's lead is signed out
+- **WHEN** they open `/teams/acme?post=news`
+- **THEN** they are asked to sign in
+- **AND** after signing in Acme's profile opens with the news post form
+
+#### Scenario: Member who may not post
+
+- **GIVEN** a signed-in member who is not on Acme's team and not an admin
+- **WHEN** they open `/teams/acme?post=news`
+- **THEN** they see Acme's normal profile with no post form
+- **AND** `post` is removed from the address
+
+### Requirement: Opening a team profile records a view
+
+When a signed-in member opens a team's profile page (`/teams/<uid>`), the browser SHALL send one `POST /v1/teams/<uid>/views` for that team per page load, with the member's token and the uid the page resolved (not an Airtable id from the URL). A signed-out visitor SHALL send the same call without a token, with the first-party cookie `plVisitorId` (a random UUID, 90 days, created on first use) in the header `X-Visitor-Id` (LAB-3554); with no id, including when the browser does not keep the cookie, the browser SHALL send nothing (LAB-3572). The request SHALL NOT delay the page, show an error, retry, or sign the member out. The team's applicants and fundraising pages SHALL NOT record a view.
+
+#### Scenario: Signed-in member opens a team profile
+
+- **GIVEN** a signed-in member
+- **WHEN** they open `/teams/<uid>`
+- **THEN** the browser sends one `POST /v1/teams/<uid>/views`
+- **AND** a re-render of the same page, including the development Strict Mode double effect, sends no second request
+
+#### Scenario: Member moves to another team in the same tab
+
+- **GIVEN** a signed-in member on one team's profile
+- **WHEN** they open another team's profile without reloading
+- **THEN** the browser sends one view for the second team
+
+#### Scenario: Signed-out visitor
+
+- **GIVEN** a visitor with no session
+- **WHEN** they open `/teams/<uid>`
+- **THEN** the browser sends one `POST /v1/teams/<uid>/views` with no token and the visitor id in `X-Visitor-Id`, creating the `plVisitorId` cookie if it is missing
+
+#### Scenario: Signed-out visitor whose browser blocks cookies
+
+- **GIVEN** a visitor with no session whose browser does not keep the `plVisitorId` cookie
+- **WHEN** they open `/teams/<uid>`
+- **THEN** the browser sends no view request and the page loads as before
+
+#### Scenario: The view request fails
+
+- **GIVEN** a signed-in member
+- **WHEN** the view request fails (network error, 401, 404 or 5xx)
+- **THEN** the page looks and works the same, shows no error, does not retry, and keeps the member signed in

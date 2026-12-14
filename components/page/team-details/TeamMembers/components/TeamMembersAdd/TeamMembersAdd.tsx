@@ -94,6 +94,7 @@ export function TeamMembersAdd(props: Props) {
               label="Select Team Members"
               placeholder="Search and select members"
               options={options}
+              inviteReady={!!allMembersResponse?.data}
               value={selectedMembers}
               onChange={(val) => methods.setValue('newMembers', val, { shouldValidate: true, shouldDirty: true })}
             />

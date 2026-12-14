@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Menu } from '@base-ui-components/react/menu';
 
 import { useTeamNewsAnalytics, type TeamNewsAnalyticsSource } from '@/analytics/team-news.analytics';
@@ -11,6 +11,8 @@ import { buildShareIntentUrl, type ShareIntentNetwork } from '../../utils/buildS
 
 import s from './NewsShareMenu.module.scss';
 import { CheckIcon } from '@/components/icons';
+import { CopyStatus } from '@/components/ui/CopyStatus';
+import { copyStateLabel, useCopyToClipboard } from '@/hooks/useCopyToClipboard';
 
 function ShareIcon() {
   return (
@@ -60,14 +62,10 @@ function ShareMenuCore({
   onOpenChange,
 }: ShareMenuCoreProps) {
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
-    };
-  }, []);
+  // LAB-3480: the shared copied state. 2 s, restarts on each copy, clears on unmount.
+  const { state: copyState, copy } = useCopyToClipboard();
+  const copied = copyState === 'copied';
+  const copyLabel = copyStateLabel(copyState, 'Copy link', 'Link copied');
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
@@ -84,18 +82,9 @@ function ShareMenuCore({
   };
 
   const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(getShareLink());
-      // Restart the feedback window on every copy — a bare setTimeout would
-      // let a previous timer snuff a fresh "Link copied!" mid-display.
-      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
-      setCopied(true);
-      copiedTimerRef.current = setTimeout(() => setCopied(false), 1500);
-      onShared('copy');
-    } catch {
-      // Clipboard can be blocked (insecure context, permissions) — silent
-      // no-op per the no-toasts-in-TeamNews convention.
-    }
+    // A refused clipboard (insecure context, permissions) shows "Copy failed" on the item, not a toast, and sends
+    // no share event. The link is the same canonical deep link either way.
+    if ((await copy(getShareLink())) === 'copied') onShared('copy');
   };
 
   return (
@@ -125,7 +114,7 @@ function ShareMenuCore({
             <Menu.Item className={`${s.item} ${copied ? s.itemCopied : ''}`} closeOnClick={false} onClick={copyLink}>
               {copied ? (
                 <span className={s.inline}>
-                  <CheckIcon width={14} height={14} /> Link copied
+                  <CheckIcon width={14} height={14} /> {copyLabel}
                 </span>
               ) : (
                 <span className={s.inline}>
@@ -138,10 +127,11 @@ function ShareMenuCore({
                       strokeLinejoin="round"
                     ></path>
                   </svg>
-                  Copy link
+                  {copyLabel}
                 </span>
               )}
             </Menu.Item>
+            <CopyStatus state={copyState} label={copyLabel} />
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>

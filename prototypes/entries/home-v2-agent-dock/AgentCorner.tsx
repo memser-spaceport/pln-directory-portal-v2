@@ -2,7 +2,7 @@
 
 import { Menu } from '@base-ui-components/react/menu';
 import { clsx } from 'clsx';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { CommentGlyph } from '../nav-shared/icons';
 import tabs from '@/components/page/ai-apps/components/FeedbackTabs/FeedbackTabs.module.scss';
 import { FEEDBACK_CAPTURE_IGNORE_ATTR } from '@/components/page/ai-apps/components/screenshot-feedback/capturePage';
@@ -60,11 +60,14 @@ export function AgentCorner({
   slotOpen,
   onOpenAgent,
   onOpenFeedback,
+  agentGlyph,
 }: {
   /** The Agent panel or the feedback drawer is open. */
   slotOpen: boolean;
   onOpenAgent: () => void;
   onOpenFeedback: () => void;
+  /** Another entry's agent mark in place of the outlined pointer (the agent entry's AgentMark). */
+  agentGlyph?: ReactNode;
 }) {
   /* Production's FloatingFeedbackButton timing: the labels say their names on arrival, then settle to the
      glyphs; hover or keyboard focus brings one tab's label back. Kept mounted (hidden) while the drawer is
@@ -92,7 +95,7 @@ export function AgentCorner({
           aria-keyshortcuts="Control+J Meta+J"
           tabIndex={slotOpen ? -1 : undefined}
         >
-          <AgentGlyph />
+          {agentGlyph ?? <AgentGlyph />}
           <span className={s.tabLabel} aria-hidden>
             Agent
           </span>
@@ -146,7 +149,16 @@ export type SlotTab = 'agent' | 'feedback';
  * AI Apps drawer uses for Feedback | Comments. Both drawers draw it in the same place at the same width and
  * open without a slide, so a press reads as switching tabs in one drawer.
  */
-export function SlotTabs({ active, onSelect }: { active: SlotTab; onSelect: (tab: SlotTab) => void }) {
+export function SlotTabs({
+  active,
+  onSelect,
+  agentGlyph,
+}: {
+  active: SlotTab;
+  onSelect: (tab: SlotTab) => void;
+  /** As AgentCorner's: another entry's agent mark in place of the pointer. */
+  agentGlyph?: ReactNode;
+}) {
   return (
     <div className={clsx(tabs.root, s.slotTrack)} role="tablist" aria-label="Agent or feedback">
       <button
@@ -157,7 +169,7 @@ export function SlotTabs({ active, onSelect }: { active: SlotTab; onSelect: (tab
         onClick={() => onSelect('agent')}
         title="Agent (Ctrl J)"
       >
-        <AgentGlyph />
+        {agentGlyph ?? <AgentGlyph />}
         Agent
       </button>
       <button

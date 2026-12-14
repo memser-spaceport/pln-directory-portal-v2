@@ -8,6 +8,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const { data: response, error } = await fetchForumActivity(
     `${process.env.FORUM_API_URL}/api/v3/users/${uid}/posts?after=${after}`,
+    { requireAuth: true },
   );
 
   if (error) {

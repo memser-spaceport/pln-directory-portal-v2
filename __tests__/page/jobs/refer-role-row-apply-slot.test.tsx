@@ -92,8 +92,8 @@ describe('ReferRoleRow with in-app apply props', () => {
     renderRow(null, apply);
 
     expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument();
-    // The title still degrades to plain text, and no external affordance appears.
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Community Manager' })).toHaveAttribute('href', '/jobs/openings/role-1');
+    expect(screen.queryByLabelText('Apply to Community Manager')).not.toBeInTheDocument();
   });
 
   it('relabels the external arrow as the posting link — reading the ad and applying are different acts', () => {

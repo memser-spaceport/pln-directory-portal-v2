@@ -93,6 +93,20 @@ describe('Leaderboard PLAA conversion', () => {
     expect(screen.getByText('2,500')).toBeInTheDocument();
   });
 
+  it('colours the incentive model link like the rest of the snapshot copy links', () => {
+    renderPanel([snapshot({})]);
+
+    const link = screen.getByRole('link', { name: 'incentive model.' });
+
+    const css = Array.from(document.querySelectorAll('style'), (style) => style.textContent ?? '').join('');
+    const brandSelectors = Array.from(css.matchAll(/([^{}]+)\{[^}]*color:\s*var\(--color-brand-text\)/g)).flatMap(
+      ([, selectors]) => selectors.split(',').map((selector) => selector.trim()),
+    );
+
+    expect(link).toHaveAttribute('href', '/alignment-asset/overview');
+    expect(brandSelectors.some((selector) => link.matches(selector))).toBe(true);
+  });
+
   it('highlights the same category on both sides when either is hovered', () => {
     const { container } = renderPanel([snapshot({})]);
     const row = (name: string) => screen.getByText(name, { selector: '.lb-conv-name' }).closest('.lb-conv-row')!;

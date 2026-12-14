@@ -1,9 +1,6 @@
 import {
   eventCalendarHref,
   eventCalendarSlug,
-  eventDay,
-  eventMonth,
-  eventRange,
   selectUpcomingEvents,
 } from '@/components/page/home/HomeV2/utils/upcomingEvents';
 import type { IHomeEvent } from '@/types/home.types';
@@ -15,6 +12,7 @@ const ev = (uid: string, startDays: number): IHomeEvent => ({
   name: `Event ${uid}`,
   startDate: inDays(startDays),
   endDate: inDays(startDays),
+  timezone: null,
   location: 'Lisbon',
 });
 
@@ -37,20 +35,6 @@ describe('selectUpcomingEvents', () => {
 
   it('returns nothing when no event starts in the window', () => {
     expect(selectUpcomingEvents([ev('later', 31)], NOW)).toEqual([]);
-  });
-});
-
-describe('the event date labels', () => {
-  it('reads the date tile in UTC', () => {
-    expect(eventMonth('2026-11-03T09:00:00.000Z')).toBe('NOV');
-    expect(eventDay('2026-11-03T09:00:00.000Z')).toBe(3);
-  });
-
-  it('draws a range only for a multi-day event', () => {
-    expect(eventRange('2026-11-03T09:00:00.000Z', '2026-11-07T18:00:00.000Z')).toBe('Nov 3–7');
-    expect(eventRange('2026-11-30T09:00:00.000Z', '2026-12-02T18:00:00.000Z')).toBe('Nov 30–Dec 2');
-    expect(eventRange('2026-11-03T09:00:00.000Z', '2026-11-03T18:00:00.000Z')).toBeNull();
-    expect(eventRange('2026-11-03T09:00:00.000Z', 'not a date')).toBeNull();
   });
 });
 

@@ -7,6 +7,9 @@ export interface NewsSourceLink {
   url: string;
 }
 
+/** The source fields these helpers read, so a story trimmed to what it renders (Home's, LAB-3591) still fits. */
+export type NewsSourceFields = Pick<ITeamNewsItem, 'sourceUrl' | 'sourceDomain' | 'sourceUrls'>;
+
 // Scheme allowlist, not just "parses as a URL": source URLs come from the AI
 // enrichment pipeline — the least trusted strings on the page — and something
 // like `javascript://host/%0aalert(1)` has a non-empty hostname yet must never
@@ -31,7 +34,7 @@ function deriveDomain(url: string): string | null {
 /** Maps the item's `sourceUrls` to displayable {domain, url} rows, in API
  *  order. The primary entry (matching `sourceUrl`) keeps the backend-computed
  *  `sourceDomain` so single- and multi-source renders never disagree. */
-export function getNewsSources(item: ITeamNewsItem): NewsSourceLink[] {
+export function getNewsSources(item: NewsSourceFields): NewsSourceLink[] {
   const links: NewsSourceLink[] = [];
   for (const url of item.sourceUrls ?? []) {
     if (!isSafeHttpUrl(url)) continue;
@@ -43,14 +46,14 @@ export function getNewsSources(item: ITeamNewsItem): NewsSourceLink[] {
 
 /** Whether the meta line has a source segment to render — drives the caller's
  *  separator dot, mirroring the old `item.sourceDomain &&` condition. */
-export const hasNewsSource = (item: ITeamNewsItem): boolean =>
+export const hasNewsSource = (item: NewsSourceFields): boolean =>
   getNewsSources(item).length > 0 || Boolean(item.sourceDomain);
 
 /** Detail-modal variant: most items today carry only the single sourceUrl
  *  (`sourceUrls` is the pending multi-source API field), and the modal is now
  *  the only place the article link is reachable from — so fall back to the
  *  primary URL when the array is absent. Same scheme allowlist applies. */
-export function getNewsSourcesWithPrimaryFallback(item: ITeamNewsItem): NewsSourceLink[] {
+export function getNewsSourcesWithPrimaryFallback(item: NewsSourceFields): NewsSourceLink[] {
   const links = getNewsSources(item);
   if (links.length > 0 || !item.sourceUrl || !isSafeHttpUrl(item.sourceUrl)) return links;
   const domain = item.sourceDomain || deriveDomain(item.sourceUrl);

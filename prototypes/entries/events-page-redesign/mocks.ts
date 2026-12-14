@@ -19,7 +19,7 @@ export type { CalEvent };
  * city rather than only the ones inside a gathering. The "Browse by city" tiles write the same
  * `city` param, so a tile and the rail are one selection.
  */
-export type FacetKey = 'mode' | 'access' | 'focus' | 'city' | 'host';
+export type FacetKey = 'focus' | 'host' | 'city' | 'topic' | 'mode' | 'access';
 
 export interface EventFilters {
   going: boolean;
@@ -27,9 +27,83 @@ export interface EventFilters {
   mode: string[];
   access: string[];
   focus: string[];
+  topic: string[];
   city: string[];
   host: string[];
 }
+
+/**
+ * Focus areas (2026-12-03). The events app's "Focus Areas" list mixed two kinds of value: formats
+ * (Conference, Talks & Presentation, Workshop, Networking, Hackathon) and topics (AI, Filecoin,
+ * Neurotech). Picking between them was the unclear part. Focus area is now the network's own five
+ * areas (marketing's islands, explore-pl-network/islands.ts, in its order), which also drive the
+ * pills above the list; the formats became their own Format filter in the rail.
+ */
+// 2026-12-04 review ("the prototype doesn't match the filters in prod"): production's four focus areas
+// (services/events/focus-areas.ts, FA1–FA4, in that order). PL Infra is not one; those events have none.
+export const FOCUS_AREAS = ['Digital Human Rights', 'Economies & Governance', 'AI & Robotics', 'Neurotech'];
+
+/** Mock: each event's focus areas. Network-wide events (office hours, founder breakfasts) have none. */
+const EVENT_FOCUS: Record<string, string[]> = {
+  'labweek-lisbon': ['AI & Robotics', 'Economies & Governance'],
+  'labweek-lisbon-2025': ['AI & Robotics'],
+  'libp2p-day': [],
+  'ipfs-camp-lisbon': ['Digital Human Rights'],
+  'ipfs-camp-singapore': ['Digital Human Rights'],
+  'ipfs-thing-berlin': [],
+  'filecoin-builders-ny': [],
+  'filecoin-community-call': [],
+  'filecoin-community-call-oct': [],
+  'fil-dev-summit': [],
+  'lisbon-storage-providers': [],
+  'paris-builders-night': [],
+  'dai-founders-dinner': ['AI & Robotics'],
+  'dai-summit-bangalore': ['AI & Robotics'],
+  'sf-ai-builders-night': ['AI & Robotics'],
+  'ai-reading-group': ['AI & Robotics'],
+  'neurotech-salon': ['Neurotech'],
+  'funding-commons-sf': ['Economies & Governance'],
+  'funding-commons-berlin-2025': ['Economies & Governance', 'Digital Human Rights'],
+  'desci-day-nyc-2025': ['Economies & Governance', 'Neurotech'],
+  'desci-london': ['Economies & Governance'],
+  'desci-austin': ['Economies & Governance'],
+};
+
+export const focusAreasOf = (uid: string) => EVENT_FOCUS[uid] ?? [];
+
+/**
+ * Calendar colour per focus area (2026-12-04, "color code events by focus area"). One hue each,
+ * far enough apart to tell at a glance; network-wide events (no focus area) stay neutral grey.
+ * Replaces the colour of the event app's first topic tag, which had no key and repeated across areas.
+ */
+export const FOCUS_COLORS: Record<string, string> = {
+  'AI & Robotics': '#7b4dff',
+  Neurotech: '#e0457b',
+  'Economies & Governance': '#0a9952',
+  'Digital Human Rights': '#e8890c',
+};
+export const NO_FOCUS_COLOR = '#8897ae';
+
+/** The cover gradient per focus area (base + three blobs), for events with no photo (2026-12-04). */
+export const FOCUS_PALETTES: Record<string, [string, string, string, string]> = {
+  // Base (the area colour) and the shape colour that contrasts with it; the last two are spare.
+  'AI & Robotics': ['#5a1dff', '#ff4d8d', '#8b7bff', '#d6c9ff'],
+  Neurotech: ['#e0457b', '#7b4dff', '#ff6f9e', '#ffd0e0'],
+  'Economies & Governance': ['#0a9952', '#b8f04c', '#36d6a6', '#bff8df'],
+  'Digital Human Rights': ['#e8890c', '#ff4d4d', '#ff9b4a', '#ffe2b0'],
+};
+
+/** An event's lead focus area: one the page is filtered to, else its first. */
+export const leadFocus = (uid: string, prefer: string[] = []) => {
+  const areas = focusAreasOf(uid);
+  return areas.find((a) => prefer.includes(a)) ?? areas[0];
+};
+
+/** An event's colour: its first focus area, preferring one the page is filtered to. */
+export const focusColor = (uid: string, prefer: string[] = []) => {
+  const area = leadFocus(uid, prefer);
+  return area ? FOCUS_COLORS[area] : NO_FOCUS_COLOR;
+};
 
 /** Mock: the events app marks a few events featured; there is no flag in the drawer mocks. */
 export const FEATURED = new Set(['labweek-lisbon', 'fil-dev-summit', 'dai-summit-bangalore']);
@@ -46,23 +120,21 @@ export function facetValues(event: CalEvent, key: FacetKey): string[] {
   const d = DETAILS[event.uid];
   if (key === 'mode') return [MODE_LABEL[d.mode]];
   if (key === 'access') return [ACCESS_LABEL[d.access]];
-  if (key === 'focus') return d.tags.map((x) => x.name);
+  if (key === 'focus') return focusAreasOf(event.uid);
+  if (key === 'topic') return d.tags.map((x) => x.name);
   if (key === 'city') return event.city ? [event.city] : [];
   return d.hosts;
 }
 
 export const FACETS: { key: FacetKey; title: string; label?: string; placeholder?: string; searchable: boolean }[] = [
+  // Order from the 2026-12-04 review: focus area on top, then hosts, city, topics; the rest after.
+  // Titles, labels and placeholders are production's (AllEventsFilters FACETS).
+  { key: 'focus', title: 'Focus area', searchable: false },
+  { key: 'host', title: 'Host', label: 'Search or select a host', placeholder: 'E.g. Protocol Labs', searchable: true },
+  { key: 'city', title: 'City', searchable: false },
+  { key: 'topic', title: 'Topic', label: 'Search or select a topic', placeholder: 'E.g. AI', searchable: true },
   { key: 'mode', title: 'Mode', searchable: false },
   { key: 'access', title: 'Access type', searchable: false },
-  {
-    key: 'focus',
-    title: 'Focus area',
-    label: 'Search or select a focus area',
-    placeholder: 'E.g. AI',
-    searchable: true,
-  },
-  { key: 'city', title: 'City', searchable: false },
-  { key: 'host', title: 'Host', label: 'Search or select a host', placeholder: 'E.g. Protocol Labs', searchable: true },
 ];
 
 /** Options for a facet with how many of the given events carry each, most first. */
@@ -95,6 +167,22 @@ export const addDays = (isoDay: string, n: number) => {
 /** Upcoming = not over yet. A multi-day event already under way still counts. */
 export const isUpcoming = (event: CalEvent, todayIso: string) => event.endDate >= todayIso;
 
+/**
+ * Live = under way right now (2026-11-25). A multi-day event is live on every one of its days; a
+ * one-day event only between its start and end time, read in its own zone off the dateLine.
+ */
+export function isLive(event: CalEvent, now: Date) {
+  const todayIso = iso(now);
+  if (event.startDate > todayIso || event.endDate < todayIso) return false;
+  if (event.startDate !== event.endDate) return true;
+  const m = DETAILS[event.uid].dateLine.match(/(\d{2}):(\d{2}) - .*?(\d{2}):(\d{2}) \(UTC\s*([+-])(\d+):(\d{2})\)/);
+  if (!m) return true;
+  const [, sh, sm, eh, em, sign, oh, om] = m;
+  const offset = (sign === '-' ? -1 : 1) * (Number(oh) * 60 + Number(om));
+  const local = (((now.getUTCHours() * 60 + now.getUTCMinutes() + offset) % 1440) + 1440) % 1440;
+  return local >= Number(sh) * 60 + Number(sm) && local < Number(eh) * 60 + Number(em);
+}
+
 /** Where a row sits in the list: its first day, or today if it is already under way. */
 export const listDay = (event: CalEvent, todayIso: string) => (event.startDate < todayIso ? todayIso : event.startDate);
 
@@ -102,8 +190,8 @@ export function matchesQuery(event: CalEvent, query: string) {
   const q = query.trim().toLowerCase();
   if (!q) return true;
   const detail = DETAILS[event.uid];
-  return [event.name, event.city, ...detail.hosts, ...detail.tags.map((t) => t.name)].some((v) =>
-    v.toLowerCase().includes(q),
+  return [event.name, event.city, ...detail.hosts, ...detail.tags.map((t) => t.name), ...focusAreasOf(event.uid)].some(
+    (v) => v.toLowerCase().includes(q),
   );
 }
 

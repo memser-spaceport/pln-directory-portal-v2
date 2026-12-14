@@ -1,12 +1,14 @@
 import '@testing-library/jest-dom';
 import type { ReactElement } from 'react';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { SignedInHome } from '@/components/page/home/HomeV2/SignedInHome';
 import { STREAM_RENDER_MAX } from '@/components/page/home/HomeV2/NetworkUpdates';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { PORTFOLIO_FALLBACK } from '@/components/page/explore-pl-network/data/portfolio';
+import { toPortfolioTile } from '@/components/page/explore-pl-network/data/directoryUrl';
+import { buildFocusAreaLogoPiles } from '@/components/page/home/HomeV2/utils/focusAreaCards';
 import type { IDeal } from '@/types/deals.types';
 import type { IFeedForumPost } from '@/types/feed.types';
 import type { IHomeEvents, IHomeRoles } from '@/types/home.types';
@@ -57,8 +59,9 @@ const mockUseSuggestedTeamsToFollow = jest.fn();
 jest.mock('@/services/follow/hooks/useSuggestedTeamsToFollow', () => ({
   useSuggestedTeamsToFollow: (...a: unknown[]) => mockUseSuggestedTeamsToFollow(...a),
 }));
+const mockUpvoteMutate = jest.fn();
 jest.mock('@/services/team-news/hooks/useTeamNewsUpvoteToggle', () => ({
-  useTeamNewsUpvoteToggle: () => ({ mutate: jest.fn() }),
+  useTeamNewsUpvoteToggle: () => ({ mutate: (...a: unknown[]) => mockUpvoteMutate(...a) }),
 }));
 const mockFollowMutate = jest.fn();
 jest.mock('@/services/follow/hooks/useFollowTeam', () => ({
@@ -89,6 +92,43 @@ jest.mock('@/services/team-news/hooks/useNewsDefaultTags', () => ({
   useAutosaveNewsDefaultTags: () => ({ mutate: jest.fn() }),
 }));
 
+// ---- LAB-3342: a lead's "Post news" (the member record, each team, the publish call, the toast) ----
+
+let mockLeadRoles: unknown[] = [];
+jest.mock('@/services/members/hooks/useMember', () => ({
+  useMember: (uid: string | undefined) => ({
+    data: uid ? { memberInfo: { teamMemberRoles: mockLeadRoles } } : undefined,
+  }),
+}));
+jest.mock('@/services/teams.service', () => ({
+  getTeam: (uid: string) =>
+    Promise.resolve({ data: { formatedData: { id: uid, name: `Team ${uid}`, logo: undefined } } }),
+}));
+const mockPublish = jest.fn();
+jest.mock('@/services/team-news/hooks/useCreateTeamNewsPost', () => ({
+  useCreateTeamNewsPost: (teamUid: string) => ({
+    isPending: false,
+    mutateAsync: ({ teamUid: target, ...payload }: { teamUid?: string }) => mockPublish(target || teamUid, payload),
+  }),
+}));
+jest.mock('@/hooks/useOneTimeCallout', () => ({ useOneTimeCallout: () => ({ open: false, dismiss: jest.fn() }) }));
+jest.mock('@/components/core/ToastContainer', () => ({
+  toast: Object.assign(jest.fn(), { success: jest.fn(), error: jest.fn() }),
+}));
+jest.mock('@/components/form/FormEditor/FormEditor', () => ({
+  FormEditor: ({ name }: { name: string }) => {
+    const { useFormContext } = require('react-hook-form');
+    const { setValue, watch } = useFormContext();
+    return (
+      <textarea
+        aria-label="Body"
+        value={watch(name) ?? ''}
+        onChange={(e) => setValue(name, e.target.value, { shouldValidate: true })}
+      />
+    );
+  },
+}));
+
 // ---- The rail ----
 
 let mockDeals: { deals: IDeal[]; total: number } | null = null;
@@ -96,8 +136,11 @@ jest.mock('@/components/page/home/HomeV2/useHomeDeals', () => ({ useHomeDeals: (
 
 // ---- Analytics ----
 
+// One jest.fn per event, kept across renders, so a test can read what an event was sent with.
+const mockTeamNewsAnalytics: Record<string, jest.Mock> = {};
 jest.mock('@/analytics/team-news.analytics', () => ({
-  useTeamNewsAnalytics: () => new Proxy({}, { get: () => jest.fn() }),
+  useTeamNewsAnalytics: () =>
+    new Proxy(mockTeamNewsAnalytics, { get: (target, key: string) => (target[key] ??= jest.fn()) }),
 }));
 const mockHomeAnalytics = {
   onFeedTagScopeChanged: jest.fn(),
@@ -181,6 +224,7 @@ const EVENTS: IHomeEvents = {
       name: 'Founders Dinner',
       startDate: '2026-11-08T00:00:00.000Z',
       endDate: '2026-11-08T00:00:00.000Z',
+      timezone: null,
       location: 'Berlin',
     },
   ],
@@ -210,6 +254,8 @@ const SUGGESTED: ISuggestedTeam[] = [
   { uid: 'st-1', name: 'Suggested One', logo: null, reason: 'Storage · 12 followers', shortDescription: null },
 ] as ISuggestedTeam[];
 
+const NO_PILES = buildFocusAreaLogoPiles([]);
+
 function renderHome(
   items: ITeamNewsItem[],
   extra: {
@@ -233,6 +279,7 @@ function renderHome(
       roles={extra.roles === undefined ? ROLES : extra.roles}
       events={extra.events === undefined ? EVENTS : extra.events}
       portfolio={extra.portfolio ?? []}
+      focusAreaLogoPiles={NO_PILES}
       projectFocusAreaCounts={extra.projectFocusAreaCounts}
     />
   );
@@ -271,6 +318,7 @@ beforeEach(() => {
   mockMemberNewsTags = ['storage'];
   mockDefaultTags = undefined;
   mockDeals = null;
+  mockLeadRoles = [];
   useCurrentUserStore.setState({ currentUser: { uid: 'user-1' } as never, isHydrated: true });
   window.history.replaceState(null, '', '/');
 });
@@ -307,6 +355,35 @@ describe('Network Updates: the stream', () => {
     fireEvent.click(rowA.querySelector('img') as HTMLImageElement);
 
     expect(screen.getByRole('dialog').querySelector('.hero img')).toHaveAttribute('src', IMAGE);
+  });
+
+  // LAB-3607 moved the news page's positions to its bands; the stream still reports a story's place in the stream.
+  it("sends card clicks and Likes with the story's place in the stream", () => {
+    const IMAGE = 'https://cdn.example.com/a.jpg';
+    renderHome([
+      story('m1', 'LAUNCH', { imageUrl: IMAGE }),
+      story('m2', 'LAUNCH', { imageUrl: IMAGE }),
+      story('p1', 'FUNDING'),
+    ]);
+    expect(streamHeadlines()).toEqual(['Headline m1', 'Headline m2', 'Headline p1']);
+    const row = within(stream()).getByRole('button', { name: 'Headline p1' });
+
+    fireEvent.click(within(row).getByRole('button', { name: /^Like/ }));
+    mockUpvoteMutate.mock.calls[0][1].onSuccess(undefined);
+    fireEvent.click(row);
+
+    expect(mockTeamNewsAnalytics.onTeamNewsUpvoteToggled).toHaveBeenCalledWith(
+      expect.objectContaining({ uid: 'p1' }),
+      2,
+      true,
+      'home',
+    );
+    expect(mockTeamNewsAnalytics.onTeamNewsCardClicked).toHaveBeenCalledWith(
+      expect.objectContaining({ uid: 'p1' }),
+      2,
+      'home',
+      'row',
+    );
   });
 
   // LAB-3174: the line is under the pills on every filter. Its link opens News preferences, not general Settings.
@@ -643,6 +720,8 @@ describe('Network Updates: the cut', () => {
   let wide = true;
   let railBottom = 650;
   const originalMatchMedia = window.matchMedia;
+  // jsdom's own: put back after each test, so later suites (the form's waitFor) still have one.
+  const originalMutationObserver = global.MutationObserver;
 
   beforeEach(() => {
     resizeCallbacks = [];
@@ -684,7 +763,7 @@ describe('Network Updates: the cut', () => {
     jest.restoreAllMocks();
     window.matchMedia = originalMatchMedia;
     delete (global as unknown as { ResizeObserver?: unknown }).ResizeObserver;
-    delete (global as unknown as { MutationObserver?: unknown }).MutationObserver;
+    global.MutationObserver = originalMutationObserver;
   });
 
   const measure = () => act(() => resizeCallbacks.forEach((cb) => cb()));
@@ -727,6 +806,7 @@ describe('Network Updates: the cut', () => {
           roles={ROLES}
           events={EVENTS}
           portfolio={[]}
+          focusAreaLogoPiles={NO_PILES}
         />
       </QueryClientProvider>,
     );
@@ -843,7 +923,7 @@ describe('Network Updates: the cut', () => {
 // entities and the investor logo wall, as on the signed-out page.
 describe('The network overview under the focus areas', () => {
   it('shows the portfolio, the entities and the investor wall, in that order, after Browse by focus area', () => {
-    const portfolio = PORTFOLIO_FALLBACK.slice(0, 12).map((row) => ({ ...row, source: 'fallback' as const }));
+    const portfolio = PORTFOLIO_FALLBACK.slice(0, 12).map((row) => toPortfolioTile({ ...row, source: 'fallback' }));
     renderHome([story('a', 'LAUNCH')], { portfolio });
 
     const order = [
@@ -886,6 +966,7 @@ describe('The signed-in rail', () => {
           roles={ROLES}
           events={EVENTS}
           portfolio={[]}
+          focusAreaLogoPiles={NO_PILES}
         />
       </QueryClientProvider>,
     );
@@ -986,6 +1067,7 @@ describe('The signed-in rail', () => {
           roles={null}
           events={null}
           portfolio={[]}
+          focusAreaLogoPiles={NO_PILES}
         />
       </QueryClientProvider>,
     );
@@ -1011,5 +1093,83 @@ describe('The signed-in rail', () => {
     const neuro = cards.find((c) => within(c).queryByRole('heading', { name: 'Neurotechnology' }))!;
     expect(within(neuro).queryByRole('link', { name: 'Projects' })).not.toBeInTheDocument();
     expect(within(neuro).getByRole('link', { name: 'Teams' })).toHaveAttribute('href', '/teams?focusAreas=Neurotech');
+  });
+});
+
+// LAB-3342 (design LAB-3316): a team lead's "Post news" at the end of the Network Updates header.
+describe('Network Updates: Post news for team leads', () => {
+  const head = () => screen.getByRole('heading', { level: 2, name: 'Network Updates' }).parentElement as HTMLElement;
+  const actions = () => head().lastElementChild as HTMLElement;
+  const asLead = (teams: string[] = ['team-lead']) => {
+    mockLeadRoles = teams.map((uid, i) => ({
+      teamUid: uid,
+      teamTitle: `Lead ${uid}`,
+      team: { uid, name: `Lead ${uid}` },
+      teamLead: true,
+      mainTeam: i === 0,
+    }));
+    useCurrentUserStore.setState({ currentUser: { uid: 'user-1', leadingTeams: teams } as never, isHydrated: true });
+  };
+
+  it('R1: a lead sees "Post news" in the header, right after the search icon', () => {
+    asLead();
+    renderHome([story('a', 'LAUNCH')]);
+    const search = within(actions()).getByRole('button', { name: 'Search news' });
+    const post = within(actions()).getByRole('button', { name: /Post news/ });
+    // Search first, then the button: the last thing in the header's actions.
+    expect(search.compareDocumentPosition(post) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(actions().lastElementChild).toContainElement(post);
+    expect(post).toHaveClass('homePostAction');
+    expect(actions()).toHaveClass('weekHeadActionsPair');
+  });
+
+  it('R2: a member or an admin who leads no team gets no button and nothing beside the search', () => {
+    useCurrentUserStore.setState({
+      currentUser: { uid: 'user-1', roles: ['DIRECTORYADMIN'], leadingTeams: [] } as never,
+      isHydrated: true,
+    });
+    renderHome([story('a', 'LAUNCH')]);
+    expect(screen.queryByRole('button', { name: /Post news/ })).toBeNull();
+    // Only the search is in the header's actions: no empty slot.
+    expect(actions().children).toHaveLength(1);
+    expect(within(actions()).getByRole('button', { name: 'Search news' })).toBeInTheDocument();
+  });
+
+  it('R8: the button sits in the title row, in the page flow (no floating button)', () => {
+    asLead();
+    renderHome([story('a', 'LAUNCH')]);
+    const post = screen.getByRole('button', { name: /Post news/ });
+    // In the same row as the title, not portalled out of the section and not a fixed overlay.
+    expect(head()).toHaveClass('sectionHead');
+    expect(head()).toContainElement(post);
+    expect(post.closest('section')).toHaveAttribute('aria-labelledby', 'home-week-title');
+  });
+
+  it('R6: after a post, the new story is first in the stream', async () => {
+    asLead();
+    const fresh = story('fresh', 'ANNOUNCEMENT', {
+      teamUid: 'team-lead',
+      teamName: 'Lead team-lead',
+      title: 'Brand new post',
+      eventDate: '2026-11-19T12:00:00.000Z',
+      createdAt: '2026-11-19T12:00:00.000Z',
+      sourceUrl: 'https://example.com/fresh',
+    });
+    mockPublish.mockResolvedValue(fresh);
+    renderHome([story('a', 'LAUNCH'), story('b', 'FUNDING')]);
+    expect(streamHeadlines()[0]).toBe('Headline a');
+
+    fireEvent.click(screen.getByRole('button', { name: /Post news/ }));
+    fireEvent.change(screen.getByLabelText('Headline'), { target: { value: 'Brand new post' } });
+    fireEvent.change(screen.getByLabelText('Link'), { target: { value: 'https://example.com/fresh' } });
+    const post = screen.getByRole('button', { name: 'Post' });
+    await waitFor(() => expect(post).toBeEnabled());
+    await act(async () => {
+      fireEvent.click(post);
+    });
+
+    await waitFor(() => expect(streamHeadlines()[0]).toBe('Brand new post'));
+    expect(mockPublish).toHaveBeenCalledWith('team-lead', expect.objectContaining({ title: 'Brand new post' }));
+    expect(streamHeadlines()).toEqual(['Brand new post', 'Headline a', 'Headline b']);
   });
 });

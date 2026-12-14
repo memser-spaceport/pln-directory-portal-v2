@@ -2,12 +2,14 @@
 
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useLoginRedirect } from '@/components/core/login/utils';
 import { useQuery } from '@tanstack/react-query';
 
 import { toast } from '@/components/core/ToastContainer';
 import { useMutation } from '@tanstack/react-query';
 import { isEmailTakenError, signUpToJobBoard } from '@/services/jobs/job-applications.service';
+import { readReferral } from '@/services/members/referral';
 import { getMember } from '@/services/members.service';
 import { MembersQueryKeys } from '@/services/members/constants';
 import { useCurrentUserStore } from '@/services/auth/store';
@@ -19,12 +21,15 @@ import { isJobGoneError } from '@/services/jobs/job-interests.service';
 import { followTeam } from '@/services/follow/follow.service';
 import { useRememberTeamFollowed } from '@/services/follow/hooks/useFollowedTeamUids';
 import { useFollowAnalytics } from '@/analytics/follow.analytics';
-import { withPendingApply, withPendingInterest } from '@/services/jobs/job-apply-resume';
+import { withApplySignIn, withPendingApply, withPendingInterest } from '@/services/jobs/job-apply-resume';
 import type { IUserInfo } from '@/types/shared.types';
 
 import type { useJobApplyFlow } from '@/components/page/jobs/hooks/useJobApplyFlow';
 import type { JobBoardViewerResult } from '@/components/page/jobs/hooks/useJobBoardViewer';
 import { canSeeOriginalPosting, canShowJobInterest, shouldApplyGoExternal } from '@/services/jobs/job-board-viewer';
+import { isDirectoryAdmin } from '@/services/jobs/job-submissions';
+import type { JobSubmissionViewStatus } from '@/types/jobs.types';
+import { useJobSubmissionActions } from '@/services/jobs/hooks/useJobSubmissions';
 import type { JobSignUpDetails, JobSignUpResult } from '@/components/page/jobs/JobSignUpModal/JobSignUpModal';
 
 /* Most visitors never press Apply, and logged-out visitors can only ever reach
@@ -107,7 +112,13 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
    * The rest of the search string rides along, so the rail the person narrowed
    * before signing up is still narrowed when they land back on the board.
    */
-  const pushLogin = (opts?: { prefillEmail?: string; pendingRoleUid?: string; pendingInterestUid?: string }) => {
+  type LoginOpts = {
+    prefillEmail?: string;
+    pendingRoleUid?: string;
+    pendingInterestUid?: string;
+    applySignInUid?: string;
+  };
+  const pushLogin = (opts?: LoginOpts) => {
     const search = new URLSearchParams(window.location.search);
     if (opts?.prefillEmail) {
       search.set('prefillEmail', opts.prefillEmail);
@@ -121,7 +132,11 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
        absent. That symmetry is the whole safety property: a door that merely
        declined to set a parameter would inherit whichever stale one was already
        on the search string and resume something nobody just asked for. */
-    const qs = withPendingInterest(withPendingApply(withEmail, opts?.pendingRoleUid), opts?.pendingInterestUid);
+    // LAB-3382: the Apply sign-in marker follows the same rule.
+    const qs = withApplySignIn(
+      withPendingInterest(withPendingApply(withEmail, opts?.pendingRoleUid), opts?.pendingInterestUid),
+      opts?.applySignInUid,
+    );
     goToLogin({ returnTo: `${window.location.pathname}${qs}` });
   };
 
@@ -134,10 +149,8 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
    * failed request leaves nothing behind.
    */
   const handleSignUp = async (details: JobSignUpDetails): Promise<JobSignUpResult> => {
-    /* Two doors reach this now: the modal (`sign-up`, role-less) and the flow's
-       step 2 (`flow`, always carrying a role). Reading the target from whichever
-       is open keeps one handler — and one place where the analytics for a
-       sign-up are fired — rather than a second copy that could drift. */
+    /* The modal can carry a role after an Apply return. Both forms use this
+       handler so the account request and the return route stay the same. */
     const target = state.step === 'sign-up' ? state.target : state.step === 'flow' ? state.target : null;
     const analyticsBase = {
       job_id: target?.role.uid ?? null,
@@ -165,6 +178,7 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
         // always an affiliation rather than a new team. Omitted entirely when
         // they skipped it — the endpoint reads that as no affiliation.
         ...(details.teamUid ? { team: { uid: details.teamUid } } : {}),
+        ...(readReferral() ?? {}),
       });
     } catch (error) {
       analytics.onJobApplySignUpFailed({
@@ -176,11 +190,8 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
 
     analytics.onJobApplySignUpSubmitted({
       ...analyticsBase,
-      /* Three doors, three values, all of them already in `JobApplyTrigger`.
-         `detail` is the flow's own step 2 — the pane reached by pressing Apply
-         on a job — and it is the path that matters most now, so it must not be
-         counted as a row press. */
-      trigger: state.step === 'flow' ? 'detail' : target ? 'row' : 'banner',
+      // LAB-3382: both Apply paths use `detail`, including the return modal.
+      trigger: target ? 'detail' : 'banner',
       has_team_email: false,
     });
     flow.closeSignUp({ completed: true });
@@ -202,8 +213,11 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
    * URL by an abandoned sign-up, so a stale one can't resume here.
    */
   const handleModalSignIn = () => {
+    // LAB-3382: only Sign in from Job Board Apply (the flow or the role's sign-up modal) carries the role.
+    const applyTarget = state.step === 'flow' || state.step === 'sign-up' ? state.target : null;
+    const applySignInUid = source === 'job-board' ? applyTarget?.role.uid : undefined;
     flow.closeSignUp();
-    pushLogin();
+    pushLogin({ applySignInUid });
   };
 
   /* The standalone profile drawer's press — the banner's "Update profile", which
@@ -223,7 +237,55 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
      drawer's — see `onApply`. */
   const applyGoesExternal =
     state.step === 'flow' &&
-    shouldApplyGoExternal({ viewer: viewer.viewer, verdict: viewer.verdict, team: state.target.team });
+    shouldApplyGoExternal({
+      viewer: viewer.viewer,
+      verdict: viewer.verdict,
+      team: state.target.team,
+      isManual: state.target.role.isManual,
+      applyUrl: state.target.role.applyUrl,
+    });
+  const { inactive } = useJobSubmissionActions();
+  const router = useRouter();
+  /* LAB-3593: the drawer keeps the role it opened with, so it reads the status
+     the last write returned for that role. Keyed on the role uid, like `interestError`. */
+  const [writtenStatus, setWrittenStatus] = useState<{ roleUid: string; status: JobSubmissionViewStatus } | null>(null);
+  const flowRoleForHide = state.step === 'flow' ? state.target.role : null;
+  const hideStatus =
+    writtenStatus && flowRoleForHide && writtenStatus.roleUid === flowRoleForHide.uid
+      ? writtenStatus.status
+      : flowRoleForHide?.listing?.status;
+  const canHideRole = Boolean(
+    source === 'team-profile' &&
+      flowRoleForHide &&
+      flowRoleForHide.managedBy !== 'INTEGRATION' &&
+      hideStatus !== 'IN_REVIEW' &&
+      hideStatus !== 'REJECTED' &&
+      hideStatus !== 'CLOSED' &&
+      (isDirectoryAdmin(userInfo) || (userInfo?.leadingTeams ?? []).includes(state.step === 'flow' ? state.target.teamId : '')) &&
+      (flowRoleForHide.listing ? flowRoleForHide.listing.canSetInactive : true),
+  );
+  const listingControl = canHideRole
+    ? {
+        label: hideStatus === 'INACTIVE' ? 'Bring back' : 'Mark inactive',
+        onClick: () => {
+          const roleUid = flowRoleForHide?.uid ?? '';
+          inactive.mutate(
+            {
+              jobUid: flowRoleForHide?.listing?.jobOpeningUid ?? roleUid,
+              inactive: hideStatus !== 'INACTIVE',
+            },
+            {
+              onSuccess: (item) => {
+                if (item?.status) setWrittenStatus({ roleUid, status: item.status });
+                /* The team profile's public roles come from the server page, which a
+                   query invalidation does not reach. Re-render it in place. */
+                if (source === 'team-profile') router.refresh();
+              },
+            },
+          );
+        },
+      }
+    : undefined;
 
   const flowRole = state.step === 'flow' ? state.target.role : null;
   const flowApplication = useRoleApplication(flowRole?.uid ?? '', {
@@ -363,6 +425,7 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
           /* Straight through to the one gate. `onApply` replaces or advances the
              step itself, so the drawer needs no close of its own here. */
           onApply={() => flow.onApply({ ...state.target }, 'detail')}
+          listingControl={listingControl}
           onSignUp={handleSignUp}
           onSignIn={handleModalSignIn}
           onProfileSaved={flow.onProfileSaved}
@@ -379,6 +442,8 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
               viewer: viewer.viewer,
               verdict: viewer.verdict,
               team: state.target.team,
+              isManual: state.target.role.isManual,
+              applyUrl: state.target.role.applyUrl,
             })
               ? {
                   isInterested,

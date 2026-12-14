@@ -214,7 +214,7 @@ export function useJobApplyFlow({ viewer, verdict, refreshVerdict, source }: Job
            already says "Apply on their site", and sending them through sign-up
            first would make that label a lie. Protocol Labs still collects the
            account: it is the one employer whose hiring this board runs. */
-        if (shouldApplyGoExternal({ viewer, verdict, team: target.team })) {
+        if (shouldApplyGoExternal({ viewer, verdict, team: target.team, isManual: target.role.isManual, applyUrl: target.role.applyUrl })) {
           analytics.onJobApplyExternalRedirected(applyBase(target));
           openExternalApply(target.role.applyUrl, source);
           return;
@@ -290,7 +290,7 @@ export function useJobApplyFlow({ viewer, verdict, refreshVerdict, source }: Job
        * is a presentation one. Logged-out is the exception, because there is no
        * verdict yet and the visitor still has to leave for a non-PL role.
        */
-      if (shouldApplyGoExternal({ viewer, verdict: access, team: target.team })) {
+      if (shouldApplyGoExternal({ viewer, verdict: access, team: target.team, isManual: target.role.isManual, applyUrl: target.role.applyUrl })) {
         analytics.onJobApplyExternalRedirected(applyBase(target));
         openExternalApply(target.role.applyUrl, source);
         return;
@@ -431,7 +431,15 @@ export function useJobApplyFlow({ viewer, verdict, refreshVerdict, source }: Job
          rejected account could reach the letter and press send. */
       if (applyRejected) return;
 
-      const at: ApplyFlowStepId = shouldApplyGoExternal({ viewer, verdict, team: target.team }) ? 'review' : 'profile';
+      const at: ApplyFlowStepId = shouldApplyGoExternal({
+        viewer,
+        verdict,
+        team: target.team,
+        isManual: target.role.isManual,
+        applyUrl: target.role.applyUrl,
+      })
+        ? 'review'
+        : 'profile';
       /* The only dispatch that sets it. Everything else opening this flow is a
          press on a row, a deep link or a step change — none of which just made
          an account. */
@@ -442,9 +450,24 @@ export function useJobApplyFlow({ viewer, verdict, refreshVerdict, source }: Job
     [analytics, applyBase, applyRejected, verdict, viewer, viewStep],
   );
 
+  /** LAB-3382: back from `/sign-up`, a guest gets the Job Board sign-up modal for the role, with no click event. */
+  const onResumeGuestSignUp = useCallback(
+    (target: JobDetailTarget) => {
+      if (viewer !== 'logged-out') return;
+      if (shouldApplyGoExternal({ viewer, verdict, team: target.team, isManual: target.role.isManual, applyUrl: target.role.applyUrl })) {
+        dispatch({ type: 'OPEN_FLOW', target, at: 'review' });
+        return viewStep('review', target);
+      }
+      dispatch({ type: 'OPEN_SIGN_UP', target });
+      viewStep('sign-up', target);
+    },
+    [verdict, viewer, viewStep],
+  );
+
   return {
     state,
     onApply,
+    onResumeGuestSignUp,
     onViewJob,
     goToStep,
     setCoverLetter,

@@ -18,6 +18,15 @@ export const JOB_DETAIL_PARAM = 'job';
  *  from a click on the board. */
 export const JOB_SHARE_UTM_SOURCE = 'job_refer_share';
 
+/** The sharer's LAB-3396 invite code on a shared job link (LAB-3398), the same `ref` as the digest's Copy link. */
+export const JOB_SHARE_REF_PARAM = 'ref';
+
+/** `&ref=<code>` for a sharer with a code, otherwise nothing, so a link without a code stays as before. */
+function refSuffix(inviteCode?: string): string {
+  const code = inviteCode?.trim();
+  return code ? `&${JOB_SHARE_REF_PARAM}=${encodeURIComponent(code)}` : '';
+}
+
 export function jobOpeningPath(jobUid: string): string {
   return `/jobs/openings/${encodeURIComponent(jobUid)}`;
 }
@@ -31,19 +40,20 @@ export function jobDetailPath(jobUid: string): string {
  *  carry filters, UTMs, or a different role's uid.
  *
  *  `channel` is optional because the attribution UTMs are only right for a link
- *  a person is about to hand to someone else. */
-export function jobDetailShareUrl(jobUid: string, channel?: JobReferShareNetwork): string {
+ *  a person is about to hand to someone else. `inviteCode` adds `ref` to a
+ *  shared link only. */
+export function jobDetailShareUrl(jobUid: string, channel?: JobReferShareNetwork, inviteCode?: string): string {
   const path = channel
-    ? `${jobDetailPath(jobUid)}?utm_source=${JOB_SHARE_UTM_SOURCE}&utm_medium=${channel}`
+    ? `${jobDetailPath(jobUid)}?utm_source=${JOB_SHARE_UTM_SOURCE}&utm_medium=${channel}${refSuffix(inviteCode)}`
     : jobDetailPath(jobUid);
   if (typeof window === 'undefined') return path;
   return `${window.location.origin}${path}`;
 }
 
-export function jobBoardShareUrl(jobUid: string, channel: JobReferShareNetwork): string {
+export function jobBoardShareUrl(jobUid: string, channel: JobReferShareNetwork, inviteCode?: string): string {
   const path =
     `/jobs?${JOB_DETAIL_PARAM}=${encodeURIComponent(jobUid)}` +
-    `&utm_source=${JOB_SHARE_UTM_SOURCE}&utm_medium=${channel}`;
+    `&utm_source=${JOB_SHARE_UTM_SOURCE}&utm_medium=${channel}${refSuffix(inviteCode)}`;
 
   if (typeof window === 'undefined') {
     return path;

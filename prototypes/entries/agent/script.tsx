@@ -17,7 +17,7 @@
 
 import clsx from 'clsx';
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 
 import { Button } from '@/components/common/Button';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -84,7 +84,11 @@ export const VIEWERS: Record<ViewerKey, Viewer> = {
     lead: true,
     teamLead: 'Maya Chen',
     teamChanges: [
-      { field: 'Short description', from: 'GPU marketplace for researchers', to: 'Verifiable GPU compute for open AI research' },
+      {
+        field: 'Short description',
+        from: 'GPU marketplace for researchers',
+        to: 'Verifiable GPU compute for open AI research',
+      },
       { field: 'Funding stage', from: 'Pre-seed', to: 'Seed' },
       { field: 'Industry tags', from: 'Compute', to: 'Compute, AI, Verifiable computing' },
       { field: 'Team size', from: '1–10', to: '11–50' },
@@ -191,10 +195,9 @@ export const itemPrompts = (item: AgentItem): Prompt[] => {
 /** The empty state's one line: what this member can have the agent do (the permissions, said once). */
 export const intro = (v: Viewer) => {
   if (v.portfolio)
-    return `You lead ${v.team}, a portfolio team, so I can ask the PL Venture team for intros, update your profile and ${v.team}’s, and post its news. Nothing is sent or changed until you confirm.`;
-  if (v.lead)
-    return `You lead ${v.team}, so I can update your profile and ${v.team}’s, and post its news. Nothing is sent or changed until you confirm.`;
-  return `I can update your profile, draft forum posts, and send ${v.teamLead} changes for ${v.team}. Nothing is sent or changed until you confirm.`;
+    return `You lead ${v.team}, a portfolio team, so I can ask the PL Venture team for intros, update your profile and ${v.team}’s, and post its news.`;
+  if (v.lead) return `You lead ${v.team}, so I can update your profile and ${v.team}’s, and post its news.`;
+  return `I can update your profile, draft forum posts, and send ${v.teamLead} changes for ${v.team}.`;
 };
 
 export const placeholder = (v: Viewer) =>
@@ -235,7 +238,8 @@ const ASK_TIMING_RE =
 const FEEDBACK_RE =
   /\b(feedback|bug|broken|doesn'?t work|does not work|isn'?t working|not working|report a problem|error|confusing|annoying|forgets?|can'?t find|missing)\b/i;
 const TEAM_NEWS_RE = /\b(team news|news post|post (our |team |the )?news|share news|publish news)\b/i;
-const ABOUT_ITEM_RE = /\b(summar\w*|this (story|thread|post|news|page|event|team)|tell me about|what is|what's|who at|who should|talk to|explain)\b/i;
+const ABOUT_ITEM_RE =
+  /\b(summar\w*|this (story|thread|post|news|page|event|team)|tell me about|what is|what's|who at|who should|talk to|explain)\b/i;
 
 const hostOf = (url: string) => url.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
 
@@ -271,7 +275,11 @@ export function createScript(v: Viewer, getContext: () => ScriptContext) {
             sendTo={v.lead ? undefined : v.teamLead}
             viewHref={`/teams/${v.teamUid}`}
             viewLabel="View team profile"
-            doneLabel={v.lead ? `Updated ${v.team}’s team profile.` : `Sent to ${v.teamLead}. Nothing changes until they approve.`}
+            doneLabel={
+              v.lead
+                ? `Updated ${v.team}’s team profile.`
+                : `Sent to ${v.teamLead}. Nothing changes until they approve.`
+            }
           />
         )),
       ],
@@ -375,7 +383,9 @@ export function createScript(v: Viewer, getContext: () => ScriptContext) {
           {
             kind: 'text',
             text: `Ana Reyes posted this for ${item.by ?? item.label} and lists office hours on partnerships, so she’s the one to ask. ${
-              v.portfolio ? 'Want me to ask the PL Venture team for an intro?' : 'You can book their office hours from the team profile.'
+              v.portfolio
+                ? 'Want me to ask the PL Venture team for an intro?'
+                : 'You can book their office hours from the team profile.'
             }`,
           },
           ...(v.portfolio
@@ -456,7 +466,9 @@ export function createScript(v: Viewer, getContext: () => ScriptContext) {
       awaitingTeamLink = true;
       return {
         steps: [`Read ${v.team}’s team profile`],
-        blocks: [{ kind: 'text', text: 'Which page should I read? Paste a link to your site, a launch post or a deck.' }],
+        blocks: [
+          { kind: 'text', text: 'Which page should I read? Paste a link to your site, a launch post or a deck.' },
+        ],
       };
     }
 
@@ -467,11 +479,11 @@ export function createScript(v: Viewer, getContext: () => ScriptContext) {
           blocks: [
             {
               kind: 'text',
-              text: `Intros through the PL Venture team are for portfolio founders, and ${v.team} isn’t in the portfolio. AI Search can find teams like these in the network.`,
+              text: `Intros through the PL Venture team are for portfolio founders, and ${v.team} isn’t in the portfolio. AI agent chat can find teams like these in the network.`,
             },
             custom(() => (
               <Link href="/prototypes/ai-mode-results" className={agentCss.moreLink}>
-                Open AI Search
+                Open AI agent chat
               </Link>
             )),
           ],
@@ -506,7 +518,10 @@ export function createScript(v: Viewer, getContext: () => ScriptContext) {
         blocks: [
           {
             kind: 'text',
-            text: changes.length === 1 ? 'One field changes on your profile:' : `${changes.length} fields change on your profile:`,
+            text:
+              changes.length === 1
+                ? 'One field changes on your profile:'
+                : `${changes.length} fields change on your profile:`,
           },
           custom(() => (
             <ChangesCard
@@ -555,8 +570,18 @@ const ask = (options: string[]): AgentBlock => custom((ctx) => <AskOptions optio
 
 /* ---------- Cards ---------- */
 
+/**
+ * True when a reply is replayed from history (AI agent chat, version 2: "the chat is the agent", showing a
+ * chat where the agent already acted). Every card then opens in its finished state: sent, applied, posted.
+ * The live agent never sets it.
+ */
+export const AgentCardsSettled = createContext(false);
+
+/** Set where Undo can't happen in place (AI agent chat, version 1): Undo opens the agent instead. */
+export const AgentUndoOverride = createContext<(() => void) | null>(null);
+
 function AskOptions({ options, ctx }: { options: string[]; ctx: AgentBlockContext }) {
-  const [answered, setAnswered] = useState(false);
+  const [answered, setAnswered] = useState(useContext(AgentCardsSettled));
   if (answered) return null;
   return (
     <ol className={v0.options}>
@@ -604,7 +629,8 @@ function Receipt({ children, onUndo }: { children: ReactNode; onUndo?: () => voi
 
 function RequestCard({ viewer, body }: { viewer: Viewer; body: string }) {
   const [text, setText] = useState(body);
-  const [state, setState] = useState<'draft' | 'sent' | 'dismissed'>('draft');
+  const settled = useContext(AgentCardsSettled);
+  const [state, setState] = useState<'draft' | 'sent' | 'dismissed'>(settled ? 'sent' : 'draft');
 
   if (state === 'dismissed') return <p className={v0.muted}>Not sent.</p>;
   if (state === 'sent')
@@ -625,7 +651,13 @@ function RequestCard({ viewer, body }: { viewer: Viewer; body: string }) {
         <span className={v0.label}>To</span>
         <span className={v0.recipient}>PL Venture team</span>
       </div>
-      <textarea className={v0.field} value={text} rows={6} aria-label="Your request" onChange={(e) => setText(e.target.value)} />
+      <textarea
+        className={v0.field}
+        value={text}
+        rows={6}
+        aria-label="Your request"
+        onChange={(e) => setText(e.target.value)}
+      />
       <p className={v0.note}>
         Sent with your profile and {viewer.team}’s. They’ll reply to {viewer.email}.
       </p>
@@ -660,13 +692,15 @@ function ChangesCard({
   doneLabel: string;
 }) {
   const [picked, setPicked] = useState<Set<number>>(() => new Set(changes.map((_, i) => i)));
-  const [state, setState] = useState<'draft' | 'applied' | 'dismissed'>('draft');
+  const settled = useContext(AgentCardsSettled);
+  const [state, setState] = useState<'draft' | 'applied' | 'dismissed'>(settled ? 'applied' : 'draft');
+  const undoOverride = useContext(AgentUndoOverride);
   const n = picked.size;
 
   if (state === 'dismissed') return <p className={v0.muted}>{sendTo ? 'Not sent.' : 'Nothing changed.'}</p>;
   if (state === 'applied')
     return (
-      <Receipt onUndo={sendTo ? undefined : () => setState('draft')}>
+      <Receipt onUndo={sendTo ? undefined : (undoOverride ?? (() => setState('draft')))}>
         {doneLabel}{' '}
         {!sendTo && (
           <a href={viewHref} className={v0.inlineLink}>
@@ -727,7 +761,8 @@ function ChangesCard({
 function PostDraftCard({ title: initialTitle, body: initialBody }: { title: string; body: string }) {
   const [title, setTitle] = useState(initialTitle);
   const [body, setBody] = useState(initialBody);
-  const [state, setState] = useState<'draft' | 'posted' | 'dismissed'>('draft');
+  const settled = useContext(AgentCardsSettled);
+  const [state, setState] = useState<'draft' | 'posted' | 'dismissed'>(settled ? 'posted' : 'draft');
 
   if (state === 'dismissed') return <p className={v0.muted}>Not posted.</p>;
   if (state === 'posted')
@@ -742,10 +777,27 @@ function PostDraftCard({ title: initialTitle, body: initialBody }: { title: stri
 
   return (
     <div className={v0.card}>
-      <input className={clsx(v0.field, v0.titleField)} value={title} aria-label="Title" onChange={(e) => setTitle(e.target.value)} />
-      <textarea className={v0.field} value={body} rows={7} aria-label="Post" onChange={(e) => setBody(e.target.value)} />
+      <input
+        className={clsx(v0.field, v0.titleField)}
+        value={title}
+        aria-label="Title"
+        onChange={(e) => setTitle(e.target.value)}
+      />
+      <textarea
+        className={v0.field}
+        value={body}
+        rows={7}
+        aria-label="Post"
+        onChange={(e) => setBody(e.target.value)}
+      />
       <div className={agentCss.actions}>
-        <Button size="xs" style="fill" variant="primary" disabled={!title.trim() || !body.trim()} onClick={() => setState('posted')}>
+        <Button
+          size="xs"
+          style="fill"
+          variant="primary"
+          disabled={!title.trim() || !body.trim()}
+          onClick={() => setState('posted')}
+        >
           Post to forum
         </Button>
         <Button size="xs" style="border" variant="neutral" onClick={() => setState('dismissed')}>
@@ -769,7 +821,9 @@ function TeamNewsCard({ viewer, sendTo }: { viewer: Viewer; sendTo?: string }) {
   const [type, setType] = useState(viewer.newsDraft.type);
   const [title, setTitle] = useState(viewer.newsDraft.title);
   const [summary, setSummary] = useState(viewer.newsDraft.summary);
-  const [state, setState] = useState<'draft' | 'done' | 'dismissed'>('draft');
+  const settled = useContext(AgentCardsSettled);
+  const [state, setState] = useState<'draft' | 'done' | 'dismissed'>(settled ? 'done' : 'draft');
+  const undoOverride = useContext(AgentUndoOverride);
 
   if (state === 'dismissed') return <p className={v0.muted}>{sendTo ? 'Not sent.' : 'Not posted.'}</p>;
   if (state === 'done')
@@ -778,7 +832,7 @@ function TeamNewsCard({ viewer, sendTo }: { viewer: Viewer; sendTo?: string }) {
         Sent to {sendTo}. It goes up on {viewer.team}’s news when they post it.
       </Receipt>
     ) : (
-      <Receipt onUndo={() => setState('draft')}>
+      <Receipt onUndo={undoOverride ?? (() => setState('draft'))}>
         Posted to {viewer.team}’s news. It shows on Home and the team profile.{' '}
         <a href={`/teams/${viewer.teamUid}`} className={v0.inlineLink}>
           View
@@ -795,8 +849,19 @@ function TeamNewsCard({ viewer, sendTo }: { viewer: Viewer; sendTo?: string }) {
       <div className={s.pillsRow}>
         <KindPills options={NEWS_TYPES} value={type} onChange={(o) => setType(o.value)} aria-labelledby={undefined} />
       </div>
-      <input className={clsx(v0.field, v0.titleField)} value={title} aria-label="Headline" onChange={(e) => setTitle(e.target.value)} />
-      <textarea className={v0.field} value={summary} rows={5} aria-label="Summary" onChange={(e) => setSummary(e.target.value)} />
+      <input
+        className={clsx(v0.field, v0.titleField)}
+        value={title}
+        aria-label="Headline"
+        onChange={(e) => setTitle(e.target.value)}
+      />
+      <textarea
+        className={v0.field}
+        value={summary}
+        rows={5}
+        aria-label="Summary"
+        onChange={(e) => setSummary(e.target.value)}
+      />
       <div className={agentCss.actions}>
         <Button size="xs" style="fill" variant="primary" disabled={!title.trim()} onClick={() => setState('done')}>
           {sendTo ? `Send to ${sendTo.split(' ')[0]}` : `Post to ${viewer.team} news`}
@@ -819,18 +884,29 @@ const FEEDBACK_KINDS = [
  * Feedback, as an agent action: the LabOS feedback form's essentials (Kind pills, the note, the page it's
  * about, a screenshot) on one card, filled from what the member typed. Goes only on Send.
  */
-function FeedbackCard({ viewer, page, body, kind: initialKind }: { viewer: Viewer; page: AgentItem; body: string; kind: string }) {
+function FeedbackCard({
+  viewer,
+  page,
+  body,
+  kind: initialKind,
+}: {
+  viewer: Viewer;
+  page: AgentItem;
+  body: string;
+  kind: string;
+}) {
   const [kind, setKind] = useState(initialKind);
   const [text, setText] = useState(body);
   const [shot, setShot] = useState(true);
-  const [state, setState] = useState<'draft' | 'sent' | 'dismissed'>('draft');
+  const settled = useContext(AgentCardsSettled);
+  const [state, setState] = useState<'draft' | 'sent' | 'dismissed'>(settled ? 'sent' : 'draft');
 
   if (state === 'dismissed') return <p className={v0.muted}>Not sent.</p>;
   if (state === 'sent')
     return (
       <Receipt>
-        Sent to the LabOS team as a {FEEDBACK_KINDS.find((k) => k.value === kind)?.label.toLowerCase()} about {page.label}. Replies
-        go to {viewer.email}.
+        Sent to the LabOS team as a {FEEDBACK_KINDS.find((k) => k.value === kind)?.label.toLowerCase()} about{' '}
+        {page.label}. Replies go to {viewer.email}.
       </Receipt>
     );
 
@@ -843,7 +919,13 @@ function FeedbackCard({ viewer, page, body, kind: initialKind }: { viewer: Viewe
       <div className={s.pillsRow}>
         <KindPills options={FEEDBACK_KINDS} value={kind} onChange={(o) => setKind(o.value)} />
       </div>
-      <textarea className={v0.field} value={text} rows={4} aria-label="Your feedback" onChange={(e) => setText(e.target.value)} />
+      <textarea
+        className={v0.field}
+        value={text}
+        rows={4}
+        aria-label="Your feedback"
+        onChange={(e) => setText(e.target.value)}
+      />
       <div className={s.attached}>
         <span className={s.attachedPage}>
           <ItemGlyph item={page} />
@@ -869,12 +951,19 @@ function FeedbackCard({ viewer, page, body, kind: initialKind }: { viewer: Viewe
 
 function CommentCard({ on, body }: { on: string; body: string }) {
   const [text, setText] = useState(body);
-  const [state, setState] = useState<'draft' | 'posted' | 'dismissed'>('draft');
+  const settled = useContext(AgentCardsSettled);
+  const [state, setState] = useState<'draft' | 'posted' | 'dismissed'>(settled ? 'posted' : 'draft');
   if (state === 'dismissed') return <p className={v0.muted}>Not posted.</p>;
   if (state === 'posted') return <Receipt>Commented on “{on}”.</Receipt>;
   return (
     <div className={v0.card}>
-      <textarea className={v0.field} value={text} rows={4} aria-label="Comment" onChange={(e) => setText(e.target.value)} />
+      <textarea
+        className={v0.field}
+        value={text}
+        rows={4}
+        aria-label="Comment"
+        onChange={(e) => setText(e.target.value)}
+      />
       <div className={agentCss.actions}>
         <Button size="xs" style="fill" variant="primary" disabled={!text.trim()} onClick={() => setState('posted')}>
           Post comment

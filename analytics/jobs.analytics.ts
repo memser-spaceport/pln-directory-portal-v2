@@ -613,6 +613,14 @@ export const useJobsAnalytics = () => {
     captureEvent(JOBS_ANALYTICS.ON_JOBS_SAVED_FILTER_APPLIED, { ...args });
   };
 
+  const onJobSubmitFormOpened = (args: { team_id: string | null }) => {
+    captureEvent(JOBS_ANALYTICS.ON_JOB_SUBMIT_FORM_OPENED, { ...args });
+  };
+
+  const onJobSubmitFormSubmitted = (args: { team_id: string }) => {
+    captureEvent(JOBS_ANALYTICS.ON_JOB_SUBMIT_FORM_SUBMITTED, { ...args });
+  };
+
   return {
     onJobsPageViewed,
     onJobsFiltersApplied,
@@ -684,5 +692,7 @@ export const useJobsAnalytics = () => {
     onJobUnsaved,
     onJobSaveFailed,
     onJobsSavedFilterApplied,
+    onJobSubmitFormOpened,
+    onJobSubmitFormSubmitted,
   };
 };

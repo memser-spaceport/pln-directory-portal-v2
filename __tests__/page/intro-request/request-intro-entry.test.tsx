@@ -8,8 +8,8 @@ const onButtonShown = jest.fn();
 const onDialogOpened = jest.fn();
 let canRequest = true;
 
-jest.mock('@/services/intro-requests/hooks/useCanRequestIntro', () => ({
-  useCanRequestIntro: () => canRequest,
+jest.mock('@/services/intro-requests/hooks/useIntroRequestEligibility', () => ({
+  useIntroRequestEligibility: () => ({ canRequest, isResolved: true }),
 }));
 
 jest.mock('@/services/intro-requests/intro-requests.service', () => {

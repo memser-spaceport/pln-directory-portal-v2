@@ -10,6 +10,8 @@ import { decodeToken } from '@/utils/auth.utils';
 jest.mock('@/services/auth.service', () => ({
   checkIsValidToken: jest.fn(),
   renewAccessToken: jest.fn(),
+  isTransientRefreshFailure: (result: { transient?: boolean; status?: number } | null | undefined) =>
+    Boolean(result?.transient) || (result?.status ?? 0) === 429 || (result?.status ?? 0) >= 500,
 }));
 
 jest.mock('@/utils/auth.utils', () => ({
@@ -83,7 +85,14 @@ beforeEach(() => {
 
 const ALL_SESSION_COOKIES = ['authToken', 'refreshToken', 'sessionExpiresAt', 'sessionScope', 'userInfo'];
 
-describe('proxy: host-only refreshToken/userInfo', () => {
+describe('proxy: host-only refreshToken/userInfo (authToken shared, AI_APPS_SHARE_AUTH_TOKEN=true)', () => {
+  beforeEach(() => {
+    process.env.AI_APPS_SHARE_AUTH_TOKEN = 'true';
+  });
+  afterEach(() => {
+    delete process.env.AI_APPS_SHARE_AUTH_TOKEN;
+  });
+
   it('moves a valid session’s refreshToken/userInfo off the shared domain once, keeping the member signed in', async () => {
     mockedCheck.mockResolvedValue({ active: true });
 
@@ -108,7 +117,7 @@ describe('proxy: host-only refreshToken/userInfo', () => {
         }),
         expect.objectContaining({
           name: 'sessionScope',
-          value: encodeURIComponent('host:2'),
+          value: encodeURIComponent('host:3'),
           domain: undefined,
           expired: false,
         }),
@@ -143,7 +152,7 @@ describe('proxy: host-only refreshToken/userInfo', () => {
   it('does nothing to cookies once the session is already host-only', async () => {
     mockedCheck.mockResolvedValue({ active: true });
 
-    const res = await proxy(request('/home', { ...SESSION, sessionScope: 'host:2' }));
+    const res = await proxy(request('/home', { ...SESSION, sessionScope: 'host:3' }));
 
     expectSignedIn(res!);
     expect(setCookies(res!)).toEqual([]);
@@ -213,7 +222,6 @@ describe('proxy: host-only refreshToken/userInfo', () => {
   it.each<[string, Record<string, string>, () => void]>([
     ['no refresh token', { authToken: SESSION.authToken }, () => undefined],
     ['force logout', SESSION, () => void mockedCheck.mockResolvedValue({ forceLogout: true })],
-    ['an error', SESSION, () => void mockedCheck.mockRejectedValue(new Error('down'))],
   ])('clears host-only and shared copies of every session cookie on %s', async (_label, cookies, arrange) => {
     arrange();
     const spy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -230,6 +238,47 @@ describe('proxy: host-only refreshToken/userInfo', () => {
     );
     expect(setCookies(res!).filter((c) => !c.expired)).toEqual([]);
     spy.mockRestore();
+  });
+
+  it('keeps the session when the sign-in check fails, and answers 503 on a protected page', async () => {
+    mockedCheck.mockRejectedValue(new Error('timeout'));
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const publicPage = await proxy(request('/home', SESSION));
+    const protectedPage = await proxy(request('/investors', SESSION));
+
+    expect(publicPage?.status).toBe(200);
+    expect(publicPage?.headers.get('x-middleware-request-isloggedin')).toBeNull();
+    expect(setCookies(publicPage!)).toEqual([]);
+    expect(protectedPage?.status).toBe(503);
+    expect(protectedPage?.headers.get('retry-after')).toBe('5');
+    expect(setCookies(protectedPage!)).toEqual([]);
+    spy.mockRestore();
+  });
+
+  it('keeps the session when the refresh call is an outage', async () => {
+    mockedCheck.mockResolvedValue({ active: false });
+    mockedRenew.mockResolvedValue({ ok: false, status: 503, data: null, transient: true });
+
+    const res = await proxy(request('/home', SESSION));
+
+    expect(res?.status).toBe(200);
+    expect(res?.headers.get('x-middleware-request-isloggedin')).toBeNull();
+    expect(setCookies(res!)).toEqual([]);
+  });
+
+  it('clears the session when the refresh token is rejected, including on a protected page', async () => {
+    mockedCheck.mockResolvedValue({ active: false });
+    mockedRenew.mockResolvedValue({ ok: false, status: 401, data: {}, transient: false });
+
+    const res = await proxy(request('/investors', SESSION));
+    const cleared = setCookies(res!).filter((c) => c.expired);
+
+    expect(res?.status).toBe(307);
+    expect(res?.headers.get('location')).toContain('/members');
+    for (const name of ['refreshToken', 'authToken', 'userInfo', 'sessionExpiresAt']) {
+      expect(cleared).toEqual(expect.arrayContaining([expect.objectContaining({ name, domain: undefined })]));
+    }
   });
 
   it('adds no Domain headers when COOKIE_DOMAIN is not set (local dev)', async () => {
@@ -342,14 +391,41 @@ describe('proxy: AI_APPS_SHARE_AUTH_TOKEN=false (LabOS stops sharing authToken)'
           expired: false,
         }),
         expect.objectContaining({ name: 'authToken', domain: DOMAIN, expired: true }),
-        expect.objectContaining({ name: 'sessionScope', value: encodeURIComponent('host-all:2') }),
+        expect.objectContaining({ name: 'sessionScope', value: encodeURIComponent('host-all:3') }),
+      ]),
+    );
+  });
+
+  it('expires an authToken left on a parent of COOKIE_DOMAIN when the marker is already host-all:2', async () => {
+    process.env.COOKIE_DOMAIN = 'dev.os.pl.xyz';
+    mockedCheck.mockResolvedValue({ active: true });
+
+    const res = await proxy(
+      request('/home', { ...SESSION, sessionScope: 'host-all:2' }, 'https://directoryv2.dev.os.pl.xyz'),
+    );
+    const cookies = setCookies(res!);
+    const expired = cookies.filter((c) => c.expired).map((c) => [c.name, c.domain]);
+
+    expectSignedIn(res!);
+    for (const name of ['authToken', 'refreshToken', 'userInfo']) {
+      expect(expired).toEqual(
+        expect.arrayContaining([
+          [name, 'dev.os.pl.xyz'],
+          [name, 'os.pl.xyz'],
+        ]),
+      );
+    }
+    expect(cookies).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'authToken', domain: undefined, expired: false }),
+        expect.objectContaining({ name: 'sessionScope', value: encodeURIComponent('host-all:3') }),
       ]),
     );
   });
 
   it('leaves an already fully host-only session alone', async () => {
     mockedCheck.mockResolvedValue({ active: true });
-    const res = await proxy(request('/home', { ...SESSION, sessionScope: 'host-all:2' }));
+    const res = await proxy(request('/home', { ...SESSION, sessionScope: 'host-all:3' }));
     expect(setCookies(res!)).toEqual([]);
   });
 

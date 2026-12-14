@@ -45,9 +45,18 @@ export const ContactDetails = ({ isLoggedIn, userInfo, member, variant = 'defaul
     return null;
   }
 
+  /* Signed out, the panel was a blurred teaser of fake handles with "Login for access" twice (one per breakpoint), on
+     every member page alike, and Googlebot reads it as one (LAB-3609). The login strip is the page's one prompt. */
+  if (!isLoggedIn && !isDrawer) {
+    return (
+      <DetailsSection classes={{ root: s.root }}>
+        <MemberProfileLoginStrip member={member} variant="secondary" />
+      </DetailsSection>
+    );
+  }
+
   return (
     <DetailsSection editView={editView} classes={{ root: s.root, editView: s.editView }}>
-      {!isLoggedIn && !isDrawer && <MemberProfileLoginStrip member={member} variant="secondary" />}
       {editView ? (
         <EditContactForm
           onClose={() => setEditView(false)}

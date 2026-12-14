@@ -5,11 +5,13 @@ import { useFormContext } from 'react-hook-form';
 import { IMember } from '@/types/members.types';
 import { TEditProfileForm } from '@/components/page/member-details/ProfileDetails/types';
 
-import { canBrowsePlaa } from '@/services/rbac/utils/plaa/canViewPlaa';
+import { PERMISSIONS } from '@/services/rbac/constants';
 
 import { LocationSelect } from '@/components/ui/LocationSelect';
 
 import s from './ProfileLocationInput.module.scss';
+
+const PLAA_PERMISSIONS = [PERMISSIONS.PLAA.PERM_ACCESS, PERMISSIONS.PLAA.PERM_GUEST, PERMISSIONS.PLAA.PERM_MEMBER];
 
 const PLAA_PAGE_HREF = '/alignment-asset';
 
@@ -20,7 +22,7 @@ interface Props {
 export const ProfileLocationInput = ({ member }: Props) => {
   const { setValue, watch } = useFormContext<TEditProfileForm>();
   const { country, city, state } = watch();
-  const hasPlaaAccess = canBrowsePlaa(new Set(member.rbac.effectivePermissions.map(({ code }) => code)));
+  const hasPlaaAccess = member.rbac.effectivePermissions.some(({ code }) => PLAA_PERMISSIONS.includes(code));
 
   return (
     <div className={s.root}>

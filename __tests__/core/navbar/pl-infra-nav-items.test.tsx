@@ -170,7 +170,7 @@ describe('useMoreNavItems', () => {
 
   // LAB-3172: Job Board is a top-level nav item now, and Events took its old place in More.
   it('leaves Job Board out, since it has its own place in the bar', () => {
-    expect(titlesOf(more(PERMISSIONS.FOUNDER_GUIDE.PERM_VIEW, PERMISSIONS.PLAA.PERM_MEMBER))).not.toContain(
+    expect(titlesOf(more(PERMISSIONS.FOUNDER_GUIDE.PERM_VIEW, PERMISSIONS.PLAA.PERM_ACCESS))).not.toContain(
       'Job Board',
     );
   });
@@ -199,15 +199,15 @@ describe('useMoreNavItems', () => {
     expect(titlesOf(more(PERMISSIONS.AI_APPS.PERM_VIEW, PERMISSIONS.GANTRY.PERM_VIEW))).toEqual(['Deals', 'Forum']);
   });
 
-  it('shows PLAA to a PLAA member or guest, but not to holders of only the retired plaa.access', () => {
+  it('shows PLAA to a PLAA member or guest, and to holders of the legacy plaa.access', () => {
     expect(titlesOf(more())).not.toContain('PLAA');
-    expect(titlesOf(more('plaa.access'))).not.toContain('PLAA');
+    expect(titlesOf(more(PERMISSIONS.PLAA.PERM_ACCESS))).toContain('PLAA');
     expect(titlesOf(more(PERMISSIONS.PLAA.PERM_MEMBER))).toContain('PLAA');
     expect(titlesOf(more(PERMISSIONS.PLAA.PERM_GUEST))).toContain('PLAA');
   });
 
   it('sends PLAA to /alignment-asset in the same tab — no target, so NavLink renders a plain next/link', () => {
-    const plaa = more(PERMISSIONS.PLAA.PERM_MEMBER).find((item) => item.title === 'PLAA');
+    const plaa = more(PERMISSIONS.PLAA.PERM_ACCESS).find((item) => item.title === 'PLAA');
 
     expect(plaa?.href).toBe('/alignment-asset');
     expect(plaa).not.toHaveProperty('target');
@@ -218,7 +218,7 @@ describe('useMoreNavItems', () => {
   });
 
   it('does not accept a scoped plaa permission — the code is matched exactly', () => {
-    expect(titlesOf(more(`${PERMISSIONS.PLAA.PERM_MEMBER}.admin`))).not.toContain('PLAA');
+    expect(titlesOf(more(`${PERMISSIONS.PLAA.PERM_ACCESS}.admin`))).not.toContain('PLAA');
   });
 
   /** A logged-out visitor never reaches the access endpoint (`usePermissions`
@@ -229,7 +229,7 @@ describe('useMoreNavItems', () => {
   });
 
   it('appends PLAA below the items that were already there, so the menu does not reshuffle', () => {
-    const all = more(PERMISSIONS.FOUNDER_GUIDE.PERM_VIEW, PERMISSIONS.PLAA.PERM_MEMBER);
+    const all = more(PERMISSIONS.FOUNDER_GUIDE.PERM_VIEW, PERMISSIONS.PLAA.PERM_ACCESS);
 
     expect(titlesOf(all)).toEqual(['Deals', 'Founder Guides', 'Forum', 'PLAA']);
   });
@@ -271,7 +271,7 @@ describe('useMoreNavItems', () => {
     it('lists published apps last, below PLAA, so the menu does not reshuffle', () => {
       mockPublishedApps.mockReturnValue([playbook, { ...playbook, uid: 'cmatlas2', name: 'Atlas', description: null }]);
 
-      const all = more(PERMISSIONS.PLAA.PERM_MEMBER);
+      const all = more(PERMISSIONS.PLAA.PERM_ACCESS);
 
       expect(titlesOf(all)).toEqual(['Deals', 'Forum', 'PLAA', 'PLaybook', 'Atlas']);
       expect(all.at(-1)?.description).toBeUndefined();

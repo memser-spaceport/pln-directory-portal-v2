@@ -42,12 +42,12 @@ export const MemberProfileLoginStrip = ({ member, variant = 'primary' }: IMember
           <span className={s.loginIcon}>
             <img loading="lazy" alt="lock" src={variant === 'secondary' ? '/icons/lock.svg' : '/icons/lock-blue.svg'} />
           </span>
+          {/* One short line: signed out, this is the page's only login prompt, on every member page (LAB-3609). */}
           <p>
-            You are viewing <span className={s.descName}>{member?.name.concat("'s")}</span> limited profile.
             <span className={s.loginButton} onClick={onLoginClickHandler}>
-              &nbsp;Login
+              Login
             </span>
-            &nbsp;to access details such as social profiles, projects & office hours.
+            &nbsp;to see <span className={s.descName}>{member?.name.concat("'s")}</span> full profile.
           </p>
         </div>
       </div>

@@ -207,10 +207,21 @@ describe('ContactDetails section visibility', () => {
     expect(screen.getByTestId('contact-details-view')).toBeInTheDocument();
   });
 
-  it('keeps the teaser for a logged-out visitor', () => {
+  /* LAB-3609: signed out, the panel was only a blurred teaser and two "Login for access" buttons, the same on every
+     member page. The login strip is all that is left of it. */
+  it('shows a logged-out visitor the login strip only', () => {
     render(<ContactDetailsSection member={member} isLoggedIn={false} userInfo={null} />);
 
-    expect(screen.getByTestId('contact-details-view')).toBeInTheDocument();
     expect(screen.getByTestId('login-strip')).toBeInTheDocument();
+    expect(screen.queryByTestId('contact-details-view')).not.toBeInTheDocument();
+  });
+
+  it('keeps the teaser without a strip for a signed-in member', () => {
+    seedUser({ uid: 'viewer-1', status: 'PENDING' });
+
+    renderSection();
+
+    expect(screen.getByTestId('contact-details-view')).toBeInTheDocument();
+    expect(screen.queryByTestId('login-strip')).not.toBeInTheDocument();
   });
 });

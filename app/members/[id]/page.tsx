@@ -1,4 +1,3 @@
-import { preload } from 'react-dom';
 import { getMember } from '@/services/members.service';
 import { getCookiesFromHeaders } from '@/utils/next-helpers';
 import MemberDetailsPage, { type ServerMemberResult } from '@/components/page/member-details/MemberDetailsPage';
@@ -9,9 +8,6 @@ import { MemberProfileViewRecorder } from '@/components/page/member-details/Memb
 import { MemberAgentFromLink } from '@/components/page/member-details/MemberAgentFromLink';
 import { getMemberEventsPublic } from '@/services/events/profile-events.service';
 import { SHOW_EVENT_DRAWER } from '@/utils/event-drawer';
-
-/** The image behind the signed-out contact-details panel; `ContactDetails.module.scss` paints it. */
-const MEMBER_CONTACT_OVERLAY_IMAGE = '/images/members/contact-details-overlay.png';
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -39,11 +35,6 @@ export default async function MemberPage({ params }: PageProps) {
       </>
     );
   }
-
-  /* The contact-details panel's blurred overlay is the page's largest element for a signed-out visitor, and it is a CSS
-     background: the browser only learns its URL once the stylesheet is in, which cost it 1.2 s on mobile (LAB-3092).
-     Named in the HTML instead, so it loads with the first response. */
-  preload(MEMBER_CONTACT_OVERLAY_IMAGE, { as: 'image', fetchPriority: 'high' });
 
   /* The Events section's past events, fetched without a token so the HTML carries no upcoming plans (LAB-3217,
      design D5). Behind the event drawer flag, like the section. */

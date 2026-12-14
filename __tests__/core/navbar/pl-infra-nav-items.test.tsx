@@ -199,9 +199,11 @@ describe('useMoreNavItems', () => {
     expect(titlesOf(more(PERMISSIONS.AI_APPS.PERM_VIEW, PERMISSIONS.GANTRY.PERM_VIEW))).toEqual(['Deals', 'Forum']);
   });
 
-  it('shows PLAA only to a member holding plaa.access', () => {
+  it('shows PLAA to a PLAA member or guest, and to holders of the legacy plaa.access', () => {
     expect(titlesOf(more())).not.toContain('PLAA');
     expect(titlesOf(more(PERMISSIONS.PLAA.PERM_ACCESS))).toContain('PLAA');
+    expect(titlesOf(more(PERMISSIONS.PLAA.PERM_MEMBER))).toContain('PLAA');
+    expect(titlesOf(more(PERMISSIONS.PLAA.PERM_GUEST))).toContain('PLAA');
   });
 
   it('sends PLAA to /alignment-asset in the same tab — no target, so NavLink renders a plain next/link', () => {

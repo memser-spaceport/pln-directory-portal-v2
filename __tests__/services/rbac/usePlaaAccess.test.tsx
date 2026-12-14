@@ -37,7 +37,25 @@ describe('usePlaaAccess', () => {
     const { result } = renderHook(() => usePlaaAccess(), { wrapper });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current).toEqual({ canView: true, isLoading: false, isError: false });
+    expect(result.current).toEqual({ canView: true, canBrowse: true, isLoading: false, isError: false });
+  });
+
+  it('treats plaa.member as full PLAA membership', async () => {
+    mockFetchMyAccess.mockResolvedValue(access('member-1', [PERMISSIONS.PLAA.PERM_MEMBER]));
+
+    const { result } = renderHook(() => usePlaaAccess(), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current).toEqual({ canView: true, canBrowse: true, isLoading: false, isError: false });
+  });
+
+  it('lets a plaa.guest browse PLAA but not use member-only features', async () => {
+    mockFetchMyAccess.mockResolvedValue(access('member-1', [PERMISSIONS.PLAA.PERM_GUEST]));
+
+    const { result } = renderHook(() => usePlaaAccess(), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current).toEqual({ canView: false, canBrowse: true, isLoading: false, isError: false });
   });
 
   it('denies a member whose real access record lacks plaa.access', async () => {
@@ -46,7 +64,7 @@ describe('usePlaaAccess', () => {
     const { result } = renderHook(() => usePlaaAccess(), { wrapper });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current).toEqual({ canView: false, isLoading: false, isError: false });
+    expect(result.current).toEqual({ canView: false, canBrowse: false, isLoading: false, isError: false });
   });
 
   it('reports an error when the access lookup failed and came back empty', async () => {
@@ -55,6 +73,6 @@ describe('usePlaaAccess', () => {
     const { result } = renderHook(() => usePlaaAccess(), { wrapper });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current).toEqual({ canView: false, isLoading: false, isError: true });
+    expect(result.current).toEqual({ canView: false, canBrowse: false, isLoading: false, isError: true });
   });
 });

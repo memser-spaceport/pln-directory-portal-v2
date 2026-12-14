@@ -46,3 +46,41 @@ export function kudosUpstreamError(status: number, data: unknown, retryAfter?: s
   }
   return upstreamError(status, retryAfter);
 }
+
+const feedbackMessages = new Set([
+  'A duplicate must point at a different item',
+  'A duplicate must point at an item that is visible to everyone who sees it',
+  'Canonical item not found',
+  'Comment not found',
+  'Feedback item not found',
+  'Only the author can delete this comment',
+  'Only the author can edit this item',
+  'This action is available to PLAA feedback admins only',
+  'This item already has a Linear issue',
+  'This item can no longer be edited',
+  'This item is a duplicate; comment on the canonical item instead',
+  'Voting is closed for this item',
+  'This is available to PL Alignment Asset members only',
+  "You've hit today's submission limit. Try again tomorrow.",
+  "You've posted a lot of comments in the last hour. Try again later.",
+]);
+
+const feedbackMessagePatterns = [
+  /^You've used all \d+ of your upvotes\. Remove one to vote for this instead\.$/,
+  /^Screenshot \d+ (is empty|is larger than 5 MB|must be a PNG, JPG, or WebP image)$/,
+  /^At most \d+ screenshots are allowed$/,
+];
+
+const isFeedbackMessage = (message: string) =>
+  feedbackMessages.has(message) || feedbackMessagePatterns.some((pattern) => pattern.test(message));
+
+export function feedbackUpstreamError(status: number, data: unknown, retryAfter?: string | null): NextResponse {
+  const fallback = upstreamError(status, retryAfter);
+  const message = data && typeof data === 'object' && 'message' in data ? data.message : undefined;
+  if (status >= 500 || typeof message !== 'string' || !isFeedbackMessage(message)) return fallback;
+  const validRetryAfter = fallback.headers.get('Retry-After');
+  return NextResponse.json(
+    { message },
+    { status, headers: validRetryAfter ? { 'Retry-After': validRetryAfter } : undefined },
+  );
+}

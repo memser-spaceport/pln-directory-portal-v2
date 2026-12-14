@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 let mockParams = new URLSearchParams();
 jest.mock('next/navigation', () => ({
   useSearchParams: () => mockParams,
+  usePathname: () => '/jobs',
   useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),
 }));
 jest.mock('react-infinite-scroll-component', () => ({

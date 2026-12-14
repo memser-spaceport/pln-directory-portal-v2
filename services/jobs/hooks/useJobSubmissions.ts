@@ -113,6 +113,7 @@ export function useCanSubmitRole(user: IUserInfo | null | undefined, isLoggedIn:
     teams: teams.data ?? [],
     primaryTeamUid: teams.primaryTeamUid,
     isAdmin: isDirectoryAdmin(user),
+    teamsReady: !isLoggedIn || isDirectoryAdmin(user) || Boolean(teams.isFetched || teams.isError),
   };
 }
 

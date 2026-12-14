@@ -1,7 +1,6 @@
 'use client';
 
 import { memo, useMemo, useState, type ReactNode } from 'react';
-import Link from 'next/link';
 import clsx from 'clsx';
 import { useToggle } from 'react-use';
 
@@ -66,6 +65,8 @@ interface TeamOpenRolesProps {
   ownsListings?: boolean;
   /** Opens the Job Board form for this team. */
   showSubmit?: boolean;
+  /** Opens the form on this page and writes `?submit=open`. */
+  onSubmit?: () => void;
   /** Approved members and Directory Admins, when this team has no submissions. */
   emptySubmissions?: boolean;
   /**
@@ -105,6 +106,7 @@ export const TeamOpenRoles = memo(function TeamOpenRoles({
   renderRoleFooter,
   ownsListings,
   showSubmit,
+  onSubmit,
   emptySubmissions,
   review,
 }: TeamOpenRolesProps) {
@@ -245,8 +247,9 @@ export const TeamOpenRoles = memo(function TeamOpenRoles({
           the heading and the expander, so the two can never disagree. */}
       <DetailsSectionHeader title={canReview ? 'Jobs' : `Open Jobs (${openRoles.length})`}>
         {showSubmit && (
-          <Link
-            href={`/jobs?submit=${encodeURIComponent(team.uid)}&teamName=${encodeURIComponent(team.name)}`}
+          <button
+            type="button"
+            onClick={onSubmit}
             className={clsx(btn.root, btn.medium, btn.link, btn.primary, hab.root)}
           >
             <svg
@@ -273,12 +276,13 @@ export const TeamOpenRoles = memo(function TeamOpenRoles({
               />
             </svg>
             Submit a job
-          </Link>
+          </button>
         )}
       </DetailsSectionHeader>
       {canReview && (
         <div className={s.tabs}>
           <RoleReviewTabs
+            compact
             value={tab}
             onChange={(next) => {
               setTab(next);

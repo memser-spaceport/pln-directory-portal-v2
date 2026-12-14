@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
 
 import { useProfileData } from '@/services/plaa/hooks/useProfileData';
 import ProfileHero from './profile-hero';
+import { ProfileOnboardingCard } from './profile-onboarding-card';
 import PointsChart from './points-chart';
 import SnapshotHistoryTab from './snapshot-history-tab';
 import ContributionProfileTab from './contribution-profile-tab';
@@ -26,24 +26,16 @@ const Profile = () => {
 
   if (!data.identity.isOnboarded) {
     return (
-      <div className={styles.notOnboarded}>
-        <div className={styles.notOnboardedCard}>
-          <span className={styles.notOnboardedIcon}>
-            <Image src="/icons/profile-blue.svg" alt="" width={28} height={28} />
-          </span>
-          <h1 className={styles.notOnboardedTitle}>Your profile starts here</h1>
-          <p className={styles.notOnboardedDesc}>
-            Onboard to the Alignment Asset to build your member profile, contribute to the network, and start collecting
-            recognition for your work.
-          </p>
+      <ProfileOnboardingCard
+        action={
           <button
             className={styles.notOnboardedBtn}
             onClick={() => router.push(`${window.location.pathname}${window.location.search}#login`)}
           >
             Get started
           </button>
-        </div>
-      </div>
+        }
+      />
     );
   }
 

@@ -17,6 +17,7 @@ import { canSeeTeamReview, mergePrivateRoles, unionSubmissions } from '@/service
 import { IN_REVIEW_VALUE, TEAM_JOBS_TAB_PARAM } from '@/services/jobs/reviewParam';
 import { useMemberTeamUids } from '@/components/page/jobs/hooks/useMemberTeamUids';
 import { useCanSubmitRole, useJobSubmissions, useReviewSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
+import { useSubmitJobLink } from '@/services/jobs/hooks/useSubmitJobLink';
 
 import { RoleApplicantsLine } from './components/RoleApplicantsLine';
 import { TeamOpenRoles } from './TeamOpenRoles';
@@ -72,6 +73,11 @@ export function TeamOpenRolesSection({ group, teamUid, teamName, isLoggedIn, use
   const resolvedName = teamName || group?.team.name || 'This team';
   const submissionQuery = useJobSubmissions(isLoggedIn);
   const { canSubmit, canSeeSubmissions } = useCanSubmitRole(userInfo, isLoggedIn, resolvedUid);
+  const { openSubmit } = useSubmitJobLink({
+    isLoggedIn,
+    user: userInfo,
+    fixedTeam: resolvedUid ? { uid: resolvedUid, name: resolvedName } : null,
+  });
   const hasSubmissions = (submissionQuery.data ?? []).some(
     (item) => item.teamUid === resolvedUid && item.submissionUid,
   );
@@ -218,6 +224,7 @@ export function TeamOpenRolesSection({ group, teamUid, teamName, isLoggedIn, use
           renderRoleFooter={canReadApplicantCounts ? renderRoleFooter : undefined}
           ownsListings={ownsListings}
           showSubmit={canSubmit}
+          onSubmit={openSubmit}
           emptySubmissions={canSeeSubmissions && !hasSubmissions}
           review={review}
         />

@@ -17,7 +17,7 @@ interface SubmitRoleState {
     openCreate: (fixedTeam?: FixedSubmissionTeam | null) => void;
     openEdit: (item: JobSubmissionItem) => void;
     close: () => void;
-    noteSubmitted: (item: JobSubmissionItem) => void;
+    noteSubmitted: (item: JobSubmissionItem, focus?: boolean) => void;
     clearSubmitted: () => void;
   };
 }
@@ -36,7 +36,8 @@ export const useSubmitRoleStore = create<SubmitRoleState>((set) => ({
         fixedTeam: { uid: editing.teamUid, name: editing.teamName },
       }),
     close: () => set({ open: false, fixedTeam: null, editing: null }),
-    noteSubmitted: (submitted) => set({ open: false, fixedTeam: null, editing: null, submitted }),
+    noteSubmitted: (submitted, focus = true) =>
+      set({ open: false, fixedTeam: null, editing: null, submitted: focus ? submitted : null }),
     clearSubmitted: () => set({ submitted: null }),
   },
 }));

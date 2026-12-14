@@ -35,6 +35,7 @@ import { unionViewerInfo } from '@/components/page/team-details/utils/viewerPerm
 import { EmptyState } from '@/components/common/EmptyState';
 import { useSubmitRoleStore } from '@/services/jobs/job-submission-store';
 import { useCanSubmitRole, useJobSubmissions, useReviewSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
+import { useSubmitJobLink } from '@/services/jobs/hooks/useSubmitJobLink';
 import { JOBS_SORT_OPTIONS, SHOW_JOB_BOARD_APPLY } from '@/services/jobs/constants';
 import { URL_QUERY_VALUE_SEPARATOR } from '@/utils/constants';
 import { withPendingApply } from '@/services/jobs/job-apply-resume';
@@ -91,7 +92,7 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
   const { groups, totalGroups, totalRoles, hasNextPage, fetchNextPage, isFetchingNextPage, isLoading, isError } =
     useInfiniteJobsList(serverPage);
   const { canSubmit } = useCanSubmitRole(userInfo, isLoggedIn);
-  const openCreate = useSubmitRoleStore((state) => state.actions.openCreate);
+  const { openSubmit } = useSubmitJobLink({ isLoggedIn, user: userInfo });
   const selectedLocations = useMemo(() => {
     const parts = searchParams.getAll('location').flatMap((value) => value.split(URL_QUERY_VALUE_SEPARATOR));
     return [...new Set(parts.map((value) => value.trim()).filter(Boolean))];
@@ -150,17 +151,6 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
   const autoApplyHandled = useRef(false);
 
   const alertFilterState = useMemo(() => jobAlertFilterStateFromURL(searchParams), [searchParams]);
-  const submitTeamUid = searchParams.get('submit');
-  useEffect(() => {
-    if (!submitTeamUid) return;
-    openCreate({ uid: submitTeamUid, name: searchParams.get('teamName') || 'Selected team' });
-    const params = new URLSearchParams(searchParams.toString());
-    params.delete('submit');
-    params.delete('teamName');
-    const qs = params.toString();
-    const path = window.location.pathname;
-    router.replace(qs ? `${path}?${qs}` : path, { scroll: false });
-  }, [openCreate, router, searchParams, submitTeamUid]);
   const hasFilters = hasActiveFilters(alertFilterState);
   const { userAlert: fetchedAlert, filtersMatchAlert } = useJobAlertMatch(alertFilterState, isLoggedIn);
   const userAlert = DEV_MOCK_ALERT ? MOCK_USER_ALERT : fetchedAlert;
@@ -448,7 +438,7 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
 
   const submitJobButton = () =>
     canSubmit ? (
-      <button type="button" className={deals.submitButton} onClick={() => openCreate(null)}>
+      <button type="button" className={deals.submitButton} onClick={openSubmit}>
         <svg
           className={deals.submitIcon}
           viewBox="0 0 18 18"

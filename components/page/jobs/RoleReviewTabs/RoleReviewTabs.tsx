@@ -16,7 +16,7 @@ interface RoleReviewTabsProps {
   allCount: number;
   /** `undefined` while the private list loads or after it failed: the badge is then absent, not a false 0. */
   inReviewCount: number | undefined;
-  /** Board cards use a shorter pill. The team page keeps the default size. */
+  /** The shorter pill. The Job Board cards and the team page both use it. */
   compact?: boolean;
 }
 

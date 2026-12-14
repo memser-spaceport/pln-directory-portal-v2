@@ -282,6 +282,7 @@ export const TeamOpenRoles = memo(function TeamOpenRoles({
       {canReview && (
         <div className={s.tabs}>
           <RoleReviewTabs
+            compact
             value={tab}
             onChange={(next) => {
               setTab(next);

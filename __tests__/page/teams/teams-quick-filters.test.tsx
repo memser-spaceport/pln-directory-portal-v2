@@ -201,7 +201,7 @@ describe('TeamsQuickFilters', () => {
       'Research teams',
     ]);
     expect(allTeamsHeading()).toBeInTheDocument();
-    expect(screen.getByText('Teams with an investment fund profile')).toBeInTheDocument();
+    expect(screen.queryByText('Teams with an investment fund profile')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /First of isFund=true/ })).toHaveAttribute('href', '/teams/isFund=true-1');
   });
 
@@ -212,7 +212,7 @@ describe('TeamsQuickFilters', () => {
     const startups = screen.getByRole('region', { name: 'Startups' });
     expect(startups).toHaveAttribute('aria-busy', 'true');
     expect(within(startups).getByRole('heading', { name: 'Startups' })).toBeInTheDocument();
-    expect(within(startups).getByText('Teams at Pre-seed to Series E')).toBeInTheDocument();
+    expect(within(startups).queryByText('Teams at Pre-seed to Series E')).not.toBeInTheDocument();
     expect(within(startups).getByRole('button', { name: 'See all Startups' })).toBeInTheDocument();
     expect(within(startups).queryByRole('link')).not.toBeInTheDocument();
     expect(startups.querySelectorAll('.react-loading-skeleton')).toHaveLength(10);
@@ -224,7 +224,7 @@ describe('TeamsQuickFilters', () => {
 
     const startups = screen.getByRole('region', { name: 'Startups' });
     expect(startups).toHaveAttribute('aria-busy', 'false');
-    expect(within(startups).getByText('Teams at Pre-seed to Series E')).toBeInTheDocument();
+    expect(within(startups).queryByText('Teams at Pre-seed to Series E')).not.toBeInTheDocument();
     expect(within(startups).queryByRole('link')).not.toBeInTheDocument();
     expect(startups.querySelector('.react-loading-skeleton')).not.toBeInTheDocument();
   });
@@ -273,21 +273,16 @@ describe('TeamsQuickFilters', () => {
     const summary = () => screen.queryByRole('region', { name: /^About / });
 
     it.each([
-      [
-        'fundingStage=Pre-seed|Seed|Series A|Series B|Series C|Series D|Series E',
-        'Startups',
-        'Teams at Pre-seed to Series E',
-      ],
-      ['isFund=true', 'Investment funds', 'Teams with an investment fund profile'],
-      ['tags=DeSci|Frontier Tech|BCI', 'Research teams', 'Teams tagged DeSci, Frontier Tech or BCI'],
-      ['isRecent=true', 'New this month', 'Teams that joined in the last 30 days'],
-    ])('shows the header for %s: %s', (query, title, description) => {
+      ['fundingStage=Pre-seed|Seed|Series A|Series B|Series C|Series D|Series E', 'Startups'],
+      ['isFund=true', 'Investment funds'],
+      ['tags=DeSci|Frontier Tech|BCI', 'Research teams'],
+      ['isRecent=true', 'New this month'],
+    ])('shows the header for %s: %s', (query, title) => {
       setUrlParams(query);
       render(<TeamsQuickFilters totalTeams={25} />);
 
       const header = screen.getByRole('region', { name: `About ${title}` });
       expect(within(header).getByRole('heading', { name: title })).toBeInTheDocument();
-      expect(within(header).getByText(description)).toBeInTheDocument();
       expect(cards()).toHaveLength(0);
     });
 
@@ -315,12 +310,12 @@ describe('TeamsQuickFilters', () => {
       expect(figures).toEqual(['9', '40', '1']);
     });
 
-    it('keeps the title and description but no stats when the stats fail', () => {
+    it('keeps the title but no stats when the stats fail', () => {
       mockStats = { data: undefined, isLoading: false, isError: true };
       setUrlParams('isRecent=true');
       render(<TeamsQuickFilters totalTeams={25} />);
 
-      expect(within(summary()!).getByText('Teams that joined in the last 30 days')).toBeInTheDocument();
+      expect(within(summary()!).getByRole('heading', { name: 'New this month' })).toBeInTheDocument();
       expect(within(summary()!).queryByRole('term')).not.toBeInTheDocument();
     });
 

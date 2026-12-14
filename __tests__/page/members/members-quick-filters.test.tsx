@@ -226,7 +226,7 @@ describe('MembersQuickFilters', () => {
       'PL Staff',
     ]);
     expect(allMembersHeading()).toBeInTheDocument();
-    expect(screen.getByText('People with a current founder role')).toBeInTheDocument();
+    expect(screen.queryByText('People with a current founder role')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /First of collection=investors/ })).toHaveAttribute(
       'href',
       '/members/collection=investors-1',
@@ -239,7 +239,8 @@ describe('MembersQuickFilters', () => {
 
     const founders = screen.getByRole('region', { name: 'Founders' });
     expect(founders).toHaveAttribute('aria-busy', 'true');
-    expect(within(founders).getByText('People with a current founder role')).toBeInTheDocument();
+    expect(within(founders).getByRole('heading', { name: /^Founders/ })).toBeInTheDocument();
+    expect(within(founders).queryByText('People with a current founder role')).not.toBeInTheDocument();
     expect(within(founders).getByRole('button', { name: 'See all Founders' })).toBeInTheDocument();
     expect(within(founders).queryByRole('link')).not.toBeInTheDocument();
     expect(founders.querySelectorAll('.react-loading-skeleton')).toHaveLength(10);
@@ -251,7 +252,7 @@ describe('MembersQuickFilters', () => {
 
     const founders = screen.getByRole('region', { name: 'Founders' });
     expect(founders).toHaveAttribute('aria-busy', 'false');
-    expect(within(founders).getByText('People with a current founder role')).toBeInTheDocument();
+    expect(within(founders).queryByText('People with a current founder role')).not.toBeInTheDocument();
     expect(within(founders).queryByRole('link')).not.toBeInTheDocument();
     expect(founders.querySelector('.react-loading-skeleton')).not.toBeInTheDocument();
   });
@@ -300,7 +301,7 @@ describe('MembersQuickFilters', () => {
     fireEvent.click(screen.getByRole('link', { name: /First of collection=investors/ }));
     expect(storeParams()).toEqual({});
 
-    fireEvent.click(screen.getByText('Members with an investor profile'));
+    fireEvent.click(within(screen.getByRole('region', { name: 'Investors' })).getByRole('heading'));
     expect(storeParams()).toEqual({ collection: 'investors' });
   });
 
@@ -319,22 +320,17 @@ describe('MembersQuickFilters', () => {
     const summary = () => screen.queryByRole('region', { name: /^About / });
 
     it.each([
-      ['collection=founders', 'Founders', 'People with a current founder role'],
-      ['collection=investors', 'Investors', 'Members with an investor profile'],
-      [
-        'collection=researchers',
-        'Researchers',
-        'Researchers, scientists, professors, and members of research teams',
-      ],
-      ['collection=plStaff', 'PL Staff', 'People on the Protocol Labs team'],
-      ['isRecent=true', 'New this month', 'Who joined in the last 30 days'],
-    ])('shows the header for %s: %s', (query, title, description) => {
+      ['collection=founders', 'Founders'],
+      ['collection=investors', 'Investors'],
+      ['collection=researchers', 'Researchers'],
+      ['collection=plStaff', 'PL Staff'],
+      ['isRecent=true', 'New this month'],
+    ])('shows the header for %s: %s', (query, title) => {
       setUrlParams(query);
       render(<MembersQuickFilters totalMembers={27} />);
 
       const header = screen.getByRole('region', { name: `About ${title}` });
       expect(within(header).getByRole('heading', { name: title })).toBeInTheDocument();
-      expect(within(header).getByText(description)).toBeInTheDocument();
       expect(cards()).toHaveLength(0);
       expect(allMembersHeading()).not.toBeInTheDocument();
     });
@@ -371,12 +367,12 @@ describe('MembersQuickFilters', () => {
       expect(figures).toEqual(['12', '1', '5']);
     });
 
-    it('keeps the title and description but no stats when the stats fail', () => {
+    it('keeps the title but no stats when the stats fail', () => {
       mockStats = { data: undefined, isLoading: false, isError: true };
       setUrlParams('isRecent=true');
       render(<MembersQuickFilters totalMembers={27} />);
 
-      expect(within(summary()!).getByText('Who joined in the last 30 days')).toBeInTheDocument();
+      expect(within(summary()!).getByRole('heading', { name: 'New this month' })).toBeInTheDocument();
       expect(within(summary()!).queryByRole('term')).not.toBeInTheDocument();
     });
 

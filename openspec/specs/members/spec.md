@@ -81,7 +81,7 @@ The API owns who is in each `collection`. Choosing a pill SHALL first clear ever
 
 ### Requirement: Collection cards at rest
 
-When no list filter and no search is set (sort, view type and other URL params such as `utm_*` do not count), the page SHALL show four cards above the list, in this order: Founders ("People with a current founder role"), Investors ("Members with an investor profile"), Researchers ("Researchers, scientists, professors, and members of research teams") and PL Staff ("People on the Protocol Labs team"). A card whose count is 0 SHALL not show. Each card SHALL have an abstract art cover with a frosted panel holding its title, count and description, a "See all" button, and the first 3 members from `/v1/members-search` with the pill's params, `limit=3` and the list's sort (`sort=priority:asc` when the URL has none), in the API's order, with the viewer's token, each with avatar, name and "Team · Role", linking to `/members/<uid>`. "See all" and a press anywhere on the card outside a member link SHALL apply that card's pill. While a card's preview has not arrived, placeholders SHALL hold the count and the three rows, each row a circle and two lines in the row's own size. If the preview fails, the count and the rows SHALL stay empty; the title, description and See all stay. On phones the cards SHALL show the cover only. Any filter, search or pill SHALL hide the cards. An "All members N" heading (N = the list total) SHALL sit between the cards and the list, at rest only.
+When no list filter and no search is set (sort, view type and other URL params such as `utm_*` do not count), the page SHALL show four cards above the list, in this order: Founders, Investors, Researchers and PL Staff. A card whose count is 0 SHALL not show. Each card SHALL have an abstract art cover with a frosted panel holding its title and count, a "See all" button, and the first 3 members from `/v1/members-search` with the pill's params, `limit=3` and the list's sort (`sort=priority:asc` when the URL has none), in the API's order, with the viewer's token, each with avatar, name and "Team · Role", linking to `/members/<uid>`. The card SHALL NOT show a subtitle. "See all" and a press anywhere on the card outside a member link SHALL apply that card's pill. While a card's preview has not arrived, placeholders SHALL hold the count and the three rows, each row a circle and two lines in the row's own size. If the preview fails, the count and the rows SHALL stay empty; the title and See all stay. On phones the cards SHALL show the cover only. Any filter, search or pill SHALL hide the cards. An "All members N" heading (N = the list total) SHALL sit between the cards and the list, at rest only.
 
 #### Scenario: See all
 
@@ -93,23 +93,23 @@ When no list filter and no search is set (sort, view type and other URL params s
 
 - **GIVEN** the viewer at rest on `/members`
 - **WHEN** a card's preview has not arrived
-- **THEN** that card shows its title, description and See all, and placeholders for the count and the three rows
+- **THEN** that card shows its title and See all, and placeholders for the count and the three rows
 
 ### Requirement: Collection header for a chosen pill
 
-When Founders, Investors, Researchers, PL Staff or New this month is pressed, the page SHALL show that collection's header above the list in place of the cards: its title and one-line description (the card's own; New this month: "Who joined in the last 30 days"), then a stats strip "N members | N teams | N office hours held | N projects" from `GET /v1/members-search/stats` with the pill's own params only (as the pill counts, not the search or other rail filters), with the viewer's token. A zero figure SHALL be left out; a figure of 1 SHALL use the singular. The title and description SHALL show at once, with placeholders for the figures while they load; if the stats fail, the strip SHALL not show and the title and description stay. There are no breakdown lists. With no pill pressed, or params that match no pill, there is no header. On phones the figures SHALL sit in a two-up grid of tiles; from 640px in one row.
+When Founders, Investors, Researchers, PL Staff or New this month is pressed, the page SHALL show that collection's header above the list in place of the cards: its title, then a stats strip "N members | N teams | N office hours held | N projects" from `GET /v1/members-search/stats` with the pill's own params only (as the pill counts, not the search or other rail filters), with the viewer's token. The header SHALL NOT show a subtitle. A zero figure SHALL be left out; a figure of 1 SHALL use the singular. The title SHALL show at once, with placeholders for the figures while they load; if the stats fail, the strip SHALL not show and the title stays. There are no breakdown lists. With no pill pressed, or params that match no pill, there is no header. On phones the figures SHALL sit in a two-up grid of tiles; from 640px in one row.
 
 #### Scenario: Investors header
 
 - **GIVEN** a viewer on `/members`
 - **WHEN** they press Investors and then search for "ada"
-- **THEN** the header reads "Investors", "Members with an investor profile" and the investor collection's totals, unchanged by the search
+- **THEN** the header reads "Investors" and the investor collection's totals, unchanged by the search
 
 #### Scenario: Stats unavailable
 
 - **GIVEN** `/v1/members-search/stats` answers with an error
 - **WHEN** the viewer presses Founders
-- **THEN** the header shows "Founders" and its description without figures
+- **THEN** the header shows "Founders" without figures
 
 ### Requirement: Default order by team priority
 

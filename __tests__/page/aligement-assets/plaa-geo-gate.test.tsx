@@ -24,14 +24,13 @@ describe('PlaaGeoGate', () => {
     expect(screen.getByText('page')).toBeInTheDocument();
   });
 
-  it('tells a signed-in user without PLAA access which locations PLAA is open to', () => {
+  it('tells a signed-in user without PLAA access whom to contact', () => {
     mockAccess.mockReturnValue(access({}));
     render(<PlaaGeoGate isLoggedIn>page</PlaaGeoGate>);
 
     expect(screen.queryByText('page')).not.toBeInTheDocument();
-    expect(
-      screen.getByText(/only available to LabOS members in the US, Germany, Switzerland and Portugal/),
-    ).toBeInTheDocument();
+    expect(screen.getByText('PLAA is currently not available for your account.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'plaa-wg@plrs.xyz' })).toHaveAttribute('href', 'mailto:plaa-wg@plrs.xyz');
   });
 
   it('renders nothing while access is loading, so the message never flashes at a guest', () => {

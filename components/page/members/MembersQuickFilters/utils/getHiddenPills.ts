@@ -14,7 +14,6 @@ export function getHiddenPills(input: Input): PillKey[] {
     ['founders', previews.founders?.total === 0],
     ['investors', previews.investors?.total === 0],
     ['researchers', previews.researchers?.total === 0],
-    ['plStaff', previews.plStaff?.total === 0],
     ['recent', isRecentPillHidden(previews.recent)],
   ];
 

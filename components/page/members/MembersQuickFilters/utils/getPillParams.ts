@@ -7,7 +7,6 @@ export function getPillParams(): PillParamsByKey {
     founders: { collection: 'founders' },
     investors: { collection: 'investors' },
     researchers: { collection: 'researchers' },
-    plStaff: { collection: 'plStaff' },
     recent: RECENT_PILL_PARAMS,
   };
 }

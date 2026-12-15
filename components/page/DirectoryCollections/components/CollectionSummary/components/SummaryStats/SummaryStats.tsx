@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import Skeleton from 'react-loading-skeleton';
 
 import { SummaryStat } from '../../../../types';
@@ -35,8 +36,17 @@ export function SummaryStats(props: Props) {
         <dl className={s.stats}>
           {stats.map((stat) => (
             <div key={stat.key} className={s.stat}>
-              <dt className={s.statLabel}>{stat.label}</dt>
-              <dd className={s.figure}>{stat.value}</dd>
+              {stat.href ? (
+                <Link href={stat.href} className={s.statLink} aria-label={`${stat.value} ${stat.label}`}>
+                  <dt className={s.statLabel}>{stat.label}</dt>
+                  <dd className={s.figure}>{stat.value}</dd>
+                </Link>
+              ) : (
+                <>
+                  <dt className={s.statLabel}>{stat.label}</dt>
+                  <dd className={s.figure}>{stat.value}</dd>
+                </>
+              )}
             </div>
           ))}
         </dl>

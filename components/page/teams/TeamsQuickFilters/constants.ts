@@ -19,6 +19,7 @@ export const PILL_LABELS: Record<QuickFilterKey, string> = {
  */
 export const PILL_OWNED_PARAMS = [
   'fundingStage',
+  'startups',
   'isFund',
   'investmentFocus',
   'minTypicalCheckSize',
@@ -30,22 +31,22 @@ export const PILL_OWNED_PARAMS = [
 /** Multi-value pill params: the rail's checkboxes may write them in another order. */
 export const SET_PILL_PARAMS = ['fundingStage', 'tags'];
 
-/** Funding stage and tag titles as the teams filters list them. */
-export const STARTUP_STAGES = ['Pre-seed', 'Seed', 'Series A', 'Series B', 'Series C', 'Series D', 'Series E'];
+export const RESEARCH_TAGS = ['DeSci', 'BCI'];
 
-export const RESEARCH_TAGS = ['DeSci', 'Frontier Tech', 'BCI'];
+/** New this month shows once two visible teams joined in the last 30 days. */
+export const TEAMS_RECENT_MIN_TOTAL = 2;
 
 export const PILL_PARAMS: PillParamsByKey = {
-  startups: { fundingStage: encodeFilterValues(STARTUP_STAGES) },
+  startups: { startups: 'true' },
   funds: { isFund: 'true' },
   research: { tags: encodeFilterValues(RESEARCH_TAGS) },
   recent: { isRecent: 'true' },
 };
 
 export const COLLECTION_HEADINGS: Record<CollectionKey, SummaryHeading> = {
-  startups: { title: 'Startups', description: 'Teams at Pre-seed to Series E' },
+  startups: { title: 'Startups', description: 'Teams at Pre-seed to Series E, or Venture Investment teams' },
   funds: { title: 'Investment funds', description: 'Teams with an investment fund profile' },
-  research: { title: 'Research teams', description: 'Teams tagged DeSci, Frontier Tech or BCI' },
+  research: { title: 'Research teams', description: 'Teams tagged DeSci or BCI' },
 };
 
 export const COLLECTION_ORDER: CollectionKey[] = ['startups', 'funds', 'research'];

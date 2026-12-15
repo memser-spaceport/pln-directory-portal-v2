@@ -11,6 +11,7 @@ import { FilterStoreUrlSync } from '@/components/common/filters/FilterStoreUrlSy
 import { FilterHydrationMark } from '@/components/common/filters/FilterHydrationMark';
 
 import { MEMBERS_TRACKED_PARAMS } from './constants';
+import { dropUnofferedFilters } from './utils/dropUnofferedFilters';
 
 interface Props {
   children: ReactNode;
@@ -31,6 +32,7 @@ export function MembersFilterUrlSync({ children, debounceTime = 700 }: Props) {
       trackedParams={MEMBERS_TRACKED_PARAMS}
       debounceTime={debounceTime}
       refreshOnClear
+      normalizeParams={dropUnofferedFilters}
     >
       <FilterHydrationMark store={useMembersFilterHydration} />
       {children}

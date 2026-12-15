@@ -172,6 +172,18 @@ describe('MembersQuickFilters', () => {
     expect(pill(/^Investors/)).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it("switching collection drops the filters the new collection's rail does not offer (LAB-3630)", () => {
+    setUrlParams('collection=founders&topics=AI&hasOfficeHours=true&isPortCoFounder=true&search=mira');
+    render(<MembersQuickFilters totalMembers={27} />);
+
+    fireEvent.click(pill(/^Researchers/));
+    expect(storeParams()).toEqual({ collection: 'researchers', topics: 'AI', search: 'mira' });
+
+    act(() => useFilterStore.getState().setParam('researchFocusAreas', 'Digital Human Rights'));
+    fireEvent.click(pill(/^Investors/));
+    expect(storeParams()).toEqual({ collection: 'investors', search: 'mira' });
+  });
+
   it('Founders sets collection=founders', () => {
     render(<MembersQuickFilters totalMembers={27} />);
 

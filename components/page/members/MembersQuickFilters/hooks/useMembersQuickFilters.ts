@@ -10,6 +10,7 @@ import { getActivePill } from '../utils/getActivePill';
 import { getHiddenPills } from '../utils/getHiddenPills';
 import { buildCollections } from '../utils/buildCollections';
 import { countMembersFilters } from '../../utils/countMembersFilters';
+import { dropUnofferedFilters } from '../../utils/dropUnofferedFilters';
 import { useCollectionPreviews } from './useCollectionPreviews';
 import { useCollectionSummary } from './useCollectionSummary';
 
@@ -28,7 +29,7 @@ export function useMembersQuickFilters() {
     if (!pillParams) {
       return;
     }
-    setAllParams(applyPill({ params, pillParams }));
+    setAllParams(dropUnofferedFilters(applyPill({ params, pillParams })));
   };
 
   return {

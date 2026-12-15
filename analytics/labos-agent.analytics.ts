@@ -79,6 +79,7 @@ const ACTION_TYPES: Record<LabosAgentProposalTool, LabosAgentActionType> = {
   add_experience: 'experience',
   update_experience: 'experience',
   update_team: 'team-field',
+  submit_job: 'job-draft',
 };
 
 /** The `actionType` of an S2 proposal tool. */

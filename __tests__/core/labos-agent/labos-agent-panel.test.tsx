@@ -406,6 +406,30 @@ describe('LAB-3299: action cards', () => {
     expect(confirmAction).not.toHaveBeenCalled();
   });
 
+  it('LAB-3615: shows a job card with only the new values and the description as plain text', async () => {
+    const job = {
+      proposalId: 'ap_job',
+      tool: 'submit_job' as const,
+      title: 'Submit Engineer at Team Led for review',
+      targetType: 'team' as const,
+      changes: [
+        { field: 'teamUid', label: 'Team', oldValue: null, newValue: 'Team Led' },
+        { field: 'roleTitle', label: 'Title', oldValue: null, newValue: 'Engineer' },
+        { field: 'descriptionHtml', label: 'Description', oldValue: null, newValue: '<p>Build <b>things</b></p>' },
+      ],
+    };
+    chat.mockResolvedValue({ ...answer, followUpQuestions: [], proposals: [job] });
+    renderApp();
+    fireEvent.click(await screen.findByText('Ask a follow-up'));
+    fireEvent.click(await screen.findByText('Summarize this story'));
+    const jobCard = await screen.findByRole('article', { name: job.title });
+    expect(jobCard).toHaveTextContent('Team Led');
+    expect(jobCard).toHaveTextContent('Build things');
+    expect(jobCard).not.toHaveTextContent('<p>');
+    expect(jobCard).not.toHaveTextContent('Empty');
+    expect(within(jobCard).getByText('Confirm')).toBeInTheDocument();
+  });
+
   it('confirms through C2 once, shows the result and removes the buttons', async () => {
     let resolve: (v: unknown) => void = () => {};
     confirmAction.mockReturnValue(new Promise((r) => (resolve = r)));

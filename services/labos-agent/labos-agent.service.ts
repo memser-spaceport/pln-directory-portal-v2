@@ -60,6 +60,7 @@ const PROPOSAL_TOOLS: LabosAgentProposalTool[] = [
   'add_experience',
   'update_experience',
   'update_team',
+  'submit_job',
 ];
 
 const apiUrl = (path: string) => `${process.env.DIRECTORY_API_URL}${path}`;

@@ -32,9 +32,13 @@ const HTML_FIELDS: Record<LabosAgentProposalTool, readonly string[]> = {
   update_team: ['longDescription'],
   add_experience: ['description'],
   update_experience: ['description'],
+  submit_job: ['descriptionHtml'],
 };
 
 export const isHtmlField = (tool: LabosAgentProposalTool, field: string) => HTML_FIELDS[tool].includes(field);
+
+/** LAB-3615: a tool that makes something new. Its card shows only the values, with no "Empty →". */
+const NEW_ITEM_TOOLS: readonly LabosAgentProposalTool[] = ['submit_job'];
 
 /** A change value as plain text. Empty values read "Empty". `html`: the value is HTML; strip the tags and cap it. */
 export function formatChangeValue(value: LabosAgentChangeValue, html = false): string {
@@ -124,6 +128,16 @@ export function LabosAgentActionCard({ proposal, card = PENDING, onDecide }: Lab
       <dl className={s.changes}>
         {proposal.changes.map((c) => {
           const html = isHtmlField(proposal.tool, c.field);
+          if (NEW_ITEM_TOOLS.includes(proposal.tool)) {
+            return (
+              <div key={c.field} className={s.change}>
+                <dt className={s.label}>{c.label}</dt>
+                <dd className={s.values}>
+                  <span className={s.newValue}>{formatChangeValue(c.newValue, html)}</span>
+                </dd>
+              </div>
+            );
+          }
           return (
             <div key={c.field} className={s.change}>
               <dt className={s.label}>{c.label}</dt>

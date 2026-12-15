@@ -1,6 +1,6 @@
 import React from 'react';
 import '@testing-library/jest-dom';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import { EventDrawer } from '@/components/page/events/EventDrawer';
 import { GOING_PLANS, NO_PLANS, eventResponse } from '@/components/page/events/EventDrawer/EventDrawer.fixtures';
@@ -378,16 +378,24 @@ describe('EventDrawer in the embed (LAB-3392)', () => {
 
   const renderEmbed = () => render(<EventDrawer embed eventUid="labweek-lisbon" source="embed" onClose={jest.fn()} />);
 
-  it('reads the event signed out and asks with "RSVP on LabOS", in a new tab', () => {
+  it('reads the event signed out with no RSVP control: no "Yes, I\'m going", no "RSVP on LabOS" (LAB-3636)', () => {
     renderEmbed();
     expect(queries.detailOptions).toEqual({ anonymous: true });
-    expect(screen.getByText('Are you going?')).toBeInTheDocument();
+    expect(screen.getByText("Who's going")).toBeInTheDocument();
+    expect(screen.queryByText('Are you going?')).toBeNull();
     expect(screen.queryByRole('button', { name: "Yes, I'm going" })).toBeNull();
-    const rsvp = screen.getByRole('link', { name: /RSVP on LabOS/ });
-    expect(rsvp).toHaveAttribute('href', '/events/all?event=labweek-lisbon');
-    expect(rsvp).toHaveAttribute('target', '_blank');
-    expect(rsvp).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.queryByText(/RSVP on LabOS/)).toBeNull();
+    expect(screen.queryByTestId('rsvp-bar')).toBeNull();
     expect(analytics.onEventDrawerOpened).toHaveBeenCalledWith({ eventUid: 'labweek-lisbon', source: 'embed' });
+  });
+
+  it('keeps the event details, "Register" and the going count as text (LAB-3636)', () => {
+    renderEmbed();
+    expect(screen.getByRole('heading', { name: /LabWeek/ })).toBeInTheDocument();
+    const card = screen.getByTestId('rsvp-card');
+    expect(within(card).getByRole('link', { name: 'Register' })).toHaveAttribute('href', 'https://labweek.io');
+    expect(within(card).getByText('40 members going')).toBeInTheDocument();
+    expect(within(card).queryByRole('button')).toBeNull();
   });
 
   it('shows who is going as text: no sign-in, no attendee list', () => {

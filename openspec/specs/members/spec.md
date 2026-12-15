@@ -138,6 +138,22 @@ The pills, the collection cards, the "All members N" heading and the collection 
 - **WHEN** they open `/members`
 - **THEN** no search field, pills, cards, "All members" heading or collection header show, and no preview or stats request is sent
 
+### Requirement: Loader while the list loads
+
+As on Teams, from the moment the viewer changes a pill, a collection card, a rail filter, the search or the sort until the server's list for those params arrives, the page SHALL show the panel skeleton (`ContentPanelSkeletonLoader`) in place of the toolbar and the list, with the global progress bar. The toolbar and the list SHALL stay mounted but hidden, so the mobile filter sheet stays open. Before the URL sync has read the URL into the filter store, no skeleton shows.
+
+#### Scenario: Pill pressed
+
+- **GIVEN** an admin on `/members` with the unfiltered list
+- **WHEN** they press Investors
+- **THEN** the panel skeleton shows until the investors list arrives
+
+#### Scenario: Mobile filter sheet
+
+- **GIVEN** a viewer on `/members` on a phone with the filter sheet open
+- **WHEN** they turn on a filter
+- **THEN** the panel skeleton shows behind the sheet, and the sheet stays open
+
 ### Requirement: Empty result
 
 A search or pill with no match SHALL show the existing empty result.

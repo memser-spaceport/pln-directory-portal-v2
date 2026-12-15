@@ -12,6 +12,7 @@ import MembersToolbar from '@/components/page/members/members-toolbar';
 import { MEMBERS_SEARCH_QS_OPTIONS } from '@/services/members/constants';
 import { toMembersApiSort } from '@/services/members/utils/toMembersApiSort';
 import { BrowseAllLink } from '@/components/page/browse/BrowseIndexPage';
+import { MembersContentLoader } from '@/components/page/members/MembersContentLoader';
 
 async function Page(props: { searchParams: Promise<Record<string, string>> }) {
   const searchParams = await props.searchParams;
@@ -28,18 +29,20 @@ async function Page(props: { searchParams: Promise<Record<string, string>> }) {
 
   return (
     <div className={styles.members__right__content}>
-      <div className={styles.members__right__toolbar}>
-        <MembersToolbar searchParams={urlParams} totalMembers={totalMembers} userInfo={parsedUserDetails} />
-      </div>
-      <div className={styles.members__right__membersList} style={{ flex: 1 }}>
-        <MemberInfiniteList
-          isUserLoggedIn={isLoggedIn}
-          members={members}
-          totalItems={totalMembers}
-          userInfo={parsedUserDetails}
-          searchParams={searchParams}
-        />
-      </div>
+      <MembersContentLoader listSearchParams={urlParams}>
+        <div className={styles.members__right__toolbar}>
+          <MembersToolbar searchParams={urlParams} totalMembers={totalMembers} userInfo={parsedUserDetails} />
+        </div>
+        <div className={styles.members__right__membersList} style={{ flex: 1 }}>
+          <MemberInfiniteList
+            isUserLoggedIn={isLoggedIn}
+            members={members}
+            totalItems={totalMembers}
+            userInfo={parsedUserDetails}
+            searchParams={searchParams}
+          />
+        </div>
+      </MembersContentLoader>
       {/* The list shows 50 members to a crawler; the index links every one (LAB-3093). */}
       <BrowseAllLink kind="members" />
     </div>

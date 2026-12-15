@@ -33,12 +33,13 @@ const HTML_FIELDS: Record<LabosAgentProposalTool, readonly string[]> = {
   add_experience: ['description'],
   update_experience: ['description'],
   submit_job: ['descriptionHtml'],
+  submit_event: ['description'],
 };
 
 export const isHtmlField = (tool: LabosAgentProposalTool, field: string) => HTML_FIELDS[tool].includes(field);
 
-/** LAB-3615: a tool that makes something new. Its card shows only the values, with no "Empty →". */
-const NEW_ITEM_TOOLS: readonly LabosAgentProposalTool[] = ['submit_job'];
+/** LAB-3615, LAB-3620: a tool that makes something new. Its card shows only the values, with no "Empty →". */
+const NEW_ITEM_TOOLS: readonly LabosAgentProposalTool[] = ['submit_job', 'submit_event'];
 
 /** A change value as plain text. Empty values read "Empty". `html`: the value is HTML; strip the tags and cap it. */
 export function formatChangeValue(value: LabosAgentChangeValue, html = false): string {

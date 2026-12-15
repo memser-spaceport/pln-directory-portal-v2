@@ -430,6 +430,31 @@ describe('LAB-3299: action cards', () => {
     expect(within(jobCard).getByText('Confirm')).toBeInTheDocument();
   });
 
+  it('LAB-3620: shows an event card with only the new values and the description as plain text', async () => {
+    const event = {
+      proposalId: 'ap_event',
+      tool: 'submit_event' as const,
+      title: 'Submit Lisbon Builders Night',
+      targetType: 'member' as const,
+      changes: [
+        { field: 'event_name', label: 'Name', oldValue: null, newValue: 'Lisbon Builders Night' },
+        { field: 'tags', label: 'Tags', oldValue: null, newValue: ['Networking Event'] },
+        { field: 'host', label: 'Host', oldValue: null, newValue: 'Team Led' },
+        { field: 'description', label: 'Description', oldValue: null, newValue: '<p>Meet <b>builders</b></p>' },
+      ],
+    };
+    chat.mockResolvedValue({ ...answer, followUpQuestions: [], proposals: [event] });
+    renderApp();
+    fireEvent.click(await screen.findByText('Ask a follow-up'));
+    fireEvent.click(await screen.findByText('Summarize this story'));
+    const eventCard = await screen.findByRole('article', { name: event.title });
+    expect(eventCard).toHaveTextContent('Networking Event');
+    expect(eventCard).toHaveTextContent('Meet builders');
+    expect(eventCard).not.toHaveTextContent('<p>');
+    expect(eventCard).not.toHaveTextContent('Empty');
+    expect(within(eventCard).getByText('Confirm')).toBeInTheDocument();
+  });
+
   it('confirms through C2 once, shows the result and removes the buttons', async () => {
     let resolve: (v: unknown) => void = () => {};
     confirmAction.mockReturnValue(new Promise((r) => (resolve = r)));

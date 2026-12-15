@@ -188,7 +188,9 @@ export type LabosAgentProposalTool =
   | 'update_experience'
   | 'update_team'
   // LAB-3615: a new job for review.
-  | 'submit_job';
+  | 'submit_job'
+  // LAB-3620: a new event, published or waiting for approval.
+  | 'submit_event';
 
 export type LabosAgentChangeValue = string | number | boolean | string[] | null;
 

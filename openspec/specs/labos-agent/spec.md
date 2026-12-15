@@ -143,9 +143,9 @@ A finished answer SHALL show one action card for each proposal in the C1 `propos
 
 `decide` SHALL check the card state in the store before it calls C2. It SHALL run only from `pending` or a retryable `error`. Two calls in the same tick SHALL send one request. A call after `done`, `cancelled`, `forbidden` or a final error SHALL do nothing.
 
-The HTML fields (`bio` of `update_my_profile`, `longDescription` of `update_team`, `description` of `add_experience` and `update_experience`, `descriptionHtml` of `submit_job`) SHALL show as plain text (`htmlToPlainText` in `utils/html`), cut at 300 characters with "…". The card SHALL never render a value as HTML.
+The HTML fields (`bio` of `update_my_profile`, `longDescription` of `update_team`, `description` of `add_experience` and `update_experience`, `descriptionHtml` of `submit_job`, `description` of `submit_event`) SHALL show as plain text (`htmlToPlainText` in `utils/html`), cut at 300 characters with "…". The card SHALL never render a value as HTML.
 
-A `submit_job` card (LAB-3615) makes a new job, so each change SHALL show only its new value, with no old value and no arrow.
+A `submit_job` card (LAB-3615) and a `submit_event` card (LAB-3620) make a new item, so each change SHALL show only its new value, with no old value and no arrow.
 
 After `expiresAt`, a pending card SHALL show no buttons and SHALL show "This change expired. Nothing was saved. Ask the agent again." A timer SHALL close an open card at `expiresAt`.
 

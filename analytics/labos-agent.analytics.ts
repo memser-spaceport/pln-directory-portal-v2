@@ -27,6 +27,7 @@ export type LabosAgentActionType =
   | 'team-field'
   | 'intro-draft'
   | 'job-draft'
+  | 'event-draft'
   | 'gap-fix';
 export type LabosAgentErrorType = 'timeout' | 'model-error' | 'http-4xx' | 'http-5xx' | 'network' | 'rate-limited';
 export type LabosAgentSourceType = 'labos' | 'web';
@@ -80,6 +81,7 @@ const ACTION_TYPES: Record<LabosAgentProposalTool, LabosAgentActionType> = {
   update_experience: 'experience',
   update_team: 'team-field',
   submit_job: 'job-draft',
+  submit_event: 'event-draft',
 };
 
 /** The `actionType` of an S2 proposal tool. */

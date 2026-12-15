@@ -25,6 +25,7 @@ export const PILL_OWNED_PARAMS = [
   'maxTypicalCheckSize',
   'investmentFocus',
   'isRecent',
+  'teamCollection',
 ];
 
 export const RECENT_PILL_PARAMS: PillParams = { isRecent: 'true' };

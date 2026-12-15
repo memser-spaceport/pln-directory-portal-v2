@@ -350,7 +350,7 @@ describe('MembersQuickFilters', () => {
       expect(summary()).not.toBeInTheDocument();
     });
 
-    it('links members, teams, and projects to the counted lists, and leaves office hours as text', () => {
+    it('links teams and projects to the counted lists, and leaves members and office hours as text', () => {
       mockStats = {
         data: { members: 12, teams: 4, officeHoursHeld: 1, projects: 5 },
         isLoading: false,
@@ -360,10 +360,6 @@ describe('MembersQuickFilters', () => {
       render(<MembersQuickFilters totalMembers={27} />);
 
       const header = summary()!;
-      expect(within(header).getByRole('link', { name: '12 members' })).toHaveAttribute(
-        'href',
-        '/members?collection=investors',
-      );
       expect(within(header).getByRole('link', { name: '4 teams' })).toHaveAttribute(
         'href',
         '/teams?memberCollection=investors',
@@ -372,11 +368,11 @@ describe('MembersQuickFilters', () => {
         'href',
         '/projects?memberCollection=investors',
       );
-      expect(within(header).getAllByRole('link')).toHaveLength(3);
+      expect(within(header).queryByRole('link', { name: /members/ })).not.toBeInTheDocument();
       expect(within(header).queryByRole('link', { name: /office hour/ })).not.toBeInTheDocument();
     });
 
-    it('opens New this month counts with the recent member set', () => {
+    it('opens New this month counts with memberCollection=recent', () => {
       mockStats = {
         data: { members: 2, teams: 2, officeHoursHeld: 0, projects: 1 },
         isLoading: false,
@@ -385,10 +381,6 @@ describe('MembersQuickFilters', () => {
       setUrlParams('isRecent=true');
       render(<MembersQuickFilters totalMembers={27} />);
 
-      expect(within(summary()!).getByRole('link', { name: '2 members' })).toHaveAttribute(
-        'href',
-        '/members?isRecent=true',
-      );
       expect(within(summary()!).getByRole('link', { name: '2 teams' })).toHaveAttribute(
         'href',
         '/teams?memberCollection=recent',
@@ -397,6 +389,7 @@ describe('MembersQuickFilters', () => {
         'href',
         '/projects?memberCollection=recent',
       );
+      expect(within(summary()!).queryByRole('link', { name: /members/ })).not.toBeInTheDocument();
     });
 
     it('shows the non-zero stats as figures, singular for one, and leaves zeros out', () => {

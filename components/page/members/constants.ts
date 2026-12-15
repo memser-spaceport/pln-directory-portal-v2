@@ -26,6 +26,7 @@ export const MEMBERS_TRACKED_PARAMS = [
   'isPortCoFounder',
   'isRecent',
   'collection',
+  'teamCollection',
 ] as const;
 
 /** Tracked params that order the list rather than filter it. */

@@ -310,6 +310,47 @@ describe('TeamsQuickFilters', () => {
       expect(figures).toEqual(['9', '40', '1']);
     });
 
+    it('links members and projects to the counted lists, and leaves teams and posts as text', () => {
+      mockStats = {
+        data: { teams: 9, members: 40, projects: 3, postsThisMonth: 1 },
+        isLoading: false,
+        isError: false,
+      };
+      setUrlParams('isFund=true');
+      render(<TeamsQuickFilters totalTeams={25} />);
+
+      const header = summary()!;
+      expect(within(header).getByRole('link', { name: '40 members' })).toHaveAttribute(
+        'href',
+        '/members?teamCollection=funds',
+      );
+      expect(within(header).getByRole('link', { name: '3 projects' })).toHaveAttribute(
+        'href',
+        '/projects?teamCollection=funds',
+      );
+      expect(within(header).queryByRole('link', { name: /teams/ })).not.toBeInTheDocument();
+      expect(within(header).queryByRole('link', { name: /post/ })).not.toBeInTheDocument();
+    });
+
+    it('opens New this month members and projects with teamCollection=recent', () => {
+      mockStats = {
+        data: { teams: 2, members: 1, projects: 1, postsThisMonth: 0 },
+        isLoading: false,
+        isError: false,
+      };
+      setUrlParams('isRecent=true');
+      render(<TeamsQuickFilters totalTeams={25} />);
+
+      expect(within(summary()!).getByRole('link', { name: '1 member' })).toHaveAttribute(
+        'href',
+        '/members?teamCollection=recent',
+      );
+      expect(within(summary()!).getByRole('link', { name: '1 project' })).toHaveAttribute(
+        'href',
+        '/projects?teamCollection=recent',
+      );
+    });
+
     it('keeps the title but no stats when the stats fail', () => {
       mockStats = { data: undefined, isLoading: false, isError: true };
       setUrlParams('isRecent=true');

@@ -45,6 +45,8 @@ export interface SummaryStat {
   key: string;
   value: number;
   label: string;
+  /** Teams and Projects open the records behind the figure. Members and Office Hours stay text. */
+  href?: string;
 }
 
 export interface SummaryHeading {

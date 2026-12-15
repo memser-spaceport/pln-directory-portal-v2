@@ -1,6 +1,6 @@
 import { PillParams } from '@/components/page/DirectoryCollections/types';
 
-export type CollectionKey = 'founders' | 'investors' | 'researchers' | 'plStaff';
+export type CollectionKey = 'founders' | 'investors' | 'researchers';
 
 export type QuickFilterKey = 'all' | CollectionKey | 'recent';
 

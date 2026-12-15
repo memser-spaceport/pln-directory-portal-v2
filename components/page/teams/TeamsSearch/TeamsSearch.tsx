@@ -1,24 +1,25 @@
 'use client';
 
 import { getAnalyticsUserInfo } from '@/utils/common.utils';
+import { isAdminUser } from '@/utils/user/isAdminUser';
 import { useTeamAnalytics } from '@/analytics/teams.analytics';
 import { useTeamFilterStore } from '@/services/teams';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { FilterSearchInput } from '@/components/common/filters/FilterSearchInput';
 
-import { TEAM_SEARCH_PERMISSION, TEAMS_SEARCH_LABEL, TEAMS_SEARCH_PARAM, TEAMS_SEARCH_PLACEHOLDER } from './constants';
+import { TEAMS_SEARCH_LABEL, TEAMS_SEARCH_PARAM, TEAMS_SEARCH_PLACEHOLDER } from './constants';
 
 interface Props {
   className?: string;
 }
 
-/** The teams `searchBy` field by the page title, for viewers with the team search permission. */
+/** The teams `searchBy` field by the page title, for directory admins. */
 export function TeamsSearch(props: Props) {
   const { className } = props;
 
   const { currentUser } = useCurrentUserStore();
   const { onTeamSearch } = useTeamAnalytics();
-  const canSearch = currentUser?.rbac?.effectivePermissions.some((p) => p.code === TEAM_SEARCH_PERMISSION);
+  const canSearch = isAdminUser(currentUser);
 
   const handleSearch = (value: string) => onTeamSearch(value, getAnalyticsUserInfo(currentUser));
 

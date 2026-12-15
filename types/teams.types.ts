@@ -6,6 +6,8 @@ export interface ITeamsSearchParams {
   tags: string;
   membershipSources: string;
   fundingStage: string;
+  startups?: string;
+  memberCollection?: string;
   technology: string;
   includeFriends: string;
   viewType?: string;

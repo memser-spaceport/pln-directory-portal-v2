@@ -6,9 +6,9 @@ import { useTeamsFilterHydration } from '@/services/teams/useTeamsFilterHydratio
 import { TeamsQuickFilters } from '@/components/page/teams/TeamsQuickFilters';
 
 const TOTALS: Record<string, number> = {
-  'fundingStage=Pre-seed|Seed|Series A|Series B|Series C|Series D|Series E': 9,
+  'startups=true': 9,
   'isFund=true': 2,
-  'tags=DeSci|Frontier Tech|BCI': 3,
+  'tags=DeSci|BCI': 3,
   'isRecent=true': 12,
 };
 
@@ -115,7 +115,7 @@ describe('TeamsQuickFilters', () => {
   });
 
   it.each([
-    ['fewer than 10', 9],
+    ['fewer than 2', 1],
     ['unknown (loading or failed)', undefined],
   ])('hides New this month while its total is %s', (_label, total) => {
     mockRecentTotal = total;
@@ -125,15 +125,15 @@ describe('TeamsQuickFilters', () => {
     expect(pill(/^Startups/)).toBeInTheDocument();
   });
 
-  it('shows New this month from 10', () => {
-    mockRecentTotal = 10;
+  it('shows New this month from 2', () => {
+    mockRecentTotal = 2;
     render(<TeamsQuickFilters totalTeams={25} />);
 
-    expect(pill(/^New this month 10$/)).toBeInTheDocument();
+    expect(pill(/^New this month 2$/)).toBeInTheDocument();
   });
 
   it('keeps an isRecent deep link as a filter with the pill hidden: no pressed pill, no header, no cards', () => {
-    mockRecentTotal = 3;
+    mockRecentTotal = 1;
     setUrlParams('isRecent=true');
     render(<TeamsQuickFilters totalTeams={25} />);
 
@@ -144,7 +144,7 @@ describe('TeamsQuickFilters', () => {
     expect(storeParams()).toEqual({ isRecent: 'true' });
   });
 
-  it('Startups sets the funding stages and clears the other pill params, keeping search', () => {
+  it('Startups sets startups and clears the other pill params, keeping search', () => {
     setUrlParams('isFund=true&minTypicalCheckSize=10&tags=AI&searchBy=lab');
     render(<TeamsQuickFilters totalTeams={25} />);
 
@@ -152,7 +152,7 @@ describe('TeamsQuickFilters', () => {
 
     expect(storeParams()).toEqual({
       searchBy: 'lab',
-      fundingStage: 'Pre-seed|Seed|Series A|Series B|Series C|Series D|Series E',
+      startups: 'true',
     });
     expect(pill(/^Startups/)).toHaveAttribute('aria-pressed', 'true');
   });
@@ -161,7 +161,7 @@ describe('TeamsQuickFilters', () => {
     render(<TeamsQuickFilters totalTeams={25} />);
 
     fireEvent.click(pill(/^Research teams/));
-    expect(storeParams()).toEqual({ tags: 'DeSci|Frontier Tech|BCI' });
+    expect(storeParams()).toEqual({ tags: 'DeSci|BCI' });
 
     fireEvent.click(pill(/^New this month/));
     expect(storeParams()).toEqual({ isRecent: 'true' });
@@ -178,7 +178,7 @@ describe('TeamsQuickFilters', () => {
   });
 
   it('takes the research tags in another order for Research teams', () => {
-    setUrlParams('tags=BCI|DeSci|Frontier Tech');
+    setUrlParams('tags=BCI|DeSci');
     render(<TeamsQuickFilters totalTeams={25} />);
 
     expect(pill(/^Research teams/)).toHaveAttribute('aria-pressed', 'true');
@@ -254,7 +254,7 @@ describe('TeamsQuickFilters', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'See all Research teams' }));
 
-    expect(storeParams()).toEqual({ tags: 'DeSci|Frontier Tech|BCI' });
+    expect(storeParams()).toEqual({ tags: 'DeSci|BCI' });
     expect(cards()).toHaveLength(0);
   });
 
@@ -273,9 +273,9 @@ describe('TeamsQuickFilters', () => {
     const summary = () => screen.queryByRole('region', { name: /^About / });
 
     it.each([
-      ['fundingStage=Pre-seed|Seed|Series A|Series B|Series C|Series D|Series E', 'Startups'],
+      ['startups=true', 'Startups'],
       ['isFund=true', 'Investment funds'],
-      ['tags=DeSci|Frontier Tech|BCI', 'Research teams'],
+      ['tags=DeSci|BCI', 'Research teams'],
       ['isRecent=true', 'New this month'],
     ])('shows the header for %s: %s', (query, title) => {
       setUrlParams(query);
@@ -329,11 +329,11 @@ describe('TeamsQuickFilters', () => {
     });
 
     it("asks for the stats of the pill's own params, not the search", () => {
-      setUrlParams('tags=DeSci|Frontier Tech|BCI&searchBy=lab');
+      setUrlParams('tags=DeSci|BCI&searchBy=lab');
       render(<TeamsQuickFilters totalTeams={25} />);
 
       const queries = mockStatsQueries.filter(Boolean).map((query) => decodeURIComponent(query!));
-      expect(queries).toContain('tags=DeSci|Frontier Tech|BCI');
+      expect(queries).toContain('tags=DeSci|BCI');
       expect(queries.every((query) => !query.includes('searchBy'))).toBe(true);
     });
   });

@@ -23,11 +23,6 @@ export function useCollectionPreviews(pillParamsByKey: PillParamsByKey, urlSort:
     limit: COLLECTION_PREVIEW_LIMIT,
     sort,
   });
-  const plStaff = useGetMembersPreview({
-    query: toMembersSearchQuery(pillParamsByKey.plStaff),
-    limit: COLLECTION_PREVIEW_LIMIT,
-    sort,
-  });
   // Only its count shows, and the count is the same in every order: a fixed sort keeps it cached across sort changes.
   const recent = useGetMembersPreview({
     query: toMembersSearchQuery(pillParamsByKey.recent),
@@ -40,14 +35,12 @@ export function useCollectionPreviews(pillParamsByKey: PillParamsByKey, urlSort:
       founders: founders.data,
       investors: investors.data,
       researchers: researchers.data,
-      plStaff: plStaff.data,
       recent: recent.data,
     },
     loading: {
       founders: isPreviewLoading(founders),
       investors: isPreviewLoading(investors),
       researchers: isPreviewLoading(researchers),
-      plStaff: isPreviewLoading(plStaff),
     },
   };
 }

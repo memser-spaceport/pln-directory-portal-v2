@@ -194,7 +194,7 @@ import { toast } from '@/components/core/ToastContainer';
 import { SortDropdown, type SortOption } from '@/components/common/filters/SortDropdown';
 import { JOBS_SORT_OPTIONS } from '@/services/jobs/constants';
 import { PENDING_SAVE_STORAGE_KEY } from '@/services/job-alerts/constants';
-import { getJobDate, seniorityDisplayLabel } from '@/utils/jobs.utils';
+import { getJobDate, seniorityDisplayLabel, workplaceTypeDisplayLabel } from '@/utils/jobs.utils';
 import { URL_QUERY_VALUE_SEPARATOR } from '@/utils/constants';
 import { FILTER_VALUE_SEPARATOR, FILTER_VALUE_SEPARATOR_ENCODED } from '@/constants/filters';
 import type { IJobRole, IJobTeam, IJobTeamGroup, JobsSortKey } from '@/types/jobs.types';
@@ -206,7 +206,9 @@ import contentCss from '@/app/jobs/(jobs-page)/@content/JobsContent.module.scss'
 // job" is that control with a different label, so it wears that stylesheet.
 import deals from '@/components/page/deals/DealsToolbar/DealsToolbar.module.scss';
 
-import { PrototypeNavBar } from '../nav-shared/PrototypeNavBar';
+import { PrototypeNavBar, type JobsMenuRow } from '../nav-shared/PrototypeNavBar';
+import { JobsIcon } from '@/components/core/navbar/components/icons';
+import { CandidatesIcon } from './icons';
 import { PrototypeMobileNav } from '../nav-shared/PrototypeMobileNav';
 import { getTeamNews } from '../news-shared/mockTeamNews';
 
@@ -216,12 +218,13 @@ import v0 from '../newsfeed-v0/NewsfeedV0.module.scss';
 
 import { MOCK_JOB_GROUPS } from './mocks';
 import { useMockJobsFilterStore } from './mockJobsFilterStore';
-import { JobBoardFilterView } from './JobBoardFilterView';
+import { FOCUS_PARAM, JobBoardFilterView } from './JobBoardFilterView';
+import { AppliedFilterChips, type AppliedChip } from './AppliedFilterChips';
 import { JobBoardMobileFilters } from './JobBoardMobileFilters';
 import { JobTeamGroupCard, type JobCardNewsVariant } from './JobTeamGroupCard';
 import { OpenRoleRow } from './OpenRoleRow';
 import { openRoleFor, type OpenInterest } from './openRoles';
-import { JobBoardScopeTabs, SCOPE_APPLIED, SCOPE_PARAM } from './JobBoardScopeTabs';
+import { SCOPE_APPLIED, SCOPE_PARAM } from './JobBoardScopeTabs';
 import { SAVED_PARAM } from './JobBoardSavedFilter';
 // Saving — the bookmark and the store come from the `saving` entry (same store,
 // `save-shared`, so a role kept here is kept there). The *scope* follows
@@ -234,6 +237,15 @@ import sp from '../saving/SavingPrototype.module.scss';
 // The team's candidates page — the team profile's own, mounted here as the
 // destination of the owner rows' count line. See `candidatesView`.
 import { TeamCandidatesPage, type CandidatesTab } from '../team-profile/TeamCandidatesPage';
+import {
+  CandidatePoolFilters,
+  CandidatePoolList,
+  CandidatePoolMobileFilters,
+  CandidateProfilePage,
+  useCandidatePool,
+} from './CandidatePoolPage';
+import { POOL_SORT_OPTIONS, type PoolSort } from './candidatePool';
+import btn from '@/components/common/Button/Button.module.scss';
 import {
   candidatesForRole,
   criteriaForRole,
@@ -373,7 +385,7 @@ const VIEWER_NOTE: Record<BoardViewer, string> = {
   applied:
     'The returning member: two applications already sent. The Applied tab has a count and a list, and each row reads “Applied Nd ago” in its clock — an application has one state, applied, and wears no pill. The rest of the board carries on as normal.',
   'team-lead':
-    'Leads Filecoin Foundation. Two things change and nothing else: “Submit a job” in the toolbar (the Submit a Deal door — a modal, then review by the PL team before it goes live), and their own team’s card showing its listings in every state — one in review, the live ones, one taken down — each row with a status pill when it is not live and a ⋯ menu holding Mark inactive / Bring back and Delete. Every other card is the public board.',
+    'Leads Filecoin Foundation. Two things change and nothing else: “Submit a role” in the toolbar (the Submit a Deal door — a modal, then review by the PL team before it goes live), and their own team’s card showing its listings in every state — one in review, the live ones, one taken down — each row with a status pill when it is not live and a ⋯ menu holding Mark inactive / Bring back and Delete. Every other card is the public board.',
   'team-lead-candidates':
     'The same lead of Filecoin Foundation, once people have applied. The banner slot says how many candidates are new and on which roles, with Review candidates leading to the team’s candidates page (the team profile’s own page, mounted here with Back to job board). Their rows carry the candidates line — faces, count, “● N new” — inside the role’s card, including the listing they took down, which keeps the one person who applied while it was live. Everything else is the Team lead view.',
   'directory-admin':
@@ -570,6 +582,7 @@ export default function JobBoardPrototype() {
          product: it renders an artifact that leaves the product entirely, and a
          button for it would put a reviewer's tool in an candidate's flow. */
       if (q.get('email') === '1') setEmailPreviewOpen(true);
+      if (q.get('view') === 'candidates') setPoolOpen(true);
 
       /* DELETE WITH: the `design-canvas/` folder.
          Seed the filter rail from the URL.
@@ -587,7 +600,7 @@ export default function JobBoardPrototype() {
          still wins when it has something, because that is the sign-in round trip
          putting back what the person had already chosen. */
       const seeded = new URLSearchParams();
-      for (const key of ['q', 'sort', SCOPE_PARAM, SAVED_PARAM, ...CRITERIA_KEYS]) {
+      for (const key of ['q', 'sort', SCOPE_PARAM, SAVED_PARAM, FOCUS_PARAM, ...CRITERIA_KEYS]) {
         const value = q.get(key);
         if (value) seeded.set(key, value);
       }
@@ -690,6 +703,16 @@ export default function JobBoardPrototype() {
   const [submitOpen, setSubmitOpen] = useState(false);
   /** The team a `?submit=` arrival is posting for; the form opens on it. */
   const [submitTeamUid, setSubmitTeamUid] = useState<string | undefined>(undefined);
+  /** The candidate pool (`CandidatePoolPage`) is open in the board's place. */
+  const [poolOpen, setPoolOpen] = useState(false);
+  // The browser's Back and Forward move between the board and `?view=candidates`.
+  useEffect(() => {
+    const sync = () => setPoolOpen(new URLSearchParams(window.location.search).get('view') === 'candidates');
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, []);
+  /** The Candidates tab's list, rail and open person (its own store). */
+  const pool = useCandidatePool();
   /**
    * The team's candidates page, open on a role — the destination of the count
    * line on an owner's row.
@@ -904,9 +927,12 @@ export default function JobBoardPrototype() {
    *  leave standing, before the sort orders it. */
   const railGroups = useMemo<IJobTeamGroup[]>(() => {
     const q = (params.get('q') || '').trim().toLowerCase();
+    /* Focus Area is a team fact: a team's roles are under every area it lists. */
+    const focus = decodeMulti(params.get(FOCUS_PARAM));
 
     const groups: IJobTeamGroup[] = [];
     for (const group of allGroups) {
+      if (focus.length && !(group.team.focusAreas ?? []).some((a) => focus.includes(a))) continue;
       /* A team's owner sees their own listings in every state, in place — the
          one in review, the ones taken down — marked on the row. Everyone else
          sees the live ones, which is the public board. */
@@ -1590,6 +1616,48 @@ export default function JobBoardPrototype() {
      nav-shared's stylesheet. Rendered outside the mount gate so the page never
      paints without its chrome. News links to the feed prototype; the dot is
      cleared by visiting, which here means leaving for that route. */
+  /** Who sees the Candidates tab: every signed-in network member (standup
+   *  2026-12-14: "team leads, founders and others", not only leads). Not a
+   *  visitor, not someone waiting on approval, and not a job aspirant, who is
+   *  in the pool rather than browsing it. */
+  const canSeeCandidates = isLoggedIn && !isPendingApproval && !isJobAspirant;
+
+  /* Job Board in the navbar as a menu with the board's two pages (2026-12-15:
+     "Shouldn't we have candidates page as a subpage in the job board
+     navigation?"), the way Directory lists Members, Teams and Projects. Only
+     for viewers who can open Candidates: for everyone else a menu would hold
+     one row, so they get Job Board as a plain link. The Jobs | Candidates tabs
+     on the page stay — the menu is how you arrive, the tabs how you switch. */
+  const jobsMenu: JobsMenuRow[] | undefined = canSeeCandidates
+    ? [
+        {
+          key: 'jobs',
+          icon: <JobsIcon />,
+          title: 'Jobs',
+          description: 'Open roles across the Protocol Labs network',
+          href: '/prototypes/job-board',
+          current: !poolOpen && !candidatesView,
+          onSelect: () => {
+            setCandidatesView(null);
+            showPool(false);
+          },
+        },
+        {
+          key: 'candidates',
+          icon: <CandidatesIcon />,
+          title: 'Candidates',
+          /* Anuj, 2026-12-14: "something like qualified candidate open to work". */
+          description: 'Qualified candidates open to work',
+          href: '/prototypes/job-board?view=candidates',
+          current: poolOpen && !candidatesView,
+          onSelect: () => {
+            setCandidatesView(null);
+            showPool(true);
+          },
+        },
+      ]
+    : undefined;
+
   const nav = (
     <>
       {/* `onSignUp` as well as `onSignIn`: on this board the two really are
@@ -1605,6 +1673,8 @@ export default function JobBoardPrototype() {
         onSignIn={onSignIn}
         onSignUp={onSignUp}
         searchable
+        jobsInBar
+        jobsMenu={jobsMenu}
       />
       {/* No auth prop: the mobile bottom bar carries no account cluster in
           production either, so there is nothing for it to switch. PL Infra is
@@ -1642,7 +1712,63 @@ export default function JobBoardPrototype() {
     );
   }
 
-  const titleBlock = (
+  // `canSeeCandidates` is defined above the navbar, which needs it for its menu.
+  const poolTab = poolOpen && canSeeCandidates;
+
+  /** "Match to role": the viewer's own team's live roles, when they manage one. */
+  const matchRoles =
+    viewer === 'team-lead' || viewer === 'team-lead-candidates'
+      ? (allGroups.find((g) => g.team.uid === leadTeamUid)?.roles ?? [])
+          .filter((r) => statusOf(r) === 'live')
+          .map((r) => r.roleTitle)
+      : [];
+  /** Names the rail's role section ("Filecoin Foundation's open roles"). */
+  const matchTeamName = matchRoles.length ? allGroups.find((g) => g.team.uid === leadTeamUid)?.team.name : undefined;
+
+  /* What the rail is narrowed to, as removable chips above the list (standup
+     2026-12-14: show WHAT is selected, not only a count). Clear all keeps the
+     sort and the scope, which are not filters. */
+  const jobChips: AppliedChip[] = [];
+  {
+    const query = params.get('q');
+    if (query) jobChips.push({ id: 'q', label: `“${query}”`, onRemove: () => setParam('q', undefined) });
+    const multi: Array<[string, (v: string) => string]> = [
+      [FOCUS_PARAM, (v) => v],
+      ['roleCategory', (v) => v],
+      ['seniority', seniorityDisplayLabel],
+      ['workplaceType', workplaceTypeDisplayLabel],
+      ['location', (v) => v],
+    ];
+    for (const [key, label] of multi) {
+      const values = decodeMulti(params.get(key));
+      for (const v of values) {
+        jobChips.push({
+          id: `${key}:${v}`,
+          label: label(v),
+          onRemove: () => setParam(key, encodeMulti(values.filter((x) => x !== v)) || undefined),
+        });
+      }
+    }
+    if (params.get(SAVED_PARAM)) jobChips.push({ id: 'saved', label: 'Saved', onRemove: () => setParam(SAVED_PARAM, undefined) });
+  }
+  const clearJobFilters = () => {
+    const kept = new URLSearchParams();
+    for (const key of ['sort', SCOPE_PARAM]) {
+      const v = params.get(key);
+      if (v) kept.set(key, v);
+    }
+    setAllParams(kept);
+  };
+
+  const titleBlock = poolTab ? (
+    <h1 className={contentCss.title}>
+      Candidates{' '}
+      <span className={contentCss.titleCount}>
+        {/* Anuj, 2026-12-14: say "open to work", as the nav row does. */}
+        (<strong className={s.titleCountRoles}>{pool.shown.length}</strong> open to work)
+      </span>
+    </h1>
+  ) : (
     <>
       <h1 className={contentCss.title}>
         Job Board{' '}
@@ -1667,7 +1793,9 @@ export default function JobBoardPrototype() {
      to find it on. Once, in the toolbar's action group beside the sort; on
      phones, where that toolbar is hidden, on the title row instead — the two
      slots `DealsToolbar` uses. */
-  const submitJobButton = canSubmitJobs(viewer) ? (
+  /* Not on Candidates: Submit a role is the Jobs page's door (Anuj,
+     2026-12-14: "This CTA seems out of place"). */
+  const submitJobButton = canSubmitJobs(viewer) && !poolTab ? (
     <button type="button" className={deals.submitButton} onClick={() => setSubmitOpen(true)}>
       <svg
         className={deals.submitIcon}
@@ -1679,34 +1807,32 @@ export default function JobBoardPrototype() {
         <path d="M9 3.75V14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M3.75 9H14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      Submit a job
+      Submit a role
     </button>
   ) : null;
 
-  /* The scope strip, rendered ONCE and on its own row.
-   *
-   * Production puts it beside the title (`TeamList` → `.titleSec`), and that was
-   * the first attempt here — inside `titleBlock`. It doesn't transfer: this board
-   * has *two* title rows, because `JobsContent` renders one for mobile and one in
-   * the desktop toolbar and hides whichever doesn't apply. Duplicating an `<h1>`
-   * that way is production's own trick and harmless; duplicating a tab strip puts
-   * two live controls in the DOM, both wired to the same store, one of them
-   * invisible — which is a thing for assistive tech to read out twice and a thing
-   * for the next person to keep in sync.
-   *
-   * So it gets its own full-width row above the list, which is where a scope
-   * belongs regardless: the toolbar's controls reorder the list you are looking
-   * at, and this chooses which list that is.
-   *
-   * Signed in only, per production's rule (`TeamList` wraps it in `isLoggedIn`):
-   * a logged-out visitor has no applications, so the tab could only ever open on
-   * nothing. */
-  const scopeTabs = isLoggedIn ? (
-    <div className={s.scopeTabs}>
-      {/* All · Applied. Saved moved to the rail, as in production. */}
-      <JobBoardScopeTabs appliedCount={appliedRoleUids.size} />
-    </div>
-  ) : null;
+  /* The pool is its own page: `?view=candidates` (with the viewer, so the link
+     lands on a recruiter), pushed onto history so the browser's Back returns
+     to the board. */
+  const showPool = (show: boolean) => {
+    const q = new URLSearchParams(window.location.search);
+    if (show) {
+      q.set('viewer', viewer);
+      q.set('view', 'candidates');
+    } else q.delete('view');
+    window.history.pushState(null, '', `${window.location.pathname}?${q}`);
+    setPoolOpen(show);
+    window.scrollTo({ top: 0 });
+    document.body.scrollTo?.({ top: 0 });
+  };
+
+
+  /* No tab strip (2026-12-15: "Don't separate page on tabs, let's just have
+     subpages"). Jobs and Candidates are two pages of the board, reached from
+     the navbar's Job Board menu the way Members and Teams are reached from
+     Directory, each with its own title and URL (`?view=candidates`). The
+     strip had replaced production's All / Applied scope tabs on 2026-12-14;
+     Saved stays in the rail, as in production. */
 
   /* One card, rendered in whichever section it lands in — the sections change
      the list's framing, never the card. */
@@ -1866,7 +1992,7 @@ export default function JobBoardPrototype() {
         {submitJobButton && <div className={s.mobileSubmit}>{submitJobButton}</div>}
       </div>
       <div className={contentCss.mobileFilters}>
-        <JobBoardMobileFilters isLoggedIn={isLoggedIn} />
+        {poolTab ? <CandidatePoolMobileFilters roles={matchRoles} teamName={matchTeamName} /> :<JobBoardMobileFilters isLoggedIn={isLoggedIn} />}
       </div>
 
       <div className={contentCss.toolbar}>
@@ -1876,19 +2002,31 @@ export default function JobBoardPrototype() {
               fourth, "Best match for me", which is gone with the rest of the match
               flow — sorting is now only sorting, and there is no locked item to
               explain. */}
-          <SortDropdown
-            options={JOBS_SORT_OPTIONS}
-            currentSort={sort}
-            onSortChange={(value) => setParam('sort', value === 'newest' ? undefined : value)}
-            sortByLabel="Sort by:"
-          />
+          {poolTab ? (
+            <SortDropdown
+              options={POOL_SORT_OPTIONS}
+              currentSort={pool.sort}
+              onSortChange={(value) => pool.setSort(value as PoolSort)}
+              sortByLabel="Sort by:"
+            />
+          ) : (
+            <SortDropdown
+              options={JOBS_SORT_OPTIONS}
+              currentSort={sort}
+              onSortChange={(value) => setParam('sort', value === 'newest' ? undefined : value)}
+              sortByLabel="Sort by:"
+            />
+          )}
           {submitJobButton}
         </div>
       </div>
 
-      {scopeTabs}
 
-      {visibleGroups.length === 0 ? (
+      {!poolTab && <AppliedFilterChips chips={jobChips} onClearAll={clearJobFilters} />}
+
+      {poolTab ? (
+        <CandidatePoolList />
+      ) : visibleGroups.length === 0 ? (
         /* Two empty states, because there are two different reasons to be here
            and only one of them is a dead end you got to by narrowing.
 
@@ -2018,7 +2156,9 @@ export default function JobBoardPrototype() {
     <>
       {nav}
       {reviewControls}
-      {candidatesGroup && candidatesView ? (
+      {poolTab && pool.open ? (
+        <CandidateProfilePage />
+      ) : candidatesGroup && candidatesView ? (
         /* In the board's place, under the same navbar. `--candidates-top` tells
            the page how tall that pinned navbar is — see its stylesheet. */
         <div className={s.candidatesHost}>
@@ -2049,7 +2189,10 @@ export default function JobBoardPrototype() {
           />
         </div>
       ) : (
-        <DashboardPagesLayout filters={<JobBoardFilterView isLoggedIn={isLoggedIn} />} content={content} />
+        <DashboardPagesLayout
+          filters={poolTab ? <CandidatePoolFilters roles={matchRoles} teamName={matchTeamName} /> :<JobBoardFilterView isLoggedIn={isLoggedIn} />}
+          content={content}
+        />
       )}
 
       {savedToast && (

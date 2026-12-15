@@ -64,14 +64,14 @@
    no `mobile-only` block here: production's own mobile rules land on the same
    numbers, so there is nothing left to step down to. */
 .bannerTitle.bannerTitle {
-  font-size: 20px;
-  line-height: 28px;
-  letter-spacing: -0.3px;
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: -0.2px;
 }
 
 .bannerSub.bannerSub {
   font-size: 14px;
-  line-height: 22px;
+  line-height: 20px;
   letter-spacing: -0.2px;
 }
 
@@ -358,4 +358,90 @@
   .pinned .card {
     box-shadow: 0 2px 8px rgba(14, 15, 17, 0.08);
   }
+}
+
+/* --- compact strip (standup 2026-12-14) --------------------------------------
+
+   "The banner reads too big." Every state of this slot now runs as one row:
+   12/16 padding, 12px radius, a 16/24 title over one 14/20 line, and actions on
+   the right at 32px. Same surfaces as before (white on a brand border for the
+   logged-out ask, brand-soft for the signed-in notes), so only the size changed. */
+.strip.strip {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+
+  @include media.mobile-only {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+}
+
+.stripText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.stripTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -0.2px;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.stripSub {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.stripActions {
+  display: flex;
+  font-size: 14px;
+  line-height: 20px;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+
+  @include media.mobile-only {
+    justify-content: space-between;
+  }
+}
+
+/* `welcome.cta` at 32px: same fill, border and glossy shadow, smaller padding. */
+.stripCta.stripCta {
+  padding: 5px 12px;
+  align-self: center;
+
+  @include media.mobile-only {
+    flex: 0 0 auto;
+  }
+}
+
+/* The signed-in banners wear production's `Welcome` card; inside this slot it
+   takes the strip's size too, so the slot holds one size across states. */
+.slot .brandSurface.brandSurface {
+  padding: 12px 16px;
+  border-radius: 12px;
+  gap: 16px;
+}
+
+.brandSurface .ctaGroup {
+  align-self: center;
+}
+
+.brandSurface .ctaGroup > button {
+  padding: 5px 12px;
 }

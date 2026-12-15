@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { GenericCheckboxList } from '@/components/common/filters/GenericCheckboxList';
 import { AllEventsFilterRail } from '@/components/page/events/all-events/AllEventsFilters';
 import { useAllEventsFilterStore } from '@/services/events/all-events-filters.store';
-import { allEventsItem as item } from '@/services/events/all-events.fixtures';
+import { allEventsItem as item, namedHosts } from '@/services/events/all-events.fixtures';
 import { createFilterGetter } from '@/services/teams/utils/createFilterGetter';
 
 /* LAB-3552: on Past the Host list starts at 5 with "Show all", as Live & upcoming lists do when they are long. */
@@ -13,7 +13,8 @@ import { createFilterGetter } from '@/services/teams/utils/createFilterGetter';
 const HOSTS = Array.from({ length: 12 }, (_, i) => `Host ${String(i + 1).padStart(2, '0')}`);
 /** One event per host, and every event shares 12 topics, so Topic is a long list too. */
 const TOPICS = Array.from({ length: 12 }, (_, i) => `Topic ${String(i + 1).padStart(2, '0')}`);
-const events = () => HOSTS.map((host, i) => item({ uid: `e${i}`, name: `Event ${i}`, hosts: [host], tags: TOPICS }));
+const events = () =>
+  HOSTS.map((host, i) => item({ uid: `e${i}`, name: `Event ${i}`, hosts: namedHosts(host), tags: TOPICS }));
 
 const section = (title: string) =>
   Array.from(document.querySelectorAll('div')).find(

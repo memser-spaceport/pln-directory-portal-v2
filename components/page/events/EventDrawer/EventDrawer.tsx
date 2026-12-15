@@ -291,6 +291,7 @@ function EventDrawerContainer({
         })
       }
       onLinkCopied={() => analytics.onEventLinkCopied({ eventUid })}
+      onHostLink={(kind) => analytics.onEventHostLinkClicked({ surface: 'drawer', kind, eventUid, source })}
     />
   );
 }

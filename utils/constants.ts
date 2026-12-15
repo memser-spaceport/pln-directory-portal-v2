@@ -912,6 +912,8 @@ export const EVENT_DRAWER_ANALYTICS = {
   ON_EVENT_LINK_COPIED: 'event-drawer-link-copied',
   ON_EVENT_EVENTS_APP_OPENED: 'event-drawer-events-app-opened',
   ON_EVENT_DRAWER_STEPPED: 'event-drawer-stepped',
+  /** LAB-3639: a matched host's profile link, in the drawer's "Hosted by" or on a Who hosts row. */
+  ON_EVENTS_HOST_LINK_CLICKED: 'events-host-link-clicked',
   /** The owner's "Add event" on their profile (LAB-3218). */
   ON_PROFILE_EVENT_ADD_CLICKED: 'profile-event-add-clicked',
   /** The owner removed an event from the ⋯ menu on their profile (LAB-3218). */

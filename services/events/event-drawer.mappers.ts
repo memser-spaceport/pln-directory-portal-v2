@@ -17,6 +17,7 @@ import type {
   MyGatheringPlans,
 } from './event-drawer.types';
 import { isValidEmail, normalizeSocialHandle, SOCIAL_PLATFORMS } from './event-form';
+import { uniqueHosts } from './event-hosts';
 import { toFocusAreaCode } from './focus-areas';
 
 /*
@@ -297,8 +298,14 @@ export function toEventDetail(raw: EventDetailResponse): EventDetail {
   const details = raw.details;
   const timezone = safeTimezone(raw.timezone || raw.location?.timezone);
   const allDay = raw.allDay === true;
-  const partyHosts = uniqueNames([details?.host?.name, ...(details?.coHosts ?? []).map((h) => h.name)]);
-  const hosts = partyHosts.length ? partyHosts : uniqueNames((raw.hosts ?? []).map((h) => h.name));
+  // LAB-3639: each host keeps the directory match the API sent. The older guest-row fallback is names only.
+  const partyHosts = uniqueHosts([details?.host, ...(details?.coHosts ?? [])], { ignoreCase: true });
+  const hosts = partyHosts.length
+    ? partyHosts
+    : uniqueHosts(
+        (raw.hosts ?? []).map((h) => ({ name: h.name })),
+        { ignoreCase: true },
+      );
   const tagNames = uniqueNames((details?.tags ?? []).map((t) => t.name));
   const focusAreas = uniqueNames(tagNames.map(toFocusAreaCode));
   const tags = tagNames.filter((name) => !toFocusAreaCode(name)).map(toEventTag);

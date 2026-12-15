@@ -103,6 +103,8 @@ export interface EventDrawerViewProps {
   /** Show the drawer in place, without its entrance: the host stepped from one event to the next. */
   animateIn?: boolean;
   onLinkCopied?: () => void;
+  /** LAB-3639: a press on a matched host's profile link in "Hosted by". */
+  onHostLink?: (kind: 'member' | 'team') => void;
 }
 
 const NOOP = () => {};
@@ -255,6 +257,7 @@ function EventFlow({
   sequence = NO_SEQUENCE,
   onNavigate,
   onLinkCopied,
+  onHostLink,
   drawerCloseRef,
   scrollerRef,
 }: EventDrawerViewProps & {
@@ -485,6 +488,7 @@ function EventFlow({
               <EventSummary
                 event={event}
                 ended={ended}
+                onHostLink={onHostLink}
                 card={
                   unpublishedStatus ? undefined : ended ? (
                     <EndedCard

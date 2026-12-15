@@ -28,6 +28,7 @@ const analytics = {
   onEventDrawerStepped: jest.fn(),
   onEventLinkCopied: jest.fn(),
   onEventEventsAppOpened: jest.fn(),
+  onEventHostLinkClicked: jest.fn(),
 };
 jest.mock('@/analytics/events.analytics', () => ({ useEventsAnalytics: () => analytics }));
 
@@ -387,6 +388,32 @@ describe('EventDrawer in the embed (LAB-3392)', () => {
     expect(screen.queryByText(/RSVP on LabOS/)).toBeNull();
     expect(screen.queryByTestId('rsvp-bar')).toBeNull();
     expect(analytics.onEventDrawerOpened).toHaveBeenCalledWith({ eventUid: 'labweek-lisbon', source: 'embed' });
+  });
+
+  it('links a matched host to its LabOS profile in a new tab, and records the press without the host (LAB-3639)', () => {
+    const base = eventResponse();
+    queries.detail = {
+      data: {
+        ...base,
+        details: {
+          ...base.details!,
+          host: { name: 'Protocol Labs', logo: null, match: { kind: 'team', uid: 'cmteam1', image: null } },
+        },
+      },
+      isError: false,
+      refetch: jest.fn(),
+    };
+    renderEmbed();
+    const link = screen.getByRole('link', { name: 'Protocol Labs' });
+    expect(link).toHaveAttribute('href', '/teams/cmteam1');
+    expect(link).toHaveAttribute('target', '_blank');
+    fireEvent.click(link);
+    expect(analytics.onEventHostLinkClicked).toHaveBeenCalledWith({
+      surface: 'drawer',
+      kind: 'team',
+      eventUid: 'labweek-lisbon',
+      source: 'embed',
+    });
   });
 
   it('keeps the event details, "Register" and the going count as text (LAB-3636)', () => {

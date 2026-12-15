@@ -66,6 +66,7 @@
 .page {
   width: 100%;
   min-height: 100vh;
+  overflow-x: clip; // the contributors' full-width navy (100vw) never adds a sideways scroll
   padding: 32px 0 80px;
   background: var(--background-neutral-subtle, #f1f5f9);
   color: var(--foreground-neutral-primary, #0a0c11);
@@ -131,6 +132,36 @@
   }
 }
 
+/* "run by [faces] 67 teams and 130 people ↓" (2026-12-11): a link inside the lede's sentence, the
+   lede's own type in brand ink, faces and arrow riding the text line. */
+.ledeContributors {
+  display: inline;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  .textLinkIcon {
+    display: inline-block;
+    margin-left: 4px;
+    vertical-align: -2px;
+  }
+}
+
 .headerActions {
   display: flex;
   align-items: center;
@@ -171,6 +202,8 @@
     grid-row: 2;
   }
 
+  /* My Submissions alone again (2026-12-11, the contributors link moved into the lede): back
+     beside the title. */
   .headerActions {
     grid-column: 2;
     grid-row: 1;
@@ -201,6 +234,11 @@
   width: 14px;
   height: 14px;
   transform: scaleX(-1);
+}
+
+/* An in-page jump: the same arrow pointing down. */
+.textLinkIcon.textLinkIconDown {
+  transform: rotate(-90deg);
 }
 
 /* In the header the link is plain inline text with the arrow on its line. As inline-flex its last
@@ -516,6 +554,26 @@
 // Floating: a soft drop under the block, so the cards read as passing beneath it.
 .stickyHeadStuck {
   box-shadow: 0 10px 12px -10px rgba(14, 15, 17, 0.16);
+}
+
+/* The head's light ground runs the full width (2026-12-10): over the contributors' full-width navy,
+   a column-wide ground showed as a light box with navy on both sides. Same pattern as the
+   full-width head further down (::before behind the block, the drop moved onto it). */
+.stickyHead::before {
+  content: '';
+  position: absolute;
+  inset: 0 -100vmax;
+  z-index: -1;
+  background: var(--background-neutral-subtle, #f1f5f9);
+  transition: box-shadow 0.15s ease;
+}
+
+.stickyHead.stickyHeadStuck {
+  box-shadow: none;
+
+  &::before {
+    box-shadow: 0 10px 12px -10px rgba(14, 15, 17, 0.16);
+  }
 }
 
 // Sticky under the prototype nav (80px, itself sticky) while the events scroll, so the views and
@@ -836,21 +894,72 @@
   justify-content: center;
 }
 
-/* The share offer once filters are applied (2026-12-08): production's JobAlertShell, 16px under the
-   pill rows; the shell's own bottom margin goes, the layout below has its own. */
-.shareBanner {
-  margin-top: 16px;
+/* What the Share popover's link holds (2026-12-09): one plain line under its title. It replaced the
+   share banner that showed under the pill rows whenever a filter was applied. Production's ReferMenu
+   popover is 216px min; this line needs ~288 to wrap into two or three lines. */
+.sharePopover {
+  width: 288px;
+}
 
-  > div {
-    margin-bottom: 0;
+/* The first-filter callout on Share: the core Tooltip's highlight variant (imported), plus room for
+   "Got it". Same values as team-profile's .postTip / HelpFeedbackMenu's callout. */
+.shareTip.shareTip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 250px;
+  overflow: visible;
+  z-index: 30;
+}
+
+.shareTipText {
+  margin: 0;
+  color: var(--Neutral-White, #fff);
+}
+
+/* "Got it": a text button in the callout's white, underlined like the DS link Button (4px offset). */
+.shareTipDismiss {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--Neutral-White, #fff);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.shareScope {
+  margin: 0 8px 8px;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  line-height: 20px;
+
+  strong {
+    color: var(--foreground-neutral-primary, #0a0c11);
+    font-weight: 500;
   }
 }
 
-/* Two actions in the banner: Copy link is its primary (filled); Embed, bordered, sits before it. */
-.shareBannerEmbed {
-  @include media.mobile-only {
-    display: none;
-  }
+/* "+N" for the filters past the first two: the DS Tabs badge (.scopeCount's values), in the DS's own
+   neutral-subtle ground since the popover is white, sitting inline on the text line. */
+.shareScopeMore {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--background-neutral-subtle, #f1f5f9);
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: -0.2px;
+  vertical-align: 1px;
+  cursor: default;
 }
 
 /* ---------- Recent past, above the live list (2026-12-08) ----------
@@ -1075,10 +1184,12 @@
   }
 }
 
-/* A followed city: Follow at the far end of its header. */
-.cityHeaderFollow {
-  flex-shrink: 0;
-  margin-left: auto;
+/* Name and Follow on one line: Follow is a small link right after the name (2026-12-10). */
+.cityHeaderName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
 }
 
 /* Applied filters as removable chips, while the rail is closed (control chips: grey ✕, brand hover). */
@@ -1887,9 +1998,13 @@
 }
 
 /* A real host logo (white mark) on production's inverted tile (2026-12-08). */
+.hostFaces img.hostMember {
+  border-radius: 50%;
+}
+
 .hostFaces img.hostOnDark {
   padding: 2px;
-  background: var(--background-neutral-inverted, #1d2939);
+  background: var(--background-neutral-normal, #2d3643);
   object-fit: contain;
 }
 
@@ -2054,5 +2169,114 @@
       border-color: var(--background-brand-default, #1b4dff);
       background: var(--background-brand-default, #1b4dff);
     }
+  }
+}
+
+/* A focus area's header tile: its cover art fills the city thumb's box (2026-12-10). */
+.focusThumbArt {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* "+N" in a followed view's title (2026-12-10): a quiet count after the first name, the rest on hover. */
+.viewTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+
+.moreNames {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--foreground-neutral-secondary, #455468);
+  background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+  cursor: default;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--foreground-neutral-primary, #0a0c11);
+    background: var(--transparent-dark-8, rgba(14, 15, 17, 0.08));
+  }
+}
+
+.moreNamesTip {
+  padding: 4px;
+}
+
+/* A calendar's own page (2026-12-14): the When tabs on their own hairline above the list. */
+.calTabs {
+  display: flex;
+  align-items: flex-end;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+
+  @include media.mobile-only {
+    .scopeBtn,
+    .scopeBtn:first-child {
+      flex: 1 1 0;
+      justify-content: center;
+      padding-left: 16px;
+    }
+  }
+}
+
+/* "Save as calendar" beside the chips' Clear all (2026-12-14). */
+.saveCalendar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* A focus area's header (2026-12-14): what the area covers, under its name. */
+.viewDescription {
+  max-width: 640px;
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.viewPageLink {
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* A combination already saved: where it lives, in place of Save as calendar. */
+.savedAs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-secondary, #455468);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--foreground-brand-primary, #1b4dff);
   }
 }

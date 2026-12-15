@@ -884,14 +884,25 @@ describe('EventDrawerView (LAB-3216)', () => {
       expect(screen.queryByTestId('rsvp-bar')).not.toBeInTheDocument();
     });
 
-    it('in the embed, offers "RSVP on LabOS" in a new tab instead of "Yes" (LAB-3392)', () => {
+    it('never shows in the embed, where nothing asks (LAB-3636)', () => {
       placeCard(900);
-      const href = '/events/all?event=labweek-lisbon';
-      render(<Harness canMarkGoing={false} viewerUid={null} plans={null} rsvpHref={href} />);
-      const bar = screen.getByTestId('rsvp-bar');
-      expect(within(bar).getByText('Are you going?')).toBeInTheDocument();
-      expect(within(bar).queryByRole('button', { name: "Yes, I'm going" })).toBeNull();
-      expect(within(bar).getByRole('link', { name: /RSVP on LabOS/ })).toHaveAttribute('href', href);
+      render(
+        <Harness
+          raw={eventResponse({ websiteUrl: 'https://labweek.test' })}
+          canMarkGoing={false}
+          viewerUid={null}
+          plans={null}
+          embed
+        />,
+      );
+      expect(screen.queryByTestId('rsvp-bar')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: "Yes, I'm going" })).toBeNull();
+      expect(screen.queryByText(/RSVP on LabOS|Are you going/)).toBeNull();
+      const card = screen.getByTestId('rsvp-card');
+      expect(within(card).getByText("Who's going")).toBeInTheDocument();
+      expect(within(card).getByRole('link', { name: 'Register' })).toHaveAttribute('href', 'https://labweek.test');
+      expect(within(card).getByText('40 members going')).toBeInTheDocument();
+      expect(within(card).queryByRole('button')).toBeNull();
     });
 
     it('never shows for a member who cannot say they are going', () => {

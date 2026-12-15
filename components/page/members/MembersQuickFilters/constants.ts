@@ -57,7 +57,7 @@ export const ART_SEED = 'members';
 
 export const ALL_TITLE = 'All members';
 
-export const STAT_ORDER: StatKey[] = ['members', 'teams', 'officeHoursHeld', 'projects'];
+export const STAT_ORDER: StatKey[] = ['members', 'teams', 'projects', 'officeHoursHeld'];
 
 export const STAT_LABELS: Record<StatKey, StatLabel> = {
   members: { one: 'member', other: 'members' },

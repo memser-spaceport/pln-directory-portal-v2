@@ -10,6 +10,7 @@ import { toMembersSearchQuery } from '../utils/toMembersSearchQuery';
 import { useGetMembersStats } from './useGetMembersStats';
 
 const COUNTED_LIST_PATHS: Partial<Record<StatKey, string>> = {
+  members: PAGE_ROUTES.MEMBERS,
   teams: PAGE_ROUTES.TEAMS,
   projects: PAGE_ROUTES.PROJECTS,
 };
@@ -41,12 +42,16 @@ export function useCollectionSummary(input: Input): CollectionSummaryData | unde
   };
 }
 
-/** Teams and Projects open the records the figure counts. Members and Office Hours stay text. */
+/** Members, Teams, and Projects open the records the figure counts. Office Hours stays text. */
 function withCountedList(stat: SummaryStat, pillKey: PillKey): SummaryStat {
   const path = COUNTED_LIST_PATHS[stat.key as StatKey];
   if (!path) {
     return stat;
   }
   const source = pillKey === 'recent' ? 'recent' : pillKey;
+  if (stat.key === 'members') {
+    const query = pillKey === 'recent' ? 'isRecent=true' : `collection=${source}`;
+    return { ...stat, href: `${path}?${query}` };
+  }
   return { ...stat, href: `${path}?memberCollection=${source}` };
 }

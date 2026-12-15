@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type KeyboardEvent,
   type MutableRefObject,
   type RefObject,
 } from 'react';
@@ -108,6 +109,16 @@ export interface EventDrawerViewProps {
 }
 
 const NOOP = () => {};
+
+/**
+ * Enter in a text field must not submit the plans form (or add a newline to "How should people connect"). Only those
+ * fields: links and buttons in the drawer (Register, a host's profile, the map, who's going) keep Enter (LAB-3639).
+ */
+function keepEnterFromTextFields(ev: KeyboardEvent<HTMLFormElement>) {
+  if (ev.key === 'Enter' && (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement)) {
+    ev.preventDefault();
+  }
+}
 const NO_SEQUENCE: string[] = [];
 
 /** The prototype's drawer width (560 → 640 on 2026-11-18); full width on narrow screens. */
@@ -465,7 +476,7 @@ function EventFlow({
   return (
     <>
       <FormProvider {...methods}>
-        <form onSubmit={handleSave} className={e.root} onKeyDown={(ev) => ev.key === 'Enter' && ev.preventDefault()}>
+        <form onSubmit={handleSave} className={e.root} onKeyDown={keepEnterFromTextFields}>
           <DrawerToolbar
             eventUid={event.uid}
             editHref={view === 'event' ? editHref : undefined}

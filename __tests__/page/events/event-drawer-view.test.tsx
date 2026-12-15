@@ -937,3 +937,64 @@ describe('EventDrawerView: Edit and an event that is not approved (LAB-3340)', (
     expect(screen.queryByText(/Only you and directory admins/)).not.toBeInTheDocument();
   });
 });
+
+describe('EventDrawerView: Enter in the drawer (LAB-3639)', () => {
+  const MAP = 'https://www.google.com/maps/search/?api=1&query=Lisbon';
+  const matched = () => {
+    const base = eventResponse();
+    return eventResponse({
+      details: {
+        ...base.details!,
+        locationUrl: MAP,
+        host: { name: 'Protocol Labs', logo: null, match: { kind: 'team', uid: 'cmteam1', image: null } },
+      },
+    });
+  };
+  /** fireEvent returns false when a handler cancelled the key, as the browser would then do nothing. */
+  const enter = (el: Element) => fireEvent.keyDown(el, { key: 'Enter' });
+
+  it("opens a host's profile, Register and the map: the form does not cancel Enter on a link", () => {
+    render(<Harness raw={matched()} />);
+    const links = [
+      screen.getByRole('link', { name: 'Protocol Labs' }),
+      within(screen.getByTestId('rsvp-card')).getByRole('link', { name: 'Register' }),
+      screen.getByRole('link', { name: 'Lisbon, Portugal' }),
+    ];
+    for (const link of links) expect(enter(link)).toBe(true);
+  });
+
+  it("presses a button once: who's going opens once from Enter (the browser's own click, no second call)", () => {
+    const onAttendeesOpen = jest.fn();
+    render(<Harness onAttendeesOpen={onAttendeesOpen} />);
+    const going = screen.getByRole('button', { name: '40 members going' });
+    // In a browser an Enter that is not cancelled clicks the button, so the key itself must not open the list too
+    // (the old Enter handler on this button did, which would open it twice). jsdom does not click, so the test does.
+    expect(enter(going)).toBe(true);
+    expect(onAttendeesOpen).not.toHaveBeenCalled();
+    fireEvent.click(going);
+    expect(onAttendeesOpen).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('event-attendees')).toBeInTheDocument();
+  });
+
+  it('still keeps Enter in a text field from submitting the form or adding a line', () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: '40 members going' }));
+    expect(enter(screen.getByLabelText('Search people going'))).toBe(false);
+  });
+
+  it('in the plans, Enter in the text box is still cancelled and Save is not', () => {
+    const onSave = jest.fn(async () => true);
+    render(
+      <Harness
+        raw={eventResponse({ viewerGoing: true, viewer: { showOnProfile: true, roles: [] } })}
+        plans={GOING_PLANS}
+        initialStep="plans"
+        onSave={onSave}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Additional details' }));
+    expect(enter(screen.getByPlaceholderText(/I can help with/))).toBe(false);
+    expect(enter(screen.getByRole('button', { name: 'Save' }))).toBe(true);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+});

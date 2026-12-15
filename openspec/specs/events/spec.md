@@ -162,6 +162,13 @@ In the drawer's "Hosted by", a host or co-host that the events API matches to on
 - **WHEN** a visitor opens the event in the drawer
 - **THEN** the co-host shows the generated mark for its name and still links to the member's profile
 
+#### Scenario: Enter opens a link in the drawer
+
+- **GIVEN** the drawer shows a matched host, Register and the map link
+- **WHEN** a keyboard user moves to one of them and presses Enter
+- **THEN** it opens as a click would, and a button such as who's going acts once
+- **AND** Enter in a text field of the drawer (the people search, the plans) still does not submit the plans or add a line
+
 ### Requirement: Unmatched hosts stay plain text
 
 A host with no match SHALL show as its name in plain text, with no picture and no link. That includes a name that matches nobody, a name that matches more than one member or team, and every host when the events API sends no match at all (an older API). Old and new events SHALL look the same.

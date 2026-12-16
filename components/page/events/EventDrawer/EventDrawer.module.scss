@@ -160,21 +160,60 @@
   text-wrap: balance;
 }
 
-// Close under the title (titleText's 4px gap): it qualifies it.
+// Close under the title (titleText's 4px gap): it qualifies it. LAB-3639: the prototype's hosts row (a5a2ea9c2).
 .hosts {
-  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 4px 0 0;
   font-size: 14px;
   line-height: 20px;
   color: var(--foreground-neutral-secondary, #455468);
 }
 
-// A host's name: the prototype's host link, without the link (no team page for an event host).
+.host {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hostComma {
+  margin-left: -6px;
+}
+
+/* A host that isn't in the directory: its name as written, no picture (the prototype's .hostText). */
 .hostName {
   color: var(--foreground-neutral-primary, #0a0c11);
   font-weight: 500;
 }
 
+/*
+ * A team's logo: a small rounded square, the events card's host mark one step up. Deviation from the prototype
+ * (LAB-3639): contain on white, as "Who hosts" and the team lists draw team logos, since many are not square; the
+ * prototype's cover would crop them. No dark tile: the API has no flag for a white mark.
+ */
+.hostMark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  background: var(--background-base-white, #ffffff);
+  object-fit: contain;
+}
+
+/* A member: their photo, round, as people are everywhere in the product. */
+.hostMarkMember {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .hostLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: normal;
   color: var(--foreground-neutral-primary, #0a0c11);
   font-weight: 500;
   text-decoration: none;

@@ -4,20 +4,19 @@ import { render, screen } from '@testing-library/react';
 
 import { CONTRIBUTORS_BODY } from '@/services/events/contributors.fixtures';
 
-/* LAB-3646: `/events/contributors` loads the list on the server, opens the tab from ?tab=, and shows the app's error
-   state when the list can't load (the old page's answer, kept). */
+/* LAB-3646: `/events/contributors` loads the list on the server and shows the app's error state when the list can't
+   load (the old page's answer, kept). The tab is the page's own read of ?tab= (contributors-page.test.tsx). */
 
 const load = jest.fn();
 jest.mock('@/services/events/contributors.service', () => ({ getEventContributors: () => load() }));
 
 jest.mock('@/components/core/error', () => ({ __esModule: true, default: () => <div data-testid="error-state" /> }));
 
-type PageProps = { people: unknown[]; teams: unknown[]; initialTab: string; now: number };
+type PageProps = { people: unknown[]; teams: unknown[]; now: number };
 jest.mock('@/components/page/events/contributors/ContributorsPage', () => ({
   ContributorsPage: (props: PageProps) => (
     <div
       data-testid="contributors"
-      data-tab={props.initialTab}
       data-people={props.people.length}
       data-teams={props.teams.length}
       data-now={String(typeof props.now === 'number')}
@@ -36,24 +35,13 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-it('opens People with both lists by default', async () => {
+it('hands the page both lists and the server clock', async () => {
   load.mockResolvedValue(CONTRIBUTORS_BODY);
   await visit();
   const page = screen.getByTestId('contributors');
-  expect(page).toHaveAttribute('data-tab', 'people');
   expect(page).toHaveAttribute('data-people', '5');
   expect(page).toHaveAttribute('data-teams', '3');
   expect(page).toHaveAttribute('data-now', 'true');
-});
-
-it.each([
-  [{ tab: 'teams' }, 'teams'],
-  [{ tab: 'other' }, 'people'],
-  [{ tab: ['teams', 'people'] }, 'people'],
-])('reads ?tab= %j as %s', async (query, tab) => {
-  load.mockResolvedValue(CONTRIBUTORS_BODY);
-  await visit(query);
-  expect(screen.getByTestId('contributors')).toHaveAttribute('data-tab', tab);
 });
 
 it('shows the error state when the list fails', async () => {

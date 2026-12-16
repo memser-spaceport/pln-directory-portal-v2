@@ -16,25 +16,65 @@ const analytics = {
 };
 jest.mock('@/analytics/events.analytics', () => ({ useEventsAnalytics: () => analytics }));
 
-const replaceState = jest.spyOn(window.history, 'replaceState');
+// Next feeds native history writes and Back / Forward into useSearchParams; this stands in for that router: the hook
+// follows window.location and updates on popstate and on each write the page (or a "navigation") makes.
+jest.mock('next/navigation', () => {
+  const { useMemo, useSyncExternalStore } = jest.requireActual('react');
+  const subscribe = (onChange: () => void) => {
+    window.addEventListener('popstate', onChange);
+    window.addEventListener('mock-next-url', onChange);
+    return () => {
+      window.removeEventListener('popstate', onChange);
+      window.removeEventListener('mock-next-url', onChange);
+    };
+  };
+  return {
+    useRouter: () => ({ push: jest.fn(), replace: jest.fn(), prefetch: jest.fn() }),
+    usePathname: () => window.location.pathname,
+    useSearchParams: () => {
+      const search = useSyncExternalStore(subscribe, () => window.location.search);
+      return useMemo(() => new URLSearchParams(search), [search]);
+    },
+  };
+});
+
+const realReplace = window.history.replaceState.bind(window.history);
+const realPush = window.history.pushState.bind(window.history);
+const replaceState = jest
+  .spyOn(window.history, 'replaceState')
+  .mockImplementation((state: unknown, unused: string, url?: string | URL | null) => {
+    realReplace(state, unused, url);
+    window.dispatchEvent(new Event('mock-next-url'));
+  });
+/** A navigation Next makes itself (a Link): a new entry, then its router's update. */
+const navigate = (url: string) =>
+  act(() => {
+    realPush(null, '', url);
+    window.dispatchEvent(new Event('mock-next-url'));
+  });
+/** Back or Forward to `url`: the browser moves, then popstate. */
+const historyTo = (url: string) =>
+  act(() => {
+    realReplace(null, '', url);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
 
 beforeEach(() => {
   Object.values(analytics).forEach((fn) => fn.mockClear());
   replaceState.mockClear();
   // Next keeps its own state in history (`__NA`); the page must not hand it back with a new URL.
-  window.history.pushState({ __NA: true }, '', '/events/contributors');
-  replaceState.mockClear();
+  realPush({ __NA: true }, '', '/events/contributors');
 });
 
-const renderPage = (initialTab: 'people' | 'teams' = 'people') =>
-  render(
-    <ContributorsPage
-      people={CONTRIBUTOR_PEOPLE}
-      teams={CONTRIBUTOR_TEAMS}
-      initialTab={initialTab}
-      now={CONTRIBUTORS_NOW}
-    />,
-  );
+/** The page at `url` (the tab is read off the address), or at whatever address the test set. */
+const renderPage = (url?: string) => {
+  if (url) realPush({ __NA: true }, '', url);
+  return render(<ContributorsPage people={CONTRIBUTOR_PEOPLE} teams={CONTRIBUTOR_TEAMS} now={CONTRIBUTORS_NOW} />);
+};
+const TEAMS_URL = '/events/contributors?tab=teams';
+/** The People | Teams switch: a group of pressed / unpressed buttons. */
+const tabButton = (name: string) =>
+  within(screen.getByRole('group', { name: 'Contributors' })).getByRole('button', { name });
 
 const rail = () => screen.getByRole('complementary');
 const resultLine = () => screen.getByText(/^\d+ (people|person|teams|team)$/);
@@ -64,48 +104,79 @@ const check = (name: string) => fireEvent.click(within(rail()).getByRole('checkb
 describe('tabs', () => {
   it('opens People by default with every person, and both counts on the switch', () => {
     renderPage();
-    const tabs = screen.getByRole('tablist', { name: 'Contributors' });
-    expect(within(tabs).getByRole('tab', { name: 'People 5' })).toHaveAttribute('aria-selected', 'true');
-    expect(within(tabs).getByRole('tab', { name: 'Teams 3' })).toHaveAttribute('aria-selected', 'false');
+    expect(tabButton('People 5')).toHaveAttribute('aria-pressed', 'true');
+    expect(tabButton('Teams 3')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     expect(resultLine()).toHaveTextContent('5 people');
     expect(cardNames()).toEqual(['Ada Lovelace', 'Ben Okafor', 'Cara Ito', 'Dan Weber', 'Eve Martin']);
   });
 
   it('opens Teams from ?tab=teams with only teams', () => {
-    renderPage('teams');
-    expect(screen.getByRole('tab', { name: 'Teams 3' })).toHaveAttribute('aria-selected', 'true');
+    renderPage(TEAMS_URL);
+    expect(tabButton('Teams 3')).toHaveAttribute('aria-pressed', 'true');
     expect(resultLine()).toHaveTextContent('3 teams');
     expect(cardNames()).toEqual(['Protocol Labs', 'Filecoin Foundation', 'Molecule']);
   });
 
   it('writes ?tab=teams on Teams and drops it on People, with a null history state', () => {
     renderPage();
-    fireEvent.click(screen.getByRole('tab', { name: 'Teams 3' }));
+    fireEvent.click(tabButton('Teams 3'));
     expect(replaceState).toHaveBeenLastCalledWith(null, '', 'http://localhost/events/contributors?tab=teams');
     expect(window.location.search).toBe('?tab=teams');
     expect(analytics.onEventsContributorsTabChanged).toHaveBeenLastCalledWith({ tab: 'teams' });
     expect(cardNames()).toEqual(['Protocol Labs', 'Filecoin Foundation', 'Molecule']);
 
-    fireEvent.click(screen.getByRole('tab', { name: 'People 5' }));
+    fireEvent.click(tabButton('People 5'));
     expect(replaceState).toHaveBeenLastCalledWith(null, '', 'http://localhost/events/contributors');
     expect(window.location.search).toBe('');
     expect(analytics.onEventsContributorsTabChanged).toHaveBeenLastCalledWith({ tab: 'people' });
   });
 
   it('keeps other params when it writes the tab, and does nothing for the tab already open', () => {
-    window.history.pushState({ __NA: true }, '', '/events/contributors?utm=x');
-    renderPage();
-    fireEvent.click(screen.getByRole('tab', { name: 'People 5' }));
+    renderPage('/events/contributors?utm=x');
+    fireEvent.click(tabButton('People 5'));
     expect(replaceState).not.toHaveBeenCalled();
     expect(analytics.onEventsContributorsTabChanged).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('tab', { name: 'Teams 3' }));
+    fireEvent.click(tabButton('Teams 3'));
     expect(window.location.search).toBe('?utm=x&tab=teams');
+  });
+
+  it('comes back on the tab its address names after Back, though its first render was People', () => {
+    // On Teams, open a team, then Back: the router restores the page it had (People at first) at `?tab=teams`.
+    const { unmount } = renderPage();
+    fireEvent.click(tabButton('Teams 3'));
+    unmount();
+    navigate('/teams/t1');
+    historyTo(TEAMS_URL);
+    renderPage();
+    expect(tabButton('Teams 3')).toHaveAttribute('aria-pressed', 'true');
+    expect(resultLine()).toHaveTextContent('3 teams');
+  });
+
+  it('follows Back and Forward while it stays open', () => {
+    renderPage();
+    historyTo(TEAMS_URL);
+    expect(resultLine()).toHaveTextContent('3 teams');
+    historyTo('/events/contributors');
+    expect(tabButton('People 5')).toHaveAttribute('aria-pressed', 'true');
+    expect(resultLine()).toHaveTextContent('5 people');
+  });
+
+  it('opens People for a link to the bare page while Teams is on show (the navbar link)', () => {
+    renderPage();
+    fireEvent.click(tabButton('Teams 3'));
+    expect(resultLine()).toHaveTextContent('3 teams');
+    navigate('/events/contributors');
+    expect(tabButton('People 5')).toHaveAttribute('aria-pressed', 'true');
+    expect(resultLine()).toHaveTextContent('5 people');
+    expect(analytics.onEventsContributorsTabChanged).toHaveBeenCalledTimes(1);
   });
 
   it('switches from the phone menu ("Show:")', async () => {
     renderPage();
     expect(screen.getByText('Show:')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /^People/ }));
+    fireEvent.click(within(screen.getByText('Show:').parentElement as HTMLElement).getByRole('button'));
     const teams = await screen.findByRole('menuitem', { name: 'Teams' });
     fireEvent.click(teams);
     expect(window.location.search).toBe('?tab=teams');
@@ -115,7 +186,7 @@ describe('tabs', () => {
   it('uses the search placeholder of the tab', () => {
     renderPage();
     expect(within(rail()).getByPlaceholderText('Name, team or city')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: 'Teams 3' }));
+    fireEvent.click(tabButton('Teams 3'));
     expect(within(rail()).getByPlaceholderText('Team or city')).toBeInTheDocument();
   });
 });
@@ -144,7 +215,7 @@ describe('the rail', () => {
   });
 
   it("shows the Teams tab's own options", () => {
-    renderPage('teams');
+    renderPage(TEAMS_URL);
     expect(options('Region')).toEqual([
       ['Europe', 2],
       ['North America', 1],
@@ -155,6 +226,27 @@ describe('the rail', () => {
       'Economies & Governance',
       'Neurotech',
     ]);
+  });
+
+  it('keeps a ticked option that the other tab has none of, by its name with 0, until it is unticked', () => {
+    renderPage();
+    check('AI & Robotics');
+    check('Asia-Pacific');
+    fireEvent.click(tabButton('Teams 3'));
+    // Ticked values lead the list, as in every rail.
+    expect(options('Focus area')).toEqual([
+      ['AI & Robotics', 0],
+      ['Digital Human Rights', 1],
+      ['Economies & Governance', 2],
+      ['Neurotech', 1],
+    ]);
+    expect(options('Region')).toContainEqual(['Asia-Pacific', 0]);
+    expect(within(rail()).getByRole('checkbox', { name: 'AI & Robotics' })).toBeChecked();
+    expect(within(rail()).queryByText('FA3')).not.toBeInTheDocument();
+    expect(resultLine()).toHaveTextContent('0 teams');
+
+    check('AI & Robotics');
+    expect(within(rail()).queryByRole('checkbox', { name: 'AI & Robotics' })).not.toBeInTheDocument();
   });
 
   it('keeps the counts when a filter narrows the list', () => {
@@ -192,7 +284,7 @@ describe('the rail', () => {
   });
 
   it('narrows Teams by focus area (AC3)', () => {
-    renderPage('teams');
+    renderPage(TEAMS_URL);
     check('Economies & Governance');
     expect(cardNames()).toEqual(['Protocol Labs', 'Filecoin Foundation']);
     expect(analytics.onEventsContributorsFilterApplied).toHaveBeenLastCalledWith({
@@ -227,7 +319,7 @@ describe('chips', () => {
     renderPage();
     check('Hosts');
     check('Neurotech');
-    const chips = screen.getByLabelText('Applied filters');
+    const chips = screen.getByRole('group', { name: 'Applied filters' });
     expect(within(chips).getByRole('button', { name: 'Remove filter Hosts' })).toBeInTheDocument();
     expect(within(chips).getByRole('button', { name: 'Remove filter Neurotech' })).toBeInTheDocument();
     expect(cardNames()).toEqual(['Dan Weber']);
@@ -240,14 +332,16 @@ describe('chips', () => {
     });
     expect(cardNames()).toEqual(['Ada Lovelace', 'Dan Weber']);
 
-    fireEvent.click(within(screen.getByLabelText('Applied filters')).getByRole('button', { name: 'Clear all' }));
-    expect(screen.queryByLabelText('Applied filters')).not.toBeInTheDocument();
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Applied filters' })).getByRole('button', { name: 'Clear all' }),
+    );
+    expect(screen.queryByRole('group', { name: 'Applied filters' })).not.toBeInTheDocument();
     expect(resultLine()).toHaveTextContent('5 people');
   });
 
   it('shows no chips with no filters', () => {
     renderPage();
-    expect(screen.queryByLabelText('Applied filters')).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Applied filters' })).not.toBeInTheDocument();
   });
 });
 
@@ -256,7 +350,7 @@ describe('the empty state (AC4)', () => {
     ['people', 'No people match.'],
     ['teams', 'No teams match.'],
   ] as const)('%s says nothing matches, and Clear filters brings everyone back', (tab, text) => {
-    renderPage(tab);
+    renderPage(tab === 'teams' ? TEAMS_URL : undefined);
     check('Hosts');
     check(tab === 'people' ? 'Asia-Pacific' : 'Latin America');
     expect(screen.getByText(text, { exact: false })).toHaveTextContent(`${text} Clear filters`);
@@ -290,7 +384,7 @@ describe('cards', () => {
   });
 
   it('links teams to their profile', () => {
-    renderPage('teams');
+    renderPage(TEAMS_URL);
     const molecule = screen.getByRole('link', { name: /Molecule/ });
     expect(molecule).toHaveAttribute('href', '/teams/t3');
     fireEvent.click(molecule);

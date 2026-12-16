@@ -1,7 +1,8 @@
 'use client';
 
 import clsx from 'clsx';
-import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useMemo } from 'react';
 
 import { useEventsAnalytics } from '@/analytics/events.analytics';
 import { MobileFilterWrapper } from '@/components/common/filters/MobileFilterWrapper';
@@ -17,6 +18,7 @@ import {
   countContributorFilters,
   filterContributors,
   readContributorFilters,
+  readContributorsTab,
 } from '@/services/events/contributors';
 import { useContributorsFilterStore } from '@/services/events/contributors-filters.store';
 import type { ContributorPerson, ContributorTeam } from '@/services/events/contributors.types';
@@ -45,27 +47,26 @@ const chipLabel = (key: ContributorChipKey, value: string) => (key === 'focus' ?
 /**
  * The Event contributors page (LAB-3646, Polina's `prototypes/entries/events-page-redesign/ContributorsPage.tsx`):
  * People | Teams, the filter rail (search, Contributed as, Focus area, Region), the applied filters as chips, and the
- * cards. Filters live on the page's own store, cleared on each visit; the tab is mirrored to `?tab=`.
+ * cards. Filters live on the page's own store, cleared on each visit; the tab is the address's `?tab=`.
  */
 export function ContributorsPage({
   people,
   teams,
-  initialTab,
   now,
 }: {
   people: ContributorPerson[];
   teams: ContributorTeam[];
-  initialTab: ContributorsTab;
   /** The server's clock, so "Next" vs "Last" reads the same on the server and in the browser. */
   now: number;
 }) {
   const analytics = useEventsAnalytics();
 
-  // The tab lives here and is mirrored to ?tab= (null state: Next keeps its own, see replaceState in the App Router).
-  const [tab, setTab] = useState<ContributorsTab>(initialTab);
+  // The tab is the address's: a switch writes ?tab= with replaceState, which Next feeds into useSearchParams, so Back
+  // to `?tab=teams` and a link to the bare page (the navbar's) both show the tab their address names. `null`, never
+  // history.state: Next ignores the address of a write that carries its own state.
+  const tab = readContributorsTab(useSearchParams().get('tab'));
   const onTab = (next: ContributorsTab) => {
     if (next === tab) return;
-    setTab(next);
     analytics.onEventsContributorsTabChanged({ tab: next });
     const url = new URL(window.location.href);
     if (next === 'teams') url.searchParams.set('tab', 'teams');
@@ -81,7 +82,7 @@ export function ContributorsPage({
   const filters = useMemo(() => readContributorFilters(params), [params]);
   const list = tab === 'people' ? people : teams;
   const shown = useMemo(() => filterContributors<ContributorPerson | ContributorTeam>(list, filters), [list, filters]);
-  const options = useMemo(() => contributorOptions(list), [list]);
+  const options = useMemo(() => contributorOptions(list, filters), [list, filters]);
   const filterCount = countContributorFilters(params);
 
   const track = (key: ContributorFilterKey, count: number) =>
@@ -128,13 +129,12 @@ export function ContributorsPage({
 
       {/* People | Teams: the events page's segmented switch, with counts. Below 1024px it moves into the filter bar's
           right-hand menu, as the events page's view switch does. */}
-      <div className={clsx(ep.viewSwitch, s.tabs)} role="tablist" aria-label="Contributors">
+      <div className={clsx(ep.viewSwitch, s.tabs)} role="group" aria-label="Contributors">
         {TABS.map((t) => (
           <button
             key={t}
             type="button"
-            role="tab"
-            aria-selected={tab === t}
+            aria-pressed={tab === t}
             className={clsx(ep.viewBtn, tab === t && ep.viewBtnActive)}
             onClick={() => onTab(t)}
           >
@@ -157,7 +157,7 @@ export function ContributorsPage({
       </div>
 
       {chips.length > 0 && (
-        <div className={clsx(ep.chips, s.chips)} aria-label="Applied filters">
+        <div className={clsx(ep.chips, s.chips)} role="group" aria-label="Applied filters">
           {chips.map((chip) => (
             <button
               key={`${chip.key}:${chip.value}`}

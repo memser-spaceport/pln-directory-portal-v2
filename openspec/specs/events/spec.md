@@ -1951,12 +1951,18 @@ From 1024px, opening the filter rail SHALL slide it in from the left in 200ms wh
 
 ### Requirement: The Event contributors page
 
-`/events/contributors` SHALL show "Event contributors": the members (People) and the teams (Teams) with a host, speaker or sponsor mark on an event in the last 12 months, from the contributors API, in its order (LAB-3646). People SHALL open by default and Teams on `?tab=teams`; switching SHALL write or drop `tab` without a new history entry. From 1024px a People | Teams switch shows each list's count; below, the filter bar's "Show:" menu switches. The page is public.
+`/events/contributors` SHALL show "Event contributors": the members (People) and the teams (Teams) who hosted, spoke at or sponsored an event in the last 12 months, in the API's order (LAB-3646). People SHALL open by default and Teams on `?tab=teams`; switching SHALL write or drop `tab` without a new history entry, and the tab on show SHALL always be the address's, after Back too. From 1024px a People | Teams switch shows the counts; below, the filter bar's "Show:" menu. The page is public.
 
 #### Scenario: Open Teams from a link
 
 - **WHEN** a visitor opens `/events/contributors?tab=teams`
 - **THEN** only team cards show, with "N teams" above them
+
+#### Scenario: Back to Teams
+
+- **GIVEN** a visitor on Teams who opened a team
+- **WHEN** they press Back
+- **THEN** Teams shows again at `/events/contributors?tab=teams`
 
 #### Scenario: Switch to People
 
@@ -1972,7 +1978,7 @@ From 1024px, opening the filter rail SHALL slide it in from the left in 200ms wh
 
 ### Requirement: Event contributors filters
 
-The rail SHALL hold a search ("Name, team or city" on People, "Team or city" on Teams) that matches the name, a person's role and team, and the city; then Contributed as (Hosts, Speakers, Sponsors), Focus area (the four areas by name, in the pills' order, each with its colour) and Region (Europe, North America, Asia-Pacific, Latin America, Africa & Middle East). Each option SHALL show its count over the tab's whole list, and an option with 0 SHALL NOT show.
+The rail SHALL hold a search ("Name, team or city" on People, "Team or city" on Teams) over name, a person's role and team, and city; then Contributed as (Hosts, Speakers, Sponsors), Focus area (the four areas by name and colour, in the pills' order) and Region (Europe, North America, Asia-Pacific, Latin America, Africa & Middle East). Every option SHALL show its count over the tab's list; one with 0 SHALL NOT show unless selected (ticked on the other tab): then it stays, by name, with 0.
 
 #### Scenario: A focus area narrows Teams
 
@@ -1983,6 +1989,12 @@ The rail SHALL hold a search ("Name, team or city" on People, "Team or city" on 
 ### Requirement: Event contributors results and chips
 
 Values inside one filter widen the list (any of them); filters together narrow it. Applied values SHALL show above the results as chips that remove one value, with "Clear all"; the search has no chip. A line SHALL say how many match ("N people", "1 person", "N teams", "1 team"). With none, it SHALL say "No people match." or "No teams match." with "Clear filters". The filters are not in the address, and leaving the page clears them.
+
+#### Scenario: A selected option the other tab has none of
+
+- **GIVEN** a visitor on People who ticked "AI & Robotics", and no team has an AI & Robotics event
+- **WHEN** they switch to Teams
+- **THEN** Focus area still lists "AI & Robotics", ticked, with 0, until they untick it
 
 #### Scenario: Nothing matches
 

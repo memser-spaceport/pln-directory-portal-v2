@@ -151,6 +151,29 @@ describe('contributorOptions', () => {
       ['Latin America', 1],
     ]);
   });
+
+  it('keeps each selected option with 0, in the rail order, and still leaves out the unselected ones', () => {
+    const speakersOnly = [
+      contributorTeam({ hosted: 0, spoke: 1, sponsored: 0, focusAreas: ['FA2'], regions: ['Europe'] }),
+    ];
+    const { role, focus, region } = contributorOptions(speakersOnly, {
+      roles: ['Sponsors'],
+      focus: ['FA3'],
+      regions: ['Africa & Middle East'],
+    });
+    expect(role.map((o) => [o.value, o.count])).toEqual([
+      ['Speakers', 1],
+      ['Sponsors', 0],
+    ]);
+    expect(focus.map((o) => [o.value, o.count])).toEqual([
+      ['FA2', 1],
+      ['FA3', 0],
+    ]);
+    expect(region.map((o) => [o.value, o.count])).toEqual([
+      ['Europe', 1],
+      ['Africa & Middle East', 0],
+    ]);
+  });
 });
 
 describe('countContributorFilters', () => {

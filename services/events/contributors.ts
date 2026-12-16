@@ -111,28 +111,39 @@ export interface ContributorOption {
   disabled: false;
 }
 
-/** Options with their counts over the tab's whole list; an option nobody matches is left out. */
-function options(list: Contributor[], values: readonly string[], has: (c: Contributor, v: string) => boolean) {
+/**
+ * Options with their counts over the tab's whole list. An option nobody matches is left out, unless it is selected: a
+ * value ticked on the other tab stays, with its count of 0, so it can be seen and unticked.
+ */
+function options(
+  list: Contributor[],
+  values: readonly string[],
+  has: (c: Contributor, v: string) => boolean,
+  selected: readonly string[],
+) {
   return values
     .map((value): ContributorOption => ({ value, count: list.filter((c) => has(c, value)).length, disabled: false }))
-    .filter((option) => option.count > 0);
+    .filter((option) => option.count > 0 || selected.includes(option.value));
 }
 
-export function contributorOptions(list: Contributor[]) {
+export function contributorOptions(
+  list: Contributor[],
+  selected: Pick<ContributorFilters, 'roles' | 'focus' | 'regions'> = { roles: [], focus: [], regions: [] },
+) {
   return {
-    role: options(list, CONTRIBUTOR_ROLES, contributedAs),
-    focus: options(list, FOCUS_AREA_CODES, (c, code) => c.focusAreas.includes(code)),
-    region: options(list, CONTRIBUTOR_REGIONS, (c, region) => c.regions.includes(region)),
+    role: options(list, CONTRIBUTOR_ROLES, contributedAs, selected.roles),
+    focus: options(list, FOCUS_AREA_CODES, (c, code) => c.focusAreas.includes(code), selected.focus),
+    region: options(list, CONTRIBUTOR_REGIONS, (c, region) => c.regions.includes(region), selected.regions),
   };
 }
 
-/**
- * The card's "Last: Lisbon", "Online" for an online event, and "Next: Berlin" when that event has not started yet.
- * Null with no event, or an event that has no city and is not online.
- */
 /** The events app's catch-all gathering name, which the API can send as a city. */
 export const OTHERS_CITY = 'Others';
 
+/**
+ * The card's "Last: Lisbon", "Online" for an online event, and "Next: Berlin" when that event has not started yet.
+ * Null with no event, or an event that is not online and has no city (or only "Others").
+ */
 export function contributorEventLine(contributor: Contributor, now: number): string | null {
   const event = contributor.lastEvent;
   if (!event) return null;

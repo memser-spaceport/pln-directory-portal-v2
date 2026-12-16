@@ -26,8 +26,11 @@ import { MembersQuickFilters } from '../MembersQuickFilters';
 
 import s from './MemberInfiniteList.module.scss';
 
+// One empty list for every render: a fresh `[]` would look like a new list to the first-cards state below and loop.
+const EMPTY: IMember[] = [];
+
 const MemberInfiniteList = (props: any) => {
-  const members = props?.members ?? [];
+  const members = props?.members ?? EMPTY;
   const userInfo = props?.userInfo;
   const searchParams = props?.searchParams;
   const totalItems = props?.totalItems;

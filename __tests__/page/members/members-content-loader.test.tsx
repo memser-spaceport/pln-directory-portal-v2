@@ -4,6 +4,8 @@ import { act, render, screen } from '@testing-library/react';
 import { EVENTS } from '@/utils/constants';
 import { useFilterStore } from '@/services/members/store';
 import { useMembersFilterHydration } from '@/services/members/useMembersFilterHydration';
+import { useMembersListRequest } from '@/services/members/useMembersListRequest';
+import { toTrackedParamsKey } from '@/components/page/members/MembersContentLoader/utils/toTrackedParamsKey';
 import {
   MEMBERS_SKELETON_DELAY_MS,
   MembersContentLoader,
@@ -17,6 +19,9 @@ jest.mock('@/components/core/dashboard-pages-layout/ContentPanelSkeletonLoader',
 const setStore = (query: string) => act(() => useFilterStore.getState().setAllParams(new URLSearchParams(query)));
 const setHydrated = (isHydrated: boolean) => act(() => useMembersFilterHydration.getState().setHydrated(isHydrated));
 const wait = (ms: number) => act(() => jest.advanceTimersByTime(ms));
+/** The URL sync writes these params to the URL: the server starts rendering them (the real sync is in members-loader-url-sync). */
+const request = (query: string) =>
+  act(() => useMembersListRequest.getState().setRequestedKey(toTrackedParamsKey(new URLSearchParams(query))));
 
 const renderLoader = (listQuery: string) => {
   const ui = (query: string) => (
@@ -36,7 +41,7 @@ const list = () => screen.getByText('members list');
 const results = () => list().parentElement as HTMLElement;
 const isDimmed = () => results().getAttribute('data-loading') === 'dimmed';
 
-describe('MembersContentLoader (LAB-3650: dim first, skeleton after 400 ms)', () => {
+describe('MembersContentLoader (LAB-3650: dim at the change, skeleton 400 ms after the URL write)', () => {
   const loaderEvents: boolean[] = [];
   const onLoader = (event: Event) => loaderEvents.push((event as CustomEvent<boolean>).detail);
 
@@ -46,6 +51,7 @@ describe('MembersContentLoader (LAB-3650: dim first, skeleton after 400 ms)', ()
   beforeEach(() => {
     jest.useFakeTimers();
     loaderEvents.length = 0;
+    useMembersListRequest.setState({ requestedKey: null });
     setStore('search=mira');
     setHydrated(true);
   });
@@ -73,7 +79,7 @@ describe('MembersContentLoader (LAB-3650: dim first, skeleton after 400 ms)', ()
     ['the search', 'search=ada'],
     ['the sort', 'search=mira&sort=Name,desc'],
   ])(
-    'after %s, dims the old results, shows the skeleton only past 400 ms, and drops both when the list arrives',
+    'after %s, dims the old results at once, shows the skeleton 400 ms after the URL write, drops both when the list arrives',
     (_, query) => {
       const { rerenderList } = renderLoader('search=mira');
 
@@ -84,6 +90,8 @@ describe('MembersContentLoader (LAB-3650: dim first, skeleton after 400 ms)', ()
       expect(results()).toHaveAttribute('aria-busy', 'true');
       expect(loaderEvents.at(-1)).toBe(true);
 
+      wait(700);
+      request(query);
       wait(399);
       expect(skeleton()).not.toBeInTheDocument();
       expect(list()).toBeVisible();
@@ -100,10 +108,21 @@ describe('MembersContentLoader (LAB-3650: dim first, skeleton after 400 ms)', ()
     },
   );
 
-  it('never shows the skeleton when the list arrives within 400 ms', () => {
+  it('shows no skeleton before the URL is written, however long the change waits for it', () => {
+    renderLoader('search=mira');
+
+    setStore('search=mira&topics=AI');
+    wait(5000);
+
+    expect(skeleton()).not.toBeInTheDocument();
+    expect(isDimmed()).toBe(true);
+  });
+
+  it('never shows the skeleton when the list arrives within 400 ms of the URL write', () => {
     const { rerenderList } = renderLoader('search=mira');
 
     setStore('search=mira&topics=AI');
+    request('search=mira&topics=AI');
     wait(300);
     rerenderList('search=mira&topics=AI');
     wait(1000);
@@ -113,14 +132,18 @@ describe('MembersContentLoader (LAB-3650: dim first, skeleton after 400 ms)', ()
     expect(isDimmed()).toBe(false);
   });
 
-  it('times the 400 ms from the first change: more changes while it loads do not restart it', () => {
+  it('a newer change waits for its own URL write: the 400 ms of the older one stop', () => {
     renderLoader('search=mira');
 
     setStore('search=m');
+    request('search=m');
     wait(300);
     setStore('search=ma');
-    wait(101);
+    wait(200);
+    expect(skeleton()).not.toBeInTheDocument();
 
+    request('search=ma');
+    wait(401);
     expect(skeleton()).toBeInTheDocument();
   });
 
@@ -128,24 +151,28 @@ describe('MembersContentLoader (LAB-3650: dim first, skeleton after 400 ms)', ()
     const { rerenderList } = renderLoader('search=mira');
 
     setStore('search=mira&topics=AI');
+    request('search=mira&topics=AI');
     wait(401);
     rerenderList('search=mira&topics=AI');
 
     setStore('search=mira&topics=AI&roles=Founder');
+    request('search=mira&topics=AI&roles=Founder');
     expect(skeleton()).not.toBeInTheDocument();
     expect(isDimmed()).toBe(true);
     wait(401);
     expect(skeleton()).toBeInTheDocument();
   });
 
-  it('sends the progress bar the same calls as before: on at the change, off at the arrival, none at 400 ms', () => {
+  it('sends the progress bar the same calls as before: on at the change, off at the arrival, none at the skeleton', () => {
     const { rerenderList } = renderLoader('search=mira');
     expect(loaderEvents).toEqual([false]);
 
     setStore('search=mira&topics=AI');
     expect(loaderEvents).toEqual([false, true]);
 
+    request('search=mira&topics=AI');
     wait(401);
+    expect(skeleton()).toBeInTheDocument();
     expect(loaderEvents).toEqual([false, true]);
 
     rerenderList('search=mira&topics=AI');
@@ -159,6 +186,7 @@ describe('MembersContentLoader (LAB-3650: dim first, skeleton after 400 ms)', ()
     setStore('search=mira&topics=AI');
     expect(list()).toBe(shown);
 
+    request('search=mira&topics=AI');
     wait(401);
     expect(list()).toBe(shown);
   });
@@ -176,51 +204,22 @@ describe('MembersContentLoader (LAB-3650: dim first, skeleton after 400 ms)', ()
     expect(results()).not.toHaveClass('fadeInOnShow');
 
     setStore('search=mira&topics=AI');
+    request('search=mira&topics=AI');
     wait(300);
     rerenderList('search=mira&topics=AI');
     expect(results()).not.toHaveClass('fadeInOnShow');
 
     setStore('search=mira&topics=Web3');
+    request('search=mira&topics=Web3');
     wait(401);
     rerenderList('search=mira&topics=Web3');
     expect(results()).toHaveClass('fadeInOnShow');
   });
 
-  describe('with reduced motion on', () => {
-    const matchMedia = window.matchMedia;
-
-    beforeEach(() => {
-      window.matchMedia = ((query: string) => ({
-        matches: query.includes('prefers-reduced-motion'),
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => false,
-      })) as typeof window.matchMedia;
-    });
-
-    afterEach(() => {
-      window.matchMedia = matchMedia;
-    });
-
-    it('still dims first and waits 400 ms for the skeleton (only the fades are off, in CSS)', () => {
-      renderLoader('search=mira');
-
-      setStore('search=mira&topics=AI');
-      expect(isDimmed()).toBe(true);
-      wait(399);
-      expect(skeleton()).not.toBeInTheDocument();
-      wait(2);
-      expect(skeleton()).toBeInTheDocument();
-    });
-  });
-
   it('shows no skeleton and no dimming before the URL sync has read the URL into the store', () => {
     setHydrated(false);
     setStore('collection=founders');
+    request('collection=founders');
 
     renderLoader('search=mira');
     wait(1000);

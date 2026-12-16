@@ -37,6 +37,11 @@ interface Props {
    * replaced, not pushed, so Back does not return to the URL it rewrote.
    */
   normalizeParams?: (params: URLSearchParams) => URLSearchParams;
+  /**
+   * Called with the query string (no `?`) each time this writes the URL, after the push or replace. Under 'router'
+   * that is when the server starts rendering for the new params (Members times its loading skeleton from it).
+   */
+  onUrlWrite?: (search: string) => void;
   children?: ReactNode;
 }
 
@@ -63,6 +68,7 @@ export function FilterStoreUrlSync(props: Props) {
     debounceTime = 0,
     refreshOnClear,
     normalizeParams,
+    onUrlWrite,
     children,
   } = props;
 
@@ -92,11 +98,12 @@ export function FilterStoreUrlSync(props: Props) {
       const url = normalizedString ? `${window.location.pathname}?${normalizedString}` : window.location.pathname;
       if (strategy === 'history') {
         window.history.replaceState(null, '', url);
-        return;
+      } else {
+        router.replace(url, { scroll: false });
       }
-      router.replace(url, { scroll: false });
+      onUrlWrite?.(normalizedString);
     },
-    [normalizeParams, setAllParams, strategy, router],
+    [normalizeParams, setAllParams, strategy, router, onUrlWrite],
   );
 
   useLayoutEffect(() => {
@@ -169,15 +176,15 @@ export function FilterStoreUrlSync(props: Props) {
 
     if (strategy === 'history') {
       window.history.pushState(null, '', url);
-      return;
-    }
+    } else {
+      router.push(url, { scroll: false });
 
-    router.push(url, { scroll: false });
-
-    if (_clearImmediate && refreshOnClear) {
-      router.refresh();
+      if (_clearImmediate && refreshOnClear) {
+        router.refresh();
+      }
     }
-  }, [params, keys, strategy, refreshOnClear, _clearImmediate, router]);
+    onUrlWrite?.(nextString);
+  }, [params, keys, strategy, refreshOnClear, _clearImmediate, router, onUrlWrite]);
 
   // Clearing is one deliberate action; it shouldn't wait out the typing debounce.
   useDebounce(

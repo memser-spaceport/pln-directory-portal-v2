@@ -4,13 +4,20 @@ import { clsx } from 'clsx';
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 
 import { triggerLoader } from '@/utils/common.utils';
+import { useFilterStore } from '@/services/members/store';
+import { useMembersListRequest } from '@/services/members/useMembersListRequest';
 import { ContentPanelSkeletonLoader } from '@/components/core/dashboard-pages-layout/ContentPanelSkeletonLoader';
 
 import { useIsMembersListStale } from './hooks/useIsMembersListStale';
+import { toTrackedParamsKey } from './utils/toTrackedParamsKey';
 
 import s from './MembersContentLoader.module.scss';
 
-/** How long the list may load with the old results dimmed before the panel skeleton takes its place (LAB-3650). */
+/**
+ * How long the server may take to render the requested list, with the old results dimmed, before the panel skeleton
+ * takes their place (LAB-3650). Counted from the URL write, which comes 700 ms after a filter change (the URL sync's
+ * debounce), not from the change itself.
+ */
 export const MEMBERS_SKELETON_DELAY_MS = 400;
 
 interface ListLoadState {
@@ -29,13 +36,17 @@ interface Props {
 }
 
 /**
- * The toolbar and the list. While the server renders a new filter set, the old results stay and dim; the panel
- * skeleton replaces them only when that takes longer than `MEMBERS_SKELETON_DELAY_MS`.
+ * The toolbar and the list. From a filter change until its list arrives, the old results stay and dim; the panel
+ * skeleton replaces them only when the server takes longer than `MEMBERS_SKELETON_DELAY_MS` after the URL write.
  */
 export function MembersContentLoader(props: Props) {
   const { listSearchParams, children } = props;
 
   const isStale = useIsMembersListStale(listSearchParams);
+  const storeKey = useFilterStore((state) => toTrackedParamsKey(state.params));
+  const requestedKey = useMembersListRequest((state) => state.requestedKey);
+  // The server is rendering the filters on screen: the URL sync has written them.
+  const isRequested = isStale && requestedKey === storeKey;
   const [isSlow, setIsSlow] = useState(false);
   const [hasShownSkeleton, setHasShownSkeleton] = useState(false);
 
@@ -48,15 +59,16 @@ export function MembersContentLoader(props: Props) {
     triggerLoader(isStale);
   }, [isStale]);
 
-  // Timed from the first change: more changes while the list loads (typing a search) do not restart it.
+  // Timed from the URL write of the filters on screen. A newer change waits for its own write; once shown, the skeleton
+  // stays until a list matches.
   useEffect(() => {
-    if (!isStale) return;
+    if (!isRequested) return;
     const timer = setTimeout(() => {
       setIsSlow(true);
       setHasShownSkeleton(true);
     }, MEMBERS_SKELETON_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [isStale]);
+  }, [isRequested]);
 
   const showSkeleton = isStale && isSlow;
 

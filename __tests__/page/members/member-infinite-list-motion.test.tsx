@@ -45,6 +45,14 @@ describe('MemberInfiniteList card entrances (LAB-3650)', () => {
     expect(appended(container)).toEqual(['/members/c', '/members/d']);
   });
 
+  it('renders without a members prop (no render loop on a fresh empty list)', () => {
+    mockData = [];
+    const { container, rerender } = render(<MemberInfiniteList searchParams={{}} totalItems={0} />);
+    rerender(<MemberInfiniteList searchParams={{}} totalItems={0} />);
+
+    expect(container.querySelectorAll('a[href^="/members/"]')).toHaveLength(0);
+  });
+
   it('starts over for a new filter set: its first cards do not fade in, its next page does', () => {
     const first = members('a', 'b');
     mockData = first;

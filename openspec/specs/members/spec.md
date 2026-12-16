@@ -178,18 +178,18 @@ From the moment the viewer changes a pill, a collection card, a rail filter, the
 #### Scenario: Pill pressed
 
 - **GIVEN** an admin on `/members` with the unfiltered list
-- **WHEN** they press Investors and the investors list arrives within 400ms
-- **THEN** the old cards dim until it arrives, then the investors fade in, and no skeleton shows
+- **WHEN** they press Investors, the URL is written 700ms later, and the investors list arrives within 400ms of that
+- **THEN** the old cards dim from the press until it arrives, then the investors fade in, and no skeleton shows
 
 ### Requirement: Skeleton for a slow list
 
-When the list has not arrived 400ms after the change, the panel skeleton (`ContentPanelSkeletonLoader`) SHALL replace the toolbar and the list until it arrives. The 400ms SHALL count from the first change: more changes while the list loads SHALL NOT restart it. The toolbar and the list SHALL stay mounted but hidden, so the mobile filter sheet stays open (LAB-3650).
+When the list has not arrived 400ms after the filter sync writes the URL for the filters on screen (700ms after a change, at once for Clear), the panel skeleton (`ContentPanelSkeletonLoader`) SHALL replace the toolbar and the list until it arrives. A newer change SHALL wait for its own URL write. The toolbar and the list SHALL stay mounted but hidden, so the mobile filter sheet stays open (LAB-3650).
 
 #### Scenario: Slow connection
 
 - **GIVEN** a viewer on `/members` on a throttled connection
 - **WHEN** they turn on a rail filter
-- **THEN** the old cards dim, the panel skeleton replaces them 400ms after the change, and the new results fade in when they arrive
+- **THEN** the old cards dim, the panel skeleton replaces them 400ms after the URL write (1100ms after the change), and the new results fade in when they arrive
 
 #### Scenario: Mobile filter sheet
 
@@ -199,13 +199,15 @@ When the list has not arrived 400ms after the change, the panel skeleton (`Conte
 
 ### Requirement: Members page motion
 
-On the members page only transform and opacity SHALL animate, except the member card's hover ring (150ms, mouse only). New results SHALL fade in over 150ms. The next page of cards SHALL fade in over 150ms, all at once; the first cards of a list SHALL NOT. Typing in the search and keyboard actions SHALL not animate. For a viewer who asks for reduced motion nothing SHALL animate, and the 400ms skeleton wait SHALL still apply (LAB-3650).
+On the members page only transform and opacity SHALL animate, except the member card's hover ring (mouse only) and the filter controls' hover `border-color`, `background-color`, `color` and `filter`, all 150ms. New results and the next page of cards SHALL fade in over 150ms, all at once; the first cards of a list SHALL NOT. Search typing and keyboard actions SHALL not animate. Under reduced motion nothing SHALL animate, and the skeleton wait still applies (LAB-3650).
 
 #### Scenario: Reduced motion
 
 - **GIVEN** a viewer whose system asks for reduced motion
 - **WHEN** they change a filter on a slow connection
-- **THEN** the old cards dim and the skeleton shows after 400ms, with no fade
+- **THEN** the old cards dim and the skeleton shows 400ms after the URL write, with no fade
+
+The Grid/List view toggle's 150ms cross-fade is deferred: Members has no view toggle since LAB-3573. When one returns, it SHALL reuse LAB-3648's sliding pill.
 
 ### Requirement: Filter sheet motion
 

@@ -36,7 +36,6 @@ export default function TeamsContent(props: TeamsContentProps) {
 
   const searchParams = useGetTeamsFilterAsObjectFromStore();
   const clearParams = useTeamFilterStore((s) => s.clearParams);
-  const isFollowingOnly = searchParams.followingOnly === 'true';
 
   // Use the shared hook for filters
   const { filterValues, isError: isFiltersError } = useTeamsFilters(searchParams);
@@ -53,14 +52,18 @@ export default function TeamsContent(props: TeamsContentProps) {
     isError: isTeamsError,
     isRefetching,
     isPreviousData,
-    isFetching,
+    fetchStatus,
+    shownSearchParams,
   } = useInfiniteTeamsList({ searchParams }, { serverPage });
+  // Which list is on screen, All or Following: while the other tab's list loads, the dimmed one is still this one.
+  const isFollowingList = shownSearchParams.followingOnly === 'true';
 
   /* A filter change keeps the previous filters' teams on screen, dimmed, while the new list loads (LAB-3653), as on
      Members: the toolbar, search, pills and the mobile filter sheet stay mounted. The list is fetched in the browser
-     the moment the filters change, so the skeleton wait starts with that fetch. */
+     the moment the filters change, so the skeleton wait starts with that fetch. A fetch paused for the network
+     (offline) counts as in flight too, so the skeleton stands in rather than the old list dimmed until reconnect. */
   const isListStale = isPreviousData;
-  const listRequestKey = isPreviousData && isFetching ? JSON.stringify(searchParams) : null;
+  const listRequestKey = isPreviousData && fetchStatus !== 'idle' ? JSON.stringify(searchParams) : null;
 
   // Lives in its own cache entry, decoupled from the active tab, so it stays accurate
   // whether the user is following/unfollowing from the All tab or the Following tab.
@@ -140,7 +143,8 @@ export default function TeamsContent(props: TeamsContentProps) {
             filterValues={filterValues}
             isLoggedIn={isLoggedIn}
             onOpenTeamNews={openTeamNews}
-            emptyState={isFollowingOnly ? <FollowingEmptyState /> : <EmptyResult onClearAll={clearParams} />}
+            isFollowingList={isFollowingList}
+            emptyState={isFollowingList ? <FollowingEmptyState /> : <EmptyResult onClearAll={clearParams} />}
           />
         </div>
         {browseLink}

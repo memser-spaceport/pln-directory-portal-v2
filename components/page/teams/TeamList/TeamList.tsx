@@ -41,6 +41,11 @@ interface TeamListProps {
   onOpenTeamNews?: (teamUid: string, teamName: string) => void;
   /** Shown in place of the grid when no team matches, under the search and the pills so the viewer can step back. */
   emptyState: ReactNode;
+  /**
+   * The teams on screen are the Following list. Differs from the store's tab while the other tab's list loads: the
+   * dimmed list keeps its own Add card (LAB-3653). Defaults to the store's tab.
+   */
+  isFollowingList?: boolean;
 }
 
 export function TeamList(props: TeamListProps) {
@@ -62,6 +67,7 @@ export function TeamList(props: TeamListProps) {
   const analytics = useTeamAnalytics();
   const canSeeCollections = useCanSeeDirectoryCollections();
   const isFollowingOnly = searchParams.followingOnly === 'true';
+  const isFollowingList = props.isFollowingList ?? isFollowingOnly;
 
   const onTeamClickHandler = (e: React.MouseEvent, team: ITeam) => {
     if (!e.ctrlKey) {
@@ -101,7 +107,7 @@ export function TeamList(props: TeamListProps) {
             style={{ overflow: 'unset' }}
           >
             <div className={s.grid}>
-              {!isFollowingOnly && userInfo && userInfo?.rbac?.status === 'APPROVED' && data?.length > 0 && (
+              {!isFollowingList && userInfo && userInfo?.rbac?.status === 'APPROVED' && data?.length > 0 && (
                 <TeamAddCard userInfo={userInfo} viewType={VIEW_TYPE_OPTIONS.GRID} />
               )}
               {data.map((team: ITeam) => (

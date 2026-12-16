@@ -55,6 +55,8 @@ Once `/teams` has loaded in the browser, filtering, sorting, the All and Followi
 
 From a filter change (rail, sheet, pill, search, sort, the All and Following tabs) until the browser's list for the new filters arrives, the page SHALL keep the previous filters' teams on screen at half opacity, from 100ms after the change, with the global progress bar. The toolbar, search, pills and the phone filter sheet SHALL stay on screen and usable. When the list has not arrived 400ms after its request started (the request starts with the change), a skeleton of team-card tiles in the cards' grid SHALL stand in for the cards until it arrives, fading in over the dimmed cards and out over the new ones. The page skeleton SHALL show only before any list has loaded. The values are shared with Members and Projects. Under reduced motion nothing fades, and the 400ms wait still applies (LAB-3653).
 
+While the previous list is on screen, what belongs to it SHALL stay as it was: the Add card and the empty result of the All list, or no Add card and the Following empty state of the Following list. They SHALL change to the new tab's only when its list arrives. A request that waits for the network (offline) SHALL count as started: the skeleton stands in after 400ms, and the new list shows when the connection is back.
+
 #### Scenario: Fast list
 
 - **GIVEN** a visitor on `/teams` with a list loaded
@@ -66,6 +68,12 @@ From a filter change (rail, sheet, pill, search, sort, the All and Following tab
 - **GIVEN** a visitor on `/teams` on a slow connection
 - **WHEN** they turn on a filter
 - **THEN** the old cards dim, the skeleton tiles fade in over them 400ms after the request, and the new cards show when the list arrives
+
+#### Scenario: All to Following on a slow connection
+
+- **GIVEN** an approved member on the All tab, with the Add card first in the grid
+- **WHEN** they pick Following
+- **THEN** the dimmed All list keeps its Add card, and the Following list shows without it when it arrives
 
 #### Scenario: Phone filter sheet
 

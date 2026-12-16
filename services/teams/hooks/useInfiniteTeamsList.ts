@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { toast } from '@/components/core/ToastContainer';
 import { InfiniteData, keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { ITEMS_PER_PAGE, TOAST_MESSAGES } from '@/utils/constants';
@@ -54,6 +54,13 @@ export interface UseInfiniteTeamsListResult {
   isPreviousData: boolean;
   /** A request for the list is in flight (any page). */
   isFetching: boolean;
+  /** React Query's fetch status: `'paused'` while a request waits for the network to come back. */
+  fetchStatus: 'fetching' | 'paused' | 'idle';
+  /**
+   * The filters of the list on screen: the previous filters' while `isPreviousData`, else the current ones. Whatever
+   * depends on which list is shown (the Add card, the empty state) reads these, not the store (LAB-3653).
+   */
+  shownSearchParams: TeamsListQueryParams['searchParams'];
 }
 
 const subscribeToNothing = () => () => {};
@@ -103,6 +110,7 @@ export function useInfiniteTeamsList(
     isFetching,
     isFetchingNextPage,
     isPlaceholderData,
+    fetchStatus,
     status,
     refetch,
   } = useInfiniteQuery({
@@ -125,6 +133,15 @@ export function useInfiniteTeamsList(
     }
   }, [error, isError]);
 
+  const isPreviousData = isPlaceholderData && !usesServerPage;
+  // The filters of the last list that landed (or the server page): while the next filters' list loads, the one on
+  // screen is still theirs. Updated during render, so the shown list and its filters never disagree for a frame.
+  const listKey = JSON.stringify(queryParams.searchParams ?? {});
+  const [landed, setLanded] = useState({ key: listKey, searchParams: queryParams.searchParams });
+  if (!isPreviousData && landed.key !== listKey) {
+    setLanded({ key: listKey, searchParams: queryParams.searchParams });
+  }
+
   const items = useMemo<ITeam[]>(() => data?.pages?.flatMap((page) => page.items) ?? [], [data]);
 
   return {
@@ -140,7 +157,9 @@ export function useInfiniteTeamsList(
     status,
     refetch,
     isRefetching,
-    isPreviousData: isPlaceholderData && !usesServerPage,
+    isPreviousData,
     isFetching,
+    fetchStatus,
+    shownSearchParams: isPreviousData ? landed.searchParams : queryParams.searchParams,
   };
 }

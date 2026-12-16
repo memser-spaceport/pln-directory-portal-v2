@@ -5,7 +5,7 @@
  */
 import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { notifyManager, onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { EVENTS } from '@/utils/constants';
 import { useTeamFilterStore } from '@/services/teams';
@@ -48,6 +48,13 @@ jest.mock('@/components/page/teams/TeamsFilter', () => ({
 jest.mock('@/components/page/teams/TeamList/components/TeamGridView', () => ({
   TeamGridView: ({ team }: { team: { name: string } }) => <div>{team.name}</div>,
 }));
+jest.mock('@/components/page/teams/TeamList/components/TeamAddCard', () => ({
+  TeamAddCard: () => <div>ADD-CARD</div>,
+}));
+jest.mock('@/components/page/teams/FollowingEmptyState', () => ({
+  FollowingEmptyState: () => <div>FOLLOWING-EMPTY</div>,
+}));
+jest.mock('@/components/core/empty-result', () => ({ __esModule: true, default: () => <div>ALL-EMPTY</div> }));
 
 import TeamsContent from '@/app/teams/(teams-page)/@content/TeamsContent';
 
@@ -72,15 +79,16 @@ const skeleton = () => screen.queryByTestId('teams-grid-skeleton');
 const loaderEvents: boolean[] = [];
 const onLoader = (event: Event) => loaderEvents.push((event as CustomEvent<boolean>).detail);
 
-async function renderLoaded() {
+const APPROVED = { uid: 'viewer', rbac: { status: 'APPROVED' } } as never;
+
+async function renderLoaded(userInfo?: never, first: string[] = ['Alpha', 'Beta']) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <TeamsContent userInfo={undefined} isLoggedIn={false} />
+      <TeamsContent userInfo={userInfo} isLoggedIn={!!userInfo} />
     </QueryClientProvider>,
   );
-  await answer('Alpha', 'Beta');
-  expect(screen.getByText('Alpha')).toBeInTheDocument();
+  await answer(...first);
   return client;
 }
 
@@ -198,6 +206,79 @@ describe('Teams filter loading (LAB-3653)', () => {
     await answer('Gamma');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText('Gamma')).toBeInTheDocument();
+  });
+});
+
+// The dimmed list is the previous tab's: what belongs to a list (the Add card, the empty state) follows the list on
+// screen, not the tab just picked (LAB-3653 review).
+describe('Teams All and Following while the other list loads', () => {
+  beforeAll(() => notifyManager.setScheduler((callback) => callback()));
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    pending.length = 0;
+    act(() => useTeamFilterStore.getState().setAllParams(new URLSearchParams()));
+  });
+
+  afterEach(() => {
+    act(() => onlineManager.setOnline(true));
+    jest.useRealTimers();
+  });
+
+  it('keeps the Add card on the dimmed All list, and drops it when the Following list lands', async () => {
+    await renderLoaded(APPROVED);
+    expect(screen.getByText('ADD-CARD')).toBeInTheDocument();
+
+    setFilter('followingOnly=true');
+    expect(isDimmed()).toBe(true);
+    expect(screen.getByText('ADD-CARD')).toBeInTheDocument();
+
+    await answer('Gamma');
+    expect(screen.getByText('Gamma')).toBeInTheDocument();
+    expect(screen.queryByText('ADD-CARD')).not.toBeInTheDocument();
+  });
+
+  it('adds no Add card to the dimmed Following list, and shows it when the All list lands', async () => {
+    act(() => useTeamFilterStore.getState().setAllParams(new URLSearchParams('followingOnly=true')));
+    await renderLoaded(APPROVED);
+    expect(screen.queryByText('ADD-CARD')).not.toBeInTheDocument();
+
+    setFilter('');
+    expect(isDimmed()).toBe(true);
+    expect(screen.queryByText('ADD-CARD')).not.toBeInTheDocument();
+
+    await answer('Gamma');
+    expect(screen.getByText('ADD-CARD')).toBeInTheDocument();
+  });
+
+  it("keeps the empty state of the list on screen until the other tab's list lands", async () => {
+    await renderLoaded(APPROVED, []);
+    expect(screen.getByText('ALL-EMPTY')).toBeInTheDocument();
+
+    setFilter('followingOnly=true');
+    expect(screen.getByText('ALL-EMPTY')).toBeInTheDocument();
+    expect(screen.queryByText('FOLLOWING-EMPTY')).not.toBeInTheDocument();
+
+    await answer();
+    expect(screen.getByText('FOLLOWING-EMPTY')).toBeInTheDocument();
+    expect(screen.queryByText('ALL-EMPTY')).not.toBeInTheDocument();
+  });
+
+  it('shows the skeleton, not the old list dimmed for good, when the request waits for the network', async () => {
+    await renderLoaded();
+
+    act(() => onlineManager.setOnline(false));
+    setFilter('tags=AI');
+    expect(pending).toHaveLength(0);
+    await wait(400);
+    expect(skeleton()).toBeInTheDocument();
+
+    await act(async () => onlineManager.setOnline(true));
+    await wait(0);
+    expect(pending).toHaveLength(1);
+    await answer('Gamma');
+    expect(screen.getByText('Gamma')).toBeVisible();
+    expect(skeleton()).not.toBeInTheDocument();
   });
 });
 

@@ -277,7 +277,7 @@ When the event ends while the drawer is open, the drawer SHALL change to this st
 
 ### Requirement: A member says they are going to this event
 
-The drawer SHALL be about one event (LAB-3234). A signed-in member with permission to mark attendance SHALL see the going card ask "Are you going?" with "Yes, I'm going" and, when the event has its own page, "Register" (LAB-3361). Once less than half of the card is on screen, a bar SHALL stay at the bottom of the drawer with the same question, the count, "Register" and "Yes, I'm going", so a long description never hides the press (LAB-3271, LAB-3361); once the member is going, the bar reads "You're going" with "Register". The bar SHALL NOT show while the card is in view or on a sub-view. "Yes, I'm going" SHALL save attendance for this one event only and leave the member's other events unchanged. The card SHALL then read "You're going" in place, with "You and N members" (or "You're the first one going"), "Add your plans for <city>" and "Can't make it? Mark as not going". "Mark as not going" SHALL remove this event only.
+The drawer SHALL be about one event (LAB-3234). A signed-in member with permission to mark attendance SHALL see the going card ask "Are you going?" with "Yes, I'm going" and, when the event has its own page, "Register" (LAB-3361). An online event, and an event with no city, SHALL belong to one shared gathering named Online, so the same question shows. The All Events page and the IRL gatherings list SHALL NOT show Online as a city. The drawer SHALL NOT show Online as a place, and the plans line SHALL read "Add your plans". Once less than half of the card is on screen, a bar SHALL stay at the bottom of the drawer with the same question, the count, "Register" and "Yes, I'm going", so a long description never hides the press (LAB-3271, LAB-3361); once the member is going, the bar reads "You're going" with "Register". The bar SHALL NOT show while the card is in view or on a sub-view. "Yes, I'm going" SHALL save attendance for this one event only and leave the member's other events unchanged. The card SHALL then read "You're going" in place, with "You and N members" (or "You're the first one going"), "Add your plans for <city>" and "Can't make it? Mark as not going". "Mark as not going" SHALL remove this event only.
 
 Going SHALL always be visible to signed-in members: there is no "Show on my profile" choice.
 
@@ -287,6 +287,13 @@ Going SHALL always be visible to signed-in members: there is no "Show on my prof
 - **WHEN** they open it
 - **THEN** the going card asks "Are you going?" with "Yes, I'm going" and "Register"
 - **AND** there is no "No" button and no "Show on my profile" checkbox
+
+#### Scenario: An online event asks the same question
+
+- **GIVEN** an approved online event and a member with attendance permission who is not going
+- **WHEN** they open it
+- **THEN** the going card asks "Are you going?" with "Yes, I'm going"
+- **AND** the place reads "Online" and, once they are going, the plans line reads "Add your plans"
 
 #### Scenario: "Yes, I'm going" stays in view
 

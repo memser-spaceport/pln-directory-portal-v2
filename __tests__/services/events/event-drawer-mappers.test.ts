@@ -173,6 +173,9 @@ describe('event drawer mappers (LAB-3216)', () => {
         'Zhytomyr, Zhytomyr Oblast, Ukraine, 10000',
       );
       expect(toEventDetail(eventResponse({ venue: null, location: others })).address).toBeNull();
+      const online = { ...eventResponse().location!, location: 'Online', city: 'Online' };
+      expect(toEventDetail(eventResponse({ venue: null, location: online })).address).toBeNull();
+      expect(toEventDetail(eventResponse({ venue: null, location: online })).gathering?.city).toBe('');
       expect(toEventDetail(eventResponse({ venue: { address: '  ', latitude: 1, longitude: 2 } })).address).toBe(
         'Lisbon, Portugal',
       );

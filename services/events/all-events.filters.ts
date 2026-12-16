@@ -440,11 +440,11 @@ export function pastCitySummary(city: string, items: AllEventsItem[]): CitySumma
 
 /**
  * The city the All Events page shows for a gathering name, and filters on:
- * "Lisbon, Portugal" → "Lisbon"; "new york" → "New York"; "Others" (the events app's catch-all) → null.
+ * "Lisbon, Portugal" → "Lisbon"; "new york" → "New York". "Others" and "Online" are not cities.
  */
 export function toDisplayCity(raw: string | null | undefined): string | null {
   const head = (raw ?? '').split(',')[0]?.trim() ?? '';
-  if (!head || head.toLowerCase() === 'others') return null;
+  if (!head || head.toLowerCase() === 'others' || head.toLowerCase() === 'online') return null;
   return head === head.toLowerCase() ? head.replace(/(^|[\s-])(\p{L})/gu, (m) => m.toUpperCase()) : head;
 }
 

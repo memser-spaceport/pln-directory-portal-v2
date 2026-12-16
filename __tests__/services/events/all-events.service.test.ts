@@ -168,6 +168,8 @@ describe('labels', () => {
     expect(toDisplayCity('San Francisco, USA')).toBe('San Francisco');
     expect(toDisplayCity('')).toBeNull();
     expect(toDisplayCity(null)).toBeNull();
+    expect(toDisplayCity('Online')).toBeNull();
+    expect(toDisplayCity('Others')).toBeNull();
   });
 
   it('prints UTC offsets as the prototype does', () => {

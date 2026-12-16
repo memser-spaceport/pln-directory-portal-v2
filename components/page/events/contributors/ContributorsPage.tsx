@@ -95,6 +95,13 @@ export function ContributorsPage({
     track('search', next ? 1 : 0);
   };
 
+  /** Every clear control: each filter that was set is recorded as emptied, as on All Events. */
+  const clearFilters = () => {
+    const cleared = (['search', ...CONTRIBUTOR_CHIP_KEYS] as const).filter((key) => params.has(key));
+    clearParams();
+    cleared.forEach((key) => track(key, 0));
+  };
+
   const chips = CONTRIBUTOR_CHIP_KEYS.flatMap((key) =>
     decodeFilterValues(params.get(key)).map((value) => ({ key, value })),
   );
@@ -112,6 +119,7 @@ export function ContributorsPage({
       filterCount={filterCount}
       onSearch={onSearch}
       onChange={track}
+      onClear={clearFilters}
       onClose={onClose}
     />
   );
@@ -151,7 +159,7 @@ export function ContributorsPage({
           sortOptions={TAB_OPTIONS}
           sortByLabel="Show:"
           onSortChange={(v) => onTab(v === 'teams' ? 'teams' : 'people')}
-          onClearFilters={clearParams}
+          onClearFilters={clearFilters}
           renderFilter={(onClose) => rail(onClose)}
         />
       </div>
@@ -170,7 +178,7 @@ export function ContributorsPage({
               <CloseIcon width={12} height={12} className={ep.chipX} />
             </button>
           ))}
-          <button type="button" className={s.clear} onClick={clearParams}>
+          <button type="button" className={s.clear} onClick={clearFilters}>
             Clear all
           </button>
         </div>
@@ -196,7 +204,7 @@ export function ContributorsPage({
       ) : (
         <p className={s.empty}>
           No {tab === 'people' ? 'people' : 'teams'} match.{' '}
-          <button type="button" className={s.clear} onClick={clearParams}>
+          <button type="button" className={s.clear} onClick={clearFilters}>
             Clear filters
           </button>
         </p>

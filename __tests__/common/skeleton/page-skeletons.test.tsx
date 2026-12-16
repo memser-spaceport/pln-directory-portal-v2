@@ -103,9 +103,16 @@ describe('page skeletons (LAB-3658)', () => {
     grid.unmount();
 
     mockSearch.value = `viewType=${encodeURIComponent(VIEW_TYPE_OPTIONS.LIST)}`;
+    const list = render(<ProjectsLoading />);
+    expect(results(list.container, 'projects')).toHaveClass('list');
+    expect(tiles(list.container, 'project-list')).toHaveLength(50);
+    list.unmount();
+
+    // A viewType that is not an option loads as the grid, as the page shows it (design review N4).
+    mockSearch.value = 'viewType=list';
     const { container } = render(<ProjectsLoading />);
-    expect(results(container, 'projects')).toHaveClass('list');
-    expect(tiles(container, 'project-list')).toHaveLength(50);
+    expect(results(container, 'projects')).toHaveClass('grid');
+    expect(tiles(container, 'project-grid')).toHaveLength(50);
   });
 
   it('every card tile carries one sweep, and every bone outside a card its own', async () => {

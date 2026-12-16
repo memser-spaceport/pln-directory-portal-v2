@@ -318,6 +318,23 @@ describe('Projects filter loading (LAB-3653)', () => {
     });
   });
 
+  // Design review N4: `viewType=list` (not an option) gave a blank list; any value but `List View` is the grid.
+  it('shows the grid, its skeleton and a lit Grid toggle for a viewType that is not an option', () => {
+    render(ui({ viewType: 'list' }, ['Alpha']));
+    expect(screen.getByText('Alpha')).toHaveAttribute('data-view', 'grid');
+
+    push('viewType=list&tags=AI');
+    wait(400);
+    expect(gridSkeleton()).toBeInTheDocument();
+    expect(listSkeleton()).not.toBeInTheDocument();
+
+    const { container } = render(
+      <ProjectsToolbar searchParams={{ viewType: 'list' }} totalProjects={1} userInfo={undefined} />,
+    );
+    expect(container.querySelector('button.view-option-container__grid')).toHaveClass('selected');
+    expect(container.querySelector('button.view-option-container__list')).toHaveClass('not-selected');
+  });
+
   it('puts the progress bar on for a view or filter push, as before', () => {
     const events: boolean[] = [];
     const onLoader = (event: Event) => events.push((event as CustomEvent<boolean>).detail);

@@ -2,8 +2,10 @@
 
 import { useEffect } from 'react';
 
-import { PAGE_ROUTES, VIEW_TYPE_OPTIONS } from '@/utils/constants';
+import { PAGE_ROUTES } from '@/utils/constants';
 import { clearListUrlRequest, useListUrlRequest } from '@/services/filters/listUrlRequest';
+
+import { toProjectsViewType } from './projectsViewType';
 
 type ListSearchParams = Record<string, string | string[] | undefined>;
 
@@ -27,12 +29,12 @@ function usePendingProjectsRequest() {
 
 /**
  * The Grid/List choice on screen: the one just picked, before the server's render for it arrives, so the toggle
- * answers at once (LAB-3653); the URL's otherwise.
+ * answers at once (LAB-3653); the URL's otherwise. Grid for a value that is not an option.
  */
 export function useProjectsViewType(listSearchParams: ListSearchParams): string {
   const pending = usePendingProjectsRequest();
   const viewType = pending === null ? listSearchParams?.viewType : new URLSearchParams(pending).get('viewType');
-  return (Array.isArray(viewType) ? viewType[0] : viewType) || VIEW_TYPE_OPTIONS.GRID;
+  return toProjectsViewType(viewType);
 }
 
 /**

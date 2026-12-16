@@ -3,7 +3,13 @@ import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import { ContributorsPage } from '@/components/page/events/contributors/ContributorsPage';
-import { CONTRIBUTOR_PEOPLE, CONTRIBUTOR_TEAMS, CONTRIBUTORS_NOW } from '@/services/events/contributors.fixtures';
+import {
+  CONTRIBUTOR_PEOPLE,
+  CONTRIBUTOR_TEAMS,
+  CONTRIBUTORS_BODY,
+  CONTRIBUTORS_NOW,
+} from '@/services/events/contributors.fixtures';
+import { parseContributorsResponse } from '@/services/events/contributors';
 import { useContributorsFilterStore } from '@/services/events/contributors-filters.store';
 
 /* LAB-3646: the Event contributors page: People | Teams with ?tab=, the rail's filters and counts, chips, the empty
@@ -478,4 +484,17 @@ describe('cards', () => {
     fireEvent.click(molecule);
     expect(analytics.onEventsContributorsCardClicked).toHaveBeenCalledWith({ tab: 'teams' });
   });
+});
+
+it('renders an all-time response (null windowStart), with a lede that names no period', () => {
+  const body = parseContributorsResponse({ ...CONTRIBUTORS_BODY, windowStart: null });
+  expect(body.windowStart).toBeNull();
+
+  render(<ContributorsPage people={body.people} teams={body.teams} now={CONTRIBUTORS_NOW} />);
+  expect(resultLine()).toHaveTextContent(`${CONTRIBUTOR_PEOPLE.length} people`);
+  expect(
+    screen.getByText(
+      'Teams and people who hosted, spoke at or sponsored an event. Open a profile to see what else they do.',
+    ),
+  ).toBeInTheDocument();
 });

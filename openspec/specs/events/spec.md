@@ -1951,7 +1951,7 @@ From 1024px, opening the filter rail SHALL slide it in from the left in 200ms wh
 
 ### Requirement: The Event contributors page
 
-`/events/contributors` SHALL show "Event contributors": the members (People) and the teams (Teams) who hosted, spoke at or sponsored an event in the last 12 months, in the API's order (LAB-3646). People SHALL open by default and Teams on `?tab=teams`; switching SHALL write or drop `tab` without a new history entry, and the tab on show SHALL always be the address's, after Back too. From 1024px a People | Teams switch shows the counts; below, the filter bar's "Show:" menu. The page is public.
+`/events/contributors` SHALL show "Event contributors": the members (People) and the teams (Teams) who hosted, spoke at or sponsored an event, counted over all time, in the API's order (LAB-3646). People SHALL open by default and Teams on `?tab=teams`; switching SHALL write or drop `tab` without a new history entry, and the tab on show SHALL always be the address's, after Back too. From 1024px a People | Teams switch shows the counts; below, the filter bar's "Show:" menu. The page is public.
 
 #### Scenario: Open Teams from a link
 

@@ -48,9 +48,7 @@ it('asks the route once for the summary and shows both tiles with their counts',
   expect(await screen.findByRole('heading', { name: 'Event contributors' })).toBeInTheDocument();
   expect(fetchMock).toHaveBeenCalledTimes(1);
   expect(fetchMock).toHaveBeenCalledWith('/api/events/contributors');
-  expect(
-    screen.getByText('Teams and people who hosted, spoke at or sponsored an event in the last 12 months'),
-  ).toBeInTheDocument();
+  expect(screen.getByText('Teams and people who hosted, spoke at or sponsored an event')).toBeInTheDocument();
 
   const teams = screen.getByRole('link', { name: /^Teams/ });
   expect(teams).toHaveAttribute('href', '/events/contributors?tab=teams');

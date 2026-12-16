@@ -201,7 +201,7 @@ export function parseContributorsResponse(body: unknown): ContributorsResponse {
     throw new Error('Contributors have an unexpected shape');
   }
   return {
-    windowStart: String(body.windowStart ?? ''),
+    windowStart: text(body.windowStart),
     people: body.people.filter(isRow).map((row) => ({
       ...toBase(row),
       image: text(row.image),

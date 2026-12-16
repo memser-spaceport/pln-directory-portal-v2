@@ -85,8 +85,10 @@ export interface AiApp {
   requiredEnvVars: string[];
   /** NAMES the member already stored values for (values never leave the backend). */
   providedEnvVars: string[];
-  /** Server-computed on the detail endpoint: requester is the creator or a directory admin. */
+  /** Server-computed: requester is the creator, an app admin, or a directory admin. */
   canManage?: boolean;
+  /** Server-computed: requester is the creator or a directory admin. Absent means the older API, which still shows delete. */
+  canDelete?: boolean;
   /** URL to the stored one-pager file (Markdown or HTML) in S3 (LAB-2101). Null/absent = no one-pager. */
   prd?: string | null;
   /** Slugs from the controlled vocabulary (see `fetchAiAppTags`). Absent on older API versions. */
@@ -689,6 +691,111 @@ export async function saveAiAppAccess(
     true,
   );
   return parseAccessResponse(response, 'Saving failed. Please try again.');
+}
+
+export interface AiAppAdminView {
+  memberUid: string;
+  name: string;
+  email: string | null;
+  image: string | null;
+}
+
+export interface AiAppAudienceMemberView {
+  uid: string;
+  name: string;
+  email: string | null;
+  image?: string | null;
+}
+
+export interface AiAppAudienceSettings {
+  policyCodes: string[];
+  permissionCodes: string[];
+  members: AiAppAudienceMemberView[];
+  path: string | null;
+  iconUrl: string | null;
+}
+
+export interface AiAppAudienceOptions {
+  policies: Array<{ code: string; name: string }>;
+  permissions: Array<{ code: string; description: string | null }>;
+}
+
+async function parseJsonResult<T>(response: Response | undefined, fallback: string): Promise<{ data: T | null; error: string | null }> {
+  if (!response) return { data: null, error: fallback };
+  if (!response.ok) {
+    let message = fallback;
+    if (response.status === 403) message = 'You cannot manage this app.';
+    else if (response.status === 404) message = 'This app no longer exists.';
+    else {
+      try {
+        const body = await response.json();
+        if (typeof body?.message === 'string' && body.message) message = body.message;
+      } catch {
+        // Non-JSON error body — keep the generic message.
+      }
+    }
+    return { data: null, error: message };
+  }
+  return { data: await response.json(), error: null };
+}
+
+export async function fetchAiAppAdmins(uid: string) {
+  const response = await customFetch(`${AI_APPS_API_URL}/${encodeURIComponent(uid)}/admins`, { method: 'GET' }, true);
+  return parseJsonResult<{ admins: AiAppAdminView[] }>(response, 'Could not load app admins.');
+}
+
+export async function addAiAppAdmin(uid: string, memberUid: string) {
+  const response = await customFetch(
+    `${AI_APPS_API_URL}/${encodeURIComponent(uid)}/admins`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ memberUid }) },
+    true,
+  );
+  return parseJsonResult<{ admins: AiAppAdminView[] }>(response, 'Could not add that admin.');
+}
+
+export async function removeAiAppAdmin(uid: string, memberUid: string) {
+  const response = await customFetch(
+    `${AI_APPS_API_URL}/${encodeURIComponent(uid)}/admins/${encodeURIComponent(memberUid)}`,
+    { method: 'DELETE' },
+    true,
+  );
+  return parseJsonResult<{ admins: AiAppAdminView[] }>(response, 'Could not remove that admin.');
+}
+
+export async function fetchAiAppAudience(uid: string) {
+  const response = await customFetch(`${AI_APPS_API_URL}/${encodeURIComponent(uid)}/audience`, { method: 'GET' }, true);
+  return parseJsonResult<AiAppAudienceSettings>(response, 'Could not load the audience.');
+}
+
+export async function saveAiAppAudience(
+  uid: string,
+  input: { policyCodes: string[]; permissionCodes: string[]; memberUids: string[] },
+) {
+  const response = await customFetch(
+    `${AI_APPS_API_URL}/${encodeURIComponent(uid)}/audience`,
+    { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) },
+    true,
+  );
+  return parseJsonResult<AiAppAudienceSettings>(response, 'Could not save the audience.');
+}
+
+export async function fetchAiAppAudienceOptions(uid: string) {
+  const response = await customFetch(
+    `${AI_APPS_API_URL}/${encodeURIComponent(uid)}/audience/options`,
+    { method: 'GET' },
+    true,
+  );
+  return parseJsonResult<AiAppAudienceOptions>(response, 'Could not load audience options.');
+}
+
+export async function searchAiAppAudienceMembers(uid: string, search: string) {
+  const params = new URLSearchParams({ search });
+  const response = await customFetch(
+    `${AI_APPS_API_URL}/${encodeURIComponent(uid)}/audience/members?${params}`,
+    { method: 'GET' },
+    true,
+  );
+  return parseJsonResult<AiAppAudienceMemberView[]>(response, 'Could not search members.');
 }
 
 export interface AiAppPublicPathsSettings {

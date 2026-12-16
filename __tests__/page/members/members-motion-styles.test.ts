@@ -111,6 +111,8 @@ describe('members page motion styles (LAB-3650)', () => {
 
   it('lays the fading skeleton over the dimmed results, on the page background, until it takes their place', () => {
     expect(decl(FILES.loader, '.root', 'position')).toBe('relative');
+    // The results are their own stacking context, so the card avatar (z-index 1 below 1024px) stays under the skeleton.
+    expect(decl(FILES.loader, '.results', 'isolation')).toBe('isolate');
     expect(decl(FILES.loader, '.covering', 'position')).toBe('absolute');
     expect(['top', 'right', 'left'].map((side) => decl(FILES.loader, '.covering', side))).toEqual(['0', '0', '0']);
     expect(decl(FILES.loader, '.covering', 'background')).toBe('#f1f5f9');

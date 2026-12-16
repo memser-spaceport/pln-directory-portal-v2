@@ -44,6 +44,8 @@ const results = () => list().parentElement as HTMLElement;
 const isDimmed = () => results().getAttribute('data-loading') === 'dimmed';
 /** The box the skeleton fades in with (the panel skeleton is mocked inside it). */
 const skeletonBox = () => skeleton()?.parentElement as HTMLElement;
+/** Chrome cancels the skeleton's fade when reduced motion turns on mid-fade (React has no handler prop for it). */
+const skeletonFadeCancelled = () => act(() => void skeletonBox().dispatchEvent(new Event('animationcancel')));
 /** The skeleton's fade-in has finished: it covers the results fully. */
 const skeletonShown = () => fireEvent.animationEnd(skeletonBox());
 
@@ -340,6 +342,27 @@ describe('MembersContentLoader (LAB-3650: dim at the change, skeleton 400 ms aft
       } finally {
         window.matchMedia = matchMedia;
       }
+    });
+
+    it('drops the fading-out skeleton when its fade is cancelled (reduced motion turned on mid-fade)', () => {
+      const { rerenderList } = slowChange();
+      skeletonShown();
+      rerenderList('search=mira&topics=AI');
+      expect(skeletonBox()).toHaveClass('leaving');
+
+      skeletonFadeCancelled();
+
+      expect(skeleton()).not.toBeInTheDocument();
+      expect(list()).toBeVisible();
+    });
+
+    it('treats a cancelled fade-in as done: the skeleton covers and the results hide', () => {
+      slowChange();
+
+      skeletonFadeCancelled();
+
+      expect(list()).not.toBeVisible();
+      expect(skeletonBox()).not.toHaveClass('covering');
     });
 
     it('shows the panel skeleton by default and the one the list passes in its place', () => {

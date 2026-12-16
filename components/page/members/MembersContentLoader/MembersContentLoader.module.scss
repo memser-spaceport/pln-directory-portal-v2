@@ -6,6 +6,9 @@ $ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
 // While new results load, the old ones stay and dim; the new ones fade back to full. Un-dimming is immediate.
 .results {
   transition: opacity 150ms ease-out;
+  // Its own stacking context at full opacity too, so nothing in the cards (the avatar's z-index below 1024px) paints
+  // over the skeleton fading out on top of them.
+  isolation: isolate;
 }
 
 // The dim waits 100ms, so a fast or cached answer never flickers.

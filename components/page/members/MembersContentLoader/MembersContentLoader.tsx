@@ -121,6 +121,21 @@ export function MembersListResults({ children, skeleton }: { children: ReactNode
   }
   const isHidden = showSkeleton && (isCovered || prefersReducedMotion());
   const isDimmedOnScreen = isDimmed && !isHidden;
+  // A fade ends, or is cancelled (reduced motion turned on mid-fade sets `animation: none`): either way it is done.
+  // Not the shimmer of the tiles inside, whose events bubble.
+  const onSkeletonFadeDone = (event: Pick<Event, 'target' | 'currentTarget'>) => {
+    if (event.target !== event.currentTarget) return;
+    if (isLeaving) setIsLeaving(false);
+    else setIsCovered(true);
+  };
+  // React has no `onAnimationCancel`, so the cancel is a native listener.
+  const skeletonBoxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = skeletonBoxRef.current;
+    if (!box) return;
+    box.addEventListener('animationcancel', onSkeletonFadeDone);
+    return () => box.removeEventListener('animationcancel', onSkeletonFadeDone);
+  });
 
   return (
     <div className={s.root}>
@@ -138,11 +153,8 @@ export function MembersListResults({ children, skeleton }: { children: ReactNode
           className={clsx(s.skeleton, !isHidden && s.covering, isLeaving && s.leaving)}
           aria-busy={showSkeleton || undefined}
           aria-hidden={isLeaving || undefined}
-          onAnimationEnd={(event) => {
-            if (event.target !== event.currentTarget) return;
-            if (isLeaving) setIsLeaving(false);
-            else setIsCovered(true);
-          }}
+          ref={skeletonBoxRef}
+          onAnimationEnd={onSkeletonFadeDone}
         >
           {skeleton ?? <ContentPanelSkeletonLoader withHeader={false} />}
         </div>

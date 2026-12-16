@@ -938,6 +938,11 @@ export const ALL_EVENTS_ANALYTICS = {
   // LAB-3576: the recent past unfolded above Today, and the side column's cards.
   ON_EVENTS_PAST_UNFOLDED: 'events-past-unfolded',
   ON_EVENTS_SIDE_CARD_CLICKED: 'events-side-card-clicked',
+  // LAB-3646: the Event contributors page (/events/contributors) and its tiles on All Events.
+  ON_EVENTS_CONTRIBUTORS_TAB_CHANGED: 'events-contributors-tab-changed',
+  ON_EVENTS_CONTRIBUTORS_FILTER_APPLIED: 'events-contributors-filter-applied',
+  ON_EVENTS_CONTRIBUTORS_CARD_CLICKED: 'events-contributors-card-clicked',
+  ON_EVENTS_CONTRIBUTORS_TILE_CLICKED: 'events-contributors-tile-clicked',
 };
 
 /** Submitting and managing events in LabOS: the submit form, the edit page and My Submissions. */
@@ -960,22 +965,12 @@ export const EVENTS_ANALYTICS = {
   EVENTS_PAGE_CAROUSEL_LEFT_CLICKED: 'events-page-carousel-left-clicked',
   EVENTS_PAGE_CAROUSEL_RIGHT_CLICKED: 'events-page-carousel-right-clicked',
   EVENTS_PAGE_CONTRIBUTOR_LIST_CLICKED: 'events-page-contributor-list-clicked',
-  EVENTS_PAGE_CONTRIBUTOR_LIST_CLOSE_CLICKED: 'events-page-contributor-list-close-clicked',
-  EVENTS_PAGE_CONTRIBUTOR_LIST_OPEN_CLICKED: 'events-page-contributor-list-open-clicked',
-  EVENTS_PAGE_CONTRIBUTOR_LIST_SEARCH_CHANGED: 'events-page-contributor-list-search-changed',
   EVENTS_PAGE_VIEW_ALL_GATHERINGS_CLICKED: 'events-page-view-all-gatherings-clicked',
   EVENTS_PAGE_CONTRIBUTOR_CLICKED: 'events-page-contributor-clicked',
   EVENTS_PAGE_ASK_HUSKY_BUTTON_CLICKED: 'events-page-ask-husky-button-clicked',
   EVENTS_PAGE_SUBSCRIBE_FOR_UPDATES_BUTTON_CLICKED: 'events-page-subscribe-for-updates-button-clicked',
-  EVENTS_PAGE_CONTRIBUTE_BUTTON_CLICKED: 'events-page-contribute-button-clicked',
   EVENTS_PAGE_CONTRIBUTE_MODAL_CLOSE_BUTTON_CLICKED: 'events-page-contribute-modal-close-button-clicked',
-  EVENTS_PAGE_CONTRIBUTE_MODAL_IRL_PROCEED_BUTTON_CLICKED: 'events-page-contribute-modal-irl-proceed-button-clicked',
   EVENTS_PAGE_CONTRIBUTING_TEAM_CLICKED: 'events-page-contributing-team-clicked',
-  EVENTS_PAGE_CONTRIBUTING_MEMBERS_CLICKED: 'events-page-contributing-members-clicked',
-  EVENTS_PAGE_CONTRIBUTORS_SEARCH_INPUT_CHANGED: 'events-page-contributors-search-input-changed',
-  EVENTS_PAGE_CONTRIBUTORS_FILTER_SELECTED: 'events-page-contributors-filter-selected',
-  EVENTS_PAGE_CONTRIBUTORS_TEAM_TREEMAP_CLICKED: 'events-page-contributors-team-treemap-clicked',
-  EVENTS_PAGE_CONTRIBUTORS_VIEW_MORE_CLICKED: 'events-page-contributors-view-more-clicked',
   UPCOMING_EVENTS_WIDGET_SHOW_ALL_CLICKED: 'onboarding-upcoming-events-widget-show-all-clicked',
   UPCOMING_EVENTS_WIDGET_DISMISS_CLICKED: 'onboarding-upcoming-events-widget-dismiss-clicked',
   UPCOMING_EVENTS_WIDGET_ITEM_CLICKED: 'onboarding-upcoming-events-widget-item-clicked',
@@ -2740,16 +2735,12 @@ export const IRL_EVENTS_DEFAULT_IMAGE = 'https://plabs-assets.s3.us-west-1.amazo
 export const EVENTS_SUBSCRIPTION_URL =
   'https://plnnews.substack.com/subscribe?utm_source=menu&simple=true&next=https%3A%2F%2Fplnnews.substack.com%2F';
 
-export const EVENTS_TEAM_UID = 'cleeky1re000202tx3kex3knn';
-
 export const EVENTS_SUBMIT_FORM_TYPES = {
   MARK_PRESENCE: 'mark-presence',
   UPCOMING: 'upcoming',
   PAST: 'past',
   ALL: 'all',
 };
-
-export const CONTRIBUTE_MODAL_VIDEO_URL = 'https://plabs-assets.s3.us-west-1.amazonaws.com/IRL+video-Updated.webm';
 
 export const GROUPS_URL = 'https://protosphere.plnetwork.io/groups';
 

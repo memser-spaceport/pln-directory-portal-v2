@@ -1948,3 +1948,93 @@ From 1024px, opening the filter rail SHALL slide it in from the left in 200ms wh
 - **GIVEN** the visitor's system asks for reduced motion
 - **WHEN** they open the rail or pick a filter
 - **THEN** the rail and the events appear in place at once
+
+### Requirement: The Event contributors page
+
+`/events/contributors` SHALL show "Event contributors": the members (People) and the teams (Teams) who hosted, spoke at or sponsored an event in the last 12 months, in the API's order (LAB-3646). People SHALL open by default and Teams on `?tab=teams`; switching SHALL write or drop `tab` without a new history entry, and the tab on show SHALL always be the address's, after Back too. From 1024px a People | Teams switch shows the counts; below, the filter bar's "Show:" menu. The page is public.
+
+#### Scenario: Open Teams from a link
+
+- **WHEN** a visitor opens `/events/contributors?tab=teams`
+- **THEN** only team cards show, with "N teams" above them
+
+#### Scenario: Back to Teams
+
+- **GIVEN** a visitor on Teams who opened a team
+- **WHEN** they press Back
+- **THEN** Teams shows again at `/events/contributors?tab=teams`
+
+#### Scenario: Switch to People
+
+- **GIVEN** a visitor on Teams
+- **WHEN** they press People
+- **THEN** only people show, and the address is `/events/contributors` with no `tab`
+
+#### Scenario: The list can't load
+
+- **GIVEN** the contributors API fails
+- **WHEN** a visitor opens `/events/contributors`
+- **THEN** the app's error state shows
+
+### Requirement: Event contributors filters
+
+The rail SHALL hold a search ("Name, team or city" on People, "Team or city" on Teams) over name, a person's role and team, and city; then Contributed as (Hosts, Speakers, Sponsors), Focus area (the four areas by name and colour, in the pills' order) and Region (Europe, North America, Asia-Pacific, Latin America, Africa & Middle East). Every option SHALL show its count over the tab's list; one with 0 SHALL NOT show unless selected (ticked on the other tab): then it stays, by name, with 0.
+
+#### Scenario: A focus area narrows Teams
+
+- **GIVEN** the Teams tab
+- **WHEN** the visitor ticks "Neurotech" under Focus area
+- **THEN** only teams with a Neurotech event show, and a "Neurotech" chip is above them
+
+### Requirement: Event contributors results and chips
+
+Values inside one filter widen the list (any of them); filters together narrow it. Applied values SHALL show above the results as chips that remove one value, with "Clear all"; the search has no chip. A line SHALL say how many match ("N people", "1 person", "N teams", "1 team"). With none, it SHALL say "No people match." or "No teams match." with "Clear filters". The filters are not in the address, and leaving the page clears them.
+
+#### Scenario: A selected option the other tab has none of
+
+- **GIVEN** a visitor on People who ticked "AI & Robotics", and no team has an AI & Robotics event
+- **WHEN** they switch to Teams
+- **THEN** Focus area still lists "AI & Robotics", ticked, with 0, until they untick it
+
+#### Scenario: Nothing matches
+
+- **WHEN** the visitor's filters match nobody on People
+- **THEN** the page says "No people match. Clear filters", and "Clear filters" brings every person back
+
+### Requirement: Event contributor cards
+
+Each card SHALL link to the member's or the team's profile and show the photo (round) or logo (square), with the default avatar or team logo when there is none; the name; for a person "Role · Team", the role or the team alone when one is missing (a placeholder such as "--" counts as missing), and no line when both are; the city with a pin, when known; the focus areas with their colours; the roles with a count over 0 ("Host · Speaker · Sponsor").
+
+#### Scenario: A person with no team
+
+- **GIVEN** a person with the role "Researcher" and no team
+- **WHEN** a visitor sees their card
+- **THEN** the line under the name reads "Researcher"
+
+### Requirement: Event contributor card foot
+
+The card's foot SHALL show the number of distinct events ("1 event", "N events") and the last event's city ("Last: Lisbon", "Last: Online" for an online event). When that event has not started yet it SHALL read "Next: …". With no event, or one that is not online and has no city or the catch-all "Others", that part SHALL NOT show.
+
+#### Scenario: A coming event
+
+- **GIVEN** a person whose latest event starts next month in Tokyo
+- **WHEN** a visitor sees their card
+- **THEN** the foot reads "Next: Tokyo"
+
+### Requirement: Event contributors tiles on All Events
+
+Under the events in the List view (Live & upcoming and Past), All Events SHALL show "Event contributors" with two tiles, Teams then People (LAB-3646). Each SHALL show a mosaic of the first four with a logo or photo (API order), a line, "N teams · M hosted an event" or "N people · M hosted an event", and open `/events/contributors?tab=teams` or `/events/contributors`. The counts load after the page; the section SHALL NOT show while they load, when they fail, in Calendar, in Map or in the embed.
+
+#### Scenario: Reach Teams from All Events
+
+- **WHEN** a visitor on `/events/all` in List presses the Teams tile
+- **THEN** `/events/contributors?tab=teams` opens
+
+### Requirement: Event contributors analytics
+
+The contributors page and tiles SHALL record `events-contributors-tab-changed` with `tab` when the visitor switches People | Teams; `events-contributors-filter-applied` with `key` (`search`, `role`, `focus` or `region`), `count` (the values it now holds, 0 when cleared) and `tab`, for each filter change from the rail or a chip, never with the search text; `events-contributors-card-clicked` with `tab`; and `events-contributors-tile-clicked` with `tile` (`people` or `teams`).
+
+#### Scenario: A region picked
+
+- **WHEN** the visitor ticks Europe on People
+- **THEN** `events-contributors-filter-applied` is recorded with `key` = `region`, `count` = 1 and `tab` = `people`

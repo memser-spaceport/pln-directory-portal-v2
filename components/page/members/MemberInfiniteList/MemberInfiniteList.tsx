@@ -24,6 +24,7 @@ import { countMembersFilters } from '../utils/countMembersFilters';
 import { MembersSearch } from '../MembersSearch';
 import { MembersQuickFilters } from '../MembersQuickFilters';
 
+import { MembersGridSkeleton } from './MembersGridSkeleton';
 import s from './MemberInfiniteList.module.scss';
 
 // One empty list for every render: a fresh `[]` would look like a new list to the first-cards state below and loop.
@@ -81,7 +82,11 @@ const MemberInfiniteList = (props: any) => {
           listSearchParams={searchParams}
         />
       )}
-      <MembersListResults>
+      <MembersListResults
+        skeleton={
+          VIEW_TYPE_OPTIONS.GRID === viewType ? <MembersGridSkeleton isUserLoggedIn={isUserLoggedIn} /> : undefined
+        }
+      >
         {members?.length === 0 && <EmptyResult />}
         <MembersInvitePrompt
           searchBy={searchParams?.search || searchParams?.searchBy}

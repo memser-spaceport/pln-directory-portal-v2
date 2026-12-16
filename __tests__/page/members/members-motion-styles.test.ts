@@ -94,15 +94,34 @@ describe('members page motion styles (LAB-3650)', () => {
     }
   });
 
-  it('dims the old results to 0.5 after a 100 ms wait, un-dims at once, and fades the new ones in, 150 ms', () => {
+  it('dims the old results to 0.5 after a 100 ms wait and un-dims them over 150 ms', () => {
     expect(decl(FILES.loader, '.results', 'transition')).toBe('opacity 150ms ease-out');
     expect(decl(FILES.loader, '.dimmed', 'opacity')).toBe('0.5');
     expect(decl(FILES.loader, '.dimmed', 'transition')).toBe('opacity 150ms ease-out 100ms');
-    expect(decl(FILES.loader, '.fadeInOnShow', 'animation')).toBe('resultsFadeIn 150ms ease-out');
   });
 
   it('fades the skeleton in over the dimmed results, 150 ms on the strong ease-out', () => {
     expect(decl(FILES.loader, '.skeleton', 'animation')).toBe(`resultsFadeIn 150ms ${QUINT}`);
+  });
+
+  it('fades the skeleton out over the new results, 150 ms, held at 0 until it unmounts, letting clicks through', () => {
+    expect(decl(FILES.loader, '.leaving', 'animation')).toBe('resultsFadeOut 150ms ease-out forwards');
+    expect(decl(FILES.loader, '.leaving', 'pointer-events')).toBe('none');
+  });
+
+  it('lays the fading skeleton over the dimmed results, on the page background, until it takes their place', () => {
+    expect(decl(FILES.loader, '.root', 'position')).toBe('relative');
+    expect(decl(FILES.loader, '.covering', 'position')).toBe('absolute');
+    expect(['top', 'right', 'left'].map((side) => decl(FILES.loader, '.covering', side))).toEqual(['0', '0', '0']);
+    expect(decl(FILES.loader, '.covering', 'background')).toBe('#f1f5f9');
+  });
+
+  it('gives each skeleton tile the height of a member card: 162px, 206px from 1024, 230px signed in', () => {
+    const WIDE = '@media (min-width: 1024px)';
+    expect(decl(FILES.list, '.skeletonTile', 'height')).toBe('162px');
+    expect(decl(FILES.list, '.skeletonTile', 'height', WIDE)).toBe('206px');
+    expect(decl(FILES.list, '.skeletonGridSignedIn > .skeletonTile', 'height', WIDE)).toBe('230px');
+    expect(decl(FILES.list, '.skeletonTile > span', 'height')).toBe('100%');
   });
 
   it('quick-filter pills: border and colour at 150 ms, like the rest of the page', () => {

@@ -24,16 +24,13 @@ export const MEMBERS_SKELETON_DELAY_MS = 400;
 interface ListLoadState {
   /** The results on screen are for the previous filters; the new ones are on their way. */
   isDimmed: boolean;
-  /** The server is slow: the panel skeleton stands in for the results. */
+  /** The server is slow: the skeleton stands in for the results. */
   showSkeleton: boolean;
-  /** The skeleton has replaced the list at least once: the results fade in each time it goes away. */
-  fadesInAfterSkeleton: boolean;
 }
 
 const MembersListLoadContext = createContext<ListLoadState>({
   isDimmed: false,
   showSkeleton: false,
-  fadesInAfterSkeleton: false,
 });
 
 interface Props {
@@ -58,7 +55,6 @@ export function MembersContentLoader(props: Props) {
   // The server is rendering the filters on screen: the URL sync has written them.
   const isRequested = isStale && requestedKey === storeKey;
   const [isSlow, setIsSlow] = useState(false);
-  const [hasShownSkeleton, setHasShownSkeleton] = useState(false);
 
   // Each wait starts over: the list has arrived, so the next filter change dims first again.
   if (!isStale && isSlow) {
@@ -88,47 +84,69 @@ export function MembersContentLoader(props: Props) {
   // stays until a list matches.
   useEffect(() => {
     if (!isRequested) return;
-    const timer = setTimeout(() => {
-      setIsSlow(true);
-      setHasShownSkeleton(true);
-    }, MEMBERS_SKELETON_DELAY_MS);
+    const timer = setTimeout(() => setIsSlow(true), MEMBERS_SKELETON_DELAY_MS);
     return () => clearTimeout(timer);
   }, [isRequested]);
 
   const showSkeleton = isStale && isSlow;
 
   return (
-    <MembersListLoadContext.Provider
-      value={{ isDimmed: isStale && !showSkeleton, showSkeleton, fadesInAfterSkeleton: hasShownSkeleton }}
-    >
+    <MembersListLoadContext.Provider value={{ isDimmed: isStale, showSkeleton }}>
       {children}
     </MembersListLoadContext.Provider>
   );
 }
 
+const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+
 /**
  * The part of the list that dims while new results load, and that the skeleton replaces when they are slow: the cards
  * and the empty state. Not the search, the pills or the mobile filter bar, which stay usable (typing stays instant).
+ * `skeleton` is what stands in for them (the members card grid passes tiles in its own grid); the panel skeleton by
+ * default.
  */
-export function MembersListResults({ children }: { children: ReactNode }) {
-  const { isDimmed, showSkeleton, fadesInAfterSkeleton } = useContext(MembersListLoadContext);
+export function MembersListResults({ children, skeleton }: { children: ReactNode; skeleton?: ReactNode }) {
+  const { isDimmed, showSkeleton } = useContext(MembersListLoadContext);
+  // The skeleton fades in on top of the dimmed results, and they hide only once it covers them, so no frame is empty.
+  // If the list lands first, the skeleton goes and the new results show straight away. When the list lands after it
+  // has covered them, the skeleton fades out on top of the new results. Reduced motion: no fades, so it cuts both ways.
+  const [isCovered, setIsCovered] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
+  if (!showSkeleton && isCovered) {
+    setIsCovered(false);
+    setIsLeaving(!prefersReducedMotion());
+  }
+  if (showSkeleton && isLeaving) {
+    setIsLeaving(false);
+  }
+  const isHidden = showSkeleton && (isCovered || prefersReducedMotion());
+  const isDimmedOnScreen = isDimmed && !isHidden;
 
   return (
-    <>
-      {showSkeleton && (
-        <div className={s.skeleton} aria-busy="true">
-          <ContentPanelSkeletonLoader withHeader={false} />
-        </div>
-      )}
-      {/* Hidden, not unmounted, behind the skeleton: the cards keep their state and fade back in. */}
+    <div className={s.root}>
+      {/* Hidden, not unmounted, behind the skeleton: the cards keep their state. */}
       <div
-        className={clsx(s.results, isDimmed && s.dimmed, fadesInAfterSkeleton && s.fadeInOnShow)}
-        hidden={showSkeleton}
-        data-loading={isDimmed ? 'dimmed' : undefined}
-        aria-busy={isDimmed || undefined}
+        className={clsx(s.results, isDimmedOnScreen && s.dimmed)}
+        hidden={isHidden}
+        data-loading={isDimmedOnScreen ? 'dimmed' : undefined}
+        aria-busy={isDimmedOnScreen || undefined}
       >
         {children}
       </div>
-    </>
+      {(showSkeleton || isLeaving) && (
+        <div
+          className={clsx(s.skeleton, !isHidden && s.covering, isLeaving && s.leaving)}
+          aria-busy={showSkeleton || undefined}
+          aria-hidden={isLeaving || undefined}
+          onAnimationEnd={(event) => {
+            if (event.target !== event.currentTarget) return;
+            if (isLeaving) setIsLeaving(false);
+            else setIsCovered(true);
+          }}
+        >
+          {skeleton ?? <ContentPanelSkeletonLoader withHeader={false} />}
+        </div>
+      )}
+    </div>
   );
 }

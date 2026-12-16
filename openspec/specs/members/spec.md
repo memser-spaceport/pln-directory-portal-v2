@@ -189,13 +189,13 @@ From the moment the viewer changes a pill, a collection card, a rail filter, the
 
 ### Requirement: Skeleton for a slow list
 
-When the list has not arrived 400ms after the filter sync writes the URL for the filters on screen (700ms after a change, at once for Clear), the panel skeleton without its toolbar row SHALL fade in over 150ms in place of the results until the list arrives. A newer change SHALL wait for its own URL write. The toolbar, search, pills and mobile filter bar SHALL stay on screen, so focus, typing and the mobile filter sheet survive a slow load (LAB-3650).
+When the list has not arrived 400ms after the filter sync writes the URL for the filters on screen (700ms after a change, at once for Clear), a skeleton without a toolbar row SHALL stand in for the results until the list arrives. A newer change SHALL wait for its own URL write. The toolbar, search, pills and mobile filter bar SHALL stay on screen, so focus, typing and the mobile filter sheet survive a slow load (LAB-3650).
 
 #### Scenario: Slow connection
 
 - **GIVEN** a viewer on `/members` on a throttled connection
 - **WHEN** they turn on a rail filter
-- **THEN** the old cards dim, the panel skeleton replaces them 400ms after the URL write (1100ms after the change), and the new results fade in when they arrive
+- **THEN** the old cards dim, the skeleton fades in over them 400ms after the URL write (1100ms after the change) with its tiles where the cards were, and it fades out over the new results when they arrive
 
 #### Scenario: Typing across a slow load
 
@@ -208,6 +208,16 @@ When the list has not arrived 400ms after the filter sync writes the URL for the
 - **GIVEN** a viewer on `/members` on a phone with the filter sheet open
 - **WHEN** they turn on a filter
 - **THEN** the results dim (or the skeleton shows) behind the sheet, and the sheet stays open
+
+### Requirement: Skeleton swap without an empty frame
+
+The skeleton SHALL fade in over 150ms on top of the dimmed results, which hide only once it has fully shown, and fade out over 150ms on top of the new results when they arrive, so no frame shows neither. A list that arrives while it is still fading in SHALL show at once. In the card grid its tiles SHALL sit in the cards' grid (columns, gaps, padding) at a card's height, so the swap does not move the grid (LAB-3650).
+
+#### Scenario: List arrives as the skeleton starts
+
+- **GIVEN** a viewer whose list arrives just after the skeleton starts to fade in
+- **WHEN** the list lands
+- **THEN** the skeleton goes and the new cards show, with no empty frame between the dimmed cards and the new ones
 
 ### Requirement: Only a new URL write starts the skeleton wait
 
@@ -227,7 +237,7 @@ On the members page only transform and opacity SHALL animate, except the member 
 
 - **GIVEN** a viewer whose system asks for reduced motion
 - **WHEN** they change a filter on a slow connection
-- **THEN** the old cards dim and the skeleton shows 400ms after the URL write, with no fade
+- **THEN** the old cards dim and the skeleton shows at full opacity in their place 400ms after the URL write, with no fade either way
 
 The Grid/List view toggle's 150ms cross-fade is deferred: Members has no view toggle since LAB-3573. When one returns, it SHALL reuse LAB-3648's sliding pill.
 

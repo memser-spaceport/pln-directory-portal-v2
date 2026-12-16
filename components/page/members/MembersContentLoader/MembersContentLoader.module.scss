@@ -15,18 +15,39 @@ $ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
   transition: opacity 150ms ease-out 100ms;
 }
 
-// Back from behind the skeleton (`hidden` sets `display: none`, which replays the animation each time).
-.fadeInOnShow {
-  animation: resultsFadeIn 150ms ease-out;
-}
-
 // The skeleton fades in over the dimmed results it replaces, rather than cutting to them.
 .skeleton {
   animation: resultsFadeIn 150ms $ease-out-quint;
 }
 
+// While it fades in, the skeleton lies on top of the dimmed results, on the page's background, so the two cross-fade;
+// the results hide once it has fully shown and the skeleton takes their place in the flow, at the same spot. When the
+// list arrives, it lies on top of the new results again and fades out over them.
+.root {
+  position: relative;
+}
+
+.covering {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  background: #f1f5f9;
+}
+
+.leaving {
+  animation: resultsFadeOut 150ms ease-out forwards;
+  pointer-events: none;
+}
+
 @keyframes resultsFadeIn {
   from {
+    opacity: 0;
+  }
+}
+
+@keyframes resultsFadeOut {
+  to {
     opacity: 0;
   }
 }
@@ -37,8 +58,8 @@ $ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
     transition: none;
   }
 
-  .fadeInOnShow,
-  .skeleton {
+  .skeleton,
+  .leaving {
     animation: none;
   }
 }

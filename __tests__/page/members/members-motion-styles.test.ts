@@ -23,6 +23,9 @@ const FILES = {
   range: 'components/common/filters/GenericRangeInput/GenericRangeInput.module.scss',
   slider: 'components/page/members/MembersFilter/FilterRange/FilterRange.module.scss',
   checkSize: 'components/page/members/MembersFilter/FilterCheckSizeInput/FilterCheckSizeInput.module.scss',
+  formSwitch: 'components/form/FormSwitch/FormSwitch.module.scss',
+  pills: 'components/page/DirectoryCollections/components/QuickFilterPills/QuickFilterPills.module.scss',
+  button: 'components/common/Button/Button.module.scss',
 };
 
 type Rule = { selector: string; media: string; decls: Record<string, string> };
@@ -83,16 +86,43 @@ describe('members page motion styles (LAB-3650)', () => {
         ((r.decls.transition && r.decls.transition !== 'none') || (r.decls.animation && r.decls.animation !== 'none')),
     );
     for (const rule of animated) {
-      const off = all.find((r) => r.media === REDUCE && r.selector === rule.selector);
+      const off = all.find(
+        (r) => r.media === REDUCE && r.selector.split(',').some((part) => part.trim() === rule.selector),
+      );
       const kind = rule.decls.transition && rule.decls.transition !== 'none' ? 'transition' : 'animation';
       expect([rule.selector, off?.decls[kind]]).toEqual([rule.selector, 'none']);
     }
   });
 
-  it('dims the old results to 0.5 and fades the new ones in, 150 ms', () => {
+  it('dims the old results to 0.5 after a 100 ms wait, un-dims at once, and fades the new ones in, 150 ms', () => {
     expect(decl(FILES.loader, '.results', 'transition')).toBe('opacity 150ms ease-out');
     expect(decl(FILES.loader, '.dimmed', 'opacity')).toBe('0.5');
+    expect(decl(FILES.loader, '.dimmed', 'transition')).toBe('opacity 150ms ease-out 100ms');
     expect(decl(FILES.loader, '.fadeInOnShow', 'animation')).toBe('resultsFadeIn 150ms ease-out');
+  });
+
+  it('fades the skeleton in over the dimmed results, 150 ms on the strong ease-out', () => {
+    expect(decl(FILES.loader, '.skeleton', 'animation')).toBe(`resultsFadeIn 150ms ${QUINT}`);
+  });
+
+  it('quick-filter pills: border and colour at 150 ms, like the rest of the page', () => {
+    expect(decl(FILES.pills, '.pill', 'transition')).toBe('border-color 150ms ease, color 150ms ease');
+  });
+
+  it('Button names the properties its variants change, at 150 ms', () => {
+    expect(decl(FILES.button, '.root', 'transition')).toBe(
+      'background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease',
+    );
+    const changed = new Set(
+      rules(FILES.button)
+        .filter((r) => /:(hover|active|disabled)/.test(r.selector))
+        .flatMap((r) => Object.keys(r.decls))
+        .filter((p) => p !== 'cursor')
+        .map((p) => (p === 'background' ? 'background-color' : p)),
+    );
+    for (const property of changed) {
+      expect(decl(FILES.button, '.root', 'transition')).toContain(`${property} 150ms`);
+    }
   });
 
   it('fades the next page of cards in, 150 ms ease-out, with no stagger', () => {

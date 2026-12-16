@@ -173,17 +173,17 @@ The pills, the collection cards, the "All members N" heading and the collection 
 
 ### Requirement: Loader while the list loads
 
-From the moment the viewer changes a pill, a collection card, a rail filter, the search or the sort until the server's list for those params arrives, the page SHALL keep the old results (the cards, the empty result and the invite prompt) on screen at half opacity, and SHALL show the global progress bar. The search, the pills, the toolbar and the mobile filter bar SHALL not dim. Before the URL sync has read the URL into the filter store, nothing dims (LAB-3650).
+From the moment the viewer changes a pill, a collection card, a rail filter, the search or the sort until the server's list for those params arrives, the page SHALL keep the old results (cards, empty result, invite prompt) on screen at half opacity, from 100ms after the change, with the global progress bar. The toolbar, search, pills and mobile filter bar SHALL not dim. The pills SHALL change at once; the collection cards and the "All members" heading SHALL change with the new list (LAB-3650).
 
 #### Scenario: Pill pressed
 
 - **GIVEN** an admin on `/members` with the unfiltered list
 - **WHEN** they press Investors, the URL is written 700ms later, and the investors list arrives within 400ms of that
-- **THEN** the old cards dim from the press until it arrives, then the investors fade in, and no skeleton shows
+- **THEN** the Investors pill is pressed at once, the old cards dim until the list arrives, then the investors fade in with their header, and no skeleton shows
 
 ### Requirement: Skeleton for a slow list
 
-When the list has not arrived 400ms after the filter sync writes the URL for the filters on screen (700ms after a change, at once for Clear), the panel skeleton (`ContentPanelSkeletonLoader`) SHALL replace the toolbar and the list until it arrives. A newer change SHALL wait for its own URL write. The toolbar and the list SHALL stay mounted but hidden, so the mobile filter sheet stays open (LAB-3650).
+When the list has not arrived 400ms after the filter sync writes the URL for the filters on screen (700ms after a change, at once for Clear), the panel skeleton without its toolbar row SHALL fade in over 150ms in place of the results until the list arrives. A newer change SHALL wait for its own URL write. The toolbar, search, pills and mobile filter bar SHALL stay on screen, so focus, typing and the mobile filter sheet survive a slow load (LAB-3650).
 
 #### Scenario: Slow connection
 
@@ -191,11 +191,17 @@ When the list has not arrived 400ms after the filter sync writes the URL for the
 - **WHEN** they turn on a rail filter
 - **THEN** the old cards dim, the panel skeleton replaces them 400ms after the URL write (1100ms after the change), and the new results fade in when they arrive
 
+#### Scenario: Typing across a slow load
+
+- **GIVEN** a viewer typing in the members search on a slow connection
+- **WHEN** they pause long enough for the skeleton to show, then type on
+- **THEN** the search keeps its focus and every character, and only the results area shows the skeleton
+
 #### Scenario: Mobile filter sheet
 
 - **GIVEN** a viewer on `/members` on a phone with the filter sheet open
 - **WHEN** they turn on a filter
-- **THEN** the results dim (or the panel skeleton shows) behind the sheet, and the sheet stays open
+- **THEN** the results dim (or the skeleton shows) behind the sheet, and the sheet stays open
 
 ### Requirement: Members page motion
 

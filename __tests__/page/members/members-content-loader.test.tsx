@@ -13,7 +13,9 @@ import {
 } from '@/components/page/members/MembersContentLoader';
 
 jest.mock('@/components/core/dashboard-pages-layout/ContentPanelSkeletonLoader', () => ({
-  ContentPanelSkeletonLoader: () => <div data-testid="panel-skeleton" />,
+  ContentPanelSkeletonLoader: ({ withHeader }: { withHeader?: boolean }) => (
+    <div data-testid="panel-skeleton" data-with-header={String(withHeader)} />
+  ),
 }));
 
 const setStore = (query: string) => act(() => useFilterStore.getState().setAllParams(new URLSearchParams(query)));
@@ -189,6 +191,22 @@ describe('MembersContentLoader (LAB-3650: dim at the change, skeleton 400 ms aft
     request('search=mira&topics=AI');
     wait(401);
     expect(list()).toBe(shown);
+  });
+
+  it('replaces only the results with the skeleton: the toolbar stays, and a focused search keeps its focus', () => {
+    renderLoader('search=mira');
+    const search = screen.getByRole('textbox', { name: 'search' });
+    act(() => search.focus());
+
+    setStore('search=ada');
+    request('search=ada');
+    wait(401);
+
+    expect(skeleton()).toBeInTheDocument();
+    expect(skeleton()).toHaveAttribute('data-with-header', 'false');
+    expect(list()).not.toBeVisible();
+    expect(search).toBeVisible();
+    expect(document.activeElement).toBe(search);
   });
 
   it('dims only the results: the search and the rest of the toolbar stay usable', () => {

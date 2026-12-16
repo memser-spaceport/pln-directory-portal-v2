@@ -1,22 +1,28 @@
-// No box of its own, so the page's flex gap still sits between the toolbar and the list. Not while `hidden`:
-// a class's `display` would beat the attribute's `display: none`.
-.content:not([hidden]) {
-  display: contents;
-}
+// The two values Polina may still change (LAB-3650): how far the old results fade while new ones load. The skeleton's
+// wait is `MEMBERS_SKELETON_DELAY_MS` in MembersContentLoader.tsx.
+$dimmed-opacity: 0.5;
+$ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
 
-// While new results load, the old ones stay and dim; the new ones fade back to full (LAB-3650).
+// While new results load, the old ones stay and dim; the new ones fade back to full. Un-dimming is immediate.
 .results {
   transition: opacity 150ms ease-out;
 }
 
+// The dim waits 100ms, so a fast or cached answer never flickers.
 .dimmed {
-  opacity: 0.5;
+  opacity: $dimmed-opacity;
   pointer-events: none;
+  transition: opacity 150ms ease-out 100ms;
 }
 
-// Back from behind the skeleton (`hidden` above sets `display: none`, which replays the animation each time).
+// Back from behind the skeleton (`hidden` sets `display: none`, which replays the animation each time).
 .fadeInOnShow {
   animation: resultsFadeIn 150ms ease-out;
+}
+
+// The skeleton fades in over the dimmed results it replaces, rather than cutting to them.
+.skeleton {
+  animation: resultsFadeIn 150ms $ease-out-quint;
 }
 
 @keyframes resultsFadeIn {
@@ -26,11 +32,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .results {
+  .results,
+  .dimmed {
     transition: none;
   }
 
-  .fadeInOnShow {
+  .fadeInOnShow,
+  .skeleton {
     animation: none;
   }
 }

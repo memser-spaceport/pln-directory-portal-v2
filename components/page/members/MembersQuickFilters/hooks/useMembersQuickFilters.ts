@@ -9,7 +9,6 @@ import { getPillParams } from '../utils/getPillParams';
 import { getActivePill } from '../utils/getActivePill';
 import { getHiddenPills } from '../utils/getHiddenPills';
 import { buildCollections } from '../utils/buildCollections';
-import { countMembersFilters } from '../../utils/countMembersFilters';
 import { dropUnofferedFilters } from '../../utils/dropUnofferedFilters';
 import { useCollectionPreviews } from './useCollectionPreviews';
 import { useCollectionSummary } from './useCollectionSummary';
@@ -42,7 +41,6 @@ export function useMembersQuickFilters() {
       hiddenKeys,
     }),
     collections: buildCollections({ previews, hiddenKeys, loading }),
-    isAtRest: countMembersFilters(params) === 0,
     summary,
     choose,
   };

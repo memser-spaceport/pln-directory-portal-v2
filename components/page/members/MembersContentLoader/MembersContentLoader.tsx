@@ -23,11 +23,17 @@ export const MEMBERS_SKELETON_DELAY_MS = 400;
 interface ListLoadState {
   /** The results on screen are for the previous filters; the new ones are on their way. */
   isDimmed: boolean;
+  /** The server is slow: the panel skeleton stands in for the results. */
+  showSkeleton: boolean;
   /** The skeleton has replaced the list at least once: the results fade in each time it goes away. */
   fadesInAfterSkeleton: boolean;
 }
 
-const MembersListLoadContext = createContext<ListLoadState>({ isDimmed: false, fadesInAfterSkeleton: false });
+const MembersListLoadContext = createContext<ListLoadState>({
+  isDimmed: false,
+  showSkeleton: false,
+  fadesInAfterSkeleton: false,
+});
 
 interface Props {
   /** The URL params the server rendered the list for. */
@@ -36,8 +42,10 @@ interface Props {
 }
 
 /**
- * The toolbar and the list. From a filter change until its list arrives, the old results stay and dim; the panel
- * skeleton replaces them only when the server takes longer than `MEMBERS_SKELETON_DELAY_MS` after the URL write.
+ * The loading state of the members list, for `MembersListResults` below it. From a filter change until its list
+ * arrives, the old results stay and dim; the skeleton replaces them only when the server takes longer than
+ * `MEMBERS_SKELETON_DELAY_MS` after the URL write. The toolbar, search, pills and mobile filter bar never hide, so
+ * focus and typing survive a slow load.
  */
 export function MembersContentLoader(props: Props) {
   const { listSearchParams, children } = props;
@@ -74,31 +82,36 @@ export function MembersContentLoader(props: Props) {
 
   return (
     <MembersListLoadContext.Provider
-      value={{ isDimmed: isStale && !showSkeleton, fadesInAfterSkeleton: hasShownSkeleton }}
+      value={{ isDimmed: isStale && !showSkeleton, showSkeleton, fadesInAfterSkeleton: hasShownSkeleton }}
     >
-      {showSkeleton && <ContentPanelSkeletonLoader />}
-      {/* Hidden rather than unmounted: the mobile filter sheet lives inside and must stay open while the list loads. */}
-      <div className={s.content} hidden={showSkeleton}>
-        {children}
-      </div>
+      {children}
     </MembersListLoadContext.Provider>
   );
 }
 
 /**
- * The part of the list that dims while new results load: the cards and the empty state, not the search, the pills
- * or the mobile filter bar, which stay usable (and typing stays instant).
+ * The part of the list that dims while new results load, and that the skeleton replaces when they are slow: the cards
+ * and the empty state. Not the search, the pills or the mobile filter bar, which stay usable (typing stays instant).
  */
 export function MembersListResults({ children }: { children: ReactNode }) {
-  const { isDimmed, fadesInAfterSkeleton } = useContext(MembersListLoadContext);
+  const { isDimmed, showSkeleton, fadesInAfterSkeleton } = useContext(MembersListLoadContext);
 
   return (
-    <div
-      className={clsx(s.results, isDimmed && s.dimmed, fadesInAfterSkeleton && s.fadeInOnShow)}
-      data-loading={isDimmed ? 'dimmed' : undefined}
-      aria-busy={isDimmed || undefined}
-    >
-      {children}
-    </div>
+    <>
+      {showSkeleton && (
+        <div className={s.skeleton} aria-busy="true">
+          <ContentPanelSkeletonLoader withHeader={false} />
+        </div>
+      )}
+      {/* Hidden, not unmounted, behind the skeleton: the cards keep their state and fade back in. */}
+      <div
+        className={clsx(s.results, isDimmed && s.dimmed, fadesInAfterSkeleton && s.fadeInOnShow)}
+        hidden={showSkeleton}
+        data-loading={isDimmed ? 'dimmed' : undefined}
+        aria-busy={isDimmed || undefined}
+      >
+        {children}
+      </div>
+    </>
   );
 }

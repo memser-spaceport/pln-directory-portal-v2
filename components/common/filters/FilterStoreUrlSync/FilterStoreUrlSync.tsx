@@ -42,6 +42,11 @@ interface Props {
    * that is when the server starts rendering for the new params (Members times its loading skeleton from it).
    */
   onUrlWrite?: (search: string) => void;
+  /**
+   * 'router' only: called each time the URL changes and is about to be read into the store (back/forward, or one of
+   * our own writes landing), before any normalizing write.
+   */
+  onUrlRead?: () => void;
   children?: ReactNode;
 }
 
@@ -69,6 +74,7 @@ export function FilterStoreUrlSync(props: Props) {
     refreshOnClear,
     normalizeParams,
     onUrlWrite,
+    onUrlRead,
     children,
   } = props;
 
@@ -141,8 +147,9 @@ export function FilterStoreUrlSync(props: Props) {
 
     lastObservedUrl.current = urlString;
     // The URL is this one now, so the next write compares with it: re-picking the filters Back left is a new push.
+    onUrlRead?.();
     lastWritten.current = readUrl(urlString);
-  }, [isHydrated, strategy, urlString, readUrl]);
+  }, [isHydrated, strategy, urlString, readUrl, onUrlRead]);
 
   useLayoutEffect(() => {
     if (!isHydrated || strategy !== 'history') return;

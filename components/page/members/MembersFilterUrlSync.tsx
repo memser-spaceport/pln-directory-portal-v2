@@ -20,6 +20,11 @@ function onUrlWrite(search: string) {
   useMembersListRequest.getState().setRequestedKey(toTrackedParamsKey(new URLSearchParams(search)));
 }
 
+/** The URL changed, so a write still waiting for its list is over: Next drops a pending push on Back. */
+function onUrlRead() {
+  useMembersListRequest.getState().setRequestedKey(null);
+}
+
 interface Props {
   children: ReactNode;
   debounceTime?: number;
@@ -41,6 +46,7 @@ export function MembersFilterUrlSync({ children, debounceTime = 700 }: Props) {
       refreshOnClear
       normalizeParams={dropUnofferedFilters}
       onUrlWrite={onUrlWrite}
+      onUrlRead={onUrlRead}
     >
       <FilterHydrationMark store={useMembersFilterHydration} />
       {children}

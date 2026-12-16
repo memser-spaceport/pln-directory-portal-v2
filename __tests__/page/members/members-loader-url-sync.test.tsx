@@ -135,6 +135,30 @@ describe('Members loader with the real URL sync (LAB-3650)', () => {
     },
   );
 
+  it('forgets a push that Back dropped, so picking those filters again times the skeleton from the new push', () => {
+    const view = render(ui(''));
+    act(() => useFilterStore.getState().setParam('roles', 'Engineer'));
+    wait(700);
+    commit(view, 'roles=Engineer');
+    wait(100);
+    act(() => useFilterStore.getState().setParam('topics', 'AI'));
+    wait(800);
+    expect(push).toHaveBeenCalledTimes(2);
+    commit(view, ''); // Back, before the list for both filters landed
+    wait(200);
+
+    act(() => {
+      useFilterStore.getState().setParam('roles', 'Engineer');
+      useFilterStore.getState().setParam('topics', 'AI');
+    });
+    wait(700);
+    expect(push).toHaveBeenCalledTimes(3);
+    wait(399);
+    expect(skeleton()).not.toBeInTheDocument();
+    wait(1);
+    expect(skeleton()).toBeInTheDocument();
+  });
+
   it('after Back, picking the same filter again pushes it and times the skeleton from that push', () => {
     const view = render(ui(''));
     act(() => useFilterStore.getState().setParam('topics', 'AI'));

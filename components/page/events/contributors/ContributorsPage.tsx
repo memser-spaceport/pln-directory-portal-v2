@@ -130,8 +130,7 @@ export function ContributorsPage({
       <header className={s.header}>
         <h1 className={mine.title}>Event contributors</h1>
         <p className={s.lede}>
-          Teams and people who hosted, spoke at or sponsored an event in the last 12 months. Open a profile to see what
-          else they do.
+          Teams and people who hosted, spoke at or sponsored an event. Open a profile to see what else they do.
         </p>
       </header>
 

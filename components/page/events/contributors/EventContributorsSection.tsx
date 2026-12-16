@@ -54,7 +54,7 @@ export function EventContributorsSection() {
             <h2 id="event-contributors" className={s.title}>
               Event contributors
             </h2>
-            <p className={s.sub}>Teams and people who hosted, spoke at or sponsored an event in the last 12 months</p>
+            <p className={s.sub}>Teams and people who hosted, spoke at or sponsored an event</p>
           </div>
         </header>
         <ul className={s.tiles}>

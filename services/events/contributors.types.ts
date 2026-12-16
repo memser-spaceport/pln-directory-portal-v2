@@ -1,6 +1,6 @@
 /**
- * Event contributors (LAB-3627): members and teams with a host, speaker or sponsor mark on an event in the last
- * 12 months, from `GET /v1/irl/contributors` (LAB-3645). Counts are distinct events per role; `events` is the distinct
+ * Event contributors (LAB-3627): members and teams with a host, speaker or sponsor mark on an event, counted over all
+ * time, from `GET /v1/irl/contributors` (LAB-3645). Counts are distinct events per role; `events` is the distinct
  * events with any role.
  */
 
@@ -51,7 +51,8 @@ export interface ContributorTeam extends ContributorBase {
 export type Contributor = ContributorPerson | ContributorTeam;
 
 export interface ContributorsResponse {
-  windowStart: string;
+  /** Where the counting starts; null is all time. */
+  windowStart: string | null;
   people: ContributorPerson[];
   teams: ContributorTeam[];
 }

@@ -450,6 +450,8 @@ describe('chips', () => {
     mockReducedMotion = reduced;
     renderPage();
     check('Hosts');
+    // jsdom computes no opacity, so a fade would have nothing to start from and end at once; a browser computes 1.
+    screen.getByRole('group', { name: 'Applied filters' }).style.opacity = '1';
     fireEvent.click(screen.getByRole('button', { name: 'Remove filter Hosts' }));
     await act(async () => {});
     const row = screen.queryByRole('group', { name: 'Applied filters' });

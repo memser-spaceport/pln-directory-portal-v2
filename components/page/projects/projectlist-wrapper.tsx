@@ -130,7 +130,11 @@ const ProjectlistWrapper = (props: any) => {
                           href={`/projects/${project.id}`}
                           key={`projectitem-${project.id}-${index}`}
                           prefetch={false}
-                          className={`project-list__project ${VIEW_TYPE_OPTIONS.GRID === view ? 'project-list__grid__project' : 'project-list__list__project'}`}
+                          className={
+                            VIEW_TYPE_OPTIONS.GRID === view
+                              ? 'project-list__project project-list__grid__project'
+                              : `project-list__project project-list__list__project ${l.listItem}`
+                          }
                           onClick={(e) => onNavigateToProject(e, project)}
                         >
                           {VIEW_TYPE_OPTIONS.GRID === view && <ProjectGridView project={project} viewType={view} />}

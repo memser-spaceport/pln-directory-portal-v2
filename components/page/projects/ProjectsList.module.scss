@@ -55,3 +55,14 @@
     padding: unset;
   }
 }
+
+// One row of the list: inset 16px from the list's sides below 1024px, full width from 1024. The skeleton's rows sit
+// in the same box, so they line up with the real rows.
+.listItem {
+  width: 100%;
+  padding: 0 16px;
+
+  @include media.breakpoint-1024 {
+    padding: 0;
+  }
+}

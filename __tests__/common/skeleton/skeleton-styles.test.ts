@@ -109,4 +109,12 @@ describe('page skeleton styles (LAB-3658)', () => {
     expect(skeleton).toMatch(/from '\.\.\/ProjectsList\.module\.scss'/);
     expect(wrapper).not.toMatch(/\.project-list__grid \{|\.project-list__list \{/);
   });
+
+  // Review of LAB-3658: moving the list out of styled-jsx had dropped the rows' 16px inset below 1024px.
+  it('insets the Projects List rows 16px below 1024px, and not from 1024', () => {
+    const LIST_MODULE = 'components/page/projects/ProjectsList.module.scss';
+    expect(decl(LIST_MODULE, '.listItem', 'width')).toBe('100%');
+    expect(decl(LIST_MODULE, '.listItem', 'padding')).toBe('0 16px');
+    expect(decl(LIST_MODULE, '.listItem', 'padding', WIDE)).toBe('0');
+  });
 });

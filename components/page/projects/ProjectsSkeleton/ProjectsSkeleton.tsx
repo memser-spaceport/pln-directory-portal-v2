@@ -57,24 +57,27 @@ function ProjectListTile() {
       <Bone width={100} height={24} shape="pill" />
     </div>
   );
+  // In a list row's box (its 16px inset below 1024px), as each real row is.
   return (
-    <div className={clsx(s.listTile, skeletonSurface)} data-skeleton-tile="project-list">
-      <Bone width={72} height={72} />
-      <div className={s.listText}>
-        <Bone width={120} height={18} style={{ marginTop: 5 }} />
-        <Bone width="85%" height={12} style={{ marginTop: 6 }} />
-        <Bone width="60%" height={12} />
-        <div className={s.listTagsPhone}>{tags}</div>
-      </div>
-      <div className={s.listSide}>
-        {tags}
-        <div className={s.row}>
-          <Bone width={66} height={12} />
-          <Bone width={20} height={20} />
-          <Bone width={120} height={12} />
+    <div className={list.listItem}>
+      <div className={clsx(s.listTile, skeletonSurface)} data-skeleton-tile="project-list">
+        <Bone width={72} height={72} />
+        <div className={s.listText}>
+          <Bone width={120} height={18} style={{ marginTop: 5 }} />
+          <Bone width="85%" height={12} style={{ marginTop: 6 }} />
+          <Bone width="60%" height={12} />
+          <div className={s.listTagsPhone}>{tags}</div>
         </div>
+        <div className={s.listSide}>
+          {tags}
+          <div className={s.row}>
+            <Bone width={66} height={12} />
+            <Bone width={20} height={20} />
+            <Bone width={120} height={12} />
+          </div>
+        </div>
+        <Sweep />
       </div>
-      <Sweep />
     </div>
   );
 }

@@ -168,8 +168,34 @@ describe('Projects filter loading (LAB-3653)', () => {
     wait(400);
     expect(listSkeleton()).toBeInTheDocument();
     expect(listSkeleton()).toHaveClass('list');
-    expect(listSkeleton()?.firstElementChild).toHaveAttribute('data-skeleton-tile', 'project-list');
+    expect(listSkeleton()?.firstElementChild).toHaveClass('listItem');
+    expect(listSkeleton()?.firstElementChild?.firstElementChild).toHaveAttribute('data-skeleton-tile', 'project-list');
     expect(gridSkeleton()).not.toBeInTheDocument();
+  });
+
+  // Review of LAB-3658: the List rows keep their 16px inset below 1024px (the rule is pinned in skeleton-styles).
+  it('puts every List row, real or skeleton, in the inset row box; grid cards are not', () => {
+    mockNextPage.isFetchingNextPage = true;
+    try {
+      const listUi = render(ui({ viewType: LIST }, ['Alpha']));
+      const rows = screen.getByText('Alpha').closest('.project-list__list') as HTMLElement;
+      const row = screen.getByText('Alpha').closest('a');
+      expect(row).toHaveClass('listItem');
+      expect(row?.parentElement).toBe(rows);
+      const nextPage = rows.querySelectorAll('[data-skeleton-tile="project-list"]');
+      expect(nextPage).toHaveLength(6);
+      nextPage.forEach((tile) => {
+        expect(tile.parentElement).toHaveClass('listItem');
+        expect(tile.parentElement?.parentElement).toBe(rows);
+      });
+      listUi.unmount();
+
+      render(ui({}, ['Alpha']));
+      expect(screen.getByText('Alpha').closest('a')).not.toHaveClass('listItem');
+      expect(document.querySelector('[data-skeleton-tile="project-grid"]')?.parentElement).toHaveClass('grid');
+    } finally {
+      mockNextPage.isFetchingNextPage = false;
+    }
   });
 
   it('times a newer push from itself', () => {

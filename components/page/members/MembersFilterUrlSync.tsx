@@ -27,10 +27,12 @@ function onUrlRead() {
 
 interface Props {
   children: ReactNode;
+  /** Shown in the rail's place until the URL is read (the server HTML). */
+  fallback?: ReactNode;
   debounceTime?: number;
 }
 
-export function MembersFilterUrlSync({ children, debounceTime = 700 }: Props) {
+export function MembersFilterUrlSync({ children, fallback, debounceTime = 700 }: Props) {
   const { onMembersFiltersChange } = useMemberAnalytics();
 
   useEffect(() => {
@@ -47,6 +49,7 @@ export function MembersFilterUrlSync({ children, debounceTime = 700 }: Props) {
       normalizeParams={dropUnofferedFilters}
       onUrlWrite={onUrlWrite}
       onUrlRead={onUrlRead}
+      fallback={fallback}
     >
       <FilterHydrationMark store={useMembersFilterHydration} />
       {children}

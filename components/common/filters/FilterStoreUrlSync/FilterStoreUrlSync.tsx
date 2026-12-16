@@ -47,6 +47,11 @@ interface Props {
    * our own writes landing), before any normalizing write.
    */
   onUrlRead?: () => void;
+  /**
+   * Shown in the children's place until the URL is read: in the server HTML and the first client render. A rail
+   * skeleton here keeps the rail's column in place, so the page does not move right when the rail appears (LAB-3658).
+   */
+  fallback?: ReactNode;
   children?: ReactNode;
 }
 
@@ -75,6 +80,7 @@ export function FilterStoreUrlSync(props: Props) {
     normalizeParams,
     onUrlWrite,
     onUrlRead,
+    fallback = null,
     children,
   } = props;
 
@@ -208,7 +214,7 @@ export function FilterStoreUrlSync(props: Props) {
     [params, _clearImmediate, isHydrated],
   );
 
-  if (!isHydrated) return null;
+  if (!isHydrated) return <>{fallback}</>;
 
   return <>{children}</>;
 }

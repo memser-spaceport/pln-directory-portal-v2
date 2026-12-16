@@ -64,7 +64,9 @@ describe('page skeletons (LAB-3658)', () => {
     expect(tiles(grid, 'member-grid')).toHaveLength(50);
     expect(container.querySelector('.members__right__toolbar')).toBeInTheDocument();
     expect(container.querySelector('.header')).toBeInTheDocument();
-    expect(container.querySelector('.root .header')).toBeInTheDocument();
+    // The phone filter bar's own box (MobileFilterWrapper's root), as the bar's placeholder in the server HTML.
+    expect(container.querySelector('[data-skeleton="mobile-filter-bar"]')).toHaveClass('root');
+    expect(container.querySelector('[data-skeleton="mobile-filter-bar"] > .header')).toBeInTheDocument();
     expect(tiles(grid, 'member-grid')[0]).not.toHaveClass('signedIn');
   });
 

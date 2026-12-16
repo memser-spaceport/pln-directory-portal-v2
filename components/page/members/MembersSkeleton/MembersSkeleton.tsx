@@ -113,6 +113,24 @@ export function MembersResultsSkeleton({ view, isUserLoggedIn }: Omit<TilesProps
   );
 }
 
+/**
+ * The phone and tablet filter bar (Filters, and the sort) while it loads: its real box (MobileFilterWrapper's root,
+ * hidden from 1024px), so the cards below it do not move when the bar appears.
+ */
+export function MembersMobileFilterBarSkeleton() {
+  return (
+    <div className={bar.root} aria-hidden="true" data-skeleton="mobile-filter-bar">
+      <div className={bar.header}>
+        <Bone width={74} height={24} shape="pill" sweep />
+        <div className={s.toolbarSide}>
+          <Bone width={50} height={12} sweep />
+          <Bone width={81} height={24} shape="pill" sweep />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** The whole content column while the page loads: the toolbar, the phone title and filter bar, and the results. */
 export function MembersPageSkeleton({ isUserLoggedIn }: { isUserLoggedIn?: boolean }) {
   const view = useSearchParams()?.get('viewType') ?? undefined;
@@ -136,15 +154,7 @@ export function MembersPageSkeleton({ isUserLoggedIn }: { isUserLoggedIn?: boole
               <Bone width={46} height={12} sweep />
             </div>
           </div>
-          <div className={bar.root}>
-            <div className={bar.header}>
-              <Bone width={74} height={24} shape="pill" sweep />
-              <div className={s.toolbarSide}>
-                <Bone width={50} height={12} sweep />
-                <Bone width={81} height={24} shape="pill" sweep />
-              </div>
-            </div>
-          </div>
+          <MembersMobileFilterBarSkeleton />
           <MembersResultsSkeleton view={view} isUserLoggedIn={isUserLoggedIn} />
         </div>
       </div>

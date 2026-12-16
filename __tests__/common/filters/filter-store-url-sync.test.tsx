@@ -4,6 +4,9 @@ import { act, render, screen } from '@testing-library/react';
 import { createFilterStore } from '@/services/filters';
 import { FilterStoreUrlSync } from '@/components/common/filters/FilterStoreUrlSync';
 
+// The Node build, which the server runs; jsdom would resolve the browser build, which needs MessageChannel.
+const { renderToString } = require('react-dom/server.node');
+
 const mockPush = jest.fn();
 const mockRefresh = jest.fn();
 let currentSearch = '';
@@ -49,6 +52,32 @@ describe('FilterStoreUrlSync', () => {
     expect(screen.getByText('child')).toBeInTheDocument();
     expect(useTestStore.getState().params.get('search')).toBe('matcher');
     expect(useTestStore.getState().params.get('createdBy')).toBe('Nina Chen');
+  });
+
+  // LAB-3658: the server HTML holds the fallback (a rail skeleton) in the children's place, not nothing.
+  it('shows its fallback until the URL is read, then the children', () => {
+    const ui = (
+      <FilterStoreUrlSync store={useTestStore} fallback={<p>Rail skeleton</p>}>
+        <p>Filter rail</p>
+      </FilterStoreUrlSync>
+    );
+    const html = renderToString(ui);
+    expect(html).toContain('Rail skeleton');
+    expect(html).not.toContain('Filter rail');
+
+    render(ui);
+    expect(screen.getByText('Filter rail')).toBeInTheDocument();
+    expect(screen.queryByText('Rail skeleton')).not.toBeInTheDocument();
+  });
+
+  it('renders nothing before the URL is read when it has no fallback', () => {
+    expect(
+      renderToString(
+        <FilterStoreUrlSync store={useTestStore}>
+          <p>Filter rail</p>
+        </FilterStoreUrlSync>,
+      ),
+    ).toBe('');
   });
 
   it('does not write back the URL it was just seeded from', () => {

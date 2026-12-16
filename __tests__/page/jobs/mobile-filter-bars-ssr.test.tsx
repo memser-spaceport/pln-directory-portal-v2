@@ -36,9 +36,14 @@ it('useIsClient is false on the server', () => {
   expect(renderToString(<Probe />)).toBe('<span>false</span>');
 });
 
-it.each([
-  ['jobs', () => <JobsMobileFilters isLoggedIn={false} />],
-  ['members', () => <MembersMobileFilters isUserLoggedIn={false} />],
-])('the %s mobile filter bar renders nothing on the server', (_name, Bar) => {
-  expect(renderToString(<Bar />)).toBe('');
+it('the jobs mobile filter bar renders nothing on the server', () => {
+  expect(renderToString(<JobsMobileFilters isLoggedIn={false} />)).toBe('');
+});
+
+// LAB-3658: the members bar's skeleton holds its place on the server, so the cards do not move down when it appears.
+it('the members mobile filter bar is its skeleton on the server, without the bar or its filters', () => {
+  const html = renderToString(<MembersMobileFilters isUserLoggedIn={false} />);
+  expect(html).toContain('data-skeleton="mobile-filter-bar"');
+  expect(html).toContain('aria-hidden="true"');
+  expect(html).not.toContain('mobile filter bar');
 });

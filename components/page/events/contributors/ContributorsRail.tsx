@@ -21,7 +21,8 @@ const SECTIONS: { key: ListKey; title: string; label?: (option: ContributorOptio
 
 /**
  * The Event contributors rail (LAB-3646): search heads it in a title-less section, as on Members, then Contributed as,
- * Focus area and Region with their counts over the tab's whole list. The desktop rail and the phone sheet are this.
+ * Focus area and Region with their counts over the tab's whole list; one with no options is left out. The desktop rail and
+ * the phone sheet are this.
  */
 export function ContributorsRail({
   tab,
@@ -30,6 +31,7 @@ export function ContributorsRail({
   filterCount,
   onSearch,
   onChange,
+  onClear,
   onClose,
 }: {
   tab: ContributorsTab;
@@ -39,11 +41,11 @@ export function ContributorsRail({
   onSearch: (value: string) => void;
   /** A list filter changed, with how many values it now holds. */
   onChange: (key: ListKey, count: number) => void;
+  onClear: () => void;
   onClose?: () => void;
 }) {
-  const clearParams = useContributorsFilterStore((state) => state.clearParams);
   return (
-    <FiltersSidePanel onClose={onClose} clearParams={clearParams} appliedFiltersCount={filterCount}>
+    <FiltersSidePanel onClose={onClose} clearParams={onClear} appliedFiltersCount={filterCount}>
       <FilterSection>
         <SearchInput
           value={search}
@@ -52,7 +54,7 @@ export function ContributorsRail({
           className={s.railSearch}
         />
       </FilterSection>
-      {SECTIONS.map(({ key, title, label }) => (
+      {SECTIONS.filter(({ key }) => options[key].length > 0).map(({ key, title, label }) => (
         <FilterSection key={key} title={title}>
           <GenericCheckboxList
             paramKey={key}

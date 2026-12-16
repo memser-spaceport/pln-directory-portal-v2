@@ -1978,7 +1978,7 @@ From 1024px, opening the filter rail SHALL slide it in from the left in 200ms wh
 
 ### Requirement: Event contributors filters
 
-The rail SHALL hold a search ("Name, team or city" on People, "Team or city" on Teams) over name, a person's role and team, and city; then Contributed as (Hosts, Speakers, Sponsors), Focus area (the four areas by name and colour, in the pills' order) and Region (Europe, North America, Asia-Pacific, Latin America, Africa & Middle East). Every option SHALL show its count over the tab's list; one with 0 SHALL NOT show unless selected (ticked on the other tab): then it stays, by name, with 0.
+The rail SHALL hold a search ("Name, team or city" on People, "Team or city" on Teams) over name, a person's role and team, and city; then Contributed as (Hosts, Speakers, Sponsors), Focus area (the four areas by name and colour, in the pills' order) and Region (Europe, North America, Asia-Pacific, Latin America, Africa & Middle East). Every option SHALL show its count over the tab's list; one with 0 SHALL NOT show unless selected (ticked on the other tab): then it stays, by name, with 0. A section with no options SHALL NOT show, in the desktop rail and the phone sheet; the search always does.
 
 #### Scenario: A focus area narrows Teams
 
@@ -2032,7 +2032,7 @@ Under the events in the List view (Live & upcoming and Past), All Events SHALL s
 
 ### Requirement: Event contributors analytics
 
-The contributors page and tiles SHALL record `events-contributors-tab-changed` with `tab` when the visitor switches People | Teams; `events-contributors-filter-applied` with `key` (`search`, `role`, `focus` or `region`), `count` (the values it now holds, 0 when cleared) and `tab`, for each filter change from the rail or a chip, never with the search text; `events-contributors-card-clicked` with `tab`; and `events-contributors-tile-clicked` with `tile` (`people` or `teams`).
+The contributors page and tiles SHALL record `events-contributors-tab-changed` with `tab` when the visitor switches People | Teams; `events-contributors-filter-applied` with `key` (`search`, `role`, `focus` or `region`), `count` (the values it now holds, 0 when cleared) and `tab`, for each filter change from the rail or a chip, never with the search text; "Clear all" (chips, rail or phone sheet) and "Clear filters" (empty state or phone sheet) record it once for each filter that was set, with `count` = 0; `events-contributors-card-clicked` with `tab`; and `events-contributors-tile-clicked` with `tile` (`people` or `teams`).
 
 #### Scenario: A region picked
 

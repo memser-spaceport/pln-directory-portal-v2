@@ -314,6 +314,94 @@ describe('the rail', () => {
   });
 });
 
+describe('a section with no options', () => {
+  const SECTIONS = [
+    { title: 'Contributed as', none: { hosted: 0, spoke: 0, sponsored: 0 }, pick: 'Sponsors' },
+    { title: 'Focus area', none: { focusAreas: [] }, pick: 'Neurotech' },
+    { title: 'Region', none: { regions: [] }, pick: 'Europe' },
+  ];
+
+  it.each(SECTIONS)('$title is left out, with the search and the other sections staying', ({ title, none }) => {
+    render(
+      <ContributorsPage
+        people={CONTRIBUTOR_PEOPLE.map((person) => ({ ...person, ...none }))}
+        teams={CONTRIBUTOR_TEAMS}
+        now={CONTRIBUTORS_NOW}
+      />,
+    );
+    expect(within(rail()).queryByText(title)).not.toBeInTheDocument();
+    SECTIONS.filter((other) => other.title !== title).forEach((other) =>
+      expect(within(rail()).getByText(other.title)).toBeInTheDocument(),
+    );
+    expect(within(rail()).getByPlaceholderText('Name, team or city')).toBeInTheDocument();
+  });
+
+  it.each(SECTIONS)('$title stays while a ticked option has 0', ({ title, none, pick }) => {
+    render(
+      <ContributorsPage
+        people={CONTRIBUTOR_PEOPLE}
+        teams={CONTRIBUTOR_TEAMS.map((team) => ({ ...team, ...none }))}
+        now={CONTRIBUTORS_NOW}
+      />,
+    );
+    check(pick);
+    fireEvent.click(tabButton('Teams 3'));
+    expect(options(title)).toEqual([[pick, 0]]);
+    check(pick);
+    expect(within(rail()).queryByText(title)).not.toBeInTheDocument();
+  });
+});
+
+describe('clearing', () => {
+  const chipsClear = () =>
+    within(screen.getByRole('group', { name: 'Applied filters' })).getByRole('button', { name: 'Clear all' });
+  const inSheet = async (index: number) => {
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+    const sheet = await screen.findByRole('dialog');
+    return within(sheet).getAllByRole('button', { name: /^Clear (all|filters)$/i })[index];
+  };
+
+  it.each([
+    ['the chip row', async () => chipsClear()],
+    ["the rail's Clear All", async () => within(rail()).getByRole('button', { name: 'Clear All' })],
+    ["the rail's Clear filters", async () => within(rail()).getByRole('button', { name: 'Clear filters' })],
+    ["the phone sheet's Clear All", () => inSheet(0)],
+    ["the phone sheet's footer", () => inSheet(2)],
+    ['the empty state', async () => within(screen.getByRole('main')).getByRole('button', { name: 'Clear filters' })],
+  ])('records each set filter as emptied, once, from %s', async (_, control) => {
+    jest.useFakeTimers();
+    try {
+      renderPage();
+      check('Hosts');
+      check('Asia-Pacific');
+      fireEvent.change(within(rail()).getByPlaceholderText('Name, team or city'), { target: { value: 'zzz' } });
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      const button = await control();
+      analytics.onEventsContributorsFilterApplied.mockClear();
+      fireEvent.click(button);
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      expect(analytics.onEventsContributorsFilterApplied.mock.calls).toEqual([
+        [{ key: 'search', count: 0, tab: 'people' }],
+        [{ key: 'role', count: 0, tab: 'people' }],
+        [{ key: 'region', count: 0, tab: 'people' }],
+      ]);
+      expect(useContributorsFilterStore.getState().params.toString()).toBe('');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('records nothing with no filter set', () => {
+    renderPage();
+    fireEvent.click(within(rail()).getByRole('button', { name: 'Clear All' }));
+    expect(analytics.onEventsContributorsFilterApplied).not.toHaveBeenCalled();
+  });
+});
+
 describe('chips', () => {
   it('shows each applied value (focus by its name), removes one, and clears all', () => {
     renderPage();

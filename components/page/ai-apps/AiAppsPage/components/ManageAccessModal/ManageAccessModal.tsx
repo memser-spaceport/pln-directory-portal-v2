@@ -19,6 +19,8 @@ import { useAiAppAccess } from '@/services/ai-apps/hooks/useAiAppAccess';
 import { useSaveAiAppAccess } from '@/services/ai-apps/hooks/useSaveAiAppAccess';
 
 import { AiAppMemberSearch } from './components/AiAppMemberSearch';
+import { AppAdminsSection } from './components/AppAdminsSection';
+import { ProductionAudienceSection } from './components/ProductionAudienceSection';
 import { TestingUsersSection } from './components/TestingUsersSection';
 import { GlobeIcon, LockIcon } from './icons';
 
@@ -328,6 +330,8 @@ export function ManageAccessModal({ app, onClose, onRedeploy }: Props) {
             <p className={s.helpText}>Preview starts private. Only you can open it until you change this.</p>
           )}
           {renderBody()}
+          {environment === 'prod' && <ProductionAudienceSection appUid={app.uid} />}
+          {app.canDelete === true && <AppAdminsSection appUid={app.uid} />}
         </div>
 
         <div className={s.footer}>

@@ -1,26 +1,22 @@
 'use client';
 
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import Skeleton from 'react-loading-skeleton';
-import 'react-loading-skeleton/dist/skeleton.css';
 
-import { INITIAL_ITEMS_PER_PAGE, VIEW_TYPE_OPTIONS } from '@/utils/constants';
+import { VIEW_TYPE_OPTIONS } from '@/utils/constants';
 import ProjectGridView from './project-grid-view';
 import ProjectListView from './project-list-view';
 import Link from 'next/link';
 import { useProjectAnalytics } from '@/analytics/project.analytics';
 import { getAnalyticsUserInfo, triggerLoader } from '@/utils/common.utils';
 import ProjectAddCard from './project-add-card';
-import { CardsLoader } from '@/components/core/loaders/CardsLoader';
-import { ListLoader } from '@/components/core/loaders/ListLoader';
 import InfiniteScroll from 'react-infinite-scroll-component';
 import { useInfiniteProjectsList } from '@/services/projects/hooks/useInfiniteProjectsList';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { FilterResults, FilterResultsLoadProvider } from '@/components/common/filters/FilterResultsLoader';
 
 import { useProjectsListLoad, useProjectsViewType } from './useProjectsListLoad';
-
-const SKELETON_TILES = Array.from({ length: INITIAL_ITEMS_PER_PAGE });
+import { PROJECTS_NEXT_PAGE_TILES, ProjectTiles, ProjectsResultsSkeleton } from './ProjectsSkeleton';
+import l from './ProjectsList.module.scss';
 
 const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
@@ -59,8 +55,6 @@ const ProjectlistWrapper = (props: any) => {
     },
   );
 
-  const Loader = VIEW_TYPE_OPTIONS.GRID === viewType ? CardsLoader : ListLoader;
-
   // Grid ⇄ List cross-fades (LAB-3653): the old layout stays on top of the new one, on the page background, and fades
   // out over 150 ms. Reduced motion: it cuts.
   const [shownView, setShownView] = useState(viewType);
@@ -85,41 +79,18 @@ const ProjectlistWrapper = (props: any) => {
   return (
     <FilterResultsLoadProvider isStale={isStale} requestKey={requestKey}>
       <div className="project-list">
-        <div className="project-list__titlesec">
+        <div className={`project-list__titlesec ${l.titlesec}`}>
           {/* The mobile copy of the toolbar's h1, shown only below 1024px: a heading by role, so the page has one
               h1 element (LAB-3089). */}
-          <p className="project-list__titlesec__title" role="heading" aria-level={1}>
+          <p className={`project-list__titlesec__title ${l.title}`} role="heading" aria-level={1}>
             Projects
           </p>{' '}
-          <div className="project-list__title__count">({totalProjects})</div>
+          <div className={`project-list__title__count ${l.count}`}>({totalProjects})</div>
         </div>
         {/* The cards and the empty result dim while a filter change loads, and a skeleton stands in when it is slow
             (LAB-3653); the toolbar and the filters stay usable. */}
-        {/* styled-jsx scopes only the JSX written inside this tree, so the skeleton and both layouts are written here. */}
-        <FilterResults
-          skeleton={
-            VIEW_TYPE_OPTIONS.GRID === viewType ? (
-              <div className="project-list__grid" data-testid="projects-grid-skeleton">
-                {SKELETON_TILES.map((_, index) => (
-                  <div key={index} className="project-list__skeleton project-list__skeleton--grid">
-                    <Skeleton borderRadius={12} />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="project-list__list" data-testid="projects-list-skeleton">
-                {SKELETON_TILES.map((_, index) => (
-                  <div
-                    key={index}
-                    className="project-list__list__project project-list__skeleton project-list__skeleton--row"
-                  >
-                    <Skeleton borderRadius={12} />
-                  </div>
-                ))}
-              </div>
-            )
-          }
-        >
+        {/* The page's one skeleton (LAB-3658), as on the first load and below the cards on scroll. */}
+        <FilterResults skeleton={<ProjectsResultsSkeleton view={viewType} />}>
           <div className="project-list__views">
             {/* The layout on screen and, for 150 ms after Grid ⇄ List, the one being left, fading out on top of it. Keyed
                 by view and in a fixed order, so the old layout's cards stay mounted while it fades (no second render). */}
@@ -144,7 +115,13 @@ const ProjectlistWrapper = (props: any) => {
                     next={fetchNextPage}
                     style={{ overflow: 'unset' }}
                   >
-                    <div className={`${VIEW_TYPE_OPTIONS.GRID === view ? 'project-list__grid' : 'project-list__list'}`}>
+                    <div
+                      className={
+                        VIEW_TYPE_OPTIONS.GRID === view
+                          ? `project-list__grid ${l.grid}`
+                          : `project-list__list ${l.list}`
+                      }
+                    >
                       {isLoggedIn && currentUser?.rbac?.status === 'APPROVED' && totalProjects > 0 && (
                         <ProjectAddCard userInfo={userInfo} viewType={view} />
                       )}
@@ -160,7 +137,9 @@ const ProjectlistWrapper = (props: any) => {
                           {VIEW_TYPE_OPTIONS.LIST === view && <ProjectListView project={project} viewType={view} />}
                         </Link>
                       ))}
-                      {!isLeaving && isFetchingNextPage && <Loader />}
+                      {!isLeaving && isFetchingNextPage && (
+                        <ProjectTiles view={view} count={PROJECTS_NEXT_PAGE_TILES} />
+                      )}
                     </div>
                   </InfiniteScroll>
                 </div>
@@ -174,34 +153,6 @@ const ProjectlistWrapper = (props: any) => {
       <style jsx>{`
         .project-list {
           width: 100%;
-        }
-
-        .project-list__titlesec {
-          display: flex;
-          gap: 4px;
-          align-items: baseline;
-          padding: 12px 16px;
-          //position: sticky;
-          //top: 150px;
-          z-index: 3;
-          background: #f1f5f9;
-        }
-
-        .project-list__titlesec__title {
-          font-size: 24px;
-          line-height: 40px;
-          font-weight: 700;
-          color: #0f172a;
-        }
-
-        .project-list__title__count {
-          font-size: 14px;
-          font-weight: 400;
-          color: #64748b;
-        }
-
-        .project-list__project {
-          cursor: pointer;
         }
 
         .project-list__views {
@@ -224,78 +175,9 @@ const ProjectlistWrapper = (props: any) => {
           }
         }
 
-        /* A loading tile: a grid card is 167.5 × 173px (289 × 285px from 1024px), a list row 158px (112px from 768px). */
-        .project-list__skeleton :global(span) {
-          display: block;
-          height: 100%;
-        }
-
-        .project-list__skeleton--grid {
-          height: 173px;
-        }
-
-        .project-list__skeleton--row {
-          height: 158px;
-        }
-
-        @media (min-width: 768px) {
-          .project-list__skeleton--row {
-            height: 112px;
-          }
-        }
-
         @media (prefers-reduced-motion: reduce) {
           .project-list__leaving {
             animation: none;
-          }
-        }
-
-        .project-list__grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, 167.5px);
-          justify-content: center;
-          row-gap: 16px;
-          column-gap: 16px;
-          padding: 5px 8px;
-        }
-
-        .project-list__list {
-          width: 100%;
-          display: flex;
-          flex-direction: column;
-          gap: 16px;
-          margin-bottom: 16px;
-          padding: 5px 8px;
-        }
-
-        .project-list__list__project {
-          width: 100%;
-          padding: 0px 16px;
-        }
-
-        @media (min-width: 1024px) {
-          .project-list__list__project {
-            padding: 0px 0px;
-          }
-
-          .project-list__grid {
-            grid-template-columns: repeat(auto-fit, 289px);
-          }
-
-          .project-list__skeleton--grid {
-            height: 285px;
-          }
-
-          .project-list__titlesec {
-            display: none;
-          }
-
-          .project-list__grid {
-            padding: 8px 0;
-          }
-
-          .project-list__list {
-            padding: unset;
           }
         }
       `}</style>

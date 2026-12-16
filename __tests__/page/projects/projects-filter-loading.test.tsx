@@ -18,12 +18,13 @@ jest.mock('next/navigation', () => ({
   usePathname: () => '/projects',
   useSearchParams: () => new URLSearchParams(),
 }));
+const mockNextPage = { isFetchingNextPage: false };
 jest.mock('@/services/projects/hooks/useInfiniteProjectsList', () => ({
   useInfiniteProjectsList: (_: unknown, { initialData }: { initialData: { items: unknown[] } }) => ({
     data: initialData.items,
-    hasNextPage: false,
+    hasNextPage: mockNextPage.isFetchingNextPage,
     fetchNextPage: jest.fn(),
-    isFetchingNextPage: false,
+    isFetchingNextPage: mockNextPage.isFetchingNextPage,
   }),
 }));
 jest.mock('@/analytics/project.analytics', () => ({
@@ -130,14 +131,34 @@ describe('Projects filter loading (LAB-3653)', () => {
     expect(gridSkeleton()).not.toBeInTheDocument();
     wait(1);
     expect(gridSkeleton()).toBeInTheDocument();
-    // The tiles sit in the cards' grid (the same scoped class), a card's size each.
+    // The tiles sit in a grid with the cards' own layout class, card-shaped (the page's one skeleton, LAB-3658).
     const cards = screen.getByText('Alpha').closest('.project-list__grid') as HTMLElement;
-    expect(gridSkeleton()?.className).toBe(cards.className);
-    expect(gridSkeleton()?.className).toMatch(/jsx-[0-9a-f]+/);
-    expect(gridSkeleton()?.firstElementChild).toHaveClass('project-list__skeleton--grid');
+    expect(cards).toHaveClass('grid');
+    expect(gridSkeleton()).toHaveClass('grid');
+    expect(gridSkeleton()).toHaveAttribute('data-skeleton', 'projects-results');
+    expect(gridSkeleton()?.firstElementChild).toHaveAttribute('data-skeleton-tile', 'project-grid');
 
     view.rerender(ui({ tags: 'AI' }, ['Gamma']));
     expect(screen.getByText('Gamma')).toBeVisible();
+  });
+
+  // LAB-3658: the next page loads under the page's one skeleton, in the cards' grid or list.
+  it('puts the skeleton’s tiles below the cards while the next page loads, grid or list', () => {
+    mockNextPage.isFetchingNextPage = true;
+    try {
+      const grid = render(ui({}, ['Alpha']));
+      const cards = screen.getByText('Alpha').closest('.project-list__grid') as HTMLElement;
+      const nextPage = cards.querySelectorAll('[data-skeleton-tile="project-grid"]');
+      expect(nextPage).toHaveLength(6);
+      expect(nextPage[0].parentElement).toBe(cards);
+      grid.unmount();
+
+      render(ui({ viewType: LIST }, ['Alpha']));
+      const rows = screen.getByText('Alpha').closest('.project-list__list') as HTMLElement;
+      expect(rows.querySelectorAll('[data-skeleton-tile="project-list"]')).toHaveLength(6);
+    } finally {
+      mockNextPage.isFetchingNextPage = false;
+    }
   });
 
   it('shows list rows as the skeleton in the List view', () => {
@@ -146,7 +167,8 @@ describe('Projects filter loading (LAB-3653)', () => {
     push(listView('&tags=AI'));
     wait(400);
     expect(listSkeleton()).toBeInTheDocument();
-    expect(listSkeleton()?.firstElementChild).toHaveClass('project-list__list__project', 'project-list__skeleton--row');
+    expect(listSkeleton()).toHaveClass('list');
+    expect(listSkeleton()?.firstElementChild).toHaveAttribute('data-skeleton-tile', 'project-list');
     expect(gridSkeleton()).not.toBeInTheDocument();
   });
 

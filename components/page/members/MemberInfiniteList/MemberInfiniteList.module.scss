@@ -83,26 +83,6 @@
   }
 }
 
-// The loading tiles of a slow filter change sit in `.grid` too, each the height of a member card (LAB-3650): top 50px
-// (94px from 1024) + 16px and 24px padding + name and two lines 72px; signed in, + 24px for the location row from 1024.
-.skeletonTile {
-  display: block;
-  height: 162px;
-
-  > span {
-    display: block;
-    height: 100%;
-  }
-
-  @include media.breakpoint-1024 {
-    height: 206px;
-
-    .skeletonGridSignedIn > & {
-      height: 230px;
-    }
-  }
-}
-
 .list {
   display: flex;
   flex-direction: column;

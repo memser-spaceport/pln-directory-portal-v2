@@ -104,6 +104,22 @@ describe('Teams filter loading (LAB-3653)', () => {
     jest.useRealTimers();
   });
 
+  // LAB-3658: before the first list, the page's own skeleton (the same as the route's loading screen).
+  it('shows the teams page skeleton until the first list arrives', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { container } = render(
+      <QueryClientProvider client={client}>
+        <TeamsContent userInfo={undefined} isLoggedIn={false} />
+      </QueryClientProvider>,
+    );
+    expect(container.querySelector('[data-skeleton="teams-page"] [data-skeleton="teams-results"]')).toBeInTheDocument();
+    expect(container.querySelectorAll('[data-skeleton-tile="team"]')).toHaveLength(50);
+
+    await answer('Alpha');
+    expect(container.querySelector('[data-skeleton="teams-page"]')).toBeNull();
+    expect(screen.getByText('Alpha')).toBeInTheDocument();
+  });
+
   it('keeps the toolbar and the old teams on screen, dimmed, while the new list fetches; no panel skeleton', async () => {
     await renderLoaded();
 

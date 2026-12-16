@@ -2,7 +2,7 @@
 
 ## Purpose
 
-How the projects directory listing at `/projects` loads a filter change, lays out Grid and List, and shows its filters on phones and tablets.
+How the projects directory listing at `/projects` loads (its page skeleton and a filter change), lays out Grid and List, and shows its filters on phones and tablets.
 
 ## Requirements
 
@@ -31,6 +31,16 @@ The Grid/List toggle SHALL switch the layout at once, before the server's render
 - **GIVEN** a visitor on `/projects` in Grid
 - **WHEN** they press List
 - **THEN** the List button is selected and the rows show at once, with the grid fading out over them, and the URL gets `viewType=List View`
+
+### Requirement: Projects page skeleton
+
+The projects page SHALL have one skeleton, shaped like the page, and use it in three places: the route's loading screen, the slow filter change, and the next page on scroll. On the loading screen it SHALL show the toolbar (the 72px phone toolbar and the title row below 1024px), the results in the cards' own grid or list (the URL's view) with a first page of tiles, and the filter rail with each control of the flat rail in its place. The cards and the skeleton SHALL share one layout for the grid and the list. Each grid tile SHALL be a project card's size (167.5 × 173px, 289 × 285px from 1024px) and each list tile a row's height (158px, 112px from 768px). While the next page loads, six of the same tiles SHALL sit in the cards' grid or list below the cards. When the cards land nothing SHALL move: the tiles SHALL be within 2px of the real cards. The shimmer is the shared skeleton sweep (design-system) (LAB-3658).
+
+#### Scenario: First load on a slow connection
+
+- **GIVEN** a visitor opening `/projects?viewType=List View` on a slow connection
+- **WHEN** the page is still loading
+- **THEN** the toolbar, the filter rail and project rows show where the page will be, and the rows replace the tiles without moving
 
 ### Requirement: Projects filters on phones and tablets
 

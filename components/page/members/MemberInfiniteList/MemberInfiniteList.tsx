@@ -10,8 +10,6 @@ import { IMember } from '@/types/members.types';
 import { getAnalyticsMemberInfo, getAnalyticsUserInfo } from '@/utils/common.utils';
 import { useMemberAnalytics } from '@/analytics/members.analytics';
 import { useInfiniteMembersList } from '@/services/members/hooks/useInfiniteMembersList';
-import { CardsLoader } from '@/components/core/loaders/CardsLoader';
-import { ListLoader } from '@/components/core/loaders/ListLoader';
 import { MembersMobileFilters } from '@/components/page/members/MembersFilter/MembersMobileFilters';
 import EmptyResult from '@/components/core/empty-result';
 import { MembersInvitePrompt } from '@/components/page/members/MembersInvitePrompt';
@@ -24,7 +22,7 @@ import { countMembersFilters } from '../utils/countMembersFilters';
 import { MembersSearch } from '../MembersSearch';
 import { MembersQuickFilters } from '../MembersQuickFilters';
 
-import { MembersGridSkeleton } from './MembersGridSkeleton';
+import { MEMBERS_NEXT_PAGE_TILES, MemberTiles, MembersResultsSkeleton } from '../MembersSkeleton';
 import s from './MemberInfiniteList.module.scss';
 
 // One empty list for every render: a fresh `[]` would look like a new list to the first-cards state below and loop.
@@ -62,8 +60,6 @@ const MemberInfiniteList = (props: any) => {
   }
   const firstAppendedIndex = shownAtFirst.members === members ? shownAtFirst.count : data.length;
 
-  const Loader = VIEW_TYPE_OPTIONS.GRID === viewType ? CardsLoader : ListLoader;
-
   return (
     <div className={s.root}>
       <div className={s.header}>
@@ -82,11 +78,8 @@ const MemberInfiniteList = (props: any) => {
           listSearchParams={searchParams}
         />
       )}
-      <MembersListResults
-        skeleton={
-          VIEW_TYPE_OPTIONS.GRID === viewType ? <MembersGridSkeleton isUserLoggedIn={isUserLoggedIn} /> : undefined
-        }
-      >
+      {/* The page's one skeleton (LAB-3658): on a slow filter change, and below the cards while the next page loads. */}
+      <MembersListResults skeleton={<MembersResultsSkeleton view={viewType} isUserLoggedIn={isUserLoggedIn} />}>
         {members?.length === 0 && <EmptyResult />}
         <MembersInvitePrompt
           searchBy={searchParams?.search || searchParams?.searchBy}
@@ -126,7 +119,9 @@ const MemberInfiniteList = (props: any) => {
                 )}
               </Link>
             ))}
-            {isFetchingNextPage && <Loader />}
+            {isFetchingNextPage && (
+              <MemberTiles view={viewType} count={MEMBERS_NEXT_PAGE_TILES} isUserLoggedIn={isUserLoggedIn} />
+            )}
           </div>
         </InfiniteScroll>
       </MembersListResults>

@@ -63,3 +63,13 @@ A copy item in a Share menu SHALL show the menu's green tick and "Link copied" f
 - **WHEN** the member opens it and wheels over the scrollbar strip, the backdrop or the sheet
 - **THEN** the page behind does not move: the sheet takes the counted `body` lock, and its dialog runs with `modal="trap-focus"` so Base UI's own lock never changes `html`
 - **AND** focus stays trapped in the sheet, and Escape, a backdrop press, X and Apply filters still close it
+
+### Requirement: One skeleton sweep
+
+Page skeletons built from `components/common/skeleton` (`Bone`, `Sweep`, `skeletonSurface`, `FilterRailSkeleton`) SHALL use the one shared sweep: a light band that moves across with `transform` only, 1600ms per pass, linear, for ever, from one `@keyframes` (`skeletonSweep`). A card tile or the filter rail SHALL carry one sweep across its whole surface; a bone on the page background carries its own. No page skeleton SHALL define its own shimmer, animation or transition. Under reduced motion there SHALL be no sweep; the bones stay still. The members, teams and projects pages use it (LAB-3658); the generic loaders (`ContentPanelSkeletonLoader`, `FiltersPanelSkeletonLoader`, `CardsLoader`, `ListLoader`) are unchanged.
+
+#### Scenario: Reduced motion
+
+- **GIVEN** a viewer with reduced motion on
+- **WHEN** a members, teams or projects skeleton shows
+- **THEN** its bones show with no moving band

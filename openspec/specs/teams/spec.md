@@ -53,7 +53,7 @@ Once `/teams` has loaded in the browser, filtering, sorting, the All and Followi
 
 ### Requirement: Teams filter loading
 
-From a filter change (rail, sheet, pill, search, sort, the All and Following tabs) until the browser's list for the new filters arrives, the page SHALL keep the previous filters' teams on screen at half opacity, from 100ms after the change, with the global progress bar. The toolbar, search, pills and the phone filter sheet SHALL stay on screen and usable. When the list has not arrived 400ms after its request started (the request starts with the change), a skeleton of team-card tiles in the cards' grid SHALL stand in for the cards until it arrives, fading in over the dimmed cards and out over the new ones. The panel skeleton SHALL show only before any list has loaded. The values are shared with Members and Projects. Under reduced motion nothing fades, and the 400ms wait still applies (LAB-3653).
+From a filter change (rail, sheet, pill, search, sort, the All and Following tabs) until the browser's list for the new filters arrives, the page SHALL keep the previous filters' teams on screen at half opacity, from 100ms after the change, with the global progress bar. The toolbar, search, pills and the phone filter sheet SHALL stay on screen and usable. When the list has not arrived 400ms after its request started (the request starts with the change), a skeleton of team-card tiles in the cards' grid SHALL stand in for the cards until it arrives, fading in over the dimmed cards and out over the new ones. The page skeleton SHALL show only before any list has loaded. The values are shared with Members and Projects. Under reduced motion nothing fades, and the 400ms wait still applies (LAB-3653).
 
 #### Scenario: Fast list
 
@@ -72,6 +72,16 @@ From a filter change (rail, sheet, pill, search, sort, the All and Following tab
 - **GIVEN** a visitor on a phone with the Teams filter sheet open
 - **WHEN** they tick a filter in it
 - **THEN** the sheet stays open while the list behind it dims and reloads, until they close it
+
+### Requirement: Teams page skeleton
+
+The teams page SHALL have one skeleton, shaped like the page, and use it in three places: the route's loading screen (and while the client loads the first list or the filter values), the slow filter change, and the next page on scroll. On the loading screen it SHALL show the toolbar (the phone title row and filter bar below 1024px), the cards' grid with a first page of tiles, and the filter rail with the real sections at their heights and a few checkbox rows in each. Each tile SHALL be a team card's size (168px tall, 261px from 1024px) with bones where the logo, name, description and tags are. While the next page loads, six of the same tiles SHALL sit in the cards' grid below the cards. When the cards land nothing SHALL move: the tiles and the rail sections SHALL be within 2px of the real cards and sections. The shimmer is the shared skeleton sweep (design-system) (LAB-3658).
+
+#### Scenario: First load on a slow connection
+
+- **GIVEN** a visitor opening `/teams` on a slow connection
+- **WHEN** the page is still loading
+- **THEN** the toolbar, the filter rail and team-card tiles show where the page will be, and the cards replace the tiles without moving
 
 ### Requirement: Teams sort
 

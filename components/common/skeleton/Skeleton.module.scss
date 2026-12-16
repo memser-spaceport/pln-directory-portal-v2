@@ -1,0 +1,72 @@
+// The page skeletons of Members, Teams and Projects (LAB-3658): grey bones in the real layout, and one shimmer.
+// Every skeleton sweeps with this one class and these keyframes, so the shimmer has the same timing on every page.
+
+$bone-color: #e2e8f0;
+$sweep-duration: 1600ms;
+
+.bone {
+  display: block;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+  border-radius: 4px;
+  background: $bone-color;
+}
+
+.round {
+  border-radius: 50%;
+}
+
+.pill {
+  border-radius: 9999px;
+}
+
+// The shimmer: a soft white band that crosses its surface (a card, the filter rail, or one bone on the page
+// background) and rests, over and over. It is see-through, so on a white card it shows only on the bones. Only its
+// transform animates. Reduced motion: no shimmer, the bones stay still.
+.sweep {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.6) 50%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    transform: translateX(-100%);
+    animation: skeletonSweep $sweep-duration linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+
+    &::after {
+      animation: none;
+    }
+  }
+}
+
+@keyframes skeletonSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  70%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+// A white card or panel that carries one sweep across all its bones.
+.surface {
+  position: relative;
+  overflow: hidden;
+}

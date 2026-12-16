@@ -15,6 +15,7 @@ const root = path.resolve(__dirname, '../../..');
 const FILES = {
   loader: 'components/common/filters/FilterResultsLoader/FilterResultsLoader.module.scss',
   list: 'components/page/members/MemberInfiniteList/MemberInfiniteList.module.scss',
+  skeleton: 'components/page/members/MembersSkeleton/MembersSkeleton.module.scss',
   card: 'components/page/members/MemberCard/MemberCard.module.scss',
   sort: 'components/common/filters/SortDropdown/SortDropdown.module.scss',
   sheet: 'components/common/filters/MobileFilterWrapper/MobileFilterWrapper.module.scss',
@@ -120,10 +121,9 @@ describe('members page motion styles (LAB-3650)', () => {
 
   it('gives each skeleton tile the height of a member card: 162px, 206px from 1024, 230px signed in', () => {
     const WIDE = '@media (min-width: 1024px)';
-    expect(decl(FILES.list, '.skeletonTile', 'height')).toBe('162px');
-    expect(decl(FILES.list, '.skeletonTile', 'height', WIDE)).toBe('206px');
-    expect(decl(FILES.list, '.skeletonGridSignedIn > .skeletonTile', 'height', WIDE)).toBe('230px');
-    expect(decl(FILES.list, '.skeletonTile > span', 'height')).toBe('100%');
+    expect(decl(FILES.skeleton, '.gridTile', 'height')).toBe('162px');
+    expect(decl(FILES.skeleton, '.gridTile', 'height', WIDE)).toBe('206px');
+    expect(decl(FILES.skeleton, '.gridTile.signedIn', 'height', WIDE)).toBe('230px');
   });
 
   it('quick-filter pills: border and colour at 150 ms, like the rest of the page', () => {

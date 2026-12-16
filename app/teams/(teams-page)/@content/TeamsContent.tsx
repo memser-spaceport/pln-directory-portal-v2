@@ -12,7 +12,7 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 import { TeamNewsModal } from '@/components/page/team-details/TeamNews';
 import { useTeamNewsCounts } from '@/services/team-news/hooks/useTeamNewsCounts';
 import { SHOW_TEAM_NEWS_COUNT_CHIP } from '@/services/team-news/constants';
-import { ContentPanelSkeletonLoader } from '@/components/core/dashboard-pages-layout/ContentPanelSkeletonLoader';
+import { TeamsPageSkeleton } from '@/components/page/teams/TeamsSkeleton';
 import { useTeamsFilters } from '../hooks/useGetTeamsFilterValues';
 import { useGetTeamsFilterAsObjectFromStore } from '@/hooks/teams/useGetTeamsFilterAsObjectFromStore';
 import { useTeamFilterStore } from '@/services/teams';
@@ -110,9 +110,10 @@ export default function TeamsContent(props: TeamsContentProps) {
     return <Error />;
   }
 
-  // Only before any list has loaded: once one has, a filter change dims it instead (FilterResults in TeamList).
+  // Only before any list has loaded: once one has, a filter change dims it instead (FilterResults in TeamList). The
+  // page's one skeleton, as in loading.tsx (LAB-3658).
   if (isLoading) {
-    return <ContentPanelSkeletonLoader />;
+    return <TeamsPageSkeleton />;
   }
 
   return (

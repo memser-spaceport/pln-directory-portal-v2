@@ -65,22 +65,7 @@
   }
 }
 
-// The loading tiles of a slow filter change sit in `.grid` too, each the height of a team card (LAB-3653).
-.skeletonTile {
-  display: block;
-  height: 168px;
-
-  > span {
-    display: block;
-    height: 100%;
-  }
-}
-
 @include breakpoint-1024 {
-  .skeletonTile {
-    height: 261px;
-  }
-
   .root {
     margin-top: 0;
   }

@@ -219,6 +219,22 @@ The skeleton SHALL fade in over 150ms on top of the dimmed results, which hide o
 - **WHEN** the list lands
 - **THEN** the skeleton goes and the new cards show, with no empty frame between the dimmed cards and the new ones
 
+### Requirement: Members page skeleton
+
+The members page SHALL have one skeleton, shaped like the page, and use it in three places: the route's loading screen, the slow filter change, and the next page on scroll. On the loading screen it SHALL show the toolbar (the phone title row and filter bar below 1024px), the results in the cards' own grid or list (the URL's view) with a first page of tiles, and the filter rail with the real sections at their heights and a few checkbox rows in each. Each grid tile SHALL be a member card's size (162px tall, 206px from 1024px, 230px for a signed-in viewer, whose cards show a location row) and each list tile a row's height (142px, 112px from 1024px), with bones where the avatar, name and lines are. While the next page loads, six of the same tiles SHALL sit in the cards' grid or list below the cards. When the cards land nothing SHALL move: the tiles and the rail sections SHALL be within 2px of the real cards and sections. The shimmer is the shared skeleton sweep (design-system) (LAB-3658).
+
+#### Scenario: First load on a slow connection
+
+- **GIVEN** a visitor opening `/members` on a slow connection
+- **WHEN** the page is still loading
+- **THEN** the toolbar, the filter rail and member-card tiles show where the page will be, and the cards replace the tiles without moving
+
+#### Scenario: Next page
+
+- **GIVEN** a visitor scrolled to the end of the loaded members
+- **WHEN** the next page loads
+- **THEN** six member-card tiles show below the cards, in their grid, until the cards arrive
+
 ### Requirement: Only a new URL write starts the skeleton wait
 
 A URL write from before the list last matched the filters (before Back, on an earlier visit, or from a demo-day page) SHALL NOT start the skeleton wait. After Back or Forward, choosing the filters the viewer left SHALL write the URL again (LAB-3650).

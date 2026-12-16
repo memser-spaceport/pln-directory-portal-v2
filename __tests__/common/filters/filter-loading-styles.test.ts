@@ -10,7 +10,7 @@ import * as sass from 'sass';
 
 const root = path.resolve(__dirname, '../../..');
 const SHEET = 'components/common/filters/MobileFilterWrapper/MobileFilterWrapper.module.scss';
-const TEAMS = 'components/page/teams/TeamList/TeamList.module.scss';
+const TEAMS = 'components/page/teams/TeamsSkeleton/TeamsSkeleton.module.scss';
 
 type Rule = { selector: string; media: string; decls: Record<string, string> };
 
@@ -53,9 +53,8 @@ describe('filter loading styles (LAB-3653)', () => {
     expect(decl(SHEET, '.dialogHandle', 'display', '@media (min-width: 768px)')).toBe('none');
   });
 
-  it('sizes the Teams skeleton tiles like a team card: 168px, 261px from 1024px, filled by the shimmer', () => {
-    expect(decl(TEAMS, '.skeletonTile', 'height')).toBe('168px');
-    expect(decl(TEAMS, '.skeletonTile', 'height', '@media (min-width: 1024px)')).toBe('261px');
-    expect(decl(TEAMS, '.skeletonTile > span', 'height')).toBe('100%');
+  it('sizes the Teams skeleton tiles like a team card: 168px, 261px from 1024px', () => {
+    expect(decl(TEAMS, '.tile', 'height')).toBe('168px');
+    expect(decl(TEAMS, '.tile', 'height', '@media (min-width: 1024px)')).toBe('261px');
   });
 });

@@ -63,6 +63,7 @@ export function PillSwitch<T extends string>({
             {active && (
               <motion.span
                 layoutId={layoutId}
+                layoutDependency={value}
                 className={clsx(s.pill, pillClassName)}
                 transition={reduceMotion ? PILL_JUMP : PILL_SPRING}
                 aria-hidden

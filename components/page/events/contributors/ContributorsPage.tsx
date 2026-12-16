@@ -45,6 +45,8 @@ const TAB_OPTIONS: { value: ContributorsTab; label: string }[] = [
    People | Teams pill is PillSwitch's; the cards' entrance is CSS (see ContributorsResults). */
 const CHIP_ENTER = { duration: 0.15, ease: 'easeOut', layout: { duration: 0.2, ease: 'easeInOut' } } as const;
 const CHIP_EXIT = { opacity: 0, scale: 0.95, transition: { duration: 0.12, ease: 'easeOut' } } as const;
+// The row is full width: scaled from its centre it would drift the last chip and Clear all sideways, so it only fades.
+const ROW_EXIT = { opacity: 0, transition: CHIP_EXIT.transition } as const;
 
 /** The cards that rise in on the first paint and on a tab switch; the rest are there at once. */
 const CARDS_ANIMATED = 12;
@@ -184,7 +186,7 @@ export function ContributorsPage({
         />
       </div>
 
-      {/* The row leaves with the last chip (or Clear all), with the chips' exit fade (LAB-3648 review). */}
+      {/* The row leaves with the last chip (or Clear all), fading without a scale (LAB-3648 review). */}
       <AnimatePresence initial={false}>
         {chips.length > 0 && (
           <motion.div
@@ -192,7 +194,7 @@ export function ContributorsPage({
             className={clsx(ep.chips, s.chips)}
             role="group"
             aria-label="Applied filters"
-            {...(reduceMotion ? {} : { exit: CHIP_EXIT })}
+            {...(reduceMotion ? {} : { exit: ROW_EXIT })}
           >
             {/* popLayout: a removed chip leaves the row at once, and the chips after it slide over (LAB-3648). */}
             <AnimatePresence mode="popLayout">

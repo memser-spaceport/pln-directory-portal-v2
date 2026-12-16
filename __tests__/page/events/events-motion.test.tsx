@@ -321,10 +321,17 @@ describe('the chips', () => {
     });
   });
 
+  it('leave with a row that only fades: scaled, the full-width row would drift its last chips', () => {
+    render(page());
+    setRole('Hosts');
+    expect(motionOf(chipRow())).toEqual({ exit: { opacity: 0, transition: { duration: 0.12, ease: 'easeOut' } } });
+  });
+
   it('do not move under reduced motion', () => {
     mockReduce.mockReturnValue(true);
     render(page());
     setRole('Hosts');
+    expect(motionOf(chipRow())).toEqual({});
     expect(motionOf(chip('Hosts'))).toEqual({ initial: false });
     expect(motionOf(within(chipRow()).getByRole('button', { name: 'Clear all' }))).toEqual({ initial: false });
   });

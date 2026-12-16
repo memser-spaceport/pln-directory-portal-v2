@@ -1,0 +1,5 @@
+// No box of its own, so the page's flex gap still sits between the toolbar and the list. Not while `hidden`:
+// a class's `display` would beat the attribute's `display: none`.
+.content:not([hidden]) {
+  display: contents;
+}

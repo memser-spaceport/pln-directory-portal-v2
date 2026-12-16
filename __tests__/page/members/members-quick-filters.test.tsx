@@ -133,7 +133,7 @@ describe('MembersQuickFilters', () => {
   });
 
   it.each([
-    ['fewer than 10', 9],
+    ['fewer than 2', 1],
     ['unknown (loading or failed)', undefined],
   ])('hides New this month while its total is %s', (_label, total) => {
     mockRecentTotal = total;
@@ -143,15 +143,15 @@ describe('MembersQuickFilters', () => {
     expect(pill(/^Founders/)).toBeInTheDocument();
   });
 
-  it('shows New this month from 10', () => {
-    mockRecentTotal = 10;
+  it('shows New this month from 2', () => {
+    mockRecentTotal = 2;
     render(<MembersQuickFilters totalMembers={27} />);
 
-    expect(pill(/^New this month 10$/)).toBeInTheDocument();
+    expect(pill(/^New this month 2$/)).toBeInTheDocument();
   });
 
   it('keeps an isRecent deep link as a filter with the pill hidden: no pressed pill, no header, no cards', () => {
-    mockRecentTotal = 3;
+    mockRecentTotal = 1;
     setUrlParams('isRecent=true');
     render(<MembersQuickFilters totalMembers={27} />);
 
@@ -170,6 +170,18 @@ describe('MembersQuickFilters', () => {
 
     expect(storeParams()).toEqual({ search: 'mira', collection: 'investors' });
     expect(pill(/^Investors/)).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it("switching collection drops the filters the new collection's rail does not offer (LAB-3630)", () => {
+    setUrlParams('collection=founders&topics=AI&hasOfficeHours=true&isPortCoFounder=true&search=mira');
+    render(<MembersQuickFilters totalMembers={27} />);
+
+    fireEvent.click(pill(/^Researchers/));
+    expect(storeParams()).toEqual({ collection: 'researchers', topics: 'AI', search: 'mira' });
+
+    act(() => useFilterStore.getState().setParam('researchFocusAreas', 'Digital Human Rights'));
+    fireEvent.click(pill(/^Investors/));
+    expect(storeParams()).toEqual({ collection: 'investors', search: 'mira' });
   });
 
   it('Founders sets collection=founders', () => {

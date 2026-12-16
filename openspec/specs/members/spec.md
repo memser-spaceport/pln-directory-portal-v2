@@ -32,9 +32,9 @@ A row of pills SHALL sit under the toolbar: All, Founders, Investors, Researcher
 | Founders       | `collection=founders`                           |
 | Investors      | `collection=investors`                          |
 | Researchers    | `collection=researchers`                        |
-| New this month | `isRecent=true` (members created in the last 30 days) |
+| New this month | `isRecent=true` (approved members created in the last 30 days, without Job Aspirants) |
 
-The API owns who is in each `collection`. Researchers leave out a member whose only match is a Frontier Tech team or a role that describes market or marketing research. DeSci and BCI stay valid team tags. An old `collection=plStaff` link still filters the list and presses no pill. PL Staff members stay in All. Founders and Investors still leave them out. Choosing a pill SHALL first clear every pill param — `collection`, `roles`, `isInvestor`, `investorType`, `minTypicalCheckSize`, `maxTypicalCheckSize`, `investmentFocus`, `isRecent` — then set its own. The investor details and `roles` are cleared because a rail filter of those kinds must not stay on under a group. `search`, sort, view type and the other rail filters SHALL stay. Pressing the pressed pill SHALL return to All. A Founders, Investors or Researchers pill and its card SHALL not show when that group's count is 0. They SHALL stay shown while the count is unknown. The pressed pill SHALL follow the params: a pill is pressed when the pill params are exactly its own; All is pressed when none is set; when some are set but match no pill, no pill is pressed. A rail Roles filter SHALL press no pill. The pills and cards SHALL not show until the page's filters have been read from the URL, so they never show a state the list does not have. New this month SHALL show only when its count is 10 or more, and SHALL stay hidden while its count is unknown (loading or failed), so it never flashes in and out. With it hidden, an `isRecent=true` link still filters the list, but no pill is pressed and no header shows, as for params that match no pill.
+The API owns who is in each `collection`. Researchers leave out a member whose only match is a Frontier Tech team or a role that describes market or marketing research. DeSci and BCI stay valid team tags. An old `collection=plStaff` link still filters the list and presses no pill. PL Staff members stay in All. Founders and Investors still leave them out. Choosing a pill SHALL first clear every pill param — `collection`, `roles`, `isInvestor`, `investorType`, `minTypicalCheckSize`, `maxTypicalCheckSize`, `investmentFocus`, `isRecent` — then set its own. The investor details and `roles` are cleared because a rail filter of those kinds must not stay on under a group. `search`, sort, view type and the other rail filters SHALL stay, except a filter the new pill's rail does not offer (see "Filters that fit each collection"), which SHALL be removed. Pressing the pressed pill SHALL return to All. A Founders, Investors or Researchers pill and its card SHALL not show when that group's count is 0. They SHALL stay shown while the count is unknown. The pressed pill SHALL follow the params: a pill is pressed when the pill params are exactly its own; All is pressed when none is set; when some are set but match no pill, no pill is pressed. A rail Roles filter SHALL press no pill. The pills and cards SHALL not show until the page's filters have been read from the URL, so they never show a state the list does not have. New this month SHALL show only when its count is 2 or more (as on Teams), and SHALL stay hidden while its count is unknown (loading or failed), so it never flashes in and out. With it hidden, an `isRecent=true` link still filters the list, but no pill is pressed and no header shows, as for params that match no pill.
 
 #### Scenario: Investors then search
 
@@ -68,7 +68,7 @@ The API owns who is in each `collection`. Researchers leave out a member whose o
 
 #### Scenario: Few new members
 
-- **GIVEN** fewer than 10 members joined in the last 30 days
+- **GIVEN** fewer than 2 members joined in the last 30 days
 - **WHEN** an admin opens `/members?isRecent=true`
 - **THEN** the list shows those members, the New this month pill does not show, no pill is pressed and no header shows
 
@@ -77,6 +77,39 @@ The API owns who is in each `collection`. Researchers leave out a member whose o
 - **GIVEN** a pill is pressed
 - **WHEN** the viewer presses Clear All in the rail
 - **THEN** the pill params leave the URL and All is pressed
+
+### Requirement: Filters that fit each collection
+
+The filter rail (desktop and the mobile filter sheet) SHALL offer only the filters of the chosen collection (LAB-3630), in this order:
+
+| Collection | Filters |
+| --- | --- |
+| Founders (`collection=founders`) | Topics, Office Hours, Show PortCo founders |
+| Investors (`collection=investors`) | Investment Focus, Investor type, Typical Check Size |
+| Researchers (`collection=researchers`) | Team focus area, Topics |
+| All, New this month, an old `collection=plStaff` link | Office Hours, Topics, Roles, Portfolio, Investors (with "Show all Investors") |
+
+Topics matches skills, experience and Office Hours interests. Office Hours and Show PortCo founders keep their access rules: a viewer without that access does not see them. Investors SHALL NOT offer "Show all Investors". Researchers SHALL NOT offer funding or investor filters. With Founders, Investors or Researchers chosen, the rail SHALL start with "Filters for <collection>", so the viewer can tell which collection the filters affect. A link whose filters the collection's rail does not offer (e.g. `?collection=investors&topics=AI`) SHALL open without them: the URL is replaced, with no new history entry, so no hidden filter narrows the list.
+
+Team focus area writes `researchFocusAreas` (titles, `|`-separated in the URL, a repeated param to the API). It keeps researchers with a current role on a visible Research team (tagged DeSci or BCI) in a selected top-level focus area. With none selected the list shows every eligible researcher, those without a Research team too. Its options come from `GET /v1/members-search/research-focus-areas` with the rail's search and topics (and `hasOfficeHours=true` with topics, as the list sends) and the viewer's token, each with its count; only areas with results SHALL be listed, and with none the section SHALL not show unless an area is selected, so a selected area can always be cleared.
+
+#### Scenario: Researchers rail
+
+- **GIVEN** a viewer presses Researchers
+- **WHEN** the rail renders
+- **THEN** it reads "Filters for Researchers" and offers Team focus area and Topics, and no investor, check size or funding filter
+
+#### Scenario: Investors rail
+
+- **GIVEN** a viewer presses Investors
+- **WHEN** the rail renders
+- **THEN** it offers Investment Focus, Investor type and Typical Check Size, and no "Show all Investors"
+
+#### Scenario: Switching collection drops hidden filters
+
+- **GIVEN** `/members?collection=founders&topics=AI&hasOfficeHours=true`
+- **WHEN** the viewer presses Investors
+- **THEN** the URL has `collection=investors` and no `topics` or `hasOfficeHours`
 
 ### Requirement: Collection cards at rest
 
@@ -137,6 +170,22 @@ The pills, the collection cards, the "All members N" heading and the collection 
 - **GIVEN** a signed-in viewer without `directory.admin.full`
 - **WHEN** they open `/members`
 - **THEN** no search field, pills, cards, "All members" heading or collection header show, and no preview or stats request is sent
+
+### Requirement: Loader while the list loads
+
+As on Teams, from the moment the viewer changes a pill, a collection card, a rail filter, the search or the sort until the server's list for those params arrives, the page SHALL show the panel skeleton (`ContentPanelSkeletonLoader`) in place of the toolbar and the list, with the global progress bar. The toolbar and the list SHALL stay mounted but hidden, so the mobile filter sheet stays open. Before the URL sync has read the URL into the filter store, no skeleton shows.
+
+#### Scenario: Pill pressed
+
+- **GIVEN** an admin on `/members` with the unfiltered list
+- **WHEN** they press Investors
+- **THEN** the panel skeleton shows until the investors list arrives
+
+#### Scenario: Mobile filter sheet
+
+- **GIVEN** a viewer on `/members` on a phone with the filter sheet open
+- **WHEN** they turn on a filter
+- **THEN** the panel skeleton shows behind the sheet, and the sheet stays open
 
 ### Requirement: Empty result
 

@@ -189,7 +189,7 @@ From the moment the viewer changes a pill, a collection card, a rail filter, the
 
 ### Requirement: Skeleton for a slow list
 
-When the list has not arrived 400ms after the filter sync writes the URL for the filters on screen (700ms after a change, at once for Clear), a skeleton without a toolbar row SHALL stand in for the results until the list arrives. A newer change SHALL wait for its own URL write. The toolbar, search, pills and mobile filter bar SHALL stay on screen, so focus, typing and the mobile filter sheet survive a slow load (LAB-3650).
+When the list has not arrived 400ms after the filter sync writes the URL for the filters on screen (700ms after a change, at once for Clear), a skeleton without a toolbar row SHALL stand in for the results until the list arrives. The half opacity, the 400ms wait and the fades are shared with Teams and Projects, so a change to one applies to all three (LAB-3653). A newer change SHALL wait for its own URL write. The toolbar, search, pills and mobile filter bar SHALL stay on screen, so focus, typing and the mobile filter sheet survive a slow load (LAB-3650).
 
 #### Scenario: Slow connection
 
@@ -243,7 +243,7 @@ The Grid/List view toggle's 150ms cross-fade is deferred: Members has no view to
 
 ### Requirement: Filter sheet motion
 
-The mobile filter sheet (shared by Members, Teams, Deals, AI Apps, All Events and Jobs) and its backdrop SHALL come in together over 250ms on `cubic-bezier(0.23, 1, 0.32, 1)`. On close, the sheet SHALL slide down and fade out with its backdrop over 200ms, and SHALL stay mounted until then. For a viewer who asks for reduced motion, the sheet SHALL open and close at once (LAB-3650).
+The mobile filter sheet (shared by Members, Teams, Projects, Deals, AI Apps, All Events and Jobs) and its backdrop SHALL come in together over 250ms on `cubic-bezier(0.23, 1, 0.32, 1)`. On close, the sheet SHALL slide down and fade out with its backdrop over 200ms, and SHALL stay mounted until then. For a viewer who asks for reduced motion, the sheet SHALL open and close at once (LAB-3650). From 768px the sheet is a centred dialog and SHALL NOT show the bottom sheet's drag handle (LAB-3653).
 
 #### Scenario: Sheet closed
 

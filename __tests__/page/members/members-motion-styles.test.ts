@@ -13,7 +13,7 @@ import * as sass from 'sass';
 const root = path.resolve(__dirname, '../../..');
 
 const FILES = {
-  loader: 'components/page/members/MembersContentLoader/MembersContentLoader.module.scss',
+  loader: 'components/common/filters/FilterResultsLoader/FilterResultsLoader.module.scss',
   list: 'components/page/members/MemberInfiniteList/MemberInfiniteList.module.scss',
   card: 'components/page/members/MemberCard/MemberCard.module.scss',
   sort: 'components/common/filters/SortDropdown/SortDropdown.module.scss',

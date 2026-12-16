@@ -51,6 +51,28 @@ Once `/teams` has loaded in the browser, filtering, sorting, the All and Followi
 - **WHEN** the page hydrates
 - **THEN** the browser console shows no hydration mismatch error
 
+### Requirement: Teams filter loading
+
+From a filter change (rail, sheet, pill, search, sort, the All and Following tabs) until the browser's list for the new filters arrives, the page SHALL keep the previous filters' teams on screen at half opacity, from 100ms after the change, with the global progress bar. The toolbar, search, pills and the phone filter sheet SHALL stay on screen and usable. When the list has not arrived 400ms after its request started (the request starts with the change), a skeleton of team-card tiles in the cards' grid SHALL stand in for the cards until it arrives, fading in over the dimmed cards and out over the new ones. The panel skeleton SHALL show only before any list has loaded. The values are shared with Members and Projects. Under reduced motion nothing fades, and the 400ms wait still applies (LAB-3653).
+
+#### Scenario: Fast list
+
+- **GIVEN** a visitor on `/teams` with a list loaded
+- **WHEN** they turn on a filter and its list arrives within 400ms
+- **THEN** the old cards dim until it arrives, the new cards show, and no skeleton shows
+
+#### Scenario: Slow list
+
+- **GIVEN** a visitor on `/teams` on a slow connection
+- **WHEN** they turn on a filter
+- **THEN** the old cards dim, the skeleton tiles fade in over them 400ms after the request, and the new cards show when the list arrives
+
+#### Scenario: Phone filter sheet
+
+- **GIVEN** a visitor on a phone with the Teams filter sheet open
+- **WHEN** they tick a filter in it
+- **THEN** the sheet stays open while the list behind it dims and reloads, until they close it
+
 ### Requirement: Teams sort
 
 The toolbar's sort dropdown SHALL offer Default, A-Z (Ascending) and Z-A (Descending), with Default selected when the URL has no `sort`; Default is the API's team priority order (no `sort` sent; `Name,default` sends `name:default`). The mobile Filters bar SHALL offer A-Z and Z-A as before LAB-3573. The URL's `Field,dir` SHALL be sent lowercased as `field:dir`. The server page and the browser SHALL build the same query (`buildTeamsListQuery`), so the server page stays the list's key, and the collection card previews and pill counts SHALL send the same sort as the list.

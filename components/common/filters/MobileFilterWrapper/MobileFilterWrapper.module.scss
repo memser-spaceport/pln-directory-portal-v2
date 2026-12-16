@@ -371,6 +371,12 @@ $sheet-exit: 200ms;
       opacity: 0;
     }
   }
+
+  // The drag handle belongs to the phone's bottom sheet; the centred dialog has none (LAB-3653). The header still takes
+  // a swipe down.
+  .dialogHandle {
+    display: none;
+  }
 }
 
 .divider {

@@ -17,6 +17,9 @@ import { TeamsMobileFilters } from './components/TeamsMobileFilters';
 import { TeamsScopeTabs } from '@/components/page/teams/TeamsScopeTabs';
 import { TeamsSearch } from '../TeamsSearch';
 import { TeamsQuickFilters } from '../TeamsQuickFilters';
+import { FilterResults } from '@/components/common/filters/FilterResultsLoader';
+
+import { TeamsGridSkeleton } from './TeamsGridSkeleton';
 
 import s from './TeamList.module.scss';
 
@@ -85,44 +88,48 @@ export function TeamList(props: TeamListProps) {
       <TeamsSearch className={s.mobileSearch} />
       <TeamsMobileFilters userInfo={userInfo} searchParams={searchParams} filterValues={filterValues} />
       {canSeeCollections && !isFollowingOnly && <TeamsQuickFilters totalTeams={totalTeams} />}
-      {data.length === 0 && emptyState}
-      {data.length > 0 && (
-        <InfiniteScroll
-          scrollableTarget="body"
-          loader={null}
-          hasMore={hasNextPage}
-          dataLength={data.length}
-          next={fetchNextPage}
-          style={{ overflow: 'unset' }}
-        >
-          <div className={s.grid}>
-            {!isFollowingOnly && userInfo && userInfo?.rbac?.status === 'APPROVED' && data?.length > 0 && (
-              <TeamAddCard userInfo={userInfo} viewType={VIEW_TYPE_OPTIONS.GRID} />
-            )}
-            {data.map((team: ITeam) => (
-              <div key={team.id} className={s.team} onClick={(e) => onTeamClickHandler(e, team)}>
-                <Link
-                  prefetch={false}
-                  href={`${PAGE_ROUTES.TEAMS}/${team?.id}`}
-                  onClick={(e) => {
-                    if (e.defaultPrevented) return;
-                  }}
-                >
-                  <TeamGridView
-                    userInfo={userInfo}
-                    team={team}
-                    viewType={VIEW_TYPE_OPTIONS.GRID}
-                    isLoggedIn={isLoggedIn}
-                    searchParams={searchParams}
-                    onOpenTeamNews={onOpenTeamNews}
-                  />
-                </Link>
-              </div>
-            ))}
-            {isFetchingNextPage && <CardsLoader />}
-          </div>
-        </InfiniteScroll>
-      )}
+      {/* The cards and the empty state dim while a filter change loads, and a skeleton stands in when it is slow
+          (LAB-3653); the search, the sheet and the pills above stay usable. */}
+      <FilterResults skeleton={<TeamsGridSkeleton />}>
+        {data.length === 0 && emptyState}
+        {data.length > 0 && (
+          <InfiniteScroll
+            scrollableTarget="body"
+            loader={null}
+            hasMore={hasNextPage}
+            dataLength={data.length}
+            next={fetchNextPage}
+            style={{ overflow: 'unset' }}
+          >
+            <div className={s.grid}>
+              {!isFollowingOnly && userInfo && userInfo?.rbac?.status === 'APPROVED' && data?.length > 0 && (
+                <TeamAddCard userInfo={userInfo} viewType={VIEW_TYPE_OPTIONS.GRID} />
+              )}
+              {data.map((team: ITeam) => (
+                <div key={team.id} className={s.team} onClick={(e) => onTeamClickHandler(e, team)}>
+                  <Link
+                    prefetch={false}
+                    href={`${PAGE_ROUTES.TEAMS}/${team?.id}`}
+                    onClick={(e) => {
+                      if (e.defaultPrevented) return;
+                    }}
+                  >
+                    <TeamGridView
+                      userInfo={userInfo}
+                      team={team}
+                      viewType={VIEW_TYPE_OPTIONS.GRID}
+                      isLoggedIn={isLoggedIn}
+                      searchParams={searchParams}
+                      onOpenTeamNews={onOpenTeamNews}
+                    />
+                  </Link>
+                </div>
+              ))}
+              {isFetchingNextPage && <CardsLoader />}
+            </div>
+          </InfiniteScroll>
+        )}
+      </FilterResults>
     </div>
   );
 }

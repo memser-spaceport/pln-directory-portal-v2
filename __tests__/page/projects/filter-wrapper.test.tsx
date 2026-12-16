@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import FilterWrapper from '@/components/page/projects/filter-wrapper';
 import { EVENTS } from '@/utils/constants';
@@ -51,6 +51,41 @@ describe('Projects FilterWrapper', () => {
       document.dispatchEvent(new CustomEvent(EVENTS.SHOW_PROJECTS_FILTER, { detail: false }));
     });
     expect(screen.queryByTestId('projects-mobile-filter')).not.toBeInTheDocument();
+  });
+
+  const open = () =>
+    act(() => void document.dispatchEvent(new CustomEvent(EVENTS.SHOW_PROJECTS_FILTER, { detail: true })));
+
+  // LAB-3653: the shared filter sheet (MobileFilterWrapper's), not a full-screen panel of its own.
+  it('opens the filters in the shared sheet: a dialog titled Filters, over a backdrop', () => {
+    render(<FilterWrapper {...props} />);
+    open();
+
+    const sheet = screen.getByRole('dialog', { name: 'Filters' });
+    expect(sheet).toHaveClass('dialogPopup');
+    expect(within(sheet).getByTestId('project-filter')).toBeInTheDocument();
+    expect(document.querySelector('.dialogBackdrop')).toBeInTheDocument();
+    expect(within(sheet).getByTestId('projects-mobile-filter')).not.toHaveClass('web');
+  });
+
+  it('stays open while a filter changes: the server re-renders the panel with the new params', () => {
+    const view = render(<FilterWrapper {...props} />);
+    open();
+
+    view.rerender(<FilterWrapper {...props} searchParams={{ tags: 'AI' } as never} />);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('closes from the ✕ in the sheet header, and opens again from the toolbar', () => {
+    render(<FilterWrapper {...props} />);
+    open();
+
+    fireEvent.click(document.querySelector('.dialogClose') as HTMLElement);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('');
+
+    open();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   // body is the page's scroll container: locking html never stopped the page.

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { toast } from '@/components/core/ToastContainer';
-import { InfiniteData, useInfiniteQuery } from '@tanstack/react-query';
+import { InfiniteData, keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { ITEMS_PER_PAGE, TOAST_MESSAGES } from '@/utils/constants';
 import { TeamsListQueryParams } from '@/services/teams/types';
 import { TeamsQueryKeys } from '@/services/teams/constants';
@@ -47,6 +47,13 @@ export interface UseInfiniteTeamsListResult {
   status: 'pending' | 'error' | 'success';
   refetch: () => void;
   isRefetching: boolean;
+  /**
+   * The list on screen is the previous filters' list, kept while the new filters' list loads (LAB-3653). Never true
+   * for the server's page 1, which stands in only for its own filters.
+   */
+  isPreviousData: boolean;
+  /** A request for the list is in flight (any page). */
+  isFetching: boolean;
 }
 
 const subscribeToNothing = () => () => {};
@@ -59,7 +66,8 @@ const subscribeToNothing = () => () => {};
  *   - in the hydrating render, whatever the filter store holds: the store is still empty then (the URL sync fills it
  *     in a layout effect), and the HTML must match the server's;
  *   - afterwards, only while the list's own query is the one the server fetched, until the browser's fetch lands.
- * Any other set of filters gets no stand-in.
+ * Any other set of filters gets no stand-in from the server page. After a filter change the previous filters' list
+ * stays (`isPreviousData`) until the new one lands, so the page can dim it rather than blank it (LAB-3653).
  */
 export function useInfiniteTeamsList(
   queryParams: TeamsListQueryParams,
@@ -92,7 +100,9 @@ export function useInfiniteTeamsList(
     fetchNextPage,
     hasNextPage,
     isLoading,
+    isFetching,
     isFetchingNextPage,
+    isPlaceholderData,
     status,
     refetch,
   } = useInfiniteQuery({
@@ -104,7 +114,7 @@ export function useInfiniteTeamsList(
     getNextPageParam: (data, allPages, lastPageParam) => {
       return data.items.length < ITEMS_PER_PAGE ? undefined : lastPageParam + 1;
     },
-    placeholderData: usesServerPage ? serverPlaceholder : undefined,
+    placeholderData: usesServerPage ? serverPlaceholder : keepPreviousData,
     staleTime: 30000,
     refetchOnWindowFocus: false,
   });
@@ -130,5 +140,7 @@ export function useInfiniteTeamsList(
     status,
     refetch,
     isRefetching,
+    isPreviousData: isPlaceholderData && !usesServerPage,
+    isFetching,
   };
 }

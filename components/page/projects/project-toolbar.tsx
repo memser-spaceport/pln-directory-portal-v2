@@ -10,6 +10,7 @@ import { SORT_OPTIONS } from '@/utils/projects.utils';
 import Image from 'next/image';
 import { useProjectAnalytics } from '@/analytics/project.analytics';
 import { SortDropdown } from '@/components/common/filters/SortDropdown';
+import { useProjectsViewType } from './useProjectsListLoad';
 
 const PROJECT_SORT_OPTIONS = [
   { value: SORT_OPTIONS.DEFAULT, label: 'Default' },
@@ -28,7 +29,8 @@ const ProjectsToolbar = (props: any) => {
 
   const searchBy = searchParams['searchBy'] || '';
   const sortBy = searchParams['sort'] ?? SORT_OPTIONS.DEFAULT;
-  const view = searchParams['viewType'] ?? VIEW_TYPE_OPTIONS.GRID;
+  // The view just picked, before the server's render for it (LAB-3653), so the toggle and the list switch together.
+  const view = useProjectsViewType(searchParams);
   const query = getQuery(searchParams);
   const filterCount = getFilterCount(query);
   const analytics = useProjectAnalytics();

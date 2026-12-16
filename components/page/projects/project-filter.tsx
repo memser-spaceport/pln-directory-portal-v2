@@ -15,6 +15,7 @@ import { useProjectAnalytics } from '@/analytics/project.analytics';
 import TagContainer from '@/components/ui/tag-container';
 import { FiltersSearch } from '@/components/page/projects/FiltersSearch';
 import { FiltersSidePanel } from '@/components/common/filters/FiltersSidePanel';
+import { requestListUrl } from '@/services/filters/listUrlRequest';
 import s from './project-filter.module.scss';
 
 const ProjectFilter = (props: any) => {
@@ -74,6 +75,7 @@ const ProjectFilter = (props: any) => {
       analytics.onProjectFilterCleared(getAnalyticsUserInfo(userInfo));
       router.push(`${pathname}/${query}`);
       router.refresh();
+      requestListUrl(pathname, search);
     }
   };
 

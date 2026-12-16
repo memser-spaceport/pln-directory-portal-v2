@@ -1,5 +1,6 @@
-// The two values Polina may still change (LAB-3650): how far the old results fade while new ones load. The skeleton's
-// wait is `MEMBERS_SKELETON_DELAY_MS` in MembersContentLoader.tsx.
+// The two values Polina may still change (LAB-3650), for Members, Teams and Projects at once (LAB-3653): how far the
+// old results fade while new ones load. The skeleton's wait is `FILTER_RESULTS_SKELETON_DELAY_MS` in
+// FilterResultsLoader.tsx.
 $dimmed-opacity: 0.5;
 $ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
 

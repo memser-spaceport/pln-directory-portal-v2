@@ -2,11 +2,10 @@
 import { IUserInfo } from '@/types/shared.types';
 import { ITeamsSearchParams } from '@/types/teams.types';
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { EVENTS } from '@/utils/constants';
 import { triggerLoader } from '@/utils/common.utils';
-import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useRouter } from 'next/navigation';
+import { MobileFilterSheet } from '@/components/common/filters/MobileFilterWrapper';
 import ProjectFilter from './project-filter';
 import s from './filter-wrapper.module.scss';
 
@@ -38,18 +37,16 @@ export default function FilterWrapper(props: IFilterwrapper) {
     triggerLoader(false);
   }, [router, props?.searchParams]);
 
-  // body is the page's scroll container, so lock it there (shared counted lock).
-  useBodyScrollLock(isMobileFilter);
-
   return (
     <div className={s.root}>
-      {isMobileFilter &&
-        createPortal(
-          <div className={s.mob} data-testid="projects-mobile-filter">
-            <ProjectFilter {...props} />
-          </div>,
-          document.body,
-        )}
+      {/* Below 1024px the filters open in the shared filter sheet (LAB-3653): its motion, backdrop and body lock. The
+          toolbar's Filters button opens it and the panel's View button closes it, both through SHOW_PROJECTS_FILTER;
+          the backdrop, ✕, Escape and a swipe down close it too. Filter changes inside it keep it open. */}
+      <MobileFilterSheet open={isMobileFilter} onOpenChange={setIsMobileFilter}>
+        <div className={s.mob} data-testid="projects-mobile-filter">
+          <ProjectFilter {...props} />
+        </div>
+      </MobileFilterSheet>
       <div className={s.web}>
         <ProjectFilter {...props} />
       </div>

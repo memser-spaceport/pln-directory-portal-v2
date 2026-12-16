@@ -1,0 +1,43 @@
+# projects Specification
+
+## Purpose
+
+How the projects directory listing at `/projects` loads a filter change, lays out Grid and List, and shows its filters on phones and tablets.
+
+## Requirements
+
+### Requirement: Projects filter loading
+
+The server renders the projects list from the URL, so a filter change (a filter in the panel, Clear All, the search or the sort) pushes the URL. From the push until the server's list for that URL arrives, the page SHALL keep the old projects (and the empty result) on screen at half opacity, from 100ms after the push, with the global progress bar. The toolbar and the filter panel SHALL stay on screen and usable, and the route's page skeleton SHALL NOT show. When the list has not arrived 400ms after the push, a skeleton SHALL stand in for the cards until it arrives: tiles in the cards' grid at a card's size in Grid, rows at a row's height in List, fading in over the dimmed cards and out over the new ones. A newer push SHALL wait 400ms from itself. Back or Forward SHALL end the dim. The values are shared with Members and Teams. Under reduced motion nothing fades, and the 400ms wait still applies (LAB-3653).
+
+#### Scenario: Fast list
+
+- **GIVEN** a visitor on `/projects`
+- **WHEN** they turn on "Projects Raising Funds" and the list arrives within 400ms
+- **THEN** the old cards dim until it arrives, then the new cards show, and no skeleton shows
+
+#### Scenario: Slow list
+
+- **GIVEN** a visitor on `/projects` on a slow connection
+- **WHEN** they pick a tag
+- **THEN** the old cards dim, the skeleton fades in over them 400ms after the push, and the new cards show when the list arrives
+
+### Requirement: Projects Grid and List
+
+The Grid/List toggle SHALL switch the layout at once, before the server's render for the new URL arrives, and SHALL NOT dim the list. The old layout SHALL fade out over 150ms on top of the new one; under reduced motion the layout SHALL switch with no fade. The toggle has no sliding pill: LAB-3648's pill is not on `develop` (LAB-3653).
+
+#### Scenario: Grid to List
+
+- **GIVEN** a visitor on `/projects` in Grid
+- **WHEN** they press List
+- **THEN** the List button is selected and the rows show at once, with the grid fading out over them, and the URL gets `viewType=List View`
+
+### Requirement: Projects filters on phones and tablets
+
+Below 1024px the toolbar's Filters button SHALL open the projects filters in the shared mobile filter sheet, with its backdrop, motion and page scroll lock (a centred dialog from 768px). The filters, "Clear filters" and "View" SHALL work and send the same analytics as before. Filter changes inside the sheet SHALL keep it open; "View", the ✕, the backdrop, Escape and a swipe down SHALL close it (LAB-3653).
+
+#### Scenario: Filtering in the sheet
+
+- **GIVEN** a visitor on a phone with the projects filter sheet open
+- **WHEN** they turn on "New Projects"
+- **THEN** the sheet stays open while the list behind it dims and reloads, and "View" closes it

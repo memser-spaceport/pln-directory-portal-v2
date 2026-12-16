@@ -17,6 +17,8 @@ export interface MobileFilterSheetProps {
   onDismiss?: () => void;
   /** The footer's "Clear filters". */
   onClearFilters?: () => void;
+  /** The footer's "Apply filters": called before the sheet closes, e.g. for the page's show-results event. */
+  onApply?: () => void;
   children: ReactNode;
 }
 
@@ -25,7 +27,14 @@ export interface MobileFilterSheetProps {
  * lock (LAB-3650). `MobileFilterWrapper` opens it from its Filters bar; a page with its own Filters button (Projects,
  * LAB-3653) opens it directly.
  */
-export function MobileFilterSheet({ open, onOpenChange, onDismiss, onClearFilters, children }: MobileFilterSheetProps) {
+export function MobileFilterSheet({
+  open,
+  onOpenChange,
+  onDismiss,
+  onClearFilters,
+  onApply,
+  children,
+}: MobileFilterSheetProps) {
   // body is the page's scroller, so Base UI's own modal lock (on html) leaves the
   // page free to scroll behind the sheet (a wheel over body's scrollbar). The
   // sheet takes the shared counted body lock instead, and the dialog runs with
@@ -63,7 +72,14 @@ export function MobileFilterSheet({ open, onOpenChange, onDismiss, onClearFilter
               Clear filters
             </Button>
 
-            <Button onClick={() => onOpenChange(false)}>Apply filters</Button>
+            <Button
+              onClick={() => {
+                onApply?.();
+                onOpenChange(false);
+              }}
+            >
+              Apply filters
+            </Button>
           </div>
         </Dialog.Popup>
       </Dialog.Portal>

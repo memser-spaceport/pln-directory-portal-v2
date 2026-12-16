@@ -34,7 +34,7 @@ The Grid/List toggle SHALL switch the layout at once, before the server's render
 
 ### Requirement: Projects page skeleton
 
-The projects page SHALL have one skeleton, shaped like the page, and use it in three places: the route's loading screen, the slow filter change, and the next page on scroll. On the loading screen it SHALL show the toolbar (the 72px phone toolbar and the title row below 1024px), the results in the cards' own grid or list (the URL's view) with a first page of tiles, and the filter rail with each control of the flat rail in its place. The cards and the skeleton SHALL share one layout for the grid and the list. Each grid tile SHALL be a project card's size (167.5 × 173px, 289 × 285px from 1024px) and each list tile a row's height (158px, 112px from 768px). While the next page loads, six of the same tiles SHALL sit in the cards' grid or list below the cards. When the cards land nothing SHALL move: the tiles SHALL be within 2px of the real cards. The shimmer is the shared skeleton sweep (design-system) (LAB-3658).
+The projects page SHALL have one skeleton, shaped like the page, and use it in three places: the route's loading screen, the slow filter change, and the next page on scroll. On the loading screen it SHALL show the toolbar (the 72px phone toolbar and the title row below 1024px), the results in the cards' own grid or list (the URL's view) with a first page of tiles, and the filter rail with each control of the flat rail in its place. The cards and the skeleton SHALL share one layout for the grid and the list. Each grid tile SHALL be a project card's size (167.5 × 173px, 289 × 285px from 1024px) and each list tile a row's height (158px, 112px from 768px). List rows, real and skeleton, SHALL sit 16px in from the list's sides below 1024px, and full width from 1024px. While the next page loads, six of the same tiles SHALL sit in the cards' grid or list below the cards. When the cards land nothing SHALL move: the tiles SHALL be within 2px of the real cards. The shimmer is the shared skeleton sweep (design-system) (LAB-3658).
 
 #### Scenario: First load on a slow connection
 
@@ -44,10 +44,10 @@ The projects page SHALL have one skeleton, shaped like the page, and use it in t
 
 ### Requirement: Projects filters on phones and tablets
 
-Below 1024px the toolbar's Filters button SHALL open the projects filters in the shared mobile filter sheet, with its backdrop, motion and page scroll lock (a centred dialog from 768px). The filters, "Clear filters" and "View" SHALL work and send the same analytics as before. Filter changes inside the sheet SHALL keep it open; "View", the ✕, the backdrop, Escape and a swipe down SHALL close it (LAB-3653).
+Below 1024px the toolbar's Filters button SHALL open the projects filters in the shared mobile filter sheet, with its backdrop, motion and page scroll lock (a centred dialog from 768px). The sheet SHALL have one footer, its own: "Clear filters" SHALL clear every filter as the panel's Clear did, with the same analytics, and "Apply filters" SHALL send the show-results event the panel's "View" sent and close the sheet. The panel inside the sheet SHALL have no footer and no scroller of its own; the sheet scrolls. Filter changes inside the sheet SHALL keep it open; "Apply filters", the ✕, the backdrop, Escape and a swipe down SHALL close it. From 1024px the filter rail is unchanged (LAB-3653).
 
 #### Scenario: Filtering in the sheet
 
 - **GIVEN** a visitor on a phone with the projects filter sheet open
 - **WHEN** they turn on "New Projects"
-- **THEN** the sheet stays open while the list behind it dims and reloads, and "View" closes it
+- **THEN** the sheet stays open while the list behind it dims and reloads, and "Apply filters" closes it

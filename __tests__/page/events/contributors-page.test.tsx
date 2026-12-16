@@ -1,6 +1,6 @@
 import React from 'react';
 import '@testing-library/jest-dom';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 import { ContributorsPage } from '@/components/page/events/contributors/ContributorsPage';
 import {
@@ -409,7 +409,7 @@ describe('clearing', () => {
 });
 
 describe('chips', () => {
-  it('shows each applied value (focus by its name), removes one, and clears all', () => {
+  it('shows each applied value (focus by its name), removes one, and clears all', async () => {
     renderPage();
     check('Hosts');
     check('Neurotech');
@@ -429,7 +429,9 @@ describe('chips', () => {
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Applied filters' })).getByRole('button', { name: 'Clear all' }),
     );
-    expect(screen.queryByRole('group', { name: 'Applied filters' })).not.toBeInTheDocument();
+    // The row fades out with its chips (LAB-3648): still there right after the press, then it leaves the page.
+    expect(screen.getByRole('group', { name: 'Applied filters' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Applied filters' })).not.toBeInTheDocument());
     expect(resultLine()).toHaveTextContent('5 people');
   });
 

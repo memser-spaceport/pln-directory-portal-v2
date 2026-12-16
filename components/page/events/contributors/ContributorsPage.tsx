@@ -184,42 +184,51 @@ export function ContributorsPage({
         />
       </div>
 
-      {chips.length > 0 && (
-        <div className={clsx(ep.chips, s.chips)} role="group" aria-label="Applied filters">
-          {/* popLayout: a removed chip leaves the row at once, and the chips after it slide over (LAB-3648). */}
-          <AnimatePresence mode="popLayout">
-            {chips.map((chip) => (
-              <motion.button
-                key={`${chip.key}:${chip.value}`}
-                type="button"
-                className={ep.chip}
-                onClick={() => removeChip(chip)}
-                aria-label={`Remove filter ${chipLabel(chip.key, chip.value)}`}
-                {...(reduceMotion
-                  ? { initial: false }
-                  : {
-                      layout: true,
-                      initial: { opacity: 0, scale: 0.95 },
-                      animate: { opacity: 1, scale: 1 },
-                      exit: CHIP_EXIT,
-                      transition: CHIP_ENTER,
-                    })}
-              >
-                {chipLabel(chip.key, chip.value)}
-                <CloseIcon width={12} height={12} className={ep.chipX} />
-              </motion.button>
-            ))}
-          </AnimatePresence>
-          <motion.button
-            type="button"
-            className={s.clear}
-            onClick={clearFilters}
-            {...(reduceMotion ? { initial: false } : { layout: true, transition: CHIP_ENTER })}
+      {/* The row leaves with the last chip (or Clear all), with the chips' exit fade (LAB-3648 review). */}
+      <AnimatePresence initial={false}>
+        {chips.length > 0 && (
+          <motion.div
+            key="chips"
+            className={clsx(ep.chips, s.chips)}
+            role="group"
+            aria-label="Applied filters"
+            {...(reduceMotion ? {} : { exit: CHIP_EXIT })}
           >
-            Clear all
-          </motion.button>
-        </div>
-      )}
+            {/* popLayout: a removed chip leaves the row at once, and the chips after it slide over (LAB-3648). */}
+            <AnimatePresence mode="popLayout">
+              {chips.map((chip) => (
+                <motion.button
+                  key={`${chip.key}:${chip.value}`}
+                  type="button"
+                  className={ep.chip}
+                  onClick={() => removeChip(chip)}
+                  aria-label={`Remove filter ${chipLabel(chip.key, chip.value)}`}
+                  {...(reduceMotion
+                    ? { initial: false }
+                    : {
+                        layout: true,
+                        initial: { opacity: 0, scale: 0.95 },
+                        animate: { opacity: 1, scale: 1 },
+                        exit: CHIP_EXIT,
+                        transition: CHIP_ENTER,
+                      })}
+                >
+                  {chipLabel(chip.key, chip.value)}
+                  <CloseIcon width={12} height={12} className={ep.chipX} />
+                </motion.button>
+              ))}
+            </AnimatePresence>
+            <motion.button
+              type="button"
+              className={s.clear}
+              onClick={clearFilters}
+              {...(reduceMotion ? { initial: false } : { layout: true, transition: CHIP_ENTER })}
+            >
+              Clear all
+            </motion.button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <p className={s.resultLine} aria-live="polite">
         {shown.length}{' '}

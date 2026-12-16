@@ -7,7 +7,6 @@ import { MEMBERS_SORT_OPTIONS } from '@/components/page/members/constants';
 import { MembersFilter } from '@/components/page/members/MembersFilter';
 import { useGetMembersFilterCount } from '@/components/page/members/hooks/useGetMembersFilterCount';
 import { MobileFilterWrapper } from '@/components/common/filters/MobileFilterWrapper';
-import { MembersMobileFilterBarSkeleton } from '@/components/page/members/MembersSkeleton';
 import { useMemberAnalytics } from '@/analytics/members.analytics';
 import { IAnalyticsUserInfo } from '@/types/shared.types';
 
@@ -44,9 +43,8 @@ export const MembersMobileFilters = ({
   };
 
   /* Not in the server HTML (LAB-2888): the store it reads is filled from the URL in the browser. The list below
-     it is server-rendered; this bar appears right after hydration with the URL's filters already in it. Until then
-     its skeleton holds its place, so the cards do not move down when it appears (LAB-3658). */
-  if (!isClient) return <MembersMobileFilterBarSkeleton />;
+     it is server-rendered; this bar appears right after hydration with the URL's filters already in it. */
+  if (!isClient) return null;
 
   return (
     <MobileFilterWrapper

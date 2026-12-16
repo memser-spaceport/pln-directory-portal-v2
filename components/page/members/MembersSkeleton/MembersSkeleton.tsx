@@ -5,11 +5,11 @@ import { useSearchParams } from 'next/navigation';
 
 import { Bone, skeletonSurface, Sweep } from '@/components/common/skeleton';
 import { FilterRailSkeleton, RailSection } from '@/components/common/skeleton/FilterRailSkeleton';
-import bar from '@/components/common/filters/MobileFilterWrapper/MobileFilterWrapper.module.scss';
 import page from '@/app/members/(members-page)/@content/page.module.scss';
 import { INITIAL_ITEMS_PER_PAGE, VIEW_TYPE_OPTIONS } from '@/utils/constants';
 
 import list from '../MemberInfiniteList/MemberInfiniteList.module.scss';
+import { MembersMobileFilterBarSkeleton } from './MembersMobileFilterBarSkeleton';
 import s from './MembersSkeleton.module.scss';
 
 /** Tiles shown below the cards while the next page loads: two and three full rows. */
@@ -109,24 +109,6 @@ export function MembersResultsSkeleton({ view, isUserLoggedIn }: Omit<TilesProps
       data-skeleton="members-results"
     >
       <MemberTiles view={view} count={INITIAL_ITEMS_PER_PAGE} isUserLoggedIn={isUserLoggedIn} />
-    </div>
-  );
-}
-
-/**
- * The phone and tablet filter bar (Filters, and the sort) while it loads: its real box (MobileFilterWrapper's root,
- * hidden from 1024px), so the cards below it do not move when the bar appears.
- */
-export function MembersMobileFilterBarSkeleton() {
-  return (
-    <div className={bar.root} aria-hidden="true" data-skeleton="mobile-filter-bar">
-      <div className={bar.header}>
-        <Bone width={74} height={24} shape="pill" sweep />
-        <div className={s.toolbarSide}>
-          <Bone width={50} height={12} sweep />
-          <Bone width={81} height={24} shape="pill" sweep />
-        </div>
-      </div>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { IMember } from '@/types/members.types';
 import { getAnalyticsMemberInfo, getAnalyticsUserInfo } from '@/utils/common.utils';
 import { useMemberAnalytics } from '@/analytics/members.analytics';
 import { useInfiniteMembersList } from '@/services/members/hooks/useInfiniteMembersList';
+import { useIsClient } from '@/hooks/useIsClient';
 import { MembersMobileFilters } from '@/components/page/members/MembersFilter/MembersMobileFilters';
 import EmptyResult from '@/components/core/empty-result';
 import { MembersInvitePrompt } from '@/components/page/members/MembersInvitePrompt';
@@ -22,7 +23,12 @@ import { countMembersFilters } from '../utils/countMembersFilters';
 import { MembersSearch } from '../MembersSearch';
 import { MembersQuickFilters } from '../MembersQuickFilters';
 
-import { MEMBERS_NEXT_PAGE_TILES, MemberTiles, MembersResultsSkeleton } from '../MembersSkeleton';
+import {
+  MEMBERS_NEXT_PAGE_TILES,
+  MemberTiles,
+  MembersMobileFilterBarSkeleton,
+  MembersResultsSkeleton,
+} from '../MembersSkeleton';
 import s from './MemberInfiniteList.module.scss';
 
 // One empty list for every render: a fresh `[]` would look like a new list to the first-cards state below and loop.
@@ -36,6 +42,7 @@ const MemberInfiniteList = (props: any) => {
   const isUserLoggedIn = props?.isUserLoggedIn;
   const analytics = useMemberAnalytics();
   const canSeeCollections = useCanSeeDirectoryCollections();
+  const isClient = useIsClient();
   const viewType = searchParams['viewType'] || VIEW_TYPE_OPTIONS.GRID;
   // The total is the at-rest count only once the URL has caught up with a return to All (700 ms debounce).
   const isListAtRest = countMembersFilters(new URLSearchParams(searchParams)) === 0;
@@ -70,7 +77,14 @@ const MemberInfiniteList = (props: any) => {
         <div className={s.count}>({totalItems})</div>
       </div>
       <MembersSearch className={s.mobileSearch} />
-      <MembersMobileFilters userInfo={userInfo} isUserLoggedIn={isUserLoggedIn} searchParams={searchParams} />
+      {/* The bar is browser-only (LAB-2888); its skeleton holds its place in the server HTML, so the cards do not move
+          down when it appears (LAB-3658). Chosen here, not in the bar: importing the skeleton there reordered the
+          app's shared CSS chunks. */}
+      {isClient ? (
+        <MembersMobileFilters userInfo={userInfo} isUserLoggedIn={isUserLoggedIn} searchParams={searchParams} />
+      ) : (
+        <MembersMobileFilterBarSkeleton />
+      )}
       {canSeeCollections && (
         <MembersQuickFilters
           totalMembers={isListAtRest ? totalItems : undefined}

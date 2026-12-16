@@ -5,7 +5,9 @@ import { ReactNode } from 'react';
 import { VIEW_TYPE_OPTIONS } from '@/utils/constants';
 import MemberInfiniteList from '@/components/page/members/MemberInfiniteList';
 
-jest.mock('@/components/page/members/MembersFilter/MembersMobileFilters', () => ({ MembersMobileFilters: () => null }));
+jest.mock('@/components/page/members/MembersFilter/MembersMobileFilters', () => ({
+  MembersMobileFilters: () => <div data-testid="mobile-filter-bar" />,
+}));
 jest.mock('@/components/page/members/member-grid-view', () => () => null);
 jest.mock('@/components/page/members/member-list-view', () => () => null);
 jest.mock('@/components/core/empty-result', () => () => null);
@@ -98,5 +100,27 @@ describe('Members skeleton slots (LAB-3650, LAB-3658)', () => {
     mockNextPage.isFetchingNextPage = true;
     const { container } = renderList({ viewType: VIEW_TYPE_OPTIONS.LIST });
     expect(tiles(cardGrid(container), 'member-list')).toHaveLength(6);
+  });
+});
+
+// LAB-3658: the phone filter bar is browser-only (LAB-2888). Its skeleton holds the bar's box in the server HTML, so
+// the cards do not move down when the bar appears.
+describe('Members phone filter bar placeholder (LAB-3658)', () => {
+  // The Node build, which the server runs; jsdom would resolve the browser build, which needs MessageChannel.
+  const { renderToString } = require('react-dom/server.node');
+  const ui = <MemberInfiniteList searchParams={{}} members={[{ id: 'a' }]} totalItems={1} />;
+
+  it('is the bar skeleton, in the bar’s own box, in the server HTML', () => {
+    document.body.innerHTML = renderToString(ui);
+    const placeholder = document.querySelector('[data-skeleton="mobile-filter-bar"]');
+    expect(placeholder).toHaveClass('root');
+    expect(placeholder).toHaveAttribute('aria-hidden', 'true');
+    expect(document.querySelector('[data-testid="mobile-filter-bar"]')).toBeNull();
+  });
+
+  it('is the bar once mounted', () => {
+    const { container } = render(ui);
+    expect(screen.getByTestId('mobile-filter-bar')).toBeInTheDocument();
+    expect(container.querySelector('[data-skeleton="mobile-filter-bar"]')).toBeNull();
   });
 });

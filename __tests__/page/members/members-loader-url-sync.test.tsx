@@ -15,9 +15,10 @@ import { toTrackedParamsKey } from '@/components/page/members/MembersContentLoad
 
 const push = jest.fn();
 const refresh = jest.fn();
+const replace = jest.fn();
 let mockSearch = '';
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push, replace: jest.fn(), refresh, prefetch: jest.fn() }),
+  useRouter: () => ({ push, replace, refresh, prefetch: jest.fn() }),
   usePathname: () => '/members',
   useSearchParams: () => new URLSearchParams(mockSearch),
 }));
@@ -52,6 +53,7 @@ describe('Members loader with the real URL sync (LAB-3650)', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     push.mockClear();
+    replace.mockClear();
     mockSearch = '';
     act(() => {
       useFilterStore.getState().setAllParams(new URLSearchParams());
@@ -83,6 +85,55 @@ describe('Members loader with the real URL sync (LAB-3650)', () => {
     wait(1);
     expect(skeleton()).toBeInTheDocument();
   });
+
+  it.each([
+    ['inside the URL debounce', 50, 1250],
+    ['past the URL debounce', 800, 2000],
+  ])('keeps a request in flight when its filter is unpicked and picked again %s', (_, unpickedFor, skeletonAt) => {
+    const view = render(ui(''));
+    act(() => useFilterStore.getState().setParam('topics', 'AI'));
+    wait(800);
+    expect(push).toHaveBeenCalledTimes(1);
+
+    act(() => useFilterStore.getState().setParam('topics', ''));
+    wait(unpickedFor);
+    act(() => useFilterStore.getState().setParam('topics', 'AI'));
+
+    wait(skeletonAt - 800 - unpickedFor - 1);
+    expect(skeleton()).not.toBeInTheDocument();
+    wait(1);
+    expect(skeleton()).toBeInTheDocument();
+    expect(push).toHaveBeenCalledTimes(1);
+
+    commit(view, 'topics=AI');
+    expect(skeleton()).not.toBeInTheDocument();
+    expect(isDimmed()).toBe(false);
+  });
+
+  it.each(['before', 'after'])(
+    'times the skeleton from the write that normalizes the URL at hydration (sync %s the loader)',
+    (order) => {
+      const query = 'collection=founders&roles=Engineer';
+      mockSearch = query;
+      window.history.replaceState(null, '', `/?${query}`);
+      const sync = <MembersFilterUrlSync key="sync">{null}</MembersFilterUrlSync>;
+      const loader = (
+        <MembersContentLoader key="loader" listSearchParams={Object.fromEntries(new URLSearchParams(query))}>
+          <MembersListResults>
+            <p>members list</p>
+          </MembersListResults>
+        </MembersContentLoader>
+      );
+      render(<>{order === 'before' ? [sync, loader] : [loader, sync]}</>);
+      expect(replace).toHaveBeenCalledWith('/?collection=founders', { scroll: false });
+      expect(isDimmed()).toBe(true);
+
+      wait(399);
+      expect(skeleton()).not.toBeInTheDocument();
+      wait(1);
+      expect(skeleton()).toBeInTheDocument();
+    },
+  );
 
   it('after Back, picking the same filter again pushes it and times the skeleton from that push', () => {
     const view = render(ui(''));

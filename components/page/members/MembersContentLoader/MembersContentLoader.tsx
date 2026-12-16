@@ -1,11 +1,12 @@
 'use client';
 
 import { clsx } from 'clsx';
-import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
 
 import { triggerLoader } from '@/utils/common.utils';
 import { useFilterStore } from '@/services/members/store';
 import { useMembersListRequest } from '@/services/members/useMembersListRequest';
+import { useMembersFilterHydration } from '@/services/members/useMembersFilterHydration';
 import { ContentPanelSkeletonLoader } from '@/components/core/dashboard-pages-layout/ContentPanelSkeletonLoader';
 
 import { useIsMembersListStale } from './hooks/useIsMembersListStale';
@@ -68,13 +69,20 @@ export function MembersContentLoader(props: Props) {
     triggerLoader(isStale);
   }, [isStale]);
 
-  // The list matches the filters (on mount too): that request is done. Keeping its key would let a later pick of the
-  // same filters (after Back, a remount or a demo-day write) count as written at the click, before its URL write.
+  // Forget a request once its list has arrived, and on the first hydrated run when the list already matches (an old key
+  // from a remount or demo-day): kept, a later pick of the same filters would count as written at the click. A match
+  // with the filters on screen is not enough: a push for other filters, or the hydration's own write, is still on its way.
+  const isHydrated = useMembersFilterHydration((state) => state.isHydrated);
+  const listKey = toTrackedParamsKey(new URLSearchParams(listSearchParams));
+  const checkedOnMount = useRef(false);
   useEffect(() => {
-    if (!isStale && requestedKey !== null) {
+    if (!isHydrated) return;
+    const isFirstCheck = !checkedOnMount.current;
+    checkedOnMount.current = true;
+    if (requestedKey !== null && (requestedKey === listKey || (isFirstCheck && !isStale))) {
       setRequestedKey(null);
     }
-  }, [isStale, requestedKey, setRequestedKey]);
+  }, [isHydrated, isStale, requestedKey, listKey, setRequestedKey]);
 
   // Timed from the URL write of the filters on screen. A newer change waits for its own write; once shown, the skeleton
   // stays until a list matches.

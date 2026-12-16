@@ -38,7 +38,7 @@ A copy item in a Share menu SHALL show the menu's green tick and "Link copied" f
 
 ### Requirement: The page does not shift sideways when its scrollbar comes and goes
 
-`body` is the page's scroll container (`html` and `body` are 100dvh tall). `body` SHALL reserve a stable scrollbar gutter (`scrollbar-gutter: stable`), so the content keeps the same width and x on a page that scrolls, a page that does not, and while a list swaps between a skeleton and a short result. `html` SHALL have no scrollbar gutter, because a gutter on both shows two strips (LAB-3650). Every page scroll lock (`Modal` `lockScroll`, `MobileDrawer`, the founder guides drawer, the projects and demo-day filter drawers, the mobile `DateRangePicker`, the fullscreen team news archive, the alignment-assets feedback form and the give-kudos modal) SHALL hide overflow on `body`, not on `html`, so the one gutter stays where the scrollbar was. These locks SHALL share one counted lock (`lockBodyScroll` in `utils/body-scroll-lock.ts`, or `useBodyScrollLock`): the first lock saves `body`'s inline overflow, gutter and padding, and only the last unlock puts them back, so overlapping locks may end in any order or in one render. Without `scrollbar-gutter` support, the lock SHALL pad `body` by its scrollbar's width instead.
+`body` is the page's scroll container (`html` and `body` are 100dvh tall). `body` SHALL reserve a stable scrollbar gutter (`scrollbar-gutter: stable`), so the content keeps the same width and x on a page that scrolls, a page that does not, and while a list swaps between a skeleton and a short result. `html` SHALL have no scrollbar gutter, because a gutter on both shows two strips (LAB-3650). Every page scroll lock (`Modal` `lockScroll`, `MobileDrawer`, the founder guides drawer, the projects and demo-day filter drawers, the mobile `DateRangePicker`, the fullscreen team news archive, the alignment-assets feedback form, the give-kudos modal and the mobile filter sheet `MobileFilterWrapper`) SHALL hide overflow on `body`, not on `html`, so the one gutter stays where the scrollbar was. These locks SHALL share one counted lock (`lockBodyScroll` in `utils/body-scroll-lock.ts`, or `useBodyScrollLock`): the first lock saves `body`'s inline overflow, gutter and padding, and only the last unlock puts them back, so overlapping locks may end in any order or in one render. Without `scrollbar-gutter` support, the lock SHALL pad `body` by its scrollbar's width instead.
 
 #### Scenario: A short result and back
 
@@ -56,3 +56,10 @@ A copy item in a Share menu SHALL show the menu's green tick and "Link copied" f
 - **GIVEN** two `lockScroll` modals are open, one over the other
 - **WHEN** the lower one closes first (or both close in one render), and then the other
 - **THEN** the page stays locked while either is open, and scrolls again after the last one closes
+
+#### Scenario: The mobile filter sheet locks body, not html
+
+- **GIVEN** the mobile filter sheet (`MobileFilterWrapper`, a Base UI dialog) on Members, Teams, Deals, AI Apps, All Events or Jobs
+- **WHEN** the member opens it and wheels over the scrollbar strip, the backdrop or the sheet
+- **THEN** the page behind does not move: the sheet takes the counted `body` lock, and its dialog runs with `modal="trap-focus"` so Base UI's own lock never changes `html`
+- **AND** focus stays trapped in the sheet, and Escape, a backdrop press, X and Apply filters still close it

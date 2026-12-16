@@ -6,6 +6,7 @@ import { Menu } from '@base-ui-components/react/menu';
 import { Dialog } from '@base-ui-components/react/dialog';
 
 import { Button } from '@/components/common/Button';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { CloseIcon, PlusIcon, ChevronDownIcon } from '@/components/icons';
 
 import s from './MobileFilterWrapper.module.scss';
@@ -94,6 +95,13 @@ export function MobileFilterWrapper({
 }: MobileFilterWrapperProps) {
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
+  // body is the page's scroller, so Base UI's own modal lock (on html) leaves the
+  // page free to scroll behind the sheet (a wheel over body's scrollbar). The
+  // sheet takes the shared counted body lock instead, and the dialog runs with
+  // modal="trap-focus": focus stays trapped, html is never touched, and the
+  // full-screen backdrop takes every outside press (it alone closes the sheet).
+  useBodyScrollLock(isFilterDrawerOpen);
+
   const handleFilterClick = () => {
     setIsFilterDrawerOpen(true);
   };
@@ -155,7 +163,7 @@ export function MobileFilterWrapper({
         </div>
       </div>
 
-      <Dialog.Root open={isFilterDrawerOpen} onOpenChange={setIsFilterDrawerOpen}>
+      <Dialog.Root open={isFilterDrawerOpen} onOpenChange={setIsFilterDrawerOpen} modal="trap-focus">
         <Dialog.Portal>
           <Dialog.Backdrop className={s.dialogBackdrop} />
           <Dialog.Popup className={s.dialogPopup}>

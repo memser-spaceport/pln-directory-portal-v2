@@ -108,8 +108,9 @@ describe('members quick filters: hidden pills', () => {
 
   it.each([
     ['unknown', undefined, true],
-    ['under 10', { items: [], total: 9 }, true],
-    ['10', { items: [], total: 10 }, false],
+    ['0', { items: [], total: 0 }, true],
+    ['under 2', { items: [], total: 1 }, true],
+    ['2', { items: [], total: 2 }, false],
   ])('New this month with a total %s is hidden: %s', (_label, recent, isHidden) => {
     const hidden = getHiddenPills({ previews: { founders: filled, recent } });
 

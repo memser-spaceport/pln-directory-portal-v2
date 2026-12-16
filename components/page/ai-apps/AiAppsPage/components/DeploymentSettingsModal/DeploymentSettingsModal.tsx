@@ -93,6 +93,7 @@ export function DeploymentSettingsModal({ app, onClose, onDeployingChange }: Pro
   const liveStatus = target.status;
   const liveNotes = target.failureReason ?? null;
   const canManage = liveApp?.canManage ?? app.canManage ?? false;
+  const canDelete = (liveApp?.canDelete ?? app.canDelete) !== false;
   const hasBuild = target.hasBuild;
 
   const isDraft = target.status === 'DRAFT' || target.status === 'IN_DEVELOPMENT';
@@ -361,7 +362,7 @@ export function DeploymentSettingsModal({ app, onClose, onDeployingChange }: Pro
                     </p>
                   )}
                   {externalDeployInFlight && <p className={s.statusNote}>A deploy is already in progress.</p>}
-                  {canManage && (target.url || target.lastDeployedAt) && (
+                  {canManage && canDelete && (target.url || target.lastDeployedAt) && (
                     <button type="button" className={s.linkBtn} onClick={handleTeardown} disabled={isSubmitting}>
                       {confirmTeardown ? 'Confirm tear down' : 'Tear down'}
                     </button>

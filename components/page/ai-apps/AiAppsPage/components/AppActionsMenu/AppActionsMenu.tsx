@@ -118,6 +118,7 @@ export function AppActionsMenu({ app, onEdit, onAccess, onDeployment, onLogs, on
   // Older API versions omit `canManage` on the detail record; the heuristic
   // that rendered this trigger is then the best signal we have, so default on.
   const confirmedCanManage = detail ? (detail.canManage ?? true) : null;
+  const canDelete = (detail?.canDelete ?? app.canDelete) !== false;
   // 403/404 are authoritative "you can't manage this" answers too. Derived,
   // not stored: rendering null unmounts the trigger AND the open popup.
   // const accessDenied = confirmedCanManage === false || errorKind === 'forbidden' || errorKind === 'not-found';
@@ -161,11 +162,15 @@ export function AppActionsMenu({ app, onEdit, onAccess, onDeployment, onLogs, on
                 Deployment logs
               </Menu.Item>
             )}
-            <div className={s.divider} role="separator" />
-            <Menu.Item className={`${s.item} ${s.destructive}`} disabled={verifying} onClick={onDelete}>
-              <TrashIcon />
-              Delete app
-            </Menu.Item>
+            {canDelete && (
+              <>
+                <div className={s.divider} role="separator" />
+                <Menu.Item className={`${s.item} ${s.destructive}`} disabled={verifying} onClick={onDelete}>
+                  <TrashIcon />
+                  Delete app
+                </Menu.Item>
+              </>
+            )}
             {verifyFailed && <p className={s.verifyNote}>Couldn&apos;t verify access. Check your connection.</p>}
           </Menu.Popup>
         </Menu.Positioner>

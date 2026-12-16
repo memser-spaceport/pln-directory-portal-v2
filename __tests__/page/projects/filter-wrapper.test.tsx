@@ -16,7 +16,8 @@ const props = {
   selectedTeam: { label: '', value: '', logo: '' },
   initialTeams: [],
   filters: {},
-};
+  // A partial fixture: the mobile overlay never reads the rest of these props.
+} as unknown as React.ComponentProps<typeof FilterWrapper>;
 
 describe('Projects FilterWrapper', () => {
   it('portals the mobile filter overlay to document.body so it is visible when the sidebar is hidden', () => {
@@ -50,5 +51,21 @@ describe('Projects FilterWrapper', () => {
       document.dispatchEvent(new CustomEvent(EVENTS.SHOW_PROJECTS_FILTER, { detail: false }));
     });
     expect(screen.queryByTestId('projects-mobile-filter')).not.toBeInTheDocument();
+  });
+
+  // body is the page's scroll container: locking html never stopped the page.
+  it('locks page scroll on body (not html) while the mobile filter is open', () => {
+    render(<FilterWrapper {...props} />);
+
+    act(() => {
+      document.dispatchEvent(new CustomEvent(EVENTS.SHOW_PROJECTS_FILTER, { detail: true }));
+    });
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(document.documentElement.style.overflow).toBe('');
+
+    act(() => {
+      document.dispatchEvent(new CustomEvent(EVENTS.SHOW_PROJECTS_FILTER, { detail: false }));
+    });
+    expect(document.body.style.overflow).toBe('');
   });
 });

@@ -41,10 +41,10 @@ describe('globals.scss scrollbar gutter', () => {
     expect(ruleBody(css, 'body')).toMatch(/scrollbar-gutter:\s*stable/);
   });
 
-  it('locks a drawer on body, without a second gutter on html', () => {
-    expect(ruleBody(css, 'html.drawer-scroll-lock body')).toMatch(/overflow:\s*hidden/);
-    expect(ruleBodies(css, 'html.drawer-scroll-lock')).toEqual([]);
-    expect(css).not.toMatch(/html\.drawer-scroll-lock\s*\{[^}]*scrollbar-gutter/);
+  // Scroll locks live in one counted helper (utils/body-scroll-lock.ts) that
+  // hides overflow on body; no stylesheet lock on html is left to add a strip.
+  it('has no class-based scroll lock on html', () => {
+    expect(css).not.toMatch(/drawer-scroll-lock/);
   });
 
   it('puts scrollbar-gutter in no rule whose subject is html', () => {

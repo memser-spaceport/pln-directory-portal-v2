@@ -38,7 +38,7 @@ A copy item in a Share menu SHALL show the menu's green tick and "Link copied" f
 
 ### Requirement: The page does not shift sideways when its scrollbar comes and goes
 
-`body` is the page's scroll container (`html` and `body` are 100dvh tall). `body` SHALL reserve a stable scrollbar gutter (`scrollbar-gutter: stable`), so the content keeps the same width and x on a page that scrolls, a page that does not, and while a list swaps between a skeleton and a short result. `html` SHALL have no scrollbar gutter, because a gutter on both shows two strips (LAB-3650). A scroll lock (`html.drawer-scroll-lock`, `Modal` `lockScroll`) SHALL hide overflow on `body`, not on `html`, so the one gutter stays where the scrollbar was. Without `scrollbar-gutter` support, `Modal` SHALL pad `body` by its scrollbar's width instead.
+`body` is the page's scroll container (`html` and `body` are 100dvh tall). `body` SHALL reserve a stable scrollbar gutter (`scrollbar-gutter: stable`), so the content keeps the same width and x on a page that scrolls, a page that does not, and while a list swaps between a skeleton and a short result. `html` SHALL have no scrollbar gutter, because a gutter on both shows two strips (LAB-3650). A scroll lock (`Modal` `lockScroll`, `MobileDrawer`, the founder guides drawer, the projects and demo-day filter drawers, the mobile `DateRangePicker`) SHALL hide overflow on `body`, not on `html`, so the one gutter stays where the scrollbar was. These locks SHALL share one counted lock (`lockBodyScroll` in `utils/body-scroll-lock.ts`, or `useBodyScrollLock`): the first lock saves `body`'s inline overflow, gutter and padding, and only the last unlock puts them back, so overlapping locks may end in any order or in one render. Without `scrollbar-gutter` support, the lock SHALL pad `body` by its scrollbar's width instead.
 
 #### Scenario: A short result and back
 
@@ -48,5 +48,11 @@ A copy item in a Share menu SHALL show the menu's green tick and "Link copied" f
 
 #### Scenario: A drawer or modal locks the page
 
-- **WHEN** a drawer with `html.drawer-scroll-lock` or a `lockScroll` modal opens over a page, and closes
+- **WHEN** a drawer or a `lockScroll` modal opens over a page, and closes
 - **THEN** the page behind does not scroll and does not shift, and there is never more than one gutter strip
+
+#### Scenario: Two locks end out of order
+
+- **GIVEN** two `lockScroll` modals are open, one over the other
+- **WHEN** the lower one closes first (or both close in one render), and then the other
+- **THEN** the page stays locked while either is open, and scrolls again after the last one closes

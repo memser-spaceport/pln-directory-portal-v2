@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { EVENTS } from '@/utils/constants';
 import { triggerLoader } from '@/utils/common.utils';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useRouter } from 'next/navigation';
 import ProjectFilter from './project-filter';
 import s from './filter-wrapper.module.scss';
@@ -37,14 +38,8 @@ export default function FilterWrapper(props: IFilterwrapper) {
     triggerLoader(false);
   }, [router, props?.searchParams]);
 
-  useEffect(() => {
-    if (!isMobileFilter) return;
-    const previousOverflow = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = 'hidden';
-    return () => {
-      document.documentElement.style.overflow = previousOverflow;
-    };
-  }, [isMobileFilter]);
+  // body is the page's scroll container, so lock it there (shared counted lock).
+  useBodyScrollLock(isMobileFilter);
 
   return (
     <div className={s.root}>

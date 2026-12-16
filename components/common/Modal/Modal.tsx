@@ -6,6 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import s from './Modal.module.scss';
 import clsx from 'clsx';
 
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
+
 /** Matches the `transition` on the overlay and container below. */
 const EXIT_ANIMATION_MS = 200;
 
@@ -87,43 +89,10 @@ export const Modal: React.FC<ModalProps> = (props) => {
     return () => clearTimeout(id);
   }, [lingering]);
 
-  useEffect(() => {
-    if (!isOpen || !lockScroll) return;
-    // body is the page's scroll container (html and body are 100dvh tall; see
-    // app/globals.scss), so the lock hides overflow on body. Hiding html's
-    // overflow would not stop the page scrolling, and a gutter on html would
-    // add a second strip next to body's. `scrollbar-gutter: stable` on body
-    // keeps the gutter reserved while overflow is hidden, so layout doesn't
-    // change at all — including centered max-width containers, which
-    // body-padding compensation would still nudge by half the scrollbar width
-    // (padding narrows the content box they re-center in). Both writes land in
-    // one synchronous effect, so the scrollbar and its gutter swap in the same
-    // style recalc.
-    const body = document.body;
-    const previousOverflow = body.style.overflow;
-    const previousGutter = body.style.scrollbarGutter;
-    const previousPaddingRight = body.style.paddingRight;
-    const supportsGutter = typeof CSS !== 'undefined' && CSS.supports?.('scrollbar-gutter: stable');
-    if (supportsGutter) {
-      body.style.scrollbarGutter = 'stable';
-    } else {
-      // Fallback (pre-2024 Safari): pad the body by its scrollbar's width.
-      // No-op with overlay scrollbars (measured width is 0).
-      const computed = getComputedStyle(body);
-      const borders = (parseFloat(computed.borderLeftWidth) || 0) + (parseFloat(computed.borderRightWidth) || 0);
-      const scrollbarWidth = body.offsetWidth - body.clientWidth - borders;
-      if (scrollbarWidth > 0) {
-        const computedPaddingRight = parseFloat(computed.paddingRight) || 0;
-        body.style.paddingRight = `${computedPaddingRight + scrollbarWidth}px`;
-      }
-    }
-    body.style.overflow = 'hidden';
-    return () => {
-      body.style.overflow = previousOverflow;
-      body.style.scrollbarGutter = previousGutter;
-      body.style.paddingRight = previousPaddingRight;
-    };
-  }, [isOpen, lockScroll]);
+  // One shared, counted lock on body (the page's scroll container): stacked
+  // modals may close in any order, and the page scrolls again only after the
+  // last one closes.
+  useBodyScrollLock(isOpen && lockScroll);
 
   useEffect(() => {
     if (!isOpen || !inertBackground) return;

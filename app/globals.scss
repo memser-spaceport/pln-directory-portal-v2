@@ -103,8 +103,8 @@ body {
 // whether the page scrolls or not, so nothing shifts sideways when the
 // scrollbar comes and goes. Never put it on html too: html's gutter goes to
 // the viewport, and the two together show two strips (e4d799ae1). Scroll
-// locks hide overflow on body for the same reason (html.drawer-scroll-lock,
-// Modal's lockScroll), so the one gutter stays in place while locked.
+// locks hide overflow on body for the same reason, through the shared counted
+// lock in utils/body-scroll-lock.ts, so the one gutter stays in place.
 body {
   scrollbar-gutter: stable;
 }
@@ -606,14 +606,6 @@ dialog {
       display: none;
     }
   }
-}
-
-// Prevent page scroll when a side drawer is open. body is the scroller, so the
-// lock hides overflow on body; its stable gutter (above) keeps the strip where
-// the scrollbar was, so the page does not shift. No gutter on html here: it
-// would add a second strip.
-html.drawer-scroll-lock body {
-  overflow: hidden;
 }
 
 // Rich text written in RichTextEditor carries Quill's own alignment classes on

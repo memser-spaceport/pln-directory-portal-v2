@@ -35,3 +35,18 @@ A copy item in a Share menu SHALL show the menu's green tick and "Link copied" f
 - **WHEN** the member presses "Copy link"
 - **THEN** the item says "Link copied" with a green tick, or "Copy failed" with the link icon, and the menu stays open
 - **AND** the share event goes out only when the copy succeeds
+
+### Requirement: The page does not shift sideways when its scrollbar comes and goes
+
+`body` is the page's scroll container (`html` and `body` are 100dvh tall). `body` SHALL reserve a stable scrollbar gutter (`scrollbar-gutter: stable`), so the content keeps the same width and x on a page that scrolls, a page that does not, and while a list swaps between a skeleton and a short result. `html` SHALL have no scrollbar gutter, because a gutter on both shows two strips (LAB-3650). A scroll lock (`html.drawer-scroll-lock`, `Modal` `lockScroll`) SHALL hide overflow on `body`, not on `html`, so the one gutter stays where the scrollbar was. Without `scrollbar-gutter` support, `Modal` SHALL pad `body` by its scrollbar's width instead.
+
+#### Scenario: A short result and back
+
+- **GIVEN** a browser with classic (non-overlay) scrollbars
+- **WHEN** the member filters a long list to a short result, and back
+- **THEN** the page content keeps the same x, and the right edge shows one gutter strip in both states
+
+#### Scenario: A drawer or modal locks the page
+
+- **WHEN** a drawer with `html.drawer-scroll-lock` or a `lockScroll` modal opens over a page, and closes
+- **THEN** the page behind does not scroll and does not shift, and there is never more than one gutter strip

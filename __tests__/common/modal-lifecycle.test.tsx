@@ -101,3 +101,76 @@ describe('Modal teardown', () => {
     expect(screen.getByText('dialog body')).toBeInTheDocument();
   });
 });
+
+/**
+ * body is the page's scroll container (app/globals.scss: html and body are
+ * 100dvh tall), so `lockScroll` hides overflow on body. Locking html would not
+ * stop the page scrolling, and a gutter on html would show a second strip next
+ * to body's own stable gutter.
+ */
+describe('Modal lockScroll', () => {
+  const originalCSS = (window as unknown as { CSS?: unknown }).CSS;
+  const setGutterSupport = (supported: boolean) => {
+    Object.defineProperty(window, 'CSS', {
+      configurable: true,
+      writable: true,
+      value: { supports: () => supported },
+    });
+  };
+  const renderModal = (isOpen: boolean) =>
+    render(
+      <Modal isOpen={isOpen} lockScroll>
+        <p>dialog</p>
+      </Modal>,
+    );
+
+  afterEach(() => {
+    Object.defineProperty(window, 'CSS', { configurable: true, writable: true, value: originalCSS });
+    delete (document.body as unknown as Record<string, unknown>).offsetWidth;
+    delete (document.body as unknown as Record<string, unknown>).clientWidth;
+    document.body.removeAttribute('style');
+    document.documentElement.removeAttribute('style');
+    // jsdom's CSSStyleDeclaration has no scrollbarGutter, so Modal's write is a
+    // plain property here (unset reads undefined, not '').
+    delete (document.body.style as unknown as Record<string, unknown>).scrollbarGutter;
+  });
+
+  it('hides overflow on body, keeps its gutter, and leaves html alone', () => {
+    setGutterSupport(true);
+    document.body.style.overflow = 'auto';
+    const { rerender } = renderModal(true);
+
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(document.body.style.scrollbarGutter).toBe('stable');
+    expect(document.documentElement.style.overflow).toBe('');
+    expect(document.documentElement.style.scrollbarGutter).toBeFalsy();
+
+    rerender(
+      <Modal isOpen={false} lockScroll>
+        <p>dialog</p>
+      </Modal>,
+    );
+
+    expect(document.body.style.overflow).toBe('auto');
+    expect(document.body.style.scrollbarGutter).toBeFalsy();
+  });
+
+  it("without scrollbar-gutter support, pads body by its own scrollbar's width", () => {
+    setGutterSupport(false);
+    Object.defineProperty(document.body, 'offsetWidth', { configurable: true, value: 1440 });
+    Object.defineProperty(document.body, 'clientWidth', { configurable: true, value: 1425 });
+    // A non-empty starting value: jsdom ignores `paddingRight = ''`, so only a
+    // real value shows that the lock puts the previous one back.
+    document.body.style.paddingRight = '4px';
+    const { unmount } = renderModal(true);
+
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(document.body.style.paddingRight).toBe('19px');
+    expect(document.body.style.scrollbarGutter).toBeFalsy();
+
+    unmount();
+
+    expect(document.body.style.overflow).toBe('');
+    expect(document.body.style.paddingRight).toBe('4px');
+  });
+});

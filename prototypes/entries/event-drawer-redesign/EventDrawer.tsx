@@ -61,7 +61,7 @@ import btn from '@/components/common/Button/Button.module.scss';
 import { Drawer } from '@/components/common/Drawer';
 import { Modal } from '@/components/common/Modal/Modal';
 import { SearchInput } from '@/components/common/filters/SearchInput';
-import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
+import { memberAvatar } from '../events-shared/memberAvatar';
 import {
   ArrowBackIcon,
   ArrowUpRightIcon,
@@ -94,6 +94,7 @@ import { EventImage } from '../events-shared/EventImage';
 import { GoingTag } from '../events-shared/GoingTag';
 import { MUTED_ROLE, ROLE_TAG } from '../member-events-going/roleTags';
 import { AccessIcon, ACCESS_FACT } from './AccessIcon';
+import { resolveHost } from './hostDirectory';
 import { dayLine, dayOfMonth, mapsHref, monthShort, regionLine, timeLine, venueOf } from './format';
 import { DETAILS, eventByUid, eventsAppHref, gatheringFor, registerHref, siblingsOf, type CalEvent } from './mocks';
 import { Facepile, RsvpCard } from './RsvpCard';
@@ -374,16 +375,42 @@ function EventView({
             <EventImage uid={event.uid} className={d.logo} />
             <div className={d.titleText}>
               <h2 className={d.title}>{event.name}</h2>
+              {/* Hosts with their logos (2026-12-10 standup: "on the tile it's clear, but in the
+                  drawer it's kind of hidden"). A host found in the directory shows its logo (a
+                  member, their photo) and links to the profile; free text stays text. */}
               <p className={d.hosts}>
                 Hosted by{' '}
-                {detail.hosts.map((host, i) => (
-                  <span key={host}>
-                    {i > 0 && (i === detail.hosts.length - 1 ? ' and ' : ', ')}
-                    <a className={d.hostLink} href="/prototypes/team-profile" target="_blank" rel="noreferrer">
-                      {host}
-                    </a>
-                  </span>
-                ))}
+                {detail.hosts.map((host, i) => {
+                  const match = resolveHost(host);
+                  const n = detail.hosts.length;
+                  return (
+                    <span key={host} className={d.host}>
+                      {/* "A and B", "A, B and C": the comma hangs on the name before it. */}
+                      {i > 0 && i === n - 1 && 'and '}
+                      {match ? (
+                        <a className={d.hostLink} href={match.href} target="_blank" rel="noreferrer">
+                          <img
+                            className={clsx(
+                              d.hostMark,
+                              match.kind === 'member' && d.hostMarkMember,
+                              match.dark && d.hostMarkDark,
+                            )}
+                            src={match.image}
+                            alt=""
+                            width={20}
+                            height={20}
+                          />
+                          {host}
+                        </a>
+                      ) : (
+                        <span className={d.hostText}>{host}</span>
+                      )}
+                      {i < n - 2 && <span className={d.hostComma}>,</span>}
+                      {/* Real spaces for screen readers and copying; flex layout doesn't draw them. */}
+                      {i < n - 1 && ' '}
+                    </span>
+                  );
+                })}
               </p>
             </div>
           </div>
@@ -711,7 +738,7 @@ export function AttendeesView({
       <ul className={d.people}>
         {you && !needle && (
           <li className={d.person}>
-            <img className={d.personImg} src={getDefaultAvatar('Maya Okonkwo')} alt="" />
+            <img className={d.personImg} src={memberAvatar('Maya Okonkwo')} alt="" />
             <span className={d.personText}>
               <span className={d.personName}>You</span>
               <span className={d.personMeta}>Founder · Lattice Compute</span>
@@ -721,7 +748,7 @@ export function AttendeesView({
         {rows.map((a) => (
           <li key={a.uid}>
             <a className={d.person} href="/prototypes/member-profile" target="_blank" rel="noreferrer">
-              <img className={d.personImg} src={getDefaultAvatar(a.name)} alt="" />
+              <img className={d.personImg} src={memberAvatar(a.name)} alt="" />
               <span className={d.personText}>
                 <span className={d.personName}>{a.name}</span>
                 <span className={d.personMeta}>

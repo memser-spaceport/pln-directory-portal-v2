@@ -1,0 +1,5 @@
+/* The events chips carry a 16px top margin for their own toolbar; here the row
+   sits in the board's column, which already spaces its children. */
+.chips.chips {
+  margin-top: 0;
+}

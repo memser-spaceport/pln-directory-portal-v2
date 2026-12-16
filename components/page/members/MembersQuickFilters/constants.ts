@@ -2,14 +2,13 @@ import { PillParams, StatLabel, SummaryHeading } from '@/components/page/Directo
 
 import { CollectionDefinition, CollectionKey, QuickFilterKey, StatKey } from './types';
 
-export const PILL_ORDER: QuickFilterKey[] = ['all', 'founders', 'investors', 'researchers', 'plStaff', 'recent'];
+export const PILL_ORDER: QuickFilterKey[] = ['all', 'founders', 'investors', 'researchers', 'recent'];
 
 export const PILL_LABELS: Record<QuickFilterKey, string> = {
   all: 'All',
   founders: 'Founders',
   investors: 'Investors',
   researchers: 'Researchers',
-  plStaff: 'PL Staff',
   recent: 'New this month',
 };
 
@@ -26,6 +25,7 @@ export const PILL_OWNED_PARAMS = [
   'maxTypicalCheckSize',
   'investmentFocus',
   'isRecent',
+  'teamCollection',
 ];
 
 export const RECENT_PILL_PARAMS: PillParams = { isRecent: 'true' };
@@ -40,10 +40,9 @@ export const COLLECTION_HEADINGS: Record<CollectionKey, SummaryHeading> = {
     title: 'Researchers',
     description: 'Researchers, scientists, professors, and members of research teams',
   },
-  plStaff: { title: 'PL Staff', description: 'People on the Protocol Labs team' },
 };
 
-export const COLLECTION_ORDER: CollectionKey[] = ['founders', 'investors', 'researchers', 'plStaff'];
+export const COLLECTION_ORDER: CollectionKey[] = ['founders', 'investors', 'researchers'];
 
 export const COLLECTIONS: CollectionDefinition[] = COLLECTION_ORDER.map((key) => ({
   key,
@@ -59,7 +58,7 @@ export const ART_SEED = 'members';
 
 export const ALL_TITLE = 'All members';
 
-export const STAT_ORDER: StatKey[] = ['members', 'teams', 'officeHoursHeld', 'projects'];
+export const STAT_ORDER: StatKey[] = ['members', 'teams', 'projects', 'officeHoursHeld'];
 
 export const STAT_LABELS: Record<StatKey, StatLabel> = {
   members: { one: 'member', other: 'members' },

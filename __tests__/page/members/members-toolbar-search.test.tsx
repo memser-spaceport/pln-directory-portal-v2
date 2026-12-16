@@ -8,6 +8,7 @@ import MembersToolbar from '@/components/page/members/members-toolbar';
 
 jest.mock('@/analytics/members.analytics', () => ({ useMemberAnalytics: () => ({}) }));
 
+const ADMIN = { uid: 'viewer', rbac: { effectivePermissions: [{ code: 'directory.admin.full' }] } };
 const SEARCHER = { uid: 'viewer', rbac: { effectivePermissions: [{ code: 'member.search.read' }] } };
 
 const renderToolbar = () => render(<MembersToolbar searchParams={{}} totalMembers={42} userInfo={undefined} />);
@@ -23,7 +24,7 @@ describe('MembersToolbar search', () => {
   });
 
   it('writes what the viewer types to the members `search` param after the debounce', () => {
-    act(() => useCurrentUserStore.getState().actions.setCurrentUser(SEARCHER as unknown as IUserInfo));
+    act(() => useCurrentUserStore.getState().actions.setCurrentUser(ADMIN as unknown as IUserInfo));
     renderToolbar();
 
     fireEvent.change(screen.getByLabelText('Search members'), { target: { value: ' mira ' } });
@@ -36,7 +37,7 @@ describe('MembersToolbar search', () => {
   });
 
   it('shows the field filled from the URL and empties it on Clear All', () => {
-    act(() => useCurrentUserStore.getState().actions.setCurrentUser(SEARCHER as unknown as IUserInfo));
+    act(() => useCurrentUserStore.getState().actions.setCurrentUser(ADMIN as unknown as IUserInfo));
     act(() => useFilterStore.getState().setAllParams(new URLSearchParams('search=ada')));
     renderToolbar();
 
@@ -47,7 +48,14 @@ describe('MembersToolbar search', () => {
     expect(screen.getByLabelText('Search members')).toHaveValue('');
   });
 
-  it('has no search field without the member search permission', () => {
+  it('has no search field for a viewer who can search members but is not a directory admin', () => {
+    act(() => useCurrentUserStore.getState().actions.setCurrentUser(SEARCHER as unknown as IUserInfo));
+    renderToolbar();
+
+    expect(screen.queryByLabelText('Search members')).not.toBeInTheDocument();
+  });
+
+  it('has no search field without directory admin access', () => {
     act(() =>
       useCurrentUserStore
         .getState()

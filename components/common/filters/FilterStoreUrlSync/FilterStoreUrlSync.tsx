@@ -32,6 +32,11 @@ interface Props {
   debounceTime?: number;
   /** 'router' only: also `router.refresh()` on a clear, to re-run a server query that returns nothing new. */
   refreshOnClear?: boolean;
+  /**
+   * Applied to every URL read into the store (first load and back/forward). When it changes the params, the URL is
+   * replaced, not pushed, so Back does not return to the URL it rewrote.
+   */
+  normalizeParams?: (params: URLSearchParams) => URLSearchParams;
   children?: ReactNode;
 }
 
@@ -51,7 +56,15 @@ interface Props {
  * every one of these points.
  */
 export function FilterStoreUrlSync(props: Props) {
-  const { store, trackedParams, strategy = 'router', debounceTime = 0, refreshOnClear, children } = props;
+  const {
+    store,
+    trackedParams,
+    strategy = 'router',
+    debounceTime = 0,
+    refreshOnClear,
+    normalizeParams,
+    children,
+  } = props;
 
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -64,15 +77,37 @@ export function FilterStoreUrlSync(props: Props) {
   // Memoized so it can't re-create `writeUrl` on every render.
   const keys = useMemo(() => trackedParams ?? store.trackedParams ?? [], [trackedParams, store]);
 
+  const readUrl = useCallback(
+    (search: string) => {
+      const read = new URLSearchParams(search);
+      const normalized = normalizeParams ? normalizeParams(read) : read;
+      setAllParams(normalized);
+
+      const normalizedString = normalized.toString();
+      if (normalizedString === read.toString()) {
+        return;
+      }
+
+      lastWritten.current = normalizedString;
+      const url = normalizedString ? `${window.location.pathname}?${normalizedString}` : window.location.pathname;
+      if (strategy === 'history') {
+        window.history.replaceState(null, '', url);
+        return;
+      }
+      router.replace(url, { scroll: false });
+    },
+    [normalizeParams, setAllParams, strategy, router],
+  );
+
   useLayoutEffect(() => {
     if (didHydrate.current) return;
     didHydrate.current = true;
-    setAllParams(new URLSearchParams(window.location.search));
+    readUrl(window.location.search);
     // A one-shot gate, not a cascading render: `didHydrate` makes it unrepeatable,
     // and "the URL has been read into the store" is not a fact the store records.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsHydrated(true);
-  }, [setAllParams]);
+  }, [readUrl]);
 
   /*
     Back/forward under 'router'.
@@ -96,17 +131,17 @@ export function FilterStoreUrlSync(props: Props) {
     }
 
     lastObservedUrl.current = urlString;
-    setAllParams(new URLSearchParams(urlString));
-  }, [isHydrated, strategy, urlString, setAllParams]);
+    readUrl(urlString);
+  }, [isHydrated, strategy, urlString, readUrl]);
 
   useLayoutEffect(() => {
     if (!isHydrated || strategy !== 'history') return;
 
-    const onPopState = () => setAllParams(new URLSearchParams(window.location.search));
+    const onPopState = () => readUrl(window.location.search);
     window.addEventListener('popstate', onPopState);
 
     return () => window.removeEventListener('popstate', onPopState);
-  }, [isHydrated, strategy, setAllParams]);
+  }, [isHydrated, strategy, readUrl]);
 
   const writeUrl = useCallback(() => {
     const current = window.location.search.replace(/^\?/, '');

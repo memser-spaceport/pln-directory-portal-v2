@@ -16,9 +16,9 @@ const active = (query: string) =>
 describe('teams quick filters: pill → params', () => {
   it('maps each pill onto the existing teams list params', () => {
     expect(PILL_PARAMS).toEqual({
-      startups: { fundingStage: 'Pre-seed|Seed|Series A|Series B|Series C|Series D|Series E' },
+      startups: { startups: 'true' },
       funds: { isFund: 'true' },
-      research: { tags: 'DeSci|Frontier Tech|BCI' },
+      research: { tags: 'DeSci|BCI' },
       recent: { isRecent: 'true' },
     });
   });
@@ -40,7 +40,7 @@ describe('teams quick filters: pill → params', () => {
   });
 
   it('sends the pill params to teams-search pipe-joined, as the teams list does', () => {
-    expect(decodeURIComponent(toTeamsSearchQuery(PILL_PARAMS.research))).toBe('tags=DeSci|Frontier Tech|BCI');
+    expect(decodeURIComponent(toTeamsSearchQuery(PILL_PARAMS.research))).toBe('tags=DeSci|BCI');
     expect(toTeamsSearchQuery(PILL_PARAMS.recent)).toBe('isRecent=true');
   });
 });
@@ -53,16 +53,17 @@ describe('teams quick filters: active pill', () => {
     ['isFund=true', 'funds'],
     ['isFund=true&searchBy=lab', 'funds'],
     ['isRecent=true', 'recent'],
-    ['tags=DeSci|Frontier Tech|BCI', 'research'],
-    ['tags=BCI|DeSci|Frontier Tech', 'research'],
-    ['fundingStage=Series E|Seed|Pre-seed|Series A|Series B|Series C|Series D', 'startups'],
+    ['startups=true', 'startups'],
+    ['tags=DeSci|BCI', 'research'],
+    ['tags=BCI|DeSci', 'research'],
   ])('%s → %s', (query, expected) => {
     expect(active(query)).toBe(expected);
   });
 
   it.each([
     ['a subset of the research tags', 'tags=DeSci'],
-    ['research tags plus another tag', 'tags=DeSci|Frontier Tech|BCI|AI'],
+    ['research tags plus another tag', 'tags=DeSci|BCI|AI'],
+    ['the startup stages on their own', 'fundingStage=Pre-seed|Seed|Series A|Series B|Series C|Series D|Series E'],
     ['a stage that is not founder-led', 'fundingStage=Fund'],
     ['two pills at once', 'isFund=true&isRecent=true'],
     ['funds refined by a check size', 'isFund=true&minTypicalCheckSize=10'],

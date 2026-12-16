@@ -495,3 +495,27 @@
   font-size: 14px;
   line-height: 20px;
 }
+
+/* The candidate-pool door above the tabs (job board, standup 2026-12-14). */
+.hiringCard.hiringCard {
+  margin: 0 16px 16px;
+
+  /* Inside the toolbar's 40px inset, so its edges line up with the title and
+     the tabs rather than the column's own edge. */
+  @include breakpoint-1024 {
+    margin: 0 40px 24px;
+  }
+}
+
+.hiringLink {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--foreground-brand-primary, #1b4dff);
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

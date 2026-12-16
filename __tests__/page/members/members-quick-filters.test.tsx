@@ -95,10 +95,10 @@ describe('MembersQuickFilters', () => {
     render(<MembersQuickFilters totalMembers={27} />);
 
     expect(screen.queryByRole('button', { name: /^Researchers/ })).not.toBeInTheDocument();
-    expect(cards().map((card) => card.getAttribute('aria-label'))).toEqual(['Founders', 'Investors', 'PL Staff']);
+    expect(cards().map((card) => card.getAttribute('aria-label'))).toEqual(['Founders', 'Investors']);
   });
 
-  it('shows the six pills with the members-search totals, All pressed at rest', () => {
+  it('shows the five pills with the members-search totals, All pressed at rest', () => {
     render(<MembersQuickFilters totalMembers={27} />);
 
     const group = screen.getByRole('group', { name: 'Quick filters' });
@@ -106,26 +106,25 @@ describe('MembersQuickFilters', () => {
       within(group)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['All', 'Founders12', 'Investors7', 'Researchers4', 'PL Staff3', 'New this month11']);
+    ).toEqual(['All', 'Founders12', 'Investors7', 'Researchers4', 'New this month11']);
     expect(pill(/^All$/)).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('asks members-search for three members per card and one for the New this month count', () => {
     render(<MembersQuickFilters totalMembers={27} />);
 
-    expect(mockPreviewCalls.slice(0, 5).map((call) => call.limit)).toEqual([3, 3, 3, 3, 1]);
+    expect(mockPreviewCalls.slice(0, 4).map((call) => call.limit)).toEqual([3, 3, 3, 1]);
   });
 
   it("asks for the cards in the page's sort (Default without one) and for New this month's count in Default", () => {
     const { unmount } = render(<MembersQuickFilters totalMembers={27} />);
-    expect(mockPreviewCalls.slice(0, 5).map((call) => call.sort)).toEqual(Array(5).fill('priority:asc'));
+    expect(mockPreviewCalls.slice(0, 4).map((call) => call.sort)).toEqual(Array(4).fill('priority:asc'));
     unmount();
 
     mockPreviewCalls.length = 0;
     setUrlParams('sort=Name,desc');
     render(<MembersQuickFilters totalMembers={27} />);
-    expect(mockPreviewCalls.slice(0, 5).map((call) => call.sort)).toEqual([
-      'name:desc',
+    expect(mockPreviewCalls.slice(0, 4).map((call) => call.sort)).toEqual([
       'name:desc',
       'name:desc',
       'name:desc',
@@ -173,6 +172,18 @@ describe('MembersQuickFilters', () => {
     expect(pill(/^Investors/)).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it("switching collection drops the filters the new collection's rail does not offer (LAB-3630)", () => {
+    setUrlParams('collection=founders&topics=AI&hasOfficeHours=true&isPortCoFounder=true&search=mira');
+    render(<MembersQuickFilters totalMembers={27} />);
+
+    fireEvent.click(pill(/^Researchers/));
+    expect(storeParams()).toEqual({ collection: 'researchers', topics: 'AI', search: 'mira' });
+
+    act(() => useFilterStore.getState().setParam('researchFocusAreas', 'Digital Human Rights'));
+    fireEvent.click(pill(/^Investors/));
+    expect(storeParams()).toEqual({ collection: 'investors', search: 'mira' });
+  });
+
   it('Founders sets collection=founders', () => {
     render(<MembersQuickFilters totalMembers={27} />);
 
@@ -181,12 +192,16 @@ describe('MembersQuickFilters', () => {
     expect(storeParams()).toEqual({ collection: 'founders' });
   });
 
-  it('PL Staff sets collection=plStaff', () => {
+  it('does not show a PL Staff pill, and an old plStaff link presses no pill', () => {
+    const { unmount } = render(<MembersQuickFilters totalMembers={27} />);
+    expect(screen.queryByRole('button', { name: /^PL Staff/ })).not.toBeInTheDocument();
+    unmount();
+
+    setUrlParams('collection=plStaff');
     render(<MembersQuickFilters totalMembers={27} />);
-
-    fireEvent.click(pill(/^PL Staff/));
-
-    expect(storeParams()).toEqual({ collection: 'plStaff' });
+    const pressed = screen.getAllByRole('button').filter((b) => b.getAttribute('aria-pressed') === 'true');
+    expect(pressed).toHaveLength(0);
+    expect(screen.queryByRole('region', { name: /^About / })).not.toBeInTheDocument();
   });
 
   it('New this month sets isRecent', () => {
@@ -216,15 +231,10 @@ describe('MembersQuickFilters', () => {
     expect(pressed).toHaveLength(0);
   });
 
-  it('shows the Founders, Investors, Researchers and PL Staff cards only at rest', () => {
+  it('shows the Founders, Investors and Researchers cards only at rest', () => {
     render(<MembersQuickFilters totalMembers={27} />);
 
-    expect(cards().map((card) => card.getAttribute('aria-label'))).toEqual([
-      'Founders',
-      'Investors',
-      'Researchers',
-      'PL Staff',
-    ]);
+    expect(cards().map((card) => card.getAttribute('aria-label'))).toEqual(['Founders', 'Investors', 'Researchers']);
     expect(allMembersHeading()).toBeInTheDocument();
     expect(screen.queryByText('People with a current founder role')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /First of collection=investors/ })).toHaveAttribute(
@@ -281,7 +291,7 @@ describe('MembersQuickFilters', () => {
     setUrlParams('sort=Name,desc&viewType=list&utm_source=email&dialog=invite&searchBy=old');
     render(<MembersQuickFilters totalMembers={27} />);
 
-    expect(cards()).toHaveLength(4);
+    expect(cards()).toHaveLength(3);
   });
 
   it("a card's See all applies its pill and the cards go", () => {
@@ -313,7 +323,7 @@ describe('MembersQuickFilters', () => {
     act(() => useFilterStore.getState().clearParams());
 
     expect(pill(/^All$/)).toHaveAttribute('aria-pressed', 'true');
-    expect(cards()).toHaveLength(4);
+    expect(cards()).toHaveLength(3);
   });
 
   describe('collection header', () => {
@@ -323,7 +333,6 @@ describe('MembersQuickFilters', () => {
       ['collection=founders', 'Founders'],
       ['collection=investors', 'Investors'],
       ['collection=researchers', 'Researchers'],
-      ['collection=plStaff', 'PL Staff'],
       ['isRecent=true', 'New this month'],
     ])('shows the header for %s: %s', (query, title) => {
       setUrlParams(query);
@@ -353,6 +362,48 @@ describe('MembersQuickFilters', () => {
       expect(summary()).not.toBeInTheDocument();
     });
 
+    it('links teams and projects to the counted lists, and leaves members and office hours as text', () => {
+      mockStats = {
+        data: { members: 12, teams: 4, officeHoursHeld: 1, projects: 5 },
+        isLoading: false,
+        isError: false,
+      };
+      setUrlParams('collection=investors');
+      render(<MembersQuickFilters totalMembers={27} />);
+
+      const header = summary()!;
+      expect(within(header).getByRole('link', { name: '4 teams' })).toHaveAttribute(
+        'href',
+        '/teams?memberCollection=investors',
+      );
+      expect(within(header).getByRole('link', { name: '5 projects' })).toHaveAttribute(
+        'href',
+        '/projects?memberCollection=investors',
+      );
+      expect(within(header).queryByRole('link', { name: /members/ })).not.toBeInTheDocument();
+      expect(within(header).queryByRole('link', { name: /office hour/ })).not.toBeInTheDocument();
+    });
+
+    it('opens New this month counts with memberCollection=recent', () => {
+      mockStats = {
+        data: { members: 2, teams: 2, officeHoursHeld: 0, projects: 1 },
+        isLoading: false,
+        isError: false,
+      };
+      setUrlParams('isRecent=true');
+      render(<MembersQuickFilters totalMembers={27} />);
+
+      expect(within(summary()!).getByRole('link', { name: '2 teams' })).toHaveAttribute(
+        'href',
+        '/teams?memberCollection=recent',
+      );
+      expect(within(summary()!).getByRole('link', { name: '1 project' })).toHaveAttribute(
+        'href',
+        '/projects?memberCollection=recent',
+      );
+      expect(within(summary()!).queryByRole('link', { name: /members/ })).not.toBeInTheDocument();
+    });
+
     it('shows the non-zero stats as figures, singular for one, and leaves zeros out', () => {
       setUrlParams('collection=investors');
       render(<MembersQuickFilters totalMembers={27} />);
@@ -363,8 +414,8 @@ describe('MembersQuickFilters', () => {
       const figures = within(summary()!)
         .getAllByRole('definition')
         .map((figure) => figure.textContent);
-      expect(terms).toEqual(['members', 'office hour held', 'projects']);
-      expect(figures).toEqual(['12', '1', '5']);
+      expect(terms).toEqual(['members', 'projects', 'office hour held']);
+      expect(figures).toEqual(['12', '5', '1']);
     });
 
     it('keeps the title but no stats when the stats fail', () => {

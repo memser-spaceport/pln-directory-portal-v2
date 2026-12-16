@@ -9,6 +9,7 @@ import { TeamsToolbar } from '@/components/page/teams/TeamsToolbar';
 const onTeamSearch = jest.fn();
 jest.mock('@/analytics/teams.analytics', () => ({ useTeamAnalytics: () => ({ onTeamSearch }) }));
 
+const ADMIN = { uid: 'viewer', rbac: { effectivePermissions: [{ code: 'directory.admin.full' }] } };
 const SEARCHER = { uid: 'viewer', rbac: { effectivePermissions: [{ code: 'team.search.read' }] } };
 
 const setUser = (user: unknown) =>
@@ -27,7 +28,7 @@ describe('TeamsToolbar search', () => {
   });
 
   it('writes what the viewer types to the teams `searchBy` param after the debounce', () => {
-    setUser(SEARCHER);
+    setUser(ADMIN);
     renderToolbar();
 
     fireEvent.change(screen.getByLabelText('Search teams'), { target: { value: ' labs ' } });
@@ -40,7 +41,7 @@ describe('TeamsToolbar search', () => {
   });
 
   it('sends the team search event once per applied search, as the rail search did', () => {
-    setUser({ ...SEARCHER, name: 'Viewer', email: 'viewer@example.com', roles: ['DIRECTORYADMIN'] });
+    setUser({ ...ADMIN, name: 'Viewer', email: 'viewer@example.com', roles: ['DIRECTORYADMIN'] });
     renderToolbar();
 
     fireEvent.change(screen.getByLabelText('Search teams'), { target: { value: 'labs' } });
@@ -60,7 +61,7 @@ describe('TeamsToolbar search', () => {
   });
 
   it('sends no search event for a search that came with the URL', () => {
-    setUser(SEARCHER);
+    setUser(ADMIN);
     act(() => useTeamFilterStore.getState().setAllParams(new URLSearchParams('searchBy=spark')));
     renderToolbar();
     act(() => jest.advanceTimersByTime(700));
@@ -69,7 +70,7 @@ describe('TeamsToolbar search', () => {
   });
 
   it('shows the field filled from the URL and empties it on Clear All', () => {
-    setUser(SEARCHER);
+    setUser(ADMIN);
     act(() => useTeamFilterStore.getState().setAllParams(new URLSearchParams('searchBy=spark')));
     renderToolbar();
 
@@ -80,7 +81,14 @@ describe('TeamsToolbar search', () => {
     expect(screen.getByLabelText('Search teams')).toHaveValue('');
   });
 
-  it('has no search field without the team search permission', () => {
+  it('has no search field for a viewer who can search teams but is not a directory admin', () => {
+    setUser(SEARCHER);
+    renderToolbar();
+
+    expect(screen.queryByLabelText('Search teams')).not.toBeInTheDocument();
+  });
+
+  it('has no search field without directory admin access', () => {
     setUser({ uid: 'viewer', rbac: { effectivePermissions: [] } });
     renderToolbar();
 

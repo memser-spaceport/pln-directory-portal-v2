@@ -30,6 +30,8 @@ export const PILL_OWNED_PARAMS = [
 
 export const RECENT_PILL_PARAMS: PillParams = { isRecent: 'true' };
 
+export const MEMBERS_RECENT_MIN_TOTAL = 2;
+
 /** Roles are a set: the rail's Roles checkboxes may write them in another order. */
 export const SET_PILL_PARAMS = ['roles'];
 

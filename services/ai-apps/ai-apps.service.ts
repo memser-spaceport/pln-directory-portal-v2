@@ -705,6 +705,8 @@ export interface AiAppAudienceMemberView {
   name: string;
   email: string | null;
   image?: string | null;
+  teamName?: string | null;
+  role?: string | null;
 }
 
 export interface AiAppAudienceSettings {

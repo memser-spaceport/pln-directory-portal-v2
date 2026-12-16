@@ -84,6 +84,7 @@ export function ManageAccessModal({ app, onClose, onRedeploy }: Props) {
   // After a Private save on an app still running a pre-access sidecar.
   const [needsRedeploy, setNeedsRedeploy] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isAudienceMenuOpen, setIsAudienceMenuOpen] = useState(false);
   const [isRevealOpen, setIsRevealOpen] = useState(false);
   // `ai-apps-testing-users-opened` fires once per modal open, however often the tab is switched.
   const testingUsersTracked = useRef(false);
@@ -300,7 +301,7 @@ export function ManageAccessModal({ app, onClose, onRedeploy }: Props) {
       onClose={onClose}
       className={s.modal}
       closeOnBackdropClick={false}
-      closeOnEscape={!isSearchOpen && !isRevealOpen}
+      closeOnEscape={!isSearchOpen && !isRevealOpen && !isAudienceMenuOpen}
     >
       <div className={s.content}>
         <div className={s.header}>
@@ -330,7 +331,9 @@ export function ManageAccessModal({ app, onClose, onRedeploy }: Props) {
             <p className={s.helpText}>Preview starts private. Only you can open it until you change this.</p>
           )}
           {renderBody()}
-          {environment === 'prod' && <ProductionAudienceSection appUid={app.uid} />}
+          {environment === 'prod' && (
+            <ProductionAudienceSection appUid={app.uid} onMenuChange={setIsAudienceMenuOpen} />
+          )}
           {app.canDelete === true && <AppAdminsSection appUid={app.uid} />}
         </div>
 

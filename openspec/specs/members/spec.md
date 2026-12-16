@@ -173,19 +173,49 @@ The pills, the collection cards, the "All members N" heading and the collection 
 
 ### Requirement: Loader while the list loads
 
-As on Teams, from the moment the viewer changes a pill, a collection card, a rail filter, the search or the sort until the server's list for those params arrives, the page SHALL show the panel skeleton (`ContentPanelSkeletonLoader`) in place of the toolbar and the list, with the global progress bar. The toolbar and the list SHALL stay mounted but hidden, so the mobile filter sheet stays open. Before the URL sync has read the URL into the filter store, no skeleton shows.
+From the moment the viewer changes a pill, a collection card, a rail filter, the search or the sort until the server's list for those params arrives, the page SHALL keep the old results (the cards, the empty result and the invite prompt) on screen at half opacity, and SHALL show the global progress bar. The search, the pills, the toolbar and the mobile filter bar SHALL not dim. Before the URL sync has read the URL into the filter store, nothing dims (LAB-3650).
 
 #### Scenario: Pill pressed
 
 - **GIVEN** an admin on `/members` with the unfiltered list
-- **WHEN** they press Investors
-- **THEN** the panel skeleton shows until the investors list arrives
+- **WHEN** they press Investors and the investors list arrives within 400ms
+- **THEN** the old cards dim until it arrives, then the investors fade in, and no skeleton shows
+
+### Requirement: Skeleton for a slow list
+
+When the list has not arrived 400ms after the change, the panel skeleton (`ContentPanelSkeletonLoader`) SHALL replace the toolbar and the list until it arrives. The 400ms SHALL count from the first change: more changes while the list loads SHALL NOT restart it. The toolbar and the list SHALL stay mounted but hidden, so the mobile filter sheet stays open (LAB-3650).
+
+#### Scenario: Slow connection
+
+- **GIVEN** a viewer on `/members` on a throttled connection
+- **WHEN** they turn on a rail filter
+- **THEN** the old cards dim, the panel skeleton replaces them 400ms after the change, and the new results fade in when they arrive
 
 #### Scenario: Mobile filter sheet
 
 - **GIVEN** a viewer on `/members` on a phone with the filter sheet open
 - **WHEN** they turn on a filter
-- **THEN** the panel skeleton shows behind the sheet, and the sheet stays open
+- **THEN** the results dim (or the panel skeleton shows) behind the sheet, and the sheet stays open
+
+### Requirement: Members page motion
+
+On the members page only transform and opacity SHALL animate, except the member card's hover ring (150ms, mouse only). New results SHALL fade in over 150ms. The next page of cards SHALL fade in over 150ms, all at once; the first cards of a list SHALL NOT. Typing in the search and keyboard actions SHALL not animate. For a viewer who asks for reduced motion nothing SHALL animate, and the 400ms skeleton wait SHALL still apply (LAB-3650).
+
+#### Scenario: Reduced motion
+
+- **GIVEN** a viewer whose system asks for reduced motion
+- **WHEN** they change a filter on a slow connection
+- **THEN** the old cards dim and the skeleton shows after 400ms, with no fade
+
+### Requirement: Filter sheet motion
+
+The mobile filter sheet (shared by Members, Teams, Deals, AI Apps, All Events and Jobs) and its backdrop SHALL come in together over 250ms on `cubic-bezier(0.23, 1, 0.32, 1)`. On close, the sheet SHALL slide down and fade out with its backdrop over 200ms, and SHALL stay mounted until then. For a viewer who asks for reduced motion, the sheet SHALL open and close at once (LAB-3650).
+
+#### Scenario: Sheet closed
+
+- **GIVEN** a viewer on a phone with the filter sheet open
+- **WHEN** they press Apply filters
+- **THEN** the sheet slides down and fades out with its backdrop, then leaves the page
 
 ### Requirement: Empty result
 

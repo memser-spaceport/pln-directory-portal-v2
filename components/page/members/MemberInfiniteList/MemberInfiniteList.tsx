@@ -1,6 +1,7 @@
 'use client';
 
 import { clsx } from 'clsx';
+import { useState } from 'react';
 import Link from 'next/link';
 import InfiniteScroll from 'react-infinite-scroll-component';
 
@@ -15,6 +16,7 @@ import { MembersMobileFilters } from '@/components/page/members/MembersFilter/Me
 import EmptyResult from '@/components/core/empty-result';
 import { MembersInvitePrompt } from '@/components/page/members/MembersInvitePrompt';
 import { useCanSeeDirectoryCollections } from '@/components/page/DirectoryCollections/hooks/useCanSeeDirectoryCollections';
+import { MembersListResults } from '@/components/page/members/MembersContentLoader';
 
 import MemberGridView from '../member-grid-view';
 import MemberListView from '../member-list-view';
@@ -49,6 +51,13 @@ const MemberInfiniteList = (props: any) => {
     },
   );
 
+  // Cards past the ones this list first showed came from scrolling: they fade in. The first cards never do.
+  const [shownAtFirst, setShownAtFirst] = useState({ members, count: data.length });
+  if (shownAtFirst.members !== members) {
+    setShownAtFirst({ members, count: data.length });
+  }
+  const firstAppendedIndex = shownAtFirst.members === members ? shownAtFirst.count : data.length;
+
   const Loader = VIEW_TYPE_OPTIONS.GRID === viewType ? CardsLoader : ListLoader;
 
   return (
@@ -63,47 +72,50 @@ const MemberInfiniteList = (props: any) => {
       <MembersSearch className={s.mobileSearch} />
       <MembersMobileFilters userInfo={userInfo} isUserLoggedIn={isUserLoggedIn} searchParams={searchParams} />
       {canSeeCollections && <MembersQuickFilters totalMembers={isListAtRest ? totalItems : undefined} />}
-      {members?.length === 0 && <EmptyResult />}
-      <MembersInvitePrompt
-        searchBy={searchParams?.search || searchParams?.searchBy}
-        isUserLoggedIn={!!isUserLoggedIn}
-        resultsCount={members?.length ?? 0}
-      />
-      <InfiniteScroll
-        scrollableTarget="body"
-        loader={null}
-        hasMore={hasNextPage}
-        dataLength={data.length}
-        next={fetchNextPage}
-        style={{ overflow: 'unset' }}
-      >
-        <div
-          className={clsx({
-            [s.grid]: VIEW_TYPE_OPTIONS.GRID === viewType,
-            [s.list]: VIEW_TYPE_OPTIONS.LIST === viewType,
-          })}
+      <MembersListResults>
+        {members?.length === 0 && <EmptyResult />}
+        <MembersInvitePrompt
+          searchBy={searchParams?.search || searchParams?.searchBy}
+          isUserLoggedIn={!!isUserLoggedIn}
+          resultsCount={members?.length ?? 0}
+        />
+        <InfiniteScroll
+          scrollableTarget="body"
+          loader={null}
+          hasMore={hasNextPage}
+          dataLength={data.length}
+          next={fetchNextPage}
+          style={{ overflow: 'unset' }}
         >
-          {data?.map((member) => (
-            <Link
-              prefetch={false}
-              href={`${PAGE_ROUTES.MEMBERS}/${member?.id}`}
-              key={member.id}
-              className={clsx(s.member, {
-                [s.listMember]: VIEW_TYPE_OPTIONS.LIST === viewType,
-              })}
-              onClick={(e) => onMemberOnClickHandler(e, member)}
-            >
-              {VIEW_TYPE_OPTIONS.GRID === viewType && (
-                <MemberGridView isUserLoggedIn={isUserLoggedIn} member={member} />
-              )}
-              {VIEW_TYPE_OPTIONS.LIST === viewType && (
-                <MemberListView isUserLoggedIn={isUserLoggedIn} member={member} />
-              )}
-            </Link>
-          ))}
-          {isFetchingNextPage && <Loader />}
-        </div>
-      </InfiniteScroll>
+          <div
+            className={clsx({
+              [s.grid]: VIEW_TYPE_OPTIONS.GRID === viewType,
+              [s.list]: VIEW_TYPE_OPTIONS.LIST === viewType,
+            })}
+          >
+            {data?.map((member, index) => (
+              <Link
+                prefetch={false}
+                href={`${PAGE_ROUTES.MEMBERS}/${member?.id}`}
+                key={member.id}
+                className={clsx(s.member, {
+                  [s.listMember]: VIEW_TYPE_OPTIONS.LIST === viewType,
+                  [s.appended]: index >= firstAppendedIndex,
+                })}
+                onClick={(e) => onMemberOnClickHandler(e, member)}
+              >
+                {VIEW_TYPE_OPTIONS.GRID === viewType && (
+                  <MemberGridView isUserLoggedIn={isUserLoggedIn} member={member} />
+                )}
+                {VIEW_TYPE_OPTIONS.LIST === viewType && (
+                  <MemberListView isUserLoggedIn={isUserLoggedIn} member={member} />
+                )}
+              </Link>
+            ))}
+            {isFetchingNextPage && <Loader />}
+          </div>
+        </InfiniteScroll>
+      </MembersListResults>
     </div>
   );
 };

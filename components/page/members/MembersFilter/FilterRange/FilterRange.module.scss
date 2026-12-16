@@ -32,7 +32,9 @@
   line-height: 20px;
   cursor: pointer;
   padding: 0;
-  transition: all 0.2s ease;
+  transition:
+    filter 150ms ease,
+    transform 100ms ease-out;
 
   &:hover {
     filter: brightness(0.8);
@@ -44,6 +46,10 @@
 
   &:active {
     transform: scale(0.95);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 
@@ -106,18 +112,23 @@
   border: 2px solid #ffffff;
   border-radius: 50%;
   cursor: grab;
-  transition: all 0.2s ease;
+  transition: transform 150ms ease;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 
-  &:hover {
-    transform: scale(1.1);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      transform: scale(1.1);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
   }
 
   &:active {
     cursor: grabbing;
-    transform: scale(1.15);
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 
   &:focus {
@@ -173,8 +184,21 @@
   box-shadow:
     0 4px 6px -1px var(--transparent-dark-12, rgba(14, 15, 17, 0.12)),
     0 2px 4px -1px var(--transparent-dark-6, rgba(14, 15, 17, 0.06));
+  // `scale`, not `transform`: Base UI places the thumb with an inline `transform`, which would win (LAB-3650).
+  transition: scale 150ms ease;
+
+  // Mouse only: a touch or a key press does not grow it.
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      scale: 1.1;
+    }
+  }
 
   &:has(:focus-visible) {
     outline: 2px solid var(--color-blue);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }

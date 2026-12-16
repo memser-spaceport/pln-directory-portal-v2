@@ -3,3 +3,34 @@
 .content:not([hidden]) {
   display: contents;
 }
+
+// While new results load, the old ones stay and dim; the new ones fade back to full (LAB-3650).
+.results {
+  transition: opacity 150ms ease-out;
+}
+
+.dimmed {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+// Back from behind the skeleton (`hidden` above sets `display: none`, which replays the animation each time).
+.fadeInOnShow {
+  animation: resultsFadeIn 150ms ease-out;
+}
+
+@keyframes resultsFadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results {
+    transition: none;
+  }
+
+  .fadeInOnShow {
+    animation: none;
+  }
+}

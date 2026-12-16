@@ -1,5 +1,10 @@
 @use 'styles/media';
 
+// The sheet and its backdrop move as one: same curve, same times (LAB-3650).
+$sheet-ease: cubic-bezier(0.23, 1, 0.32, 1);
+$sheet-enter: 250ms;
+$sheet-exit: 200ms;
+
 .root {
   display: flex;
   flex-direction: column;
@@ -86,10 +91,14 @@
   font-weight: 500;
   color: #475569;
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition: background-color 150ms ease;
 
   &:hover {
     background: #f8fafc;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 
   &.active {
@@ -160,11 +169,17 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  transition: all 0.2s ease;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
 
   &:hover {
     background: #e2e8f0;
     color: #ef4444;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 
@@ -194,10 +209,14 @@
   font-weight: 500;
   color: #475569;
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition: background-color 150ms ease;
 
   &:hover {
     background: #f8fafc;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 
   &.active {
@@ -215,7 +234,20 @@
   bottom: 0;
   background: rgba(0, 0, 0, 0.5);
   z-index: 1000;
-  animation: fadeIn 0.2s ease-out;
+  transition: opacity $sheet-enter $sheet-ease;
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+  }
+
+  &[data-ending-style] {
+    transition-duration: $sheet-exit;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 .dialogPopup {
@@ -229,9 +261,27 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  animation: slideUp 0.3s ease-out;
   box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
   z-index: 1001;
+  // Base UI keeps the sheet mounted until this has run out on close; with no transition it unmounts at once.
+  transition:
+    transform $sheet-enter $sheet-ease,
+    opacity $sheet-enter $sheet-ease;
+
+  // Slides up from the bottom edge; slides back down and fades out.
+  &[data-starting-style] {
+    transform: translateY(100%);
+  }
+
+  &[data-ending-style] {
+    transform: translateY(100%);
+    opacity: 0;
+    transition-duration: $sheet-exit;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 .dialogHandle {
@@ -269,11 +319,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s ease;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
 
   &:hover {
     background: #f1f5f9;
     color: #0f172a;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 
@@ -293,25 +349,6 @@
   grid-template-columns: 1fr 1fr;
 }
 
-// Animations
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes slideUp {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
 // Responsive adjustments
 @media (min-width: 768px) {
   .dialogPopup {
@@ -326,6 +363,13 @@
     transform: translate(-50%, -50%);
     bottom: auto;
     right: auto;
+
+    // A centred dialog here, not a sheet: it grows in place rather than sliding over the centring.
+    &[data-starting-style],
+    &[data-ending-style] {
+      transform: translate(-50%, -50%) scale(0.95);
+      opacity: 0;
+    }
   }
 }
 

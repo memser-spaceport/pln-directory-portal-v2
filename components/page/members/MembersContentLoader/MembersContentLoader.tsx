@@ -53,6 +53,7 @@ export function MembersContentLoader(props: Props) {
   const isStale = useIsMembersListStale(listSearchParams);
   const storeKey = useFilterStore((state) => toTrackedParamsKey(state.params));
   const requestedKey = useMembersListRequest((state) => state.requestedKey);
+  const setRequestedKey = useMembersListRequest((state) => state.setRequestedKey);
   // The server is rendering the filters on screen: the URL sync has written them.
   const isRequested = isStale && requestedKey === storeKey;
   const [isSlow, setIsSlow] = useState(false);
@@ -66,6 +67,14 @@ export function MembersContentLoader(props: Props) {
   useEffect(() => {
     triggerLoader(isStale);
   }, [isStale]);
+
+  // The list matches the filters (on mount too): that request is done. Keeping its key would let a later pick of the
+  // same filters (after Back, a remount or a demo-day write) count as written at the click, before its URL write.
+  useEffect(() => {
+    if (!isStale && requestedKey !== null) {
+      setRequestedKey(null);
+    }
+  }, [isStale, requestedKey, setRequestedKey]);
 
   // Timed from the URL write of the filters on screen. A newer change waits for its own write; once shown, the skeleton
   // stays until a list matches.

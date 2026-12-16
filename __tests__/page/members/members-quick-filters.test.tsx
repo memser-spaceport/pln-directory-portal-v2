@@ -59,14 +59,33 @@ jest.mock('@/components/page/members/MembersQuickFilters/hooks/useGetMembersPrev
 /** Here the list arrives at once: it follows the store, as the page's list does once the server has answered. */
 function QuickFilters() {
   const params = useFilterStore((state) => state.params);
-  return <MembersQuickFilters totalMembers={27} isListAtRest={countMembersFilters(params) === 0} />;
+  return (
+    <MembersQuickFilters
+      totalMembers={27}
+      isListAtRest={countMembersFilters(params) === 0}
+      listSearchParams={Object.fromEntries(params)}
+    />
+  );
 }
+
+/** The list on screen was rendered for `listQuery`, whatever the store holds; `{ total: undefined }` while it lags. */
+const listAt = (listQuery: string, { total }: { total: number | undefined } = { total: 27 }) => {
+  const listSearchParams = Object.fromEntries(new URLSearchParams(listQuery));
+  return (
+    <MembersQuickFilters
+      totalMembers={total}
+      isListAtRest={countMembersFilters(new URLSearchParams(listQuery)) === 0}
+      listSearchParams={listSearchParams}
+    />
+  );
+};
 
 const setUrlParams = (query: string) => act(() => useFilterStore.getState().setAllParams(new URLSearchParams(query)));
 const storeParams = () => Object.fromEntries(useFilterStore.getState().params);
 const pill = (name: RegExp) => screen.getByRole('button', { name });
-const cards = () =>
-  screen.queryAllByRole('region').filter((region) => !region.getAttribute('aria-label')?.startsWith('About '));
+/** Every region on screen, the pill's "About …" header included, so a header that shows too early is counted. */
+const regions = () => screen.queryAllByRole('region').map((region) => region.getAttribute('aria-label'));
+const cards = () => screen.queryAllByRole('region');
 const allMembersHeading = () => screen.queryByRole('heading', { name: 'All members 27' });
 
 describe('MembersQuickFilters', () => {
@@ -81,18 +100,43 @@ describe('MembersQuickFilters', () => {
     act(() => useMembersFilterHydration.getState().setHydrated(true));
   });
 
-  it('LAB-3650: presses the pill at once, but swaps the cards and the All members heading only when the list arrives', () => {
-    const view = render(<MembersQuickFilters totalMembers={27} isListAtRest />);
-    expect(cards()).toHaveLength(3);
+  it('LAB-3650: presses the pill at once, but swaps the cards, the heading and the header only when the list arrives', () => {
+    const view = render(listAt(''));
+    expect(regions()).toEqual(['Founders', 'Investors', 'Researchers']);
 
     fireEvent.click(pill(/^Founders/));
     expect(pill(/^Founders/)).toHaveAttribute('aria-pressed', 'true');
-    expect(cards()).toHaveLength(3);
+    expect(regions()).toEqual(['Founders', 'Investors', 'Researchers']);
     expect(allMembersHeading()).toBeInTheDocument();
 
-    view.rerender(<MembersQuickFilters totalMembers={undefined} isListAtRest={false} />);
-    expect(cards()).toHaveLength(0);
+    view.rerender(listAt('collection=founders', { total: undefined }));
+    expect(regions()).toEqual(['About Founders']);
     expect(screen.queryByRole('heading', { name: /^All members/ })).not.toBeInTheDocument();
+  });
+
+  it('LAB-3650: switching pills keeps the old header over the old list until the new list arrives', () => {
+    setUrlParams('collection=founders');
+    const view = render(listAt('collection=founders'));
+    expect(regions()).toEqual(['About Founders']);
+
+    fireEvent.click(pill(/^Investors/));
+    expect(pill(/^Investors/)).toHaveAttribute('aria-pressed', 'true');
+    expect(regions()).toEqual(['About Founders']);
+
+    view.rerender(listAt('collection=investors'));
+    expect(regions()).toEqual(['About Investors']);
+  });
+
+  it('LAB-3650: pressing the active pill keeps its header until the unfiltered list arrives with the cards', () => {
+    setUrlParams('collection=founders');
+    const view = render(listAt('collection=founders'));
+
+    fireEvent.click(pill(/^Founders/));
+    expect(pill(/^All$/)).toHaveAttribute('aria-pressed', 'true');
+    expect(regions()).toEqual(['About Founders']);
+
+    view.rerender(listAt(''));
+    expect(regions()).toEqual(['Founders', 'Investors', 'Researchers']);
   });
 
   it('shows nothing until the URL sync has read the URL into the filter store', () => {
@@ -102,13 +146,13 @@ describe('MembersQuickFilters', () => {
     render(<QuickFilters />);
 
     expect(screen.queryByRole('group', { name: 'Quick filters' })).not.toBeInTheDocument();
-    expect(cards()).toHaveLength(0);
+    expect(regions()).toEqual([]);
 
     setUrlParams('collection=investors');
     act(() => useMembersFilterHydration.getState().setHydrated(true));
 
     expect(pill(/^Investors/)).toHaveAttribute('aria-pressed', 'true');
-    expect(cards()).toHaveLength(0);
+    expect(regions()).toEqual(['About Investors']);
   });
 
   it('hides a group whose count is 0', () => {
@@ -296,13 +340,13 @@ describe('MembersQuickFilters', () => {
     setUrlParams(query);
     render(<QuickFilters />);
 
-    expect(cards()).toHaveLength(0);
+    expect(regions().filter((label) => !label?.startsWith('About '))).toEqual([]);
     expect(allMembersHeading()).not.toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Quick filters' })).toBeInTheDocument();
   });
 
   it('shows the All members heading without a count while the list still has a filtered total', () => {
-    render(<MembersQuickFilters totalMembers={undefined} isListAtRest />);
+    render(listAt('', { total: undefined }));
 
     expect(screen.getByRole('heading', { name: 'All members' })).toBeInTheDocument();
     expect(allMembersHeading()).not.toBeInTheDocument();
@@ -322,7 +366,7 @@ describe('MembersQuickFilters', () => {
 
     expect(storeParams()).toEqual({ collection: 'researchers' });
     expect(pill(/^Researchers/)).toHaveAttribute('aria-pressed', 'true');
-    expect(cards()).toHaveLength(0);
+    expect(regions()).toEqual(['About Researchers']);
     expect(allMembersHeading()).not.toBeInTheDocument();
   });
 
@@ -339,7 +383,7 @@ describe('MembersQuickFilters', () => {
   it('Clear All brings back All and the cards', () => {
     setUrlParams('isRecent=true');
     render(<QuickFilters />);
-    expect(cards()).toHaveLength(0);
+    expect(regions()).toEqual(['About New this month']);
 
     act(() => useFilterStore.getState().clearParams());
 
@@ -361,7 +405,7 @@ describe('MembersQuickFilters', () => {
 
       const header = screen.getByRole('region', { name: `About ${title}` });
       expect(within(header).getByRole('heading', { name: title })).toBeInTheDocument();
-      expect(cards()).toHaveLength(0);
+      expect(regions()).toEqual([`About ${title}`]);
       expect(allMembersHeading()).not.toBeInTheDocument();
     });
 

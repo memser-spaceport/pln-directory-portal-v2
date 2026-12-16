@@ -83,15 +83,16 @@ export function FilterStoreUrlSync(props: Props) {
   // Memoized so it can't re-create `writeUrl` on every render.
   const keys = useMemo(() => trackedParams ?? store.trackedParams ?? [], [trackedParams, store]);
 
+  /** Reads the URL into the store; returns the query string (no `?`) the store now matches. */
   const readUrl = useCallback(
-    (search: string) => {
+    (search: string): string => {
       const read = new URLSearchParams(search);
       const normalized = normalizeParams ? normalizeParams(read) : read;
       setAllParams(normalized);
 
       const normalizedString = normalized.toString();
       if (normalizedString === read.toString()) {
-        return;
+        return normalizedString;
       }
 
       lastWritten.current = normalizedString;
@@ -102,6 +103,7 @@ export function FilterStoreUrlSync(props: Props) {
         router.replace(url, { scroll: false });
       }
       onUrlWrite?.(normalizedString);
+      return normalizedString;
     },
     [normalizeParams, setAllParams, strategy, router, onUrlWrite],
   );
@@ -138,13 +140,16 @@ export function FilterStoreUrlSync(props: Props) {
     }
 
     lastObservedUrl.current = urlString;
-    readUrl(urlString);
+    // The URL is this one now, so the next write compares with it: re-picking the filters Back left is a new push.
+    lastWritten.current = readUrl(urlString);
   }, [isHydrated, strategy, urlString, readUrl]);
 
   useLayoutEffect(() => {
     if (!isHydrated || strategy !== 'history') return;
 
-    const onPopState = () => readUrl(window.location.search);
+    const onPopState = () => {
+      lastWritten.current = readUrl(window.location.search);
+    };
     window.addEventListener('popstate', onPopState);
 
     return () => window.removeEventListener('popstate', onPopState);

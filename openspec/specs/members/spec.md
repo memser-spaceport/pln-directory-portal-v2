@@ -173,13 +173,19 @@ The pills, the collection cards, the "All members N" heading and the collection 
 
 ### Requirement: Loader while the list loads
 
-From the moment the viewer changes a pill, a collection card, a rail filter, the search or the sort until the server's list for those params arrives, the page SHALL keep the old results (cards, empty result, invite prompt) on screen at half opacity, from 100ms after the change, with the global progress bar. The toolbar, search, pills and mobile filter bar SHALL not dim. The pills SHALL change at once; the collection cards and the "All members" heading SHALL change with the new list (LAB-3650).
+From the moment the viewer changes a pill, a collection card, a rail filter, the search or the sort until the server's list for those params arrives, the page SHALL keep the old results (cards, empty result, invite prompt) on screen at half opacity, from 100ms after the change, with the global progress bar. The toolbar, search, pills and mobile filter bar SHALL not dim. The pills SHALL change at once; the cards, the "All members" heading and the pill header SHALL follow the new list (LAB-3650).
 
 #### Scenario: Pill pressed
 
 - **GIVEN** an admin on `/members` with the unfiltered list
 - **WHEN** they press Investors, the URL is written 700ms later, and the investors list arrives within 400ms of that
 - **THEN** the Investors pill is pressed at once, the old cards dim until the list arrives, then the investors fade in with their header, and no skeleton shows
+
+#### Scenario: Header waits for the list
+
+- **GIVEN** an admin on `/members` with the Founders list and its header
+- **WHEN** they press Investors
+- **THEN** the "Founders" header stays over the dimmed founders until the investors list arrives, and then the "Investors" header shows with it
 
 ### Requirement: Skeleton for a slow list
 
@@ -202,6 +208,16 @@ When the list has not arrived 400ms after the filter sync writes the URL for the
 - **GIVEN** a viewer on `/members` on a phone with the filter sheet open
 - **WHEN** they turn on a filter
 - **THEN** the results dim (or the skeleton shows) behind the sheet, and the sheet stays open
+
+### Requirement: Only a new URL write starts the skeleton wait
+
+A URL write from before the list last matched the filters (before Back, on an earlier visit, or from a demo-day page) SHALL NOT start the skeleton wait. After Back or Forward, choosing the filters the viewer left SHALL write the URL again (LAB-3650).
+
+#### Scenario: Same filter after Back
+
+- **GIVEN** a viewer who turned on a rail filter, got its list, and went Back to the unfiltered list
+- **WHEN** they turn on the same filter again
+- **THEN** the URL is written again 700ms later, the old cards dim until then, and the skeleton shows only if the list has not arrived 400ms after that write
 
 ### Requirement: Members page motion
 

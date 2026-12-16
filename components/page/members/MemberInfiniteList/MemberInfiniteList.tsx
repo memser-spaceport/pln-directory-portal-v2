@@ -75,7 +75,11 @@ const MemberInfiniteList = (props: any) => {
       <MembersSearch className={s.mobileSearch} />
       <MembersMobileFilters userInfo={userInfo} isUserLoggedIn={isUserLoggedIn} searchParams={searchParams} />
       {canSeeCollections && (
-        <MembersQuickFilters totalMembers={isListAtRest ? totalItems : undefined} isListAtRest={isListAtRest} />
+        <MembersQuickFilters
+          totalMembers={isListAtRest ? totalItems : undefined}
+          isListAtRest={isListAtRest}
+          listSearchParams={searchParams}
+        />
       )}
       <MembersListResults>
         {members?.length === 0 && <EmptyResult />}

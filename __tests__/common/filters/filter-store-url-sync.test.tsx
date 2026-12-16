@@ -135,6 +135,26 @@ describe('FilterStoreUrlSync', () => {
     expect(mockRefresh).not.toHaveBeenCalled();
   });
 
+  it('pushes a filter again after Back left it (LAB-3650)', () => {
+    const view = render(<FilterStoreUrlSync store={useTestStore} />);
+
+    act(() => useTestStore.getState().setParam('search', 'matcher'));
+    flush();
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    // The push lands, then Back returns to the bare URL: Next hands down new search params.
+    setLocation('search=matcher');
+    view.rerender(<FilterStoreUrlSync store={useTestStore} />);
+    setLocation('');
+    view.rerender(<FilterStoreUrlSync store={useTestStore} />);
+    expect(useTestStore.getState().params.get('search')).toBeNull();
+
+    act(() => useTestStore.getState().setParam('search', 'matcher'));
+    flush();
+
+    expect(mockPush).toHaveBeenCalledTimes(2);
+    expect(mockPush).toHaveBeenLastCalledWith('/list?search=matcher', { scroll: false });
+  });
+
   describe('history strategy', () => {
     it('writes with pushState and never touches the router', () => {
       const pushState = jest.spyOn(window.history, 'pushState');
@@ -157,6 +177,26 @@ describe('FilterStoreUrlSync', () => {
       });
 
       expect(useTestStore.getState().params.get('search')).toBe('from-back-button');
+    });
+
+    it('pushes a filter again after Back left it (LAB-3650)', () => {
+      const pushState = jest.spyOn(window.history, 'pushState');
+      render(<FilterStoreUrlSync store={useTestStore} strategy="history" />);
+
+      act(() => useTestStore.getState().setParam('search', 'matcher'));
+      flush();
+      expect(pushState).toHaveBeenCalledTimes(1);
+
+      setLocation('');
+      act(() => {
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+      act(() => useTestStore.getState().setParam('search', 'matcher'));
+      flush();
+
+      expect(pushState).toHaveBeenCalledTimes(2);
+      expect(pushState).toHaveBeenLastCalledWith(null, '', '/list?search=matcher');
+      pushState.mockRestore();
     });
   });
 });

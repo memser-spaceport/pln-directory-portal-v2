@@ -1,9 +1,12 @@
 import { create } from 'zustand';
 
 interface MembersListRequestState {
-  /** The tracked-params key (`toTrackedParamsKey`) of the last URL the filter sync wrote, so the server is rendering it. */
+  /**
+   * The tracked-params key (`toTrackedParamsKey`) of the last URL the filter sync wrote, so the server is rendering it.
+   * The loader clears it once the list on screen matches the filters, so an old write never counts as a new request.
+   */
   requestedKey: string | null;
-  setRequestedKey: (key: string) => void;
+  setRequestedKey: (key: string | null) => void;
 }
 
 /**

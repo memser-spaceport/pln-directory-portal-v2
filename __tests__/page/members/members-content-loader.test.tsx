@@ -181,7 +181,7 @@ describe('MembersContentLoader (LAB-3650: dim at the change, skeleton 400 ms aft
     expect(loaderEvents).toEqual([false, true, false]);
   });
 
-  it('keeps the list mounted, dimmed and then behind the skeleton, so the mobile filter sheet inside stays open', () => {
+  it('keeps the list mounted, dimmed and then behind the skeleton, so the cards keep their state', () => {
     renderLoader('search=mira');
     const shown = list();
 

@@ -6,6 +6,7 @@ import { useMembersFilterHydration } from '@/services/members/useMembersFilterHy
 import { useMembersListRequest } from '@/services/members/useMembersListRequest';
 import { MembersFilterUrlSync } from '@/components/page/members/MembersFilterUrlSync';
 import { MembersContentLoader, MembersListResults } from '@/components/page/members/MembersContentLoader';
+import { toTrackedParamsKey } from '@/components/page/members/MembersContentLoader/utils/toTrackedParamsKey';
 
 /*
  * LAB-3650 review: the real URL sync writes the URL 700 ms after a filter change, and the server renders the list only
@@ -14,10 +15,11 @@ import { MembersContentLoader, MembersListResults } from '@/components/page/memb
 
 const push = jest.fn();
 const refresh = jest.fn();
+let mockSearch = '';
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push, replace: jest.fn(), refresh, prefetch: jest.fn() }),
   usePathname: () => '/members',
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(mockSearch),
 }));
 jest.mock('@/analytics/members.analytics', () => ({
   useMemberAnalytics: () => ({ onMembersFiltersChange: jest.fn() }),
@@ -39,11 +41,18 @@ const ui = (listQuery: string) => (
 const skeleton = () => screen.queryByTestId('panel-skeleton');
 const isDimmed = () => screen.getByText('members list').parentElement?.getAttribute('data-loading') === 'dimmed';
 const wait = (ms: number) => act(() => jest.advanceTimersByTime(ms));
+/** Next commits a navigation (a push landing, or Back): the URL, `useSearchParams` and the list change together. */
+const commit = (view: ReturnType<typeof render>, query: string) => {
+  mockSearch = query;
+  window.history.replaceState(null, '', query ? `/members?${query}` : '/members');
+  view.rerender(ui(query));
+};
 
 describe('Members loader with the real URL sync (LAB-3650)', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     push.mockClear();
+    mockSearch = '';
     act(() => {
       useFilterStore.getState().setAllParams(new URLSearchParams());
       useMembersFilterHydration.getState().setHydrated(false);
@@ -54,6 +63,53 @@ describe('Members loader with the real URL sync (LAB-3650)', () => {
   afterEach(() => {
     jest.useRealTimers();
     window.history.replaceState(null, '', '/');
+  });
+
+  it('does not count an old write of the same filters (a remount, a demo-day page) as the request', () => {
+    // An earlier visit wrote topics=AI; this /members visit starts unfiltered.
+    act(() => useMembersListRequest.getState().setRequestedKey(toTrackedParamsKey(new URLSearchParams('topics=AI'))));
+    render(ui(''));
+
+    act(() => useFilterStore.getState().setParam('topics', 'AI'));
+    wait(699);
+    expect(push).not.toHaveBeenCalled();
+    expect(skeleton()).not.toBeInTheDocument();
+    expect(isDimmed()).toBe(true);
+
+    wait(1);
+    expect(push).toHaveBeenCalledWith('/?topics=AI', { scroll: false });
+    wait(399);
+    expect(skeleton()).not.toBeInTheDocument();
+    wait(1);
+    expect(skeleton()).toBeInTheDocument();
+  });
+
+  it('after Back, picking the same filter again pushes it and times the skeleton from that push', () => {
+    const view = render(ui(''));
+    act(() => useFilterStore.getState().setParam('topics', 'AI'));
+    wait(700);
+    expect(push).toHaveBeenCalledTimes(1);
+    commit(view, 'topics=AI');
+    wait(100);
+
+    commit(view, ''); // Back, from the router cache
+    expect(useFilterStore.getState().params.toString()).toBe('');
+    expect(isDimmed()).toBe(false);
+
+    act(() => useFilterStore.getState().setParam('topics', 'AI'));
+    wait(699);
+    expect(skeleton()).not.toBeInTheDocument();
+    expect(push).toHaveBeenCalledTimes(1);
+    wait(1);
+    expect(push).toHaveBeenCalledTimes(2);
+    wait(399);
+    expect(skeleton()).not.toBeInTheDocument();
+    wait(1);
+    expect(skeleton()).toBeInTheDocument();
+
+    commit(view, 'topics=AI');
+    expect(skeleton()).not.toBeInTheDocument();
+    expect(isDimmed()).toBe(false);
   });
 
   it('dims at the change, writes the URL at 700 ms, and shows the skeleton only 400 ms after that', () => {

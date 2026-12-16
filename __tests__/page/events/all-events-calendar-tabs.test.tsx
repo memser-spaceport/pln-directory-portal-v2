@@ -54,6 +54,10 @@ const pastEvents: { state: Query<AllEventsItem[]>; enabled: boolean[] } = {
   state: { data: undefined, isError: false, isFetching: false },
   enabled: [],
 };
+// The Event contributors tiles (LAB-3646) load their own summary; covered in event-contributors-section.test.tsx.
+jest.mock('@/services/events/hooks/useContributorsSummary', () => ({
+  useContributorsSummary: () => ({ data: undefined }),
+}));
 jest.mock('@/services/events/hooks/usePastEvents', () => ({
   // As React Query has it: a query that is switched off has no data and nothing under way.
   usePastEvents: (enabled: boolean) => {

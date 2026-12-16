@@ -109,6 +109,10 @@ jest.mock('@/services/events/hooks/useMyUpcomingEventUids', () => ({
   },
 }));
 // LAB-3418: past events have their own suite (all-events-past.test.tsx); here there are none.
+// The Event contributors tiles (LAB-3646): only where they go here; their own suite is event-contributors-section.test.tsx.
+jest.mock('@/components/page/events/contributors/EventContributorsSection', () => ({
+  EventContributorsSection: () => <div data-testid="event-contributors" />,
+}));
 jest.mock('@/services/events/hooks/usePastEvents', () => ({ usePastEvents: () => ({ data: [] }) }));
 jest.mock('@/services/events/hooks/useMyPastEventUids', () => ({ useMyPastEventUids: () => ({ data: [] }) }));
 jest.mock('@tanstack/react-query', () => ({
@@ -1988,5 +1992,36 @@ describe('the share tip', () => {
     neurotech();
     expect(screen.queryByTestId('events-share-banner')).toBeNull();
     expect(screen.queryByText(/The link opens this view:/)).toBeNull();
+  });
+});
+
+describe('Event contributors (LAB-3646)', () => {
+  const tiles = () => screen.queryByTestId('event-contributors');
+
+  it('sits under the List, after the events', () => {
+    renderPage();
+    const list = document.querySelector('[data-live-start]') as HTMLElement;
+    expect(tiles()).toBeInTheDocument();
+    expect(list.compareDocumentPosition(tiles() as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('is under the List on Past too', () => {
+    renderPage({}, '/events/all?when=past');
+    expect(tiles()).toBeInTheDocument();
+  });
+
+  it('is not in Calendar', () => {
+    renderPage({}, '/events/all?view=calendar');
+    expect(tiles()).toBeNull();
+  });
+
+  it('is not in the embed', () => {
+    renderPage({ embed: true }, '/events/embed');
+    expect(tiles()).toBeNull();
+  });
+
+  it('is not on the error state', () => {
+    renderPage({ result: { ok: false } });
+    expect(tiles()).toBeNull();
   });
 });

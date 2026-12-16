@@ -83,6 +83,7 @@
 }
 
 .chips.chips {
+  position: relative; // a chip that leaves is popped out (position: absolute) against the row
   margin-top: 16px;
 }
 
@@ -115,6 +116,33 @@
   font-size: 14px;
   line-height: 20px;
   color: var(--foreground-neutral-secondary, #455468);
+  animation: fadeIn 150ms ease-out both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* The cards' entrance (LAB-3648): the first 12 rise 8px and fade in, 25ms apart (the delay is on each card). */
+.cardEnter {
+  animation: cardRise 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes cardRise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
 }
 
 .grid {

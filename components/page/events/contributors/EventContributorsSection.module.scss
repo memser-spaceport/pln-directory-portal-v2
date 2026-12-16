@@ -162,23 +162,26 @@ $rim-size-mobile: 95% 60%;
     background-color 0.25s ease,
     border-color 0.25s ease,
     box-shadow 0.25s ease,
-    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
 
   /* Hover (2026-12-15, "make more elaborated hover"): the card lifts and brightens, the arrow's
      circle fills brand and nudges right. The mosaic stays still ("don't move images tiles on
-     hover"). Reduced motion keeps only colour + shadow. */
-  &:hover {
-    transform: translateY(-4px);
-    border-color: rgba(255, 255, 255, 0.24);
-    background: rgba(255, 255, 255, 0.1);
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.32);
-  }
+     hover"). Reduced motion keeps only colour + shadow. Only for a mouse (LAB-3648): a tap on a
+     touch screen would leave the tile lifted. */
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.32);
+    }
 
-  &:hover .tileGo {
-    background: var(--background-brand-primary, #1b4dff);
-    border-color: transparent;
-    color: var(--foreground-base-white, #ffffff);
-    transform: translateX(4px);
+    &:hover .tileGo {
+      background: var(--background-brand-primary, #1b4dff);
+      border-color: transparent;
+      color: var(--foreground-base-white, #ffffff);
+      transform: translateX(4px);
+    }
   }
 
   &:active {
@@ -290,7 +293,7 @@ $rim-size-mobile: 95% 60%;
     background-color 0.2s ease,
     color 0.2s ease,
     border-color 0.2s ease,
-    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .tileChevron {

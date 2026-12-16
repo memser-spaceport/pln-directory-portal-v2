@@ -1,0 +1,19 @@
+/* The sliding pill (LAB-3648): one element under the pressed option's label. The caller's classes give the track, the
+   options and the pill's look; this only places the pill. */
+
+/* The track is the pill's stacking context: the pill (z-index -1) paints over the track's background and under every
+   option's label, also while it slides across a neighbour. */
+.track {
+  isolation: isolate;
+}
+
+.option {
+  position: relative;
+}
+
+.pill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+}

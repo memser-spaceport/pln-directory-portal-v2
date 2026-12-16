@@ -1,6 +1,6 @@
 import React from 'react';
 import '@testing-library/jest-dom';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 import { ContributorsPage } from '@/components/page/events/contributors/ContributorsPage';
 import {
@@ -21,6 +21,12 @@ const analytics = {
   onEventsContributorsCardClicked: jest.fn(),
 };
 jest.mock('@/analytics/events.analytics', () => ({ useEventsAnalytics: () => analytics }));
+
+let mockReducedMotion = false;
+jest.mock('framer-motion', () => ({
+  ...jest.requireActual('framer-motion'),
+  useReducedMotion: () => mockReducedMotion,
+}));
 
 // Next feeds native history writes and Back / Forward into useSearchParams; this stands in for that router: the hook
 // follows window.location and updates on popstate and on each write the page (or a "navigation") makes.
@@ -66,6 +72,7 @@ const historyTo = (url: string) =>
   });
 
 beforeEach(() => {
+  mockReducedMotion = false;
   Object.values(analytics).forEach((fn) => fn.mockClear());
   replaceState.mockClear();
   // Next keeps its own state in history (`__NA`); the page must not hand it back with a new URL.
@@ -301,7 +308,7 @@ describe('the rail', () => {
   });
 
   it('searches name, role, team and city, and never sends the text', async () => {
-    jest.useFakeTimers();
+    jest.useFakeTimers({ doNotFake: ['queueMicrotask'] });
     try {
       renderPage();
       fireEvent.change(within(rail()).getByPlaceholderText('Name, team or city'), { target: { value: 'filecoin' } });
@@ -375,7 +382,7 @@ describe('clearing', () => {
     ["the phone sheet's footer", () => inSheet(2)],
     ['the empty state', async () => within(screen.getByRole('main')).getByRole('button', { name: 'Clear filters' })],
   ])('records each set filter as emptied, once, from %s', async (_, control) => {
-    jest.useFakeTimers();
+    jest.useFakeTimers({ doNotFake: ['queueMicrotask'] });
     try {
       renderPage();
       check('Hosts');
@@ -409,7 +416,7 @@ describe('clearing', () => {
 });
 
 describe('chips', () => {
-  it('shows each applied value (focus by its name), removes one, and clears all', () => {
+  it('shows each applied value (focus by its name), removes one, and clears all', async () => {
     renderPage();
     check('Hosts');
     check('Neurotech');
@@ -429,8 +436,25 @@ describe('chips', () => {
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Applied filters' })).getByRole('button', { name: 'Clear all' }),
     );
-    expect(screen.queryByRole('group', { name: 'Applied filters' })).not.toBeInTheDocument();
+    // The row fades out with its chips (LAB-3648): still there right after the press, then it leaves the page.
+    expect(screen.getByRole('group', { name: 'Applied filters' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Applied filters' })).not.toBeInTheDocument());
     expect(resultLine()).toHaveTextContent('5 people');
+  });
+
+  // With no exit, the row goes within a promise tick; with one, it is still on screen after that tick.
+  it.each([
+    ['reduced motion: the row goes at once', true],
+    ['otherwise the row stays for its exit', false],
+  ])('after the last chip is removed, %s', async (_, reduced) => {
+    mockReducedMotion = reduced;
+    renderPage();
+    check('Hosts');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove filter Hosts' }));
+    await act(async () => {});
+    const row = screen.queryByRole('group', { name: 'Applied filters' });
+    if (reduced) expect(row).not.toBeInTheDocument();
+    else expect(row).toBeInTheDocument();
   });
 
   it('shows no chips with no filters', () => {

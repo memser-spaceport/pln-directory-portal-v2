@@ -1,0 +1,65 @@
+import React from 'react';
+import '@testing-library/jest-dom';
+import { act, render } from '@testing-library/react';
+
+import { PillSwitch } from '@/components/ui/PillSwitch';
+
+/* LAB-3648: the pill slides only when the selected option changes. Real framer-motion; jsdom has no layout, so the
+   rects are made up: options are 100px wide, after a sibling whose width moves the whole switch. */
+
+const rect = (x: number, width: number) =>
+  ({ x, y: 0, left: x, top: 0, width, height: 30, right: x + width, bottom: 30, toJSON: () => ({}) }) as DOMRect;
+
+beforeEach(() => {
+  jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const button = this.closest('button');
+    const sibling = document.querySelector<HTMLElement>('[data-sibling]');
+    if (!button?.parentElement || !sibling) return rect(0, 0);
+    const index = Array.from(button.parentElement!.children).indexOf(button);
+    return rect(parseFloat(sibling.style.width) + index * 100, 100);
+  });
+});
+afterEach(() => jest.restoreAllMocks());
+
+function Page({ sibling, value }: { sibling: number; value: 'a' | 'b' }) {
+  return (
+    <>
+      <div data-sibling style={{ width: sibling }} />
+      <PillSwitch
+        kind="toggle"
+        label="View"
+        options={[
+          { value: 'a', label: 'A' },
+          { value: 'b', label: 'B' },
+        ]}
+        value={value}
+        onChange={() => {}}
+      />
+    </>
+  );
+}
+
+const pill = () => document.querySelector<HTMLElement>('button > span[aria-hidden]')!;
+/** A few animation frames: well inside the pill's 0.25s spring. */
+const frames = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 60)));
+/** How far left or right of its option the pill is drawn. */
+const offset = () => Number(/translate(?:3d|X)?\((-?[\d.]+)px/.exec(pill().style.transform)?.[1] ?? 0);
+
+it('stays on its option when the switch moves and the value does not', async () => {
+  const { rerender } = render(<Page sibling={0} value="a" />);
+  await frames();
+  rerender(<Page sibling={24} value="a" />);
+  await frames();
+  expect(pill().style.transform).toMatch(/^(none)?$/);
+});
+
+it('slides from the old option to the new one, from where the switch is now', async () => {
+  const { rerender } = render(<Page sibling={0} value="a" />);
+  await frames();
+  rerender(<Page sibling={24} value="a" />);
+  await frames();
+  rerender(<Page sibling={24} value="b" />);
+  await frames();
+  expect(offset()).toBeLessThan(0);
+  expect(offset()).toBeGreaterThan(-100);
+});

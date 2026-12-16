@@ -51,7 +51,8 @@ it.each([
 });
 
 it.each([
-  ['List | Calendar | Map', page, '.viewBtn', '.viewBtnActive'],
+  // LAB-3648: the view switch's white and shadow are its sliding pill's (PillSwitch); the active tab keeps its colour.
+  ['List | Calendar | Map', page, '.viewBtn', '.viewPill'],
   ['Week | Month', calendar, '.mode', '.modeActive'],
 ])('%s: the active tab is white with a shadow, and focus shows', (_name, sheet, tab, active) => {
   expect(rules(sheet, active)).toContain('background: var(--background-base-white, #ffffff);');
@@ -59,6 +60,10 @@ it.each([
   expect(rules(sheet, `${tab}:focus-visible`)).toContain(
     'outline: 2px solid var(--foreground-brand-primary, #1b4dff);',
   );
+});
+
+it("LAB-3648: the view switch's active tab keeps its dark label", () => {
+  expect(rules(page, '.viewBtnActive')).toContain('color: var(--foreground-neutral-primary, #0a0c11);');
 });
 
 it('keeps the pill in the flow of its line, so the time wraps beside it', () => {

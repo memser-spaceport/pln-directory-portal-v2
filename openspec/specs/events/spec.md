@@ -1949,6 +1949,39 @@ From 1024px, opening the filter rail SHALL slide it in from the left in 200ms wh
 - **WHEN** they open the rail or pick a filter
 - **THEN** the rail and the events appear in place at once
 
+### Requirement: The sliding pill of the view switches
+
+The white of the selected tab in All Events' view switch (List · Calendar · Map) and in the Event contributors' People | Teams switch SHALL be one pill that slides to the tab pressed, on a 0.25s spring with no bounce, moving only by transform (LAB-3648). Each switch SHALL keep its own pill, its roles, names, labels, sizes and colours. For a visitor who asks for reduced motion the pill SHALL jump.
+
+#### Scenario: Switch to Calendar
+
+- **GIVEN** a visitor on `/events/all` in List at 1440px
+- **WHEN** they press Calendar
+- **THEN** the white pill slides from List to Calendar, and the Calendar opens as before
+
+### Requirement: Event contributors motion
+
+On `/events/contributors` the first 12 cards SHALL fade in and rise 8px over 200ms, 25ms apart, on the first paint and on each People | Teams switch; later cards SHALL show at once, and so SHALL every card a filter or the search brings (LAB-3648). The server's HTML SHALL show the cards without waiting for the page's script. A card SHALL shrink to 98% while pressed.
+
+A chip SHALL scale in from 95% and fade in over 150ms and fade out over 120ms while the chips after it slide over in 200ms. The empty state SHALL fade in over 150ms. On All Events each contributors tile's pictures SHALL fade in and rise over 300ms, 20ms apart, the first time the tile scrolls into view; a tile SHALL lift on hover only with a mouse. All of it SHALL move only by transform and opacity, and nothing SHALL move for a visitor who asks for reduced motion.
+
+#### Scenario: Cards on a tab switch
+
+- **GIVEN** a visitor on People at 1440px
+- **WHEN** they press Teams
+- **THEN** the first 12 team cards rise in one after the other, and the rest are there at once
+
+#### Scenario: A filter swaps the cards in place
+
+- **WHEN** the visitor ticks Hosts
+- **THEN** the cards change with no entrance
+
+#### Scenario: Reduced motion on the contributors page
+
+- **GIVEN** the visitor's system asks for reduced motion
+- **WHEN** they open `/events/contributors` and switch to Teams
+- **THEN** the cards and the pill appear in place at once
+
 ### Requirement: The Event contributors page
 
 `/events/contributors` SHALL show "Event contributors": the members (People) and the teams (Teams) who hosted, spoke at or sponsored an event, counted over all time, in the API's order (LAB-3646). People SHALL open by default and Teams on `?tab=teams`; switching SHALL write or drop `tab` without a new history entry, and the tab on show SHALL always be the address's, after Back too. From 1024px a People | Teams switch shows the counts; below, the filter bar's "Show:" menu. The page is public.

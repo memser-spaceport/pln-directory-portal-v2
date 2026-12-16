@@ -1,14 +1,16 @@
 'use client';
 
 import clsx from 'clsx';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { useEventsAnalytics } from '@/analytics/events.analytics';
 import { MobileFilterWrapper } from '@/components/common/filters/MobileFilterWrapper';
 import DashboardPagesLayout from '@/components/core/dashboard-pages-layout/DashboardPagesLayout';
 import { CloseIcon } from '@/components/icons';
 import { BackButton } from '@/components/ui/BackButton';
+import { PillSwitch } from '@/components/ui/PillSwitch';
 import {
   CONTRIBUTOR_CHIP_KEYS,
   type ContributorChipKey,
@@ -34,12 +36,21 @@ import { ContributorCard } from './ContributorCard';
 import { ContributorsRail } from './ContributorsRail';
 import s from './ContributorsPage.module.scss';
 
-const TAB_OPTIONS = [
+const TAB_OPTIONS: { value: ContributorsTab; label: string }[] = [
   { value: 'people', label: 'People' },
   { value: 'teams', label: 'Teams' },
 ];
 
-const TABS: ContributorsTab[] = ['people', 'teams'];
+/* Motion (LAB-3648). The chips scale in and the rest slide over; off when the visitor asks for reduced motion. The
+   People | Teams pill is PillSwitch's; the cards' entrance is CSS (see ContributorsResults). */
+const CHIP_ENTER = { duration: 0.15, ease: 'easeOut', layout: { duration: 0.2, ease: 'easeInOut' } } as const;
+const CHIP_EXIT = { opacity: 0, scale: 0.95, transition: { duration: 0.12, ease: 'easeOut' } } as const;
+
+/** The cards that rise in on the first paint and on a tab switch; the rest are there at once. */
+const CARDS_ANIMATED = 12;
+const CARD_STAGGER_MS = 25;
+/** The last animated card's delay plus its 200ms rise, and a frame or so to spare. */
+const ENTRANCE_MS = (CARDS_ANIMATED - 1) * CARD_STAGGER_MS + 200 + 100;
 
 /** A chip's text: a focus area by its name, anything else as it is. */
 const chipLabel = (key: ContributorChipKey, value: string) => (key === 'focus' ? focusAreaName(value) : value);
@@ -60,6 +71,7 @@ export function ContributorsPage({
   now: number;
 }) {
   const analytics = useEventsAnalytics();
+  const reduceMotion = useReducedMotion();
 
   // The tab is the address's: a switch writes ?tab= with replaceState, which Next feeds into useSearchParams, so Back
   // to `?tab=teams` and a link to the bare page (the navbar's) both show the tab their address names. `null`, never
@@ -106,7 +118,11 @@ export function ContributorsPage({
     decodeFilterValues(params.get(key)).map((value) => ({ key, value })),
   );
   const removeChip = (chip: { key: ContributorChipKey; value: string }) => {
-    const rest = decodeFilterValues(params.get(chip.key)).filter((v) => v !== chip.value);
+    // A chip that is leaving still shows for its exit, with the handler of its last render: read the store, not that
+    // render's params, so a second press on it records nothing.
+    const values = decodeFilterValues(useContributorsFilterStore.getState().params.get(chip.key));
+    if (!values.includes(chip.value)) return;
+    const rest = values.filter((v) => v !== chip.value);
     setParam(chip.key, rest.length ? encodeFilterValues(rest) : undefined);
     track(chip.key, rest.length);
   };
@@ -135,21 +151,26 @@ export function ContributorsPage({
       </header>
 
       {/* People | Teams: the events page's segmented switch, with counts. Below 1024px it moves into the filter bar's
-          right-hand menu, as the events page's view switch does. */}
-      <div className={clsx(ep.viewSwitch, s.tabs)} role="group" aria-label="Contributors">
-        {TABS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            aria-pressed={tab === t}
-            className={clsx(ep.viewBtn, tab === t && ep.viewBtnActive)}
-            onClick={() => onTab(t)}
-          >
-            {t === 'people' ? 'People' : 'Teams'}
-            <span className={s.tabCount}>{t === 'people' ? people.length : teams.length}</span>
-          </button>
-        ))}
-      </div>
+          right-hand menu, as the events page's view switch does. Its white pill slides to the tab pressed (LAB-3648). */}
+      <PillSwitch
+        kind="toggle"
+        label="Contributors"
+        options={TAB_OPTIONS.map((option) => ({
+          value: option.value,
+          label: (
+            <>
+              {option.label}
+              <span className={s.tabCount}>{option.value === 'people' ? people.length : teams.length}</span>
+            </>
+          ),
+        }))}
+        value={tab}
+        onChange={onTab}
+        className={clsx(ep.viewSwitch, s.tabs)}
+        optionClassName={ep.viewBtn}
+        activeOptionClassName={ep.viewBtnActive}
+        pillClassName={ep.viewPill}
+      />
 
       <div className={s.mobileFilters}>
         <MobileFilterWrapper
@@ -165,21 +186,38 @@ export function ContributorsPage({
 
       {chips.length > 0 && (
         <div className={clsx(ep.chips, s.chips)} role="group" aria-label="Applied filters">
-          {chips.map((chip) => (
-            <button
-              key={`${chip.key}:${chip.value}`}
-              type="button"
-              className={ep.chip}
-              onClick={() => removeChip(chip)}
-              aria-label={`Remove filter ${chipLabel(chip.key, chip.value)}`}
-            >
-              {chipLabel(chip.key, chip.value)}
-              <CloseIcon width={12} height={12} className={ep.chipX} />
-            </button>
-          ))}
-          <button type="button" className={s.clear} onClick={clearFilters}>
+          {/* popLayout: a removed chip leaves the row at once, and the chips after it slide over (LAB-3648). */}
+          <AnimatePresence mode="popLayout">
+            {chips.map((chip) => (
+              <motion.button
+                key={`${chip.key}:${chip.value}`}
+                type="button"
+                className={ep.chip}
+                onClick={() => removeChip(chip)}
+                aria-label={`Remove filter ${chipLabel(chip.key, chip.value)}`}
+                {...(reduceMotion
+                  ? { initial: false }
+                  : {
+                      layout: true,
+                      initial: { opacity: 0, scale: 0.95 },
+                      animate: { opacity: 1, scale: 1 },
+                      exit: CHIP_EXIT,
+                      transition: CHIP_ENTER,
+                    })}
+              >
+                {chipLabel(chip.key, chip.value)}
+                <CloseIcon width={12} height={12} className={ep.chipX} />
+              </motion.button>
+            ))}
+          </AnimatePresence>
+          <motion.button
+            type="button"
+            className={s.clear}
+            onClick={clearFilters}
+            {...(reduceMotion ? { initial: false } : { layout: true, transition: CHIP_ENTER })}
+          >
             Clear all
-          </button>
+          </motion.button>
         </div>
       )}
 
@@ -188,26 +226,15 @@ export function ContributorsPage({
         {tab === 'people' ? (shown.length === 1 ? 'person' : 'people') : shown.length === 1 ? 'team' : 'teams'}
       </p>
 
-      {shown.length ? (
-        <ul className={s.grid}>
-          {shown.map((contributor) => (
-            <li key={contributor.uid}>
-              <ContributorCard
-                contributor={contributor}
-                now={now}
-                onOpen={() => analytics.onEventsContributorsCardClicked({ tab })}
-              />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className={s.empty}>
-          No {tab === 'people' ? 'people' : 'teams'} match.{' '}
-          <button type="button" className={s.clear} onClick={clearFilters}>
-            Clear filters
-          </button>
-        </p>
-      )}
+      {/* Keyed on the tab: a switch mounts it again, so the cards rise in again; a filter change keeps it. */}
+      <ContributorsResults
+        key={tab}
+        tab={tab}
+        shown={shown}
+        now={now}
+        onOpen={() => analytics.onEventsContributorsCardClicked({ tab })}
+        onClear={clearFilters}
+      />
     </div>
   );
 
@@ -215,5 +242,59 @@ export function ContributorsPage({
     <div className={s.shell}>
       <DashboardPagesLayout filters={<div className={ep.railWrap}>{rail()}</div>} content={content} />
     </div>
+  );
+}
+
+/**
+ * The cards, or the empty state (LAB-3648 motion). The first 12 cards rise in, 25ms apart, as this mounts: on the
+ * first paint and on each tab switch. The entrance is CSS, so the server's HTML plays it at first paint without
+ * waiting for the page's script, and `prefers-reduced-motion` turns it off before any script runs. After it, the class
+ * goes, so the cards a filter or the search brings in are there at once. The empty state fades in on its own.
+ */
+function ContributorsResults({
+  tab,
+  shown,
+  now,
+  onOpen,
+  onClear,
+}: {
+  tab: ContributorsTab;
+  shown: (ContributorPerson | ContributorTeam)[];
+  now: number;
+  onOpen: () => void;
+  onClear: () => void;
+}) {
+  const [entering, setEntering] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setEntering(false), ENTRANCE_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  if (!shown.length) {
+    return (
+      <p className={s.empty}>
+        No {tab === 'people' ? 'people' : 'teams'} match.{' '}
+        <button type="button" className={s.clear} onClick={onClear}>
+          Clear filters
+        </button>
+      </p>
+    );
+  }
+
+  return (
+    <ul className={s.grid}>
+      {shown.map((contributor, index) => {
+        const rise = entering && index < CARDS_ANIMATED;
+        return (
+          <li
+            key={contributor.uid}
+            className={rise ? s.cardEnter : undefined}
+            style={rise ? { animationDelay: `${index * CARD_STAGGER_MS}ms` } : undefined}
+          >
+            <ContributorCard contributor={contributor} now={now} onOpen={onOpen} />
+          </li>
+        );
+      })}
+    </ul>
   );
 }

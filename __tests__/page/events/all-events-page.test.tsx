@@ -436,6 +436,8 @@ describe('the Live pill (LAB-3425)', () => {
     const one = renderPage({ result: { ok: true, items: around().slice(0, 1) } });
     const withOne = jest.getTimerCount();
     one.unmount();
+    // The view switch's pill (framer-motion, LAB-3648) has one animation frame queued; let it run out.
+    act(() => jest.advanceTimersByTime(20));
     expect(jest.getTimerCount()).toBe(before);
     render3();
     expect(jest.getTimerCount()).toBe(withOne);
@@ -506,6 +508,38 @@ describe('the switches are tabs (LAB-3425)', () => {
       expect(tab).toHaveFocus();
       expect(tab.tabIndex).toBe(0);
     });
+  });
+
+  // LAB-3648: the view switch's white is one pill that slides (PillSwitch); the switch does what it did before.
+  it('moves the view, the address and the pill on a press, records it once, and nothing for the view on show', () => {
+    renderPage();
+    const viewTab = (name: string) => within(screen.getByRole('tablist', { name: 'View' })).getByRole('tab', { name });
+    const pills = () => screen.getByRole('tablist', { name: 'View' }).querySelectorAll('[class*="viewPill"]');
+    expect(pills()).toHaveLength(1);
+    expect(viewTab('List')).toContainElement(pills()[0] as HTMLElement);
+
+    fireEvent.click(viewTab('Calendar'));
+    act(() => jest.runOnlyPendingTimers());
+    expect(storeParams().get('view')).toBe('calendar');
+    expect(new URLSearchParams(window.location.search).get('view')).toBe('calendar');
+    expect(analytics.onEventsViewChanged).toHaveBeenCalledTimes(1);
+    expect(analytics.onEventsViewChanged).toHaveBeenLastCalledWith({ view: 'calendar', mode: 'month' });
+    expect(viewTab('Calendar')).toHaveAttribute('aria-selected', 'true');
+    expect(viewTab('Calendar').className).toContain('viewBtnActive');
+    expect(viewTab('List').className).not.toContain('viewBtnActive');
+    expect(pills()).toHaveLength(1);
+    expect(viewTab('Calendar')).toContainElement(pills()[0] as HTMLElement);
+    expect(screen.getByTestId('events-calendar')).toBeInTheDocument();
+
+    fireEvent.click(viewTab('Calendar'));
+    expect(analytics.onEventsViewChanged).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(viewTab('List'));
+    act(() => jest.runOnlyPendingTimers());
+    expect(storeParams().get('view')).toBeNull();
+    expect(new URLSearchParams(window.location.search).get('view')).toBeNull();
+    expect(analytics.onEventsViewChanged).toHaveBeenLastCalledWith({ view: 'list' });
+    expect(viewTab('List')).toContainElement(pills()[0] as HTMLElement);
   });
 });
 

@@ -1,6 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
+import { motion, useReducedMotion } from 'framer-motion';
 import Link from 'next/link';
 
 import { useEventsAnalytics } from '@/analytics/events.analytics';
@@ -28,6 +29,11 @@ const TILES: { key: ContributorsTab; href: string; title: string; line: string; 
   },
 ];
 
+/* The mosaic's entrance (LAB-3648): the first time it scrolls into view, each picture fades in and rises 8px over
+   300ms, 20ms after the one before. */
+const CELL_VARIANTS = { hidden: { opacity: 0, y: 8 }, shown: { opacity: 1, y: 0 } };
+const CELL_STAGGER_S = 0.02;
+
 /** The summary's two tiles, or null for anything else (a body of another shape never paints a broken tile). */
 const isSummary = (data: unknown): data is ContributorsSummary => {
   const d = data as ContributorsSummary | undefined;
@@ -42,6 +48,7 @@ const isSummary = (data: unknown): data is ContributorsSummary => {
 export function EventContributorsSection() {
   const analytics = useEventsAnalytics();
   const { data } = useContributorsSummary();
+  const reduceMotion = useReducedMotion();
   if (!isSummary(data)) return null;
 
   return (
@@ -67,13 +74,27 @@ export function EventContributorsSection() {
                   className={s.tile}
                   onClick={() => analytics.onEventsContributorsTileClicked({ tile: tile.key })}
                 >
-                  <span className={s.mosaic} aria-hidden data-testid={`contributors-mosaic-${tile.key}`}>
-                    {summary.images.slice(0, 4).map((image) => (
-                      <span key={image.uid} className={clsx(s.tileCell, tile.key === 'teams' && s.tileLogo)}>
+                  <motion.span
+                    className={s.mosaic}
+                    aria-hidden
+                    data-testid={`contributors-mosaic-${tile.key}`}
+                    {...(reduceMotion
+                      ? { initial: false }
+                      : { initial: 'hidden', whileInView: 'shown', viewport: { once: true } })}
+                  >
+                    {summary.images.slice(0, 4).map((image, index) => (
+                      <motion.span
+                        key={image.uid}
+                        className={clsx(s.tileCell, tile.key === 'teams' && s.tileLogo)}
+                        {...(!reduceMotion && {
+                          variants: CELL_VARIANTS,
+                          transition: { duration: 0.3, ease: 'easeOut', delay: index * CELL_STAGGER_S },
+                        })}
+                      >
                         <img src={image.src} alt="" loading="lazy" />
-                      </span>
+                      </motion.span>
                     ))}
-                  </span>
+                  </motion.span>
                   <span className={s.tileText}>
                     <span className={s.tileTitle}>{tile.title}</span>
                     <span className={s.tileLine}>{tile.line}</span>

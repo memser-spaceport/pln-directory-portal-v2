@@ -133,7 +133,7 @@ describe('MembersQuickFilters', () => {
   });
 
   it.each([
-    ['fewer than 10', 9],
+    ['fewer than 2', 1],
     ['unknown (loading or failed)', undefined],
   ])('hides New this month while its total is %s', (_label, total) => {
     mockRecentTotal = total;
@@ -143,15 +143,15 @@ describe('MembersQuickFilters', () => {
     expect(pill(/^Founders/)).toBeInTheDocument();
   });
 
-  it('shows New this month from 10', () => {
-    mockRecentTotal = 10;
+  it('shows New this month from 2', () => {
+    mockRecentTotal = 2;
     render(<MembersQuickFilters totalMembers={27} />);
 
-    expect(pill(/^New this month 10$/)).toBeInTheDocument();
+    expect(pill(/^New this month 2$/)).toBeInTheDocument();
   });
 
   it('keeps an isRecent deep link as a filter with the pill hidden: no pressed pill, no header, no cards', () => {
-    mockRecentTotal = 3;
+    mockRecentTotal = 1;
     setUrlParams('isRecent=true');
     render(<MembersQuickFilters totalMembers={27} />);
 

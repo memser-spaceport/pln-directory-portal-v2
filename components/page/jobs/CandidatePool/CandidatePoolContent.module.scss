@@ -1,0 +1,125 @@
+@use 'styles/media';
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 0 48px;
+  width: 100%;
+  max-width: 900px;
+}
+
+.mobileHeader {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px 0;
+}
+
+.toolbar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 4px 8px;
+}
+
+@include media.breakpoint-1024 {
+  .mobileHeader {
+    display: none;
+  }
+
+  .toolbar {
+    display: flex;
+  }
+}
+
+.title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.titleCount {
+  font-size: 14px;
+  font-weight: 400;
+  color: #64748b;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 8px;
+}
+
+@include media.breakpoint-1024 {
+  .list {
+    padding: 0;
+  }
+}
+
+.context {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.contextIcon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.roleKeywords {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+
+  strong {
+    font-weight: 500;
+    color: var(--foreground-neutral-primary, #0a0c11);
+  }
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 32px 0;
+}
+
+.emptyTitle {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.emptyText {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.emptyLink {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--foreground-brand-primary, #1b4dff);
+  cursor: pointer;
+}

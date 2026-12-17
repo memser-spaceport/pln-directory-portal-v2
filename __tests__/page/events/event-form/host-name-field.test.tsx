@@ -432,8 +432,8 @@ describe('HostSection: co-host name suggestions', () => {
       values: {
         hostName: 'Someone',
         coHosts: [
-          { name: 'Grace', email: '' },
-          { name: '', email: 'keep@pl.xyz' },
+          { name: 'Grace', email: '', link: null },
+          { name: '', email: 'keep@pl.xyz', link: null },
         ],
       },
     });
@@ -447,15 +447,15 @@ describe('HostSection: co-host name suggestions', () => {
     expect(form.current.getValues()).toMatchObject({
       hostName: 'Someone',
       coHosts: [
-        { name: 'Grace', email: '' },
-        { name: 'Protocol Labs', email: 'keep@pl.xyz' },
+        { name: 'Grace', email: '', link: null },
+        { name: 'Protocol Labs', email: 'keep@pl.xyz', link: { kind: 'team', uid: 't1', image: null } },
       ],
     });
     expect(options()).toEqual([]);
   });
 
   it('picks with Enter in a co-host row and clears that row’s message', async () => {
-    const { form } = renderSection(<HostSection />, { values: { coHosts: [{ name: '', email: '' }] } });
+    const { form } = renderSection(<HostSection />, { values: { coHosts: [{ name: '', email: '', link: null }] } });
     await typeAndWait(coHostInput(1), 'Gra');
     act(() => form.current.setError('coHosts.0.name', { type: 'manual', message: 'Co-host name is required' }));
     expect(await screen.findByText('Co-host name is required')).toBeInTheDocument();
@@ -464,7 +464,9 @@ describe('HostSection: co-host name suggestions', () => {
     expect(fireEvent.keyDown(coHostInput(1), { key: 'Enter' })).toBe(false);
     await settle();
 
-    expect(form.current.getValues('coHosts')).toEqual([{ name: 'Grace Hopper', email: '' }]);
+    expect(form.current.getValues('coHosts')).toEqual([
+      { name: 'Grace Hopper', email: '', link: { kind: 'member', uid: 'm2', image: null } },
+    ]);
     expect(screen.queryByText('Co-host name is required')).not.toBeInTheDocument();
   });
 
@@ -473,8 +475,8 @@ describe('HostSection: co-host name suggestions', () => {
       values: {
         hostName: '  ada LOVELACE ',
         coHosts: [
-          { name: '', email: '' },
-          { name: 'protocol labs', email: '' },
+          { name: '', email: '', link: null },
+          { name: 'protocol labs', email: '', link: null },
         ],
       },
     });
@@ -484,7 +486,9 @@ describe('HostSection: co-host name suggestions', () => {
   });
 
   it('leaves out a co-host name in the host list, and never a row’s own text', async () => {
-    renderSection(<HostSection />, { values: { hostName: '', coHosts: [{ name: 'GRACE HOPPER', email: '' }] } });
+    renderSection(<HostSection />, {
+      values: { hostName: '', coHosts: [{ name: 'GRACE HOPPER', email: '', link: null }] },
+    });
 
     await typeAndWait(hostInput(), 'Pro');
     expect(options()).toEqual(['Ada Lovelace Protocol Labs', 'Protocol Labs Team']);
@@ -496,7 +500,7 @@ describe('HostSection: co-host name suggestions', () => {
   });
 
   it('gives each row its own list ids', async () => {
-    renderSection(<HostSection />, { values: { coHosts: [{ name: '', email: '' }] } });
+    renderSection(<HostSection />, { values: { coHosts: [{ name: '', email: '', link: null }] } });
     const host = hostInput().getAttribute('aria-controls');
     const coHost = coHostInput(1).getAttribute('aria-controls');
 

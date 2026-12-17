@@ -118,5 +118,10 @@ it('picks with Enter after a failed check: fills the name, clears its message, k
 
   await run('draft');
   expect(onSend).toHaveBeenCalledTimes(1);
-  expect(onSend.mock.calls[0][0]).toMatchObject({ hostName: 'Protocol Pete', hostEmail: 'host@example.com' });
+  expect(onSend.mock.calls[0][0]).toMatchObject({
+    hostName: 'Protocol Pete',
+    hostEmail: 'host@example.com',
+    // LAB-3655 step 2: the pick links the row to the member.
+    hostLink: { kind: 'member', uid: 'm1', image: null },
+  });
 });

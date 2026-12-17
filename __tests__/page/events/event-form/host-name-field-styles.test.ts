@@ -57,3 +57,36 @@ describe('the host suggestion list', () => {
     expect(rules('.pictureMember')).toContain('border-radius: 50%;');
   });
 });
+
+describe('a linked host row (LAB-3655 step 2)', () => {
+  const section = sass.compile(path.join(root, 'components/page/events/event-form/HostSection.module.scss'), {
+    loadPaths: [root],
+  }).css;
+  const sectionRules = (selector: string) =>
+    Array.from(
+      section.matchAll(new RegExp(`(?:^|\\n)${selector.replace('.', '\\.')} \\{([^}]*)\\}`, 'g')),
+      (m) => m[1],
+    ).join('\n');
+
+  it('draws the picture in the field at 20px, square with 4px corners (a member gets .pictureMember)', () => {
+    expect(rules('.linkedPicture')).toMatch(/width: 20px;\s*height: 20px;/);
+    expect(rules('.linkedPicture')).toContain('border-radius: 4px;');
+    // .pictureMember comes later, so it rounds a member's picture in the field too.
+    expect(sheet.indexOf('.pictureMember {')).toBeGreaterThan(sheet.indexOf('.linkedPicture {'));
+  });
+
+  it('places a co-host picture 12px inside the border, centred, and moves the text past it', () => {
+    expect(sectionRules('.picture')).toContain('position: absolute;');
+    expect(sectionRules('.picture')).toContain('left: 13px;');
+    expect(sectionRules('.picture')).toContain('top: 50%;');
+    expect(sectionRules('.picture')).toContain('transform: translateY(-50%);');
+    expect(sectionRules('.picture')).toContain('pointer-events: none;');
+    // `input.` outranks the form's `.input` padding.
+    expect(sectionRules('input.inputLinked')).toContain('padding-left: 44px;');
+  });
+
+  it('hides the "Linked to" description from sight only', () => {
+    expect(rules('.srOnly')).toContain('position: absolute;');
+    expect(rules('.srOnly')).toContain('clip: rect(0 0 0 0);');
+  });
+});

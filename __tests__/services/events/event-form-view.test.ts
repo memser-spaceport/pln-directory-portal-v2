@@ -1,5 +1,5 @@
 import { eventResponse } from '@/components/page/events/EventDrawer/EventDrawer.fixtures';
-import { defaultEventFormValues } from '@/services/events/event-form';
+import { defaultEventFormValues, toEventBody } from '@/services/events/event-form';
 import { toEditableEvent, toPreviewEvent, type EventEditResponse } from '@/services/events/event-form-view';
 
 /* The form filled from a stored event (edit page), and the event drawn from form values (Preview, read-only view). */
@@ -28,7 +28,7 @@ describe('toEditableEvent', () => {
         tags: ['Workshop', 'Workshop', 'Demo Day'],
         hostName: 'Protocol Labs',
         hostEmail: 'host@pl.xyz',
-        coHosts: [{ name: 'Ann', email: 'ann@pl.xyz' }, { name: 'Bo' }],
+        coHosts: [{ name: 'Ann', email: 'ann@pl.xyz', link: null }, { name: 'Bo' }],
         registrationUrl: 'https://lu.ma/abc',
         meetingUrl: 'https://meet.x/y',
         contactInfos: { twitter: ['https://x.com/pl'] },
@@ -62,8 +62,8 @@ describe('toEditableEvent', () => {
       hostName: 'Protocol Labs',
       hostEmail: 'host@pl.xyz',
       coHosts: [
-        { name: 'Ann', email: 'ann@pl.xyz' },
-        { name: 'Bo', email: '' },
+        { name: 'Ann', email: 'ann@pl.xyz', link: null },
+        { name: 'Bo', email: '', link: null },
       ],
       registrationUrl: 'https://lu.ma/abc',
       meetingUrl: 'https://meet.x/y',
@@ -96,6 +96,145 @@ describe('toEditableEvent', () => {
     expect(event.values.venue).toBe("My friend's garage");
     expect(event.values.place).toBeNull();
     expect(event.values.logo).toBeNull();
+  });
+});
+
+/* LAB-3655: the saved host and co-host links, read from `details` so an edit sends them back as they are. */
+describe('toEditableEvent: host links', () => {
+  const adaMatch = { kind: 'member', uid: 'm1', image: 'https://img.test/ada.png' } as const;
+  const linked = (over: Partial<EventEditResponse> = {}, details: Record<string, unknown> = {}) => {
+    const base = stored(over);
+    return { ...base, details: { ...base.details!, ...details } } as EventEditResponse;
+  };
+
+  it('reads the host link with the picture of the profile it matches', () => {
+    const event = toEditableEvent(
+      linked(
+        { hostName: 'Ada Lovelace' },
+        { host: { name: 'Ada Lovelace', logo: null, match: adaMatch, link: { kind: 'member', uid: 'm1' } } },
+      ),
+    );
+    expect(event.values.hostLink).toEqual({ kind: 'member', uid: 'm1', image: 'https://img.test/ada.png' });
+  });
+
+  it('keeps the generated mark (no image) for a link whose match is another profile or missing', () => {
+    const other = toEditableEvent(
+      linked({}, { host: { name: 'Protocol Labs', logo: null, match: adaMatch, link: { kind: 'team', uid: 't1' } } }),
+    );
+    expect(other.values.hostLink).toEqual({ kind: 'team', uid: 't1', image: null });
+    const none = toEditableEvent(
+      linked({}, { host: { name: 'Protocol Labs', logo: null, link: { kind: 'team', uid: 't1' } } }),
+    );
+    expect(none.values.hostLink).toEqual({ kind: 'team', uid: 't1', image: null });
+  });
+
+  it.each([
+    ['an older API (no link)', { name: 'Protocol Labs', logo: null, match: adaMatch }],
+    ['a null link', { name: 'Protocol Labs', logo: null, link: null }],
+    ['a malformed link', { name: 'Protocol Labs', logo: null, link: { kind: 'project', uid: 'p1' } }],
+  ])('reads %s as no host link', (_label, host) => {
+    expect(toEditableEvent(linked({}, { host })).values.hostLink).toBeNull();
+  });
+
+  it('takes no host link from a details host with another name', () => {
+    const event = toEditableEvent(
+      linked(
+        { hostName: 'Someone Else' },
+        { host: { name: 'Protocol Labs', logo: null, link: { kind: 'team', uid: 't1' } } },
+      ),
+    );
+    expect(event.values.hostLink).toBeNull();
+  });
+
+  it('pairs each co-host row with the link of the same name, namesakes in order', () => {
+    const event = toEditableEvent(
+      linked(
+        {
+          coHosts: [
+            { name: 'Ada Lovelace', email: 'a1@pl.xyz' },
+            { name: 'Free Text', email: null },
+            { name: 'ada lovelace', email: 'a2@pl.xyz' },
+          ],
+        },
+        {
+          coHosts: [
+            { name: 'Ada Lovelace', logo: null, match: adaMatch, link: { kind: 'member', uid: 'm1' } },
+            { name: 'Free Text', logo: null, match: null, link: null },
+            { name: 'Ada Lovelace', logo: null, match: null, link: { kind: 'member', uid: 'm3' } },
+          ],
+        },
+      ),
+    );
+    expect(event.values.coHosts).toEqual([
+      {
+        name: 'Ada Lovelace',
+        email: 'a1@pl.xyz',
+        link: { kind: 'member', uid: 'm1', image: 'https://img.test/ada.png' },
+      },
+      { name: 'Free Text', email: '', link: null },
+      { name: 'ada lovelace', email: 'a2@pl.xyz', link: { kind: 'member', uid: 'm3', image: null } },
+    ]);
+  });
+
+  it('takes a co-host link by name, never by place: another order, or a name the details lack', () => {
+    const event = toEditableEvent(
+      linked(
+        {
+          coHosts: [
+            { name: 'Grace Hopper', email: null },
+            { name: 'Renamed Later', email: null },
+            { name: 'Protocol Labs', email: null },
+          ],
+        },
+        {
+          coHosts: [
+            { name: 'Protocol Labs', logo: null, link: { kind: 'team', uid: 't1' } },
+            { name: 'Old Name', logo: null, link: { kind: 'member', uid: 'm9' } },
+            { name: 'Grace Hopper', logo: null, link: { kind: 'member', uid: 'm2' } },
+          ],
+        },
+      ),
+    );
+    expect(event.values.coHosts.map((row) => row.link?.uid ?? null)).toEqual(['m2', null, 't1']);
+  });
+
+  it('reads the links of co-host rows that come from the details alone', () => {
+    const event = toEditableEvent(
+      linked(
+        { coHosts: undefined },
+        { coHosts: [{ name: 'Grace Hopper', logo: null, link: { kind: 'member', uid: 'm2' } }] },
+      ),
+    );
+    expect(event.values.coHosts).toEqual([
+      { name: 'Grace Hopper', email: '', link: { kind: 'member', uid: 'm2', image: null } },
+    ]);
+  });
+
+  it('sends the saved links back unchanged on an edit, without their pictures', () => {
+    const event = toEditableEvent(
+      linked(
+        {
+          hostName: 'Ada Lovelace',
+          coHosts: [
+            { name: 'Protocol Labs', email: null },
+            { name: 'Bo', email: null },
+          ],
+        },
+        {
+          host: { name: 'Ada Lovelace', logo: null, match: adaMatch, link: { kind: 'member', uid: 'm1' } },
+          coHosts: [
+            { name: 'Protocol Labs', logo: null, link: { kind: 'team', uid: 't1' } },
+            { name: 'Bo', logo: null },
+          ],
+        },
+      ),
+    );
+    const body = toEventBody(event.values, null);
+    expect(body.hostLink).toEqual({ kind: 'member', uid: 'm1' });
+    expect(body.coHosts).toEqual([
+      { name: 'Protocol Labs', email: null, link: { kind: 'team', uid: 't1' } },
+      { name: 'Bo', email: null, link: null },
+    ]);
   });
 });
 
@@ -139,7 +278,7 @@ describe('toPreviewEvent', () => {
         locationUrl: 'https://maps.test/x',
       },
       hostName: 'Protocol Labs',
-      coHosts: [{ name: 'Ann', email: '' }],
+      coHosts: [{ name: 'Ann', email: '', link: null }],
       registrationUrl: 'lu.ma/abc',
       description: '<h1>Hello</h1>',
       logo: { kind: 'stored', uid: 'img-1', url: 'https://img/logo.png' },

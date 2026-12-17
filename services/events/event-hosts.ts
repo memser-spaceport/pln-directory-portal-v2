@@ -1,6 +1,7 @@
 import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
 
 import type { EventHost, EventHostMatch } from './event-drawer.types';
+import type { EventHostLink } from './event-submission.types';
 
 /*
  * LAB-3639: event hosts with the directory member or team their name matches. The events API decides the match
@@ -19,6 +20,15 @@ export function toHostMatch(value: unknown): EventHostMatch | null {
   const uid = text(value.uid);
   if ((kind !== 'member' && kind !== 'team') || !uid) return null;
   return { kind, uid, image: text(value.image) };
+}
+
+/** A host's saved `link` (LAB-3655), checked: a member or a team with a uid, else null. */
+export function toHostLink(value: unknown): EventHostLink | null {
+  if (!isRecord(value)) return null;
+  const kind = value.kind;
+  const uid = text(value.uid);
+  if ((kind !== 'member' && kind !== 'team') || !uid) return null;
+  return { kind, uid };
 }
 
 /**

@@ -230,8 +230,8 @@ describe('checkEventForm', () => {
   it('says "Co-host name is required" and "Enter a valid email" on the co-host row', () => {
     const errors = check({
       coHosts: [
-        { name: 'Ann', email: 'ann@example.com' },
-        { name: '', email: 'not-an-email' },
+        { name: 'Ann', email: 'ann@example.com', link: null },
+        { name: '', email: 'not-an-email', link: null },
       ],
     });
     expect(errors.coHosts).toEqual([undefined, { name: 'Co-host name is required', email: 'Enter a valid email' }]);
@@ -333,7 +333,7 @@ describe('toEventBody', () => {
         accessOption: 'PAID',
         tags: ['Workshop', 'Demo Day'],
         hostEmail: 'host@pl.xyz',
-        coHosts: [{ name: ' Ann ', email: '' }],
+        coHosts: [{ name: ' Ann ', email: '', link: null }],
         description: '<h1>Hello</h1>',
       }),
       'img-1',
@@ -379,6 +379,27 @@ describe('toEventBody', () => {
       locationInstructions: null,
     });
     expect(body.locationUrl).toBeNull();
+  });
+
+  it('LAB-3655: sends each host row’s link as kind and uid, and null for a typed name', () => {
+    const body = toEventBody(
+      valid({
+        hostName: ' Ada Lovelace ',
+        hostLink: { kind: 'member', uid: 'm1', image: 'https://img.test/ada.png' },
+        coHosts: [
+          { name: 'Protocol Labs', email: '', link: { kind: 'team', uid: 't1', image: null } },
+          { name: 'Typed', email: '', link: null },
+        ],
+      }),
+      null,
+    );
+    expect(body.hostName).toBe('Ada Lovelace');
+    expect(body.hostLink).toEqual({ kind: 'member', uid: 'm1' });
+    expect(body.coHosts).toEqual([
+      { name: 'Protocol Labs', email: null, link: { kind: 'team', uid: 't1' } },
+      { name: 'Typed', email: null, link: null },
+    ]);
+    expect(toEventBody(valid({ hostLink: null }), null).hostLink).toBeNull();
   });
 
   it('sends no address for an online event and no meeting link for an in-person one', () => {

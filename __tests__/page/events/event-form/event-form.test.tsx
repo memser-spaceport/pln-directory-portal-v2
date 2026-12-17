@@ -139,7 +139,7 @@ describe('Submit Event checks', () => {
   });
 
   it('says "Co-host name is required" and "Enter a valid email" on the co-host row', async () => {
-    const { run } = open({ values: { ...filled, coHosts: [{ name: '', email: 'nope' }] } });
+    const { run } = open({ values: { ...filled, coHosts: [{ name: '', email: 'nope', link: null }] } });
     await run('submit');
     expect(screen.getByText('Co-host name is required')).toBeInTheDocument();
     expect(screen.getByText('Enter a valid email')).toBeInTheDocument();

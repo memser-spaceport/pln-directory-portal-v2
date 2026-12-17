@@ -1,0 +1,297 @@
+import '@testing-library/jest-dom';
+import { act, fireEvent, screen, within } from '@testing-library/react';
+
+import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
+import { renderSection } from '@/components/page/events/event-form/EventForm.fixtures';
+import { HostSection } from '@/components/page/events/event-form/HostSection';
+import { searchHosts } from '@/services/events/event-submission.service';
+import type { HostSuggestion } from '@/services/events/event-submission.types';
+
+/*
+ * LAB-3655 step 2: a picked host or co-host stays linked to that member or team. The pick sets the row's link with its
+ * name, any edit of the name clears it, and the field shows the linked picture with a "Linked to …" description. The
+ * lookup is mocked and runs through the real react-query on fake timers, as in host-name-field.test.tsx.
+ */
+
+jest.unmock('@tanstack/react-query');
+jest.mock('@/app/actions/events.actions', () => ({ revalidateAllEvents: jest.fn() }));
+jest.mock('@/services/events/event-submission.service', () => ({
+  ...jest.requireActual('@/services/events/event-submission.service'),
+  searchHosts: jest.fn(),
+}));
+
+const search = searchHosts as jest.MockedFunction<typeof searchHosts>;
+
+const ADA: HostSuggestion = {
+  kind: 'member',
+  uid: 'm1',
+  name: 'Ada Lovelace',
+  image: 'https://img.test/ada.png',
+  team: 'Protocol Labs',
+};
+/** A namesake: another member with the same name, told apart by the team line. */
+const ADA_FIL: HostSuggestion = { kind: 'member', uid: 'm3', name: 'Ada Lovelace', image: null, team: 'Filecoin' };
+const GRACE: HostSuggestion = { kind: 'member', uid: 'm2', name: 'Grace Hopper', image: null, team: null };
+const PL: HostSuggestion = {
+  kind: 'team',
+  uid: 't1',
+  name: 'Protocol Labs',
+  image: 'https://img.test/pl.png',
+  team: null,
+};
+
+const ADA_LINK = { kind: 'member' as const, uid: 'm1', image: 'https://img.test/ada.png' };
+const PL_LINK = { kind: 'team' as const, uid: 't1', image: 'https://img.test/pl.png' };
+
+async function settle(ms = 0) {
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(ms);
+    await jest.advanceTimersByTimeAsync(0);
+    await jest.advanceTimersByTimeAsync(0);
+  });
+}
+
+const hostInput = () => screen.getByRole('combobox', { name: 'Host name' });
+const coHostInput = (n: number) => screen.getByRole('combobox', { name: `Co-host ${n} name` });
+const options = () => screen.queryAllByRole('option').map((option) => option.textContent);
+/** The linked picture in the field of `input`, if any. */
+const pictureOf = (input: HTMLElement) =>
+  (input.closest('[class~="box"]') as HTMLElement).querySelector<HTMLImageElement>('img[data-linked]');
+
+async function typeAndWait(input: HTMLElement, text: string) {
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: text } });
+  await settle(300);
+  await settle();
+}
+
+async function pick(input: HTMLElement, text: string, option: string) {
+  await typeAndWait(input, text);
+  fireEvent.click(screen.getByRole('option', { name: option }));
+  await settle();
+  fireEvent.blur(input);
+}
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  search.mockReset();
+  search.mockResolvedValue([ADA, ADA_FIL, PL, GRACE]);
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+describe('HostSection: links', () => {
+  it('links the host to the picked member, with its picture and description in the field', async () => {
+    const { form } = renderSection(<HostSection />);
+    expect(pictureOf(hostInput())).toBeNull();
+    expect(hostInput()).not.toHaveAttribute('aria-describedby');
+
+    await pick(hostInput(), 'Ada', 'Ada Lovelace Protocol Labs');
+
+    expect(form.current.getValues()).toMatchObject({ hostName: 'Ada Lovelace', hostLink: ADA_LINK });
+    const picture = pictureOf(hostInput())!;
+    expect(picture).toHaveAttribute('src', 'https://img.test/ada.png');
+    expect(picture).toHaveAttribute('alt', '');
+    expect(picture).toHaveAttribute('width', '20');
+    expect(picture).toHaveClass('linkedPicture', 'pictureMember');
+    // Inside the host's input box, before the input: FormField's icon slot.
+    expect(picture.compareDocumentPosition(hostInput()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(hostInput()).toHaveAccessibleDescription("Linked to Ada Lovelace's profile");
+  });
+
+  it('links a co-host row to the picked team; a team logo keeps the square', async () => {
+    const { form } = renderSection(<HostSection />, {
+      values: { coHosts: [{ name: '', email: 'keep@pl.xyz', link: null }] },
+    });
+
+    await pick(coHostInput(1), 'Pro', 'Protocol Labs Team');
+
+    expect(form.current.getValues('coHosts')).toEqual([{ name: 'Protocol Labs', email: 'keep@pl.xyz', link: PL_LINK }]);
+    expect(form.current.getValues('hostLink')).toBeNull();
+    const picture = pictureOf(coHostInput(1))!;
+    expect(picture).toHaveAttribute('src', 'https://img.test/pl.png');
+    expect(picture).not.toHaveClass('pictureMember');
+    expect(picture.parentElement).toHaveClass('picture');
+    // The text moves over for the picture.
+    expect(coHostInput(1)).toHaveClass('inputLinked');
+    expect(coHostInput(1)).toHaveAccessibleDescription("Linked to Protocol Labs's profile");
+  });
+
+  it('shows the generated mark for a linked profile with no picture', async () => {
+    renderSection(<HostSection />);
+    await pick(hostInput(), 'Gra', 'Grace Hopper Member');
+
+    expect(pictureOf(hostInput())).toHaveAttribute('src', getDefaultAvatar('Grace Hopper'));
+  });
+
+  it('clears the host link on any edit of the name: typed text is free text again', async () => {
+    const { form } = renderSection(<HostSection />);
+    await pick(hostInput(), 'Ada', 'Ada Lovelace Protocol Labs');
+
+    fireEvent.change(hostInput(), { target: { value: 'Ada Lovelac' } });
+
+    expect(form.current.getValues()).toMatchObject({ hostName: 'Ada Lovelac', hostLink: null });
+    expect(pictureOf(hostInput())).toBeNull();
+    expect(hostInput()).not.toHaveAttribute('aria-describedby');
+    expect(screen.queryByText(/Linked to/)).toBeNull();
+    // Typing the picked name back by hand does not link it again.
+    fireEvent.change(hostInput(), { target: { value: 'Ada Lovelace' } });
+    expect(form.current.getValues('hostLink')).toBeNull();
+  });
+
+  it('clears only the edited co-host row’s link', async () => {
+    const { form } = renderSection(<HostSection />, {
+      values: {
+        hostName: 'Ada Lovelace',
+        hostLink: ADA_LINK,
+        coHosts: [
+          { name: 'Protocol Labs', email: '', link: PL_LINK },
+          { name: 'Grace Hopper', email: '', link: { kind: 'member', uid: 'm2', image: null } },
+        ],
+      },
+    });
+
+    fireEvent.change(coHostInput(1), { target: { value: 'Protocol Lab' } });
+
+    expect(form.current.getValues()).toMatchObject({
+      hostLink: ADA_LINK,
+      coHosts: [
+        { name: 'Protocol Lab', email: '', link: null },
+        { name: 'Grace Hopper', email: '', link: { kind: 'member', uid: 'm2', image: null } },
+      ],
+    });
+    expect(pictureOf(coHostInput(1))).toBeNull();
+    expect(coHostInput(1)).not.toHaveClass('inputLinked');
+    expect(pictureOf(coHostInput(2))).not.toBeNull();
+  });
+
+  it('keeps a co-host link when only its email changes', async () => {
+    const { form } = renderSection(<HostSection />, {
+      values: { coHosts: [{ name: 'Protocol Labs', email: '', link: PL_LINK }] },
+    });
+
+    fireEvent.change(screen.getByLabelText('Co-host 1 email'), { target: { value: 'hi@pl.xyz' } });
+
+    expect(form.current.getValues('coHosts')).toEqual([{ name: 'Protocol Labs', email: 'hi@pl.xyz', link: PL_LINK }]);
+  });
+
+  it('removes a co-host’s link with its row, and the next row keeps its own', async () => {
+    const { form } = renderSection(<HostSection />, {
+      values: {
+        coHosts: [
+          { name: 'Protocol Labs', email: '', link: PL_LINK },
+          { name: 'Grace Hopper', email: '', link: null },
+        ],
+      },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove co-host 1' }));
+
+    expect(form.current.getValues('coHosts')).toEqual([{ name: 'Grace Hopper', email: '', link: null }]);
+    expect(pictureOf(coHostInput(1))).toBeNull();
+    expect(coHostInput(1)).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('starts an added co-host row with no link', () => {
+    const { form } = renderSection(<HostSection />, { values: { hostName: 'Ada Lovelace', hostLink: ADA_LINK } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Co-Host' }));
+
+    expect(form.current.getValues('coHosts')).toEqual([{ name: '', email: '', link: null }]);
+    expect(pictureOf(coHostInput(1))).toBeNull();
+  });
+
+  it('shows a loaded link (an edit) with its picture from the start', () => {
+    renderSection(<HostSection />, { values: { hostName: 'Ada Lovelace', hostLink: ADA_LINK } });
+
+    expect(pictureOf(hostInput())).toHaveAttribute('src', 'https://img.test/ada.png');
+    expect(hostInput()).toHaveAccessibleDescription("Linked to Ada Lovelace's profile");
+  });
+
+  it('lists namesakes apart by their team line, and links the one picked', async () => {
+    search.mockResolvedValue([ADA, ADA_FIL]);
+    const { form } = renderSection(<HostSection />);
+    await typeAndWait(hostInput(), 'Ada');
+
+    expect(options()).toEqual(['Ada Lovelace Protocol Labs', 'Ada Lovelace Filecoin']);
+    fireEvent.click(screen.getByRole('option', { name: 'Ada Lovelace Filecoin' }));
+    await settle();
+
+    expect(form.current.getValues()).toMatchObject({
+      hostName: 'Ada Lovelace',
+      hostLink: { kind: 'member', uid: 'm3', image: null },
+    });
+    expect(pictureOf(hostInput())).toHaveAttribute('src', getDefaultAvatar('Ada Lovelace'));
+  });
+
+  it('leaves out the profile linked in another row, but not its namesake', async () => {
+    search.mockResolvedValue([ADA, ADA_FIL]);
+    renderSection(<HostSection />, {
+      values: { hostName: 'Ada Lovelace', hostLink: ADA_LINK, coHosts: [{ name: '', email: '', link: null }] },
+    });
+
+    await typeAndWait(coHostInput(1), 'Ada');
+
+    expect(options()).toEqual(['Ada Lovelace Filecoin']);
+  });
+
+  it('leaves out, in the host list, the profile a co-host row is linked to', async () => {
+    search.mockResolvedValue([ADA, ADA_FIL]);
+    renderSection(<HostSection />, {
+      values: { hostName: '', coHosts: [{ name: 'Ada Lovelace', email: '', link: ADA_LINK }] },
+    });
+
+    await typeAndWait(hostInput(), 'Ada');
+
+    expect(options()).toEqual(['Ada Lovelace Filecoin']);
+  });
+
+  it('leaves out a profile linked in another row under a name typed differently', async () => {
+    search.mockResolvedValue([GRACE, PL]);
+    // The stored name can differ in case from the directory's; the link still says who it is.
+    renderSection(<HostSection />, {
+      values: { hostName: 'Grace', hostLink: { kind: 'member', uid: 'm2', image: null }, coHosts: [] },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Co-Host' }));
+
+    await typeAndWait(coHostInput(1), 'Gra');
+
+    expect(options()).toEqual(['Protocol Labs Team']);
+  });
+
+  it('leaves out both namesakes for an unlinked row with that name, as typed names always did', async () => {
+    search.mockResolvedValue([ADA, ADA_FIL, PL]);
+    renderSection(<HostSection />, {
+      values: { hostName: 'ada lovelace', hostLink: null, coHosts: [{ name: '', email: '', link: null }] },
+    });
+
+    await typeAndWait(coHostInput(1), 'Ada');
+
+    expect(options()).toEqual(['Protocol Labs Team']);
+  });
+
+  it('keeps the host name message as the input’s description while the row is not linked', async () => {
+    const { form } = renderSection(<HostSection />);
+    act(() => form.current.setError('hostName', { type: 'manual', message: 'Enter a valid host name' }));
+    await screen.findByText('Enter a valid host name');
+
+    expect(hostInput()).toHaveAccessibleDescription('Enter a valid host name');
+  });
+
+  it('gives each linked row its own description', async () => {
+    renderSection(<HostSection />, {
+      values: {
+        hostName: 'Ada Lovelace',
+        hostLink: ADA_LINK,
+        coHosts: [{ name: 'Protocol Labs', email: '', link: PL_LINK }],
+      },
+    });
+
+    expect(hostInput().getAttribute('aria-describedby')).not.toBe(coHostInput(1).getAttribute('aria-describedby'));
+    expect(within(screen.getByRole('list', { name: 'Co-hosts' })).getByText("Linked to Protocol Labs's profile")).toBe(
+      document.getElementById(coHostInput(1).getAttribute('aria-describedby')!),
+    );
+  });
+});

@@ -45,6 +45,7 @@ interface Props extends PropsWithChildren {
   'aria-expanded'?: boolean;
   'aria-controls'?: string;
   'aria-activedescendant'?: string;
+  'aria-describedby'?: string;
 }
 
 export const FormField = ({

@@ -8,7 +8,8 @@ import {
   toEventTag,
 } from './event-drawer.mappers';
 import { toFocusAreaCode } from './focus-areas';
-import type { EventDetail, EventDetailResponse } from './event-drawer.types';
+import { toHostLink, toHostMatch } from './event-hosts';
+import type { EventDetail, EventDetailResponse, EventDetailsPartyResponse } from './event-drawer.types';
 import {
   browserTimezone,
   defaultEventFormValues,
@@ -25,6 +26,7 @@ import type {
   EventBodyAgenda,
   EventBodyCoHost,
   EventFormat,
+  EventFormHostLink,
   EventFormValues,
   EventStatus,
 } from './event-submission.types';
@@ -83,6 +85,33 @@ function readAgenda(raw: EventEditResponse): EventBodyAgenda | null {
   };
 }
 
+const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/**
+ * A host's saved link (LAB-3655) as the form holds it, with the picture of the profile it matches (the API gives the
+ * match from the link first). A link with no such match keeps the generated mark.
+ */
+function formLink(party: EventDetailsPartyResponse | null | undefined): EventFormHostLink | null {
+  const link = toHostLink(party?.link);
+  if (!link) return null;
+  const match = toHostMatch(party?.match);
+  return { ...link, image: match && match.kind === link.kind && match.uid === link.uid ? match.image : null };
+}
+
+/**
+ * The co-host rows with their saved links. The rows (names and emails) and the links (on `details.coHosts`) come in two
+ * lists: each row takes the link of the first co-host not yet used with the same name, so namesakes keep their order.
+ */
+function coHostRows(rows: (EventBodyCoHost | null | undefined)[], parties: EventDetailsPartyResponse[]) {
+  const used = new Set<number>();
+  return rows.map((row) => {
+    const name = text(row?.name);
+    const at = parties.findIndex((party, i) => !used.has(i) && sameName(text(party?.name), name));
+    if (at >= 0) used.add(at);
+    return { name, email: text(row?.email), link: at >= 0 ? formLink(parties[at]) : null };
+  });
+}
+
 /** A stored event as the edit page holds it: its status, and the form filled with its values. */
 export function toEditableEvent(raw: EventEditResponse): EditableEvent {
   const details = raw.details;
@@ -94,7 +123,8 @@ export function toEditableEvent(raw: EventEditResponse): EditableEvent {
   const address = raw.address;
   const venue = text(address?.address);
   const hasPlace = !!address && (address.latitude != null || !!text(address.city));
-  const coHosts = raw.coHosts ?? details?.coHosts ?? [];
+  const coHosts: (EventBodyCoHost | null | undefined)[] = raw.coHosts ?? details?.coHosts ?? [];
+  const hostName = text(raw.hostName) || text(details?.host?.name);
   const tags = raw.tags ?? (details?.tags ?? []).map((tag) => tag.name);
 
   const values: EventFormValues = {
@@ -125,9 +155,11 @@ export function toEditableEvent(raw: EventEditResponse): EditableEvent {
     description: raw.description ?? '',
     agenda: readAgenda(raw),
     tags: Array.from(new Set(tags.map(text).filter(Boolean))),
-    hostName: text(raw.hostName) || text(details?.host?.name),
+    hostName,
     hostEmail: text(raw.hostEmail),
-    coHosts: coHosts.map((coHost) => ({ name: text(coHost?.name), email: text((coHost as EventBodyCoHost)?.email) })),
+    // The saved links, so an edit sends them back as they are (LAB-3655).
+    hostLink: hostName && sameName(text(details?.host?.name), hostName) ? formLink(details?.host) : null,
+    coHosts: coHostRows(coHosts, details?.coHosts ?? []),
     websiteUrl: text(raw.websiteUrl),
     socialHandles: fromContactInfos(raw.contactInfos),
   };

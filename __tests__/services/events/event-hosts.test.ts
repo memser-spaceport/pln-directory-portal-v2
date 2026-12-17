@@ -4,7 +4,7 @@ import { toAllEventsItem } from '@/services/events/all-events.service';
 import type { EventListItemResponse } from '@/services/events/all-events.types';
 import { toEventDetail } from '@/services/events/event-drawer.mappers';
 import type { EventDetailResponse } from '@/services/events/event-drawer.types';
-import { hostHref, hostImage, toHostMatch, uniqueHosts } from '@/services/events/event-hosts';
+import { hostHref, hostImage, toHostLink, toHostMatch, uniqueHosts } from '@/services/events/event-hosts';
 import { toPastEventItem } from '@/services/events/past-events.mapper';
 
 /* LAB-3639: hosts with the directory match the events API sends (BE LAB-3637), in the drawer and the All Events lists. */
@@ -34,6 +34,23 @@ describe('toHostMatch', () => {
     ['a number uid', { kind: 'member', uid: 7, image: null }],
   ])('reads %s as no match', (_label, value) => {
     expect(toHostMatch(value)).toBeNull();
+  });
+});
+
+describe('toHostLink (LAB-3655)', () => {
+  it('keeps a member or a team with a trimmed uid, and nothing else', () => {
+    expect(toHostLink({ kind: 'member', uid: ' m1 ', image: 'x' })).toEqual({ kind: 'member', uid: 'm1' });
+    expect(toHostLink({ kind: 'team', uid: 't1' })).toEqual({ kind: 'team', uid: 't1' });
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['null', null],
+    ['an unknown kind', { kind: 'project', uid: 'p1' }],
+    ['an empty uid', { kind: 'team', uid: ' ' }],
+    ['a number uid', { kind: 'member', uid: 7 }],
+  ])('reads %s as no link', (_label, value) => {
+    expect(toHostLink(value)).toBeNull();
   });
 });
 

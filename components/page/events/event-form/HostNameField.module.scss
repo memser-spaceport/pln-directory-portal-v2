@@ -53,6 +53,21 @@
   object-fit: contain;
 }
 
+/*
+ * A linked row's picture inside its name field (LAB-3655): the list's picture at the drawer's 20px, before the text.
+ * Decorative: the input's description says what it is linked to.
+ */
+.linkedPicture {
+  display: block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 4px;
+  background: var(--background-base-white, #ffffff);
+  object-fit: contain;
+}
+
 .pictureMember {
   border-radius: 50%;
   object-fit: cover;
@@ -72,4 +87,13 @@
   font-size: 12px;
   line-height: 16px;
   color: var(--foreground-neutral-secondary, #455468);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

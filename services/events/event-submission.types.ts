@@ -20,9 +20,19 @@ export interface EventBodyAddress {
   locationInstructions?: string | null;
 }
 
+/**
+ * The directory member or team a host name was picked from (LAB-3655). The backend keeps it only while the sent name
+ * equals that profile's name (trimmed, any case); `null` clears it.
+ */
+export interface EventHostLink {
+  kind: 'member' | 'team';
+  uid: string;
+}
+
 export interface EventBodyCoHost {
   name: string;
   email?: string | null;
+  link?: EventHostLink | null;
 }
 
 /** One agenda session, as the agenda parser returns it and the backend stores it. Instants in UTC. */
@@ -57,6 +67,7 @@ export interface EventBodyFields {
   tags: string[];
   hostName?: string | null;
   hostEmail?: string | null;
+  hostLink?: EventHostLink | null;
   coHosts?: EventBodyCoHost[];
   websiteUrl?: string | null;
   registrationUrl?: string | null;
@@ -106,7 +117,7 @@ export interface PlaceSuggestion {
 
 /**
  * One host suggestion of `GET /v1/irl/events/hosts` (LAB-3655): a directory member or team whose name holds the typed
- * text. Picking one only fills the host name with `name`; the backend links that name to the profile when it saves.
+ * text. Picking one fills the host name with `name` and links the row to `kind` and `uid` (`EventHostLink`).
  */
 export interface HostSuggestion {
   kind: 'member' | 'team';
@@ -151,9 +162,17 @@ export interface EditableEvent {
 
 /* ---------- Form ---------- */
 
+/** A host row's link in the form: the link, and the picture the field shows for it (never sent). */
+export interface EventFormHostLink extends EventHostLink {
+  /** The member's photo or the team's logo; null shows the generated mark for the name. */
+  image: string | null;
+}
+
 export interface EventFormCoHost {
   name: string;
   email: string;
+  /** Set by a picked suggestion; any edit of the name clears it (LAB-3655). */
+  link: EventFormHostLink | null;
 }
 
 export interface EventFormSocialHandle {
@@ -203,6 +222,8 @@ export interface EventFormValues {
   tags: string[];
   hostName: string;
   hostEmail: string;
+  /** Set by a picked suggestion; any edit of the host name clears it (LAB-3655). */
+  hostLink: EventFormHostLink | null;
   coHosts: EventFormCoHost[];
   /** Edit page only. */
   websiteUrl: string;

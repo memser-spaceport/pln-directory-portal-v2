@@ -13,8 +13,9 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 
+import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
 import { hostImage } from '@/services/events/event-hosts';
-import type { HostSuggestion } from '@/services/events/event-submission.types';
+import type { EventFormHostLink, HostSuggestion } from '@/services/events/event-submission.types';
 import { useHostSuggestions } from '@/services/events/hooks/useEventSubmission';
 
 import { useDismiss } from './useDismiss';
@@ -30,26 +31,43 @@ export interface HostNameComboboxProps {
   'aria-expanded': boolean;
   'aria-controls': string;
   'aria-activedescendant'?: string;
+  /** The "Linked to …" hint while the row is linked to a profile. */
+  'aria-describedby'?: string;
   autoComplete: 'off';
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
   onFocus: () => void;
   onBlur: () => void;
 }
 
+/** A host row: its name and the profile it is linked to, if any. */
+export interface HostRow {
+  name: string;
+  link: EventFormHostLink | null;
+}
+
 interface Props {
   /** The name in the field. */
   value: string;
-  /** The names in the form's other host rows: a suggestion with one of them is left out (trimmed, any case). */
-  exclude: string[];
+  /** The profile the row is linked to: its picture shows in the field (`picture`), and the input says so. */
+  link: EventFormHostLink | null;
+  /**
+   * The form's other host rows. A suggestion is left out when a row is linked to that member or team, or when an
+   * unlinked row has its name (trimmed, any case). A namesake linked to another profile stays.
+   */
+  exclude: HostRow[];
   /** The list's accessible name. */
   listLabel: string;
-  /** A suggestion was picked: the row's name becomes `name`. */
-  onPick: (name: string) => void;
-  /** The input: spread `combobox` on it and call `onType` with the text after each edit. */
-  children: (combobox: HostNameComboboxProps, onType: (text: string) => void) => ReactNode;
+  /** A suggestion was picked: the row takes its name and links to it. */
+  onPick: (suggestion: HostSuggestion) => void;
+  /**
+   * The input: spread `combobox` on it, call `onType` with the text after each edit, and show `picture` (the linked
+   * profile's, 20px; null when the row is not linked) inside the field, before the text.
+   */
+  children: (combobox: HostNameComboboxProps, onType: (text: string) => void, picture: ReactNode) => ReactNode;
 }
 
 const key = (name: string) => name.trim().toLowerCase();
+const linkKey = (link: { kind: string; uid: string }) => `${link.kind}-${link.uid}`;
 
 /** The grey line under a suggestion's name: "Team" for a team, else the member's team, else "Member". */
 const secondLine = (suggestion: HostSuggestion) =>
@@ -58,12 +76,14 @@ const secondLine = (suggestion: HostSuggestion) =>
 /**
  * A host or co-host name with directory members and teams suggested while a person types (LAB-3655). The combobox
  * works as the venue's (VenueField): a 300 ms pause before asking, only the answer for the text in the field, arrows,
- * Enter and Escape, a pointer that moves the one highlight, and a press that keeps the focus in the field. A pick only fills the name; the email stays as it
- * is, and any text can still be sent. No list while the lookup is empty, loading or failed.
+ * Enter and Escape, a pointer that moves the one highlight, and a press that keeps the focus in the field. A pick fills
+ * the name and links the row to that member or team (the caller keeps the link; any edit of the name clears it); the
+ * email stays as it is, and any text can still be sent. No list while the lookup is empty, loading or failed.
  */
-export function HostNameField({ value, exclude, listLabel, onPick, children }: Props) {
+export function HostNameField({ value, link, exclude, listLabel, onPick, children }: Props) {
   const id = useId();
   const listId = `${id}-host-suggestions`;
+  const hintId = `${id}-host-link`;
   const optionId = (index: number) => `${id}-host-suggestion-${index}`;
   const box = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -83,8 +103,12 @@ export function HostNameField({ value, exclude, listLabel, onPick, children }: P
   const { data, isPlaceholderData } = useHostSuggestions(query);
   // Only the answer for the text in the field is listed, never one for an earlier text.
   const current = query !== '' && query === value.trim() && !isPlaceholderData;
-  const taken = new Set(exclude.map(key).filter(Boolean));
-  const suggestions = current ? (data ?? []).filter((suggestion) => !taken.has(key(suggestion.name))) : [];
+  // The same profile picked in another row is left out, and so is a name typed there; a namesake is not.
+  const takenLinks = new Set(exclude.flatMap((row) => (row.link ? [linkKey(row.link)] : [])));
+  const takenNames = new Set(exclude.flatMap((row) => (row.link ? [] : [key(row.name)])).filter(Boolean));
+  const suggestions = current
+    ? (data ?? []).filter((suggestion) => !takenLinks.has(linkKey(suggestion)) && !takenNames.has(key(suggestion.name)))
+    : [];
   const expanded = open && suggestions.length > 0;
   const activeIndex = expanded && active < suggestions.length ? active : -1;
   // What the list shows; a highlight or a hover leaves it as it is.
@@ -112,7 +136,7 @@ export function HostNameField({ value, exclude, listLabel, onPick, children }: P
   // The list empties with the query: no suggestion shows for the picked name, even when the field is focused again.
   const pick = (suggestion: HostSuggestion) => {
     setQuery('');
-    onPick(suggestion.name);
+    onPick(suggestion);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -147,15 +171,34 @@ export function HostNameField({ value, exclude, listLabel, onPick, children }: P
     'aria-expanded': expanded,
     'aria-controls': listId,
     'aria-activedescendant': activeIndex >= 0 ? optionId(activeIndex) : undefined,
+    // Only while linked: an undefined key would still replace the description `FormField` gives the host's message.
+    ...(link && { 'aria-describedby': hintId }),
     autoComplete: 'off',
     onKeyDown,
     onFocus: () => setOpen(true),
     onBlur: close,
   };
 
+  // The linked profile's picture, as in the list: a member's photo round, a team's logo square, else the generated mark.
+  const picture = link ? (
+    <img
+      className={clsx(h.linkedPicture, link.kind === 'member' && h.pictureMember)}
+      src={link.image || getDefaultAvatar(value.trim())}
+      alt=""
+      width={20}
+      height={20}
+      data-linked={link.kind}
+    />
+  ) : null;
+
   return (
     <div ref={box} className={v.box}>
-      {children(combobox, onType)}
+      {children(combobox, onType, picture)}
+      {link && (
+        <span id={hintId} className={h.srOnly}>
+          Linked to {value.trim()}&apos;s profile
+        </span>
+      )}
       <ul
         ref={list}
         id={listId}

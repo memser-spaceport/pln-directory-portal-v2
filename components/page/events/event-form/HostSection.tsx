@@ -6,11 +6,16 @@ import { useFormContext } from 'react-hook-form';
 
 import { FormField } from '@/components/form/FormField';
 import { TrashIcon } from '@/components/icons';
-import type { EventFormCoHost, EventFormValues } from '@/services/events/event-submission.types';
+import type {
+  EventFormCoHost,
+  EventFormHostLink,
+  EventFormValues,
+  HostSuggestion,
+} from '@/services/events/event-submission.types';
 
 import { useEventFormContext } from './EventFormContext';
 import { FieldError } from './FieldError';
-import { HostNameField } from './HostNameField';
+import { HostNameField, type HostRow } from './HostNameField';
 import s from './EventForm.module.scss';
 import c from './HostSection.module.scss';
 
@@ -18,9 +23,10 @@ import c from './HostSection.module.scss';
  * "Host (N)": the host's name and optional email, then a row of the same for every co-host. N counts them all. With
  * co-hosts, every row has the same columns: the name, the email and the slot of the remove control.
  *
- * Each name suggests directory members and teams as a person types (LAB-3655), leaving out the names already in the
- * other rows. A pick only fills the name: the backend links a host name to the profile it equals when the event is
- * saved. Any other name can still be typed and sent.
+ * Each name suggests directory members and teams as a person types (LAB-3655), leaving out what the other rows already
+ * hold. A pick fills the name and links the row to that member or team (`hostLink`, `coHosts[i].link`); the field then
+ * shows its picture. Any edit of that name clears the link, so typed text is free text again, and any name can still
+ * be typed and sent.
  */
 export function HostSection() {
   const {
@@ -32,16 +38,23 @@ export function HostSection() {
   const { busy } = useEventFormContext();
   const coHosts = watch('coHosts') ?? [];
   const hostName = watch('hostName') ?? '';
-  // Every row's name, the host's first: a row's suggestions leave out the names of the others.
-  const names = [hostName, ...coHosts.map((row) => row.name)];
-  const otherNames = (row: number) => names.filter((_, at) => at !== row);
+  const hostLink = watch('hostLink') ?? null;
+  // Every row, the host's first: a row's suggestions leave out what the others hold.
+  const rows: HostRow[] = [{ name: hostName, link: hostLink }, ...coHosts.map(({ name, link }) => ({ name, link }))];
+  const otherRows = (row: number) => rows.filter((_, at) => at !== row);
 
   const write = (next: EventFormCoHost[]) => setValue('coHosts', next, { shouldDirty: true });
 
-  const change = (index: number, field: keyof EventFormCoHost, value: string) => {
-    write(coHosts.map((row, at) => (at === index ? { ...row, [field]: value } : row)));
+  const update = (index: number, patch: Partial<EventFormCoHost>, field: 'name' | 'email') => {
+    write(coHosts.map((row, at) => (at === index ? { ...row, ...patch } : row)));
     clearErrors(`coHosts.${index}.${field}`);
   };
+
+  const linkOf = (suggestion: HostSuggestion): EventFormHostLink => ({
+    kind: suggestion.kind,
+    uid: suggestion.uid,
+    image: suggestion.image,
+  });
 
   const remove = (index: number) => {
     write(coHosts.filter((_, at) => at !== index));
@@ -57,7 +70,7 @@ export function HostSection() {
           type="button"
           className={s.textButton}
           disabled={busy}
-          onClick={() => write([...coHosts, { name: '', email: '' }])}
+          onClick={() => write([...coHosts, { name: '', email: '', link: null }])}
         >
           Add Co-Host
         </button>
@@ -66,22 +79,27 @@ export function HostSection() {
         <div className={s.row}>
           <HostNameField
             value={hostName}
-            exclude={otherNames(0)}
+            link={hostLink}
+            exclude={otherRows(0)}
             listLabel="Host name suggestions"
-            onPick={(name) => {
-              setValue('hostName', name, { shouldDirty: true });
+            onPick={(suggestion) => {
+              setValue('hostName', suggestion.name, { shouldDirty: true });
+              setValue('hostLink', linkOf(suggestion), { shouldDirty: true });
               clearErrors('hostName');
             }}
           >
-            {(combobox, onType) => (
+            {(combobox, onType, picture) => (
               <FormField
                 name="hostName"
                 placeholder="Enter Host Name"
                 aria-label="Host name"
                 disabled={busy}
+                icon={picture}
                 rules={{
                   onChange: (event: ChangeEvent<HTMLInputElement>) => {
                     clearErrors('hostName');
+                    // Typed text is free text: the name no longer comes from the picked profile.
+                    setValue('hostLink', null, { shouldDirty: true });
                     onType(event.target.value);
                   },
                 }}
@@ -111,25 +129,32 @@ export function HostSection() {
                   <div className={c.cell}>
                     <HostNameField
                       value={row.name}
-                      exclude={otherNames(index + 1)}
+                      link={row.link}
+                      exclude={otherRows(index + 1)}
                       listLabel={`Co-host ${index + 1} name suggestions`}
-                      onPick={(name) => change(index, 'name', name)}
+                      onPick={(suggestion) =>
+                        update(index, { name: suggestion.name, link: linkOf(suggestion) }, 'name')
+                      }
                     >
-                      {(combobox, onType) => (
-                        <input
-                          type="text"
-                          className={clsx(s.input, rowErrors?.name && s.inputInvalid)}
-                          placeholder="Enter Co-Host Name"
-                          aria-label={`Co-host ${index + 1} name`}
-                          aria-invalid={!!rowErrors?.name || undefined}
-                          value={row.name}
-                          disabled={busy}
-                          {...combobox}
-                          onChange={(event) => {
-                            change(index, 'name', event.target.value);
-                            onType(event.target.value);
-                          }}
-                        />
+                      {(combobox, onType, picture) => (
+                        <>
+                          {picture && <span className={c.picture}>{picture}</span>}
+                          <input
+                            type="text"
+                            className={clsx(s.input, rowErrors?.name && s.inputInvalid, picture && c.inputLinked)}
+                            placeholder="Enter Co-Host Name"
+                            aria-label={`Co-host ${index + 1} name`}
+                            aria-invalid={!!rowErrors?.name || undefined}
+                            value={row.name}
+                            disabled={busy}
+                            {...combobox}
+                            onChange={(event) => {
+                              // Typed text is free text: the name no longer comes from the picked profile.
+                              update(index, { name: event.target.value, link: null }, 'name');
+                              onType(event.target.value);
+                            }}
+                          />
+                        </>
                       )}
                     </HostNameField>
                     <FieldError message={rowErrors?.name?.message} />
@@ -144,7 +169,7 @@ export function HostSection() {
                       aria-invalid={!!rowErrors?.email || undefined}
                       value={row.email}
                       disabled={busy}
-                      onChange={(event) => change(index, 'email', event.target.value)}
+                      onChange={(event) => update(index, { email: event.target.value }, 'email')}
                     />
                     <FieldError message={rowErrors?.email?.message} />
                   </div>

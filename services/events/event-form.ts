@@ -11,9 +11,11 @@ import type {
   EventContactInfos,
   EventFormat,
   EventFormErrors,
+  EventFormHostLink,
   EventFormMode,
   EventFormSocialHandle,
   EventFormValues,
+  EventHostLink,
   EventStatus,
 } from './event-submission.types';
 
@@ -132,6 +134,7 @@ export function defaultEventFormValues(timezone: string): EventFormValues {
     tags: [DEFAULT_EVENT_TAGS[0]],
     hostName: '',
     hostEmail: '',
+    hostLink: null,
     coHosts: [],
     websiteUrl: '',
     socialHandles: [],
@@ -442,6 +445,10 @@ export const hasEventFormErrors = (errors: EventFormErrors) => Object.keys(error
 
 const orNull = (value: string) => value.trim() || null;
 
+/** A row's link as sent: kind and uid only (the picture stays in the form), null when the row has none. */
+const wireLink = (link: EventFormHostLink | null | undefined): EventHostLink | null =>
+  link ? { kind: link.kind, uid: link.uid } : null;
+
 /**
  * The one mapping from form values to the request body. The format decides which location fields are sent: In Person
  * sends the venue, Online the meeting link, Hybrid both. `logoUid` is the uploaded or stored logo, null for none.
@@ -464,7 +471,12 @@ export function toEventBody(values: EventFormValues, logoUid: string | null): Ev
     tags: values.tags,
     hostName: orNull(values.hostName),
     hostEmail: orNull(values.hostEmail),
-    coHosts: values.coHosts.map((coHost) => ({ name: coHost.name.trim(), email: orNull(coHost.email) })),
+    hostLink: wireLink(values.hostLink),
+    coHosts: values.coHosts.map((coHost) => ({
+      name: coHost.name.trim(),
+      email: orNull(coHost.email),
+      link: wireLink(coHost.link),
+    })),
     websiteUrl: toHttpUrl(values.websiteUrl),
     registrationUrl: toHttpUrl(values.registrationUrl),
     meetingUrl: hasMeeting ? toHttpUrl(values.meetingUrl) : null,

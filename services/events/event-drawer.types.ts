@@ -35,6 +35,11 @@ export interface EventDetailsPartyResponse {
   logo: string | null;
   /** LAB-3639: only on the host and co-hosts. Absent on an older API, which reads as no match. */
   match?: EventHostMatchResponse | null;
+  /**
+   * LAB-3655: the member or team the name was picked from, while that profile is visible. Only on the host and
+   * co-hosts; absent on an older API, which reads as no link.
+   */
+  link?: { kind: 'member' | 'team'; uid: string } | null;
 }
 
 /** A host's match, checked: a member or a team with a uid. */

@@ -319,8 +319,8 @@ describe('AiAppDetailPage', () => {
       expect(screen.queryByRole('button', { name: /app details/i })).not.toBeInTheDocument();
     });
 
-    it('shows the manage menu only when canLikelyManage is true', () => {
-      mockUseAiAppReturn = { app: buildApp(), isLoading: false, isError: false };
+    it('hides the manage menu when neither canManage nor canLikelyManage is true', () => {
+      mockUseAiAppReturn = { app: buildApp({ canManage: false }), isLoading: false, isError: false };
       mockCanLikelyManage.mockReturnValue(false);
       render(<AiAppDetailPage uid="app-1" basePath={BASE_PATH} />);
 

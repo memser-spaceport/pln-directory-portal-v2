@@ -30,7 +30,8 @@
 }
 
 /* The design system's enclosed Tabs, as the toolbar's view switch (AllEventsPage.module.scss `.viewSwitch`, LAB-3425):
-   the same 26px tabs, on the DS track colour, because this track sits on a white card. */
+   the same 26px tabs, on the DS track colour, because this track sits on a white card. The active white is PillSwitch's
+   pill, which slides from tab to tab (LAB-3660). */
 .modes {
   display: inline-flex;
   gap: 4px;
@@ -66,8 +67,11 @@
 }
 
 .modeActive {
-  background: var(--background-base-white, #ffffff);
   color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.modePill {
+  background: var(--background-base-white, #ffffff);
   box-shadow: var(--shadow-sm, 0px 1px 2px 0px rgba(14, 15, 17, 0.06), 0px 1px 3px 0px rgba(14, 15, 17, 0.12));
 }
 
@@ -118,6 +122,13 @@
 .monthTrigger {
   min-width: 0;
   white-space: nowrap;
+}
+
+// LAB-3660: the year pill's 8px bottom margin lines it up with the toolbar's tabs; in this row it
+// lifted the month pill 4px above Today and the arrows. Three classes, so it beats
+// `.yearPicker.yearPicker` whichever stylesheet loads last.
+.nav .monthTrigger.monthTrigger {
+  margin-bottom: 0;
 }
 
 // Today beside it: the DS Button (size s is 38px) brought to the bar's 32px pill height and

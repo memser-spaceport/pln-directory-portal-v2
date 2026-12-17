@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type KeyboardEvent,
   type MutableRefObject,
   type RefObject,
 } from 'react';
@@ -35,7 +36,7 @@ import { DrawerToolbar } from './DrawerToolbar';
 import { EndedCard } from './EndedCard';
 import { EventSummary } from './EventSummary';
 import e from './EventDrawer.module.scss';
-import { RsvpCard, RsvpLink } from './RsvpCard';
+import { RsvpCard } from './RsvpCard';
 import r from './RsvpCard.module.scss';
 
 export type EventDrawerStatus = 'loading' | 'error' | 'not-found' | 'ready';
@@ -92,10 +93,10 @@ export interface EventDrawerViewProps {
    */
   onSignIn?: () => void;
   /**
-   * The embed (LAB-3392), framed by another site: going happens on LabOS, so the card and its pinned bar offer
-   * "RSVP on LabOS ↗" to this address in a new tab, and the going count opens nothing. Leave out everywhere else.
+   * The embed (LAB-3392), framed by another site: the card says who is going with no RSVP control and no pinned bar
+   * (LAB-3636), and the going count opens nothing. Leave out everywhere else.
    */
-  rsvpHref?: string;
+  embed?: boolean;
   /** The list the drawer was opened from, in its order, for previous / next (LAB-3361). Leave out for none. */
   sequence?: string[];
   /** Previous / next pressed: the host opens that event. */
@@ -103,9 +104,21 @@ export interface EventDrawerViewProps {
   /** Show the drawer in place, without its entrance: the host stepped from one event to the next. */
   animateIn?: boolean;
   onLinkCopied?: () => void;
+  /** LAB-3639: a press on a matched host's profile link in "Hosted by". */
+  onHostLink?: (kind: 'member' | 'team') => void;
 }
 
 const NOOP = () => {};
+
+/**
+ * Enter in a text field must not submit the plans form (or add a newline to "How should people connect"). Only those
+ * fields: links and buttons in the drawer (Register, a host's profile, the map, who's going) keep Enter (LAB-3639).
+ */
+function keepEnterFromTextFields(ev: KeyboardEvent<HTMLFormElement>) {
+  if (ev.key === 'Enter' && (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement)) {
+    ev.preventDefault();
+  }
+}
 const NO_SEQUENCE: string[] = [];
 
 /** The prototype's drawer width (560 → 640 on 2026-11-18); full width on narrow screens. */
@@ -251,10 +264,11 @@ function EventFlow({
   onSave,
   onGoing,
   onSignIn,
-  rsvpHref,
+  embed = false,
   sequence = NO_SEQUENCE,
   onNavigate,
   onLinkCopied,
+  onHostLink,
   drawerCloseRef,
   scrollerRef,
 }: EventDrawerViewProps & {
@@ -272,7 +286,7 @@ function EventFlow({
   const [view, setView] = useState<View>(() =>
     canMarkGoing && wasGoing && initialStep === 'plans'
       ? 'plans'
-      : initialStep === 'attendees' && !onSignIn && !rsvpHref
+      : initialStep === 'attendees' && !onSignIn && !embed
         ? 'attendees'
         : 'event',
   );
@@ -393,8 +407,9 @@ function EventFlow({
     onAttendeesOpen?.();
   };
 
-  // Signed out, "Yes, I'm going" starts sign-in (LAB-3271); in the embed it is a link to LabOS (LAB-3392).
-  const asks = !unpublishedStatus && (canMarkGoing || !!onSignIn || !!rsvpHref);
+  // Signed out, "Yes, I'm going" starts sign-in (LAB-3271). The embed has no member and no sign-in, so it never asks
+  // (LAB-3636): the card only says who is going, and no bar is pinned.
+  const asks = !unpublishedStatus && (canMarkGoing || !!onSignIn);
   const signInToGo = () => {
     if (!checkEnded()) onSignIn?.();
   };
@@ -461,7 +476,7 @@ function EventFlow({
   return (
     <>
       <FormProvider {...methods}>
-        <form onSubmit={handleSave} className={e.root} onKeyDown={(ev) => ev.key === 'Enter' && ev.preventDefault()}>
+        <form onSubmit={handleSave} className={e.root} onKeyDown={keepEnterFromTextFields}>
           <DrawerToolbar
             eventUid={event.uid}
             editHref={view === 'event' ? editHref : undefined}
@@ -484,6 +499,7 @@ function EventFlow({
               <EventSummary
                 event={event}
                 ended={ended}
+                onHostLink={onHostLink}
                 card={
                   unpublishedStatus ? undefined : ended ? (
                     <EndedCard
@@ -491,7 +507,7 @@ function EventFlow({
                       faces={event.faces}
                       went={going}
                       attendanceHidden={!viewerUid && event.inviteOnly}
-                      onOpenAttendees={rsvpHref ? undefined : openAttendees}
+                      onOpenAttendees={embed ? undefined : openAttendees}
                     />
                   ) : (
                     <div ref={cardRef}>
@@ -503,9 +519,8 @@ function EventFlow({
                         city={gathering?.city ?? null}
                         registerUrl={event.registerUrl}
                         saving={saving}
-                        rsvpHref={rsvpHref}
                         onYes={pressYes}
-                        onOpenAttendees={openAttendees}
+                        onOpenAttendees={embed ? undefined : openAttendees}
                         onNotGoing={handleNotGoing}
                         onOpenPlans={openPlans}
                       />
@@ -585,14 +600,11 @@ function EventFlow({
               )}
               <div className={e.rsvpBarActions}>
                 {register}
-                {!going &&
-                  (rsvpHref ? (
-                    <RsvpLink href={rsvpHref} />
-                  ) : (
-                    <Button type="button" size="s" onClick={pressYes} disabled={saving}>
-                      Yes, I&apos;m going
-                    </Button>
-                  ))}
+                {!going && (
+                  <Button type="button" size="s" onClick={pressYes} disabled={saving}>
+                    Yes, I&apos;m going
+                  </Button>
+                )}
               </div>
             </div>
           )}

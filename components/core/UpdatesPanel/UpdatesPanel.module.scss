@@ -156,6 +156,10 @@
     opacity: 0.4;
     cursor: default;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 /* Visually hidden, still announced — the aria-live status region. */
@@ -183,11 +187,15 @@
   cursor: pointer;
   color: #455468;
   padding: 6px;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease;
   box-shadow: inset 0px -2px 4px 0px rgba(14, 15, 17, 0.02);
 
   &:hover {
     background: rgba(14, 15, 17, 0.06);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 
@@ -322,10 +330,14 @@
   letter-spacing: -0.2px;
   color: #ffffff;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease;
 
   &:hover {
     background: #1a45e6;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 
@@ -362,6 +374,10 @@
 
   &:hover {
     color: #1a45e6;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 
@@ -400,5 +416,9 @@
 
   &:hover {
     color: #1a45e6;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }

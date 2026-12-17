@@ -10,7 +10,9 @@
   cursor: pointer;
   color: #3d4a5c;
   padding: 9px;
-  transition: all 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
 
   &:hover {
     background: rgba(14, 15, 17, 0.04);
@@ -24,6 +26,10 @@
 
   &:focus {
     outline: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 

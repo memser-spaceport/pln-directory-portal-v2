@@ -31,4 +31,8 @@
   &:hover {
     color: #1a45e6;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }

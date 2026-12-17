@@ -4,7 +4,9 @@
   gap: 12px;
   padding: 8px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
   position: relative;
   background: #ffffff;
   border: 1px solid rgba(27, 56, 96, 0.06);
@@ -23,6 +25,10 @@
     &:hover {
       background-color: #E8EDFF;
     }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 

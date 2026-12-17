@@ -86,29 +86,35 @@ describe('Members loader with the real URL sync (LAB-3650)', () => {
     expect(skeleton()).toBeInTheDocument();
   });
 
+  // Past the debounce the unpick is a change of its own: it is written, so a push still loading cannot bring the filter
+  // back (LAB-3651), and the re-pick is written again, its skeleton timed from that write.
   it.each([
-    ['inside the URL debounce', 50, 1250],
-    ['past the URL debounce', 800, 2000],
-  ])('keeps a request in flight when its filter is unpicked and picked again %s', (_, unpickedFor, skeletonAt) => {
-    const view = render(ui(''));
-    act(() => useFilterStore.getState().setParam('topics', 'AI'));
-    wait(800);
-    expect(push).toHaveBeenCalledTimes(1);
+    ['inside the URL debounce', 50, 1250, ['/?topics=AI']],
+    ['past the URL debounce', 800, 2700, ['/?topics=AI', '/', '/?topics=AI']],
+  ])(
+    'keeps a request in flight when its filter is unpicked and picked again %s',
+    (_, unpickedFor, skeletonAt, pushed) => {
+      const view = render(ui(''));
+      act(() => useFilterStore.getState().setParam('topics', 'AI'));
+      wait(800);
+      expect(push).toHaveBeenCalledTimes(1);
 
-    act(() => useFilterStore.getState().setParam('topics', ''));
-    wait(unpickedFor);
-    act(() => useFilterStore.getState().setParam('topics', 'AI'));
+      act(() => useFilterStore.getState().setParam('topics', ''));
+      wait(unpickedFor);
+      act(() => useFilterStore.getState().setParam('topics', 'AI'));
 
-    wait(skeletonAt - 800 - unpickedFor - 1);
-    expect(skeleton()).not.toBeInTheDocument();
-    wait(1);
-    expect(skeleton()).toBeInTheDocument();
-    expect(push).toHaveBeenCalledTimes(1);
+      // In 50 ms steps, as a real clock runs: the re-pick's push lands inside this wait, and its effects must run then.
+      for (let left = skeletonAt - 800 - unpickedFor - 1; left > 0; left -= 50) wait(Math.min(50, left));
+      expect(skeleton()).not.toBeInTheDocument();
+      wait(1);
+      expect(skeleton()).toBeInTheDocument();
+      expect(push.mock.calls.map(([url]) => url)).toEqual(pushed);
 
-    commit(view, 'topics=AI');
-    expect(skeleton()).not.toBeInTheDocument();
-    expect(isDimmed()).toBe(false);
-  });
+      commit(view, 'topics=AI');
+      expect(skeleton()).not.toBeInTheDocument();
+      expect(isDimmed()).toBe(false);
+    },
+  );
 
   it.each(['before', 'after'])(
     'times the skeleton from the write that normalizes the URL at hydration (sync %s the loader)',

@@ -22,6 +22,16 @@ The server renders the projects list from the URL, so a filter change (a filter 
 - **WHEN** they pick a tag
 - **THEN** the old cards dim, the skeleton fades in over them 400ms after the push, and the new cards show when the list arrives
 
+### Requirement: Projects picks made while the list loads
+
+Until the server's list for a push arrives, the filter panel and the toolbar SHALL show the filters of that push and build the next change on them, so a filter, the sort, the search or the view picked meanwhile keeps every earlier pick. Back or Forward SHALL show the URL's filters again (LAB-3651).
+
+#### Scenario: Second focus area while the first loads
+
+- **GIVEN** a visitor on `/projects` on a slow connection
+- **WHEN** they tick "Digital Human Rights", and tick "Economies & Governance" before that list arrives
+- **THEN** both stay ticked, and the URL and the list that arrives are for both
+
 ### Requirement: Projects Grid and List
 
 The Grid/List toggle SHALL switch the layout at once, before the server's render for the new URL arrives, and SHALL NOT dim the list. The old layout SHALL fade out over 150ms on top of the new one; under reduced motion the layout SHALL switch with no fade. The toggle has no sliding pill: LAB-3648's pill is not on `develop` (LAB-3653). A `viewType` that is not `List View` (missing, or a value that is not an option, such as `list`) SHALL show the grid: the cards, the skeleton and the toggle alike. The rail's toggles and focus-area chevrons SHALL NOT animate under reduced motion.

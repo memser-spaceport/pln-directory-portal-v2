@@ -302,7 +302,7 @@ const IMANI = person({
   team: 'Livepeer',
   location: 'London, UK',
   email: 'imani@livepeer.org',
-  avatar: 'https://i.pravatar.cc/96?img=38',
+  avatar: 'https://i.pravatar.cc/96?img=16',
   skills: ['Ecosystem Strategy', 'Partnerships', 'Developer Ecosystems'],
   bio: 'Ecosystem lead for a video infrastructure network. I spend most weeks with the ten teams whose success decides ours.',
   history: [

@@ -22,6 +22,20 @@ export const EnvelopeIcon = () => (
   </svg>
 );
 
+/**
+ * The Candidates row of the navbar's Job Board menu (2026-12-15). Drawn to sit
+ * beside production's `JobsIcon` as one set: its 24 grid at 20px, its 2-unit
+ * outline wall (rendered ~1.67px), round ends. Production's `MembersIcon` is a
+ * filled glyph, so next to the outlined briefcase it read as another family:
+ * "Icons should have same style".
+ */
+export const CandidatesIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <circle cx="12" cy="8" r="4" stroke="currentColor" strokeWidth="2" />
+    <path d="M4 20.5c0-3.866 3.582-6.5 8-6.5s8 2.634 8 6.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
+
 /** Local icons for the referral flow. Sized to inherit `currentColor` like the
  *  production jobs icons (ReferRoleRow/components/Icons.tsx). */
 export const MailIcon = () => (

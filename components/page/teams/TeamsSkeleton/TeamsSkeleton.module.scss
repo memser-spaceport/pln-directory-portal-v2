@@ -1,0 +1,105 @@
+@use 'styles/media';
+
+// Team cards as they load (LAB-3658). Sizes are the real card's (TeamGridView): 168px tall with a 33px top and a
+// 36px logo (261px, 64px and 72px from 1024), the name, three lines of description and the tags.
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  height: 168px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px 0 rgba(14, 15, 17, 0.06);
+
+  @include media.breakpoint-1024 {
+    height: 261px;
+  }
+}
+
+.top {
+  position: relative;
+  flex-shrink: 0;
+  height: 33px;
+  background: linear-gradient(180deg, #fff 0%, #e2e8f0 205.47%);
+
+  @include media.breakpoint-1024 {
+    height: 64px;
+  }
+}
+
+.logo {
+  position: absolute;
+  top: 13px;
+  left: 50%;
+  width: 36px;
+  height: 36px;
+  transform: translateX(-50%);
+
+  @include media.breakpoint-1024 {
+    top: 20px;
+    width: 72px;
+    height: 72px;
+  }
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 16px;
+  padding: 0 12px;
+
+  @include media.breakpoint-1024 {
+    margin-top: 38px;
+    padding: 0 20px;
+  }
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 18px;
+
+  @include media.breakpoint-1024 {
+    height: 20px;
+  }
+}
+
+.name {
+  height: 22px;
+
+  @include media.breakpoint-1024 {
+    height: 28px;
+    margin-bottom: 10px;
+  }
+}
+
+.tags {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+  padding-top: 0;
+
+  @include media.breakpoint-1024 {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #e2e8f0;
+  }
+}
+
+// The page above the cards: the title row and the filter bar on phones, the toolbar from 1024px.
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+}
+
+.toolbarSide {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

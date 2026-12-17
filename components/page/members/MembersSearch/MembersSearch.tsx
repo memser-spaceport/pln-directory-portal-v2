@@ -1,21 +1,22 @@
 'use client';
 
 import { useFilterStore } from '@/services/members/store';
+import { isAdminUser } from '@/utils/user/isAdminUser';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { FilterSearchInput } from '@/components/common/filters/FilterSearchInput';
 
-import { MEMBER_SEARCH_PERMISSION, MEMBERS_SEARCH_LABEL, MEMBERS_SEARCH_PLACEHOLDER } from './constants';
+import { MEMBERS_SEARCH_LABEL, MEMBERS_SEARCH_PLACEHOLDER } from './constants';
 
 interface Props {
   className?: string;
 }
 
-/** The members `search` field by the page title, for viewers with the member search permission. */
+/** The members `search` field by the page title, for directory admins. */
 export function MembersSearch(props: Props) {
   const { className } = props;
 
   const { currentUser } = useCurrentUserStore();
-  const canSearch = currentUser?.rbac?.effectivePermissions.some((p) => p.code === MEMBER_SEARCH_PERMISSION);
+  const canSearch = isAdminUser(currentUser);
 
   if (!canSearch) {
     return null;

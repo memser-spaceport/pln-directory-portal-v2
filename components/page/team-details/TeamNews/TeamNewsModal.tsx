@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal } from '@/components/common/Modal/Modal';
 import { SearchInput } from '@/components/common/filters/SearchInput/SearchInput';
 import { CloseIcon } from '@/components/core/UpdatesPanel/icons';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useDebounce } from '@/hooks/useDebounce';
 import {
   useTeamNewsAnalytics,
@@ -269,15 +270,8 @@ export function TeamNewsModal({
     if (container && el) reveal(el, container);
   }, [isOpen, focusUid, hasFirstPage, searchQuery, reveal]);
 
-  useEffect(() => {
-    if (!isOpen || !fullscreen) return;
-
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [fullscreen, isOpen]);
+  // Fullscreen covers the page: lock it through the shared counted lock.
+  useBodyScrollLock(isOpen && fullscreen);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;

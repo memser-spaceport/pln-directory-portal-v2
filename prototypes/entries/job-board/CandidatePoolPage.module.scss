@@ -1,0 +1,285 @@
+@use 'styles/media';
+
+.searchFacts {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.status {
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-weight: 500;
+}
+
+/* The Members page grid inside the board's list column: the column already
+ * has its side padding, so the grid only needs the gap under the tabs. */
+.grid {
+  padding-top: 16px;
+}
+
+/* A card is a button here (it opens the profile in place), so drop the
+ * button chrome and let the card draw itself, as the members page's link does. */
+.card {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  font: inherit;
+}
+
+/* A candidate's page is production's /members/[id] column (900px, centred),
+ * so the back link and the step bar line up with the profile under them. */
+.profilePage {
+  @include media.tablet-landscape {
+    max-width: 932px;
+  }
+}
+
+/* --- the list (standup 2026-12-14) ------------------------------------------ */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 16px;
+}
+
+/* Who these people are. A note, not a banner: secondary ink with an info glyph,
+   so it reads as framing for the list rather than a second ask. */
+.context {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.contextIcon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.roleBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.roleKeywords {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+
+  strong {
+    font-weight: 500;
+    color: var(--foreground-neutral-primary, #0a0c11);
+  }
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Demo Day's card (`dd.profileCard`) laid out as a row: photo, the facts, and
+   a side column with the joined date over the two actions. */
+.row.row {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+
+  @include media.mobile-only {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+}
+
+.photo {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 9999px;
+  object-fit: cover;
+  background: var(--background-neutral-subtle, #f1f5f9);
+
+  @include media.mobile-only {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+.rowMain {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+
+  @include media.mobile-only {
+    flex-basis: calc(100% - 60px);
+  }
+}
+
+.rowHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.name {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -0.2px;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--foreground-brand-primary, #1b4dff);
+  }
+}
+
+/* Job search status: a quiet label pill; green only for actively looking, the
+   one state a recruiter scans for. */
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--foreground-neutral-secondary, #455468);
+  white-space: nowrap;
+}
+
+.statusActive {
+  background: var(--background-success-subtle, #ecfdf3);
+  color: var(--foreground-success-primary, #0a9952);
+}
+
+.roleLine,
+.facts,
+.lookingFor {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.roleLine {
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.facts {
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.lookingFor {
+  margin-top: 4px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.lookingForLabel {
+  font-weight: 500;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.skills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.moreSkills {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.rowSide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  align-self: stretch;
+  flex-shrink: 0;
+
+  @include media.mobile-only {
+    flex-direction: row-reverse;
+    align-items: center;
+    width: 100%;
+  }
+}
+
+.joined {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  white-space: nowrap;
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.noCv {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+/* The CV viewer's step bar: previous / next / position on the left, Reach out
+   on the right, between the head and the page. */
+.cvBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* How they will work, under what they want: the meta line's ink, one step
+   quieter than "Looking for", since it qualifies where they live. */
+.workLine {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+/* The relocation switch sits under the country list it widens. */
+.relocateToggle {
+  margin-top: 12px;
+}
+
+/* The step bar and the profile under it: the team candidates page's paneCol
+   gap (8px, 16px from tablet-landscape), as a margin since this page is not a
+   flex column. */
+.paneBarGap {
+  margin-bottom: 8px;
+
+  @include media.tablet-landscape {
+    margin-bottom: 16px;
+  }
+}

@@ -28,6 +28,8 @@ export const useTeamFilterStore = createFilterStore({
     'isHost', // Host contribution filter
     'isSponsor', // Sponsor contribution filter
     'isFund', // Fund filter
+    'startups', // Startups collection (funding stages or Venture Investment)
+    'memberCollection', // Teams counted from a Members collection
     'followingOnly', // Only show teams the current user follows
     'status', // Team status (Directory Admin only; ACTIVE/INACTIVE/ALL)
 

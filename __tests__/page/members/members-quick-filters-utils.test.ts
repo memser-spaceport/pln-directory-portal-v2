@@ -15,7 +15,6 @@ describe('members quick filters: pill → params', () => {
       founders: { collection: 'founders' },
       investors: { collection: 'investors' },
       researchers: { collection: 'researchers' },
-      plStaff: { collection: 'plStaff' },
       recent: { isRecent: 'true' },
     });
   });
@@ -87,7 +86,6 @@ describe('members quick filters: active pill', () => {
     ['collection=investors&search=mira', 'investors'],
     ['collection=founders', 'founders'],
     ['collection=researchers', 'researchers'],
-    ['collection=plStaff', 'plStaff'],
     ['isRecent=true', 'recent'],
   ])('%s → %s', (query, expected) => {
     expect(active(query)).toBe(expected);
@@ -97,6 +95,7 @@ describe('members quick filters: active pill', () => {
     ['the rail roles filter', 'roles=Founder'],
     ['the old investor flag on its own', 'isInvestor=true'],
     ['two pills at once', 'collection=investors&isRecent=true'],
+    ['the hidden PL Staff collection', 'collection=plStaff'],
     ['an investor detail on its own', 'investorType=FUND'],
     ['investors refined by a detail', 'collection=investors&investorType=FUND'],
   ])('is none for %s', (_label, query) => {
@@ -109,8 +108,9 @@ describe('members quick filters: hidden pills', () => {
 
   it.each([
     ['unknown', undefined, true],
-    ['under 10', { items: [], total: 9 }, true],
-    ['10', { items: [], total: 10 }, false],
+    ['0', { items: [], total: 0 }, true],
+    ['under 2', { items: [], total: 1 }, true],
+    ['2', { items: [], total: 2 }, false],
   ])('New this month with a total %s is hidden: %s', (_label, recent, isHidden) => {
     const hidden = getHiddenPills({ previews: { founders: filled, recent } });
 

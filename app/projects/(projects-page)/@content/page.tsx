@@ -29,8 +29,8 @@ export default async function Page(props: any) {
           projects={projects}
           userInfo={userInfo}
           isLoggedIn={isLoggedIn}
+          emptyState={totalProjects === 0 && <EmptyResult isLoggedIn={isLoggedIn} />}
         />
-        {totalProjects === 0 && <EmptyResult isLoggedIn={isLoggedIn} />}
         {/* The list shows 50 projects to a crawler; the index links every one (LAB-3093). */}
         <BrowseAllLink kind="projects" />
       </div>

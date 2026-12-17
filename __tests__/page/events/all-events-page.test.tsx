@@ -6,7 +6,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { AllEventsPage, type AllEventsPageProps } from '@/components/page/events/all-events/AllEventsPage';
 import { useAllEventsFilterStore } from '@/services/events/all-events-filters.store';
 import type { AllEventsItem } from '@/services/events/all-events.types';
-import { allEventsItem as item } from '@/services/events/all-events.fixtures';
+import { allEventsItem as item, namedHosts } from '@/services/events/all-events.fixtures';
 
 // The Node build, which the server runs; jsdom would resolve the browser build, which needs MessageChannel.
 const { renderToString } = require('react-dom/server.node');
@@ -109,6 +109,10 @@ jest.mock('@/services/events/hooks/useMyUpcomingEventUids', () => ({
   },
 }));
 // LAB-3418: past events have their own suite (all-events-past.test.tsx); here there are none.
+// The Event contributors tiles (LAB-3646): only where they go here; their own suite is event-contributors-section.test.tsx.
+jest.mock('@/components/page/events/contributors/EventContributorsSection', () => ({
+  EventContributorsSection: () => <div data-testid="event-contributors" />,
+}));
 jest.mock('@/services/events/hooks/usePastEvents', () => ({ usePastEvents: () => ({ data: [] }) }));
 jest.mock('@/services/events/hooks/useMyPastEventUids', () => ({ useMyPastEventUids: () => ({ data: [] }) }));
 jest.mock('@tanstack/react-query', () => ({
@@ -161,7 +165,7 @@ function sample(): AllEventsItem[] {
       endDay: '2030-12-04',
       startTime: '9:00 AM',
       zone: 'UTC+5:30',
-      hosts: ['Protocol Labs'],
+      hosts: namedHosts('Protocol Labs'),
       goingCount: 3,
       faces: [{ uid: 'f1', name: 'Ann', image: null }],
     }),
@@ -432,6 +436,8 @@ describe('the Live pill (LAB-3425)', () => {
     const one = renderPage({ result: { ok: true, items: around().slice(0, 1) } });
     const withOne = jest.getTimerCount();
     one.unmount();
+    // The view switch's pill (framer-motion, LAB-3648) has one animation frame queued; let it run out.
+    act(() => jest.advanceTimersByTime(20));
     expect(jest.getTimerCount()).toBe(before);
     render3();
     expect(jest.getTimerCount()).toBe(withOne);
@@ -502,6 +508,38 @@ describe('the switches are tabs (LAB-3425)', () => {
       expect(tab).toHaveFocus();
       expect(tab.tabIndex).toBe(0);
     });
+  });
+
+  // LAB-3648: the view switch's white is one pill that slides (PillSwitch); the switch does what it did before.
+  it('moves the view, the address and the pill on a press, records it once, and nothing for the view on show', () => {
+    renderPage();
+    const viewTab = (name: string) => within(screen.getByRole('tablist', { name: 'View' })).getByRole('tab', { name });
+    const pills = () => screen.getByRole('tablist', { name: 'View' }).querySelectorAll('[class*="viewPill"]');
+    expect(pills()).toHaveLength(1);
+    expect(viewTab('List')).toContainElement(pills()[0] as HTMLElement);
+
+    fireEvent.click(viewTab('Calendar'));
+    act(() => jest.runOnlyPendingTimers());
+    expect(storeParams().get('view')).toBe('calendar');
+    expect(new URLSearchParams(window.location.search).get('view')).toBe('calendar');
+    expect(analytics.onEventsViewChanged).toHaveBeenCalledTimes(1);
+    expect(analytics.onEventsViewChanged).toHaveBeenLastCalledWith({ view: 'calendar', mode: 'month' });
+    expect(viewTab('Calendar')).toHaveAttribute('aria-selected', 'true');
+    expect(viewTab('Calendar').className).toContain('viewBtnActive');
+    expect(viewTab('List').className).not.toContain('viewBtnActive');
+    expect(pills()).toHaveLength(1);
+    expect(viewTab('Calendar')).toContainElement(pills()[0] as HTMLElement);
+    expect(screen.getByTestId('events-calendar')).toBeInTheDocument();
+
+    fireEvent.click(viewTab('Calendar'));
+    expect(analytics.onEventsViewChanged).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(viewTab('List'));
+    act(() => jest.runOnlyPendingTimers());
+    expect(storeParams().get('view')).toBeNull();
+    expect(new URLSearchParams(window.location.search).get('view')).toBeNull();
+    expect(analytics.onEventsViewChanged).toHaveBeenLastCalledWith({ view: 'list' });
+    expect(viewTab('List')).toContainElement(pills()[0] as HTMLElement);
   });
 });
 
@@ -641,12 +679,12 @@ describe('filters', () => {
 
   it('offers Access type, Focus area, Topic and Host once the events carry them, and hides them before', () => {
     const detailed = [
-      item({ uid: 'a', access: 'PAID', hosts: ['Protocol Labs'], focusAreas: ['FA3'], tags: ['AI'] }),
+      item({ uid: 'a', access: 'PAID', hosts: namedHosts('Protocol Labs'), focusAreas: ['FA3'], tags: ['AI'] }),
       item({
         uid: 'b',
         city: 'Dubai',
         access: 'INVITE ONLY',
-        hosts: ['Filecoin Foundation'],
+        hosts: namedHosts('Filecoin Foundation'),
         focusAreas: ['FA4'],
         tags: ['Storage'],
       }),
@@ -1988,5 +2026,36 @@ describe('the share tip', () => {
     neurotech();
     expect(screen.queryByTestId('events-share-banner')).toBeNull();
     expect(screen.queryByText(/The link opens this view:/)).toBeNull();
+  });
+});
+
+describe('Event contributors (LAB-3646)', () => {
+  const tiles = () => screen.queryByTestId('event-contributors');
+
+  it('sits under the List, after the events', () => {
+    renderPage();
+    const list = document.querySelector('[data-live-start]') as HTMLElement;
+    expect(tiles()).toBeInTheDocument();
+    expect(list.compareDocumentPosition(tiles() as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('is under the List on Past too', () => {
+    renderPage({}, '/events/all?when=past');
+    expect(tiles()).toBeInTheDocument();
+  });
+
+  it('is not in Calendar', () => {
+    renderPage({}, '/events/all?view=calendar');
+    expect(tiles()).toBeNull();
+  });
+
+  it('is not in the embed', () => {
+    renderPage({ embed: true }, '/events/embed');
+    expect(tiles()).toBeNull();
+  });
+
+  it('is not on the error state', () => {
+    renderPage({ result: { ok: false } });
+    expect(tiles()).toBeNull();
   });
 });

@@ -33,7 +33,7 @@ describe('useGetTeamsStats', () => {
 
     await waitFor(() => expect(result.current.data).toEqual(stats));
     const [url, , withToken] = (customFetch as jest.Mock).mock.calls[0];
-    expect(decodeURIComponent(url)).toMatch(/\/v1\/teams-search\/stats\?tags=DeSci\|Frontier Tech\|BCI$/);
+    expect(decodeURIComponent(url)).toMatch(/\/v1\/teams-search\/stats\?tags=DeSci\|BCI$/);
     expect(withToken).toBe(false);
   });
 

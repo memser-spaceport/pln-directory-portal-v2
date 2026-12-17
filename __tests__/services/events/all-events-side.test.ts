@@ -1,11 +1,11 @@
-import { allEventsItem as item } from '@/services/events/all-events.fixtures';
+import { allEventsItem as item, namedHosts } from '@/services/events/all-events.fixtures';
 import { goingEvents, recentPastLabel, todayRuleLabel, wentEvents, whoHosts } from '@/services/events/all-events.side';
 
 /* LAB-3576: the List's side cards and the recent past bar. */
 
 const TODAY = '2030-12-08';
 const at = (uid: string, startDay: string, hosts: string[], hostLogo: string | null = null) =>
-  item({ uid, startDay, startDate: `${startDay}T09:00:00.000Z`, hosts, hostLogo });
+  item({ uid, startDay, startDate: `${startDay}T09:00:00.000Z`, hosts: namedHosts(...hosts), hostLogo });
 
 describe('whoHosts', () => {
   it('counts hosts and co-hosts of events from a year ago on, the busiest first, then by name, top 4', () => {
@@ -43,6 +43,27 @@ describe('whoHosts', () => {
     ];
     expect(whoHosts(items, TODAY)).toEqual([]);
     expect(whoHosts([...items, at('d', '2030-12-13', ['Filecoin Foundation'])], TODAY)).toHaveLength(2);
+  });
+
+  it("takes a host's directory match from any of its events, as host or co-host; no match stays null (LAB-3639)", () => {
+    const pl = { kind: 'team', uid: 'cmteam1', image: 'https://img.test/pl.png' } as const;
+    const jane = { kind: 'member', uid: 'cmmem7', image: null } as const;
+    const items = [
+      at('a', '2030-12-10', ['Protocol Labs', 'Jane Doe']),
+      item({
+        uid: 'b',
+        startDay: '2030-12-11',
+        startDate: '2030-12-11T09:00:00.000Z',
+        hosts: [
+          { name: 'Filecoin Foundation', match: null },
+          { name: 'Protocol Labs', match: pl },
+          { name: 'Jane Doe', match: jane },
+        ],
+      }),
+      at('c', '2030-12-12', ['Filecoin Foundation']),
+    ];
+    const byName = Object.fromEntries(whoHosts(items, TODAY).map((h) => [h.name, h.match]));
+    expect(byName).toEqual({ 'Protocol Labs': pl, 'Jane Doe': jane, 'Filecoin Foundation': null });
   });
 
   it('takes the logo a host carries as the main host, never as a co-host', () => {

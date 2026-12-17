@@ -41,8 +41,8 @@
   white-space: nowrap;
   cursor: pointer;
   transition:
-    border-color 0.12s ease,
-    color 0.12s ease;
+    border-color 150ms ease,
+    color 150ms ease;
 
   &:hover:not(:disabled) {
     border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
@@ -57,6 +57,10 @@
   &:disabled {
     opacity: 0.4;
     cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 

@@ -1,31 +1,22 @@
-import React from 'react';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
 
-import s from './loading.module.css';
+import s from './loading.module.scss';
 
-const CONTRIBUTORS = Array.from({ length: 70 });
+const CARDS = Array.from({ length: 8 });
 
-const Loading = () => {
+/** The Event contributors page's shape in grey while the list loads (LAB-3646): title, lede, the switch, the cards. */
+export default function Loading() {
   return (
-    <div className={s.root}>
-      <div className={s.header}>
-        <div>
-          <Skeleton count={1} height={30} width={160} />
-          <Skeleton count={1} width={140} />
-        </div>
-        <Skeleton count={1} height={50} width={120} />
-      </div>
+    <div className={s.root} aria-busy="true" aria-label="Loading contributors">
+      <Skeleton height={40} width={320} />
+      <Skeleton count={2} height={20} className={s.lede} />
+      <Skeleton height={32} width={180} className={s.tabs} />
       <div className={s.grid}>
-        {CONTRIBUTORS.map((_, index: number) => (
-          <Skeleton key={index} count={1} width={36} height={36} circle />
+        {CARDS.map((_, index) => (
+          <Skeleton key={index} height={214} borderRadius={12} />
         ))}
-      </div>
-      <div className={s.content}>
-        <Skeleton count={1} height={290} width="100%" />
       </div>
     </div>
   );
-};
-
-export default Loading;
+}

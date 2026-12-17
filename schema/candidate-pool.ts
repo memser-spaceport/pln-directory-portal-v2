@@ -1,0 +1,55 @@
+import { z } from 'zod';
+
+/** The Reach out message cap. The form shows the same limit. */
+export const CANDIDATE_POOL_MESSAGE_MAX = 1000;
+
+export const CandidatePoolJobSearchStatusSchema = z.enum(['actively-looking', 'open-to-right-role']);
+
+export const CandidatePoolOpenRoleSchema = z.object({
+  uid: z.string(),
+  title: z.string(),
+});
+export type CandidatePoolOpenRole = z.infer<typeof CandidatePoolOpenRoleSchema>;
+
+export const CandidatePoolLeadTeamSchema = z.object({
+  uid: z.string(),
+  name: z.string(),
+  openRoles: z.array(CandidatePoolOpenRoleSchema),
+});
+export type CandidatePoolLeadTeam = z.infer<typeof CandidatePoolLeadTeamSchema>;
+
+export const CandidatePoolAccessResponseSchema = z.object({
+  canAccess: z.boolean(),
+  leadTeams: z.array(CandidatePoolLeadTeamSchema),
+});
+export type CandidatePoolAccessResponse = z.infer<typeof CandidatePoolAccessResponseSchema>;
+
+export const CandidatePoolItemSchema = z.object({
+  uid: z.string(),
+  name: z.string(),
+  imageUrl: z.string().nullable(),
+  title: z.string().nullable(),
+  company: z.string().nullable(),
+  location: z.string().nullable(),
+  country: z.string().nullable(),
+  jobSearchStatus: CandidatePoolJobSearchStatusSchema.nullable(),
+  skills: z.array(z.string()),
+  years: z.number().int().nullable(),
+  joinedAt: z.string(),
+  hasCv: z.boolean(),
+  cvFileName: z.string().nullable(),
+  completenessScore: z.number().min(0).max(1),
+  searchText: z.string(),
+});
+export type CandidatePoolItem = z.infer<typeof CandidatePoolItemSchema>;
+
+export const CandidatePoolResponseSchema = z.object({
+  candidates: z.array(CandidatePoolItemSchema),
+  leadTeams: z.array(CandidatePoolLeadTeamSchema),
+});
+export type CandidatePoolResponse = z.infer<typeof CandidatePoolResponseSchema>;
+
+export const CandidatePoolReachOutResponseSchema = z.object({
+  sent: z.literal(true),
+});
+export type CandidatePoolReachOutResponse = z.infer<typeof CandidatePoolReachOutResponseSchema>;

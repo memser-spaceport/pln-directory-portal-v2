@@ -1,4 +1,7 @@
+import Link from 'next/link';
 import Skeleton from 'react-loading-skeleton';
+
+import { ArrowUpRightIcon } from '@/components/icons';
 
 import { SummaryStat } from '../../../../types';
 import { STAT_PLACEHOLDERS } from '../../../../constants';
@@ -35,8 +38,20 @@ export function SummaryStats(props: Props) {
         <dl className={s.stats}>
           {stats.map((stat) => (
             <div key={stat.key} className={s.stat}>
-              <dt className={s.statLabel}>{stat.label}</dt>
-              <dd className={s.figure}>{stat.value}</dd>
+              {stat.href ? (
+                <Link href={stat.href} className={s.statLink} aria-label={`${stat.value} ${stat.label}`}>
+                  <dt className={s.statLabel}>
+                    <span>{stat.label}</span>
+                    <ArrowUpRightIcon className={s.openIcon} width={12} height={12} aria-hidden="true" />
+                  </dt>
+                  <dd className={s.figure}>{stat.value}</dd>
+                </Link>
+              ) : (
+                <>
+                  <dt className={s.statLabel}>{stat.label}</dt>
+                  <dd className={s.figure}>{stat.value}</dd>
+                </>
+              )}
             </div>
           ))}
         </dl>

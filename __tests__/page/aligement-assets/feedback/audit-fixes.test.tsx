@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import FeedbackForm from '@/components/page/aligement-assets/feedback/feedback-form';
 import RoadmapBoard from '@/components/page/aligement-assets/feedback/roadmap-board';
+import { Modal } from '@/components/common/Modal/Modal';
 import { item, openDialogsInJsdom } from './__fixtures__/feedback.fixtures';
 
 jest.mock('next/link', () => ({
@@ -79,5 +80,62 @@ describe('modal is a modal', () => {
     unmount();
     expect(opener).toHaveFocus();
     opener.remove();
+  });
+});
+
+/**
+ * The form locks page scroll through the shared counted body lock, so it can
+ * close before or after a lockScroll Modal and the page scrolls again only after
+ * the last one closes.
+ */
+describe('feedback form scroll lock, mixed with a lockScroll Modal', () => {
+  const Pair = ({ form, modal }: { form: boolean; modal: boolean }) => (
+    <>
+      {form && <FeedbackForm onClose={jest.fn()} onSubmit={jest.fn()} isSubmitting={false} />}
+      <Modal isOpen={modal} lockScroll>
+        <p>other dialog</p>
+      </Modal>
+    </>
+  );
+
+  beforeEach(() => {
+    document.body.style.overflow = 'auto';
+    // An earlier block swaps in a matchMedia without addListener; Modal's
+    // framer-motion reads reduced motion through it.
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      value: jest.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        addListener: jest.fn(),
+        removeListener: jest.fn(),
+        addEventListener: jest.fn(),
+        removeEventListener: jest.fn(),
+      })),
+    });
+  });
+
+  afterEach(() => {
+    document.body.removeAttribute('style');
+  });
+
+  it('form opens first and closes first: the page stays locked until the Modal closes', () => {
+    const { rerender } = render(<Pair form modal={false} />);
+    rerender(<Pair form modal />);
+    rerender(<Pair form={false} modal />);
+    expect(document.body.style.overflow).toBe('hidden');
+
+    rerender(<Pair form={false} modal={false} />);
+    expect(document.body.style.overflow).toBe('auto');
+  });
+
+  it('Modal opens first and closes first: the page stays locked until the form closes', () => {
+    const { rerender } = render(<Pair form={false} modal />);
+    rerender(<Pair form modal />);
+    rerender(<Pair form modal={false} />);
+    expect(document.body.style.overflow).toBe('hidden');
+
+    rerender(<Pair form={false} modal={false} />);
+    expect(document.body.style.overflow).toBe('auto');
   });
 });

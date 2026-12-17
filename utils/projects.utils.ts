@@ -1,7 +1,7 @@
 import { getSortFromQuery, stringifyQueryValues } from './common.utils';
 
 export const getProjectsFiltersFromQuery = (queryParams: any) => {
-  const { sort, funding, team, searchBy, focusAreas, isRecent, tags } = queryParams;
+  const { sort, funding, team, searchBy, focusAreas, isRecent, tags, memberCollection, teamCollection } = queryParams;
   const sortFromQuery = getSortFromQuery(sort?.toString());
   const sortField = sortFromQuery.field.toLowerCase();
 
@@ -12,6 +12,8 @@ export const getProjectsFiltersFromQuery = (queryParams: any) => {
     ...(focusAreas ? { focusAreas: stringifyQueryValues(focusAreas) } : {}),
     ...(isRecent ? { isRecent: true } : {}),
     ...(tags ? { tags: stringifyQueryValues(tags) } : {}),
+    ...(memberCollection ? { memberCollection: stringifyQueryValues(memberCollection) } : {}),
+    ...(teamCollection ? { teamCollection: stringifyQueryValues(teamCollection) } : {}),
     orderBy: sort ? `${sortFromQuery.direction === 'desc' ? '-' : ''}${sortField}` : 'score,name',
   };
 };

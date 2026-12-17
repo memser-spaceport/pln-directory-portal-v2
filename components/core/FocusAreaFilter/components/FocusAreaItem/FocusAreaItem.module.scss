@@ -56,4 +56,8 @@
   &.expanded {
     transform: rotate(90deg);
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }

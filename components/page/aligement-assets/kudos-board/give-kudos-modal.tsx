@@ -13,6 +13,7 @@ import {
 import { communityGiftOptions } from './data/kudos-board.data';
 import { useGiveCommunityKudos } from '@/hooks/use-kudos';
 import { useKudosAnalytics } from '@/analytics/kudos.analytics';
+import { lockBodyScroll } from '@/utils/body-scroll-lock';
 import type { IUserSummary } from './data/kudos-board.types';
 
 interface IGiveKudosModalProps {
@@ -53,8 +54,7 @@ export function GiveCommunityKudosModal({
   useEffect(() => {
     if (!open) return;
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const unlockScroll = lockBodyScroll();
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
@@ -65,7 +65,7 @@ export function GiveCommunityKudosModal({
     document.addEventListener('keydown', onKeyDown);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [open, onClose, reset]);

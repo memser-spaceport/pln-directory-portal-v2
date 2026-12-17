@@ -96,8 +96,8 @@ export function CandidateProfileView({
           </span>
         </div>
         <div className={s.paneActions}>
-          <Button style="fill" variant="primary" size="s" onClick={() => setReachOut(true)}>
-            <EnvelopeIcon size={14} /> Reach out
+          <Button style="fill" variant="primary" size="xs" className={s.reachOut} onClick={() => setReachOut(true)}>
+            <EnvelopeIcon size={16} /> Reach out
           </Button>
         </div>
       </div>
@@ -105,6 +105,7 @@ export function CandidateProfileView({
         memberUid={candidate.uid}
         isLoggedIn
         officeHours={false}
+        requestIntro={false}
         section={<JobSearchSection candidate={candidate} />}
       />
       <ReachOutModal

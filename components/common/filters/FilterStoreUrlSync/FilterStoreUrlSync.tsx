@@ -97,6 +97,11 @@ export function FilterStoreUrlSync(props: Props) {
    * old URL, while the store may already hold newer picks (LAB-3651).
    */
   const pendingWrites = useRef<string[]>([]);
+  /**
+   * 'router' only: the query string Back/Forward moved to, until the URL change it causes is observed. Next drops
+   * every pending push on Back/Forward, so that URL is never one of our writes landing, even when its string is equal.
+   */
+  const traversedTo = useRef<string | null>(null);
 
   // Memoized so it can't re-create `writeUrl` on every render.
   const keys = useMemo(() => trackedParams ?? store.trackedParams ?? [], [trackedParams, store]);
@@ -159,21 +164,36 @@ export function FilterStoreUrlSync(props: Props) {
     }
 
     lastObservedUrl.current = urlString;
+    const traversed = traversedTo.current;
+    traversedTo.current = null;
 
     // One of our own writes landed. The store already holds it, or newer picks made while it loaded: reading it back
     // would drop those picks (LAB-3651). The writes before it were superseded (Next drops an older pending push).
-    const own = pendingWrites.current.lastIndexOf(urlString);
+    const own = urlString === traversed ? -1 : pendingWrites.current.lastIndexOf(urlString);
     if (own !== -1) {
       pendingWrites.current = pendingWrites.current.slice(own + 1);
       return;
     }
 
-    // A URL we did not write: Back/Forward or a link. Any push still pending is dropped by it.
+    // A URL we did not write, or Back/Forward: any push still pending is dropped by it.
     pendingWrites.current = [];
     // The URL is this one now, so the next write compares with it: re-picking the filters Back left is a new push.
     onUrlRead?.();
     lastWritten.current = readUrl(urlString);
   }, [isHydrated, strategy, urlString, readUrl, onUrlRead]);
+
+  // Back/Forward under 'router': remember where it went, so its URL is read even when it equals a pending write. Only
+  // that URL: a same-page `#hash` link also fires popstate, and pending pushes still land after it.
+  useLayoutEffect(() => {
+    if (strategy !== 'router') return;
+
+    const onPopState = () => {
+      traversedTo.current = new URLSearchParams(window.location.search).toString();
+    };
+    window.addEventListener('popstate', onPopState);
+
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [strategy]);
 
   useLayoutEffect(() => {
     if (!isHydrated || strategy !== 'history') return;

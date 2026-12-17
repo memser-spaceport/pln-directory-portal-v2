@@ -1,0 +1,76 @@
+## ADDED Requirements
+
+### Requirement: A picked host stays linked
+
+Picking a suggestion SHALL link that row to the picked member or team, and Submit and Save as draft SHALL send it as `hostLink` and `coHosts[i].link` (`{ kind, uid }`, `null` for a row with no link). Any edit of a row's name SHALL clear its link. Removing a co-host SHALL remove its link; Add Co-Host SHALL start a row with none. The picture SHALL NOT be sent.
+
+#### Scenario: A pick, then a typed change
+
+- **GIVEN** the visitor picked "Ada Lovelace" (member m1) as the host
+- **WHEN** they type one more letter in the host name
+- **THEN** the host has no link, and the event is sent with `hostLink: null`
+
+#### Scenario: A sent link
+
+- **GIVEN** the visitor picked the team "Protocol Labs" for co-host 1
+- **WHEN** they save the event
+- **THEN** co-host 1 is sent with `link: { kind: "team", uid: <team uid> }`
+
+### Requirement: The edit form keeps saved host links
+
+The edit form SHALL read the saved links from the event read (`details.host.link`, `details.coHosts[i].link`), each co-host row taking the link of the first unused co-host with the same name (trimmed, any case), and send them back unchanged. The picture SHALL be the matching `match` image, else the generated mark. A missing or malformed link SHALL read as none.
+
+#### Scenario: An edit that changes nothing on the hosts
+
+- **GIVEN** an event whose host "Ada Lovelace" is linked to member m1
+- **WHEN** its submitter changes the description and saves
+- **THEN** the event is sent with `hostLink: { kind: "member", uid: "m1" }`
+
+### Requirement: A linked host row shows its picture
+
+While a row is linked, its name field SHALL show the linked member's or team's picture at 20px before the text (a member's round, a team's a square with 4px corners, the generated mark when there is none), and the input SHALL be described as "Linked to <name>'s profile". An unlinked row SHALL show neither.
+
+#### Scenario: A picked member
+
+- **WHEN** the visitor picks "Ada Lovelace" as the host
+- **THEN** her photo shows inside the host name field and a screen reader hears "Linked to Ada Lovelace's profile"
+
+## MODIFIED Requirements
+
+### Requirement: Picking a host suggestion
+
+Picking a suggestion, with a press or with the arrows and Enter, SHALL put its directory name in that row's name field, link the row to it, clear that field's message, close the list and keep the focus in the field. It SHALL NOT change any email and SHALL NOT send the form. Escape, leaving the field or a press outside SHALL close the list. Only one suggestion SHALL be highlighted: a pointer moving over a row SHALL move the highlight to it, and the arrows SHALL scroll the list to keep it in view.
+
+#### Scenario: Keyboard pick
+
+- **GIVEN** the visitor typed "Proto" in a co-host name and the list shows "Protocol Labs"
+- **WHEN** they press the down arrow to it and press Enter
+- **THEN** the co-host name reads "Protocol Labs", its email is unchanged and the form is not sent
+
+#### Scenario: Tab with a long list open
+
+- **GIVEN** the visitor typed "pro" in the host name and the list shows more names than fit, so it scrolls
+- **WHEN** they press Tab
+- **THEN** the focus moves to the host email and the list closes
+
+#### Scenario: A new set of suggestions starts at the top
+
+- **GIVEN** the visitor scrolled the host suggestions down
+- **WHEN** they type more and other names are suggested
+- **THEN** the list shows its first name at the top
+
+### Requirement: Host suggestions leave out names already used
+
+A row's suggestions SHALL leave out the member or team linked in another host row, and every name in an unlinked other row, compared trimmed and in any case. A namesake with another uid SHALL stay, told apart by its grey line. A row's own text SHALL NOT leave out a suggestion.
+
+#### Scenario: A co-host already named
+
+- **GIVEN** the host is "Protocol Labs", typed and not linked
+- **WHEN** the visitor types "Proto" in a co-host name
+- **THEN** "Protocol Labs" is not suggested
+
+#### Scenario: A namesake
+
+- **GIVEN** the host is linked to "Ada Lovelace" of Protocol Labs, and another member "Ada Lovelace" is in Filecoin
+- **WHEN** the visitor types "Ada" in a co-host name
+- **THEN** only "Ada Lovelace" of Filecoin is suggested

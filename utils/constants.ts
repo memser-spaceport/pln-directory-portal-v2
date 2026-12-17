@@ -22,6 +22,7 @@ export const PAGE_ROUTES = {
   EVENTS: '/events',
   FORUM: '/forum',
   JOBS: '/jobs',
+  JOB_CANDIDATES: '/jobs/candidates',
 };
 
 export const NAV_OPTIONS = [
@@ -156,6 +157,10 @@ export const JOBS_ANALYTICS = {
   ON_JOB_UNSAVED: 'job-unsaved',
   ON_JOB_SAVE_FAILED: 'job-save-failed',
   ON_JOBS_SAVED_FILTER_APPLIED: 'jobs-saved-filter-applied',
+  ON_JOB_CANDIDATES_POOL_VIEWED: 'job-candidates-pool-viewed',
+  ON_JOB_CANDIDATES_POOL_PROFILE_OPENED: 'job-candidates-pool-profile-opened',
+  ON_JOB_CANDIDATES_POOL_CV_OPENED: 'job-candidates-pool-cv-opened',
+  ON_JOB_CANDIDATES_POOL_REACH_OUT_SENT: 'job-candidates-pool-reach-out-sent',
 };
 
 export const EVENTS = {

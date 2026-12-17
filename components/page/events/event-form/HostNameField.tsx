@@ -2,6 +2,7 @@
 
 import clsx from 'clsx';
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { hostImage } from '@/services/events/event-hosts';
 import type { HostSuggestion } from '@/services/events/event-submission.types';
@@ -101,10 +102,17 @@ export function HostNameField({ value, exclude, listLabel, onPick, children }: P
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       if (suggestions.length === 0) return;
       event.preventDefault();
-      setOpen(true);
       const step = event.key === 'ArrowDown' ? 1 : -1;
       const from = activeIndex === -1 && step === -1 ? 0 : activeIndex;
-      setActive((from + step + suggestions.length) % suggestions.length);
+      const next = (from + step + suggestions.length) % suggestions.length;
+      // Rendered at once, so the row exists even when the key opens the list again.
+      flushSync(() => {
+        setOpen(true);
+        setActive(next);
+      });
+      // aria-activedescendant moves no focus, so the list does not follow on its own. Keys only: a pointer that moves
+      // the highlight must never scroll the list under it.
+      document.getElementById(optionId(next))?.scrollIntoView?.({ block: 'nearest' });
     } else if (event.key === 'Enter' && activeIndex >= 0) {
       // Picks the highlighted name; the form is never sent from here.
       event.preventDefault();
@@ -130,7 +138,16 @@ export function HostNameField({ value, exclude, listLabel, onPick, children }: P
   return (
     <div ref={box} className={v.box}>
       {children(combobox, onType)}
-      <ul id={listId} className={clsx(v.list, h.list)} role="listbox" aria-label={listLabel} hidden={!expanded}>
+      <ul
+        id={listId}
+        className={clsx(v.list, h.list)}
+        role="listbox"
+        aria-label={listLabel}
+        hidden={!expanded}
+        // A press anywhere in the list (a row, its padding, its scrollbar) keeps the focus in the input, so a row's
+        // press lands before the list closes and the list stays open.
+        onMouseDown={(event) => event.preventDefault()}
+      >
         {expanded &&
           suggestions.map((suggestion, index) => (
             <li
@@ -140,8 +157,6 @@ export function HostNameField({ value, exclude, listLabel, onPick, children }: P
               aria-selected={index === activeIndex}
               className={clsx(v.option, h.option, index === activeIndex && v.optionActive)}
               data-kind={suggestion.kind}
-              // Keeps the focus in the input, so the press lands before the list closes.
-              onMouseDown={(event) => event.preventDefault()}
               // The pointer moves the one highlight, as in the venue list: never a hovered row and a keyboard row.
               onMouseEnter={() => setActive(index)}
               onMouseMove={() => setActive(index)}

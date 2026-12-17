@@ -247,6 +247,42 @@ describe('HostSection: host name suggestions', () => {
     expect(form.current.getValues('hostName')).toBe('Protocol Labs');
   });
 
+  it('keeps the row the arrows reach in view, and never scrolls for the pointer', async () => {
+    const original = Element.prototype.scrollIntoView;
+    const scroll = jest.fn();
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      renderSection(<HostSection />);
+      await typeAndWait(hostInput(), 'Pro');
+      const scrolled = () => (scroll.mock.contexts as Element[]).map((option) => option.textContent);
+
+      fireEvent.keyDown(hostInput(), { key: 'ArrowDown' });
+      fireEvent.keyDown(hostInput(), { key: 'ArrowUp' });
+      expect(scrolled()).toEqual(['Ada Lovelace Protocol Labs', 'Grace Hopper Member']);
+      expect(scroll).toHaveBeenLastCalledWith({ block: 'nearest' });
+
+      fireEvent.mouseEnter(screen.getByRole('option', { name: 'Protocol Labs Team' }));
+      fireEvent.mouseMove(screen.getByRole('option', { name: 'Protocol Labs Team' }));
+      expect(scroll).toHaveBeenCalledTimes(2);
+
+      // A key that opens the list again scrolls to its row too, though the list was not drawn when it was pressed.
+      fireEvent.keyDown(hostInput(), { key: 'Escape' });
+      expect(options()).toEqual([]);
+      fireEvent.keyDown(hostInput(), { key: 'ArrowUp' });
+      expect(scrolled()).toEqual(['Ada Lovelace Protocol Labs', 'Grace Hopper Member', 'Grace Hopper Member']);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
+  it('keeps the focus in the field on a press on the list itself (its padding or scrollbar)', async () => {
+    renderSection(<HostSection />);
+    await typeAndWait(hostInput(), 'Pro');
+
+    expect(fireEvent.mouseDown(screen.getByRole('listbox'))).toBe(false);
+    expect(options()).toHaveLength(3);
+  });
+
   it('lets Enter through with no highlighted suggestion, and keeps the typed text', async () => {
     const { form } = renderSection(<HostSection />);
     await typeAndWait(hostInput(), 'Pro');

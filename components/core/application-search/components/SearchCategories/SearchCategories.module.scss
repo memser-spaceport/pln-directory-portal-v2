@@ -90,11 +90,11 @@
   cursor: pointer;
   transition: border-color 0.2s ease;
 
+  min-width: 50px;
+
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
-
-  min-width: 50px;
 
   &.active {
     border-width: 0;

@@ -29,9 +29,13 @@ export function isTeamInactiveError(error: TeamLookupError): boolean {
  *
  * The lookup sends no token, so it gets the inactive answer for a logged-in viewer too. Such a viewer may still be
  * allowed in (a member of the team, an admin): the page asks again with their token, so they are never sent away here.
+ *
+ * A deleted or closed team (status INACTIVE, LAB-3192 / LAB-3393) answers 404 to everyone but a directory admin. So a
+ * 404 for a logged-in viewer is checked once more with their token, and only a 404 there too is "not found".
+ *
  * Any other failure is not "not found". Old Airtable ids are never "not found" here: the layout redirects them.
  */
-export async function isTeamNotFound(id: string, isLoggedIn: boolean): Promise<boolean> {
+export async function isTeamNotFound(id: string, isLoggedIn: boolean, authToken?: string): Promise<boolean> {
   if (AIRTABLE_REGEX.test(id)) {
     return false;
   }
@@ -39,7 +43,14 @@ export async function isTeamNotFound(id: string, isLoggedIn: boolean): Promise<b
   if (!result?.error) {
     return false;
   }
-  return result.error.status === 404 || (!isLoggedIn && isTeamInactiveError(result.error));
+  if (result.error.status === 404) {
+    if (!isLoggedIn || !authToken) {
+      return true;
+    }
+    const asViewer = await getTeam(id, {}, authToken);
+    return asViewer?.error?.status === 404;
+  }
+  return !isLoggedIn && isTeamInactiveError(result.error);
 }
 
 /** What looking up an old Airtable record id found. */

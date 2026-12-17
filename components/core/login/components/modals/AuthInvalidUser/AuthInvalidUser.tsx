@@ -28,6 +28,7 @@ import s from './AuthInvalidUser.module.scss';
 import { clearAllAuthCookies } from '@/utils/third-party.helper';
 import { broadcastLogout } from '@/components/core/login/components/BroadcastChannel';
 import { stripApplySignInParamFromUrl } from '@/services/jobs/job-apply-resume';
+import { partnerSignUp } from '@/components/page/sign-in/partnerSignUp';
 
 interface ModalContent {
   title: string;
@@ -163,6 +164,13 @@ export function AuthInvalidUser() {
   useEffect(() => {
     function handleInvalidEmail(payload: InvalidEmailPayload) {
       const { code: errorType, email } = readInvalidEmailPayload(payload);
+
+      // The sign-in page of a partner app offers its own short sign-up in place (LAB-3563).
+      if (errorType === 'email_not_found' && partnerSignUp.offer(email)) {
+        triggerLoader(false);
+        analytics.onInvalidUserModalShown({ reason: errorType });
+        return;
+      }
       const isDemoDayDenied =
         errorType === 'no_demo_day_access' ||
         (isDemoDayScopePage(pathname) &&

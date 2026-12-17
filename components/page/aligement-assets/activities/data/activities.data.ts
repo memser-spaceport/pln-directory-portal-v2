@@ -273,10 +273,9 @@ export const activitiesData: ActivitiesData = {
       frequency: 'Repeatable',
       verificationType: 'Manual Review',
       cta: 'confirm',
-      audience: 'pl-infra-members',
       popupContent: {
         title: 'Provide Product Testing + Feedback',
-        overview: `Test an approved product, tool, workflow, or process on a real work task and provide meaningful, actionable feedback on the experience.\n\nCurrent eligible requests for product testing:\n\n[**Max**](https://os.pl.xyz/pl-infra/ai-apps/cmunhqj0l00hgsd4fl7e86h4g) — Get set up on Max, explore your initial Radar results, and complete the [Max First Impressions Survey](https://docs.google.com/forms/d/e/1FAIpQLScfjyPU7fS9fVDsJkJ5JjbkcRRX1bHSGJjc5OQ2Y4to4ptY-A/viewform) to share feedback on ease of use and the relevance of the outputs. Collect 100 points for completing the test and survey. Feedback is eligible through Monday, November 30, 2026.`,
+        overview: `Test an approved product, tool, workflow, or process on a real work task and provide meaningful, actionable feedback on the experience.\n\nCurrent eligible requests for product testing:\n\n[**Impulse AI**](https://www.impulselabs.ai/) — Use Impulse to train a prediction model, then share your feedback in the [Impulse feedback form](https://forms.gle/jDy3gXjSGidcToHeA). Sign-up is free. You can test it in either of two ways:\n• Upload a dataset to Impulse and ask it to train a model.\n• Copy the prompt from the Impulse homepage into Claude Code or Codex to connect Impulse, then ask your agent to download a public dataset and train a model with it.\n\nSomething to try: ask your agent to find a question on Kalshi that public data can answer, such as TSA flight numbers, and build a model that predicts the answer.\n\nCollect 100 points for completing the test and the form, once per member. Feedback is eligible through Sunday, January 31, 2027.`,
         networkBenefits:
           'Helps teams improve shared products and workflows through real-world use, identifying friction, missing capabilities, and opportunities to improve the user experience.',
         rules: [
@@ -291,6 +290,7 @@ export const activitiesData: ActivitiesData = {
     {
       id: 'bring-new-members',
       category: 'Projects',
+      isSunset: true,
       activity: 'Refer New Alignment Asset Participants',
       networkValue: 'Help grow the Alignment Asset program by referring new participants',
       points: '200',
@@ -312,6 +312,7 @@ export const activitiesData: ActivitiesData = {
     {
       id: 'rank-supportive-members',
       category: 'Brand',
+      isSunset: true,
       activity: 'Top the Leaderboard',
       networkValue: 'Collect bonus points by finishing in the top 5 on the leaderboard in any snapshot period',
       points: '100',
@@ -597,20 +598,19 @@ export const activitiesData: ActivitiesData = {
       frequency: 'Recurring',
       verificationType: 'Manual Review',
       cta: 'confirm',
-      audience: 'pl-infra-members',
       popupContent: {
         title: 'Contribute a Reusable Prompt or Skill',
         overview:
-          'Contribute a reusable resource, prompt or AI skill to the PLaybook for PL Infra users. Receive 100 points for an approved resource or prompt and also 250 points for an approved skill, up to 350 points total.',
+          'Contribute a reusable resource, prompt or AI skill to the PLaybook. Receive 100 points for an approved resource or prompt and also 250 points for an approved skill, up to 350 points total.',
         networkBenefits:
-          'Builds a library of useful, reusable AI resources while encouraging PL Infra members to share proven knowledge resources, workflows and tools with the broader network.',
+          'Builds a library of useful, reusable AI resources while encouraging members to share proven knowledge resources, workflows and tools with the broader network.',
         rules: [
           '100 points are awarded for an approved reusable resource or prompt; 250 points are awarded for an approved skill (up to 350 points total)',
-          'Available to current PLAA participants with verified PL Infra membership',
+          'Available to all current PLAA participants',
           'Submit up to one prompt or AI-related resource and one AI skill',
           'Contributions must be publication-verified, useful, reproducible, safe, and non-duplicative',
         ],
-        links: [{ text: 'PLaybook', url: '/pl-infra/ai-apps/cmuqgrc1j043ov34fw48iu5ou' }],
+        links: [{ text: 'PLaybook', url: '/apps/cmuqgrc1j043ov34fw48iu5ou' }],
       },
     },
 

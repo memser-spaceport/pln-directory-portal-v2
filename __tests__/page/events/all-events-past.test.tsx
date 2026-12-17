@@ -1,13 +1,14 @@
 import React from 'react';
 import '@testing-library/jest-dom';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
 
 import { EventRows } from '@/components/page/events/all-events/map/EventRows';
+import { FocusPreferProvider } from '@/components/page/events/focus-areas/FocusPreferContext';
 import { AllEventsPage, type AllEventsPageProps } from '@/components/page/events/all-events/AllEventsPage';
 import { useAllEventsFilterStore } from '@/services/events/all-events-filters.store';
 import { pastLandingQuery } from '@/services/events/all-events.filters';
-import { allEventsItem as item } from '@/services/events/all-events.fixtures';
+import { allEventsItem as item, namedHosts } from '@/services/events/all-events.fixtures';
 import type { AllEventsItem } from '@/services/events/all-events.types';
 
 // The Node build, which the server runs; jsdom would resolve the browser build, which needs MessageChannel.
@@ -70,11 +71,16 @@ const analytics = {
   onEventsYearChanged: jest.fn(),
   onEventsFiltersApplied: jest.fn(),
   onEventsCitySelected: jest.fn(),
+  onEventsPastUnfolded: jest.fn(),
+  onEventsSideCardClicked: jest.fn(),
+  onEventHostLinkClicked: jest.fn(),
   onSubmitEventButtonClicked: jest.fn(),
   onEventsEmbedLinkCopied: jest.fn(),
   onEventsEmbedCodeCopied: jest.fn(),
   onEventsEmbedViewed: jest.fn(),
 };
+// The share tip's storage needs a QueryClient; its behaviour is all-events-page.test.tsx's.
+jest.mock('@/hooks/useOneTimeCallout', () => ({ useOneTimeCallout: () => ({ open: false, dismiss: jest.fn() }) }));
 jest.mock('@/analytics/events.analytics', () => ({ useEventsAnalytics: () => analytics }));
 
 const going = { uids: [] as string[] };
@@ -100,17 +106,22 @@ const query = <T,>(over: Partial<Query<T>> = {}): Query<T> => ({
   ...over,
 });
 const pastEvents = { state: query<AllEventsItem[]>(), enabled: [] as boolean[] };
+// The Event contributors tiles (LAB-3646) load their own summary; covered in event-contributors-section.test.tsx.
+jest.mock('@/services/events/hooks/useContributorsSummary', () => ({
+  useContributorsSummary: () => ({ data: undefined }),
+}));
 jest.mock('@/services/events/hooks/usePastEvents', () => ({
   usePastEvents: (enabled: boolean) => {
     pastEvents.enabled.push(enabled);
     return pastEvents.state;
   },
 }));
-const went = { state: query<string[]>(), enabled: [] as boolean[] };
+/** `gated`: switched off, the query has no data, as React Query has it (else it hands its state either way). */
+const went = { state: query<string[]>(), enabled: [] as boolean[], gated: false };
 jest.mock('@/services/events/hooks/useMyPastEventUids', () => ({
   useMyPastEventUids: (enabled: boolean) => {
     went.enabled.push(enabled);
-    return went.state;
+    return went.gated && !enabled ? query<string[]>({ fetchStatus: 'idle' }) : went.state;
   },
 }));
 jest.mock('@tanstack/react-query', () => ({
@@ -150,11 +161,11 @@ const on = (uid: string, startDay: string, over: Partial<AllEventsItem> = {}) =>
 
 const upcoming = () => [
   on('now', TODAY, { startDate: `${TODAY}T11:00:00.000Z`, endDate: `${TODAY}T12:00:30.000Z`, goingCount: 5 }),
-  on('dec', '2030-12-03', { city: 'Dubai', hosts: ['Upcoming Host'] }),
+  on('dec', '2030-12-03', { city: 'Dubai', hosts: namedHosts('Upcoming Host') }),
   on('jan', '2031-01-10', { mode: 'Virtual', city: null, place: null }),
 ];
 const past = () => [
-  on('p-nov', '2030-11-12', { goingCount: 1, access: 'INVITE ONLY', hosts: ['Past Host'] }),
+  on('p-nov', '2030-11-12', { goingCount: 1, access: 'INVITE ONLY', hosts: namedHosts('Past Host') }),
   on('p-jan', '2030-01-02', { city: 'Paris', cityKey: 'paris', place: 'Paris, France', goingCount: 12, zone: 'UTC+1' }),
   on('p-newyear', '2029-12-30', { endDay: '2030-01-03', endDate: '2030-01-03T18:00:00.000Z', city: 'Paris' }),
   on('p-dec', '2029-12-30', {
@@ -193,10 +204,17 @@ const tabTexts = () => [liveTab(), pastTab()].map((el) => el.textContent?.trim()
 /** The events of the list, in order. */
 const listed = () =>
   Array.from(document.querySelectorAll('ol [data-event-uid]')).map((el) => el.getAttribute('data-event-uid'));
-const card = (uid: string) => document.querySelector(`[data-event-uid="${uid}"]`) as HTMLElement;
+/** An event's card in the list (or the view on show), not its row in a side card. */
+const card = (uid: string) =>
+  (document.querySelector(`[data-live-start] [data-event-uid="${uid}"]`) ??
+    document.querySelector(`[data-event-uid="${uid}"]`)) as HTMLElement;
 const headings = () => Array.from(document.querySelectorAll('ol h3')).map((el) => el.textContent);
 const filtersDoor = () => document.querySelector('[aria-controls="events-filters"]') as HTMLElement;
-const rail = () => document.getElementById('events-filters') as HTMLElement;
+/** The rail, opened from "More filters" if it is closed (it starts closed since LAB-3576). */
+const rail = () => {
+  if (!document.getElementById('events-filters')) fireEvent.click(filtersDoor());
+  return document.getElementById('events-filters') as HTMLElement;
+};
 const yearPicker = () => screen.queryByRole('button', { name: /^Year: / });
 async function pickYear(name: string) {
   fireEvent.click(yearPicker() as HTMLElement);
@@ -210,6 +228,12 @@ const yearOptions = async () => {
   return screen.getAllByRole('menuitem').map((el) => el.textContent);
 };
 
+/** A side card in the side column (LAB-3576: the cards also render above the list for narrow screens). */
+const sidePane = () => document.querySelector('.sidePane') as HTMLElement;
+const sideRegion = (name: string | RegExp) => within(sidePane()).getByRole('region', { name });
+const sideRegionOrNull = (name: string | RegExp) =>
+  sidePane() ? within(sidePane()).queryByRole('region', { name }) : null;
+
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW });
   useAllEventsFilterStore.setState({ params: new URLSearchParams(), _clearImmediate: false });
@@ -218,6 +242,7 @@ beforeEach(() => {
   pastEvents.enabled = [];
   went.state = query({ data: [] as string[] });
   went.enabled = [];
+  went.gated = false;
   jest.clearAllMocks();
 });
 afterEach(() => {
@@ -272,7 +297,7 @@ describe('the When switch', () => {
   it('the toolbar’s other controls stay on both tabs', () => {
     renderPage();
     const controls = () =>
-      [filtersDoor(), screen.getByRole('tablist', { name: 'View' }), screen.getByRole('button', { name: 'Embed' })].map(
+      [filtersDoor(), screen.getByRole('tablist', { name: 'View' }), screen.getByRole('button', { name: 'Share' })].map(
         (el) => el.isConnected,
       );
     expect(controls()).toEqual([true, true, true]);
@@ -282,10 +307,10 @@ describe('the When switch', () => {
 
   it('is two tabs the keyboard reaches', () => {
     renderPage();
-    expect([liveTab().tabIndex, pastTab().tabIndex]).toEqual([0, -1]);
     [liveTab(), pastTab()].forEach((el) => {
       el.focus();
       expect(el).toHaveFocus();
+      expect(el.tabIndex).toBe(0);
     });
   });
 
@@ -297,11 +322,13 @@ describe('the When switch', () => {
   });
 
   it('`when` is no applied filter: not counted, and kept by Clear all and Show all events', () => {
-    renderPage({}, '/events/all?when=past&mode=Online&city=Paris');
-    expect(within(filtersDoor()).getByText('2')).toBeInTheDocument();
+    renderPage({}, '/events/all?when=past&mode=Online&city=Paris&focus=FA4');
+    // "More filters" counts what the pill rows don't show (LAB-3576): Mode, not City or Focus area.
+    expect(within(filtersDoor()).getByText('1')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Remove filter past/i })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Show all events' }));
-    expect(storeParams().toString()).toBe('when=past');
+    // LAB-3540: and every year.
+    expect(storeParams().toString()).toBe('when=past&year=all');
     expect(listed()).toEqual(NEWEST_FIRST);
   });
 });
@@ -337,15 +364,15 @@ describe('what is past', () => {
     expect(listed().filter((uid) => uid === 'now')).toHaveLength(1);
   });
 
-  it('Near you, the rail and Browse by city follow: an ended event is not in what is coming up', () => {
+  it('Near you and the rail follow: an ended event is not in what is coming up', () => {
     renderPage(MEMBER);
-    expect(screen.getByRole('region', { name: 'Near you in Lisbon' })).toBeInTheDocument();
-    const cities = () => screen.getByRole('region', { name: 'Browse by city' });
-    expect(within(cities()).getByRole('button', { name: /^Lisbon/ })).toBeInTheDocument();
+    const near = () => sideRegion('Near you in Lisbon');
+    expect(near().querySelector('[data-event-uid="now"]')).not.toBeNull();
+    expect(within(rail()).getByText('Lisbon')).toBeInTheDocument();
     act(() => jest.advanceTimersByTime(30_000));
-    expect(within(cities()).queryByRole('button', { name: /^Lisbon/ })).toBeNull();
-    expect(screen.queryByRole('region', { name: /^Near you/ })).toBeNull();
-    expect(screen.getByText(/No upcoming events/)).toBeInTheDocument();
+    expect(near().querySelector('[data-event-uid="now"]')).toBeNull();
+    expect(within(near()).getByText('Nothing coming up in Lisbon yet.')).toBeInTheDocument();
+    expect(within(rail()).queryByText('Lisbon')).toBeNull();
   });
 
   describe('an event that has begun is in one of the two tabs, whichever list loads or goes stale', () => {
@@ -585,9 +612,10 @@ describe('loading past events', () => {
     expect(pastTab().querySelector('[class*="scopeSlot"]')).not.toBeNull();
     fireEvent.click(pastTab());
     expect(screen.getByText("Events couldn't load")).toBeInTheDocument();
-    // No city header there, so the city is a chip.
+    // No city header there, so the city shows as its pressed location pill (LAB-3576), at 0.
     expect(screen.queryByRole('heading', { name: 'Lisbon' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Remove filter Lisbon' })).toBeInTheDocument();
+    const location = screen.getByRole('group', { name: 'Location' });
+    expect(within(location).getByRole('button', { name: /^Lisbon/, pressed: true })).toHaveTextContent('Lisbon 0');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(pastEvents.state.refetch).toHaveBeenCalledTimes(1);
   });
@@ -620,14 +648,48 @@ describe('the Past list', () => {
     expect(within(card('p-newyear')).getByText('9:00 AM UTC+0 · Day 1 of 5')).toBeInTheDocument();
   });
 
-  it('has no Near you, Add location, Browse by city or list heading', () => {
+  it('has no Near you card; Live & upcoming has it (LAB-3540 section 0.1)', () => {
     renderPage(MEMBER, PAST);
-    expect(screen.queryByRole('region', { name: /Near you/ })).toBeNull();
-    expect(screen.queryByRole('region', { name: 'Browse by city' })).toBeNull();
-    expect(screen.queryByText('All live & upcoming')).toBeNull();
+    expect(sideRegionOrNull(/Near you/)).toBeNull();
+    expect(sideRegionOrNull('Browse by city')).toBeNull();
     fireEvent.click(liveTab());
-    expect(screen.getByRole('region', { name: 'Near you in Lisbon' })).toBeInTheDocument();
-    expect(screen.getByText('All live & upcoming')).toBeInTheDocument();
+    expect(sideRegion('Near you in Lisbon')).toBeInTheDocument();
+  });
+
+  describe('"Most recent" (LAB-3540 section 8)', () => {
+    // 12 past events, one a day from Nov 1 to Nov 12, 2030.
+    const twelve = () =>
+      Array.from({ length: 12 }, (_, i) => on(`p${i + 1}`, `2030-11-${String(i + 1).padStart(2, '0')}`)).reverse();
+    const uids = (n: number) =>
+      twelve()
+        .slice(0, n)
+        .map((e) => e.uid);
+
+    it('shows the 10 newest, counts all 12, and "Show all 12 past events" opens every year', () => {
+      pastEvents.state = query({ data: twelve() });
+      renderPage({}, PAST);
+      expect(listed()).toEqual(uids(10));
+      expect(tabTexts()).toEqual(['Live & upcoming 3', 'Past 12']);
+      fireEvent.click(screen.getByRole('button', { name: 'Show all 12 past events' }));
+      expect(storeParams().get('year')).toBe('all');
+      expect(listed()).toEqual(uids(12));
+      expect(screen.queryByRole('button', { name: /^Show all \d+ past events/ })).toBeNull();
+      expect(analytics.onEventsYearChanged).toHaveBeenCalledWith({ year: 'all', view: 'list' });
+    });
+
+    it('a filter narrows the 10, and with 10 or fewer matches there is no "Show all"', () => {
+      pastEvents.state = query({ data: twelve() });
+      renderPage({}, '/events/all?when=past&search=p1');
+      // p1, p10, p11 and p12 match.
+      expect(listed()).toEqual(['p12', 'p11', 'p10', 'p1']);
+      expect(screen.queryByRole('button', { name: /^Show all \d+ past events/ })).toBeNull();
+    });
+
+    it('the Map shows the same 10', () => {
+      pastEvents.state = query({ data: twelve() });
+      renderPage({}, '/events/all?when=past&view=map');
+      expect(screen.getByTestId('events-map')).toHaveAttribute('data-events', uids(10).join(','));
+    });
   });
 
   it('asks a member with no location for none on Past', () => {
@@ -740,7 +802,6 @@ describe('the Past list', () => {
 
   it('the rail takes its options from past events', () => {
     renderPage({}, '/events/all?when=past&host=Past Host');
-    fireEvent.click(filtersDoor());
     expect(within(rail()).getByText('Paris')).toBeInTheDocument();
     expect(within(rail()).queryByText('Dubai')).toBeNull();
     fireEvent.click(liveTab());
@@ -835,7 +896,6 @@ describe('"Went"', () => {
     renderPage(MEMBER, '/events/all?when=past&going=true');
     expect(listed()).toEqual(['p-jan', 'p-dec']);
     expect(tabTexts()[1]).toBe('Past 2');
-    fireEvent.click(filtersDoor());
     expect(within(rail()).getByText('Events I went to (2)')).toBeInTheDocument();
     expect(within(rail()).queryByText(/Events I'm going to/)).toBeNull();
   });
@@ -848,7 +908,6 @@ describe('"Went"', () => {
     expect(within(chips()).getByRole('button', { name: 'Remove filter Events I went to' })).toBeInTheDocument();
     fireEvent.click(liveTab());
     expect(within(chips()).getByRole('button', { name: "Remove filter Events I'm going to" })).toBeInTheDocument();
-    fireEvent.click(filtersDoor());
     expect(within(rail()).getByText("Events I'm going to (1)")).toBeInTheDocument();
     fireEvent.click(pastTab());
     expect(within(rail()).getByText('Events I went to (2)')).toBeInTheDocument();
@@ -892,6 +951,134 @@ describe('"Went"', () => {
     went.state = query({ isFetching: true });
     renderPage(MEMBER, PAST);
     expect(listed()).toEqual(NEWEST_FIRST);
+  });
+});
+
+describe('a link to a past event', () => {
+  const PAGE = (
+    <AllEventsPage
+      result={{ ok: true, items: upcoming() }}
+      signedIn={false}
+      viewerUid={null}
+      memberCity={undefined}
+      serverNow={NOW}
+      serverTodayIso={TODAY}
+      submitHref="https://irl.example/submit"
+    />
+  );
+  const drawer = () => screen.queryByTestId('event-drawer');
+  const address = () => new URLSearchParams(window.location.search);
+
+  it('opens Past on the event’s year, with its drawer open and its card marked', () => {
+    const steps = window.history.length;
+    renderPage({}, '/events/all?event=p-dec');
+    expect(pastTab()).toHaveAttribute('aria-selected', 'true');
+    expect(yearPicker()).toHaveAccessibleName(/2029/);
+    expect(listed()).toEqual(['p-newyear', 'p-dec']);
+    expect(drawer()).toHaveAttribute('data-uid', 'p-dec');
+    expect(card('p-dec').className).toMatch(/highlight/i);
+    expect(address().toString()).toBe('event=p-dec&when=past&year=2029');
+    act(() => jest.advanceTimersByTime(500));
+    expect(window.history.length).toBe(steps);
+    expect(analytics.onEventsWhenChanged).not.toHaveBeenCalled();
+    expect(analytics.onEventsYearChanged).not.toHaveBeenCalled();
+    expect(analytics.onEventsFiltersApplied).not.toHaveBeenCalled();
+  });
+
+  it('Back to the link keeps Past and its drawer, and switches nothing again', () => {
+    renderPage({}, '/events/all?event=p-dec');
+    const landed = window.location.pathname + window.location.search;
+    fireEvent.click(screen.getByRole('button', { name: 'Close drawer' }));
+    act(() => jest.advanceTimersByTime(500));
+    expect(address().toString()).toBe('when=past&year=2029');
+    // Back: the browser restores the landed entry's address, then fires popstate.
+    window.history.replaceState(null, '', landed);
+    act(() => void window.dispatchEvent(new PopStateEvent('popstate')));
+    act(() => jest.advanceTimersByTime(500));
+    expect(pastTab()).toHaveAttribute('aria-selected', 'true');
+    expect(drawer()).toHaveAttribute('data-uid', 'p-dec');
+    expect(window.location.pathname + window.location.search).toBe(landed);
+  });
+
+  it('previous / next step through that year’s past events, newest first', () => {
+    renderPage({}, '/events/all?event=p-newyear');
+    expect(drawer()).toHaveAttribute('data-sequence', 'p-newyear,p-dec');
+    fireEvent.click(screen.getByRole('button', { name: 'Next event' }));
+    expect(drawer()).toHaveAttribute('data-uid', 'p-dec');
+    expect(pastTab()).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('closing the drawer leaves the visitor on Past, on that year', () => {
+    renderPage({}, '/events/all?event=p-jan');
+    fireEvent.click(screen.getByRole('button', { name: 'Close drawer' }));
+    act(() => jest.advanceTimersByTime(500));
+    expect(drawer()).toBeNull();
+    expect(pastTab()).toHaveAttribute('aria-selected', 'true');
+    expect(listed()).toEqual(['p-nov', 'p-jan']);
+    expect(address().toString()).toBe('when=past&year=2030');
+  });
+
+  it('shows Live & upcoming until past events come, then Past', () => {
+    pastEvents.state = query({ isFetching: true });
+    const { rerender } = renderPage({}, '/events/all?event=p-dec');
+    expect(liveTab()).toHaveAttribute('aria-selected', 'true');
+    expect(drawer()).toHaveAttribute('data-uid', 'p-dec');
+    const steps = window.history.length;
+    pastEvents.state = query({ data: past() });
+    rerender(PAGE);
+    expect(pastTab()).toHaveAttribute('aria-selected', 'true');
+    expect(yearPicker()).toHaveAccessibleName(/2029/);
+    expect(drawer()).toHaveAttribute('data-uid', 'p-dec');
+    expect(address().toString()).toBe('event=p-dec&when=past&year=2029');
+    act(() => jest.advanceTimersByTime(500));
+    expect(window.history.length).toBe(steps);
+  });
+
+  it('a tab the visitor picked while past events loaded wins over the link', () => {
+    pastEvents.state = query({ isFetching: true });
+    const { rerender } = renderPage({}, '/events/all?event=p-dec');
+    fireEvent.click(pastTab());
+    fireEvent.click(liveTab());
+    act(() => jest.advanceTimersByTime(500));
+    pastEvents.state = query({ data: past() });
+    rerender(PAGE);
+    expect(liveTab()).toHaveAttribute('aria-selected', 'true');
+    expect(address().has('when')).toBe(false);
+  });
+
+  it('keeps the link’s view and filters, and moves a year that would hide the event', () => {
+    renderPage({}, '/events/all?view=map&mode=Online&when=past&year=2030&event=p-dec');
+    expect(address().toString()).toBe('view=map&mode=Online&when=past&year=2029&event=p-dec');
+    expect(screen.getByTestId('events-map')).toHaveAttribute('data-events', 'p-dec');
+  });
+
+  it.each([
+    ['an upcoming event', '/events/all?event=dec'],
+    ['Past with every year', '/events/all?when=past&event=p-dec'],
+    ['Calendar', '/events/all?view=calendar&event=p-dec'],
+  ])('leaves the address alone for %s', (_, url) => {
+    renderPage({}, url);
+    expect(window.location.pathname + window.location.search).toBe(url);
+  });
+
+  it('does not switch once the visitor has closed the drawer, nor when past events fail', () => {
+    pastEvents.state = query({ isFetching: true });
+    const closed = renderPage({}, '/events/all?event=p-dec');
+    fireEvent.click(screen.getByRole('button', { name: 'Close drawer' }));
+    pastEvents.state = query({ data: past() });
+    closed.rerender(PAGE);
+    expect(liveTab()).toHaveAttribute('aria-selected', 'true');
+    closed.unmount();
+
+    pastEvents.state = query({ isError: true });
+    renderPage({}, '/events/all?event=p-dec');
+    expect(liveTab()).toHaveAttribute('aria-selected', 'true');
+    expect(address().toString()).toBe('event=p-dec');
+  });
+
+  it('the embed never switches', () => {
+    renderPage({ embed: true }, '/events/embed?event=p-dec');
+    expect(address().toString()).toBe('event=p-dec');
   });
 });
 
@@ -1021,7 +1208,9 @@ describe('Calendar', () => {
 
 describe('Embed', () => {
   const scope = async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Embed' }));
+    // LAB-3540: Embed is in the Share menu.
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Embed on a website' }));
     await act(async () => void jest.advanceTimersByTime(500));
     const dialog = screen.getByRole('dialog');
     return { dialog, src: dialog.querySelector('iframe')?.getAttribute('src') };
@@ -1084,10 +1273,10 @@ describe('Embed', () => {
 });
 
 describe('the year', () => {
-  it('"All years", then each year with a past event by its first day, newest first', async () => {
+  it('"Most recent" (LAB-3540 section 8), "All years", then each year with a past event by its first day', async () => {
     renderPage({}, PAST);
-    expect(yearPicker()).toHaveTextContent('All years');
-    expect(await yearOptions()).toEqual(['All years', '2030', '2029']);
+    expect(yearPicker()).toHaveTextContent('Most recent');
+    expect(await yearOptions()).toEqual(['Most recent', 'All years', '2030', '2029']);
   });
 
   it('is there only on Past in List and Map', () => {
@@ -1121,10 +1310,17 @@ describe('the year', () => {
     expect(analytics.onEventsYearChanged.mock.calls).toEqual([[{ year: '2029', view: 'list' }]]);
     expect(analytics.onEventsFiltersApplied).not.toHaveBeenCalled();
 
+    // LAB-3540: no year is "Most recent", so "All years" is `year=all`.
     await pickYear('All years');
-    expect(storeParams().has('year')).toBe(false);
+    expect(storeParams().get('year')).toBe('all');
     expect(listed()).toEqual(['p-jan', 'p-newyear']);
     expect(analytics.onEventsYearChanged).toHaveBeenLastCalledWith({ year: 'all', view: 'list' });
+
+    // "Most recent" has no approved analytics value yet (LAB-3540): it records nothing.
+    await pickYear('Most recent');
+    expect(storeParams().has('year')).toBe(false);
+    expect(analytics.onEventsYearChanged).toHaveBeenCalledTimes(2);
+    expect(analytics.onEventsYearChanged.mock.calls.flat().map((c) => c.year)).not.toContain('recent');
   });
 
   it('goes by the first day: an event over New Year is in the year it began', () => {
@@ -1145,12 +1341,11 @@ describe('the year', () => {
     pastEvents.state = query({
       data: [
         ...past(),
-        on('p-paris', '2029-05-01', { city: 'Paris', hosts: ['Host A'] }),
-        on('p-oslo', '2029-04-01', { city: 'Oslo', hosts: ['Host B'] }),
+        on('p-paris', '2029-05-01', { city: 'Paris', hosts: namedHosts('Host A') }),
+        on('p-oslo', '2029-04-01', { city: 'Oslo', hosts: namedHosts('Host B') }),
       ],
     });
     renderPage({}, '/events/all?when=past&year=2029&city=Lisbon');
-    fireEvent.click(filtersDoor());
     expect(within(rail()).getByText('Host A')).toBeInTheDocument();
     expect(within(rail()).queryByText('Past Host')).toBeNull();
     expect(rail()).toHaveTextContent(/Paris2/); // Of 3 in every year.
@@ -1160,28 +1355,27 @@ describe('the year', () => {
   it('so does "Events I went to"', () => {
     went.state = query({ data: ['p-jan', 'p-dec'] });
     renderPage(MEMBER, '/events/all?when=past&year=2029');
-    fireEvent.click(filtersDoor());
     expect(within(rail()).getByText('Events I went to (1)')).toBeInTheDocument();
   });
 
-  it('"Show all events" clears it too, with or without filters', () => {
+  it('"Show all events" picks every year (`year=all`), with or without filters', () => {
     const page = renderPage({}, '/events/all?when=past&year=2019');
     fireEvent.click(screen.getByRole('button', { name: 'Show all events' }));
-    expect(storeParams().toString()).toBe('when=past');
+    expect(storeParams().toString()).toBe('when=past&year=all');
     expect(listed()).toEqual(NEWEST_FIRST);
     expect(analytics.onEventsYearChanged).toHaveBeenCalledWith({ year: 'all', view: 'list' });
     page.unmount();
 
     const map = renderPage({}, '/events/all?when=past&view=map&year=2029&search=zzz');
     fireEvent.click(screen.getByRole('button', { name: 'Show all events' }));
-    expect(storeParams().toString()).toBe('when=past&view=map');
+    expect(storeParams().toString()).toBe('when=past&view=map&year=all');
     map.unmount();
   });
 
   it('its options are not narrowed by the other filters', async () => {
     renderPage({}, '/events/all?when=past&year=2029&search=zzz');
     expect(yearPicker()).toHaveTextContent('2029');
-    expect(await yearOptions()).toEqual(['All years', '2030', '2029']);
+    expect(await yearOptions()).toEqual(['Most recent', 'All years', '2030', '2029']);
   });
 
   it('is no applied filter: not counted, and kept by Clear filters', () => {
@@ -1208,8 +1402,14 @@ describe('the year', () => {
     expect(card('now')).not.toBeNull();
   });
 
-  it.each(['all', '20', '20299', '2029x'])('ignores `year=%s`', (value) => {
+  it.each(['20', '20299', '2029x'])('ignores `year=%s`', (value) => {
     renderPage({}, `/events/all?when=past&year=${value}`);
+    expect(listed()).toEqual(NEWEST_FIRST);
+    expect(yearPicker()).toHaveTextContent('Most recent');
+  });
+
+  it('`year=all` is "All years" (LAB-3540 section 8)', () => {
+    renderPage({}, '/events/all?when=past&year=all');
     expect(listed()).toEqual(NEWEST_FIRST);
     expect(yearPicker()).toHaveTextContent('All years');
   });
@@ -1218,12 +1418,14 @@ describe('the year', () => {
     renderPage({}, '/events/all?when=past&year=2019');
     expect(screen.getByText('No past events match')).toBeInTheDocument();
     expect(yearPicker()).toHaveTextContent('2019');
-    expect(await yearOptions()).toEqual(['All years', '2030', '2029', '2019']);
+    expect(await yearOptions()).toEqual(['Most recent', 'All years', '2030', '2029', '2019']);
   });
 
   it('the embed link carries it, and the embed shows that year', async () => {
     const page = renderPage({}, '/events/all?when=past&year=2029');
-    fireEvent.click(screen.getByRole('button', { name: 'Embed' }));
+    // LAB-3540: Embed is in the Share menu.
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Embed on a website' }));
     await act(async () => void jest.advanceTimersByTime(500));
     expect(screen.getByRole('dialog').querySelector('iframe')).toHaveAttribute(
       'src',
@@ -1243,27 +1445,41 @@ describe('the year', () => {
 describe('picking a year on a scrolled list', () => {
   const scroll = jest.fn();
   const rect = { list: 0 };
-  let position = 'sticky';
   const layout = () => document.querySelector('[class*="layout"]') as HTMLElement;
+  /** The sticky head's resting bottom, as the page measures it onto an ancestor of the list (LAB-3576). */
+  const stuck = (el: HTMLElement | null) => {
+    for (; el; el = el.parentElement) {
+      const value = el.style.getPropertyValue('--events-stuck');
+      if (value) return parseFloat(value);
+    }
+    return null;
+  };
   beforeEach(() => {
     scroll.mockClear();
     rect.list = -5000;
-    position = 'sticky';
     Element.prototype.scrollIntoView = scroll;
+    // From 1024px the head sticks right under the site header.
+    jest.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === '(min-width: 1024px)',
+          addEventListener: jest.fn(),
+          removeEventListener: jest.fn(),
+          addListener: jest.fn(),
+          removeListener: jest.fn(),
+        }) as unknown as MediaQueryList,
+    );
     jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       const top = this === layout() ? rect.list : 0;
       return { x: 0, y: top, top, left: 0, right: 0, bottom: top, width: 0, height: 0 } as DOMRect;
     });
     jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(63);
     const real = window.getComputedStyle;
-    // jsdom applies no stylesheet: the list's room is the header's 80px, the toolbar's height and 24px.
+    // jsdom applies no stylesheet: the list's room is the sticky head's measured bottom and 24px.
     jest.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
       const style = real(el, pseudo);
-      if ((el as HTMLElement) === layout()) {
-        const bar = parseFloat((el as HTMLElement).style.getPropertyValue('--events-toolbar-height')) || 0;
-        return Object.assign(Object.create(style), { scrollMarginTop: `${80 + bar + 24}px` });
-      }
-      return /toolbar$|toolbar /.test(el.className) ? Object.assign(Object.create(style), { position }) : style;
+      if ((el as HTMLElement) !== layout()) return style;
+      return Object.assign(Object.create(style), { scrollMarginTop: `${(stuck(el as HTMLElement) ?? 80) + 24}px` });
     });
   });
   afterEach(() => {
@@ -1289,13 +1505,12 @@ describe('picking a year on a scrolled list', () => {
     expect(listedThen).toEqual([['p-newyear', 'p-dec']]);
   });
 
-  it('keeps clear of the toolbar, as tall as it is, where it stays in view', async () => {
+  it('keeps clear of the sticky head, as tall as it is (LAB-3576)', async () => {
     renderPage({}, PAST);
+    // The site header's 80px and the head's 63px.
+    expect(stuck(layout())).toBe(143);
     await pickYear('2029');
-    expect(layout().style.getPropertyValue('--events-toolbar-height')).toBe('63px');
-    position = 'relative';
-    await pickYear('All years');
-    expect(layout().style.getPropertyValue('--events-toolbar-height')).toBe('0px');
+    expect(scroll).toHaveBeenCalledTimes(1);
   });
 
   it('stays put when the top of the list is in view', async () => {
@@ -1338,7 +1553,7 @@ describe('picking a year on a scrolled list', () => {
 describe('photos load near the screen only', () => {
   const withPhotos = () => ({
     goingCount: 3,
-    hosts: ['Host A', 'Host B'],
+    hosts: namedHosts('Host A', 'Host B'),
     picture: 'https://img.example/event.png',
     faces: ['a', 'b', 'c'].map((uid) => ({ uid, name: uid, image: `https://img.example/${uid}.png` })),
   });
@@ -1364,9 +1579,9 @@ describe('photos load near the screen only', () => {
     expectLazy(card('p-photos'), 3, 2);
   });
 
-  it('on a Near you tile', () => {
+  it('not on a Near you row: it shows a date tile, no photo (LAB-3540 section 0.1)', () => {
     renderPage({ ...MEMBER, result: { ok: true, items: [on('near', '2030-12-03', withPhotos())] } });
-    expectLazy(screen.getByRole('region', { name: 'Near you in Lisbon' }), 3, 2);
+    expect(sideRegion('Near you in Lisbon').querySelector('img')).toBeNull();
   });
 
   it('on a Week card and a card across days', () => {
@@ -1377,6 +1592,23 @@ describe('photos load near the screen only', () => {
     renderPage({ result: { ok: true, items } }, '/events/all?view=calendar&cal=week');
     expectLazy(card('one'), 3, 0);
     expectLazy(card('span'), 3, 0);
+  });
+
+  it('a row under the Map has its colour dot, a filtered area first (LAB-3540 section 2)', () => {
+    const rows = (preferred: string[]) =>
+      render(
+        <FocusPreferProvider value={preferred}>
+          <EventRows
+            events={[on('row', '2030-11-12', { focusAreas: ['FA3', 'FA4'] })]}
+            pastAsOf={TODAY}
+            goingUids={new Set()}
+            onOpen={jest.fn()}
+            onPrepare={jest.fn()}
+          />
+        </FocusPreferProvider>,
+      ).container;
+    expect(rows([]).querySelector('[data-focus-dot]')).toHaveAttribute('data-focus-dot', '#7b4dff');
+    expect(rows(['FA4']).querySelector('[data-focus-dot]')).toHaveAttribute('data-focus-dot', '#e0457b');
   });
 
   it('on a row under the Map', () => {
@@ -1437,7 +1669,7 @@ describe('a link to Past is Past from its first paint', () => {
     expect(skeleton()).toBeInTheDocument();
     expect(document.querySelector('[data-event-uid]')).toBeNull();
     expect(screen.queryByText('All live & upcoming')).toBeNull();
-    expect(screen.queryByRole('region', { name: 'Browse by city' })).toBeNull();
+    expect(sideRegionOrNull('Browse by city')).toBeNull();
   };
 
   it.each([PAST, `${PAST}&year=2029`, `${PAST}&city=Paris`, `${PAST}&year=2029&city=Paris`])('%s', async (url) => {
@@ -1454,17 +1686,22 @@ describe('a link to Past is Past from its first paint', () => {
   });
 
   it('in the Map, with the filters’ count and chips', async () => {
-    const url = `${PAST}&view=map&city=Paris&mode=In person`;
+    const url = `${PAST}&view=map&city=Paris&mode=In person&access=Paid`;
     serve(url);
     expectPast();
     const drawn = () => [
       screen.getByRole('tab', { name: 'Map' }).getAttribute('aria-selected'),
       within(filtersDoor()).getByText('2').textContent,
       screen.getAllByRole('button', { name: /^Remove filter/ }).map((el) => el.textContent),
+      within(screen.getByRole('group', { name: 'Location' }))
+        .getAllByRole('button', { pressed: true })
+        .map((el) => el.textContent),
       liveTab().textContent?.trim(),
     ];
     const served = drawn();
-    expect(served).toEqual(['true', '2', ['In person', 'Paris'], 'Live & upcoming 0']);
+    // LAB-3540 section 0.4: Mode comes before Access type in the rail, so its chip comes first too. The city is its
+    // pressed location pill (LAB-3576), not a chip or a count.
+    expect(served).toEqual(['true', '2', ['In person', 'Paid'], ['Paris 0'], 'Live & upcoming 0']);
     await hydrate(url);
     expect(drawn()).toEqual(served);
   });
@@ -1522,8 +1759,7 @@ describe('a link to Past is Past from its first paint', () => {
       serve(url);
       const plain = document.createElement('div');
       plain.innerHTML = renderToString(page('/events/all', { initialQuery: undefined }));
-      const stable = (html: string) => html.replace(/ data-instance-id="[^"]*"/g, '');
-      expect(stable(container.innerHTML)).toBe(stable(plain.innerHTML));
+      expect(container.innerHTML).toBe(plain.innerHTML);
       expect(listed()).toEqual(['now', 'dec', 'jan']);
       await hydrate(url);
     },
@@ -1560,11 +1796,12 @@ describe('the address', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Show all events' }));
       settle();
     };
+    // LAB-3540: "Show all events" picks every year too.
     showAll();
-    expect(window.location.search).toBe(PLAIN);
+    expect(window.location.search).toBe(`${PLAIN}&year=all`);
     goBackTo(`/events/embed${PLAIN}&search=zzz`);
     showAll();
-    expect(window.location.search).toBe(PLAIN);
+    expect(window.location.search).toBe(`${PLAIN}&year=all`);
     expect(listed()).toEqual(NEWEST_FIRST);
   });
 
@@ -1582,10 +1819,468 @@ describe('the address', () => {
 describe('phones', () => {
   it('have the switch in the toolbar, and the Past rail in the Filters sheet', async () => {
     renderPage({}, PAST);
-    const toolbar = screen.getByRole('tablist', { name: 'When' }).parentElement?.parentElement as HTMLElement;
+    const toolbar = screen.getByRole('tablist', { name: 'When' }).parentElement as HTMLElement;
     expect(toolbar.className).toMatch(/toolbarStart/);
     // Not in the part of the toolbar that phones and tablets hide.
     expect(screen.getByRole('tablist', { name: 'When' }).closest('[class*="toolbarEnd"]')).toBeNull();
     await waitFor(() => expect(pastTab()).toBeInTheDocument());
+  });
+});
+
+/** LAB-3576: the recent past unfolds above a Today rule on Live & upcoming, and Past starts with the rule. */
+describe('the recent past above Today (LAB-3576)', () => {
+  const bar = () => document.querySelector('.pastToggle') as HTMLButtonElement | null;
+  const pastBar = () => screen.queryByRole('button', { name: /^Show the/ });
+  const rule = () => screen.queryByRole('separator', { name: 'Today, Nov 25' });
+  // jsdom has no scrollIntoView, and the year suite above takes its stand-in away.
+  const scroll = jest.fn();
+  beforeEach(() => {
+    scroll.mockClear();
+    Element.prototype.scrollIntoView = scroll;
+  });
+
+  it('the bar unfolds the past that matches, oldest first, above "Today · Nov 25", and scrolls the rule mid-screen', () => {
+    renderPage();
+    expect(listed()).toEqual(['now', 'dec', 'jan']);
+    expect(rule()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show the 4 past events' }));
+    expect(listed()).toEqual([...NEWEST_FIRST].reverse().concat(['now', 'dec', 'jan']));
+    expect(rule()).toHaveTextContent('Today · Nov 25');
+    expect(bar()).toHaveTextContent('Hide past events');
+    expect(bar()).toHaveAttribute('aria-expanded', 'true');
+    expect(analytics.onEventsPastUnfolded).toHaveBeenCalledWith({ count: 4 });
+    expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+    // The address is the same: this is Live & upcoming with its past open, not the Past tab.
+    expect(storeParams().get('when')).toBeNull();
+    expect(liveTab()).toHaveAttribute('aria-selected', 'true');
+    // The unfolded events are drawn as past.
+    const unfolded = document.querySelector('[data-past-day] [data-event-uid="p-nov"]') as HTMLElement;
+    expect(unfolded.className).toMatch(/cardPast/);
+    expect(card('now').className).not.toMatch(/cardPast/);
+  });
+
+  it('"Hide past events" on the rule folds the past away', () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Show the 4 past events' }));
+    const hide = within(rule()!.parentElement as HTMLElement).getByRole('button', { name: 'Hide past events' });
+    fireEvent.click(hide);
+    expect(listed()).toEqual(['now', 'dec', 'jan']);
+    expect(rule()).toBeNull();
+    expect(pastBar()).toHaveTextContent('Show the 4 past events');
+  });
+
+  it('takes the filters, and says "the past event" for one and "the 10 most recent" past 10', () => {
+    const { unmount } = renderPage({}, '/events/all?city=Paris');
+    expect(pastBar()).toBeNull(); // Paris has no live event: the empty state, no bar.
+    unmount();
+    renderPage({}, '/events/all?host=Past Host|Upcoming Host');
+    expect(pastBar()).toHaveTextContent('Show the past event');
+    cleanup();
+
+    pastEvents.state = query({
+      data: Array.from({ length: 12 }, (_, i) => on(`old${i}`, `2030-10-${String(10 + i).padStart(2, '0')}`)),
+    });
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Show the 10 most recent past events' }));
+    expect(listed().filter((uid) => uid?.startsWith('old'))).toEqual(
+      Array.from({ length: 10 }, (_, i) => `old${i + 2}`),
+    );
+    expect(analytics.onEventsPastUnfolded).toHaveBeenCalledWith({ count: 10 });
+  });
+
+  it('has no bar before past events load, when they fail, with none that matches, in Calendar, Map or the embed', () => {
+    pastEvents.state = query({ isFetching: true });
+    const loading = renderPage();
+    expect(pastBar()).toBeNull();
+    loading.unmount();
+
+    pastEvents.state = query({ isError: true });
+    const failed = renderPage();
+    expect(pastBar()).toBeNull();
+    failed.unmount();
+
+    pastEvents.state = query({ data: past() });
+    const none = renderPage({}, '/events/all?host=Upcoming Host');
+    expect(pastBar()).toBeNull();
+    none.unmount();
+
+    for (const url of ['/events/all?view=calendar', '/events/all?view=map']) {
+      const view = renderPage({}, url);
+      expect(pastBar()).toBeNull();
+      view.unmount();
+    }
+
+    renderPage({ embed: true }, '/events/embed');
+    expect(pastBar()).toBeNull();
+  });
+
+  it('Past starts with the Today rule, with no way to hide it, and draws every card as past', () => {
+    renderPage({}, PAST);
+    expect(rule()).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Hide past events' })).toBeNull();
+    expect(pastBar()).toBeNull();
+    expect(card('p-nov').className).toMatch(/cardPast/);
+  });
+
+  it('stays folded after Past and back: only the bar unfolds it, with its scroll and its event', () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Show the 4 past events' }));
+    expect(rule()).not.toBeNull();
+    scroll.mockClear();
+    fireEvent.click(pastTab());
+    fireEvent.click(liveTab());
+    expect(liveTab()).toHaveAttribute('aria-selected', 'true');
+    expect(rule()).toBeNull();
+    expect(listed()).toEqual(['now', 'dec', 'jan']);
+    expect(pastBar()).toHaveTextContent('Show the 4 past events');
+    expect(bar()).toHaveAttribute('aria-expanded', 'false');
+    // No unfold of its own: no scroll to the rule, no second event.
+    expect(scroll).not.toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+    expect(analytics.onEventsPastUnfolded).toHaveBeenCalledTimes(1);
+  });
+
+  it('folds when a filter leaves no past, and stays folded when the past comes back', () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Show the 4 past events' }));
+    // Dubai has a live event and no past one.
+    const dubai = () => within(screen.getByRole('group', { name: 'Location' })).getByRole('button', { name: /^Dubai/ });
+    fireEvent.click(dubai());
+    expect(storeParams().get('city')).toBe('Dubai');
+    expect(listed()).toEqual(['dec']);
+    expect(pastBar()).toBeNull();
+    expect(rule()).toBeNull();
+    scroll.mockClear();
+    fireEvent.click(dubai());
+    expect(storeParams().has('city')).toBe(false);
+    expect(pastBar()).toHaveTextContent('Show the 4 past events');
+    expect(rule()).toBeNull();
+    expect(listed()).toEqual(['now', 'dec', 'jan']);
+    expect(scroll).not.toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+  });
+
+  it('marks the unfolded past the member went to, asking which only once it is unfolded', () => {
+    went.gated = true;
+    went.state = query({ data: ['p-nov'] });
+    renderPage(MEMBER);
+    expect(went.enabled).not.toContain(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Show the 4 past events' }));
+    expect(went.enabled).toContain(true);
+    const unfolded = (uid: string) =>
+      document.querySelector(`[data-past-day] [data-event-uid="${uid}"]`) as HTMLElement;
+    expect(within(unfolded('p-nov')).getByText('Went')).toBeInTheDocument();
+    expect(within(unfolded('p-jan')).queryByText('Went')).toBeNull();
+  });
+
+  describe('"Hide past events" on the rule keeps the live list where it is on screen', () => {
+    // jsdom lays nothing out and scrolls nothing: a stand-in scroll offset for each element, clamped at 0 as browsers do.
+    const offsets = new Map<Element, number>();
+    const stubScroll = (el: Element) =>
+      Object.defineProperty(el, 'scrollTop', {
+        configurable: true,
+        get: () => offsets.get(el) ?? 0,
+        set: (value: number) => void offsets.set(el, Math.max(0, value)),
+      });
+    afterEach(() => {
+      offsets.clear();
+      delete (document.body as Partial<HTMLElement>).scrollTop;
+      delete (document.documentElement as Partial<HTMLElement>).scrollTop;
+    });
+
+    it.each([
+      ['<body> scrolls (this app)', 'body'],
+      ['the root scrolls', 'html'],
+    ] as const)('%s', (_name, scroller) => {
+      stubScroll(document.body);
+      stubScroll(document.documentElement);
+      renderPage();
+      fireEvent.click(screen.getByRole('button', { name: 'Show the 4 past events' }));
+      const live = document.querySelector('[data-live-start]') as HTMLElement;
+      // The live list's top on screen: 900px down with the past open; the fold would lift it 800px, to 100px.
+      jest.spyOn(live, 'getBoundingClientRect').mockImplementation(() => ({ top: rule() ? 900 : 100 }) as DOMRect);
+      const el = scroller === 'body' ? document.body : document.documentElement;
+      el.scrollTop = 2000;
+      fireEvent.click(within(rule()!.parentElement as HTMLElement).getByRole('button', { name: 'Hide past events' }));
+      expect(rule()).toBeNull();
+      expect(el.scrollTop).toBe(1200);
+    });
+  });
+
+  it('the tabs do not follow the scroll: Live & upcoming stays selected with the past unfolded, until Past is pressed', () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Show the 4 past events' }));
+    expect(liveTab()).toHaveAttribute('aria-selected', 'true');
+    const ruleBox = rule()!.closest('div')!.parentElement as HTMLElement;
+    jest.spyOn(ruleBox, 'getBoundingClientRect').mockImplementation(() => ({ top: 600 }) as DOMRect);
+
+    // The rule below the sticky head: past events are what the list shows at its top.
+    act(() => {
+      document.dispatchEvent(new Event('scroll'));
+    });
+    expect(liveTab()).toHaveAttribute('aria-selected', 'true');
+    expect(pastTab()).toHaveAttribute('aria-selected', 'false');
+    expect(storeParams().get('when')).toBeNull();
+
+    // Live & upcoming, already selected, does nothing.
+    scroll.mockClear();
+    fireEvent.click(liveTab());
+    expect(scroll).not.toHaveBeenCalled();
+    expect(analytics.onEventsWhenChanged).not.toHaveBeenCalled();
+    expect(liveTab()).toHaveAttribute('aria-selected', 'true');
+
+    // Only a press on Past selects it, and writes `when`.
+    fireEvent.click(pastTab());
+    expect(pastTab()).toHaveAttribute('aria-selected', 'true');
+    expect(storeParams().get('when')).toBe('past');
+    expect(analytics.onEventsWhenChanged).toHaveBeenCalledWith({ when: 'past', view: 'list' });
+  });
+});
+
+/** LAB-3576: You're going / You went and Who hosts, in the side column (and the first above the list below 1200px). */
+describe('the side cards (LAB-3576)', () => {
+  const inline = () => document.querySelector('.inline') as HTMLElement | null;
+  const rowsOf = (region: HTMLElement) =>
+    Array.from(region.querySelectorAll('[data-event-uid]')).map((el) => el.getAttribute('data-event-uid'));
+
+  it('"You\'re going": the soonest events the member is going to, unfiltered, with a link to their profile', () => {
+    going.uids = ['jan', 'now', 'dec'];
+    renderPage(MEMBER, '/events/all?city=Dubai');
+    const card = sideRegion("You're going");
+    expect(rowsOf(card)).toEqual(['now', 'dec', 'jan']);
+    const link = within(card).getByRole('link', { name: 'See on your profile' });
+    expect(link).toHaveAttribute('href', '/members/m1');
+    fireEvent.click(link);
+    expect(analytics.onEventsSideCardClicked).toHaveBeenCalledWith({ card: 'going', action: 'profile' });
+    fireEvent.click(within(card).getByRole('button', { name: /Event dec/ }));
+    expect(analytics.onEventsSideCardClicked).toHaveBeenCalledWith({ card: 'going', action: 'event' });
+    expect(storeParams().get('event')).toBe('dec');
+    // Below 1200px the same card is above the list.
+    expect(within(inline()!).getByRole('region', { name: "You're going" })).toBeInTheDocument();
+  });
+
+  it('shows nothing signed out, or going nowhere', () => {
+    going.uids = ['now'];
+    const out = renderPage();
+    expect(sideRegionOrNull("You're going")).toBeNull();
+    out.unmount();
+    going.uids = [];
+    renderPage(MEMBER);
+    expect(sideRegionOrNull("You're going")).toBeNull();
+  });
+
+  it('"You went" on Past: the past events the member went to, most recent first', () => {
+    went.state = query({ data: ['p-jan', 'p-nov'] });
+    renderPage(MEMBER, PAST);
+    expect(rowsOf(sideRegion('You went'))).toEqual(['p-nov', 'p-jan']);
+    expect(sideRegionOrNull("You're going")).toBeNull();
+  });
+
+  it('"Who hosts": the frequent hosts of the past year and what is coming; a row filters by that host', () => {
+    const hosted = [
+      on('now', TODAY, {
+        hosts: namedHosts('Protocol Labs', 'Filecoin Foundation'),
+        hostLogo: 'https://logo.test/pl.png',
+      }),
+      on('dec', '2030-12-03', { hosts: namedHosts('Protocol Labs') }),
+      on('jan', '2031-01-10', { hosts: namedHosts('Filecoin Foundation') }),
+    ];
+    renderPage({ result: { ok: true, items: hosted } });
+    const card = sideRegion('Who hosts');
+    // Two each, then the past host's one; a tie goes by name. The logo is the one a host carries as the main host.
+    expect(
+      within(card)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Filecoin Foundation2 events', 'Protocol Labs2 events', 'Past Host1 event']);
+    const logos = Array.from(card.querySelectorAll('img')).map((img) => img.getAttribute('src'));
+    expect(logos[1]).toBe('https://logo.test/pl.png');
+    expect(logos[0]).not.toBe('https://logo.test/pl.png');
+    expect(within(card).getByRole('link', { name: 'See all contributors' })).toHaveAttribute(
+      'href',
+      '/events/contributors',
+    );
+    fireEvent.click(within(card).getByRole('button', { name: /^Protocol Labs/ }));
+    expect(storeParams().get('host')).toBe('Protocol Labs');
+    expect(analytics.onEventsSideCardClicked).toHaveBeenCalledWith({ card: 'hosts', action: 'host' });
+    // Not above the list on narrow screens.
+    expect(inline()?.textContent ?? '').not.toMatch(/Who hosts/);
+  });
+
+  it('"Who hosts": a matched host shows its match picture; its arrow opens the profile, records only the press and keeps the filters (LAB-3639)', () => {
+    const PL = { kind: 'team', uid: 'cmteam1', image: 'https://img.test/pl-team.png' } as const;
+    const hosted = [
+      on('now', TODAY, {
+        hosts: [
+          { name: 'Protocol Labs', match: PL },
+          { name: 'Filecoin Foundation', match: null },
+        ],
+        hostLogo: 'https://logo.test/pl.png',
+      }),
+      on('dec', '2030-12-03', { hosts: [{ name: 'Protocol Labs', match: PL }] }),
+      on('jan', '2031-01-10', { hosts: namedHosts('Filecoin Foundation') }),
+    ];
+    renderPage({ result: { ok: true, items: hosted } });
+    const card = sideRegion('Who hosts');
+    const row = within(card).getByRole('button', { name: /^Protocol Labs/ });
+    expect(row.querySelector('img')).toHaveAttribute('src', 'https://img.test/pl-team.png');
+    const arrow = within(card).getByRole('link', { name: 'Open Protocol Labs profile' });
+    expect(arrow).toHaveAttribute('href', '/teams/cmteam1');
+    expect(within(card).queryByRole('link', { name: /Filecoin Foundation/ })).toBeNull();
+
+    fireEvent.click(arrow);
+    act(() => jest.advanceTimersByTime(300));
+    expect(analytics.onEventHostLinkClicked).toHaveBeenCalledWith({ surface: 'who-hosts', kind: 'team' });
+    expect(analytics.onEventsSideCardClicked).not.toHaveBeenCalled();
+    expect(analytics.onEventsFiltersApplied).not.toHaveBeenCalled();
+    expect(storeParams().get('host')).toBeNull();
+
+    fireEvent.click(row);
+    expect(storeParams().get('host')).toBe('Protocol Labs');
+  });
+
+  it.each([
+    ["You're going", { going: ['dec'], city: 'Lisbon' }],
+    ['Near you', { going: [] as string[], city: 'Dubai' }],
+  ])(
+    'a link to an event scrolls to its list card, not its row in %s above the list',
+    (_card, { going: uids, city }) => {
+      const scroll = jest.fn();
+      Element.prototype.scrollIntoView = scroll;
+      // Every copy "shows": below 1200px the side cards are above the list, before its card.
+      const offsetParent = jest.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body);
+      going.uids = uids;
+      renderPage({ ...MEMBER, memberCity: city }, '/events/all?event=dec');
+      expect(inline()!.querySelector('[data-event-uid="dec"]')).not.toBeNull();
+      act(() => jest.advanceTimersByTime(300));
+      expect(scroll.mock.contexts).toEqual([document.querySelector('[data-live-start] [data-event-uid="dec"]')]);
+      offsetParent.mockRestore();
+    },
+  );
+
+  it('has no "Who hosts" while fewer than two hosts have two events', () => {
+    renderPage();
+    expect(sideRegionOrNull('Who hosts')).toBeNull();
+  });
+
+  describe('"Who hosts" waits for past events (LAB-3576 QA)', () => {
+    // Live and upcoming alone have two repeat hosts, so a card counted from them alone would show.
+    const hosted = () => [
+      on('now', TODAY, { hosts: namedHosts('Protocol Labs', 'Filecoin Foundation') }),
+      on('dec', '2030-12-03', { hosts: namedHosts('Protocol Labs') }),
+      on('jan', '2031-01-10', { hosts: namedHosts('Filecoin Foundation') }),
+    ];
+    const page = () => (
+      <AllEventsPage
+        result={{ ok: true, items: hosted() }}
+        signedIn={false}
+        viewerUid={null}
+        memberCity={undefined}
+        serverNow={Date.now()}
+        serverTodayIso={TODAY}
+        submitHref="https://irl.example/submit"
+      />
+    );
+    const hostRows = () =>
+      within(sideRegion('Who hosts'))
+        .getAllByRole('button')
+        .map((b) => b.textContent);
+
+    it('shows nothing while past events load, then the counts over past and upcoming', () => {
+      pastEvents.state = query({ fetchStatus: 'fetching', isFetching: true });
+      window.history.replaceState(null, '', '/events/all');
+      const { rerender } = render(page());
+      expect(sideRegionOrNull('Who hosts')).toBeNull();
+
+      pastEvents.state = query({
+        data: [...past(), on('p-oct', '2030-10-01', { hosts: namedHosts('Protocol Labs') })],
+      });
+      rerender(page());
+      expect(hostRows()).toEqual(['Protocol Labs3 events', 'Filecoin Foundation2 events', 'Past Host1 event']);
+    });
+
+    it('shows nothing when past events fail to load', () => {
+      pastEvents.state = query({ isError: true });
+      window.history.replaceState(null, '', '/events/all');
+      render(page());
+      expect(sideRegionOrNull('Who hosts')).toBeNull();
+    });
+  });
+});
+
+/** The page's motion: the content glides with the filter rail, and the events fade in on a filter change. */
+describe('motion', () => {
+  const realAnimate = Element.prototype.animate;
+  const realMatchMedia = window.matchMedia;
+  let animate: jest.Mock;
+  /** The keyframes and options of each animation on the element with this class. */
+  const animationsOn = (className: string) =>
+    animate.mock.calls.filter((_, i) => (animate.mock.contexts[i] as HTMLElement).classList.contains(className));
+
+  beforeEach(() => {
+    animate = jest.fn();
+    Element.prototype.animate = animate;
+  });
+  afterEach(() => {
+    Element.prototype.animate = realAnimate;
+    window.matchMedia = realMatchMedia;
+    jest.restoreAllMocks();
+  });
+
+  it('fades the events in when a filter, the tab or the year changes; not for a view, an event or the Map', () => {
+    renderPage();
+    expect(animationsOn('main')).toEqual([]);
+    act(() => useAllEventsFilterStore.getState().setParam('search', 'Event'));
+    expect(animationsOn('main')).toEqual([[[{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' }]]);
+    // An opened event and a view switch leave the events as they are.
+    act(() => useAllEventsFilterStore.getState().setParam('event', 'dec'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Calendar' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'List' }));
+    expect(animationsOn('main')).toHaveLength(1);
+    fireEvent.click(pastTab());
+    expect(animationsOn('main')).toHaveLength(2);
+    act(() => useAllEventsFilterStore.getState().setParam('year', '2029'));
+    expect(animationsOn('main')).toHaveLength(3);
+    // The Map's pins change without a fade.
+    fireEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    act(() => useAllEventsFilterStore.getState().setParam('search', 'Paris'));
+    expect(animationsOn('main')).toHaveLength(3);
+  });
+
+  it('glides the content over as the rail opens, and back, quicker, as it closes', () => {
+    // The rail takes 300px; the centred content moves 150px.
+    jest
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(() => ({ left: document.getElementById('events-filters') ? 450 : 300 }) as DOMRect);
+    renderPage();
+    fireEvent.click(filtersDoor());
+    expect(document.getElementById('events-filters')).not.toBeNull();
+    expect(animationsOn('container')).toEqual([
+      [[{ transform: 'translateX(-150px)' }, { transform: 'none' }], { duration: 200, easing: expect.any(String) }],
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Hide filters' }));
+    expect(document.getElementById('events-filters')).toBeNull();
+    expect(animationsOn('container')[1]).toEqual([
+      [{ transform: 'translateX(150px)' }, { transform: 'none' }],
+      { duration: 150, easing: expect.any(String) },
+    ]);
+    // Opening the rail is not a filter change.
+    expect(animationsOn('main')).toEqual([]);
+  });
+
+  it('moves nothing for a visitor who asks for reduced motion', () => {
+    window.matchMedia = jest.fn((query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+      addListener: jest.fn(),
+      removeListener: jest.fn(),
+    })) as unknown as typeof window.matchMedia;
+    jest
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(() => ({ left: document.getElementById('events-filters') ? 450 : 300 }) as DOMRect);
+    renderPage();
+    fireEvent.click(filtersDoor());
+    act(() => useAllEventsFilterStore.getState().setParam('search', 'Event'));
+    expect(animate).not.toHaveBeenCalled();
   });
 });

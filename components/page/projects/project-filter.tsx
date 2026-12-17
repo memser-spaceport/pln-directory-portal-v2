@@ -2,7 +2,8 @@
 
 import useUpdateQueryParams from '../../../hooks/useUpdateQueryParams';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { clsx } from 'clsx';
 import useClickedOutside from '../../../hooks/useClickedOutside';
 import { getAnalyticsUserInfo, getFilterCount, getQuery, triggerLoader } from '@/utils/common.utils';
 import Toggle from '@/components/ui/toogle';
@@ -15,9 +16,21 @@ import { useProjectAnalytics } from '@/analytics/project.analytics';
 import TagContainer from '@/components/ui/tag-container';
 import { FiltersSearch } from '@/components/page/projects/FiltersSearch';
 import { FiltersSidePanel } from '@/components/common/filters/FiltersSidePanel';
+import { requestListUrl } from '@/services/filters/listUrlRequest';
 import s from './project-filter.module.scss';
 
+/** What the filter sheet's own footer does with the panel inside it (LAB-3653 review). */
+export interface ProjectFilterActions {
+  /** The panel's Clear: clears every filter, with its URL push and analytics. */
+  clearAll: () => void;
+  /** The panel's View: the show-results event, then closes the sheet. */
+  showResults: () => void;
+}
+
 const ProjectFilter = (props: any) => {
+  // In the phone filter sheet, which has its own footer and scroller: no footer or scroller of the panel's own.
+  const inSheet: boolean = !!props?.inSheet;
+  const actionsRef: Ref<ProjectFilterActions> | undefined = props?.actionsRef;
   //props
   const userInfo = props?.userInfo;
   const searchParams = props?.searchParams;
@@ -74,6 +87,7 @@ const ProjectFilter = (props: any) => {
       analytics.onProjectFilterCleared(getAnalyticsUserInfo(userInfo));
       router.push(`${pathname}/${query}`);
       router.refresh();
+      requestListUrl(pathname, search);
     }
   };
 
@@ -183,13 +197,16 @@ const ProjectFilter = (props: any) => {
     setSearchText(selectedTeam?.label);
   }, [router, searchParams]);
 
+  useImperativeHandle(actionsRef, () => ({ clearAll: onClearAllClicked, showResults: onShowClickHandler }));
+
   return (
     <FiltersSidePanel
       onClose={onShowClickHandler}
       clearParams={onClearAllClicked}
       appliedFiltersCount={apliedFiltersCount}
-      bodyClassName={s.body}
+      bodyClassName={clsx(s.body, inSheet && s.sheetBody)}
       applyLabel="View"
+      hideFooter={inSheet}
     >
       <FiltersSearch searchParams={searchParams} userInfo={userInfo} />
       <div className={s.raisingFund}>

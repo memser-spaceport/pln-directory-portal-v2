@@ -1,0 +1,269 @@
+@use 'styles/media';
+
+/* The guide. Its card chrome is production NewsRail's .railCard; inside the rail's one sidebar card that
+   chrome is reset by .sidebar's tripled rule, so it reads as the card's first module (lesson 51). */
+
+.guide {
+  gap: 0;
+}
+
+/* Highlighted (user 2026-12-07: "highlight it more, in blue"): a soft-brand card, in the rail and above
+   the feed alike. This overrides lesson 51's no-tint rule for this module at the user's ask: the guide is
+   temporary and for new members only, so it may stand apart from the rail's lasting modules.
+   Five classes: the sidebar's reset is `.sidebar.sidebar.sidebar > *:hover` (0,4,0) and also strips
+   background, border, radius and padding. */
+/* Bleeds 8px into the rail's 20px padding so its rows keep the width they had before the tint (task
+   titles stay on one line), and its border sits 8px outside the content edge the rail's modules share. */
+.guide.guide.guide.guide.guide {
+  margin: 16px -8px 12px;
+  padding: 14px 12px 10px;
+  background: var(--background-brand-soft-surface, #f2f5ff);
+  border: 1px solid var(--border-brand-subtle, #aebfff);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+/* Above the feed it's a page card, not a module in the rail: no inset margin. */
+.aboveFeed.aboveFeed.aboveFeed.aboveFeed.aboveFeed {
+  margin: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title.title {
+  margin: 0;
+}
+
+.count {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The DS ✕ in a 24px grey hit area, pushed to the corner (lesson 8: 16px, tertiary at rest). */
+.close {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+    color: var(--foreground-neutral-secondary, #455468);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 1px;
+  }
+}
+
+.track {
+  height: 4px;
+  margin: 10px 0 8px;
+  border-radius: 999px;
+  background: var(--background-neutral-default, #fff);
+  overflow: hidden;
+}
+
+/* Scaled, not sized, so the fill animates without layout (share set inline as --done). */
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--foreground-success-primary, #0a9952);
+  transform: scaleX(var(--done, 0));
+  transform-origin: left center;
+  transition: transform 400ms ease;
+}
+
+/* Rows bleed 8px each side so the ticks sit on the content edge the title and the rail's logos share
+   (lesson 13), while the open row's fill still has room around it. */
+.listWrap {
+  position: relative;
+  margin: 0 -4px;
+}
+
+.list {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ONE fill behind the rows, slid to the open one by the guide (microinteractions.dev FAQ panel),
+   instead of each row painting its own. Its geometry is set inline. */
+.panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0;
+  opacity: 0;
+  border-radius: 8px;
+  /* White on the guide's blue: the open row lifts off it instead of greying it. */
+  background: var(--background-neutral-default, #fff);
+  box-shadow: 0 1px 2px var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+  pointer-events: none;
+  will-change: transform, height;
+}
+
+.row {
+  position: relative;
+  border-radius: 8px;
+}
+
+/* Clips the body while its height animates; the guide animates `height`, never max-height. */
+.rowBodyWrap {
+  overflow: hidden;
+}
+
+/* The whole head is the press (lesson 65), title in the rail rows' 14/20. */
+.rowHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+button.rowHead {
+  cursor: pointer;
+
+  &:hover {
+    background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: -2px;
+  }
+}
+
+.rowOpen button.rowHead:hover {
+  background: transparent;
+}
+
+.rowTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+/* A to-do: an empty ring. Done: the ring filled green with the DS check. */
+.tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+}
+
+.tickDone {
+  border-color: var(--foreground-success-primary, #0a9952);
+  background: var(--foreground-success-primary, #0a9952);
+  color: var(--background-neutral-default, #fff);
+}
+
+.rowDone .rowTitle {
+  font-weight: 400;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+/* Turns on the panel's clock: the guide sets --gs-dur / --gs-ease before each change. */
+.chevron {
+  flex: none;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  transition: transform var(--gs-dur, 240ms) var(--gs-ease, cubic-bezier(0.23, 1, 0.32, 1));
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.rowOpen .chevron {
+  transform: rotate(180deg);
+}
+
+/* Body hangs off the title's edge: 8px pad + 18px tick + 10px gap. */
+.rowBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 8px 12px 36px;
+}
+
+.rowText {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* One module, two homes: the rail from 960 up, above the feed below it (the rail stacks under the feed). */
+/* Doubled: .railCard sets display too, and stylesheet order isn't promised. */
+.inRail.inRail {
+  display: none;
+
+  @include media.tablet-landscape {
+    display: flex;
+  }
+}
+
+.aboveFeed.aboveFeed {
+  @include media.tablet-landscape {
+    display: none;
+  }
+}
+
+/* Review band: "Show it again" after ✕. */
+.replay {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--foreground-brand-primary, #1b4dff);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* "Show teams": a brief ring on the Teams to follow module so the eye lands on it. */
+/* Four classes: the sidebar's tripled reset sets border-radius: 0 on every module. */
+.pointAt.pointAt.pointAt.pointAt {
+  outline: 2px solid var(--border-brand-subtle, #aebfff);
+  outline-offset: 4px;
+  border-radius: 8px;
+}

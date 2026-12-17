@@ -1,4 +1,10 @@
-import type { EventAccess, EventMode, EventPersonResponse } from './event-drawer.types';
+import type {
+  EventAccess,
+  EventHost,
+  EventHostMatchResponse,
+  EventMode,
+  EventPersonResponse,
+} from './event-drawer.types';
 
 /** `GET /v1/irl/events`: one page of approved events that have not ended, earliest first. */
 export interface EventListResponse {
@@ -23,9 +29,10 @@ export interface EventListItemResponse {
   isFeatured: boolean;
   logo: string | null;
   banner: string | null;
-  host: { name: string; logo: string | null } | null;
+  /** LAB-3639: `match` is absent on an older API, which reads as no match. */
+  host: { name: string; logo: string | null; match?: EventHostMatchResponse | null } | null;
   /** The event's co-hosts, so the Host filter matches them too. Absent on an API that does not list them. */
-  coHosts?: { name: string }[] | null;
+  coHosts?: { name: string; match?: EventHostMatchResponse | null }[] | null;
   /** Null for a virtual event. */
   gathering: { uid: string; city: string | null; country: string | null } | null;
   venue: { address: string | null; latitude: number | null; longitude: number | null } | null;
@@ -73,8 +80,10 @@ export interface AllEventsItem {
   venuePoint: { lat: number; lng: number } | null;
   mode: EventMode | null;
   access: EventAccess | null;
-  /** Hosts by name: the event's host, then its co-hosts. */
-  hosts: string[];
+  /** The event's host, then its co-hosts, each with its directory match (LAB-3639). Filters and search read names. */
+  hosts: EventHost[];
+  /** The main host's logo, for "Who hosts" (LAB-3576). Co-hosts come with no logo. */
+  hostLogo: string | null;
   /** The codes of the event's focus areas, e.g. "FA4" (LAB-3404). */
   focusAreas: string[];
   /** Topic names: the tags that are not focus areas. Empty until the events sync fills `details` (LAB-3214). */

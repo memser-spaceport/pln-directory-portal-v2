@@ -1,0 +1,33 @@
+@use 'styles/media';
+
+/* The loading state of the Event contributors page (LAB-3646): the page's content column and card grid. */
+.root {
+  width: 100%;
+  max-width: 1200px;
+  min-height: 100vh;
+  padding: 30px 24px 40px;
+  background: var(--background-neutral-subtle, #f1f5f9);
+
+  @include media.mobile-only {
+    padding: 24px 16px 48px;
+  }
+}
+
+.lede {
+  max-width: 720px;
+  margin-top: 8px;
+}
+
+.tabs {
+  margin: 20px 0 48px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+
+  @include media.mobile-only {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

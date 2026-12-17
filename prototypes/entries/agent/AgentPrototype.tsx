@@ -10,14 +10,14 @@
  *   script ........ role-aware actions (founder / lead / member), feedback as an action, answers about context
  *   items ......... what can be put in context: pages, news, teams, members, events, forum threads
  *
- * Review switches: ?page=profile, ?viewer=lead|member, ?askai=off, ?agent=open, ?pageread=off, ?handoff=fail.
+ * Review switches: ?page=profile, ?viewer=lead|member, ?askai=off, ?agent=open, ?pageread=off, ?handoff=fail;
+ * Icon (Cube | Simple) is kept in localStorage so the AI agent chat tabs follow it.
  *
  * LAB-3389 (2026-11-24): "Open in AI Search" in the drawer's header, a resizable panel (drag the left edge,
  * 400 to 720px, kept in localStorage), and the page the member is on as a labelled first chip ("Context Home").
  */
 
 import clsx from 'clsx';
-import { Sparkle } from '@phosphor-icons/react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
@@ -47,6 +47,7 @@ import v0 from '../newsfeed-v0/NewsfeedV0.module.scss';
 import { JobsRail } from '../home-refactor/JobsRail';
 import { EventsRail } from '../home-refactor/EventsRail';
 import { WEEK_LIKES, WEEK_ROWS, weekForumPosts, weekNewsItem } from '../home-refactor-b/mocks';
+import { AiMarkOverride } from '@/prototypes/components/AiSearchIcon/AiSearchIcon';
 import { useHeaderSearch } from '../home-ai-ask/useHeaderSearch';
 import { PrototypeNavBar } from '../nav-shared/PrototypeNavBar';
 import { PrototypeMobileNav } from '../nav-shared/PrototypeMobileNav';
@@ -69,9 +70,10 @@ import {
 import hv from '../home-v2-agent-dock/HomeV2Prototype.module.scss';
 import type { AgentReply } from '../home-v2-b/agentScript';
 
-import { AgentDrawer, type AskRequest } from './AgentDrawer';
+import { AgentDrawer, type AskRequest, type SendRequest } from './AgentDrawer';
 import { buildCatalog, newsItemFor, PAGES, type AgentItem } from './items';
 import { VIEWER_NOTES, VIEWERS, type Prompt, type ViewerKey } from './script';
+import { AgentMark, setAgentMarkVariant, useAgentMarkVariant, type AgentMarkVariant } from './AgentMark';
 import s from './Agent.module.scss';
 
 const TOP_STORY_UIDS = [TOP_STORY.uid, ...TOP_STORY.alsoUids];
@@ -107,7 +109,11 @@ const PAGE_READ_OPTIONS: Option<'on' | 'off'>[] = [
 ];
 
 const HANDOFF_OPTIONS: Option<'ok' | 'fail'>[] = [
-  { value: 'ok', label: 'Works', note: 'Default. “AI agent chat” in the header opens this chat as a new AI agent chat thread, in a new tab.' },
+  {
+    value: 'ok',
+    label: 'Works',
+    note: 'Default. “AI agent chat” in the header opens this chat as a new AI agent chat thread, in a new tab.',
+  },
   {
     value: 'fail',
     label: 'Fails once',
@@ -122,6 +128,24 @@ const ASK_OPTIONS: Option<'on' | 'off'>[] = [
     note: 'Default. Ask AI at the end of each news card’s actions opens the agent on that story. Exploration, not settled.',
   },
   { value: 'off', label: 'Off', note: 'No Ask AI on cards: stories get into the agent only through @ or +.' },
+];
+
+const MARK_OPTIONS: Option<AgentMarkVariant>[] = [
+  {
+    value: 'cube',
+    label: 'Cube',
+    note: 'Default. The cube with the pointer cut out of its top face, in the blue → cyan gradient.',
+  },
+  {
+    value: 'simple',
+    label: 'Sparkles',
+    note: 'Two sparkles drawn as a broken gradient line over pale offset fills. The AI agent chat pages opened from here follow this switch.',
+  },
+  {
+    value: 'pointer',
+    label: 'Pointer',
+    note: 'Just the agent pointer, filled with a softened blue → cyan gradient. The AI agent chat pages opened from here follow this switch.',
+  },
 ];
 
 /* newsfeed-v0's switch chrome, as the Home entries use it. */
@@ -181,6 +205,7 @@ export default function AgentPrototype() {
   const pageRead = searchParams.get('pageread') !== 'off';
   const handoffFails = searchParams.get('handoff') === 'fail';
   const catalog = useMemo(() => (now ? buildCatalog(now) : []), [now]);
+  const markVariant = useAgentMarkVariant();
 
   if (!now) return <div className={hv.mountShell} />;
 
@@ -188,7 +213,12 @@ export default function AgentPrototype() {
     <div className={feed.reviewBand}>
       <div className={feed.reviewRow}>
         <Switch label="Page" options={PAGE_OPTIONS} value={pageKey} onChange={(v) => setParam('page', v, 'home')} />
-        <Switch label="Viewer" options={VIEWER_OPTIONS} value={viewerKey} onChange={(v) => setParam('viewer', v, 'founder')} />
+        <Switch
+          label="Viewer"
+          options={VIEWER_OPTIONS}
+          value={viewerKey}
+          onChange={(v) => setParam('viewer', v, 'founder')}
+        />
         <Switch
           label="This page"
           options={PAGE_READ_OPTIONS}
@@ -202,8 +232,14 @@ export default function AgentPrototype() {
           onChange={(v) => setParam('handoff', v, 'ok')}
         />
         {pageKey === 'home' && (
-          <Switch label="Ask AI" options={ASK_OPTIONS} value={askAi ? 'on' : 'off'} onChange={(v) => setParam('askai', v, 'on')} />
+          <Switch
+            label="Ask AI"
+            options={ASK_OPTIONS}
+            value={askAi ? 'on' : 'off'}
+            onChange={(v) => setParam('askai', v, 'on')}
+          />
         )}
+        <Switch label="Icon" options={MARK_OPTIONS} value={markVariant} onChange={setAgentMarkVariant} />
       </div>
     </div>
   );
@@ -216,18 +252,36 @@ export default function AgentPrototype() {
     handoffFails,
   };
 
-  return pageKey === 'profile' ? (
-    <ProfilePage {...shared} reviewBand={reviewBand} />
-  ) : (
-    <HomePage {...shared} now={now} askAi={askAi} reviewBand={reviewBand} />
+  /* The agent's mark stands in for every shared AI glyph on the page: the header's AI badge and the search
+     popover's "Ask AI agent chat" rows (user, 2026-12-01). */
+  return (
+    <AiMarkOverride.Provider value={renderAgentMark}>
+      {pageKey === 'profile' ? (
+        <ProfilePage {...shared} reviewBand={reviewBand} />
+      ) : (
+        <HomePage {...shared} now={now} askAi={askAi} reviewBand={reviewBand} />
+      )}
+    </AiMarkOverride.Provider>
   );
 }
+
+const renderAgentMark = ({ size, className }: { size?: number; className?: string }) => (
+  <AgentMark size={size} className={className} />
+);
 
 function Chrome() {
   const navExtras = useHeaderSearch(true);
   return (
     <>
-      <PrototypeNavBar hasUnreadNews={false} active isLoggedIn onSignIn={() => {}} onSignUp={() => {}} {...navExtras} eventsInMore />
+      <PrototypeNavBar
+        hasUnreadNews={false}
+        active
+        isLoggedIn
+        onSignIn={() => {}}
+        onSignUp={() => {}}
+        {...navExtras}
+        eventsInMore
+      />
       <PrototypeMobileNav hasUnreadNews={false} active />
     </>
   );
@@ -235,7 +289,26 @@ function Chrome() {
 
 /* ---------- Home (signed in) ---------- */
 
-function HomePage({
+/**
+ * What a sibling entry can add to this Home without forking it (onboarding-checklist, 2026-12-07).
+ * All optional; without it the page is exactly the agent entry's.
+ */
+export type HomeHost = {
+  /** First module of the rail card (≥960). */
+  railTop?: ReactNode;
+  /** Above the feed, for widths where the rail stacks under it. The host hides it ≥960 itself. */
+  feedTop?: ReactNode;
+  /** A chat the page opens already asked. */
+  send?: SendRequest | null;
+  /** Bump to open the agent. */
+  openSeq?: number;
+  /** Answers some questions before the agent's script. */
+  pageReply?: (text: string, reading: AgentItem[]) => AgentReply | null;
+  onAgentSend?: (text: string, reading: AgentItem[]) => void;
+  onFollowChange?: (teamUid: string, following: boolean) => void;
+};
+
+export function HomePage({
   now,
   viewerKey,
   catalog,
@@ -244,6 +317,7 @@ function HomePage({
   pageRead,
   handoffFails,
   reviewBand,
+  host,
 }: {
   now: Date;
   viewerKey: ViewerKey;
@@ -253,6 +327,7 @@ function HomePage({
   pageRead: boolean;
   handoffFails: boolean;
   reviewBand: ReactNode;
+  host?: HomeHost;
 }) {
   const forumPosts = useMemo(() => weekForumPosts(now), [now]);
 
@@ -283,13 +358,16 @@ function HomePage({
     });
 
   const [followed, setFollowed] = useState<Set<string>>(new Set());
-  const toggleFollow = (teamUid: string) =>
+  const toggleFollow = (teamUid: string) => {
+    /* Outside the updater, so StrictMode's second run doesn't tell the host twice. */
+    host?.onFollowChange?.(teamUid, !followed.has(teamUid));
     setFollowed((prev) => {
       const next = new Set(prev);
       if (next.has(teamUid)) next.delete(teamUid);
       else next.add(teamUid);
       return next;
     });
+  };
 
   const railRef = useRef<HTMLElement>(null);
   const storyFor = (uid: string): ITeamNewsItem => {
@@ -351,6 +429,7 @@ function HomePage({
       <div className={home.home}>
         <div className={clsx(home.home__cn, hv.memberPage)}>
           <div className={hv.newsRow}>
+            {host?.feedTop}
             <WeekFeed
               storyFor={storyFor}
               likeCount={likeCount}
@@ -393,7 +472,7 @@ function HomePage({
                             }}
                             title="Ask the agent about this story"
                           >
-                            <Sparkle weight="regular" />
+                            <AgentMark size={16} />
                             Ask AI
                           </button>
                         )
@@ -425,11 +504,15 @@ function HomePage({
 
             <aside ref={railRef} className={hv.rail}>
               <div className={hv.sidebar}>
+                {host?.railTop}
                 <JobsRail jobs={rolesBesideEvents(true)} total={TOTAL_OPEN_ROLES} />
                 <EventsRail events={UPCOMING_EVENTS} total={TOTAL_UPCOMING_EVENTS} />
                 <TeamsToFollowRail suggestions={SUGGESTED_TEAMS} followedTeamUids={followed} onFollow={toggleFollow} />
                 <DealsRail deals={LATEST_DEALS} total={TOTAL_DEALS} />
-                <PopularThisWeekCard items={popularThisWeek} onPopularItemClick={(item) => openStory(storyFor(item.uid))} />
+                <PopularThisWeekCard
+                  items={popularThisWeek}
+                  onPopularItemClick={(item) => openStory(storyFor(item.uid))}
+                />
               </div>
             </aside>
           </div>
@@ -447,6 +530,10 @@ function HomePage({
         catalog={catalog}
         ask={ask}
         openOnArrival={openOnArrival}
+        send={host?.send}
+        openSeq={host?.openSeq}
+        pageReply={host?.pageReply}
+        onSend={host?.onAgentSend}
       />
 
       <FeedDetailModal
@@ -495,7 +582,10 @@ function profileReply(text: string, reading: AgentItem[]): AgentReply | null {
     return {
       steps: [],
       blocks: [
-        { kind: 'text', text: `I'm not reading ${MOCK_MEMBER.name}'s profile right now. Add it back with + below and ask again.` },
+        {
+          kind: 'text',
+          text: `I'm not reading ${MOCK_MEMBER.name}'s profile right now. Add it back with + below and ask again.`,
+        },
       ],
     };
   const steps = [`Read ${MOCK_MEMBER.name}`, 'Read her teams and office hours'];
@@ -517,7 +607,10 @@ function profileReply(text: string, reading: AgentItem[]): AgentReply | null {
         kind: 'text',
         text: `${FIRST} is building verifiable compute markets for AI training. Before that she led GPU scheduling at a large cloud. She offers office hours on ${MOCK_MEMBER.ohHelpWith.join(', ').toLowerCase()}.`,
       },
-      { kind: 'text', text: 'Why talk: she asks to hear from infra-focused funds and technical operators. Want me to draft a message?' },
+      {
+        kind: 'text',
+        text: 'Why talk: she asks to hear from infra-focused funds and technical operators. Want me to draft a message?',
+      },
     ],
   };
 }

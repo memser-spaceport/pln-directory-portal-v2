@@ -1,11 +1,118 @@
-import { CAL_EVENTS, DETAILS, THUMBS, eventByUid, type CalEvent } from '../event-drawer-redesign/mocks';
+import { CAL_EVENTS as DRAWER_EVENTS, DETAILS, THUMBS, type CalEvent } from '../event-drawer-redesign/mocks';
 
 /**
  * The page reads event-drawer-redesign's event list, so every row opens the
  * same drawer with the same facts. Nothing new is invented here: only views
  * over that list (day groups, cities, filters, a day schedule).
  */
-export { CAL_EVENTS, DETAILS, THUMBS, eventByUid };
+export { DETAILS, THUMBS };
+
+/**
+ * Filler upcoming events (2026-12-10, "If there are more events? Should we add Show more?"). The
+ * shared list has 8 upcoming events, too few to show what a long list does, so this page adds 36
+ * smaller ones (meetups, office hours, reading groups) from mid-December to May. They live here
+ * only: the drawer prototype and the other readers of its list keep theirs. Their details join the
+ * shared DETAILS object, so the drawer opens them like any other event.
+ */
+type FillerKind = 'meetup' | 'online' | 'workshop';
+const FILLER: [uid: string, name: string, start: string, city: string, host: string, kind: FillerKind][] = [
+  ['ipfs-meetup-berlin-dec', 'IPFS Berlin Meetup', '2026-12-16', 'Berlin', 'IPFS Foundation', 'meetup'],
+  ['fil-office-hours-dec', 'Filecoin Builder Office Hours', '2026-12-17', 'Online', 'Filecoin Foundation', 'online'],
+  ['sf-founders-coffee-dec', 'Founders Coffee SF', '2026-12-18', 'San Francisco', 'PL Venture', 'meetup'],
+  ['neuro-reading-dec', 'Neurotech Reading Group', '2026-12-21', 'Online', 'PL Neurotech', 'online'],
+  ['nyc-year-end-drinks', 'Year-End Builders Drinks', '2026-12-22', 'New York', 'Protocol Labs', 'meetup'],
+  ['desci-journal-club-jan', 'DeSci Journal Club', '2027-01-07', 'Online', 'DeSci Labs', 'online'],
+  ['lisbon-builders-jan', 'Lisbon Builders Night', '2027-01-12', 'Lisbon', 'Protocol Labs', 'meetup'],
+  ['ai-agents-workshop-sf', 'Agents on Open Data: Workshop', '2027-01-15', 'San Francisco', 'Protocol Labs', 'workshop'],
+  ['fil-office-hours-jan', 'Filecoin Builder Office Hours', '2027-01-19', 'Online', 'Filecoin Foundation', 'online'],
+  ['london-desci-jan', 'DeSci London Meetup', '2027-01-21', 'London', 'DeSci Labs', 'meetup'],
+  ['tokyo-ipfs-jan', 'IPFS Tokyo Meetup', '2027-01-26', 'Tokyo', 'IPFS Foundation', 'meetup'],
+  ['paris-founders-breakfast-feb', 'Founders Breakfast Paris', '2027-02-02', 'Paris', 'PL Venture', 'meetup'],
+  ['neuro-reading-feb', 'Neurotech Reading Group', '2027-02-04', 'Online', 'PL Neurotech', 'online'],
+  ['berlin-governance-feb', 'Onchain Governance Roundtable', '2027-02-09', 'Berlin', 'Protocol Labs', 'workshop'],
+  ['singapore-builders-feb', 'Singapore Builders Night', '2027-02-11', 'Singapore', 'Filecoin Foundation', 'meetup'],
+  ['fil-office-hours-feb', 'Filecoin Builder Office Hours', '2027-02-16', 'Online', 'Filecoin Foundation', 'online'],
+  ['austin-desci-feb', 'DeSci Austin Happy Hour', '2027-02-23', 'Austin', 'DeSci Labs', 'meetup'],
+  ['nyc-ai-builders-feb', 'AI Builders Night NYC', '2027-02-25', 'New York', 'Protocol Labs', 'meetup'],
+  ['privacy-workshop-mar', 'Private Data Workshop', '2027-03-02', 'Lisbon', 'IPFS Foundation', 'workshop'],
+  ['desci-journal-club-mar', 'DeSci Journal Club', '2027-03-04', 'Online', 'DeSci Labs', 'online'],
+  ['bangalore-builders-mar', 'Bangalore Builders Meetup', '2027-03-09', 'Bangalore', 'Filecoin Foundation', 'meetup'],
+  ['sf-founders-coffee-mar', 'Founders Coffee SF', '2027-03-11', 'San Francisco', 'PL Venture', 'meetup'],
+  ['fil-office-hours-mar', 'Filecoin Builder Office Hours', '2027-03-16', 'Online', 'Filecoin Foundation', 'online'],
+  ['london-neuro-mar', 'Neurotech Salon London', '2027-03-18', 'London', 'PL Neurotech', 'meetup'],
+  ['berlin-ipfs-mar', 'IPFS Berlin Meetup', '2027-03-23', 'Berlin', 'IPFS Foundation', 'meetup'],
+  ['buenos-aires-builders-mar', 'Buenos Aires Builders Night', '2027-03-25', 'Buenos Aires', 'Protocol Labs', 'meetup'],
+  ['ai-reading-apr', 'AI Reading Group', '2027-04-01', 'Online', 'Protocol Labs', 'online'],
+  ['paris-builders-apr', 'Paris Builders Night', '2027-04-06', 'Paris', 'Filecoin Foundation', 'meetup'],
+  ['tokyo-founders-apr', 'Founders Breakfast Tokyo', '2027-04-08', 'Tokyo', 'PL Venture', 'meetup'],
+  ['fil-office-hours-apr', 'Filecoin Builder Office Hours', '2027-04-13', 'Online', 'Filecoin Foundation', 'online'],
+  ['nyc-desci-apr', 'DeSci NYC Meetup', '2027-04-15', 'New York', 'DeSci Labs', 'meetup'],
+  ['sf-robotics-apr', 'Open Robotics Workshop', '2027-04-20', 'San Francisco', 'Protocol Labs', 'workshop'],
+  ['lisbon-founders-apr', 'Founders Breakfast Lisbon', '2027-04-22', 'Lisbon', 'PL Venture', 'meetup'],
+  ['neuro-reading-may', 'Neurotech Reading Group', '2027-05-04', 'Online', 'PL Neurotech', 'online'],
+  ['singapore-ipfs-may', 'IPFS Singapore Meetup', '2027-05-06', 'Singapore', 'IPFS Foundation', 'meetup'],
+  ['berlin-builders-may', 'Berlin Builders Night', '2027-05-11', 'Berlin', 'Protocol Labs', 'meetup'],
+];
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const ZONES: Record<string, [utc: string, region: string]> = {
+  Berlin: ['+1:00', 'Berlin, Berlin, Germany'],
+  Paris: ['+1:00', 'Paris, Île-de-France, France'],
+  Lisbon: ['+0:00', 'Lisbon, Lisbon, Portugal'],
+  London: ['+0:00', 'London, England, United Kingdom'],
+  'New York': ['-5:00', 'New York, New York, United States'],
+  'San Francisco': ['-8:00', 'San Francisco, California, United States'],
+  Austin: ['-6:00', 'Austin, Texas, United States'],
+  'Buenos Aires': ['-3:00', 'Buenos Aires, Buenos Aires, Argentina'],
+  Bangalore: ['+5:30', 'Bengaluru, Karnataka, India'],
+  Singapore: ['+8:00', 'Singapore, Singapore'],
+  Tokyo: ['+9:00', 'Tokyo, Tokyo, Japan'],
+  Online: ['+0:00', 'Online'],
+};
+const FILLER_TAG: Record<FillerKind, { name: string; color: string }> = {
+  meetup: { name: 'Networking', color: '#3949AB' },
+  online: { name: 'Talks & Presentation', color: '#8E24AA' },
+  workshop: { name: 'Workshop', color: '#6D4C41' },
+};
+
+const FILLER_EVENTS: CalEvent[] = FILLER.map(([uid, name, start, city], i) => {
+  const [, m, d] = start.split('-');
+  return {
+    uid,
+    name,
+    startDate: start,
+    endDate: start,
+    range: `${MONTHS[Number(m) - 1]} ${Number(d)}`,
+    city,
+    attendeeCount: 12 + ((i * 7) % 40),
+  };
+});
+
+FILLER.forEach(([uid, name, start, city, host, kind]) => {
+  const [y, m, d] = start.split('-');
+  const n = Number(d);
+  const th = n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th';
+  const day = `${n}${th} ${MONTHS[Number(m) - 1]} ${y}`;
+  const [utc, region] = ZONES[city];
+  const online = kind === 'online';
+  DETAILS[uid] = {
+    mode: online ? 'Virtual' : 'In-Person',
+    access: kind === 'workshop' ? 'INVITE ONLY' : 'FREE w/ RSVP',
+    dateLine: `${day}, ${online ? '16:00' : '18:30'} - ${day}, ${online ? '17:00' : '21:00'} (UTC ${utc})`,
+    address: online ? 'Zoom' : `${host} space, ${city}`,
+    region,
+    tags: [FILLER_TAG[kind]],
+    hosts: [host],
+    description: [`${name}, hosted by ${host}.`],
+    agenda: [],
+  };
+});
+
+export const CAL_EVENTS: CalEvent[] = [...DRAWER_EVENTS, ...FILLER_EVENTS].sort((a, b) =>
+  a.startDate.localeCompare(b.startDate),
+);
+
+export const eventByUid = (uid: string) => CAL_EVENTS.find((e) => e.uid === uid) ?? null;
 export type { CalEvent };
 
 /**
@@ -19,7 +126,7 @@ export type { CalEvent };
  * city rather than only the ones inside a gathering. The "Browse by city" tiles write the same
  * `city` param, so a tile and the rail are one selection.
  */
-export type FacetKey = 'mode' | 'access' | 'focus' | 'city' | 'host';
+export type FacetKey = 'focus' | 'host' | 'city' | 'topic' | 'mode' | 'access';
 
 export interface EventFilters {
   going: boolean;
@@ -27,9 +134,101 @@ export interface EventFilters {
   mode: string[];
   access: string[];
   focus: string[];
+  topic: string[];
   city: string[];
   host: string[];
 }
+
+/**
+ * Focus areas (2026-12-03). The events app's "Focus Areas" list mixed two kinds of value: formats
+ * (Conference, Talks & Presentation, Workshop, Networking, Hackathon) and topics (AI, Filecoin,
+ * Neurotech). Picking between them was the unclear part. Focus area is now the network's own five
+ * areas (marketing's islands, explore-pl-network/islands.ts, in its order), which also drive the
+ * pills above the list; the formats became their own Format filter in the rail.
+ */
+// 2026-12-04 review ("the prototype doesn't match the filters in prod"): production's four focus areas
+// (services/events/focus-areas.ts, FA1–FA4, in that order). PL Infra is not one; those events have none.
+export const FOCUS_AREAS = ['Digital Human Rights', 'Economies & Governance', 'AI & Robotics', 'Neurotech'];
+
+/** Mock: each event's focus areas. Network-wide events (office hours, founder breakfasts) have none. */
+const EVENT_FOCUS: Record<string, string[]> = {
+  'labweek-lisbon': ['AI & Robotics', 'Economies & Governance'],
+  'labweek-lisbon-2025': ['AI & Robotics'],
+  'libp2p-day': [],
+  'ipfs-camp-lisbon': ['Digital Human Rights'],
+  'ipfs-camp-singapore': ['Digital Human Rights'],
+  'ipfs-thing-berlin': [],
+  'filecoin-builders-ny': [],
+  'filecoin-community-call': [],
+  'filecoin-community-call-oct': [],
+  'fil-dev-summit': [],
+  'lisbon-storage-providers': [],
+  'paris-builders-night': [],
+  'dai-founders-dinner': ['AI & Robotics'],
+  'dai-summit-bangalore': ['AI & Robotics'],
+  'sf-ai-builders-night': ['AI & Robotics'],
+  'ai-reading-group': ['AI & Robotics'],
+  'neurotech-salon': ['Neurotech'],
+  'funding-commons-sf': ['Economies & Governance'],
+  'funding-commons-berlin-2025': ['Economies & Governance', 'Digital Human Rights'],
+  'desci-day-nyc-2025': ['Economies & Governance', 'Neurotech'],
+  'desci-london': ['Economies & Governance'],
+  'desci-austin': ['Economies & Governance'],
+  // Filler events (2026-12-10): office hours and city builder nights stay network-wide.
+  'neuro-reading-dec': ['Neurotech'],
+  'neuro-reading-feb': ['Neurotech'],
+  'neuro-reading-may': ['Neurotech'],
+  'london-neuro-mar': ['Neurotech'],
+  'desci-journal-club-jan': ['Economies & Governance'],
+  'desci-journal-club-mar': ['Economies & Governance'],
+  'london-desci-jan': ['Economies & Governance'],
+  'austin-desci-feb': ['Economies & Governance'],
+  'nyc-desci-apr': ['Economies & Governance'],
+  'berlin-governance-feb': ['Economies & Governance'],
+  'ai-agents-workshop-sf': ['AI & Robotics'],
+  'nyc-ai-builders-feb': ['AI & Robotics'],
+  'ai-reading-apr': ['AI & Robotics'],
+  'sf-robotics-apr': ['AI & Robotics'],
+  'privacy-workshop-mar': ['Digital Human Rights'],
+  'ipfs-meetup-berlin-dec': ['Digital Human Rights'],
+  'tokyo-ipfs-jan': ['Digital Human Rights'],
+};
+
+export const focusAreasOf = (uid: string) => EVENT_FOCUS[uid] ?? [];
+
+/**
+ * Calendar colour per focus area (2026-12-04, "color code events by focus area"). One hue each,
+ * far enough apart to tell at a glance; network-wide events (no focus area) stay neutral grey.
+ * Replaces the colour of the event app's first topic tag, which had no key and repeated across areas.
+ */
+export const FOCUS_COLORS: Record<string, string> = {
+  'AI & Robotics': '#7b4dff',
+  Neurotech: '#e0457b',
+  'Economies & Governance': '#0a9952',
+  'Digital Human Rights': '#e8890c',
+};
+export const NO_FOCUS_COLOR = '#8897ae';
+
+/** The cover gradient per focus area (base + three blobs), for events with no photo (2026-12-04). */
+export const FOCUS_PALETTES: Record<string, [string, string, string, string]> = {
+  // Base (the area colour) and the shape colour that contrasts with it; the last two are spare.
+  'AI & Robotics': ['#5a1dff', '#ff4d8d', '#8b7bff', '#d6c9ff'],
+  Neurotech: ['#e0457b', '#7b4dff', '#ff6f9e', '#ffd0e0'],
+  'Economies & Governance': ['#0a9952', '#b8f04c', '#36d6a6', '#bff8df'],
+  'Digital Human Rights': ['#e8890c', '#ff4d4d', '#ff9b4a', '#ffe2b0'],
+};
+
+/** An event's lead focus area: one the page is filtered to, else its first. */
+export const leadFocus = (uid: string, prefer: string[] = []) => {
+  const areas = focusAreasOf(uid);
+  return areas.find((a) => prefer.includes(a)) ?? areas[0];
+};
+
+/** An event's colour: its first focus area, preferring one the page is filtered to. */
+export const focusColor = (uid: string, prefer: string[] = []) => {
+  const area = leadFocus(uid, prefer);
+  return area ? FOCUS_COLORS[area] : NO_FOCUS_COLOR;
+};
 
 /** Mock: the events app marks a few events featured; there is no flag in the drawer mocks. */
 export const FEATURED = new Set(['labweek-lisbon', 'fil-dev-summit', 'dai-summit-bangalore']);
@@ -46,23 +245,21 @@ export function facetValues(event: CalEvent, key: FacetKey): string[] {
   const d = DETAILS[event.uid];
   if (key === 'mode') return [MODE_LABEL[d.mode]];
   if (key === 'access') return [ACCESS_LABEL[d.access]];
-  if (key === 'focus') return d.tags.map((x) => x.name);
+  if (key === 'focus') return focusAreasOf(event.uid);
+  if (key === 'topic') return d.tags.map((x) => x.name);
   if (key === 'city') return event.city ? [event.city] : [];
   return d.hosts;
 }
 
 export const FACETS: { key: FacetKey; title: string; label?: string; placeholder?: string; searchable: boolean }[] = [
+  // Order from the 2026-12-04 review: focus area on top, then hosts, city, topics; the rest after.
+  // Titles, labels and placeholders are production's (AllEventsFilters FACETS).
+  { key: 'focus', title: 'Focus area', searchable: false },
+  { key: 'host', title: 'Host', label: 'Search or select a host', placeholder: 'E.g. Protocol Labs', searchable: true },
+  { key: 'city', title: 'City', searchable: false },
+  { key: 'topic', title: 'Topic', label: 'Search or select a topic', placeholder: 'E.g. AI', searchable: true },
   { key: 'mode', title: 'Mode', searchable: false },
   { key: 'access', title: 'Access type', searchable: false },
-  {
-    key: 'focus',
-    title: 'Focus area',
-    label: 'Search or select a focus area',
-    placeholder: 'E.g. AI',
-    searchable: true,
-  },
-  { key: 'city', title: 'City', searchable: false },
-  { key: 'host', title: 'Host', label: 'Search or select a host', placeholder: 'E.g. Protocol Labs', searchable: true },
 ];
 
 /** Options for a facet with how many of the given events carry each, most first. */
@@ -118,8 +315,8 @@ export function matchesQuery(event: CalEvent, query: string) {
   const q = query.trim().toLowerCase();
   if (!q) return true;
   const detail = DETAILS[event.uid];
-  return [event.name, event.city, ...detail.hosts, ...detail.tags.map((t) => t.name)].some((v) =>
-    v.toLowerCase().includes(q),
+  return [event.name, event.city, ...detail.hosts, ...detail.tags.map((t) => t.name), ...focusAreasOf(event.uid)].some(
+    (v) => v.toLowerCase().includes(q),
   );
 }
 

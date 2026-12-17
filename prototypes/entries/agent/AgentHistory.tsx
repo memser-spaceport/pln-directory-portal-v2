@@ -12,12 +12,12 @@
 import { Menu } from '@base-ui-components/react/menu';
 import { ArrowUpRight } from '@phosphor-icons/react';
 
-import { AiSearchIcon } from '@/components/icons/AiSearchIcon';
 import menu from '@/components/page/home/TeamNews/components/NewsShareMenu/NewsShareMenu.module.scss';
 
 import type { AgentChat } from '../home-v2-agent-dock/AgentV0';
 import c from '../home-v2-agent-dock/AgentCorner.module.scss';
 
+import { AgentMark } from './AgentMark';
 import s from './Agent.module.scss';
 
 /** The ai-search-page prototype with its History rail open (`?history=1`, read on arrival). */
@@ -60,7 +60,7 @@ export function AgentHistory({ chats, onOpenChat }: { chats: AgentChat[]; onOpen
               onClick={() => window.open(AI_SEARCH_HISTORY_URL, '_blank', 'noopener')}
               aria-label="All AI agent chats (opens in a new tab)"
             >
-              <AiSearchIcon size={16} />
+              <AgentMark size={16} />
               <span className={s.historyAiSearchLabel}>All AI agent chats</span>
               <ArrowUpRight weight="bold" aria-hidden className={s.historyAiSearchArrow} />
             </Menu.Item>

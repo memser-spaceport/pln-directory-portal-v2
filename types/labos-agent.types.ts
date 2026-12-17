@@ -182,7 +182,15 @@ export interface LabosAgentSourceRef {
 }
 
 /** The 4 propose-only tools of S2 (contract section 3). Only C2 runs them. */
-export type LabosAgentProposalTool = 'update_my_profile' | 'add_experience' | 'update_experience' | 'update_team';
+export type LabosAgentProposalTool =
+  | 'update_my_profile'
+  | 'add_experience'
+  | 'update_experience'
+  | 'update_team'
+  // LAB-3615: a new job for review.
+  | 'submit_job'
+  // LAB-3620: a new event, published or waiting for approval.
+  | 'submit_event';
 
 export type LabosAgentChangeValue = string | number | boolean | string[] | null;
 
@@ -420,7 +428,9 @@ export type LabosAgentEntryPoint =
   | 'corner'
   | 'shortcut'
   | 'ai-search-page'
-  | 'launch-bar';
+  | 'launch-bar'
+  /** LAB-3547: the M1 email's agent link, `/members/<own uid>?agent=profile` (`MemberAgentFromLink`). */
+  | 'activation-email';
 
 /** LAB-3457: where the agent runs. `panel` is the dock, `page` is AI agent chat (`/ai-search`). */
 export type LabosAgentSurface = 'panel' | 'page';

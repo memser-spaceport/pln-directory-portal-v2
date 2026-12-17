@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { preloadLabosAgentPanelForMember } from '@/components/core/labos-agent/LabosAgentRoot/labosAgentPanelLoader';
 
 export const Loader = dynamic(() => import('../components/core/Loader'), { ssr: false });
 export const AuthBox = dynamic(() => import('@/components/core/login/components/AuthBox').then((m) => m.AuthBox), {
@@ -29,8 +30,12 @@ export const GlobalFeedback = dynamic(() => import('@/components/core/GlobalFeed
   ssr: false,
 });
 // LAB-3298: the LabOS agent panel. Client-only: it reads localStorage for the gate and the mock switch.
+// LAB-3589: for a member, the panel's own chunk is requested together with the root's, not after it mounts.
 export const LabosAgentRoot = dynamic(
-  () => import('@/components/core/labos-agent/LabosAgentRoot/LabosAgentRoot').then((m) => m.LabosAgentRoot),
+  () => {
+    preloadLabosAgentPanelForMember();
+    return import('@/components/core/labos-agent/LabosAgentRoot/LabosAgentRoot').then((m) => m.LabosAgentRoot);
+  },
   { ssr: false },
 );
 // TODO(deprecated): the Botpress webchat is replaced by the activity chat. Remove this and components/core/botpress.

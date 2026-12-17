@@ -1,6 +1,10 @@
 import { act, render, renderHook } from '@testing-library/react';
 
-jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(window.location.search) }));
+jest.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(window.location.search),
+  /* The drawer refreshes the team profile after a Bring back (LAB-3593). */
+  useRouter: () => ({ refresh: jest.fn(), push: jest.fn(), replace: jest.fn() }),
+}));
 const mockAnalytics = {
   onJobApplyClicked: jest.fn(),
   onJobApplyStepViewed: jest.fn(),
@@ -25,7 +29,8 @@ jest.mock('next/dynamic', () => () => (props: DynamicProps) => {
 });
 jest.mock('@tanstack/react-query', () => ({
   useQuery: () => ({}),
-  useMutation: () => ({ mutateAsync: async () => ({}) }),
+  useMutation: () => ({ mutate: jest.fn(), mutateAsync: async () => ({}) }),
+  useQueryClient: () => ({ invalidateQueries: jest.fn() }),
 }));
 jest.mock('@/services/auth/store', () => ({ useCurrentUserStore: () => ({}) }));
 jest.mock('@/services/jobs/hooks/useJobApplications', () => ({ useRoleApplication: () => undefined }));

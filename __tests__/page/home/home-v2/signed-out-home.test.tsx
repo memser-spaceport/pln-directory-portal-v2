@@ -6,6 +6,8 @@ import '@testing-library/jest-dom';
 import { SignedOutHome } from '@/components/page/home/HomeV2';
 import { PORTFOLIO_FALLBACK } from '@/components/page/explore-pl-network/data/portfolio';
 import { mergePortfolio } from '@/components/page/explore-pl-network/data/mergePortfolio';
+import { toPortfolioTile } from '@/components/page/explore-pl-network/data/directoryUrl';
+import { buildFocusAreaLogoPiles } from '@/components/page/home/HomeV2/utils/focusAreaCards';
 import type { IHomeEvents, IHomeRoles } from '@/types/home.types';
 import type { ITeamNewsItem } from '@/types/team-news.types';
 
@@ -124,10 +126,21 @@ const events: IHomeEvents = {
   ],
 };
 
-const portfolio = mergePortfolio(PORTFOLIO_FALLBACK, []);
+const merged = mergePortfolio(PORTFOLIO_FALLBACK, []);
+const portfolio = merged.map(toPortfolioTile);
+const focusAreaLogoPiles = buildFocusAreaLogoPiles(merged);
 
 const renderHome = (props: Partial<React.ComponentProps<typeof SignedOutHome>> = {}) =>
-  render(<SignedOutHome stories={stories} roles={roles} events={events} portfolio={portfolio} {...props} />);
+  render(
+    <SignedOutHome
+      stories={stories}
+      roles={roles}
+      events={events}
+      portfolio={portfolio}
+      focusAreaLogoPiles={focusAreaLogoPiles}
+      {...props}
+    />,
+  );
 
 const rolesSection = () => screen.queryByRole('region', { name: 'Open roles in the network' });
 /** The hero's Join card; the second one (LAB-3174) sits after the PL entities. */

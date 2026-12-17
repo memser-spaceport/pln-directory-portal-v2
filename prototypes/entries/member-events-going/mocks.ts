@@ -301,7 +301,7 @@ export const EVENT_DETAILS: Record<string, EventDetail> = {
     address: 'The Fold, 3359 26th St, San Francisco, CA 94110, USA',
     region: 'San Francisco, California, United States',
     tags: [TAG.ai, TAG.conference],
-    hosts: ['Funding the Commons'],
+    hosts: ['Funding the Commons', 'Kim Laurent'],
     description: [
       'Redefining institutions, infrastructure, and public goods in the age of AI.',
       'Three days of researchers, economists, policymakers, engineers, artists and funders around one question: as AI amasses the largest fortunes since the industrial age, how will that wealth be distributed, and who decides?',

@@ -35,6 +35,6 @@ it('lines up with its left edge with `align="start"`, and grows from there', asy
 });
 
 it('Past’s year opens from its left edge, clear of the When switch on its left', async () => {
-  render(<YearPicker years={['2026', '2025']} year={null} onChange={jest.fn()} />);
-  expect(await openMenu(/^Year: All years/)).toHaveAttribute('data-align', 'start');
+  render(<YearPicker years={['2026', '2025']} year="recent" onChange={jest.fn()} />);
+  expect(await openMenu(/^Year: Most recent/)).toHaveAttribute('data-align', 'start');
 });

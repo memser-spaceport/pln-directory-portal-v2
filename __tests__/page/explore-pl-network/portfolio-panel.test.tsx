@@ -5,6 +5,7 @@ import '@testing-library/jest-dom';
 import { PortfolioPanel } from '@/components/page/explore-pl-network/PortfolioPanel/PortfolioPanel';
 import { ISLANDS, MAP_STATES } from '@/components/page/explore-pl-network/data/islands';
 import { PORTFOLIO_FALLBACK } from '@/components/page/explore-pl-network/data/portfolio';
+import { toPortfolioTile } from '@/components/page/explore-pl-network/data/directoryUrl';
 import { mergePortfolio } from '@/components/page/explore-pl-network/data/mergePortfolio';
 
 // Rows drawn on the 2026 map.
@@ -28,7 +29,7 @@ const teams = mergePortfolio(PORTFOLIO_FALLBACK, [
     stage: null,
     website: null,
   },
-]);
+]).map(toPortfolioTile);
 const team = teams.find((t) => t.id === matchedRow.id)!;
 const noUidTeam = teams.find((t) => t.id === noUidRow.id)!;
 
@@ -87,7 +88,7 @@ describe('PortfolioPanel', () => {
     expect(within(card).getByText(DB_ONE_LINER)).toBeInTheDocument();
     expect(within(card).getByText(`In the network since ${team.startYear}`)).toBeInTheDocument();
     const profile = within(card).getByRole('link', { name: /View profile on PL Network/ });
-    expect(profile).toHaveAttribute('href', `/teams/${team.uid}`);
+    expect(profile).toHaveAttribute('href', `/teams/${matchedRow.uid}`);
     expect(onTileOpened).toHaveBeenCalledWith(team);
 
     await user.click(profile);
@@ -131,7 +132,7 @@ describe('PortfolioPanel', () => {
     const { user, onProfileClicked } = setup();
     await user.click(screen.getByRole('button', { name: 'List' }));
     const row = screen.getByRole('link', { name: team.name });
-    expect(row).toHaveAttribute('href', `/teams/${team.uid}`);
+    expect(row).toHaveAttribute('href', `/teams/${matchedRow.uid}`);
     await user.click(row);
     expect(onProfileClicked).toHaveBeenCalledWith(team, 'list');
   }, 60000);

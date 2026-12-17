@@ -4,6 +4,9 @@ import { act, render, screen } from '@testing-library/react';
 import { createFilterStore } from '@/services/filters';
 import { FilterStoreUrlSync } from '@/components/common/filters/FilterStoreUrlSync';
 
+// The Node build, which the server runs; jsdom would resolve the browser build, which needs MessageChannel.
+const { renderToString } = require('react-dom/server.node');
+
 const mockPush = jest.fn();
 const mockRefresh = jest.fn();
 let currentSearch = '';
@@ -49,6 +52,32 @@ describe('FilterStoreUrlSync', () => {
     expect(screen.getByText('child')).toBeInTheDocument();
     expect(useTestStore.getState().params.get('search')).toBe('matcher');
     expect(useTestStore.getState().params.get('createdBy')).toBe('Nina Chen');
+  });
+
+  // LAB-3658: the server HTML holds the fallback (a rail skeleton) in the children's place, not nothing.
+  it('shows its fallback until the URL is read, then the children', () => {
+    const ui = (
+      <FilterStoreUrlSync store={useTestStore} fallback={<p>Rail skeleton</p>}>
+        <p>Filter rail</p>
+      </FilterStoreUrlSync>
+    );
+    const html = renderToString(ui);
+    expect(html).toContain('Rail skeleton');
+    expect(html).not.toContain('Filter rail');
+
+    render(ui);
+    expect(screen.getByText('Filter rail')).toBeInTheDocument();
+    expect(screen.queryByText('Rail skeleton')).not.toBeInTheDocument();
+  });
+
+  it('renders nothing before the URL is read when it has no fallback', () => {
+    expect(
+      renderToString(
+        <FilterStoreUrlSync store={useTestStore}>
+          <p>Filter rail</p>
+        </FilterStoreUrlSync>,
+      ),
+    ).toBe('');
   });
 
   it('does not write back the URL it was just seeded from', () => {
@@ -135,6 +164,26 @@ describe('FilterStoreUrlSync', () => {
     expect(mockRefresh).not.toHaveBeenCalled();
   });
 
+  it('pushes a filter again after Back left it (LAB-3650)', () => {
+    const view = render(<FilterStoreUrlSync store={useTestStore} />);
+
+    act(() => useTestStore.getState().setParam('search', 'matcher'));
+    flush();
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    // The push lands, then Back returns to the bare URL: Next hands down new search params.
+    setLocation('search=matcher');
+    view.rerender(<FilterStoreUrlSync store={useTestStore} />);
+    setLocation('');
+    view.rerender(<FilterStoreUrlSync store={useTestStore} />);
+    expect(useTestStore.getState().params.get('search')).toBeNull();
+
+    act(() => useTestStore.getState().setParam('search', 'matcher'));
+    flush();
+
+    expect(mockPush).toHaveBeenCalledTimes(2);
+    expect(mockPush).toHaveBeenLastCalledWith('/list?search=matcher', { scroll: false });
+  });
+
   describe('history strategy', () => {
     it('writes with pushState and never touches the router', () => {
       const pushState = jest.spyOn(window.history, 'pushState');
@@ -157,6 +206,26 @@ describe('FilterStoreUrlSync', () => {
       });
 
       expect(useTestStore.getState().params.get('search')).toBe('from-back-button');
+    });
+
+    it('pushes a filter again after Back left it (LAB-3650)', () => {
+      const pushState = jest.spyOn(window.history, 'pushState');
+      render(<FilterStoreUrlSync store={useTestStore} strategy="history" />);
+
+      act(() => useTestStore.getState().setParam('search', 'matcher'));
+      flush();
+      expect(pushState).toHaveBeenCalledTimes(1);
+
+      setLocation('');
+      act(() => {
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+      act(() => useTestStore.getState().setParam('search', 'matcher'));
+      flush();
+
+      expect(pushState).toHaveBeenCalledTimes(2);
+      expect(pushState).toHaveBeenLastCalledWith(null, '', '/list?search=matcher');
+      pushState.mockRestore();
     });
   });
 });

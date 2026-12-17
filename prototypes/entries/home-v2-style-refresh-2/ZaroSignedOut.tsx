@@ -8,6 +8,7 @@ import type { ITeamNewsItem } from '@/types/team-news.types';
 import { formatTimeAgo } from '@/utils/formatTimeAgo';
 import { AppLogo } from '@/components/core/navbar/components/icons';
 import { PortfolioPanel } from '@/components/page/explore-pl-network/PortfolioPanel/PortfolioPanel';
+import { toPortfolioTile } from '@/components/page/explore-pl-network/data/directoryUrl';
 import { ExploreLogoWall } from '@/components/page/explore-pl-network/ExploreLogoWall/ExploreLogoWall';
 import { aileron } from '@/components/page/explore-pl-network/aileron';
 import { ISLANDS } from '@/components/page/explore-pl-network/data/islands';
@@ -390,7 +391,7 @@ export function ZaroSignedOut({
           Protocol Labs portfolio
         </h2>
         <div className={clsx(v2.mapClamp, mapOpen && v2.mapClampOpen)}>
-          <PortfolioPanel teams={PORTFOLIO_TEAMS} />
+          <PortfolioPanel teams={PORTFOLIO_TEAMS.map(toPortfolioTile)} />
           {!mapOpen && (
             <button type="button" className={v2.mapMore} onClick={() => setMapOpen(true)}>
               Show the whole map

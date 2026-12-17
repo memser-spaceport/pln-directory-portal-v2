@@ -9,7 +9,7 @@ import {
   publishedAiAppLink,
 } from '@/components/core/navbar/constants/navLinks';
 import { canViewFounderGuide } from '@/services/rbac/utils/founderGuide/canViewFounderGuide';
-import { canViewPlaa } from '@/services/rbac/utils/plaa/canViewPlaa';
+import { canBrowsePlaa } from '@/services/rbac/utils/plaa/canViewPlaa';
 import { usePublishedAiApps } from '@/services/ai-apps/hooks/usePublishedAiApps';
 
 /**
@@ -21,7 +21,7 @@ export function useMoreNavItems() {
   const { permissions, permsSet } = usePermissions();
 
   const hasFounderGuidesAccess = canViewFounderGuide(permissions);
-  const hasPlaaAccess = canViewPlaa(permsSet);
+  const hasPlaaAccess = canBrowsePlaa(permsSet);
   const { apps: publishedApps } = usePublishedAiApps();
 
   return useMemo(

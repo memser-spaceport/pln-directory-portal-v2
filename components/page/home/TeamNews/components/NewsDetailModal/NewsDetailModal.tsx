@@ -5,18 +5,16 @@ import clsx from 'clsx';
 
 import { Modal } from '@/components/common/Modal';
 import type { TeamNewsAnalyticsSource } from '@/analytics/team-news.analytics';
-import type { ITeamNewsItem } from '@/types/team-news.types';
-
-import { NewsDetailBody, TITLE_ID } from './NewsDetailBody';
+import { NewsDetailBody, TITLE_ID, type NewsDetailItem } from './NewsDetailBody';
 
 import s from './NewsDetailModal.module.scss';
 
-interface NewsDetailModalProps {
+interface NewsDetailModalProps<T extends NewsDetailItem> {
   /** Resolved from overlay-merged allItems — carries live viewerHasUpvoted/upvoteCount.
    *  The single source of truth; no separate viewer-state props that could disagree. */
-  item: ITeamNewsItem;
+  item: T;
   onClose: () => void;
-  onUpvoteToggle: (item: ITeamNewsItem) => void;
+  onUpvoteToggle: (item: T) => void;
   isFollowing?: boolean;
   onFollowToggle?: (teamUid: string, teamName: string, isCurrentlyFollowing: boolean) => void;
   /** Passed through to NewsDetailBody — see its props for both. */
@@ -55,7 +53,7 @@ function restoreFocusToRow(uid: string) {
  * renders without this shell so a row click drills in place instead of stacking
  * a second modal (two close buttons, one ambiguous Escape).
  */
-export function NewsDetailModal({
+export function NewsDetailModal<T extends NewsDetailItem>({
   item,
   onClose,
   onUpvoteToggle,
@@ -67,7 +65,7 @@ export function NewsDetailModal({
   activeTag,
   showImage,
   onGuestUpvote,
-}: NewsDetailModalProps) {
+}: NewsDetailModalProps<T>) {
   // While the share popover is open, the Modal's own Escape/backdrop closers
   // are detached (its capture-phase document listener would otherwise swallow
   // Escape before the popover ever sees it, and a backdrop mousedown+click

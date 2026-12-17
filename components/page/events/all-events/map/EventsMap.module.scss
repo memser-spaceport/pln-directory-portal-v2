@@ -253,6 +253,17 @@
   object-fit: cover;
 }
 
+// The event's focus area (LAB-3540 section 2): a 12px dot on the pin's lower left, in a white ring.
+.eventFocus {
+  position: absolute;
+  z-index: 2;
+  left: 2px;
+  bottom: 2px;
+  width: 12px;
+  height: 12px;
+  box-shadow: 0 0 0 2px var(--background-base-white, #ffffff);
+}
+
 .eventPinGoing {
   background: var(--foreground-success-primary, #0a9952);
 }
@@ -310,10 +321,18 @@
 }
 
 .rowName {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
   color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+// Level with the 20px line.
+.rowFocus {
+  align-self: center;
 }
 
 /* Loading, failed, or no pin for these filters: one line in the middle of the map. */

@@ -1,8 +1,7 @@
-import React from 'react';
-import { FiltersPanelSkeletonLoader } from '@/components/core/dashboard-pages-layout';
+import { MembersFiltersSkeleton } from '@/components/page/members/MembersSkeleton';
 
 const Loading = () => {
-  return <FiltersPanelSkeletonLoader />;
+  return <MembersFiltersSkeleton />;
 };
 
 export default Loading;

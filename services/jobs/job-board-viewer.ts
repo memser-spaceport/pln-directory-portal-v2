@@ -118,9 +118,16 @@ export const shouldApplyGoExternal = (args: {
   viewer: BoardViewerState;
   verdict: JobsAccessVerdict;
   team: IJobTeam | null | undefined;
-}): boolean =>
-  args.team?.inAppApplyAvailable === false ||
-  (!isProtocolLabsTeam(args.team) && (args.viewer === 'logged-out' || args.verdict === 'pending'));
+  /** A form role with no posting stays in LabOS. A posting link leaves the site. */
+  isManual?: boolean;
+  applyUrl?: string | null;
+}): boolean => {
+  if (args.isManual) return Boolean(args.applyUrl?.trim());
+  return (
+    args.team?.inAppApplyAvailable === false ||
+    (!isProtocolLabsTeam(args.team) && (args.viewer === 'logged-out' || args.verdict === 'pending'))
+  );
+};
 
 /**
  * Whether this viewer is offered the "I'm interested" light signal.
@@ -157,9 +164,17 @@ export const canShowJobInterest = (args: {
   viewer: BoardViewerState;
   verdict: JobsAccessVerdict;
   team?: IJobTeam | null;
+  isManual?: boolean;
+  applyUrl?: string | null;
 }): boolean =>
   args.isLoggedIn &&
-  shouldApplyGoExternal({ viewer: args.viewer, verdict: args.verdict, team: args.team }) &&
+  shouldApplyGoExternal({
+    viewer: args.viewer,
+    verdict: args.verdict,
+    team: args.team,
+    isManual: args.isManual,
+    applyUrl: args.applyUrl,
+  }) &&
   (isJobAspirant(args.userInfo ?? null) || args.team?.inAppApplyAvailable === false);
 
 /**

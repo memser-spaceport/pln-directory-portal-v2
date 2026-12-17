@@ -5,6 +5,8 @@ import MemberDetailsPage, { type ServerMemberResult } from '@/components/page/me
 import { JsonLdScript } from '@/components/core/json-ld/JsonLdScript';
 import { buildMemberJsonLd } from '@/services/seo/entity-jsonld';
 import { MemberSignalViewTracker } from '@/components/core/MemberSignalViewTracker';
+import { MemberProfileViewRecorder } from '@/components/page/member-details/MemberProfileViewRecorder';
+import { MemberAgentFromLink } from '@/components/page/member-details/MemberAgentFromLink';
 import { getMemberEventsPublic } from '@/services/events/profile-events.service';
 import { SHOW_EVENT_DRAWER } from '@/utils/event-drawer';
 
@@ -31,6 +33,8 @@ export default async function MemberPage({ params }: PageProps) {
     return (
       <>
         <MemberSignalViewTracker entityType="member" entityId={id} />
+        <MemberProfileViewRecorder profileUid={id} />
+        <MemberAgentFromLink profileUid={id} />
         <MemberDetailsPage memberId={id} />
       </>
     );
@@ -50,10 +54,12 @@ export default async function MemberPage({ params }: PageProps) {
   const serverMember: ServerMemberResult | undefined =
     'error' in result || !result.data?.formattedData ? undefined : result;
 
-  // Structured data from the same public member the page renders (LAB-3090); none when it could not be loaded.
+  /* Structured data from the same public member the page renders (LAB-3090); none when it could not be loaded.
+     The view recorder sends the visit with the `plVisitorId` cookie in place of a token (LAB-3554, LAB-3572). */
   return (
     <>
       {serverMember && <JsonLdScript data={buildMemberJsonLd(serverMember.data.formattedData)} />}
+      <MemberProfileViewRecorder profileUid={id} />
       <MemberDetailsPage memberId={id} serverMember={serverMember} serverMemberEvents={serverMemberEvents} />
     </>
   );

@@ -64,6 +64,8 @@ interface TeamOpenRolesViewProps {
    *  the clock instead of offering the job again. */
   appliedRoleUids?: Set<string>;
   appliedAtByRole?: Map<string, string>;
+  /** Replaces the Apply press's DS button classes (`profile-simplified`: the glossy primary). */
+  applyClassName?: string;
   /**
    * Present for the viewer `submitHref` is for: these listings are this team's
    * own.
@@ -159,6 +161,7 @@ export function TeamOpenRolesView({
   onToggleSave,
   appliedRoleUids,
   appliedAtByRole,
+  applyClassName,
   owner,
 }: TeamOpenRolesViewProps) {
   const [expanded, setExpanded] = useState(false);
@@ -178,7 +181,7 @@ export function TeamOpenRolesView({
           <Link href={submitHref} className={clsx(btn.root, btn.medium, btn.link, btn.primary, hab.root)}>
             {/* The board's door's own plus, shared with Post news — see `icons.tsx`. */}
             <SubmitPlusIcon size={14} />
-            Submit a job
+            Submit a role
           </Link>
         )}
       </DetailsSectionHeader>
@@ -208,6 +211,7 @@ export function TeamOpenRolesView({
                   onToggleSave={onToggleSave ? () => onToggleSave(role) : undefined}
                   applied={appliedRoleUids?.has(role.uid) ?? false}
                   appliedAt={appliedAtByRole?.get(role.uid)}
+                  applyClassName={applyClassName}
                   /* Yours, but drawn as everyone's: the pill and no "New",
                      and no ⋯ — see `owner` above. */
                   ownListing={meta}

@@ -1179,12 +1179,16 @@ export default function TeamProfilePrototype({
                       lede={
                         teamOh === 'some' ? (
                           <>
-                            Don&apos;t know anyone at {team.name ?? 'this team'}? Request the PL team to make an intro.
+                            Don&apos;t know anyone at {team.name ?? 'this team'}? Request the PL team to make an
+                            introduction.
                             <br />
                             Booking an office hours slot is faster than waiting for an intro.
                           </>
                         ) : (
-                          <>Don&apos;t know anyone at {team.name ?? 'this team'}? Request the PL team to make an intro.</>
+                          <>
+                            Don&apos;t know anyone at {team.name ?? 'this team'}? Request the PL team to make an
+                            introduction.
+                          </>
                         )
                       }
                       name={team.name ?? 'this team'}

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { CopyStatus } from '@/components/ui/CopyStatus';
+import { copyStateLabel, useCopyToClipboard } from '@/hooks/useCopyToClipboard';
 import { useJobsAnalytics, type JobReferShareNetwork, type JobSurface } from '@/analytics/jobs.analytics';
 import { jobBoardShareUrl, jobDetailShareUrl } from '@/services/jobs/job-detail-link';
 import { useMyInviteLink } from '@/services/members/hooks/useMyInviteLink';
@@ -41,7 +43,10 @@ interface ReferMenuProps {
  */
 export function ReferMenu({ role, teamId, teamName, source, memberUid }: ReferMenuProps) {
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  // LAB-3480: the shared copied state (2 s, restarts on each copy, clears on unmount).
+  const { state: copyState, copy } = useCopyToClipboard();
+  const copied = copyState === 'copied';
+  const copyLabel = copyStateLabel(copyState, 'Copy link', 'Link copied');
   const wrapRef = useRef<HTMLDivElement>(null);
   const analytics = useJobsAnalytics();
   const { data: invite, isLoading: codePending } = useMyInviteLink(open ? memberUid : undefined);
@@ -92,14 +97,9 @@ export function ReferMenu({ role, teamId, teamName, source, memberUid }: ReferMe
   };
 
   const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(jobBoardShareUrl(role.uid, 'copy_link', inviteCode));
-      analytics.onJobReferShared({ ...referBase, network: 'copy_link' });
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // clipboard may be blocked in some contexts — no-op for the prototype
-    }
+    // A refused clipboard shows "Copy failed" on the item and sends no share event. The link is the same either way.
+    const result = await copy(jobBoardShareUrl(role.uid, 'copy_link', inviteCode));
+    if (result === 'copied') analytics.onJobReferShared({ ...referBase, network: 'copy_link' });
   };
 
   const toggleMenu = () => {
@@ -149,8 +149,9 @@ export function ReferMenu({ role, teamId, teamName, source, memberUid }: ReferMe
             onClick={copyLink}
           >
             {copied ? <CheckIcon /> : <LinkIcon />}
-            {copied ? 'Link copied!' : 'Copy link'}
+            {copyLabel}
           </button>
+          <CopyStatus state={copyState} label={copyLabel} />
         </div>
       )}
     </div>

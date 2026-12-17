@@ -45,3 +45,4 @@ export * from './EnvelopeIcon';
 export * from './ShareIcon';
 export * from './TrashIcon';
 export * from './LockIcon';
+export * from './ArrowRightIcon';

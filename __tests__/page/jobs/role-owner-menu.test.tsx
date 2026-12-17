@@ -108,6 +108,24 @@ describe('the View job button', () => {
     expect(screen.getByRole('button', { name: 'View job' })).toBeInTheDocument();
   });
 
+  it('stays when the owner menu is shown', () => {
+    render(
+      <ReferRoleRow
+        role={ROLE}
+        teamId="team-1"
+        teamName="Acme"
+        team={TEAM}
+        currentUser={MEMBER}
+        source="team-profile"
+        ownsListing
+        apply={{ onApply: jest.fn(), onViewJob: jest.fn(), memberUid: 'm1' }}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'View job' })).toBeInTheDocument();
+    expect(trigger()).toBeInTheDocument();
+  });
+
   it('is dropped where the host asks', () => {
     render(
       <ReferRoleRow
@@ -205,6 +223,38 @@ describe('a role row the viewer owns', () => {
     await userEvent.click(trigger()!);
 
     expect(await screen.findByText('From acme.example')).toBeInTheDocument();
+  });
+
+  /* LAB-3480: the shared copied state. The board deep link, "Link copied" without "!", the menu stays open. */
+  it('copies the board link from Share and says "Link copied" in the open menu', async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    renderRow(true);
+
+    await userEvent.click(trigger()!);
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Share/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Copy link' }));
+
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('/jobs?job=role-1'));
+    expect(await screen.findByRole('menuitem', { name: 'Link copied' })).toBeInTheDocument();
+    expect(screen.queryByText(/opied!/)).not.toBeInTheDocument();
+    expect(analytics.onJobReferShared).toHaveBeenCalledWith(expect.objectContaining({ network: 'copy_link' }));
+  });
+
+  it('says "Copy failed" in the open menu when the clipboard refuses, and sends no share event', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: jest.fn().mockRejectedValue(new Error('denied')) },
+      configurable: true,
+    });
+    renderRow(true);
+
+    await userEvent.click(trigger()!);
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Share/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Copy link' }));
+
+    expect(await screen.findByRole('menuitem', { name: 'Copy failed' })).toBeInTheDocument();
+    expect(document.querySelector('[data-copy-status]')).toHaveTextContent('Copy failed');
+    expect(analytics.onJobReferShared).not.toHaveBeenCalledWith(expect.objectContaining({ network: 'copy_link' }));
   });
 
   /**

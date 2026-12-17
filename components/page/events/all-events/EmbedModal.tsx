@@ -172,9 +172,7 @@ export function EmbedModal({
               <span id="events-embed-details-label" className={s.optionLabel}>
                 Open event details on LabOS
               </span>
-              <span className={m.helperText}>
-                In a new tab. Otherwise they open inside the embed, with a link to RSVP on LabOS.
-              </span>
+              <span className={m.helperText}>In a new tab. Otherwise they open inside the embed.</span>
             </span>
           </label>
         </div>

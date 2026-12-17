@@ -1,4 +1,8 @@
 import type { AllEventsItem } from '@/services/events/all-events.types';
+import type { EventHost } from '@/services/events/event-drawer.types';
+
+/** Hosts with no directory match, by name (LAB-3639). */
+export const namedHosts = (...names: string[]): EventHost[] => names.map((name) => ({ name, match: null }));
 
 /** One All Events item for tests (LAB-3247): an in-person Lisbon event on 2030-12-03, free. */
 export function allEventsItem(over: Partial<AllEventsItem> = {}): AllEventsItem {
@@ -22,6 +26,7 @@ export function allEventsItem(over: Partial<AllEventsItem> = {}): AllEventsItem 
     mode: 'In-Person',
     access: null,
     hosts: [],
+    hostLogo: null,
     focusAreas: [],
     tags: [],
     featured: false,

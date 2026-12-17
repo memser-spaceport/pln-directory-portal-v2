@@ -10,6 +10,10 @@ export enum EventsQueryKeys {
   MEMBER_EVENTS = 'MEMBER_EVENTS',
   /** A team profile's events (LAB-3215 endpoint; hook lands with LAB-3219): `[TEAM_EVENTS, teamUid, viewerUid]`. */
   TEAM_EVENTS = 'TEAM_EVENTS',
+  /** The team's members going to one event, for "Who from <team> is going?" (LAB-3488): `[TEAM_EVENT_ATTENDANCE, teamUid, eventUid]`. */
+  TEAM_EVENT_ATTENDANCE = 'TEAM_EVENT_ATTENDANCE',
+  /** The save of "Who from <team> is going?" (LAB-3488), a mutation key: the dialog stays open while it runs. */
+  SAVE_TEAM_EVENT_ATTENDANCE = 'SAVE_TEAM_EVENT_ATTENDANCE',
   /** The viewer's own upcoming event uids, for Home's "Going" marks (LAB-3220): `[MY_UPCOMING_EVENT_UIDS, viewerUid]`. */
   MY_UPCOMING_EVENT_UIDS = 'MY_UPCOMING_EVENT_UIDS',
   /** City positions for the All Events Map (LAB-3321): `[CITY_COORDS]`, the same for everyone. */
@@ -24,4 +28,6 @@ export enum EventsQueryKeys {
   EVENT_FOR_EDIT = 'EVENT_FOR_EDIT',
   /** Venue suggestions for the submit form: `[EVENT_PLACES, query]`. */
   EVENT_PLACES = 'EVENT_PLACES',
+  /** The All Events "Event contributors" tiles (LAB-3646): `[CONTRIBUTORS_SUMMARY]`, the same for everyone. */
+  CONTRIBUTORS_SUMMARY = 'CONTRIBUTORS_SUMMARY',
 }

@@ -88,6 +88,8 @@ export const jobBoardSignUpInputSchema = z
         website: z.string().min(1).max(500).optional(),
       })
       .optional(),
+    referralCode: z.string().optional(),
+    referralLinkType: z.enum(['invite', 'digest', 'job_share']).optional(),
   })
   .strict();
 

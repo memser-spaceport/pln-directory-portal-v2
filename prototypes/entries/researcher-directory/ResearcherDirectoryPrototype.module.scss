@@ -1,0 +1,216 @@
+@use 'styles/media';
+
+/* ---------- Toolbar (structure from the members prototype, colours on canonical tokens) ---------- */
+.toolbarInner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  gap: 16px;
+}
+
+.toolbarLeft {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.titleText {
+  margin: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 40px;
+}
+
+.titleCount {
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Page intro: one line under the toolbar, on the toolbar's own inset. */
+.intro {
+  margin: -6px 0 0;
+  padding: 0 16px;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  line-height: 20px;
+
+  @media (min-width: 1024px) {
+    padding: 0 40px;
+  }
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 8px;
+  background: var(--background-base-white, #fff);
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  max-width: 400px;
+  flex: 1;
+
+  &:focus-within {
+    border-color: var(--foreground-brand-primary, #1b4dff);
+  }
+}
+
+.searchInput {
+  border: none;
+  outline: none;
+  background: transparent;
+  width: 100%;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 14px;
+  line-height: 20px;
+
+  &::placeholder {
+    color: var(--foreground-neutral-tertiary, #8897ae);
+  }
+}
+
+/* ---------- Filters ---------- */
+.filters {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.filtersHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+}
+
+.filtersTitle {
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.clearAll {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--foreground-brand-primary, #1b4dff);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.filtersBody {
+  padding: 8px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.filterRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+.filterRowLabel {
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* ---------- Results: production member grid card + a research block ---------- */
+
+/* Grid items stretch; make the card fill the row so cards in a row share a height. */
+.cardLink {
+  display: flex;
+  color: inherit;
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+    border-radius: 12px;
+  }
+}
+
+.cardRoot {
+  height: 100%;
+}
+
+.details {
+  flex: 1;
+}
+
+.research {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  flex: 1;
+}
+
+.tagRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.tagHit {
+  display: inline-flex;
+}
+
+.meta {
+  margin: 0;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* ---------- Empty ---------- */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 64px 16px;
+  text-align: center;
+}
+
+.emptyTitle {
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.emptyText {
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  font-size: 14px;
+  line-height: 20px;
+}

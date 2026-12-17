@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkIsValidToken, isTransientRefreshFailure, renewAccessToken } from './services/auth.service';
+import { EVENTS_LIST_PATH } from './utils/constants';
 import { calculateExpiry, decodeToken } from './utils/auth.utils';
+import { convertLegacyFocusArea } from './utils/convertLegacyFocusArea';
 import { isAiAppsRoute, isProtectedRoute, isPublishedAiAppRoute } from './utils/isProtectedRoute';
 import { clearSessionCookies, SESSION_SCOPE_COOKIE, sessionScopeValue } from './utils/sessionCookies';
 import { setSessionCookies } from './utils/sessionResponse';
@@ -134,8 +136,23 @@ function legacyDeepLinkRedirect(req: NextRequest): NextResponse | null {
   return NextResponse.redirect(target, 308);
 }
 
+// The events portal's links come to `/events/all` with `focusArea=FA1`; the page filters by `focus`. A redirect
+// here rather than in the page, which streams behind `loading.tsx` and could only answer 200 with a meta refresh.
+function legacyFocusAreaRedirect(req: NextRequest): NextResponse | null {
+  if (req.nextUrl.pathname !== EVENTS_LIST_PATH) {
+    return null;
+  }
+  const converted = convertLegacyFocusArea(req.nextUrl.searchParams);
+  if (!converted) {
+    return null;
+  }
+  const target = req.nextUrl.clone();
+  target.search = converted.toString();
+  return NextResponse.redirect(target, 307);
+}
+
 export async function proxy(req: NextRequest) {
-  const legacyRedirect = legacyDeepLinkRedirect(req);
+  const legacyRedirect = legacyDeepLinkRedirect(req) ?? legacyFocusAreaRedirect(req);
   if (legacyRedirect) return legacyRedirect;
 
   const requestHeaders = pageRequestHeaders(req);

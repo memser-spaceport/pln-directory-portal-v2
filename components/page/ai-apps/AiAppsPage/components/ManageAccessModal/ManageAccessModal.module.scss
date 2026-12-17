@@ -182,6 +182,17 @@
   object-fit: cover;
 }
 
+.personText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+
+  .personName {
+    flex: none;
+  }
+}
+
 .personName {
   flex: 1;
   min-width: 0;
@@ -192,6 +203,15 @@
   line-height: 20px;
   font-weight: 500;
   color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.personMeta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
 }
 
 .ownerTag {
@@ -288,6 +308,20 @@
   border: 1px solid rgba(27, 56, 96, 0.16);
   background: #fff;
   color: #334155;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+}
+
+.sectionActions {
+  display: flex;
+  justify-content: flex-end;
 }
 
 @media (max-width: 639px) {

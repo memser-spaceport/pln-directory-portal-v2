@@ -1,0 +1,1 @@
+export { TeamPageViewRecorder } from './TeamPageViewRecorder';

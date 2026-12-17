@@ -1,0 +1,447 @@
+@use 'styles/media';
+
+// Slow motion multiplies every proposed duration on this page by 4.
+.root {
+  --mi-slow: 1;
+  --mi-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 40px 24px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-family: 'Inter', sans-serif;
+}
+
+.slow {
+  --mi-slow: 4;
+}
+
+/* Header ------------------------------------------------------------------ */
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.title {
+  margin: 0;
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 600;
+  letter-spacing: -0.6px;
+}
+
+.lede {
+  margin: 0;
+  max-width: 640px;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--foreground-neutral-secondary, #455468);
+
+  a {
+    color: var(--foreground-brand-primary, #1b4dff);
+  }
+}
+
+.slowToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+  cursor: pointer;
+  width: fit-content;
+}
+
+/* Section ----------------------------------------------------------------- */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 16px;
+  background: var(--background-neutral-primary, #fff);
+}
+
+.sectionHead {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.num {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+}
+
+.where {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+
+  @include media.mobile-only {
+    grid-template-columns: 1fr;
+  }
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.columnLabel {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.columnLabelProposed {
+  color: var(--foreground-brand-primary, #1b4dff);
+}
+
+.stage {
+  flex: 1;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--background-neutral-soft-surface, #f9fafb);
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 720px;
+
+  p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 22px;
+    color: var(--foreground-neutral-secondary, #455468);
+  }
+
+  strong {
+    color: var(--foreground-neutral-primary, #0a0c11);
+    font-weight: 600;
+  }
+
+  code {
+    font-size: 12px;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* 1 · Tabs ---------------------------------------------------------------- */
+
+.tabStack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pillWrap {
+  max-width: 320px;
+}
+
+// Doubled class: production's `.indicator` is loaded after this file.
+.noSlide.noSlide {
+  transition: none;
+}
+
+.slide.slide {
+  transition-duration: calc(200ms * var(--mi-slow));
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* 2 · Text swap ----------------------------------------------------------- */
+
+.swap {
+  display: inline-grid;
+  overflow: hidden;
+  // Room for descenders inside the clip without moving the baseline.
+  padding-block: 2px;
+  margin-block: -2px;
+  vertical-align: top;
+}
+
+.swapItem {
+  grid-area: 1 / 1;
+  justify-self: center;
+  white-space: nowrap;
+  transition:
+    transform calc(220ms * var(--mi-slow, 1)) var(--mi-ease, ease),
+    opacity calc(160ms * var(--mi-slow, 1)) ease;
+
+  &[data-pos='before'] {
+    transform: translateY(-80%);
+    opacity: 0;
+  }
+
+  &[data-pos='after'] {
+    transform: translateY(80%);
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transform: none !important;
+  }
+}
+
+.swapStart .swapItem {
+  justify-self: start;
+}
+
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swapRows {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.swapRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rowLabel {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.rowControl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.neighbour {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+/* 3 · Chevron morph ------------------------------------------------------- */
+
+.linkStack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+// Doubled: `.expander` underlines on hover; the arrow replaces that cue.
+.morphLink.morphLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--action-background-brand-normal, #1b4dff);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.arrow {
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.arrowShaft,
+.arrowHead {
+  transition: transform calc(190ms * var(--mi-slow, 1)) var(--mi-ease, ease);
+  transform-box: fill-box;
+}
+
+// At rest: only the chevron shows, pulled back 3px. On hover the chevron
+// moves to its place and the shaft grows from its tip end.
+.arrowShaft {
+  transform-origin: right center;
+  transform: translateX(-3px) scaleX(0);
+}
+
+.arrowHead {
+  transform: translateX(-3px);
+}
+
+.morphLink:hover,
+.morphLink:focus-visible {
+  .arrowShaft {
+    transform: translateX(0) scaleX(1);
+  }
+
+  .arrowHead {
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrowShaft,
+  .arrowHead {
+    transition: none;
+  }
+}
+
+/* 4 · Hold to confirm ----------------------------------------------------- */
+
+.postCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  background: var(--background-neutral-primary, #fff);
+}
+
+.postBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.postTitle {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+
+.postMeta {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.postRemoved {
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.undo {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+}
+
+// Doubled to beat the menu's own `.item` rules.
+.holdItem.holdItem {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+// The fill is the item's own red at low opacity, so it needs no new colour.
+.holdFill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: currentColor;
+  opacity: 0.12;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform calc(200ms * var(--mi-slow, 1)) ease-out;
+}
+
+// Fill time is the hold time, deliberately not slowed by the review toggle:
+// the timer that removes the post doesn't slow down either.
+.holdItem[data-holding] .holdFill {
+  transform: scaleX(1);
+  transition: transform 1200ms linear;
+}
+
+.holdCaption {
+  margin: 2px 10px 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}

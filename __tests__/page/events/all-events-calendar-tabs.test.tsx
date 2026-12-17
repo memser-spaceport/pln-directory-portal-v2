@@ -6,7 +6,7 @@ import { AllEventsPage, type AllEventsPageProps } from '@/components/page/events
 import { monthsWithEvents } from '@/components/page/events/all-events/calendar/MonthYearPicker';
 import { parseMonthKey } from '@/components/page/events/all-events/calendar/weeks';
 import { useAllEventsFilterStore } from '@/services/events/all-events-filters.store';
-import { allEventsItem as item } from '@/services/events/all-events.fixtures';
+import { allEventsItem as item, namedHosts } from '@/services/events/all-events.fixtures';
 import type { AllEventsItem } from '@/services/events/all-events.types';
 
 /*
@@ -34,11 +34,15 @@ const analytics = {
   onEventsYearChanged: jest.fn(),
   onEventsFiltersApplied: jest.fn(),
   onEventsCitySelected: jest.fn(),
+  onEventsPastUnfolded: jest.fn(),
+  onEventsSideCardClicked: jest.fn(),
   onSubmitEventButtonClicked: jest.fn(),
   onEventsEmbedLinkCopied: jest.fn(),
   onEventsEmbedCodeCopied: jest.fn(),
   onEventsEmbedViewed: jest.fn(),
 };
+// The share tip's storage needs a QueryClient; its behaviour is all-events-page.test.tsx's.
+jest.mock('@/hooks/useOneTimeCallout', () => ({ useOneTimeCallout: () => ({ open: false, dismiss: jest.fn() }) }));
 jest.mock('@/analytics/events.analytics', () => ({ useEventsAnalytics: () => analytics }));
 const going: { uids: string[] | undefined } = { uids: undefined };
 jest.mock('@/services/events/hooks/useMyUpcomingEventUids', () => ({
@@ -50,6 +54,10 @@ const pastEvents: { state: Query<AllEventsItem[]>; enabled: boolean[] } = {
   state: { data: undefined, isError: false, isFetching: false },
   enabled: [],
 };
+// The Event contributors tiles (LAB-3646) load their own summary; covered in event-contributors-section.test.tsx.
+jest.mock('@/services/events/hooks/useContributorsSummary', () => ({
+  useContributorsSummary: () => ({ data: undefined }),
+}));
 jest.mock('@/services/events/hooks/usePastEvents', () => ({
   // As React Query has it: a query that is switched off has no data and nothing under way.
   usePastEvents: (enabled: boolean) => {
@@ -198,6 +206,13 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+/** The rail, opened from "More filters" if it is closed (it starts closed since LAB-3576). */
+const openRail = () => {
+  const door = document.querySelector('[aria-controls="events-filters"]') as HTMLElement;
+  if (!document.getElementById('events-filters')) fireEvent.click(door);
+  return document.getElementById('events-filters') as HTMLElement;
+};
+
 describe('the tabs follow the calendar', () => {
   it('has both tabs with their counts and no year, and this month is Live & upcoming', () => {
     renderPage(`${MONTH}&when=past&year=2029`);
@@ -234,6 +249,61 @@ describe('the tabs follow the calendar', () => {
     // November holds today, so it is Live & upcoming again.
     expect(label()).toBe('November 2030');
     expect(selected()).toBe('live');
+  });
+});
+
+// LAB-3660: Week | Month is PillSwitch, as the toolbar's List | Calendar: the white under the selected mode is one pill
+// that slides. jsdom applies no SCSS, so the row's look and alignment are checked in the browser.
+describe('the Week | Month switch', () => {
+  const modes = () => screen.getByRole('tablist', { name: 'Calendar mode' });
+  const modeTab = (name: string) => within(modes()).getByRole('tab', { name });
+  const pills = () => modes().querySelectorAll('[class*="modePill"]');
+  const state = () =>
+    within(modes())
+      .getAllByRole('tab')
+      .map((t) => [t.textContent, t.getAttribute('aria-selected')]);
+
+  it('is a tablist of Week and Month with one pill under the selected tab, and a press switches the view', () => {
+    renderPage(MONTH);
+    expect(state()).toEqual([
+      ['Week', 'false'],
+      ['Month', 'true'],
+    ]);
+    expect(pills()).toHaveLength(1);
+    expect(modeTab('Month')).toContainElement(pills()[0] as HTMLElement);
+
+    fireEvent.click(modeTab('Week'));
+    expect(state()).toEqual([
+      ['Week', 'true'],
+      ['Month', 'false'],
+    ]);
+    expect(label()).toBe('Nov 25 – Dec 1, 2030');
+    expect(pills()).toHaveLength(1);
+    expect(modeTab('Week')).toContainElement(pills()[0] as HTMLElement);
+    settle();
+    expect(new URLSearchParams(window.location.search).get('cal')).toBe('week');
+
+    fireEvent.click(modeTab('Month'));
+    expect(label()).toBe('November 2030');
+    expect(modeTab('Month')).toContainElement(pills()[0] as HTMLElement);
+  });
+
+  it.each([
+    ['Week', WEEK, 'Next week', 'Dec 2 – Dec 8, 2030'],
+    // In Month the moved month stays: a re-press does not take it back to the month of the week in view.
+    ['Month', MONTH, 'Next month', 'December 2030'],
+  ])('a press on %s, on show, changes nothing and records nothing', (mode, url, step, shown) => {
+    renderPage(url);
+    press(step);
+    settle();
+    analytics.onEventsViewChanged.mockClear();
+    const push = jest.spyOn(window.history, 'pushState');
+    fireEvent.click(modeTab(mode));
+    settle();
+    expect(label()).toBe(shown);
+    expect(analytics.onEventsViewChanged).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    push.mockRestore();
   });
 });
 
@@ -404,7 +474,9 @@ describe('?month=', () => {
       renderPage(url);
       if (url.includes('view=calendar')) press('Next month');
       settle();
-      fireEvent.click(screen.getByRole('button', { name: 'Embed' }));
+      // LAB-3540: Embed is in the Share menu.
+      fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Embed on a website' }));
       await act(async () => void jest.advanceTimersByTime(500));
       expect(screen.getByRole('dialog').querySelector('iframe')?.getAttribute('src')).not.toContain('month=');
     },
@@ -605,8 +677,7 @@ describe('"Events I\'m going to" in Calendar (P14)', () => {
     settle();
     expect(selected()).toBe('past');
     expect(chip()).toHaveAccessibleName("Remove filter Events I'm going to");
-    fireEvent.click(document.querySelector('[aria-controls="events-filters"]') as HTMLElement);
-    const rail = document.getElementById('events-filters') as HTMLElement;
+    const rail = openRail();
     expect(within(rail).getByText(/^Events I'm going to/)).toBeInTheDocument();
     expect(within(rail).queryByText(/Events I went to/)).toBeNull();
   });
@@ -716,5 +787,92 @@ describe('month helpers', () => {
       on('c', '2030-08-10', { endDay: '2030-08-01' }),
     ]);
     expect(Array.from(keys).sort()).toEqual(['2029-11', '2029-12', '2030-01', '2030-02', '2030-05', '2030-08']);
+  });
+});
+
+describe('the focus area choices follow the tab (LAB-3540 QA)', () => {
+  const live = () => [
+    on('dec', '2030-12-03', { focusAreas: ['FA1'], hosts: namedHosts('Live Host') }),
+    on('jan', '2031-01-10', { focusAreas: ['FA2'], hosts: namedHosts('Other Live Host') }),
+  ];
+  beforeEach(() => {
+    pastEvents.state = {
+      data: [
+        on('p-nov', '2030-11-12', { focusAreas: ['FA3'] }),
+        on('p-jan', '2030-01-02', { focusAreas: ['FA4'] }),
+        on('p-newyear', '2029-12-30', {
+          endDay: '2030-01-03',
+          endDate: '2030-01-03T18:00:00.000Z',
+          focusAreas: ['FA3'],
+        }),
+      ],
+      isError: false,
+      isFetching: false,
+    };
+  });
+  const pills = () =>
+    within(screen.getByRole('group', { name: 'Focus areas' }))
+      .getAllByRole('button')
+      .map((el) => el.textContent);
+  const rail = openRail;
+  /** The rail's Focus area options, by name. */
+  const railFocus = () =>
+    ['Digital Human Rights', 'Economies & Governance', 'AI & Robotics', 'Neurotech'].filter(
+      (name) => within(rail()).queryByRole('checkbox', { name: new RegExp(name) }) !== null,
+    );
+  const LIVE_AREAS = ['Digital Human Rights', 'Economies & Governance'];
+  const PAST_AREAS = ['AI & Robotics', 'Neurotech'];
+  // All four areas keep their pill, at 0 with no event (LAB-3550).
+  const LIVE_PILLS = [
+    'All focus areas',
+    'Digital Human Rights 1',
+    'Economies & Governance 1',
+    'AI & Robotics 0',
+    'Neurotech 0',
+  ];
+  const PAST_PILLS = [
+    'All focus areas',
+    'Digital Human Rights 0',
+    'Economies & Governance 0',
+    'AI & Robotics 2',
+    'Neurotech 1',
+  ];
+
+  it('a past month shows the past events’ areas and counts, in the pills and the rail, and this month the live ones', () => {
+    renderPage(MONTH, { result: { ok: true, items: live() } });
+    expect(selected()).toBe('live');
+    expect(pills()).toEqual(LIVE_PILLS);
+    expect(railFocus()).toEqual(LIVE_AREAS);
+
+    press('Previous month');
+    expect(selected()).toBe('past');
+    expect(pills()).toEqual(PAST_PILLS);
+    expect(railFocus()).toEqual(PAST_AREAS);
+    // The other facets keep the live events, as before.
+    expect(within(rail()).getByText('Live Host')).toBeInTheDocument();
+
+    press('Next month');
+    expect(selected()).toBe('live');
+    expect(pills()).toEqual(LIVE_PILLS);
+    expect(railFocus()).toEqual(LIVE_AREAS);
+  });
+
+  it('a link to a past month opens on the past areas, and a press on Live & upcoming brings back the live ones', () => {
+    renderPage(`${MONTH}&month=2030-10`, { result: { ok: true, items: live() } });
+    expect(selected()).toBe('past');
+    expect(pills()).toEqual(PAST_PILLS);
+    expect(railFocus()).toEqual(PAST_AREAS);
+    fireEvent.click(liveTab());
+    expect(selected()).toBe('live');
+    expect(pills()).toEqual(LIVE_PILLS);
+    expect(railFocus()).toEqual(LIVE_AREAS);
+  });
+
+  it('a picked area the past month has none of stays on show, picked', () => {
+    renderPage(`${MONTH}&focus=FA1`, { result: { ok: true, items: live() } });
+    press('Previous month');
+    expect(selected()).toBe('past');
+    expect(pills()).toEqual(PAST_PILLS);
+    expect(within(rail()).getByRole('checkbox', { name: /Digital Human Rights/ })).toBeChecked();
   });
 });

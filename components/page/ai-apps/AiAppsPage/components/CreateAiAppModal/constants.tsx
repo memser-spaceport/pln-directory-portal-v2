@@ -57,6 +57,18 @@ export const MODAL_INTRO =
 
 export const MODAL_WHATS_NEW_SECTIONS: { version: string; items: string[] }[] = [
   {
+    version: '1.21',
+    items: [
+      'Apps can refuse changes from read-only agents. Ask your agent to update the server so a read-only agent cannot change data.',
+    ],
+  },
+  {
+    version: '1.20',
+    items: [
+      "Your app can now see the signed-in member's LabOS roles and permissions, so it can show a different view to each role. Ask your agent to use them.",
+    ],
+  },
+  {
     version: '1.19',
     items: [
       'New apps build on Node 22. Node 20 is end-of-life and no longer gets security fixes',

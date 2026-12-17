@@ -7,8 +7,8 @@ import { AccessControlQueryKeys } from '@/services/access-control/constants';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { EventsQueryKeys } from '@/services/events/constants';
 import type { UpcomingEvent } from '@/services/events/hooks/useUpcomingEvents';
+import { ADD_EVENT_PICKER_QUERY } from '@/components/page/events/AddEventPickerPanel/constants';
 
-import { ADD_EVENT_PICKER_QUERY } from './AddEventPicker';
 import { memberEvent, PAST, UPCOMING } from './MemberEventsSection.fixtures';
 import { OwnerMemberEventsSection } from './OwnerMemberEventsSection';
 

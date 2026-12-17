@@ -5,9 +5,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { createPortal } from 'react-dom';
 
 import { EventImage } from '@/components/page/events/EventImage/EventImage';
+import { FocusDot } from '@/components/page/events/focus-areas/FocusDot';
+import { useFocusPreferred } from '@/components/page/events/focus-areas/FocusPreferContext';
 import { prefetchIntent } from '@/components/page/events/prefetchIntent';
 import { pastSpanLabel, spanLabel } from '@/services/events/all-events.filters';
 import type { AllEventsItem } from '@/services/events/all-events.types';
+import { focusAreaColor } from '@/services/events/focus-areas';
 import { useCityCoords } from '@/services/events/hooks/useCityCoords';
 import { GOOGLE_MAPS_API_KEY, GOOGLE_MAPS_MAP_ID } from '@/utils/events-page';
 
@@ -94,6 +97,7 @@ export function EventsMap({
   onPrepare: (uid: string) => void;
 }) {
   const coords = useCityCoords();
+  const preferred = useFocusPreferred();
   const past = !!pastAsOf;
   const { pins, online, unplaced } = useMemo(
     () => mapLayout(events, coords.data ?? {}, past),
@@ -278,8 +282,9 @@ export function EventsMap({
                 onPointerEnter={prefetchIntent(() => onPrepare(event.uid)).onPointerEnter}
               >
                 <span className={m.eventPhoto}>
-                  <EventImage src={event.picture} className={m.eventFill} />
+                  <EventImage src={event.picture} className={m.eventFill} cover={event} />
                 </span>
+                <FocusDot color={focusAreaColor(event.focusAreas, preferred)} className={m.eventFocus} />
               </span>,
               hostFor(eventKey(event.uid)),
               eventKey(event.uid),

@@ -126,6 +126,7 @@ jest.mock('@tanstack/react-query', () => ({
     removeQueries: jest.fn(),
     isMutating: jest.fn(() => 1),
   }),
+  useIsMutating: () => 0,
 }));
 
 jest.mock('nuqs/server', () => {

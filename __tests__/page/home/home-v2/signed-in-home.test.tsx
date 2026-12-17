@@ -7,6 +7,8 @@ import { SignedInHome } from '@/components/page/home/HomeV2/SignedInHome';
 import { STREAM_RENDER_MAX } from '@/components/page/home/HomeV2/NetworkUpdates';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { PORTFOLIO_FALLBACK } from '@/components/page/explore-pl-network/data/portfolio';
+import { toPortfolioTile } from '@/components/page/explore-pl-network/data/directoryUrl';
+import { buildFocusAreaLogoPiles } from '@/components/page/home/HomeV2/utils/focusAreaCards';
 import type { IDeal } from '@/types/deals.types';
 import type { IFeedForumPost } from '@/types/feed.types';
 import type { IHomeEvents, IHomeRoles } from '@/types/home.types';
@@ -57,8 +59,9 @@ const mockUseSuggestedTeamsToFollow = jest.fn();
 jest.mock('@/services/follow/hooks/useSuggestedTeamsToFollow', () => ({
   useSuggestedTeamsToFollow: (...a: unknown[]) => mockUseSuggestedTeamsToFollow(...a),
 }));
+const mockUpvoteMutate = jest.fn();
 jest.mock('@/services/team-news/hooks/useTeamNewsUpvoteToggle', () => ({
-  useTeamNewsUpvoteToggle: () => ({ mutate: jest.fn() }),
+  useTeamNewsUpvoteToggle: () => ({ mutate: (...a: unknown[]) => mockUpvoteMutate(...a) }),
 }));
 const mockFollowMutate = jest.fn();
 jest.mock('@/services/follow/hooks/useFollowTeam', () => ({
@@ -133,8 +136,11 @@ jest.mock('@/components/page/home/HomeV2/useHomeDeals', () => ({ useHomeDeals: (
 
 // ---- Analytics ----
 
+// One jest.fn per event, kept across renders, so a test can read what an event was sent with.
+const mockTeamNewsAnalytics: Record<string, jest.Mock> = {};
 jest.mock('@/analytics/team-news.analytics', () => ({
-  useTeamNewsAnalytics: () => new Proxy({}, { get: () => jest.fn() }),
+  useTeamNewsAnalytics: () =>
+    new Proxy(mockTeamNewsAnalytics, { get: (target, key: string) => (target[key] ??= jest.fn()) }),
 }));
 const mockHomeAnalytics = {
   onFeedTagScopeChanged: jest.fn(),
@@ -248,6 +254,8 @@ const SUGGESTED: ISuggestedTeam[] = [
   { uid: 'st-1', name: 'Suggested One', logo: null, reason: 'Storage · 12 followers', shortDescription: null },
 ] as ISuggestedTeam[];
 
+const NO_PILES = buildFocusAreaLogoPiles([]);
+
 function renderHome(
   items: ITeamNewsItem[],
   extra: {
@@ -271,6 +279,7 @@ function renderHome(
       roles={extra.roles === undefined ? ROLES : extra.roles}
       events={extra.events === undefined ? EVENTS : extra.events}
       portfolio={extra.portfolio ?? []}
+      focusAreaLogoPiles={NO_PILES}
       projectFocusAreaCounts={extra.projectFocusAreaCounts}
     />
   );
@@ -346,6 +355,35 @@ describe('Network Updates: the stream', () => {
     fireEvent.click(rowA.querySelector('img') as HTMLImageElement);
 
     expect(screen.getByRole('dialog').querySelector('.hero img')).toHaveAttribute('src', IMAGE);
+  });
+
+  // LAB-3607 moved the news page's positions to its bands; the stream still reports a story's place in the stream.
+  it("sends card clicks and Likes with the story's place in the stream", () => {
+    const IMAGE = 'https://cdn.example.com/a.jpg';
+    renderHome([
+      story('m1', 'LAUNCH', { imageUrl: IMAGE }),
+      story('m2', 'LAUNCH', { imageUrl: IMAGE }),
+      story('p1', 'FUNDING'),
+    ]);
+    expect(streamHeadlines()).toEqual(['Headline m1', 'Headline m2', 'Headline p1']);
+    const row = within(stream()).getByRole('button', { name: 'Headline p1' });
+
+    fireEvent.click(within(row).getByRole('button', { name: /^Like/ }));
+    mockUpvoteMutate.mock.calls[0][1].onSuccess(undefined);
+    fireEvent.click(row);
+
+    expect(mockTeamNewsAnalytics.onTeamNewsUpvoteToggled).toHaveBeenCalledWith(
+      expect.objectContaining({ uid: 'p1' }),
+      2,
+      true,
+      'home',
+    );
+    expect(mockTeamNewsAnalytics.onTeamNewsCardClicked).toHaveBeenCalledWith(
+      expect.objectContaining({ uid: 'p1' }),
+      2,
+      'home',
+      'row',
+    );
   });
 
   // LAB-3174: the line is under the pills on every filter. Its link opens News preferences, not general Settings.
@@ -768,6 +806,7 @@ describe('Network Updates: the cut', () => {
           roles={ROLES}
           events={EVENTS}
           portfolio={[]}
+          focusAreaLogoPiles={NO_PILES}
         />
       </QueryClientProvider>,
     );
@@ -884,7 +923,7 @@ describe('Network Updates: the cut', () => {
 // entities and the investor logo wall, as on the signed-out page.
 describe('The network overview under the focus areas', () => {
   it('shows the portfolio, the entities and the investor wall, in that order, after Browse by focus area', () => {
-    const portfolio = PORTFOLIO_FALLBACK.slice(0, 12).map((row) => ({ ...row, source: 'fallback' as const }));
+    const portfolio = PORTFOLIO_FALLBACK.slice(0, 12).map((row) => toPortfolioTile({ ...row, source: 'fallback' }));
     renderHome([story('a', 'LAUNCH')], { portfolio });
 
     const order = [
@@ -927,6 +966,7 @@ describe('The signed-in rail', () => {
           roles={ROLES}
           events={EVENTS}
           portfolio={[]}
+          focusAreaLogoPiles={NO_PILES}
         />
       </QueryClientProvider>,
     );
@@ -1027,6 +1067,7 @@ describe('The signed-in rail', () => {
           roles={null}
           events={null}
           portfolio={[]}
+          focusAreaLogoPiles={NO_PILES}
         />
       </QueryClientProvider>,
     );

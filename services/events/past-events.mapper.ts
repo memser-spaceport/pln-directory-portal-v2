@@ -1,6 +1,7 @@
 import { toDisplayCity } from './all-events.filters';
 import { eventClock, safeTimezone } from './event-dates';
 import { toEventAccess, toEventMode } from './event-drawer.mappers';
+import { uniqueHosts } from './event-hosts';
 import { toFocusAreaCode } from './focus-areas';
 import type { AllEventsItem } from './all-events.types';
 import type { EventPersonResponse } from './event-drawer.types';
@@ -27,8 +28,6 @@ const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 
 const uniqueNames = (names: unknown[]): string[] =>
   Array.from(new Set(names.map(text).filter((name): name is string => !!name)));
-
-const nameOf = (value: unknown) => (isRecord(value) ? value.name : null);
 
 /**
  * The venue's position, or null unless both numbers are there and in range. 0,0 is open sea: the old events service
@@ -84,7 +83,8 @@ export function toPastEventItem(row: unknown): AllEventsItem | null {
     venuePoint: venuePoint(venue),
     mode: toEventMode(text(row.format), text(row.type)),
     access: toEventAccess(text(row.accessOption), null, text(row.type)),
-    hosts: uniqueNames([nameOf(row.host), ...list(row.coHosts).map(nameOf)]),
+    hosts: uniqueHosts([row.host, ...list(row.coHosts)], { ignoreCase: false }),
+    hostLogo: isRecord(row.host) ? text(row.host.logo) : null,
     // Most rows have topics only; a few carry the portal's focus area codes among them (LAB-3404).
     focusAreas: Array.from(new Set(tags.map(toFocusAreaCode).filter((code): code is string => !!code))),
     tags: tags.filter((tag) => !toFocusAreaCode(tag)),

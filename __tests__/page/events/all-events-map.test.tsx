@@ -113,16 +113,24 @@ jest.mock('next/navigation', () => ({
 }));
 jest.mock('next/dynamic', () => () => () => null);
 jest.mock('@/components/page/events/EventDrawer/EventDrawer', () => ({ EventDrawer: () => null }));
+// The share tip's storage needs a QueryClient; its behaviour is all-events-page.test.tsx's.
+jest.mock('@/hooks/useOneTimeCallout', () => ({ useOneTimeCallout: () => ({ open: false, dismiss: jest.fn() }) }));
 jest.mock('@/analytics/events.analytics', () => ({
   useEventsAnalytics: () => ({
     onEventsViewChanged: jest.fn(),
     onEventsFiltersApplied: jest.fn(),
     onEventsCitySelected: jest.fn(),
+    onEventsPastUnfolded: jest.fn(),
+    onEventsSideCardClicked: jest.fn(),
     onSubmitEventButtonClicked: jest.fn(),
     onGoToEventsButtonClicked: jest.fn(),
   }),
 }));
 jest.mock('@/services/events/hooks/useMyUpcomingEventUids', () => ({ useMyUpcomingEventUids: () => ({ data: [] }) }));
+// The Event contributors tiles (LAB-3646) load their own summary; covered in event-contributors-section.test.tsx.
+jest.mock('@/services/events/hooks/useContributorsSummary', () => ({
+  useContributorsSummary: () => ({ data: undefined }),
+}));
 jest.mock('@/services/events/hooks/usePastEvents', () => ({ usePastEvents: () => ({ data: [] }) }));
 jest.mock('@/services/events/hooks/useMyPastEventUids', () => ({ useMyPastEventUids: () => ({ data: [] }) }));
 jest.mock('@tanstack/react-query', () => ({
@@ -331,7 +339,11 @@ describe('EventsMap', () => {
     expect(eventMarker('Dubai event 2').title).toBe('Dubai event 2, Dec 12');
     const at = (uid: string) => ['--dx', '--dy'].map((v) => eventPin(uid).style.getPropertyValue(v)).join(',');
     expect(new Set(['dub1', 'dub2', 'dub3'].map(at)).size).toBe(3);
-    expect(eventPin('dub1').querySelector('[data-testid="event-image-placeholder"]')).not.toBeNull();
+    // LAB-3540: an event with no photo shows its cover, not the grey placeholder.
+    expect(eventPin('dub1').querySelector('[data-testid="event-cover"]')).not.toBeNull();
+    expect(eventPin('dub1').querySelector('[data-testid="event-image-placeholder"]')).toBeNull();
+    // LAB-3540 section 2: each pin has its event's colour dot; grey with no focus area.
+    expect(eventPin('dub1').querySelector('[data-focus-dot="#8897ae"]')).not.toBeNull();
 
     act(() => eventMarker('Dubai event 2').press?.());
     expect(onOpen).toHaveBeenCalledWith('dub2');

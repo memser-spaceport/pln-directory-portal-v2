@@ -19,6 +19,7 @@ import { useDigestChoices } from '@/services/digest/hooks/useDigestChoices';
 import { useDigestFollows } from '@/services/digest/hooks/useDigestFollows';
 import { useDigestTopics } from '@/services/digest/hooks/useDigestTopics';
 import { feedQueryKeys } from '@/services/feed/constants';
+import { rememberReferral } from '@/services/members/referral';
 import type { IFeedCommentCountsResponse } from '@/types/feed.types';
 
 import { DigestForum } from './DigestForum';
@@ -256,6 +257,8 @@ export function DigestPage({ issueUid, data, isLoggedIn }: Props) {
     started.current = true;
 
     const hash = window.location.hash.slice(1);
+    const ref = searchParams.get('ref');
+    if (ref) rememberReferral(ref, 'digest');
     const linkType = searchParams.get('link_type');
     const landedStory = searchParams.get('story');
     const landedChoice = asChoice(searchParams.get('choice'));

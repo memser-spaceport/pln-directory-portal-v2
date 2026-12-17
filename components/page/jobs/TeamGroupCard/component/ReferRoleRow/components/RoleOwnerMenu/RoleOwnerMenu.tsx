@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Menu } from '@base-ui-components/react/menu';
 import clsx from 'clsx';
 
+import { CopyStatus } from '@/components/ui/CopyStatus';
+import { copyStateLabel, useCopyToClipboard } from '@/hooks/useCopyToClipboard';
 import { useJobsAnalytics, type JobSurface } from '@/analytics/jobs.analytics';
 import { jobBoardShareUrl, jobDetailShareUrl } from '@/services/jobs/job-detail-link';
 import { useMyInviteLink } from '@/services/members/hooks/useMyInviteLink';
@@ -62,6 +64,12 @@ interface RoleOwnerMenuProps {
   postingHref?: string;
   /** Opens the row's Refer modal — the row owns it, this only asks. */
   onRefer: () => void;
+  onApprove?: () => void;
+  onReject?: () => void;
+  onResubmit?: () => void;
+  onEdit?: () => void;
+  onMarkInactive?: () => void;
+  onBringBack?: () => void;
   /** The signed-in viewer. Undefined while signed out: then no invite request and no `ref`. */
   memberUid?: string;
 }
@@ -99,26 +107,24 @@ export function RoleOwnerMenu({
   onViewJob,
   postingHref,
   onRefer,
+  onApprove,
+  onReject,
+  onResubmit,
+  onEdit,
+  onMarkInactive,
+  onBringBack,
   memberUid,
 }: RoleOwnerMenuProps) {
   const [open, setOpen] = useState(false);
   const { data: invite, isLoading: codePending } = useMyInviteLink(open ? memberUid : undefined);
   const inviteCode = memberUid ? invite?.inviteCode : undefined;
-  const [copied, setCopied] = useState(false);
-  /* Cleared on unmount: the row can leave (a filter, a role taken down, the
-     section collapsing) between the copy and the reset, and a timer firing into
-     an unmounted component is a React warning and a leak. `ReferMenu` does not
-     do this, which is one of the things its note means by "hardened". */
-  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /* LAB-3480: the shared copied state. 2 s, restarts on each copy, and the hook
+     clears its timer on unmount (the row can leave between the copy and the reset). */
+  const { state: copyState, copy } = useCopyToClipboard();
+  const copied = copyState === 'copied';
+  const copyLabel = copyStateLabel(copyState, 'Copy link', 'Link copied');
   const analytics = useJobsAnalytics();
   const origin = describeListingOrigin(role.applyUrl);
-
-  useEffect(
-    () => () => {
-      if (copiedTimer.current) clearTimeout(copiedTimer.current);
-    },
-    [],
-  );
 
   const referBase = {
     job_id: role.uid,
@@ -144,16 +150,10 @@ export function RoleOwnerMenu({
   };
 
   const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(jobBoardShareUrl(role.uid, 'copy_link', inviteCode));
-      analytics.onJobReferShared({ ...referBase, network: 'copy_link' });
-      if (copiedTimer.current) clearTimeout(copiedTimer.current);
-      setCopied(true);
-      copiedTimer.current = setTimeout(() => setCopied(false), 1500);
-    } catch {
-      /* Clipboard is blocked in some contexts. Saying nothing is right: the link
-         is still reachable from the row's own title. */
-    }
+    /* A refused clipboard shows "Copy failed" on the item and sends no share
+       event. The link is the same board deep link either way. */
+    const result = await copy(jobBoardShareUrl(role.uid, 'copy_link', inviteCode));
+    if (result === 'copied') analytics.onJobReferShared({ ...referBase, network: 'copy_link' });
   };
 
   return (
@@ -178,6 +178,36 @@ export function RoleOwnerMenu({
         <Menu.Positioner className={menu.positioner} side="bottom" align="end" sideOffset={6}>
           <Menu.Popup className={menu.popup} onClick={(e) => e.stopPropagation()}>
             {origin && <div className={menu.popupTitle}>{origin}</div>}
+            {onResubmit && (
+              <Menu.Item className={menu.item} onClick={onResubmit}>
+                Submit for review
+              </Menu.Item>
+            )}
+            {onApprove && (
+              <Menu.Item className={menu.item} onClick={onApprove}>
+                Approve
+              </Menu.Item>
+            )}
+            {onReject && (
+              <Menu.Item className={menu.item} onClick={onReject}>
+                Reject
+              </Menu.Item>
+            )}
+            {onEdit && (
+              <Menu.Item className={menu.item} onClick={onEdit}>
+                Edit
+              </Menu.Item>
+            )}
+            {onMarkInactive && (
+              <Menu.Item className={menu.item} onClick={onMarkInactive}>
+                Mark inactive
+              </Menu.Item>
+            )}
+            {onBringBack && (
+              <Menu.Item className={menu.item} onClick={onBringBack}>
+                Bring back
+              </Menu.Item>
+            )}
 
             {/* The reader's presses first, in the order the row itself used. */}
             {onViewJob ? (
@@ -224,7 +254,7 @@ export function RoleOwnerMenu({
                       <img src="/icons/social-x.svg" alt="" width={18} height={18} aria-hidden="true" />
                       Share on X
                     </Menu.Item>
-                    {/* Stays open on press so "Link copied!" is legible where it
+                    {/* Stays open on press so "Link copied" is legible where it
                         happened, rather than flashing as the menu closes. */}
                     <Menu.Item
                       className={clsx(menu.item, s.pendingItem, copied && menu.itemCopied)}
@@ -234,8 +264,9 @@ export function RoleOwnerMenu({
                       onClick={copyLink}
                     >
                       {copied ? <CheckIcon /> : <LinkIcon />}
-                      {copied ? 'Link copied!' : 'Copy link'}
+                      {copyLabel}
                     </Menu.Item>
+                    <CopyStatus state={copyState} label={copyLabel} />
                   </Menu.Popup>
                 </Menu.Positioner>
               </Menu.Portal>

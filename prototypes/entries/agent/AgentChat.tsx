@@ -15,7 +15,6 @@ import clsx from 'clsx';
 import { LockSimple, Plus, WarningCircle, X } from '@phosphor-icons/react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { AiSearchIcon } from '@/components/icons/AiSearchIcon';
 import { CloseIcon } from '@/components/icons/CloseIcon';
 import menu from '@/components/page/home/TeamNews/components/NewsShareMenu/NewsShareMenu.module.scss';
 
@@ -26,6 +25,7 @@ import corner from '../home-v2-agent-dock/AgentCorner.module.scss';
 
 import { ItemGlyph, KIND_LABEL, type AgentItem, type AgentItemKind } from './items';
 import type { Prompt } from './script';
+import { AgentMark } from './AgentMark';
 import { TopicLabel } from './TopicLabel';
 import s from './Agent.module.scss';
 
@@ -95,6 +95,7 @@ export function AgentChat({
   onOpenInAiSearch,
   initialThread,
   initialSend,
+  onSend,
   className,
 }: {
   open: boolean;
@@ -126,6 +127,8 @@ export function AgentChat({
   initialThread?: { text: string; reply: AgentReply }[];
   /** Sent once on mount, as if the member typed it (profile-agent-actions' request menu). */
   initialSend?: string;
+  /** Told about every message the member sends (onboarding-checklist ticks its agent tasks from it). */
+  onSend?: (text: string, reading: AgentItem[]) => void;
   className?: string;
 }) {
   const [turns, setTurns] = useState<Turn[]>(() =>
@@ -223,6 +226,7 @@ export function AgentChat({
     const agentId = nextId.current++;
     /* Outside the updater: the script keeps state, and StrictMode runs updaters twice. */
     const r = reply(text);
+    onSend?.(text, reading);
     setTurns((prev) => [
       ...prev,
       { id: userId, role: 'user', text },
@@ -441,7 +445,7 @@ export function AgentChat({
                   : 'Ask something first, then continue in AI agent chat'
               }
             >
-              <AiSearchIcon size={16} />
+              <AgentMark size={16} />
               <span className={s.aiSearchLabel}>AI agent chat</span>
             </button>
           )}
@@ -474,12 +478,7 @@ export function AgentChat({
           <button type="button" className={s.handoffRetry} onClick={openInAiSearch}>
             Retry
           </button>
-          <button
-            type="button"
-            className={p.iconBtn}
-            onClick={() => setHandoffFailed(false)}
-            aria-label="Dismiss"
-          >
+          <button type="button" className={p.iconBtn} onClick={() => setHandoffFailed(false)} aria-label="Dismiss">
             <CloseIcon />
           </button>
         </div>
@@ -488,6 +487,7 @@ export function AgentChat({
       <div ref={threadRef} className={p.thread}>
         {turns.length === 0 ? (
           <div className={p.empty}>
+            <AgentMark size={32} className={s.helloMark} />
             <h2 className={p.hello}>{greeting}</h2>
             <p className={p.helloSub}>{intro}</p>
             <ul className={p.prompts}>
@@ -540,20 +540,22 @@ export function AgentChat({
             onRemove={() => onRemove(page.id)}
             onAddBack={() => onAdd(page)}
           />
-          {reading.filter((r) => r.id !== page.id).map((r) => (
-            <span key={r.id} className={corner.contextChip} title={`The agent reads ${r.label}`}>
-              <ItemGlyph item={r} />
-              <span className={clsx(corner.contextLabel, s.chipLabel)}>{r.label}</span>
-              <button
-                type="button"
-                className={corner.contextRemove}
-                aria-label={`Stop reading ${r.label}`}
-                onClick={() => onRemove(r.id)}
-              >
-                <X weight="bold" />
-              </button>
-            </span>
-          ))}
+          {reading
+            .filter((r) => r.id !== page.id)
+            .map((r) => (
+              <span key={r.id} className={corner.contextChip} title={`The agent reads ${r.label}`}>
+                <ItemGlyph item={r} />
+                <span className={clsx(corner.contextLabel, s.chipLabel)}>{r.label}</span>
+                <button
+                  type="button"
+                  className={corner.contextRemove}
+                  aria-label={`Stop reading ${r.label}`}
+                  onClick={() => onRemove(r.id)}
+                >
+                  <X weight="bold" />
+                </button>
+              </span>
+            ))}
           <button
             type="button"
             className={corner.contextAdd}

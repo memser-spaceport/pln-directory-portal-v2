@@ -1436,6 +1436,252 @@ $band-inset-phone: 24px;
   }
 }
 
+// Two stories without media share one grid cell, stacked at the grid's gap, so
+// the pair stands about as tall as an image card beside it. Each card takes half
+// of whatever height the row has, rather than one card stretching into an empty box.
+.newsGridStack.newsGridStack {
+  display: flex;
+}
+
+.newsGridStackList {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+// A story without media that found no partner keeps its own height: its row-mate
+// may be taller, and the space under it reads as the end of a column, not a hollow card.
+.newsGridSolo.newsGridSolo {
+  align-items: flex-start;
+}
+
+// ---- Front page layout (Layout: Front page) ----------------------------------------
+// Bands at the grid's 16px gutter: a lead band (one wide image story + a column of up
+// to two stories without images), then a row of three image stories. See NewsGrid.
+.front {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 8px 0 0;
+
+  article {
+    display: flex;
+    min-width: 0;
+  }
+}
+
+.personalize + .front.front {
+  margin-top: 0;
+}
+
+// Phones and tablets: one column, the headline list under the lead. From desktop the
+// list stands beside the lead, at a third of the width.
+.frontLeadBand {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+
+  @include media.desktop {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+// Every other lead band puts the column on the left, so the page doesn't read as one
+// repeated block.
+.frontLeadBandFlip.frontLeadBandFlip {
+  @include media.desktop {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+
+    > .frontLead {
+      order: 2;
+    }
+  }
+}
+
+// Stories without an image: one card holding a headline list, items split by the card's
+// hairline (NYT's and Farfetch's side columns). Beside the lead from desktop, under it below.
+.frontList {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 20px;
+  list-style: none;
+  background: var(--background-neutral-default, #fff);
+  border-radius: 16px; // the news card's radius and shadow, so the list reads as one more card
+  box-shadow:
+    0px 0px 1px 0px rgba(15, 23, 42, 0.12),
+    0px 4px 4px 0px rgba(15, 23, 42, 0.04);
+
+  > li + li {
+    border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  }
+}
+
+// Once the image stories run out, the rest of the stories are one list, in columns.
+.frontListWide.frontListWide {
+  @include media.tablet-landscape {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 32px;
+
+    > li + li {
+      border-top: none;
+    }
+
+    // Each column's rows after the first carry the hairline.
+    > li:nth-child(n + 4) {
+      border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+    }
+  }
+}
+
+// The whole item opens the story (lesson: a list item that leads somewhere is clickable
+// across its block); the headline turns brand on hover, as the card's does.
+.frontListItem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 0;
+  cursor: pointer;
+  outline: none;
+
+  &:hover .frontListHeadline {
+    color: var(--foreground-brand-primary, #1b4dff);
+  }
+
+  &:focus-visible {
+    border-radius: 8px;
+    box-shadow: 0 0 0 2px var(--foreground-brand-primary, #1b4dff);
+  }
+}
+
+.frontListHead.frontListHead {
+  gap: 8px;
+}
+
+.frontListHeadline.frontListHeadline {
+  transition: color 0.15s ease;
+}
+
+// The description under the headline, at the cards' summary size and clamp.
+.frontListSummary.frontListSummary {
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.frontListMeta.frontListMeta {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+// From tablet the lead card turns sideways: text column, then the media filling the
+// rest of the card's height. On phones it is the ordinary card, media under the text.
+.frontLeadCard.frontLeadCard {
+  @include media.tablet-portrait {
+    flex-direction: row;
+    gap: 24px;
+  }
+}
+
+// Phones: the column dissolves into the card, so the lead reads in the order every
+// card does (text, media, then the meta line). From tablet it is the text column.
+.frontLeadText {
+  display: contents;
+
+  > :last-child {
+    order: 1;
+  }
+
+  @include media.tablet-portrait {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 14px; // the card's own gap, so the text column keeps the card's rhythm
+    min-width: 0;
+
+    > :last-child {
+      order: 0;
+    }
+  }
+}
+
+.front .frontLeadMedia.frontLeadMedia {
+  margin-top: 0;
+
+  @include media.tablet-portrait {
+    flex: 1.2 1 0;
+    min-width: 0;
+
+    // The 16:9 frame gives way to the card's height: the image fills its side
+    // (object-fit: cover), never shorter than a 16:9 at this width would be.
+    > * {
+      height: 100%;
+      min-height: 240px;
+      aspect-ratio: auto;
+    }
+  }
+}
+
+// The lead is the band's one big story: a step above the cards' 18px headline and
+// below the page title's 32px, with room for a third line and a longer summary.
+.front .frontLeadHeadline.frontLeadHeadline {
+  @include media.tablet-portrait {
+    font-size: 24px;
+    line-height: 32px;
+    letter-spacing: -0.6px;
+    -webkit-line-clamp: 3;
+  }
+}
+
+.front .frontLeadSummary.frontLeadSummary {
+  @include media.tablet-portrait {
+    -webkit-line-clamp: 4;
+  }
+}
+
+// A row of three image stories.
+.frontRow {
+  // The page's last row can hold two: they split the width instead of leaving a gap.
+  &.frontRowTwo {
+    @include media.tablet-landscape {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+
+  @include media.tablet-portrait {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    // Three in two columns: the third takes the row rather than leaving a hole.
+    > :nth-child(3):last-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @include media.tablet-landscape {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    > :nth-child(3):last-child {
+      grid-column: auto;
+    }
+  }
+}
+
 .newsGridCard.newsGridCard {
   width: 100%;
   min-width: 0;

@@ -23,6 +23,7 @@ import { MobileBottomNav } from '@/components/core/MobileBottomNav';
 import { AppChromeGate } from './design-canvas/AppChromeGate';
 import { EmbedChromeGate } from '@/components/core/EmbedChromeGate';
 import { TopNavGate } from '@/components/core/TopNavGate';
+import { SignInPageGate } from '@/components/core/SignInPageGate';
 import { DemoDayStats } from '@/components/core/DemoDayStats';
 import { ContactSupport } from '@/components/ContactSupport/ContactSupport';
 import { ContactSupportUrlSync } from '@/components/ContactSupport/ContactSupportUrlSync';
@@ -100,7 +101,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <EmbedChromeGate>
                   <AppChromeGate>
                     <TopNavGate>
-                      <SiteHeader userInfo={userInfo} isLoggedIn={isLoggedIn} authToken={authToken} />
+                      {/* The sign-in page for other apps (LAB-3563) shows none of the directory's navigation. */}
+                      <SignInPageGate>
+                        <SiteHeader userInfo={userInfo} isLoggedIn={isLoggedIn} authToken={authToken} />
+                      </SignInPageGate>
                     </TopNavGate>
                   </AppChromeGate>
                 </EmbedChromeGate>
@@ -108,14 +112,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <EmbedChromeGate>
                   <ContactSupport userInfo={userInfo} />
                   <AppChromeGate>
-                    <GlobalFeedback isLoggedIn={isLoggedIn} />
+                    <SignInPageGate>
+                      <GlobalFeedback isLoggedIn={isLoggedIn} />
+                    </SignInPageGate>
                   </AppChromeGate>
                 </EmbedChromeGate>
                 <DemoDayStats />
                 <main className="layout__main">{children}</main>
                 <EmbedChromeGate>
                   <AppChromeGate>
-                    <MobileBottomNav />
+                    <SignInPageGate>
+                      <MobileBottomNav />
+                    </SignInPageGate>
                   </AppChromeGate>
                 </EmbedChromeGate>
                 <LabosAgentRoot />

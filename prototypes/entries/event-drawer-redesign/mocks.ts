@@ -579,25 +579,16 @@ export const DETAILS: Record<string, EventDetail> = { ...EVENT_DETAILS, ...EXTRA
 
 const unsplash = (id: string) => `https://images.unsplash.com/photo-${id}?w=160&h=160&q=70&auto=format&fit=crop`;
 
-/** The event's own picture, the drawer's thumbnail. No picture, no thumbnail. */
+/**
+ * The event's own picture, the drawer's thumbnail. Since 2026-12-03 only events with a picture of
+ * their own have one: the extras used to reuse four stock photos, so two Lisbon cards in a row
+ * showed the same microphone. The rest draw EventImage's abstract placeholder, as real events
+ * without a cover image would.
+ */
 export const THUMBS: Record<string, string> = {
   ...EVENT_THUMBS,
   'pl-founder-office-hours': unsplash('1528605248644-14dd04022da1'), // small group talking
   'fil-dev-summit': unsplash('1511578314322-379afb476865'), // event hall
-  'dai-summit-bangalore': unsplash('1475721027785-f74eccf877e2'), // speaker on stage
-  'neurotech-salon': unsplash('1515187029135-18ee286d815b'), // people round a table
-  'filecoin-community-call': unsplash('1475721027785-f74eccf877e2'),
-  'pl-founder-office-hours-dec': unsplash('1515187029135-18ee286d815b'),
-  'lisbon-founders-breakfast': unsplash('1528605248644-14dd04022da1'),
-  'lisbon-storage-providers': unsplash('1475721027785-f74eccf877e2'),
-  'lisbon-closing-party': unsplash('1511578314322-379afb476865'),
-  'paris-builders-night': unsplash('1528605248644-14dd04022da1'),
-  'ipfs-camp-singapore': unsplash('1511578314322-379afb476865'),
-  'tokyo-founders-breakfast': unsplash('1515187029135-18ee286d815b'),
-  'desci-austin': unsplash('1475721027785-f74eccf877e2'),
-  'desci-london': unsplash('1528605248644-14dd04022da1'),
-  'ipfs-thing-berlin': unsplash('1511578314322-379afb476865'),
-  'sf-ai-builders-night': unsplash('1515187029135-18ee286d815b'),
 };
 
 export const eventByUid = (uid: string) => CAL_EVENTS.find((e) => e.uid === uid) ?? null;

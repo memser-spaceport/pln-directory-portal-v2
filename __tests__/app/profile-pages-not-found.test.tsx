@@ -146,6 +146,39 @@ describe('a team hidden from the public (LAB-3087)', () => {
   });
 });
 
+/* LAB-3393: a deleted or closed team (status INACTIVE) answers 404 to everyone but a directory admin. The layout's
+   lookup sends no token, so it used to send admins to "not found" too. A logged-in viewer's 404 is asked again with
+   their token. */
+describe('an INACTIVE team (LAB-3393)', () => {
+  const missing = { error: { status: 404, statusText: 'Not Found' } };
+  const LOGGED_IN = { userInfo: { uid: 'admin' }, isLoggedIn: true, authToken: 'token' };
+
+  it('lets an admin through the layout when the API answers their token with the team', async () => {
+    mockCookies.mockReturnValue(LOGGED_IN);
+    mockGetTeam.mockImplementation((_id: string, _opts: unknown, token?: string) =>
+      Promise.resolve(token ? { data: { uid: 'doesnotexist' } } : missing),
+    );
+
+    await expect((TeamLayout as AsyncComponent)(layoutProps)).resolves.toBe('profile');
+    expect(mockGetTeam).toHaveBeenLastCalledWith('doesnotexist', {}, 'token');
+    expect(mockNotFound).not.toHaveBeenCalled();
+  });
+
+  it('answers not found to a logged-in member the API still answers 404', async () => {
+    mockCookies.mockReturnValue(LOGGED_IN);
+    mockGetTeam.mockResolvedValue(missing);
+
+    await expect((TeamLayout as AsyncComponent)(layoutProps)).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
+  it('asks only once for a logged-out visitor', async () => {
+    mockGetTeam.mockResolvedValue(missing);
+
+    await expect((TeamLayout as AsyncComponent)(layoutProps)).rejects.toThrow('NEXT_NOT_FOUND');
+    expect(mockGetTeam).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('an old Airtable team id (LAB-2924)', () => {
   const airtableProps = { ...layoutProps, params: Promise.resolve({ id: 'recAbCdEfGhIjKlMn' }) };
 

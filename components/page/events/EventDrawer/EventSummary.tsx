@@ -5,14 +5,23 @@ import { useState, type ReactNode } from 'react';
 
 import { Badge } from '@/components/common/Badge';
 import { ArrowUpRightIcon, GlobeIcon } from '@/components/icons';
+import { EventImage } from '@/components/page/events/EventImage/EventImage';
 import { SafeHtml } from '@/components/ui/SafeHtml';
-import type { EventAccess, EventAgendaDay, EventDetail } from '@/services/events/event-drawer.types';
+import type {
+  EventAccess,
+  EventAgendaDay,
+  EventDetail,
+  EventHost,
+  EventHostMatch,
+} from '@/services/events/event-drawer.types';
 import { ENDED_ACCESS_COPY } from '@/services/events/event-ended';
 import { ACCESS_COPY } from '@/services/events/event-facts';
+import { hostHref, hostImage } from '@/services/events/event-hosts';
 import { eventWhen } from '@/services/events/event-when';
 import { focusAreaName } from '@/services/events/focus-areas';
 import { plainSpaces } from '@/utils/html/plainSpaces';
 
+import { useDrawerCover } from './DrawerCover';
 import e from './EventDrawer.module.scss';
 
 const HTML_TAG = /<\/?[a-z][\s\S]*>/i;
@@ -53,16 +62,47 @@ export function eventLink(url: string | null): { href: string; label: string } |
   }
 }
 
-/** "Protocol Labs", "A and B", "A, B and C". */
-function HostNames({ hosts }: { hosts: string[] }) {
+/**
+ * "Protocol Labs", "A and B", "A, B and C", as Polina's prototype draws them (a5a2ea9c2, LAB-3639). A host the
+ * directory matches shows its logo (a member, their photo) and links to the profile in a new tab, also from the embed;
+ * any other host stays text with no picture.
+ */
+function HostNames({ hosts, onHostLink }: { hosts: EventHost[]; onHostLink?: (kind: EventHostMatch['kind']) => void }) {
+  const n = hosts.length;
   return (
     <>
-      {hosts.map((host, i) => (
-        <span key={host}>
-          {i > 0 && (i === hosts.length - 1 ? ' and ' : ', ')}
-          <span className={e.hostName}>{host}</span>
-        </span>
-      ))}
+      {hosts.map((host, i) => {
+        const match = host.match;
+        return (
+          <span key={host.name} className={e.host}>
+            {/* "A and B", "A, B and C": the comma hangs on the name before it. */}
+            {i > 0 && i === n - 1 && 'and '}
+            {match ? (
+              <a
+                className={e.hostLink}
+                href={hostHref(match)}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => onHostLink?.(match.kind)}
+              >
+                <img
+                  className={clsx(e.hostMark, match.kind === 'member' && e.hostMarkMember)}
+                  src={hostImage({ name: host.name, match })}
+                  alt=""
+                  width={20}
+                  height={20}
+                />
+                {host.name}
+              </a>
+            ) : (
+              <span className={e.hostName}>{host.name}</span>
+            )}
+            {i < n - 2 && <span className={e.hostComma}>,</span>}
+            {/* Real spaces for screen readers and copying; flex layout doesn't draw them. */}
+            {i < n - 1 && ' '}
+          </span>
+        );
+      })}
     </>
   );
 }
@@ -73,7 +113,7 @@ function HostNames({ hosts }: { hosts: string[] }) {
  * and the time in the event's zone, the place, the event's own page, the access), then `card` (the going card), then
  * About with its focus areas (LAB-3404) and its topics at the end, then Agenda. Plain section titles over hairlines; a block with no data is left out.
  *
- * Deviations from the prototype: hosts are names, not links (the Directory has no team for an event host); the place
+ * Deviations from the prototype: a host links only when the events API matches it to one member or team (LAB-3639); the place
  * is one line, the event's venue address or else its gathering's location, never "Others" (LAB-3458); a row with the
  * event's own page sits among the facts (LAB-3271, LAB-3333, LAB-3334); no "Part of the <city> gathering" (LAB-3283).
  * LAB-3324: with a map link, the place and its arrow open the map in a new tab; an online event never links.
@@ -86,10 +126,13 @@ export function EventSummary({
   event,
   ended = false,
   card,
+  onHostLink,
 }: {
   event: EventDetail;
   ended?: boolean;
   card?: ReactNode;
+  /** LAB-3639: a press on a matched host's link, for analytics. */
+  onHostLink?: (kind: EventHostMatch['kind']) => void;
 }) {
   // One reading of the clock, so the line never changes while the drawer is open.
   const [now] = useState(() => Date.now());
@@ -101,18 +144,24 @@ export function EventSummary({
   const online = event.mode === 'Virtual' || (event.mode === 'Hybrid' && !event.address);
   const accessCopy = event.access && (ended ? ENDED_ACCESS_COPY : ACCESS_COPY)[event.access];
   const access = event.access && accessCopy ? { kind: event.access, ...accessCopy } : null;
+  // LAB-3540 section 4: on All Events, an event with no picture gets its generated cover.
+  const cover = useDrawerCover();
   const hasAbout = !!event.description || event.focusAreas.length > 0 || event.tags.length > 0;
 
   return (
     <>
       <section className={e.hero}>
         <div className={e.titleRow}>
-          {event.image && <img className={e.logo} src={event.image} alt="" width={56} height={56} />}
+          {event.image ? (
+            <img className={e.logo} src={event.image} alt="" width={56} height={56} />
+          ) : (
+            cover && <EventImage src={null} cover={event} className={clsx(e.logo, e.logoCover)} />
+          )}
           <div className={e.titleText}>
             <h2 className={e.title}>{event.name}</h2>
             {event.hosts.length > 0 && (
               <p className={e.hosts}>
-                Hosted by <HostNames hosts={event.hosts} />
+                Hosted by <HostNames hosts={event.hosts} onHostLink={onHostLink} />
               </p>
             )}
           </div>

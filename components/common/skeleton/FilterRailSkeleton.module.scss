@@ -1,0 +1,75 @@
+// The rail skeleton sits in the real panel and section classes (FiltersSidePanel, FilterSection); these rules only
+// place the bones. Heights follow the real rows: a 24px section title, 20px labels, a 38px search field, checkbox
+// rows 32px apart (49px in a focus-area tree).
+
+.root {
+  position: relative;
+}
+
+.headerBone {
+  align-self: center;
+  // The header's text lines are 20px tall.
+  margin-block: 2px;
+}
+
+.body {
+  overflow: hidden;
+}
+
+.section {
+  flex-shrink: 0;
+  overflow: hidden;
+  align-items: stretch;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  height: 24px;
+}
+
+.sectionBody {
+  gap: 9px;
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+}
+
+.input {
+  width: 100%;
+  border-radius: 8px;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 20px;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 8px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 16px;
+}
+
+.tree {
+  gap: 33px;
+  padding-top: 10px;
+}
+
+.badge {
+  margin-left: auto;
+  margin-right: 4px;
+}

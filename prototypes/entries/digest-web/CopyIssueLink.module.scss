@@ -1,0 +1,8 @@
+/* The DS Button is inline-block with no icon rule: an svg child rides the text
+   baseline and gap is ignored. Flex it so the glyph centres on the label. */
+.button.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}

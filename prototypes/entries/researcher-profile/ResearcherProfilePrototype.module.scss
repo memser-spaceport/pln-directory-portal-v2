@@ -1,0 +1,424 @@
+@use 'styles/media';
+
+.page {
+  min-height: 100vh;
+  padding-bottom: 64px;
+}
+
+/* ---------- Prototype-only controls ---------- */
+.protoBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 8px 24px;
+  border-bottom: 1px dashed var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  background: var(--background-neutral-soft-surface, #f9fafb);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.protoLabel {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.protoField {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  select {
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+    border-radius: 6px;
+    background: var(--background-base-white, #fff);
+    color: var(--foreground-neutral-primary, #0a0c11);
+    font-size: 12px;
+  }
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 6px;
+  background: var(--background-base-white, #fff);
+}
+
+.segment {
+  padding: 4px 10px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 12px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.segmentActive {
+  background: var(--background-brand-soft-surface, #f2f5ff);
+  color: var(--foreground-brand-primary, #1b4dff);
+  font-weight: 600;
+}
+
+/* ---------- Layout: main story + facts/contact rail ---------- */
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 16px 0;
+
+  @include media.desktop {
+    padding: 24px 24px 0;
+  }
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+
+  @include media.tablet-landscape {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+    gap: 24px;
+  }
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Narrow screens: the rail stacks after the research, so reasons to contact follow the work. */
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  @include media.tablet-landscape {
+    position: sticky;
+    top: 96px;
+  }
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+
+  &:hover {
+    color: var(--foreground-brand-primary, #1b4dff);
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 12px;
+  background: var(--background-base-white, #fff);
+
+  @include media.mobile-only {
+    padding: 16px;
+  }
+}
+
+/* ---------- Header ---------- */
+.header {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+
+.avatar {
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  object-fit: cover;
+
+  @include media.mobile-only {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+.identity {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name {
+  margin: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+}
+
+.affiliation {
+  margin: 0;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.location {
+  margin: 0;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* ---------- Sections ---------- */
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+/* Question + its recency are one unit: tight together, card gap around them. */
+.research {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: -4px;
+}
+
+.researchLine {
+  margin: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  text-wrap: pretty;
+}
+
+.updated {
+  margin: 0;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.facets {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+}
+
+.facet {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  align-items: baseline;
+  gap: 8px;
+
+  @include media.mobile-only {
+    grid-template-columns: 1fr;
+  }
+}
+
+.facetLabel {
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+/* Production's default Tag caps at 80px on phones and cuts "Formal proofs" to "Formal …".
+   Doubled class so it wins over Tag.module.scss regardless of CSS load order. */
+.tagFull.tagFull {
+  max-width: none;
+}
+
+/* ---------- Selected work: type icon + title + meta (Confluence "Worked on") ---------- */
+.works {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 -12px;
+  padding: 0;
+  list-style: none;
+}
+
+.work {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  transition: background-color 150ms ease;
+
+  &:hover {
+    background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+
+    .workTitle,
+    .externalIcon {
+      color: var(--foreground-brand-primary, #1b4dff);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 0;
+  }
+}
+
+.workIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--background-brand-soft-surface, #f2f5ff);
+  color: var(--foreground-brand-primary, #1b4dff);
+}
+
+.workBody {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.workTitle {
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+}
+
+.workMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.externalIcon {
+  flex-shrink: 0;
+  margin-top: 5px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+/* ---------- Rail ---------- */
+.railCard {
+  gap: 12px;
+  padding: 20px;
+}
+
+.railTitle {
+  margin: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  line-height: 20px;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--foreground-neutral-tertiary, #8897ae);
+  }
+}
+
+.factLink {
+  color: var(--foreground-brand-primary, #1b4dff);
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* ---------- Layout "On member profile" ---------- */
+
+/* Research sections as member-profile sections: production's DetailsSection
+   (white, 8px, shadow) at the member cards' 20px sides, with the page card's
+   16px rhythm between title and content. */
+.profileSection.profileSection {
+  gap: 16px;
+  padding: 20px;
+}
+
+.teamRow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.teamName {
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.teamRole {
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 12px;
+  line-height: 16px;
+}

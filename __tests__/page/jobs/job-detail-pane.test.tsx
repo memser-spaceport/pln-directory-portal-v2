@@ -65,6 +65,23 @@ describe('the job detail pane', () => {
     }));
   });
 
+  it('shows the status pill on a role that is not live', () => {
+    renderPane({
+      role: role({
+        listing: {
+          status: 'IN_REVIEW',
+          submissionUid: 'sub-1',
+          jobOpeningUid: null,
+          canEdit: true,
+          canDecide: false,
+          canSetInactive: false,
+        },
+      }),
+    });
+
+    expect(screen.getByText('In review')).toBeInTheDocument();
+  });
+
   it('leads with the role, under the team that posted it', () => {
     renderPane();
 
@@ -77,6 +94,14 @@ describe('the job detail pane', () => {
    * is, so it looks inert — but its `backTo` would quietly repoint the profile's
    * Back button at the job board, a page they never came from.
    */
+  /* LAB-3516: a board group (MetaMask under ConsenSys) has no team page to link to. */
+  it('shows a board group name as plain text', () => {
+    renderPane({ team: { ...team, name: 'MetaMask', boardGroup: 'MetaMask' } });
+
+    expect(screen.getByText('MetaMask')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'MetaMask' })).not.toBeInTheDocument();
+  });
+
   it('stops linking to the team when it is already the page underneath', () => {
     renderPane({ source: 'team-profile' });
 
@@ -351,5 +376,36 @@ describe('the job detail pane', () => {
 
     expect(screen.getByText('Fetched posting body')).toBeInTheDocument();
     expect(screen.queryByText('Loading the description…')).not.toBeInTheDocument();
+  });
+  describe('meta line', () => {
+    it('adds pay, then the equity note, after the work mode', () => {
+      renderPane({
+        role: role({
+          seniority: 'Senior (L4)',
+          pay: { min: 165000, max: 250000, currency: 'USD', period: 'year' },
+          equityNote: 'Offers Equity',
+        }),
+      });
+
+      expect(
+        screen.getByText('Senior · Engineering · Berlin · Remote · $165K – $250K / year · Offers Equity'),
+      ).toBeInTheDocument();
+    });
+
+    it('skips an Unknown seniority and the parts the source did not state', () => {
+      renderPane({ role: role({ seniority: 'Unknown', location: [], workMode: null, pay: null, equityNote: null }) });
+
+      expect(screen.getByText('Engineering')).toBeInTheDocument();
+      expect(screen.queryByText(/Unknown/)).not.toBeInTheDocument();
+    });
+
+    it('falls back to the first-detected date, and shows no clock without either date', () => {
+      const { unmount } = renderPane({ role: role({ postedDate: null, detectionDate: new Date().toISOString() }) });
+      expect(screen.getByText('today')).toBeInTheDocument();
+      unmount();
+
+      renderPane({ role: role({ postedDate: null, detectionDate: null }) });
+      expect(screen.queryByText(/ago|today/)).not.toBeInTheDocument();
+    });
   });
 });

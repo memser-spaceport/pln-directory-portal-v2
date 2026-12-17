@@ -6,6 +6,8 @@ import 'react-calendar/dist/Calendar.css';
 import { createPortal } from 'react-dom';
 import { useMedia } from 'react-use';
 
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
+
 import s from './DateRangePicker.module.scss';
 import { AnimatePresence, motion } from 'framer-motion';
 
@@ -72,17 +74,8 @@ export function DateRangePicker({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isOpen, isMobile]);
 
-  // Prevent body scroll when mobile panel is open
-  useEffect(() => {
-    if (isOpen && isMobile) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen, isMobile]);
+  // Prevent page scroll when mobile panel is open (shared counted lock).
+  useBodyScrollLock(isOpen && isMobile);
 
   const handleCalendarChange = (newValue: Value) => {
     setTempRange(newValue);

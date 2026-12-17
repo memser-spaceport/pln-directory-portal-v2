@@ -96,7 +96,11 @@ describe('toPastEventItem', () => {
       venuePoint: null,
       mode: 'Hybrid',
       access: 'PAID',
-      hosts: ['Protocol Labs', 'Filecoin Foundation'],
+      hosts: [
+        { name: 'Protocol Labs', match: null },
+        { name: 'Filecoin Foundation', match: null },
+      ],
+      hostLogo: null,
       focusAreas: [],
       tags: ['AI', 'Storage'],
       featured: false,

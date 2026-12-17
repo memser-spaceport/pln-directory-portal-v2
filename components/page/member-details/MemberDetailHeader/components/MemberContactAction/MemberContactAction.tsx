@@ -20,5 +20,13 @@ export function MemberContactAction(props: Props) {
     return null;
   }
 
-  return <RequestIntroEntry type="MEMBER" targetId={member.id} targetName={member.name} className={className} />;
+  return (
+    <RequestIntroEntry
+      type="MEMBER"
+      targetId={member.id}
+      targetName={member.name}
+      className={className}
+      showAskAgent={false}
+    />
+  );
 }

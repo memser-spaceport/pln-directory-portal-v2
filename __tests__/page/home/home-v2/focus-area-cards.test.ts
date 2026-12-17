@@ -2,11 +2,14 @@ import { FOCUS_AREAS } from '@/components/page/explore-pl-network/data/content';
 import { PORTFOLIO_FALLBACK, type PortfolioTeam } from '@/components/page/explore-pl-network/data/portfolio';
 import {
   buildFocusAreaCards,
+  buildFocusAreaLogoPiles,
   FOCUS_AREA_DIRECTORY_TITLE,
   FOCUS_LOGO_PILE,
 } from '@/components/page/home/HomeV2/utils/focusAreaCards';
 
 const teams: PortfolioTeam[] = PORTFOLIO_FALLBACK.map((row) => ({ ...row, source: 'fallback' }));
+// LAB-3591: the piles are built on the server from the merged rows; the cards take only the piles.
+const piles = buildFocusAreaLogoPiles(teams);
 
 describe('the focus-area cards', () => {
   it('maps each of marketing’s four areas to the directory’s own title', () => {
@@ -20,7 +23,7 @@ describe('the focus-area cards', () => {
   });
 
   it('shows marketing’s name but links with the directory title ("Neurotech", not "Neurotechnology")', () => {
-    const neuro = buildFocusAreaCards(teams).find((c) => c.id === 'neurotech')!;
+    const neuro = buildFocusAreaCards(piles).find((c) => c.id === 'neurotech')!;
 
     expect(neuro.name).toBe('Neurotechnology');
     expect(neuro.teamsHref).toBe('/teams?focusAreas=Neurotech');
@@ -28,7 +31,7 @@ describe('the focus-area cards', () => {
   });
 
   it('encodes titles with an ampersand', () => {
-    const econ = buildFocusAreaCards(teams).find((c) => c.id === 'economies--governance')!;
+    const econ = buildFocusAreaCards(piles).find((c) => c.id === 'economies--governance')!;
 
     expect(econ.teamsHref).toBe('/teams?focusAreas=Economies%20%26%20Governance');
   });
@@ -39,7 +42,7 @@ describe('the focus-area cards', () => {
       i % 3 === 0 ? { ...t, directoryLogo: `https://s3/${t.id}-colour.png` } : t,
     );
 
-    for (const card of buildFocusAreaCards(withLogos)) {
+    for (const card of buildFocusAreaCards(buildFocusAreaLogoPiles(withLogos))) {
       const expected = withLogos
         .filter((t) => t.island === card.id && t.directoryLogo)
         .slice(0, FOCUS_LOGO_PILE)
@@ -51,7 +54,17 @@ describe('the focus-area cards', () => {
   });
 
   it('shows no pile rather than the white map tiles when no team has a Directory logo', () => {
-    expect(buildFocusAreaCards(teams).every((c) => c.logos.length === 0)).toBe(true);
+    expect(buildFocusAreaCards(piles).every((c) => c.logos.length === 0)).toBe(true);
+  });
+
+  // LAB-3591: the piles moved to the server, so the client gets four short lists, not every row's Directory logo.
+  it('builds one pile per area, in marketing’s order, and the cards show each as given', () => {
+    const withLogos: PortfolioTeam[] = teams.map((t) => ({ ...t, directoryLogo: `https://s3/${t.id}.png` }));
+    const built = buildFocusAreaLogoPiles(withLogos);
+
+    expect(Object.keys(built)).toEqual(FOCUS_AREAS.map((a) => a.id));
+    expect(Object.values(built).every((pile) => pile.length === FOCUS_LOGO_PILE)).toBe(true);
+    expect(buildFocusAreaCards(built).map((c) => c.logos)).toEqual(FOCUS_AREAS.map((a) => built[a.id]));
   });
 });
 
@@ -65,7 +78,7 @@ describe('the team count (what the Teams door lists)', () => {
   };
 
   it('shows the Teams list’s total for the directory title, not the island’s portfolio teams', () => {
-    const cards = buildFocusAreaCards(teams, null, teamCounts);
+    const cards = buildFocusAreaCards(piles, null, teamCounts);
 
     expect(cards.map((c) => [c.id, c.count])).toEqual([
       ['digital-human-rights', 360],
@@ -78,13 +91,13 @@ describe('the team count (what the Teams door lists)', () => {
   });
 
   it('shows no number when the counts could not be loaded, or lack the area', () => {
-    expect(buildFocusAreaCards(teams).map((c) => c.count)).toEqual([null, null, null, null]);
-    expect(buildFocusAreaCards(teams, null, null).map((c) => c.count)).toEqual([null, null, null, null]);
-    expect(buildFocusAreaCards(teams, null, { Neurotech: 31 }).map((c) => c.count)).toEqual([null, null, null, 31]);
+    expect(buildFocusAreaCards(piles).map((c) => c.count)).toEqual([null, null, null, null]);
+    expect(buildFocusAreaCards(piles, null, null).map((c) => c.count)).toEqual([null, null, null, null]);
+    expect(buildFocusAreaCards(piles, null, { Neurotech: 31 }).map((c) => c.count)).toEqual([null, null, null, 31]);
   });
 
   it('keeps an honest zero', () => {
-    expect(buildFocusAreaCards([], null, { ...teamCounts, Neurotech: 0 })[3].count).toBe(0);
+    expect(buildFocusAreaCards(buildFocusAreaLogoPiles([]), null, { ...teamCounts, Neurotech: 0 })[3].count).toBe(0);
   });
 });
 
@@ -92,7 +105,7 @@ describe('the Projects door (no door to an empty list)', () => {
   const counts = { 'Digital Human Rights': 42, 'Economies & Governance': 8, 'AI & Robotics': 2, Neurotech: 0 };
 
   it('drops it for an area with no projects and keeps it for the others', () => {
-    const cards = buildFocusAreaCards(teams, counts);
+    const cards = buildFocusAreaCards(piles, counts);
 
     expect(cards.find((c) => c.id === 'neurotech')!.projectsHref).toBeNull();
     expect(cards.find((c) => c.id === 'ai--robotics')!.projectsHref).toBe('/projects?focusAreas=AI%20%26%20Robotics');
@@ -100,13 +113,13 @@ describe('the Projects door (no door to an empty list)', () => {
   });
 
   it('treats an area missing from the counts as empty', () => {
-    const cards = buildFocusAreaCards(teams, { 'Digital Human Rights': 1 });
+    const cards = buildFocusAreaCards(piles, { 'Digital Human Rights': 1 });
 
     expect(cards.filter((c) => c.projectsHref).map((c) => c.id)).toEqual(['digital-human-rights']);
   });
 
   it('keeps every Projects door when the counts could not be loaded', () => {
-    expect(buildFocusAreaCards(teams, null).every((c) => c.projectsHref)).toBe(true);
-    expect(buildFocusAreaCards(teams).every((c) => c.projectsHref)).toBe(true);
+    expect(buildFocusAreaCards(piles, null).every((c) => c.projectsHref)).toBe(true);
+    expect(buildFocusAreaCards(piles).every((c) => c.projectsHref)).toBe(true);
   });
 });

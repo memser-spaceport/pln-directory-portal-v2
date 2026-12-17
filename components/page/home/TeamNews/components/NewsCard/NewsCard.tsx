@@ -95,6 +95,14 @@ interface NewsCardProps {
    */
   stretch?: boolean;
   /**
+   * Boxed card only, the news page's front page (LAB-3607, prototype "Front page" layout):
+   * - `lead`: the band's wide story. From 640px the image sits beside the text, at the text column's height, and the
+   *   headline is 24px; below 640px it is the plain card.
+   * - `brief`: a story in the band's side column. No box of its own (the column is the box), no Follow, tags, image
+   *   or Views; the headline is 16px.
+   */
+  layout?: 'lead' | 'brief';
+  /**
    * A signed-out reader pressed Follow or Like. Without it they go to `#login`, as on the previous Home; the new
    * Home passes its sign-up door instead.
    */
@@ -130,9 +138,11 @@ const NewsCardBase = ({
   activeTags,
   showImage = false,
   stretch = false,
+  layout,
   onNeedsAccount,
   onLikeNeedsAccount,
 }: NewsCardProps) => {
+  const brief = layout === 'brief';
   const router = useRouter();
   const { currentUser, isHydrated } = useCurrentUserStore();
   const imageSources = getNewsImageSources(item.imageUrl, item.image);
@@ -199,27 +209,8 @@ const NewsCardBase = ({
 
   const { label: eventTypeLabel, dotClassName: eventTypeDotClassName } = getEventTypeConfig(item.eventType);
 
-  return (
-    <div
-      ref={cardRef}
-      // Opens a dialog here, still leaves the page without `onOpenDetail` — the
-      // role has to say which, or the announcement promises the wrong thing.
-      // role="button" is also what NewsDetailModal's focus restore looks for
-      // when it hands focus back to the row that opened it.
-      role={onOpenDetail ? 'button' : 'link'}
-      aria-haspopup={onOpenDetail ? 'dialog' : undefined}
-      tabIndex={0}
-      data-story-uid={item.uid}
-      className={clsx(
-        variant === 'flat' ? s.cardFlat : s.card,
-        variant === 'outline' && s.cardOutline,
-        compact && s.compact,
-        stretch && s.cardStretch,
-        className,
-      )}
-      onClick={handleClick}
-      onKeyDown={handleKeyDown}
-    >
+  const body = (
+    <>
       {!hideTeam && (
         <div className={s.head}>
           {item.teamLogoUrl ? (
@@ -240,7 +231,7 @@ const NewsCardBase = ({
               {item.teamName}
             </a>
           )}
-          {isHydrated && onFollowToggle && (
+          {isHydrated && onFollowToggle && !brief && (
             <FollowButton following={isFollowing} onClick={handleFollowClick} name={item.teamName} size="compact" />
           )}
         </div>
@@ -252,7 +243,7 @@ const NewsCardBase = ({
         ) : (
           <p className={clsx(s.summary, compact && !fullSummary && s.summaryCompact)}>{item.summary}</p>
         ))}
-      {onTagSelect && (
+      {onTagSelect && !brief && (
         <NewsTagChips
           tags={item.tags}
           eventType={item.eventType}
@@ -262,53 +253,92 @@ const NewsCardBase = ({
           ungated
         />
       )}
-      {/* Not a control: a click on the image opens the story with the card. */}
-      {showImage && imageSources && (
-        <div className={s.cardMedia}>
-          <NewsImage {...imageSources} variant="wide" />
-        </div>
-      )}
+    </>
+  );
 
-      <div className={s.metaLine}>
-        <div className={clsx(s.meta, compact && s.metaCompact)}>
-          <span className={s.eventType}>
-            <span className={`${s.eventDot} ${eventTypeDotClassName}`} aria-hidden="true" />
-            <span className={clsx(s.eventLabel, compact && s.eventLabelCompact)}>{eventTypeLabel}</span>
-          </span>
-          {hasNewsSource(item) && (
-            <>
-              <span className={s.sep} aria-hidden="true" />
-              <SourceList item={item} position={position} analyticsSource={analyticsSource} compact={compact} />
-            </>
-          )}
-          <span className={s.sep} aria-hidden="true" />
-          <span className={s.time}>{formatTimeAgo(item.eventDate)}</span>
-        </div>
-        {/* Share · Views · Like · Comments — the feed row's order (NewsGroupCard),
-            so one story carries one set of actions wherever it's read. Share and
-            Comments only appear where the card can open the story: without a
-            detail view a comment count would point at nothing. */}
-        <span className={s.actions}>
-          {onOpenDetail && <NewsShareMenu item={item} source={analyticsSource} />}
-          <ViewCount count={item.viewCount} />
-          {/* Gated on hydration (like FollowButton) so a pre-hydration click
-              can't misread a signed-in viewer as a guest. */}
-          {isHydrated && onUpvoteToggle && (
-            <UpvoteButton count={upvoteCount} voted={viewerHasUpvoted} onToggle={handleUpvoteToggle} />
-          )}
-          {onOpenDetail && (
-            // opensDetail: nothing unfolds in place — a thread inside a ~340px
-            // rail would push the rest of the news off-screen, the same call the
-            // top-stories band makes.
-            <CommentButton
-              itemUid={item.uid}
-              open={false}
-              onToggle={() => onOpenDetail(item, 'comments')}
-              opensDetail
-            />
-          )}
+  // Not a control: a click on the image opens the story with the card.
+  const media = showImage && imageSources && !brief && (
+    <div className={s.cardMedia}>
+      <NewsImage {...imageSources} variant="wide" />
+    </div>
+  );
+
+  const metaLine = (
+    <div className={s.metaLine}>
+      <div className={clsx(s.meta, compact && s.metaCompact)}>
+        <span className={s.eventType}>
+          <span className={`${s.eventDot} ${eventTypeDotClassName}`} aria-hidden="true" />
+          <span className={clsx(s.eventLabel, compact && s.eventLabelCompact)}>{eventTypeLabel}</span>
         </span>
+        {hasNewsSource(item) && (
+          <>
+            <span className={s.sep} aria-hidden="true" />
+            <SourceList item={item} position={position} analyticsSource={analyticsSource} compact={compact} />
+          </>
+        )}
+        <span className={s.sep} aria-hidden="true" />
+        <span className={s.time}>{formatTimeAgo(item.eventDate)}</span>
       </div>
+      {/* Share · Views · Like · Comments — the feed row's order (NewsGroupCard),
+          so one story carries one set of actions wherever it's read. Share and
+          Comments only appear where the card can open the story: without a
+          detail view a comment count would point at nothing. */}
+      <span className={s.actions}>
+        {onOpenDetail && <NewsShareMenu item={item} source={analyticsSource} />}
+        {!brief && <ViewCount count={item.viewCount} />}
+        {/* Gated on hydration (like FollowButton) so a pre-hydration click
+            can't misread a signed-in viewer as a guest. */}
+        {isHydrated && onUpvoteToggle && (
+          <UpvoteButton count={upvoteCount} voted={viewerHasUpvoted} onToggle={handleUpvoteToggle} />
+        )}
+        {onOpenDetail && (
+          // opensDetail: nothing unfolds in place — a thread inside a ~340px
+          // rail would push the rest of the news off-screen, the same call the
+          // top-stories band makes.
+          <CommentButton itemUid={item.uid} open={false} onToggle={() => onOpenDetail(item, 'comments')} opensDetail />
+        )}
+      </span>
+    </div>
+  );
+
+  return (
+    <div
+      ref={cardRef}
+      // Opens a dialog here, still leaves the page without `onOpenDetail` — the
+      // role has to say which, or the announcement promises the wrong thing.
+      // role="button" is also what NewsDetailModal's focus restore looks for
+      // when it hands focus back to the row that opened it.
+      role={onOpenDetail ? 'button' : 'link'}
+      aria-haspopup={onOpenDetail ? 'dialog' : undefined}
+      tabIndex={0}
+      data-story-uid={item.uid}
+      className={clsx(
+        variant === 'flat' ? s.cardFlat : brief ? s.cardBrief : s.card,
+        variant === 'outline' && s.cardOutline,
+        compact && s.compact,
+        stretch && s.cardStretch,
+        layout === 'lead' && s.cardLead,
+        className,
+      )}
+      onClick={handleClick}
+      onKeyDown={handleKeyDown}
+    >
+      {layout === 'lead' ? (
+        // The text column beside the image (from 640px); below 640px it lets its children flow into the card.
+        <>
+          <div className={s.leadText}>
+            {body}
+            {metaLine}
+          </div>
+          {media}
+        </>
+      ) : (
+        <>
+          {body}
+          {media}
+          {metaLine}
+        </>
+      )}
     </div>
   );
 };

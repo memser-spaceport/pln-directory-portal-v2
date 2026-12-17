@@ -29,7 +29,7 @@ Treat this repository as a **Next.js frontend monolith** using the App Router.
   - `components/page/`: feature/page-specific UI
   - `components/core/`: cross-page app shell and shared flows
   - `components/ui/`: reusable presentational primitives
-  - `components/common/`: shared building blocks (`Badge`, `Button`, `Modal`, `Tabs`, ...). Build every tab row on `common/Tabs` (LAB-3481): `underline`, `pill` or `segmented` (a grey track, sizes from `--tabs-*` variables on `classes.root`). Its indicator slides and respects reduced motion. Do not add a row that swaps a border or a background.
+  - `components/common/`: shared building blocks (`Badge`, `Button`, `Modal`, `Tabs`, ...). Build a new tab row on `common/Tabs` (LAB-3481): `underline`, `pill` or `segmented` (a grey track, sizes from `--tabs-*` variables on `classes.root`). Its indicator slides and respects reduced motion. Events' view switch and Week | Month use `ui/PillSwitch` (LAB-3648), which also slides. Do not add a row that swaps a border or a background.
   - `components/form/`: form-specific building blocks
   - `components/icons/`: icon components
 - `services/`
@@ -43,7 +43,7 @@ Treat this repository as a **Next.js frontend monolith** using the App Router.
 - `analytics/`: tracking/event helpers
 - `schema/`: Zod form schemas
 - `styles/`: global SCSS (`colors.scss`, `media.scss`, `mixins.scss`)
-- `__tests__/`: Jest tests
+- `__tests__/`: Jest tests; Jest runs only `*.test.*` and `*.spec.*` files (`testMatch` in `jest.config.ts`)
 - `stories/`: Storybook stories
 - `public/`: static assets
 - `prototypes/`: isolated AI UI previews (mocked data only); see [prototypes/README.md](prototypes/README.md)
@@ -102,6 +102,10 @@ Interactive mocked UIs live at `/prototypes` when enabled (`PROTOTYPES_ENABLED`;
 
 To add a prototype: create `prototypes/entries/<key>/` (component + `mocks.ts`), register it in `prototypes/registry.ts`, verify `/prototypes` and `/prototypes/<key>`. Full workflow and rules: [prototypes/README.md](prototypes/README.md).
 
+## News images
+
+Use the shared `NewsImage` for Home, News and story detail. Check image results at hydration and on load or error. See [the Home spec](openspec/specs/home/spec.md).
+
 ## LabOS agent (LAB-3272)
 
 - The "Update my profile" suggestion (LAB-3501) fills the composer on the panel and full page. Only the member submits it.
@@ -118,6 +122,33 @@ To add a prototype: create `prototypes/entries/<key>/` (component + `mocks.ts`),
 - @mentions (S6, LAB-3318): `@` in the input or the + button opens `LabosAgentMentionPicker`. Search goes through `searchMentions` (C4) in `useLabosAgentMentionSearch`; keep the 300 ms wait and the current-query check. Group order, page items and `@` text rules live in `labos-agent.mentions.ts`. `toChatMentions` sends `{ type, uid }` or `{ type, page }` only, at most 5, as top-level `mentions` next to `context`; never send `label`. The backend decides which groups come back; do not hide groups in the panel by role. The placeholder uses `useIntroRequestEligibility()`, so panel tests mock that hook (the real hook calls `customFetch`). Mock words: "unavailable" gives a C4 503; a mention uid that starts with `missing` gives a C1 404 with `mentionIndex`. The no-context line is fixed panel text above the first answer, not part of `content`. Set the composer text from code only with `setComposerText` (an `input` event), so the `ChatInput` hint state stays correct.
 - Agent events (LAB-3297) go through `useLabosAgentAnalytics` in `analytics/labos-agent.analytics.ts`, with names in `LABOS_AGENT_ANALYTICS_EVENTS`. Pass `entryPoint` to `openAgent`; `LabosAgentRoot` sends the dock events. `agent-action-cancelled` fires once per card, on Cancel or when New chat discards a card that waits (`openCards`), never on a panel close (V0-R6). A newer draft for the same target in a later turn replaces older waiting cards (`replacedDraftIds`, LAB-3362): they show "Replaced by a newer draft", do not wait and send no cancel (V0-R9). While an intro card waits, `run` in `useLabosAgentChat` sends the newest one as top-level C1 `introDraft` (`currentIntroDraft` in `labos-agent.open-cards.ts`, LAB-3362); keep it out of events and logs. Never add message text, draft text, names, emails or IDs of members, teams or news to an event.
 - Behaviour spec: `openspec/specs/labos-agent/spec.md`.
+
+## Job board
+
+- Job board role facts (LAB-3515): the row and the detail pane build meta from `roleSeniorityLabel`, `formatPay` and `getRoleListedDate` in `utils/jobs.utils.ts`. Do not print "Unknown" or fall back to `lastUpdated` there. `getJobDate` stays for sorting, new counts and JSON-LD. Spec: `openspec/specs/job-board/spec.md`.
+- Job board private rows (LAB-3593): `toRole()` in `services/jobs/job-submissions.ts` uses only the dates the API sends, never a placeholder date. After Mark inactive or Bring back, `useJobSubmissionActions` writes the response item into the `job-submissions` cache with `upsertSubmission`, then refetches. The private list reads use `cache: 'no-store'`. Spec: `openspec/specs/job-board/spec.md`.
+- Job board submit and In review (LAB-3603): only team, title, category and description are required; seniority and work mode go as `null` and location as `[]`. The form starts on `primaryTeamUid` from `submission-teams` (`defaultSubmissionTeamUid`). `useJobSubmissions` is the shared first page of 100 (as before); `useReviewSubmissions` sends `status=IN_REVIEW` (+ `teamUid` per team) and reads up to 50 pages, with the API `total` only when every row matched. Keys are `submissionsListKey(viewerUid, filter)` (viewer uid from the store); writes and invalidation touch only `submissionsViewerKey(viewerUid)`. Team page Open Jobs is published rows only; Rejected/Inactive/Closed go to "Other statuses". `canSeeTeamReview` (Directory Admin, or approved member by member-profile teams) gates the In review controls only; the API decides the rows, and `canSubmitRole` stays the submit rule. Params live in `services/jobs/reviewParam.ts`: `/teams/<uid>?jobs=in-review` (Telegram Asks target) and the admin board queue `/jobs?review=in-review`. `RoleReviewTabs` is the shared pill control. Spec: `openspec/specs/job-board/spec.md`.
+- Job board admin In review queue (LAB-3603 QA): the submissions API filters only status and team. `filterReviewQueue` applies the board search and filters to the queue rows. The header counts the shown rows. `reviewQueueRoleCategoryFacet` gives the Role Category options. Cards in the queue get `showReviewTabs={false}`, so they send no unfiltered team read.
+
+## All Events page (LAB-3540)
+
+- Focus area codes, names, colours and covers live in `services/events/focus-areas.ts`. Use `focusAreaColor` or `useFocusColor`; do not add colours in components.
+- The page wraps its views in `FocusPreferProvider` with the codes in `?focus=`. A filtered area comes first in tags and sets the colour of a multi-area event.
+- The focus area pills (`components/page/events/focus-areas/FocusPills`) are the Focus area filter. They write `?focus=`; the chips leave focus out. Their choices and the rail's Focus area come from `focusEvents`: past events on a past Calendar month (`calPast`).
+- The pills always show all four areas, with 0 for an area with no events (LAB-3550). Do not hide a pill by its count.
+- The toolbar and the pills stick together in `.controls` from 640px. On phones `.controls` is `display: contents`, and `.pinned` sticks the pills with the Filters bar. Sticky offsets use `--events-controls-height`, which the page measures. Do not add a fixed toolbar height.
+- Use `EventCover` (or `EventImage` with `cover`) for an event with no photo. Seed it with the event uid, so the art is stable.
+- The drawer shows the cover only inside `DrawerCoverProvider` (`EventDrawer/DrawerCover.tsx`). Only All Events turns it on. Other pages keep no thumbnail.
+- Share (`all-events/ShareMenu`) opens Copy link and the Embed dialog. Copy link uses the Embed link's query on `/events/all`, plus `month` in Calendar and `going=true`.
+- Past with no `year` is "Most recent" (10 events). `year=all` is every year. Read it with `readPastYear`. "Most recent" sends no `events-year-changed` value.
+- Near you: "Add location" links to `/members/<uid>`. "Change" opens the location dialog.
+- Spec: `openspec/specs/events/spec.md`.
+
+## Copy controls (LAB-3480)
+
+- Copy through `useCopyToClipboard()` (`hooks/useCopyToClipboard.ts`) or `CopyButton`. Do not add a new copied timer, toast or tooltip. Labels come from `copyStateLabel`: "Copied" or "<Thing> copied", never "!", and "Copy failed". Send a copy event only when `copy()` resolves `copied`.
+- Put `CopyStatus` next to a control that is not a `CopyButton`; tests find it by `[data-copy-status]`. Spec: `openspec/specs/design-system/spec.md`.
+- A copy item in a menu keeps the menu open (`closeOnClick={false}` on a Base UI `Menu.Item`) and uses the menu's `itemCopied` class for the green tick.
 
 ## Analytics/Event Tracking Conventions
 

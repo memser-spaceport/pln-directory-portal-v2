@@ -47,3 +47,17 @@ The LabOS Agent and Feedback as two tabs of one floating button. It's a separate
 - LAB-3389: only a member profile maps to an AI Search scope today. Team profiles have one in `ai-search-page` (`about=team`), but the agent's team pages aren't wired to it. Stories, events and forum threads added with + have no scope, so they don't travel.
 - LAB-3389: which pages can't the agent read (settings, messages, admin)? The unreadable state is designed; the list isn't decided.
 - LAB-3389: 440 and 720 are proposals. 720 is where a side panel starts doing the page's job, and AI Search is one press away. Should the width be kept per browser (localStorage, as built) or saved to the account?
+
+## The agent's mark (2026-12-01)
+
+`AgentMark.tsx`: an isometric cube in the blue → cyan gradient, faces parted by thin gaps, the pointer cut out of the top face (the
+cut is a mask, so any surface shows through). It stands wherever this entry shows the agent: the corner's Agent tab,
+the drawer's Agent | Feedback tabs, the greeting of a new chat, the "AI agent chat" button in the panel head,
+"All AI agent chats" in History, and Ask AI on news cards. AgentCorner and SlotTabs take it through an
+optional `agentGlyph` prop, so home-v2-agent-dock keeps its plain pointer.
+The header's AI badge and the search popover's "Ask AI agent chat" rows wear it too, through `AiMarkOverride`
+(prototypes/components/AiSearchIcon), which this page provides; other prototypes keep the AI search glyph.
+
+The review band's **Icon** switch compares it with Sparkles (two sparkles drawn as a thick broken line over pale offset fills, from a reference) and Pointer (the plain agent pointer, filled with a softened gradient),
+in the same gradient. The choice is kept in localStorage (`prototype-agent-mark`), so the AI agent chat
+pages the agent opens in a new tab (ai-search-page, ai-mode-results) show the same one.

@@ -9,13 +9,18 @@ import { getMemberListForQuery } from '@/app/actions/members.actions';
 import qs from 'qs';
 import { OFFICE_HOURS_FILTER_PARAM_KEY, TOPICS_FILTER_PARAM_KEY } from '@/app/constants/filters';
 import MembersToolbar from '@/components/page/members/members-toolbar';
+import { MEMBERS_SEARCH_QS_OPTIONS } from '@/services/members/constants';
+import { toMembersApiSort } from '@/services/members/utils/toMembersApiSort';
 import { BrowseAllLink } from '@/components/page/browse/BrowseIndexPage';
+import { MembersContentLoader } from '@/components/page/members/MembersContentLoader';
 
 async function Page(props: { searchParams: Promise<Record<string, string>> }) {
   const searchParams = await props.searchParams;
   const { userInfo } = await getCookiesFromHeaders();
   const parsedUserDetails: IUserInfo = userInfo;
 
+  // Taken before `getPageData`, which adds `hasOfficeHours` to `searchParams` when topics are set.
+  const urlParams = { ...searchParams };
   const { members, isError, totalMembers = 0, isLoggedIn } = await getPageData(searchParams);
 
   if (isError || !members) {
@@ -24,18 +29,20 @@ async function Page(props: { searchParams: Promise<Record<string, string>> }) {
 
   return (
     <div className={styles.members__right__content}>
-      <div className={styles.members__right__toolbar}>
-        <MembersToolbar searchParams={searchParams} totalMembers={totalMembers} userInfo={parsedUserDetails} />
-      </div>
-      <div className={styles.members__right__membersList} style={{ flex: 1 }}>
-        <MemberInfiniteList
-          isUserLoggedIn={isLoggedIn}
-          members={members}
-          totalItems={totalMembers}
-          userInfo={parsedUserDetails}
-          searchParams={searchParams}
-        />
-      </div>
+      <MembersContentLoader listSearchParams={urlParams}>
+        <div className={styles.members__right__toolbar}>
+          <MembersToolbar searchParams={urlParams} totalMembers={totalMembers} userInfo={parsedUserDetails} />
+        </div>
+        <div className={styles.members__right__membersList} style={{ flex: 1 }}>
+          <MemberInfiniteList
+            isUserLoggedIn={isLoggedIn}
+            members={members}
+            totalItems={totalMembers}
+            userInfo={parsedUserDetails}
+            searchParams={searchParams}
+          />
+        </div>
+      </MembersContentLoader>
       {/* The list shows 50 members to a crawler; the index links every one (LAB-3093). */}
       <BrowseAllLink kind="members" />
     </div>
@@ -63,17 +70,18 @@ const getPageData = async (searchParams: Record<string, string>) => {
     // When any investor type is selected, set isInvestor to true
     const isInvestor = invType.length > 0 ? 'true' : searchParams.isInvestor;
 
-    const query = qs.stringify({
-      ...searchParams,
-      isInvestor,
-      roles: searchParams.roles?.split('|'),
-      topics: searchParams.topics?.split('|') || '',
-      investorType: invType,
-      sort: searchParams.sort
-        ?.split(',')
-        .map((s) => s.toLowerCase())
-        .join(':'),
-    });
+    const query = qs.stringify(
+      {
+        ...searchParams,
+        isInvestor,
+        roles: searchParams.roles?.split('|'),
+        researchFocusAreas: searchParams.researchFocusAreas?.split('|'),
+        topics: searchParams.topics?.split('|') || '',
+        investorType: invType,
+        sort: toMembersApiSort(searchParams.sort),
+      },
+      MEMBERS_SEARCH_QS_OPTIONS,
+    );
 
     const memberList = await getMemberListForQuery(query, 1, INITIAL_ITEMS_PER_PAGE, authToken);
 

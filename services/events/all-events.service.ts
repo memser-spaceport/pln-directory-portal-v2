@@ -3,6 +3,7 @@ import { unstable_cache } from 'next/cache';
 import { toDisplayCity } from './all-events.filters';
 import { eventClock, eventEndsAt, safeTimezone, toZoneLabel } from './event-dates';
 import { toEventAccess, toEventMode } from './event-drawer.mappers';
+import { uniqueHosts } from './event-hosts';
 import { toFocusAreaCode } from './focus-areas';
 import { venuePoint } from './past-events.mapper';
 import type { AllEventsItem, AllEventsResult, EventListItemResponse, EventListResponse } from './all-events.types';
@@ -51,7 +52,8 @@ export function toAllEventsItem(row: EventListItemResponse): AllEventsItem {
     venuePoint: venuePoint(row.venue),
     mode: toEventMode(row.format),
     access: toEventAccess(row.accessOption),
-    hosts: uniqueNames([row.host?.name, ...(row.coHosts ?? []).map((coHost) => coHost?.name)]),
+    hosts: uniqueHosts([row.host, ...(row.coHosts ?? [])], { ignoreCase: false }),
+    hostLogo: row.host?.logo || null,
     focusAreas: uniqueNames(tagNames.map(toFocusAreaCode)),
     tags: tagNames.filter((name) => !toFocusAreaCode(name)),
     featured: row.isFeatured === true,

@@ -609,7 +609,7 @@ const LONG_FACTS = {
 };
 
 /* ---------- Profile header (mirrors ProfileDetails + MemberDetailHeader) ---------- */
-function ProfileHeaderCard({
+export function ProfileHeaderCard({
   introRequested,
   onRequestIntro,
   onAskAi,
@@ -1191,7 +1191,7 @@ function OfficeHoursCard({ schedule = false }: { schedule?: boolean }) {
  * Title "Meet <first name>": one name for both flows. "Office Hours" names
  * only one of them, and "Contact" is the Contact Details card below.
  */
-function MeetCard({
+export function MeetCard({
   canIntro,
   canRequestTime,
   hasOfficeHours,
@@ -1304,7 +1304,7 @@ function MeetCard({
  * Maya on her own profile (Anuj, 2026-11-25): she can't book or ask herself, so the card holds only her
  * office hours, or the way to add them.
  */
-function OwnMeetCard({ hasOfficeHours }: { hasOfficeHours: boolean }) {
+export function OwnMeetCard({ hasOfficeHours }: { hasOfficeHours: boolean }) {
   const isMobile = useIsMobile();
   const size = isMobile ? 's' : 'xs';
   return (
@@ -1368,7 +1368,7 @@ function ContactCard({ intro }: { intro?: ReactNode }) {
 }
 
 /* ---------- Teams ---------- */
-function TeamsCard() {
+export function TeamsCard() {
   return (
     <DetailsSection classes={{ root: s.card }}>
       <DetailsSectionHeader title={`Teams (${MOCK_MEMBER.teams.length})`} />
@@ -1381,7 +1381,7 @@ function TeamsCard() {
 }
 
 /* ---------- Experience ---------- */
-function ExperienceCard() {
+export function ExperienceCard() {
   return (
     <DetailsSection classes={{ root: s.card }}>
       <DetailsSectionHeader title={`Experience (${MOCK_EXPERIENCE.length})`} />
@@ -1398,7 +1398,7 @@ function ExperienceCard() {
 }
 
 /* ---------- Project contributions ---------- */
-function ContributionsCard() {
+export function ContributionsCard() {
   return (
     <DetailsSection classes={{ root: s.card }}>
       <ContributionsList member={member} userInfo={userInfo} isEditable={false} onAdd={() => {}} onEdit={() => {}} />
@@ -1407,7 +1407,7 @@ function ContributionsCard() {
 }
 
 /* ---------- Repositories (copy-simplified from RepositoriesList) ---------- */
-function RepositoriesCard() {
+export function RepositoriesCard() {
   const repos = MOCK_MEMBER.repositories;
   return (
     <DetailsSection classes={{ root: s.card }}>

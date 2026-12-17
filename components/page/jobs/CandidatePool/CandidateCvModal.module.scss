@@ -1,0 +1,20 @@
+/* `Modal` caps its container at 600px. This card stops at 1100px. A narrower
+   window shrinks it so the page still fits. */
+.container.container {
+  width: min(1100px, calc(100vw - 48px));
+  max-width: min(1100px, calc(100vw - 48px));
+}
+
+.cvBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}

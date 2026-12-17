@@ -1,5 +1,7 @@
 export enum JobsQueryKey {
   List = 'jobs-list',
+  Submissions = 'job-submissions',
+  SubmissionTeams = 'job-submission-teams',
   /** One role's description, for a role that arrived without it (`IJobRole.descriptionOmitted`). */
   RoleDescription = 'jobs-role-description',
   Filters = 'jobs-filters',
@@ -28,6 +30,10 @@ export enum JobsQueryKey {
   RoleApplicants = 'role-applicants',
   /** One role's suggested candidates, as its team reads them. Viewer-scoped like the two above. */
   SuggestedCandidates = 'role-suggested-candidates',
+  /** Whether the signed-in member may open the candidate pool. */
+  CandidatePoolAccess = 'candidate-pool-access',
+  /** Job Aspirants in the candidate pool, plus the viewer's lead teams. */
+  CandidatePool = 'candidate-pool',
 }
 
 /**

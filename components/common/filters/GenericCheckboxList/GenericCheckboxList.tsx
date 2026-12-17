@@ -93,6 +93,12 @@ export interface GenericCheckboxListProps {
    * and a "Show all" toggle to expand again.
    */
   collapsible?: boolean;
+
+  /**
+   * With `collapsible`, whether the list starts with every item shown (the default) or with
+   * `defaultItemsToShow` items and "Show all". It applies when the list mounts.
+   */
+  defaultExpanded?: boolean;
 }
 
 /**
@@ -145,10 +151,11 @@ export function GenericCheckboxList(props: GenericCheckboxListProps) {
     hideSearch,
     disableSorting,
     collapsible,
+    defaultExpanded = true,
   } = props;
 
   const [searchValue, setSearchValue] = useState('');
-  const [isExpanded, setIsExpanded] = useState(!!collapsible);
+  const [isExpanded, setIsExpanded] = useState(!!collapsible && defaultExpanded);
 
   // Handle search change with optional callback
   const handleSearchChange = (value: string) => {

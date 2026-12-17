@@ -1,20 +1,24 @@
 import clsx from 'clsx';
 import type { ReactNode, Ref } from 'react';
 
-import { Tabs } from '@/components/common/Tabs';
 import FilterCount from '@/components/ui/filter-count';
+import { PillSwitch } from '@/components/ui/PillSwitch';
 
-import { EmbedIcon, SlidersIcon, ViewIcon, type AllEventsView } from './icons';
+import { SlidersIcon, ViewIcon, type AllEventsView } from './icons';
 import s from './AllEventsPage.module.scss';
 import { WhenSwitch, type EventsWhen } from './WhenSwitch';
 
 export const VIEW_LABEL: Record<AllEventsView, string> = { list: 'List', calendar: 'Calendar', map: 'Map' };
 
+/** The toolbar's row, which the sticky head slides under the site header below 1024px (LAB-3576). */
+export const EVENTS_TOOLBAR_ATTR = 'data-events-toolbar';
+
 /**
- * The When switch in every view (LAB-3418; in Calendar too since LAB-3460, where its tab follows the month or week on
- * show) and Past's year beside it, the rail's door with the applied count, and the view switch. Sticky under the site header on desktop; under 1024px the
- * phone bar (MobileFilterWrapper) carries Filters and the view instead. The view switch only shows when more than one
- * view is available. Embed (LAB-3352) shows at every width, when `onShare` is given.
+ * The When tabs in every view (LAB-3418; in Calendar too since LAB-3460, where their tab follows the month or week on
+ * show) and Past's year beside them; from 1024px "More filters" (the rail's door, LAB-3576) with the count of what the
+ * pill rows don't show, the view switch, Share (LAB-3540) and "Submit an event" (LAB-3576). The page keeps it in view
+ * with the pill rows; under 1024px the Filters bar (MobileFilterWrapper) carries Filters, the view and Submit instead.
+ * The view switch only shows when more than one view is available.
  */
 export function EventsToolbar({
   ref,
@@ -23,13 +27,14 @@ export function EventsToolbar({
   pastCount,
   onWhenChange,
   yearPicker,
-  filterCount,
+  moreFilterCount,
   railOpen,
   onToggleRail,
   views,
   view,
   onViewChange,
-  onShare,
+  share,
+  submit,
 }: {
   ref?: Ref<HTMLDivElement>;
   /** The live and upcoming events under the filters. */
@@ -40,17 +45,20 @@ export function EventsToolbar({
   onWhenChange: (when: EventsWhen) => void;
   /** Past's year, beside the switch; none in Calendar, whose month picker jumps years. */
   yearPicker?: ReactNode;
-  filterCount: number;
+  /** The applied filters the pill rows don't show (all but Focus area and City). */
+  moreFilterCount: number;
   railOpen: boolean;
   onToggleRail: () => void;
   views: AllEventsView[];
   view: AllEventsView;
   onViewChange: (view: AllEventsView) => void;
-  /** Opens the Embed dialog for this view and its filters (LAB-3365); absent in the embed itself. */
-  onShare?: () => void;
+  /** The Share menu for this view and its filters (LAB-3540): Copy link and Embed on a website. */
+  share?: ReactNode;
+  /** "Submit an event", last, for a signed-in member. */
+  submit?: ReactNode;
 }) {
   return (
-    <div ref={ref} className={s.toolbar}>
+    <div ref={ref} className={s.toolbar} {...{ [EVENTS_TOOLBAR_ATTR]: '' }}>
       <div className={s.toolbarStart}>
         <WhenSwitch when={when} counts={{ upcoming: count, past: pastCount }} onChange={onWhenChange} />
         {yearPicker}
@@ -65,18 +73,14 @@ export function EventsToolbar({
             onClick={onToggleRail}
           >
             <SlidersIcon />
-            Filters
-            {filterCount > 0 && <FilterCount count={filterCount} />}
+            More filters
+            {moreFilterCount > 0 && <FilterCount count={moreFilterCount} />}
           </button>
           {views.length > 1 && (
-            <Tabs
-              variant="segmented"
-              ariaLabel="View"
-              activateOnFocus={false}
-              classes={{ root: s.viewSwitch }}
-              value={view}
-              onValueChange={(v) => onViewChange(v as AllEventsView)}
-              tabs={views.map((v) => ({
+            <PillSwitch
+              kind="tabs"
+              label="View"
+              options={views.map((v) => ({
                 value: v,
                 label: (
                   <>
@@ -85,16 +89,18 @@ export function EventsToolbar({
                   </>
                 ),
               }))}
+              value={view}
+              onChange={onViewChange}
+              className={s.viewSwitch}
+              optionClassName={s.viewBtn}
+              activeOptionClassName={s.viewBtnActive}
+              pillClassName={s.viewPill}
             />
           )}
         </div>
-        {/* After the view switch, as in Polina's design: it embeds what the view and filters show. */}
-        {onShare && (
-          <button type="button" className={clsx(s.filtersBtn, s.shareBtn)} onClick={onShare}>
-            <EmbedIcon />
-            Embed
-          </button>
-        )}
+        {/* After the view switch, as in Polina's design: it shares what the view and filters show. */}
+        {share}
+        {submit}
       </div>
     </div>
   );

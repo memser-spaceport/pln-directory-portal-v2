@@ -1,0 +1,406 @@
+// Local extras only. Stage, client chrome, card, masthead, section, CTA and
+// footer are the Monday digest's (`newsfeed/Newsfeed.module.scss`); the review
+// panel is the application email's. This file adds the page frame, the review
+// switches, and the team / person blocks the digest has no equivalent for.
+@use 'styles/media';
+
+// The digest's reading measure, centred — same numbers as the
+// suggested-candidates email page.
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+
+  @include media.tablet-landscape {
+    padding: 32px 0 64px;
+  }
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.description {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+// --- Review switches (scaffolding, outside the email) ----------------------
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+
+.segmentedGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.segmentedLabel {
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+}
+
+.segment {
+  padding: 4px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
+  color: var(--foreground-neutral-secondary, #455468);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--foreground-neutral-primary, #0a0c11);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 1px;
+  }
+}
+
+.segmentActive {
+  background: var(--background-base-white, #fff);
+  color: var(--foreground-neutral-primary, #0a0c11);
+  box-shadow: 0 1px 2px rgba(14, 15, 17, 0.08);
+}
+
+// --- Email body -------------------------------------------------------------
+
+// Body type is the application email's (15/24, primary) so all the network's
+// emails read in one voice.
+.greeting,
+.lede {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 24px;
+  letter-spacing: -0.2px;
+  color: var(--foreground-neutral-primary, #0a0c11);
+
+  @include media.mobile-only {
+    font-size: 14px;
+    line-height: 22px;
+  }
+}
+
+.lede {
+  margin-bottom: 16px;
+}
+
+// Card pair from the suggested-candidates email: bordered, the whole card is
+// the link, hover darkens the border and tints the name.
+.teamCard,
+.personRow {
+  display: flex;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 8px;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+
+  &:hover {
+    text-decoration: none;
+    background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+
+    .cardName {
+      color: var(--foreground-brand-primary, #1b4dff);
+    }
+
+    .rowLink {
+      text-decoration: underline;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+}
+
+.teamCard,
+.memberCard {
+  padding: 16px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 8px;
+  background: var(--background-base-white, #fff);
+}
+
+.teamCard:hover {
+  border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+}
+
+.teamCard {
+  align-items: center;
+  gap: 12px;
+}
+
+.memberCard {
+  flex-direction: column;
+  gap: 12px;
+}
+
+.memberHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+// Team logo stand-in: initials on a brand tint, the size of a person avatar.
+.logo {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--transparent-brand-8, rgba(27, 77, 255, 0.06));
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--foreground-brand-primary, #1b4dff);
+}
+
+.avatar {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatarLg {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.cardText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cardName {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  transition: color 160ms ease;
+}
+
+.cardMeta {
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.bio {
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+// Contact rows: label column + value, hairlines between — the production
+// contact block's divider rhythm, flattened for email.
+.contactList,
+.people {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contactRow {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 10px 0;
+
+  &:not(:last-child) {
+    border-bottom: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  }
+
+  @include media.mobile-only {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+.contactLabel {
+  flex-shrink: 0;
+  width: 88px;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.contactValue {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+  color: var(--foreground-brand-primary, #1b4dff);
+  word-break: break-all;
+}
+
+.people {
+  gap: 4px;
+}
+
+.personRow {
+  align-items: center;
+  gap: 12px;
+  margin: 0 -8px;
+  padding: 8px;
+}
+
+.rowLink {
+  flex-shrink: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
+  color: var(--foreground-brand-primary, #1b4dff);
+
+  @include media.mobile-only {
+    display: none;
+  }
+}
+
+.ctaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+// The digest CTA carries its own top margin; the secondary link sits on its baseline.
+.secondaryLink {
+  margin-top: 18px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
+  color: var(--foreground-brand-primary, #1b4dff);
+}
+
+.aside {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+  color: var(--foreground-neutral-secondary, #455468);
+
+  a {
+    color: var(--foreground-brand-primary, #1b4dff);
+  }
+}
+
+// Second heading in the shared review panel. Doubled class so it beats the
+// imported module's margin whatever order the CSS loads in.
+.notesTitleGap.notesTitleGap {
+  margin-top: 8px;
+}
+
+// Email Preferences, shown under the email as the page the footer link opens.
+.landing {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.landingLabel {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+// Email Preferences, framed: production's page title values (EmailPreferencesForm .title), shown at every width.
+.settingsPage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 12px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  background: var(--background-neutral-primary, #fff);
+}
+
+.settingsTitle {
+  margin: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 27px;
+  letter-spacing: -0.4px;
+}
+
+// The card header holds the Experimental tag beside the name. Doubled class beats production's column.
+.settingsHeader.settingsHeader {
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+}
+
+// Footer links side by side, as in the digest footer (Manage preferences · Unsubscribe).
+.footLinks {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}

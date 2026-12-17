@@ -154,7 +154,13 @@ export function buildCatalog(now: Date): AgentItem[] {
 }
 
 /** News as a story card passes it to "Ask AI". */
-export function newsItemFor(story: { uid: string; title: string; teamName: string; summary?: string | null; eventType: string }): AgentItem {
+export function newsItemFor(story: {
+  uid: string;
+  title: string;
+  teamName: string;
+  summary?: string | null;
+  eventType: string;
+}): AgentItem {
   return {
     id: `news-${story.uid}`,
     kind: 'news',

@@ -41,6 +41,7 @@ jest.mock('@/components/page/team-details/TeamApplicants', () => ({
 jest.mock('@/components/core/error', () => ({ __esModule: true, default: () => null }));
 
 import Page from '@/app/teams/[id]/applicants/page';
+import { TeamPageViewRecorder } from '@/components/page/team-details/TeamPageViewRecorder';
 
 const PL_UID = 'cldvnyxaf01ynu21k62uopjvg';
 /* `rbac` present: the cookie can speak to permissions, so a refusal redirects. */
@@ -53,7 +54,10 @@ const open = async (teamUid: string, teamName: string, userInfo: unknown) => {
     params: Promise.resolve({ id: teamUid }),
     searchParams: Promise.resolve({ role: 'role-1', tab: 'suggested', suggested: 'm-1' }),
   });
-  return element.props.children.props;
+  /* The page mounts the view recorder next to the view (LAB-3507); the props under test are the view's. */
+  const children: any[] = [].concat(element.props.children);
+  expect(children.some((child) => child?.type === TeamPageViewRecorder)).toBe(true);
+  return children.find((child) => child?.type !== TeamPageViewRecorder).props;
 };
 
 beforeEach(() => {

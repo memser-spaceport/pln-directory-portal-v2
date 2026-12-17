@@ -3,8 +3,8 @@
 import React, { useState } from 'react';
 import clsx from 'clsx';
 import { ISLANDS } from '../data/islands';
-import type { PortfolioTeam } from '../data/portfolio';
-import { directoryUrl, displayNameOf } from '../data/directoryUrl';
+import type { PortfolioTile } from '../data/portfolio';
+import { displayNameOf } from '../data/directoryUrl';
 import { logoSrc } from '../data/logoSrc';
 import { IslandsMap } from './IslandsMap';
 import s from './PortfolioPanel.module.scss';
@@ -19,12 +19,13 @@ const VIEWS: { value: PortfolioView; label: string }[] = [
 // Collapsed, the list shows a few rows and a fade; Show all opens the rest.
 const COLLAPSED_HEIGHT_PX = 360;
 
-type Props = {
-  /** The merged teams, in fallback-file order (the map's MAP_STATES index them). */
-  teams: PortfolioTeam[];
+type Props<T extends PortfolioTile> = {
+  /** The merged teams as tiles, in fallback-file order (the map's MAP_STATES index them). A page may add fields its
+   *  own handlers read (Explore's analytics send the team uid). */
+  teams: T[];
   onViewChanged?: (view: PortfolioView) => void;
-  onTileOpened?: (logo: PortfolioTeam) => void;
-  onProfileClicked?: (logo: PortfolioTeam, source: PortfolioView) => void;
+  onTileOpened?: (logo: T) => void;
+  onProfileClicked?: (logo: T, source: PortfolioView) => void;
   onShowAllToggled?: (expanded: boolean) => void;
 };
 
@@ -33,7 +34,13 @@ type Props = {
  * switch and whichever view is chosen, so switching doesn't jump between a
  * dark map and a light list.
  */
-export const PortfolioPanel = ({ teams, onViewChanged, onTileOpened, onProfileClicked, onShowAllToggled }: Props) => {
+export const PortfolioPanel = <T extends PortfolioTile>({
+  teams,
+  onViewChanged,
+  onTileOpened,
+  onProfileClicked,
+  onShowAllToggled,
+}: Props<T>) => {
   const [view, setView] = useState<PortfolioView>('map');
 
   const header = (
@@ -81,13 +88,13 @@ export const PortfolioPanel = ({ teams, onViewChanged, onTileOpened, onProfileCl
   );
 };
 
-const PortfolioList = ({
+const PortfolioList = <T extends PortfolioTile>({
   teams,
   onProfileClicked,
   onShowAllToggled,
 }: {
-  teams: PortfolioTeam[];
-  onProfileClicked: (logo: PortfolioTeam) => void;
+  teams: T[];
+  onProfileClicked: (logo: T) => void;
   onShowAllToggled?: (expanded: boolean) => void;
 }) => {
   const [expanded, setExpanded] = useState(false);
@@ -110,7 +117,7 @@ const PortfolioList = ({
                 <li key={l.id}>
                   <a
                     className={s.darkItem}
-                    href={directoryUrl(l)}
+                    href={l.href}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => onProfileClicked(l)}

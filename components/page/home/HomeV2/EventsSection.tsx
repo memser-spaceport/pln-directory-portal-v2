@@ -9,6 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useHomeAnalytics } from '@/analytics/home.analytics';
 import type { IHomeEvent } from '@/types/home.types';
 import nc from '@/components/page/home/TeamNews/components/NewsCard/NewsCard.module.scss';
+import { ArrowMorph, arrowMorphHost } from '@/components/common/ArrowMorph';
 import jobsCss from '@/components/page/jobs/TeamGroupCard/TeamGroupCard.module.scss';
 import { ArrowIcon } from '@/components/page/jobs/TeamGroupCard/component/ReferRoleRow/components/Icons';
 import { toast } from '@/components/core/ToastContainer';
@@ -156,10 +157,11 @@ export function EventsSection({ events, total, signedIn }: { events: IHomeEvent[
 
       <Link
         href={EVENTS_HREF}
-        className={clsx(jobsCss.expander, s.viewAllExpander)}
+        className={clsx(jobsCss.expander, s.viewAllExpander, arrowMorphHost)}
         onClick={() => analytics.onSeeAllClicked({ section: 'events' })}
       >
         See all {total} {total === 1 ? 'event' : 'events'}
+        <ArrowMorph />
       </Link>
 
       {drawerMode && openUid && (

@@ -1,0 +1,53 @@
+// LAB-3481: the chevron morph of a link that leaves the page (microinteractions.dev). It replaces the hover underline.
+
+.root {
+  display: inline-block;
+  flex: none;
+  margin-left: 4px;
+  vertical-align: -3px;
+  overflow: visible;
+
+  path {
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transform-box: fill-box;
+    transition: transform 190ms ease-out;
+  }
+}
+
+// At rest the shaft is not drawn and the head sits 3px left: a ›.
+.shaft {
+  transform: scaleX(0);
+  transform-origin: right center;
+}
+
+.head {
+  transform: translateX(-3px);
+}
+
+// Hover or keyboard focus on the link: the shaft draws in from the right and the head moves to its end: a →.
+.host:hover .shaft,
+.host:focus-visible .shaft {
+  transform: scaleX(1);
+}
+
+.host:hover .head,
+.host:focus-visible .head {
+  transform: translateX(0);
+}
+
+// The morph replaces the underline. Tripled to beat the links' own hover rules, which are doubled.
+.host.host.host,
+.host.host.host:hover,
+.host.host.host:focus-visible {
+  text-decoration: none;
+}
+
+// With reduced motion the chevron changes to the arrow at once.
+@media (prefers-reduced-motion: reduce) {
+  .root path {
+    transition: none;
+  }
+}

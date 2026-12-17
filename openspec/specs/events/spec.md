@@ -1581,6 +1581,18 @@ Picking a suggestion, with a press or with the arrows and Enter, SHALL put its d
 - **WHEN** they press the down arrow to it and press Enter
 - **THEN** the co-host name reads "Protocol Labs", its email is unchanged and the form is not sent
 
+#### Scenario: Tab with a long list open
+
+- **GIVEN** the visitor typed "pro" in the host name and the list shows more names than fit, so it scrolls
+- **WHEN** they press Tab
+- **THEN** the focus moves to the host email and the list closes
+
+#### Scenario: A new set of suggestions starts at the top
+
+- **GIVEN** the visitor scrolled the host suggestions down
+- **WHEN** they type more and other names are suggested
+- **THEN** the list shows its first name at the top
+
 ### Requirement: Host suggestions leave out names already used
 
 A row's suggestions SHALL leave out every name already in the form's other host rows, compared trimmed and in any case. A row's own text SHALL NOT leave out a suggestion.

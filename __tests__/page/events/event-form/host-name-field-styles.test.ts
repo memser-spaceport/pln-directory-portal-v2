@@ -4,7 +4,7 @@ import * as sass from 'sass';
 
 /*
  * LAB-3655: the host suggestion list's CSS, read from the compiled rules (jsdom applies no stylesheet): the list's
- * entrance and its reduced-motion twin, no hover rule of its own, the row heights and the picture shapes.
+ * entrance and its reduced-motion twin, no hover rule of its own, the row heights, the picture shapes and place.
  */
 
 const root = process.cwd();
@@ -22,6 +22,14 @@ const media = (query: string) =>
   ).join('\n');
 
 describe('the host suggestion list', () => {
+  it('keeps the picture beside the name when a row wraps: pinned to the top, 6px down', () => {
+    const picture = rules('.picture');
+    expect(picture).toContain('align-self: flex-start;');
+    expect(picture).toContain('margin-top: 6px;');
+    // The row still centres; the picture alone opts out.
+    expect(rules('.option')).toContain('align-items: center;');
+  });
+
   it('drops in 4px with a fade over 150ms on an ease-out curve', () => {
     expect(rules('.list')).toMatch(/animation: \S+ 150ms cubic-bezier\(0\.215, 0\.61, 0\.355, 1\);/);
     const name = rules('.list').match(/animation: (\S+) /)?.[1];

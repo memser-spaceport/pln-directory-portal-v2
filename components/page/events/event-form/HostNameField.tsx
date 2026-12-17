@@ -1,7 +1,16 @@
 'use client';
 
 import clsx from 'clsx';
-import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { flushSync } from 'react-dom';
 
 import { hostImage } from '@/services/events/event-hosts';
@@ -57,6 +66,7 @@ export function HostNameField({ value, exclude, listLabel, onPick, children }: P
   const listId = `${id}-host-suggestions`;
   const optionId = (index: number) => `${id}-host-suggestion-${index}`;
   const box = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
 
   // The last edit (a new object each time) and the text the suggestions are asked for: that edit, once typing paused.
   const [typed, setTyped] = useState<{ text: string } | null>(null);
@@ -77,6 +87,13 @@ export function HostNameField({ value, exclude, listLabel, onPick, children }: P
   const suggestions = current ? (data ?? []).filter((suggestion) => !taken.has(key(suggestion.name))) : [];
   const expanded = open && suggestions.length > 0;
   const activeIndex = expanded && active < suggestions.length ? active : -1;
+  // What the list shows; a highlight or a hover leaves it as it is.
+  const shown = expanded ? suggestions.map((suggestion) => `${suggestion.kind}-${suggestion.uid}`).join(' ') : '';
+
+  // A new set of suggestions starts at the top, not at the scroll the last set was left at.
+  useLayoutEffect(() => {
+    if (list.current) list.current.scrollTop = 0;
+  }, [shown]);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -112,7 +129,8 @@ export function HostNameField({ value, exclude, listLabel, onPick, children }: P
       });
       // aria-activedescendant moves no focus, so the list does not follow on its own. Keys only: a pointer that moves
       // the highlight must never scroll the list under it.
-      document.getElementById(optionId(next))?.scrollIntoView?.({ block: 'nearest' });
+      // Instant: the list inherits the page's smooth scroll, which settles short of a tall row.
+      document.getElementById(optionId(next))?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
     } else if (event.key === 'Enter' && activeIndex >= 0) {
       // Picks the highlighted name; the form is never sent from here.
       event.preventDefault();
@@ -139,11 +157,14 @@ export function HostNameField({ value, exclude, listLabel, onPick, children }: P
     <div ref={box} className={v.box}>
       {children(combobox, onType)}
       <ul
+        ref={list}
         id={listId}
         className={clsx(v.list, h.list)}
         role="listbox"
         aria-label={listLabel}
         hidden={!expanded}
+        // Chrome puts a list that scrolls in the Tab order; Tab from the field must go on to the next field instead.
+        tabIndex={-1}
         // A press anywhere in the list (a row, its padding, its scrollbar) keeps the focus in the input, so a row's
         // press lands before the list closes and the list stays open.
         onMouseDown={(event) => event.preventDefault()}

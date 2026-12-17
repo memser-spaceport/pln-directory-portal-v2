@@ -279,7 +279,8 @@ describe('HostSection: host name suggestions', () => {
       fireEvent.keyDown(hostInput(), { key: 'ArrowDown' });
       fireEvent.keyDown(hostInput(), { key: 'ArrowUp' });
       expect(scrolled()).toEqual(['Ada Lovelace Protocol Labs', 'Grace Hopper Member']);
-      expect(scroll).toHaveBeenLastCalledWith({ block: 'nearest' });
+      // Instant: the page's smooth scroll settles short of a tall row.
+      expect(scroll).toHaveBeenLastCalledWith({ block: 'nearest', behavior: 'instant' });
 
       fireEvent.mouseMove(screen.getByRole('option', { name: 'Protocol Labs Team' }));
       expect(scroll).toHaveBeenCalledTimes(2);
@@ -292,6 +293,39 @@ describe('HostSection: host name suggestions', () => {
     } finally {
       Element.prototype.scrollIntoView = original;
     }
+  });
+
+  it('keeps the list out of the Tab order, so Tab from the field goes on to the next field', async () => {
+    renderSection(<HostSection />);
+    await typeAndWait(hostInput(), 'Pro');
+
+    // Chrome makes a list that scrolls a Tab stop of its own unless it says otherwise.
+    expect(screen.getByRole('listbox')).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('opens a new set of suggestions at the top, and keeps the scroll while the highlight moves', async () => {
+    renderSection(<HostSection />);
+    await typeAndWait(hostInput(), 'Pro');
+    // jsdom keeps no scroll position: the list's own scrollTop is stubbed.
+    const listbox = screen.getByRole('listbox');
+    let top = 0;
+    Object.defineProperty(listbox, 'scrollTop', {
+      configurable: true,
+      get: () => top,
+      set: (value: number) => {
+        top = value;
+      },
+    });
+    top = 120;
+
+    fireEvent.mouseMove(screen.getByRole('option', { name: 'Protocol Labs Team' }));
+    fireEvent.keyDown(hostInput(), { key: 'ArrowDown' });
+    expect(top).toBe(120);
+
+    search.mockResolvedValue([GRACE, PL]);
+    await typeAndWait(hostInput(), 'Prot');
+    expect(options()).toEqual(['Grace Hopper Member', 'Protocol Labs Team']);
+    expect(top).toBe(0);
   });
 
   it('keeps the focus in the field on a press on the list itself (its padding or scrollbar)', async () => {

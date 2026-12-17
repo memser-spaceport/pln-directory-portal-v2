@@ -168,7 +168,7 @@ export function facetValues(item: AllEventsItem, key: FacetKey): string[] {
     case 'topic':
       return item.tags;
     case 'host':
-      return item.hosts;
+      return item.hosts.map((host) => host.name);
     case 'city':
       return item.city ? [item.city] : [];
   }
@@ -202,9 +202,13 @@ export function facetOptions(items: AllEventsItem[], key: FacetKey) {
 function matchesSearch(item: AllEventsItem, search: string): boolean {
   const q = search.trim().toLowerCase();
   if (!q) return true;
-  return [item.name, item.city ?? '', ...item.hosts, ...item.focusAreas.map(focusAreaName), ...item.tags].some((v) =>
-    v.toLowerCase().includes(q),
-  );
+  return [
+    item.name,
+    item.city ?? '',
+    ...item.hosts.map((host) => host.name),
+    ...item.focusAreas.map(focusAreaName),
+    ...item.tags,
+  ].some((v) => v.toLowerCase().includes(q));
 }
 
 function matchesFacet(item: AllEventsItem, key: FacetKey, selected: string[]): boolean {

@@ -38,11 +38,13 @@ function Place({ item }: { item: AllEventsItem }) {
 
 /** Who hosts: up to two faces, then "By <hosts>". */
 function Hosts({ item }: { item: AllEventsItem }) {
-  const text = `By ${item.hosts.join(' & ')}`;
+  // Names only: the cards keep generated marks and no links (LAB-3639 is the drawer and Who hosts).
+  const names = item.hosts.map((host) => host.name);
+  const text = `By ${names.join(' & ')}`;
   return (
     <>
       <span className={s.hostFaces} aria-hidden>
-        {item.hosts.slice(0, 2).map((host) => (
+        {names.slice(0, 2).map((host) => (
           <img key={host} src={getDefaultAvatar(host)} alt="" width={16} height={16} loading="lazy" />
         ))}
       </span>

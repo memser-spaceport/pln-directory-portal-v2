@@ -12,7 +12,6 @@ import { toast } from '@/components/core/ToastContainer';
 import { useEventsAnalytics, type EventDrawerSource } from '@/analytics/events.analytics';
 import { useIrlGoingAccess } from '@/services/access-control/hooks/useIrlGoingAccess';
 import { useCurrentUserStore } from '@/services/auth/store';
-import { allEventsEventHref } from '@/services/events/all-events.filters';
 import { EMPTY_PLANS, toEventDetail } from '@/services/events/event-drawer.mappers';
 import { useMarkGoing, useRemoveGoing, useUpdateEventPlans } from '@/services/events/hooks/useEventDrawerMutations';
 import { useEventAttendees, useEventDetail, useMyGatheringPlans } from '@/services/events/hooks/useEventDrawerQueries';
@@ -50,8 +49,8 @@ export interface EventDrawerProps {
   onNavigate?: (uid: string) => void;
   /**
    * The embed (LAB-3392), framed by another site: the drawer is signed out whoever is signed in (a framed page often
-   * has no LabOS cookies, and the Embed dialog's preview must not show the member's own), going is "RSVP on LabOS ↗"
-   * in a new tab, and nothing asks to sign in or opens the attendee list.
+   * has no LabOS cookies, and the Embed dialog's preview must not show the member's own), there is no RSVP control
+   * (LAB-3636), and nothing asks to sign in or opens the attendee list.
    */
   embed?: boolean;
 }
@@ -281,7 +280,7 @@ function EventDrawerContainer({
       onSave={onSave}
       onGoing={onGoing}
       onSignIn={onSignIn}
-      rsvpHref={embed ? allEventsEventHref(eventUid) : undefined}
+      embed={embed}
       sequence={sequence}
       animateIn={animateIn}
       onNavigate={
@@ -292,6 +291,7 @@ function EventDrawerContainer({
         })
       }
       onLinkCopied={() => analytics.onEventLinkCopied({ eventUid })}
+      onHostLink={(kind) => analytics.onEventHostLinkClicked({ surface: 'drawer', kind, eventUid, source })}
     />
   );
 }

@@ -177,7 +177,8 @@ export function toPreviewEvent(values: EventFormValues, uid = 'preview'): EventD
     image: values.logo ? (values.logo.kind === 'file' ? values.logo.previewUrl : values.logo.url) : null,
     focusAreas: Array.from(new Set(values.tags.map(toFocusAreaCode).filter((code): code is string => !!code))),
     tags: values.tags.filter((name) => !toFocusAreaCode(name)).map(toEventTag),
-    hosts: Array.from(new Set(hosts)),
+    // Typed names match nobody until the event is saved and the API reads it (LAB-3639).
+    hosts: Array.from(new Set(hosts), (name) => ({ name, match: null })),
     description: descriptionText(values.description) ? values.description : null,
     agenda: toAgendaDays(values.agenda ? { ...values.agenda } : null, timezone),
     // LAB-3451: the same links as the drawer draws for the stored event.

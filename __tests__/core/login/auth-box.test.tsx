@@ -118,6 +118,48 @@ describe('AuthBox', () => {
     expect(screen.getByTestId('auth-info-overlay')).toBeInTheDocument();
   });
 
+  /* Privy sends Google and GitHub back to the whole address, #login included. Opening the overlay then cleared
+     localStorage and signed Privy out while that sign-in was finishing: the visitor saw the dialog again and only a
+     second try worked (found on the partner sign-in page, LAB-3563). */
+  describe('a Google or GitHub sign-in that comes back to #login', () => {
+    const OAUTH_RETURN =
+      '/sign-in?backlink=%2Fx&privy_oauth_state=s&privy_oauth_provider=google&privy_oauth_code=c#login';
+
+    it('lets it finish instead of opening the overlay', () => {
+      setUrl(OAUTH_RETURN);
+      render(<AuthBox isLoggedIn={false} />);
+
+      expect(screen.getByTestId('privy-provider')).toBeInTheDocument();
+      expect(screen.queryByTestId('auth-info-overlay')).not.toBeInTheDocument();
+    });
+
+    it('keeps the overlay closed after Privy drops its parameters', () => {
+      setUrl(OAUTH_RETURN);
+      const { rerender } = render(<AuthBox isLoggedIn={false} />);
+
+      setUrl('/sign-in?backlink=%2Fx#login');
+      rerender(<AuthBox isLoggedIn={false} />);
+
+      expect(screen.queryByTestId('auth-info-overlay')).not.toBeInTheDocument();
+    });
+
+    it('opens the overlay for the next sign-in once this one has ended', () => {
+      applyReplaceToUrl();
+      setUrl(OAUTH_RETURN);
+      render(<AuthBox isLoggedIn={false} />);
+
+      act(() => {
+        authEvents.emit('auth:login-error', { error: 'exited_auth_flow' });
+      });
+      act(() => {
+        setUrl('/sign-in?backlink=%2Fx#login');
+        window.dispatchEvent(new Event('hashchange'));
+      });
+
+      expect(screen.getByTestId('auth-info-overlay')).toBeInTheDocument();
+    });
+  });
+
   it('takes the overlay down when the attempt ends without a session', () => {
     applyReplaceToUrl();
     render(<AuthBox isLoggedIn={false} />);

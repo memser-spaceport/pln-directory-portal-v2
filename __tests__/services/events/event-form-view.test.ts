@@ -148,7 +148,10 @@ describe('toPreviewEvent', () => {
       mode: 'Hybrid',
       address: 'Avenida da Liberdade 10',
       locationUrl: 'https://maps.test/x',
-      hosts: ['Protocol Labs', 'Ann'],
+      hosts: [
+        { name: 'Protocol Labs', match: null },
+        { name: 'Ann', match: null },
+      ],
       eventUrl: 'https://lu.ma/abc',
       description: '<h1>Hello</h1>',
       image: 'https://img/logo.png',

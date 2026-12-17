@@ -1,10 +1,10 @@
 'use client';
 
-import clsx from 'clsx';
 import { useEffect, useLayoutEffect, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import { CaretLeftIcon, CaretRightIcon } from '@/components/icons';
+import { PillSwitch, type PillSwitchOption } from '@/components/ui/PillSwitch';
 import type { AllEventsItem } from '@/services/events/all-events.types';
 
 import { MonthGrid } from './MonthGrid';
@@ -32,6 +32,11 @@ export interface CalendarJump {
   to: 'today' | 'past';
   seq: number;
 }
+
+const MODE_OPTIONS: PillSwitchOption<CalMode>[] = [
+  { value: 'week', label: 'Week' },
+  { value: 'month', label: 'Month' },
+];
 
 const sameMonth = (a: MonthRef, b: MonthRef) => a.year === b.year && a.month === b.month;
 
@@ -222,20 +227,18 @@ export function EventsCalendar({
   return (
     <div className={k.frame} data-testid="events-calendar">
       <div className={k.bar}>
-        <div className={k.modes} role="tablist" aria-label="Calendar mode">
-          {(['week', 'month'] as CalMode[]).map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="tab"
-              aria-selected={mode === m}
-              className={clsx(k.mode, mode === m && k.modeActive)}
-              onClick={() => switchMode(m)}
-            >
-              {m === 'month' ? 'Month' : 'Week'}
-            </button>
-          ))}
-        </div>
+        {/* The white under Week or Month is one pill that slides (PillSwitch, LAB-3660), as the toolbar's List | Calendar. */}
+        <PillSwitch
+          kind="tabs"
+          label="Calendar mode"
+          options={MODE_OPTIONS}
+          value={mode}
+          onChange={switchMode}
+          className={k.modes}
+          optionClassName={k.mode}
+          activeOptionClassName={k.modeActive}
+          pillClassName={k.modePill}
+        />
         {/* Week keeps its range as the heading; in Month the pill says the month, and the heading is for screen readers. */}
         <h3 className={mode === 'month' ? s.srOnly : k.label} aria-live="polite">
           {mode === 'month' ? monthLabel(month) : weekLabel(monday)}

@@ -84,7 +84,7 @@ export function CandidateCvModal({
   return (
     <Modal isOpen={!!candidate} onClose={onClose} ariaLabelledBy="candidate-cv-title" lockScroll className={s.container}>
       {candidate && (
-        <div className={clsx(cv.modal, s.frame)}>
+        <div className={cv.modal}>
           <Button style="link" variant="neutral" className={cv.closeButton} onClick={onClose} aria-label="Close CV">
             <CloseIcon />
           </Button>

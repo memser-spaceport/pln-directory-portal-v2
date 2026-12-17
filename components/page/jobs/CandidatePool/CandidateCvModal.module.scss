@@ -1,22 +1,8 @@
-@use 'styles/media';
-
-/* `Modal` caps its container at 600px. The PDF was drawn wider than that, so the
-   page scrolled sideways inside a dialog that still had room on the screen. */
+/* `Modal` caps its container at 600px. This card stops at 1100px. A narrower
+   window shrinks it so the page still fits. */
 .container.container {
-  max-width: calc(100vw - 48px);
-  width: calc(100vw - 48px);
-  height: calc(100dvh - 48px);
-
-  @include media.mobile-only {
-    max-width: 100%;
-    width: 100%;
-    height: calc(100dvh - 24px);
-  }
-}
-
-.frame {
-  height: 100%;
-  max-height: none;
+  width: min(1100px, calc(100vw - 48px));
+  max-width: min(1100px, calc(100vw - 48px));
 }
 
 .cvBar {

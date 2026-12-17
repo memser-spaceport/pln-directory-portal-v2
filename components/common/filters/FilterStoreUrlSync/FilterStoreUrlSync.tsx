@@ -37,6 +37,21 @@ interface Props {
    * replaced, not pushed, so Back does not return to the URL it rewrote.
    */
   normalizeParams?: (params: URLSearchParams) => URLSearchParams;
+  /**
+   * Called with the query string (no `?`) each time this writes the URL, after the push or replace. Under 'router'
+   * that is when the server starts rendering for the new params (Members times its loading skeleton from it).
+   */
+  onUrlWrite?: (search: string) => void;
+  /**
+   * 'router' only: called each time the URL changes and is about to be read into the store (back/forward, or one of
+   * our own writes landing), before any normalizing write.
+   */
+  onUrlRead?: () => void;
+  /**
+   * Shown in the children's place until the URL is read: in the server HTML and the first client render. A rail
+   * skeleton here keeps the rail's column in place, so the page does not move right when the rail appears (LAB-3658).
+   */
+  fallback?: ReactNode;
   children?: ReactNode;
 }
 
@@ -63,6 +78,9 @@ export function FilterStoreUrlSync(props: Props) {
     debounceTime = 0,
     refreshOnClear,
     normalizeParams,
+    onUrlWrite,
+    onUrlRead,
+    fallback = null,
     children,
   } = props;
 
@@ -77,26 +95,29 @@ export function FilterStoreUrlSync(props: Props) {
   // Memoized so it can't re-create `writeUrl` on every render.
   const keys = useMemo(() => trackedParams ?? store.trackedParams ?? [], [trackedParams, store]);
 
+  /** Reads the URL into the store; returns the query string (no `?`) the store now matches. */
   const readUrl = useCallback(
-    (search: string) => {
+    (search: string): string => {
       const read = new URLSearchParams(search);
       const normalized = normalizeParams ? normalizeParams(read) : read;
       setAllParams(normalized);
 
       const normalizedString = normalized.toString();
       if (normalizedString === read.toString()) {
-        return;
+        return normalizedString;
       }
 
       lastWritten.current = normalizedString;
       const url = normalizedString ? `${window.location.pathname}?${normalizedString}` : window.location.pathname;
       if (strategy === 'history') {
         window.history.replaceState(null, '', url);
-        return;
+      } else {
+        router.replace(url, { scroll: false });
       }
-      router.replace(url, { scroll: false });
+      onUrlWrite?.(normalizedString);
+      return normalizedString;
     },
-    [normalizeParams, setAllParams, strategy, router],
+    [normalizeParams, setAllParams, strategy, router, onUrlWrite],
   );
 
   useLayoutEffect(() => {
@@ -131,13 +152,17 @@ export function FilterStoreUrlSync(props: Props) {
     }
 
     lastObservedUrl.current = urlString;
-    readUrl(urlString);
-  }, [isHydrated, strategy, urlString, readUrl]);
+    // The URL is this one now, so the next write compares with it: re-picking the filters Back left is a new push.
+    onUrlRead?.();
+    lastWritten.current = readUrl(urlString);
+  }, [isHydrated, strategy, urlString, readUrl, onUrlRead]);
 
   useLayoutEffect(() => {
     if (!isHydrated || strategy !== 'history') return;
 
-    const onPopState = () => readUrl(window.location.search);
+    const onPopState = () => {
+      lastWritten.current = readUrl(window.location.search);
+    };
     window.addEventListener('popstate', onPopState);
 
     return () => window.removeEventListener('popstate', onPopState);
@@ -169,15 +194,15 @@ export function FilterStoreUrlSync(props: Props) {
 
     if (strategy === 'history') {
       window.history.pushState(null, '', url);
-      return;
-    }
+    } else {
+      router.push(url, { scroll: false });
 
-    router.push(url, { scroll: false });
-
-    if (_clearImmediate && refreshOnClear) {
-      router.refresh();
+      if (_clearImmediate && refreshOnClear) {
+        router.refresh();
+      }
     }
-  }, [params, keys, strategy, refreshOnClear, _clearImmediate, router]);
+    onUrlWrite?.(nextString);
+  }, [params, keys, strategy, refreshOnClear, _clearImmediate, router, onUrlWrite]);
 
   // Clearing is one deliberate action; it shouldn't wait out the typing debounce.
   useDebounce(
@@ -189,7 +214,7 @@ export function FilterStoreUrlSync(props: Props) {
     [params, _clearImmediate, isHydrated],
   );
 
-  if (!isHydrated) return null;
+  if (!isHydrated) return <>{fallback}</>;
 
   return <>{children}</>;
 }

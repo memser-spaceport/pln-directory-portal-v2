@@ -173,19 +173,99 @@ The pills, the collection cards, the "All members N" heading and the collection 
 
 ### Requirement: Loader while the list loads
 
-As on Teams, from the moment the viewer changes a pill, a collection card, a rail filter, the search or the sort until the server's list for those params arrives, the page SHALL show the panel skeleton (`ContentPanelSkeletonLoader`) in place of the toolbar and the list, with the global progress bar. The toolbar and the list SHALL stay mounted but hidden, so the mobile filter sheet stays open. Before the URL sync has read the URL into the filter store, no skeleton shows.
+From the moment the viewer changes a pill, a collection card, a rail filter, the search or the sort until the server's list for those params arrives, the page SHALL keep the old results (cards, empty result, invite prompt) on screen at half opacity, from 100ms after the change, with the global progress bar. The toolbar, search, pills and mobile filter bar SHALL not dim. The pills SHALL change at once; the cards, the "All members" heading and the pill header SHALL follow the new list (LAB-3650).
 
 #### Scenario: Pill pressed
 
 - **GIVEN** an admin on `/members` with the unfiltered list
+- **WHEN** they press Investors, the URL is written 700ms later, and the investors list arrives within 400ms of that
+- **THEN** the Investors pill is pressed at once, the old cards dim until the list arrives, then the investors fade in with their header, and no skeleton shows
+
+#### Scenario: Header waits for the list
+
+- **GIVEN** an admin on `/members` with the Founders list and its header
 - **WHEN** they press Investors
-- **THEN** the panel skeleton shows until the investors list arrives
+- **THEN** the "Founders" header stays over the dimmed founders until the investors list arrives, and then the "Investors" header shows with it
+
+### Requirement: Skeleton for a slow list
+
+When the list has not arrived 400ms after the filter sync writes the URL for the filters on screen (700ms after a change, at once for Clear), a skeleton without a toolbar row SHALL stand in for the results until the list arrives. The half opacity, the 400ms wait and the fades are shared with Teams and Projects, so a change to one applies to all three (LAB-3653). A newer change SHALL wait for its own URL write. The toolbar, search, pills and mobile filter bar SHALL stay on screen, so focus, typing and the mobile filter sheet survive a slow load (LAB-3650).
+
+#### Scenario: Slow connection
+
+- **GIVEN** a viewer on `/members` on a throttled connection
+- **WHEN** they turn on a rail filter
+- **THEN** the old cards dim, the skeleton fades in over them 400ms after the URL write (1100ms after the change) with its tiles where the cards were, and it fades out over the new results when they arrive
+
+#### Scenario: Typing across a slow load
+
+- **GIVEN** a viewer typing in the members search on a slow connection
+- **WHEN** they pause long enough for the skeleton to show, then type on
+- **THEN** the search keeps its focus and every character, and only the results area shows the skeleton
 
 #### Scenario: Mobile filter sheet
 
 - **GIVEN** a viewer on `/members` on a phone with the filter sheet open
 - **WHEN** they turn on a filter
-- **THEN** the panel skeleton shows behind the sheet, and the sheet stays open
+- **THEN** the results dim (or the skeleton shows) behind the sheet, and the sheet stays open
+
+### Requirement: Skeleton swap without an empty frame
+
+The skeleton SHALL fade in over 150ms on top of the dimmed results, which hide only once it has fully shown, and fade out over 150ms on top of the new results when they arrive, so no frame shows neither. A list that arrives while it is still fading in SHALL show at once. In the card grid its tiles SHALL sit in the cards' grid (columns, gaps, padding) at a card's height, so the swap does not move the grid (LAB-3650).
+
+#### Scenario: List arrives as the skeleton starts
+
+- **GIVEN** a viewer whose list arrives just after the skeleton starts to fade in
+- **WHEN** the list lands
+- **THEN** the skeleton goes and the new cards show, with no empty frame between the dimmed cards and the new ones
+
+### Requirement: Members page skeleton
+
+The members page SHALL have one skeleton, shaped like the page, and use it in three places: the route's loading screen, the slow filter change, and the next page on scroll. On the loading screen it SHALL show the toolbar (the phone title row and filter bar below 1024px), the results in the cards' own grid or list (the URL's view) with a first page of tiles, and the filter rail with the real sections at their heights and a few checkbox rows in each. Each grid tile SHALL be a member card's size (162px tall, 206px from 1024px, 230px for a signed-in viewer, whose cards show a location row) and each list tile a row's height (142px, 112px from 1024px), with bones where the avatar, name and lines are. While the next page loads, six of the same tiles SHALL sit in the cards' grid or list below the cards. When the cards land nothing SHALL move: the tiles and the rail sections SHALL be within 2px of the real cards and sections. The rail waits in the browser for the URL before it shows; until then the server HTML SHALL hold the rail skeleton in the rail's column, so the cards do not paint full width and move right when the rail appears. Below 1024px the phone filter bar also shows only in the browser (LAB-2888); until then the server HTML SHALL hold its skeleton in the bar's box, so the cards do not move down when it appears. The shimmer is the shared skeleton sweep (design-system) (LAB-3658).
+
+#### Scenario: First load on a slow connection
+
+- **GIVEN** a visitor opening `/members` on a slow connection
+- **WHEN** the page is still loading
+- **THEN** the toolbar, the filter rail and member-card tiles show where the page will be, and the cards replace the tiles without moving
+
+#### Scenario: Next page
+
+- **GIVEN** a visitor scrolled to the end of the loaded members
+- **WHEN** the next page loads
+- **THEN** six member-card tiles show below the cards, in their grid, until the cards arrive
+
+### Requirement: Only a new URL write starts the skeleton wait
+
+A URL write from before the list last matched the filters (before Back, on an earlier visit, or from a demo-day page) SHALL NOT start the skeleton wait. After Back or Forward, choosing the filters the viewer left SHALL write the URL again (LAB-3650).
+
+#### Scenario: Same filter after Back
+
+- **GIVEN** a viewer who turned on a rail filter, got its list, and went Back to the unfiltered list
+- **WHEN** they turn on the same filter again
+- **THEN** the URL is written again 700ms later, the old cards dim until then, and the skeleton shows only if the list has not arrived 400ms after that write
+
+### Requirement: Members page motion
+
+On the members page only transform and opacity SHALL animate, except the member card's hover ring (mouse only) and the filter controls' hover `border-color`, `background-color`, `color` and `filter`, all 150ms. New results and the next page of cards SHALL fade in over 150ms, all at once; the first cards of a list SHALL NOT. Search typing and keyboard actions SHALL not animate. Under reduced motion nothing SHALL animate, and the skeleton wait still applies (LAB-3650).
+
+#### Scenario: Reduced motion
+
+- **GIVEN** a viewer whose system asks for reduced motion
+- **WHEN** they change a filter on a slow connection
+- **THEN** the old cards dim and the skeleton shows at full opacity in their place 400ms after the URL write, with no fade either way
+
+The Grid/List view toggle's 150ms cross-fade is deferred: Members has no view toggle since LAB-3573. When one returns, it SHALL reuse LAB-3648's sliding pill.
+
+### Requirement: Filter sheet motion
+
+The mobile filter sheet (shared by Members, Teams, Projects, Deals, AI Apps, All Events and Jobs) and its backdrop SHALL come in together over 250ms on `cubic-bezier(0.23, 1, 0.32, 1)`. On close, the sheet SHALL slide down and fade out with its backdrop over 200ms, and SHALL stay mounted until then. For a viewer who asks for reduced motion, the sheet SHALL open and close at once (LAB-3650). From 768px the sheet is a centred dialog and SHALL NOT show the bottom sheet's drag handle (LAB-3653).
+
+#### Scenario: Sheet closed
+
+- **GIVEN** a viewer on a phone with the filter sheet open
+- **WHEN** they press Apply filters
+- **THEN** the sheet slides down and fades out with its backdrop, then leaves the page
 
 ### Requirement: Empty result
 

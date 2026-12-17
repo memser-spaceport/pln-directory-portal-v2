@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ConfirmDialog } from '@/components/core/ConfirmDialog/ConfirmDialog';
 import { FeedbackApiError, FeedbackType, TYPE_LABELS } from '@/services/plaa/feedback/feedback.types';
+import { lockBodyScroll } from '@/utils/body-scroll-lock';
 import { stripImageMetadata, validateScreenshotFile } from './screenshot.utils';
 
 const TYPES: FeedbackType[] = ['feature', 'bug', 'improvement'];
@@ -98,13 +99,12 @@ export default function FeedbackForm({
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const unlockScroll = lockBodyScroll();
     dialogRef.current?.showModal?.();
     (typeGroupRef.current?.querySelector<HTMLElement>('button') ?? titleRef.current)?.focus();
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       opener?.focus?.();
     };
   }, []);

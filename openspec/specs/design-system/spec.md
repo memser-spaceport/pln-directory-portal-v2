@@ -35,3 +35,41 @@ A copy item in a Share menu SHALL show the menu's green tick and "Link copied" f
 - **WHEN** the member presses "Copy link"
 - **THEN** the item says "Link copied" with a green tick, or "Copy failed" with the link icon, and the menu stays open
 - **AND** the share event goes out only when the copy succeeds
+
+### Requirement: The page does not shift sideways when its scrollbar comes and goes
+
+`body` is the page's scroll container (`html` and `body` are 100dvh tall). `body` SHALL reserve a stable scrollbar gutter (`scrollbar-gutter: stable`), so the content keeps the same width and x on a page that scrolls, a page that does not, and while a list swaps between a skeleton and a short result. `html` SHALL have no scrollbar gutter, because a gutter on both shows two strips (LAB-3650). Every page scroll lock (`Modal` `lockScroll`, `MobileDrawer`, the founder guides drawer, the projects and demo-day filter drawers, the mobile `DateRangePicker`, the fullscreen team news archive, the alignment-assets feedback form, the give-kudos modal and the mobile filter sheet `MobileFilterWrapper`) SHALL hide overflow on `body`, not on `html`, so the one gutter stays where the scrollbar was. These locks SHALL share one counted lock (`lockBodyScroll` in `utils/body-scroll-lock.ts`, or `useBodyScrollLock`): the first lock saves `body`'s inline overflow, gutter and padding, and only the last unlock puts them back, so overlapping locks may end in any order or in one render. Without `scrollbar-gutter` support, the lock SHALL pad `body` by its scrollbar's width instead.
+
+#### Scenario: A short result and back
+
+- **GIVEN** a browser with classic (non-overlay) scrollbars
+- **WHEN** the member filters a long list to a short result, and back
+- **THEN** the page content keeps the same x, and the right edge shows one gutter strip in both states
+
+#### Scenario: A drawer or modal locks the page
+
+- **WHEN** a drawer or a `lockScroll` modal opens over a page, and closes
+- **THEN** the page behind does not scroll and does not shift, and there is never more than one gutter strip
+
+#### Scenario: Two locks end out of order
+
+- **GIVEN** two `lockScroll` modals are open, one over the other
+- **WHEN** the lower one closes first (or both close in one render), and then the other
+- **THEN** the page stays locked while either is open, and scrolls again after the last one closes
+
+#### Scenario: The mobile filter sheet locks body, not html
+
+- **GIVEN** the mobile filter sheet (`MobileFilterWrapper`, a Base UI dialog) on Members, Teams, Deals, AI Apps, All Events or Jobs
+- **WHEN** the member opens it and wheels over the scrollbar strip, the backdrop or the sheet
+- **THEN** the page behind does not move: the sheet takes the counted `body` lock, and its dialog runs with `modal="trap-focus"` so Base UI's own lock never changes `html`
+- **AND** focus stays trapped in the sheet, and Escape, a backdrop press, X and Apply filters still close it
+
+### Requirement: One skeleton sweep
+
+Page skeletons built from `components/common/skeleton` (`Bone`, `Sweep`, `skeletonSurface`, `FilterRailSkeleton`) SHALL use the one shared sweep: a light band that moves across with `transform` only, 1600ms per pass, linear, for ever, from one `@keyframes` (`skeletonSweep`). A card tile or the filter rail SHALL carry one sweep across its whole surface; a bone on the page background carries its own. No page skeleton SHALL define its own shimmer, animation or transition. Under reduced motion there SHALL be no sweep; the bones stay still. The members, teams and projects pages use it (LAB-3658); the generic loaders (`ContentPanelSkeletonLoader`, `FiltersPanelSkeletonLoader`, `CardsLoader`, `ListLoader`) are unchanged.
+
+#### Scenario: Reduced motion
+
+- **GIVEN** a viewer with reduced motion on
+- **WHEN** a members, teams or projects skeleton shows
+- **THEN** its bones show with no moving band

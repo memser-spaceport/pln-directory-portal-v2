@@ -1,7 +1,8 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AdminFilters } from '../../../AdminFilters';
 import { useFilterStore } from '@/services/members/store';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import s from './AdminFiltersDrawer.module.scss';
 
 const CloseIcon = () => (
@@ -18,18 +19,8 @@ interface AdminFiltersDrawerProps {
 export const AdminFiltersDrawer: React.FC<AdminFiltersDrawerProps> = ({ isOpen, onClose }) => {
   const { clearParams } = useFilterStore();
 
-  // Prevent body scroll when drawer is open
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
+  // Prevent page scroll when drawer is open (shared counted lock).
+  useBodyScrollLock(isOpen);
 
   const handleClearAll = () => {
     clearParams();

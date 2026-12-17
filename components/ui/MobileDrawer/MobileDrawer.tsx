@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom';
 import styles from './MobileDrawer.module.scss';
 import { clsx } from 'clsx';
 
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
+
 interface MobileDrawerProps {
   isOpen: boolean;
   onClose: () => void;
@@ -14,7 +16,14 @@ interface MobileDrawerProps {
   className?: string;
 }
 
-export const MobileDrawer: React.FC<MobileDrawerProps> = ({ isOpen, onClose, title, headerAction, children, className }) => {
+export const MobileDrawer: React.FC<MobileDrawerProps> = ({
+  isOpen,
+  onClose,
+  title,
+  headerAction,
+  children,
+  className,
+}) => {
   // Handle escape key
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
@@ -25,15 +34,15 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({ isOpen, onClose, tit
 
     if (isOpen) {
       document.addEventListener('keydown', handleEscape);
-      // Prevent body scroll when drawer is open
-      document.body.style.overflow = 'hidden';
     }
 
     return () => {
       document.removeEventListener('keydown', handleEscape);
-      document.body.style.overflow = '';
     };
   }, [isOpen, onClose]);
+
+  // Prevent page scroll when drawer is open (shared counted lock).
+  useBodyScrollLock(isOpen);
 
   if (!isOpen) return null;
 

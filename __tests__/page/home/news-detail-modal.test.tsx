@@ -131,14 +131,17 @@ describe('NewsDetailModal', () => {
     expect(screen.queryByText(/written by AI/)).not.toBeInTheDocument();
   });
 
-  it('locks root scroll while open and restores the previous value on unmount', () => {
-    const root = document.documentElement;
-    root.style.overflow = 'auto';
+  // body is the page's scroll container, so the lock hides overflow there and
+  // leaves html alone (a gutter or lock on html would add a second strip).
+  it('locks page (body) scroll while open and restores the previous value on unmount', () => {
+    const { body, documentElement: root } = document;
+    body.style.overflow = 'auto';
     const { unmount } = render(<NewsDetailModal item={makeItem()} onClose={jest.fn()} onUpvoteToggle={jest.fn()} />);
-    expect(root.style.overflow).toBe('hidden');
+    expect(body.style.overflow).toBe('hidden');
+    expect(root.style.overflow).toBe('');
     unmount();
-    expect(root.style.overflow).toBe('auto');
-    root.style.overflow = '';
+    expect(body.style.overflow).toBe('auto');
+    body.style.overflow = '';
   });
 
   it('moves focus to the close button on open', () => {

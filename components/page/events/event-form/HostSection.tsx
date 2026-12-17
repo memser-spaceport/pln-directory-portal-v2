@@ -6,9 +6,12 @@ import { useFormContext } from 'react-hook-form';
 
 import { FormField } from '@/components/form/FormField';
 import { TrashIcon } from '@/components/icons';
+import { sameHostName } from '@/services/events/event-hosts';
 import type {
   EventFormCoHost,
   EventFormHostLink,
+  EventFormLinkRestore,
+  EventFormRowLink,
   EventFormValues,
   HostSuggestion,
 } from '@/services/events/event-submission.types';
@@ -25,12 +28,14 @@ import c from './HostSection.module.scss';
  *
  * Each name suggests directory members and teams as a person types (LAB-3655), leaving out what the other rows already
  * hold. A pick fills the name and links the row to that member or team (`hostLink`, `coHosts[i].link`); the field then
- * shows its picture. Any edit of that name clears the link, so typed text is free text again, and any name can still
+ * shows its picture. An edit of that name clears the link, so typed text is free text again, unless it ends on the
+ * picked or loaded name, which brings that link back (`hostLinkRestore`, `coHosts[i].linkRestore`). Any name can still
  * be typed and sent.
  */
 export function HostSection() {
   const {
     watch,
+    getValues,
     setValue,
     clearErrors,
     formState: { errors },
@@ -60,6 +65,11 @@ export function HostSection() {
     image: suggestion.image,
   });
 
+  // An edit of a row's name: free text (null), unless it ends on the name the row was picked or loaded with, which
+  // brings that link back.
+  const linkAfterEdit = (text: string, restore: EventFormLinkRestore | undefined): EventFormRowLink =>
+    restore && sameHostName(text, restore.name) ? restore.link : null;
+
   const remove = (index: number) => {
     write(coHosts.filter((_, at) => at !== index));
     // The rows after the removed one move up, so their messages no longer point at them.
@@ -88,8 +98,10 @@ export function HostSection() {
             exclude={otherRows(0)}
             listLabel="Host name suggestions"
             onPick={(suggestion) => {
+              const link = linkOf(suggestion);
               setValue('hostName', suggestion.name, { shouldDirty: true });
-              setValue('hostLink', linkOf(suggestion), { shouldDirty: true });
+              setValue('hostLink', link, { shouldDirty: true });
+              setValue('hostLinkRestore', { name: suggestion.name, link }, { shouldDirty: true });
               clearErrors('hostName');
             }}
           >
@@ -104,8 +116,10 @@ export function HostSection() {
                 rules={{
                   onChange: (event: ChangeEvent<HTMLInputElement>) => {
                     clearErrors('hostName');
-                    // Typed text is free text: the name no longer comes from the picked profile.
-                    setValue('hostLink', null, { shouldDirty: true });
+                    // Typed text is free text, unless it is the picked or loaded name again.
+                    setValue('hostLink', linkAfterEdit(event.target.value, getValues('hostLinkRestore')), {
+                      shouldDirty: true,
+                    });
                     onType(event.target.value);
                   },
                 }}
@@ -139,9 +153,14 @@ export function HostSection() {
                       describedBy={rowErrors?.name ? coHostErrorId(index) : undefined}
                       exclude={otherRows(index + 1)}
                       listLabel={`Co-host ${index + 1} name suggestions`}
-                      onPick={(suggestion) =>
-                        update(index, { name: suggestion.name, link: linkOf(suggestion) }, 'name')
-                      }
+                      onPick={(suggestion) => {
+                        const link = linkOf(suggestion);
+                        update(
+                          index,
+                          { name: suggestion.name, link, linkRestore: { name: suggestion.name, link } },
+                          'name',
+                        );
+                      }}
                     >
                       {(combobox, onType, picture) => (
                         <>
@@ -156,8 +175,12 @@ export function HostSection() {
                             disabled={busy}
                             {...combobox}
                             onChange={(event) => {
-                              // Typed text is free text: the name no longer comes from the picked profile.
-                              update(index, { name: event.target.value, link: null }, 'name');
+                              // Typed text is free text, unless it is the picked or loaded name again.
+                              update(
+                                index,
+                                { name: event.target.value, link: linkAfterEdit(event.target.value, row.linkRestore) },
+                                'name',
+                              );
                               onType(event.target.value);
                             }}
                           />

@@ -115,6 +115,8 @@ describe('toEditableEvent: host links', () => {
       ),
     );
     expect(event.values.hostLink).toEqual({ kind: 'member', uid: 'm1', image: 'https://img.test/ada.png' });
+    // What typing "Ada Lovelace" back after an edit restores.
+    expect(event.values.hostLinkRestore).toEqual({ name: 'Ada Lovelace', link: event.values.hostLink });
   });
 
   it('keeps the generated mark (no image) for a link whose match is another profile or missing', () => {
@@ -167,14 +169,17 @@ describe('toEditableEvent: host links', () => {
         },
       ),
     );
+    const adaLink = { kind: 'member', uid: 'm1', image: 'https://img.test/ada.png' } as const;
+    const otherAda = { kind: 'member', uid: 'm3', image: null } as const;
     expect(event.values.coHosts).toEqual([
+      { name: 'Ada Lovelace', email: 'a1@pl.xyz', link: adaLink, linkRestore: { name: 'Ada Lovelace', link: adaLink } },
+      { name: 'Free Text', email: '', link: undefined, linkRestore: { name: 'Free Text', link: undefined } },
       {
-        name: 'Ada Lovelace',
-        email: 'a1@pl.xyz',
-        link: { kind: 'member', uid: 'm1', image: 'https://img.test/ada.png' },
+        name: 'ada lovelace',
+        email: 'a2@pl.xyz',
+        link: otherAda,
+        linkRestore: { name: 'ada lovelace', link: otherAda },
       },
-      { name: 'Free Text', email: '', link: undefined },
-      { name: 'ada lovelace', email: 'a2@pl.xyz', link: { kind: 'member', uid: 'm3', image: null } },
     ]);
   });
 
@@ -210,7 +215,7 @@ describe('toEditableEvent: host links', () => {
         { coHosts: [{ name: 'Grace Hopper', logo: null, link: { kind: 'member', uid: 'm2' } }] },
       ),
     );
-    expect(event.values.coHosts).toEqual([
+    expect(event.values.coHosts).toMatchObject([
       { name: 'Grace Hopper', email: '', link: { kind: 'member', uid: 'm2', image: null } },
     ]);
   });

@@ -465,7 +465,12 @@ describe('HostSection: co-host name suggestions', () => {
     await settle();
 
     expect(form.current.getValues('coHosts')).toEqual([
-      { name: 'Grace Hopper', email: '', link: { kind: 'member', uid: 'm2', image: null } },
+      {
+        name: 'Grace Hopper',
+        email: '',
+        link: { kind: 'member', uid: 'm2', image: null },
+        linkRestore: { name: 'Grace Hopper', link: { kind: 'member', uid: 'm2', image: null } },
+      },
     ]);
     expect(screen.queryByText('Co-host name is required')).not.toBeInTheDocument();
   });

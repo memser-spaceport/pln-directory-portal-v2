@@ -5,7 +5,8 @@ import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
 import { renderSection } from '@/components/page/events/event-form/EventForm.fixtures';
 import { HostSection } from '@/components/page/events/event-form/HostSection';
 import { searchHosts } from '@/services/events/event-submission.service';
-import type { HostSuggestion } from '@/services/events/event-submission.types';
+import { toEventBody } from '@/services/events/event-form';
+import type { EventFormValues, HostSuggestion } from '@/services/events/event-submission.types';
 
 /*
  * LAB-3655 step 2: a picked host or co-host stays linked to that member or team. The pick sets the row's link with its
@@ -42,6 +43,10 @@ const PL: HostSuggestion = {
 
 const ADA_LINK = { kind: 'member' as const, uid: 'm1', image: 'https://img.test/ada.png' };
 const PL_LINK = { kind: 'team' as const, uid: 't1', image: 'https://img.test/pl.png' };
+
+/** The request body for the form's values, with dates filled in (the sections under test have none). */
+const bodyOf = (values: EventFormValues) =>
+  toEventBody({ ...values, startDay: '2030-01-28', startTime: '09:00', endDay: '2030-01-28', endTime: '10:00' }, null);
 
 async function settle(ms = 0) {
   await act(async () => {
@@ -108,7 +113,14 @@ describe('HostSection: links', () => {
 
     await pick(coHostInput(1), 'Pro', 'Protocol Labs Team');
 
-    expect(form.current.getValues('coHosts')).toEqual([{ name: 'Protocol Labs', email: 'keep@pl.xyz', link: PL_LINK }]);
+    expect(form.current.getValues('coHosts')).toEqual([
+      {
+        name: 'Protocol Labs',
+        email: 'keep@pl.xyz',
+        link: PL_LINK,
+        linkRestore: { name: 'Protocol Labs', link: PL_LINK },
+      },
+    ]);
     // The host row was not touched: its link stays unknown, so nothing is sent for it.
     expect(form.current.getValues('hostLink')).toBeUndefined();
     const picture = pictureOf(coHostInput(1))!;
@@ -127,7 +139,7 @@ describe('HostSection: links', () => {
     expect(pictureOf(hostInput())).toHaveAttribute('src', getDefaultAvatar('Grace Hopper'));
   });
 
-  it('clears the host link on any edit of the name: typed text is free text again', async () => {
+  it('clears the host link on an edit of the name: typed text is free text again', async () => {
     const { form } = renderSection(<HostSection />);
     await pick(hostInput(), 'Ada', 'Ada Lovelace Protocol Labs');
 
@@ -137,9 +149,78 @@ describe('HostSection: links', () => {
     expect(pictureOf(hostInput())).toBeNull();
     expect(hostInput()).not.toHaveAttribute('aria-describedby');
     expect(screen.queryByText(/Linked to/)).toBeNull();
-    // Typing the picked name back by hand does not link it again.
-    fireEvent.change(hostInput(), { target: { value: 'Ada Lovelace' } });
+    expect(bodyOf(form.current.getValues()).hostLink).toBeNull();
+  });
+
+  it('brings the picked host link and picture back when an edit ends on the picked name', async () => {
+    const { form } = renderSection(<HostSection />);
+    await pick(hostInput(), 'Ada', 'Ada Lovelace Protocol Labs');
+
+    fireEvent.change(hostInput(), { target: { value: 'Ada Lovelacex' } });
     expect(form.current.getValues('hostLink')).toBeNull();
+    fireEvent.change(hostInput(), { target: { value: 'Ada Lovelace' } });
+
+    expect(form.current.getValues('hostLink')).toEqual(ADA_LINK);
+    expect(pictureOf(hostInput())).toHaveAttribute('src', 'https://img.test/ada.png');
+    expect(hostInput()).toHaveAccessibleDescription("Linked to Ada Lovelace's profile");
+    expect(bodyOf(form.current.getValues()).hostLink).toEqual({ kind: 'member', uid: 'm1' });
+    // Trimmed and in any case, as the backend compares names.
+    fireEvent.change(hostInput(), { target: { value: ' ada lovelace ' } });
+    expect(form.current.getValues('hostLink')).toEqual(ADA_LINK);
+    // A different name is free text.
+    fireEvent.change(hostInput(), { target: { value: 'Grace Hopper' } });
+    expect(form.current.getValues('hostLink')).toBeNull();
+  });
+
+  it('brings a loaded host link back after a typed-and-reverted edit, and an unknown one back to unknown', async () => {
+    const { form } = renderSection(<HostSection />, {
+      values: {
+        hostName: 'Ada Lovelace',
+        hostLink: ADA_LINK,
+        hostLinkRestore: { name: 'Ada Lovelace', link: ADA_LINK },
+        coHosts: [
+          {
+            name: 'Hidden Member',
+            email: '',
+            link: undefined,
+            linkRestore: { name: 'Hidden Member', link: undefined },
+          },
+        ],
+      },
+    });
+
+    fireEvent.change(hostInput(), { target: { value: 'Ada Lovelacex' } });
+    fireEvent.change(hostInput(), { target: { value: 'Ada Lovelace' } });
+    fireEvent.change(coHostInput(1), { target: { value: 'Hidden Membe' } });
+    expect(form.current.getValues('coHosts')[0].link).toBeNull();
+    fireEvent.change(coHostInput(1), { target: { value: 'Hidden Member' } });
+
+    expect(pictureOf(hostInput())).toHaveAttribute('src', 'https://img.test/ada.png');
+    const body = bodyOf(form.current.getValues());
+    expect(body.hostLink).toEqual({ kind: 'member', uid: 'm1' });
+    // The hidden profile's link was never known: the reverted row sends no key, so the backend keeps it.
+    expect('link' in body.coHosts![0]).toBe(false);
+  });
+
+  it('brings a picked co-host link back when an edit ends on the picked name, and not on another row', async () => {
+    const { form } = renderSection(<HostSection />, {
+      values: {
+        coHosts: [
+          { name: '', email: '', link: null },
+          { name: 'Protocol La', email: '', link: null },
+        ],
+      },
+    });
+    await pick(coHostInput(1), 'Pro', 'Protocol Labs Team');
+
+    fireEvent.change(coHostInput(1), { target: { value: 'Protocol Lab' } });
+    fireEvent.change(coHostInput(1), { target: { value: 'Protocol Labs' } });
+    // Row 2 was never linked: the name picked in row 1 gives it nothing.
+    fireEvent.change(coHostInput(2), { target: { value: 'Protocol Labs' } });
+
+    expect(form.current.getValues('coHosts').map((row) => row.link)).toEqual([PL_LINK, null]);
+    expect(pictureOf(coHostInput(1))).toHaveAttribute('src', 'https://img.test/pl.png');
+    expect(pictureOf(coHostInput(2))).toBeNull();
   });
 
   it('clears only the edited co-host row’s link', async () => {

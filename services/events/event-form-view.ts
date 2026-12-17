@@ -109,7 +109,9 @@ function coHostRows(rows: (EventBodyCoHost | null | undefined)[], parties: Event
     const name = text(row?.name);
     const at = parties.findIndex((party, i) => !used.has(i) && sameName(text(party?.name), name));
     if (at >= 0) used.add(at);
-    return { name, email: text(row?.email), link: at >= 0 ? formLink(parties[at]) : undefined };
+    const link = at >= 0 ? formLink(parties[at]) : undefined;
+    // Typing this name back after an edit brings the loaded link (or its unknown state) back.
+    return { name, email: text(row?.email), link, linkRestore: { name, link } };
   });
 }
 
@@ -126,6 +128,7 @@ export function toEditableEvent(raw: EventEditResponse): EditableEvent {
   const hasPlace = !!address && (address.latitude != null || !!text(address.city));
   const coHosts: (EventBodyCoHost | null | undefined)[] = raw.coHosts ?? details?.coHosts ?? [];
   const hostName = text(raw.hostName) || text(details?.host?.name);
+  const hostLink = hostName && sameName(text(details?.host?.name), hostName) ? formLink(details?.host) : undefined;
   const tags = raw.tags ?? (details?.tags ?? []).map((tag) => tag.name);
 
   const values: EventFormValues = {
@@ -159,7 +162,8 @@ export function toEditableEvent(raw: EventEditResponse): EditableEvent {
     hostName,
     hostEmail: text(raw.hostEmail),
     // The saved links, so an edit sends them back as they are (LAB-3655).
-    hostLink: hostName && sameName(text(details?.host?.name), hostName) ? formLink(details?.host) : undefined,
+    hostLink,
+    hostLinkRestore: { name: hostName, link: hostLink },
     coHosts: coHostRows(coHosts, details?.coHosts ?? []),
     websiteUrl: text(raw.websiteUrl),
     socialHandles: fromContactInfos(raw.contactInfos),

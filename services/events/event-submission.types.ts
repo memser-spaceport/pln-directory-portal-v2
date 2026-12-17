@@ -175,10 +175,20 @@ export interface EventFormHostLink extends EventHostLink {
  */
 export type EventFormRowLink = EventFormHostLink | null | undefined;
 
+/**
+ * The last link a row was picked with or loaded with, and the name it belongs to (form only, never sent). An edit that
+ * ends on that name again (trimmed, any case) brings the link back, picture included; any other name clears it.
+ */
+export interface EventFormLinkRestore {
+  name: string;
+  link: EventFormHostLink | undefined;
+}
+
 export interface EventFormCoHost {
   name: string;
   email: string;
   link?: EventFormRowLink;
+  linkRestore?: EventFormLinkRestore;
 }
 
 export interface EventFormSocialHandle {
@@ -230,6 +240,8 @@ export interface EventFormValues {
   hostEmail: string;
   /** The host row's link; see `EventFormRowLink`. */
   hostLink?: EventFormRowLink;
+  /** What an edit back to the picked or loaded host name restores; see `EventFormLinkRestore`. */
+  hostLinkRestore?: EventFormLinkRestore;
   coHosts: EventFormCoHost[];
   /** Edit page only. */
   websiteUrl: string;

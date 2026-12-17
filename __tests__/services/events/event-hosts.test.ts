@@ -138,6 +138,28 @@ describe('toEventDetail hosts (detail API)', () => {
     ]);
   });
 
+  it('LAB-3655: drops an unmatched host named like a matched one, in either order', () => {
+    const ada = { kind: 'member', uid: 'm1', image: null } as const;
+    const otherAda = { kind: 'member', uid: 'm3', image: null } as const;
+    const matched = { name: 'Ada Lovelace', match: ada };
+    const unmatched = { name: 'ada lovelace', match: null };
+    const opts = { ignoreCase: true, byMatch: true };
+    expect(uniqueHosts([unmatched, matched], opts)).toEqual([{ name: 'Ada Lovelace', match: ada }]);
+    expect(uniqueHosts([matched, unmatched], opts)).toEqual([{ name: 'Ada Lovelace', match: ada }]);
+    // Two matched namesakes both stay, wherever the unmatched one sits.
+    expect(uniqueHosts([unmatched, matched, { name: 'Ada Lovelace', match: otherAda }], opts)).toEqual([
+      { name: 'Ada Lovelace', match: ada },
+      { name: 'Ada Lovelace', match: otherAda },
+    ]);
+    // Through the drawer mapper too.
+    expect(
+      detail({
+        host: { name: 'Ada Lovelace', logo: null, match: null },
+        coHosts: [{ name: 'Ada Lovelace', logo: null, match: ada }],
+      }).hosts,
+    ).toEqual([{ name: 'Ada Lovelace', match: ada }]);
+  });
+
   it('LAB-3655: keeps the All Events lists by name, as before', () => {
     const ada = { kind: 'member', uid: 'm1', image: null } as const;
     const otherAda = { kind: 'member', uid: 'm3', image: null } as const;

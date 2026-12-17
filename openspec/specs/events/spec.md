@@ -193,7 +193,7 @@ A host with no match SHALL show as its name in plain text, with no picture and n
 
 ### Requirement: Hosted by shows each person once
 
-The drawer's "Hosted by" SHALL show a matched host once per member or team, so two people with the same name both show, each linking to their own profile, and one profile named twice shows once (LAB-3655). A host with no match SHALL be left out when its name, in any case, already shows. The All Events lists SHALL keep one host per name, as before.
+The drawer's "Hosted by" SHALL show a matched host once per member or team, so two people with the same name both show, each linking to their own profile, and one profile named twice shows once (LAB-3655). A host with no match SHALL be left out when a matched host has its name (in any case), wherever either comes, or when an earlier unmatched host has it. The All Events lists SHALL keep one host per name, as before.
 
 #### Scenario: Two people with one name
 
@@ -1637,13 +1637,7 @@ A visitor SHALL be able to send any typed host or co-host name without picking a
 
 ### Requirement: A picked host stays linked
 
-Picking a suggestion SHALL link that row to the picked member or team, and Submit and Save as draft SHALL send it as `hostLink` and `coHosts[i].link` (`{ kind, uid }`). Any edit of a row's name SHALL clear its link and send `null`. A row whose link was never set or read SHALL send no link key, so the backend keeps what it stored. Removing a co-host SHALL remove its link; Add Co-Host SHALL start a row with none. The picture SHALL NOT be sent.
-
-#### Scenario: A pick, then a typed change
-
-- **GIVEN** the visitor picked "Ada Lovelace" (member m1) as the host
-- **WHEN** they type one more letter in the host name
-- **THEN** the host has no link, and the event is sent with `hostLink: null`
+Picking a suggestion SHALL link that row to the picked member or team, and Submit and Save as draft SHALL send it as `hostLink` and `coHosts[i].link` (`{ kind, uid }`). A row whose link was never set or read SHALL send no link key, so the backend keeps what it stored. Removing a co-host SHALL remove its link; Add Co-Host SHALL start a row with none. The picture SHALL NOT be sent.
 
 #### Scenario: A sent link
 
@@ -1656,6 +1650,22 @@ Picking a suggestion SHALL link that row to the picked member or team, and Submi
 - **GIVEN** an event whose host is linked to a member who is now hidden, so the event read gives no link
 - **WHEN** its submitter changes the description and saves
 - **THEN** the event is sent with no `hostLink` key, and the stored link stays
+
+### Requirement: An edit of a linked host name
+
+An edit that leaves a row's name other than the name it was picked or loaded with (trimmed, any case) SHALL clear its link and send `null`. An edit back to that name SHALL bring the link and its picture back; for a loaded link the form could not read, it SHALL send no link key again.
+
+#### Scenario: A pick, then a typed change
+
+- **GIVEN** the visitor picked "Ada Lovelace" (member m1) as the host
+- **WHEN** they type one more letter in the host name
+- **THEN** the host has no link, and the event is sent with `hostLink: null`
+
+#### Scenario: A typed letter, then deleted
+
+- **GIVEN** the visitor picked "Ada Lovelace" (member m1) as the host
+- **WHEN** they type one more letter and delete it
+- **THEN** her picture shows again and the event is sent with `hostLink: { kind: "member", uid: "m1" }`
 
 ### Requirement: The edit form keeps saved host links
 

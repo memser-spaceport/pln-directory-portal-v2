@@ -73,3 +73,16 @@ Page skeletons built from `components/common/skeleton` (`Bone`, `Sweep`, `skelet
 - **GIVEN** a viewer with reduced motion on
 - **WHEN** a members, teams or projects skeleton shows
 - **THEN** its bones show with no moving band
+
+### Requirement: A label swap keeps the control's width
+
+The labels SHALL share one grid cell in `common/TextSwap` (LAB-3481). The control SHALL reserve the width of its longest label. The next label SHALL slide up in 220ms. The previous label SHALL slide down in 220ms. With reduced motion the labels SHALL fade. Only the active label SHALL be visible to assistive technology.
+
+`FollowButton`, a labelled `CopyButton`, the digest Copy link, and the team "I'm interested" button SHALL use this component. Copy SHALL keep the two-second state from LAB-3480. The digest SHALL announce "Link copied". Icon-only controls SHALL stay icon-only.
+
+#### Scenario: Following a team
+
+- **WHEN** the member presses Follow
+- **THEN** the control shows Following and keeps its width
+- **AND** Unfollow shows only after the pointer leaves and returns
+- **AND** the accessible name starts with the visible label

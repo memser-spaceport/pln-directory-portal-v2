@@ -31,6 +31,7 @@ Treat this repository as a **Next.js frontend monolith** using the App Router.
   - `components/ui/`: reusable presentational primitives
   - `components/common/`: shared building blocks (`Badge`, `Button`, `Modal`, `Tabs`, ...)
   - `components/form/`: form-specific building blocks
+  - Use `common/TextSwap` to keep the width of controls whose labels change (LAB-3481).
   - `components/icons/`: icon components
 - `services/`
   - Primary business/data access layer (`*.service.ts`)

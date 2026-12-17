@@ -858,3 +858,29 @@ The View job button SHALL stay on the row when the owner menu is shown, on the J
 - **WHEN** a team lead presses Bring back and the API answers CLOSED
 - **THEN** the row shows the Closed Badge
 - **AND** the row menu shows neither Mark inactive nor Bring back
+
+### Requirement: Candidate pool
+
+A Directory Admin, or a current team lead of a PL Portfolio team, SHALL open the candidate pool at `/jobs/candidates`. Any other visitor SHALL leave the page without seeing pool data. A signed-out visitor SHALL go to sign-in. An ineligible signed-in member SHALL go to `/jobs`.
+
+The Job Board nav item SHALL be a menu of Jobs and Candidates for a viewer who can open the pool, on desktop and on the mobile bar. Every other viewer SHALL keep a plain Job Board link. A PL Infra member who can open the pool SHALL find Jobs and Candidates in More.
+
+The pool SHALL list eligible Job Aspirants from `GET /v1/candidate-pool`. The default order SHALL be profile completeness, then joined date. The viewer SHALL also sort by newest. The rail SHALL offer search, the viewer's open roles, skills, job search status, and country. It SHALL NOT offer workplace type or relocation. A role filter SHALL match keywords in the profile and CV text. It SHALL NOT show a score.
+
+Each row SHALL show the photo, name, job search status, role, company, years, location, up to three skills, joined date, CV or "No CV", and Reach out. The row SHALL NOT show what the person is looking for. An empty pool SHALL say "No candidates yet". A filter that matches nobody SHALL say "No candidates found" and offer to clear the filters.
+
+CV SHALL open the stored file for people who have one, and SHALL step through those people. Reach out SHALL send one message, of 1 to 1000 characters, and SHALL confirm with a toast. Opening a person SHALL show their member profile, job search status, and CV in place, and SHALL step through the current list.
+
+#### Scenario: An eligible lead opens the pool
+
+- **GIVEN** a current PL Portfolio team lead
+- **WHEN** the lead opens `/jobs/candidates`
+- **THEN** the page lists eligible Job Aspirants
+- **AND** the Job Board menu shows Jobs and Candidates
+
+#### Scenario: A member who cannot open the pool
+
+- **GIVEN** a signed-in member who is not a Directory Admin and not a current PL Portfolio team lead
+- **WHEN** the member opens `/jobs/candidates`
+- **THEN** the app sends the member to `/jobs`
+- **AND** the page does not render pool rows

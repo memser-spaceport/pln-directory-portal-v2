@@ -51,3 +51,19 @@ Below 1024px the toolbar's Filters button SHALL open the projects filters in the
 - **GIVEN** a visitor on a phone with the projects filter sheet open
 - **WHEN** they turn on "New Projects"
 - **THEN** the sheet stays open while the list behind it dims and reloads, and "Apply filters" closes it
+
+### Requirement: Projects list requests
+
+The server's render for the URL SHALL be the list's page 1: the browser SHALL NOT fetch page 1 again, on load, after a filter change, after a server refresh of the page or when the tab is focused again. The browser SHALL fetch only the next page, one page per scroll to the bottom. A page left open SHALL make no list or page requests on its own (LAB-3659).
+
+#### Scenario: Idle page
+
+- **GIVEN** a signed-out visitor on `/projects`
+- **WHEN** they leave the page open for a minute
+- **THEN** the page sends no list request and no page refresh
+
+#### Scenario: Scroll
+
+- **GIVEN** a visitor on `/projects` with more than one page of projects
+- **WHEN** they scroll to the bottom of the list
+- **THEN** the browser fetches page 2 once and its projects show below the first page

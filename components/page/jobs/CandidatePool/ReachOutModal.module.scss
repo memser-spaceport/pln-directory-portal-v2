@@ -1,0 +1,57 @@
+@use 'styles/media';
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.headerText {
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.icon {
+  margin: 0;
+  flex-shrink: 0;
+  color: var(--foreground-brand-primary, #1b4dff);
+}
+
+.left {
+  text-align: left;
+}
+
+.action {
+  flex: 1;
+}
+
+.card.card {
+  max-width: 560px;
+  padding: 24px;
+  max-height: calc(100dvh - 32px);
+
+  @include media.tablet-landscape {
+    max-height: calc(100dvh - 48px);
+  }
+
+  @include media.mobile-only {
+    max-width: none;
+    padding: 20px;
+  }
+}
+
+.form {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  overflow-y: auto;
+}

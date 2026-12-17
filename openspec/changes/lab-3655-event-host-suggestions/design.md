@@ -1,0 +1,25 @@
+## Context
+
+The venue field already has a suggestion combobox (`VenueField.tsx`). The host name is a react-hook-form `FormField` registered as `hostName`; co-host names are plain inputs written through `setValue('coHosts', ...)`. There is no Figma for this list.
+
+## Decisions
+
+### D1. One `HostNameField` with a render prop
+
+`HostNameField` owns the lookup, the list and the keyboard, and hands the input its combobox props plus an `onType(text)` callback. The host row keeps its `FormField` (still registered as `hostName`; `onType` runs from the register `onChange` rule), and each co-host row keeps its plain input. A pick calls `onPick(name)`: the host row does `setValue('hostName', name, { shouldDirty: true })` and clears its message; a co-host row goes through the existing `change()`, which also clears that row's message.
+
+### D2. The lookup
+
+`searchHosts` asks nothing under 2 characters (code points, as the API counts) and drops malformed items (unknown kind, no uid, no name; an empty image becomes null; a team never has a team line). `useHostSuggestions` mirrors `usePlaceSuggestions`: key `[EVENT_HOSTS, text]`, `keepPreviousData`, 60 s `staleTime`, no retry. The component shows an answer only when it is for the text in the field and is not a placeholder, so an answer for older text never shows. The 300 ms pause keeps the calls under the API's limit of 10 per second.
+
+### D3. Design calls (no Figma; Polina to review)
+
+- The list reuses the venue list's box, shadow, 4px padding and the brand-soft active row.
+- Row: 24px picture, 8px gap, 8px 10px padding, min height 40px, 44px under 640px.
+- Picture: as the drawer's matched-host mark, at 24px. A member's photo is round with `object-fit: cover`; a team's logo is a square with 4px corners and `contain` on white, with a hairline border. With no image, the generated mark (`getDefaultAvatar(name)`), as the drawer does. The backend report suggested initials; the drawer has no initials, so the mark wins.
+- Text: the name at 14/20 weight 500; the second line at 12/16 in `--foreground-neutral-secondary` (#455468, 7:1 on white). Long names wrap, as venue suggestions do; no ellipsis.
+- Motion: the list fades in from 4px above over 150 ms on ease-out-cubic, with no exit; nothing moves under reduced motion. The mouse hover highlight shows only for a fine pointer; the keyboard's active row always shows.
+
+## Risks
+
+- Two highlighted rows can show at once (keyboard active plus mouse hover). The venue list avoids that by moving the active row on hover; the brief asked for a CSS hover that only fine pointers get, so the two stay separate.

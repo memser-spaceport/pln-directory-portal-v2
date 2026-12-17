@@ -33,6 +33,18 @@ interface Props extends PropsWithChildren {
    * omit it there and the visible label goes on naming the input.
    */
   'aria-label'?: string;
+  /**
+   * Combobox wiring for a field with a suggestion list (the event form's host name, LAB-3655). Declared for the same
+   * reason as `aria-label`: `{...rest}` already reaches `Field.Control`.
+   */
+  role?: React.AriaRole;
+  autoComplete?: string;
+  onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
+  onFocus?: React.FocusEventHandler<HTMLInputElement>;
+  'aria-autocomplete'?: React.AriaAttributes['aria-autocomplete'];
+  'aria-expanded'?: boolean;
+  'aria-controls'?: string;
+  'aria-activedescendant'?: string;
 }
 
 export const FormField = ({

@@ -1,0 +1,79 @@
+@use 'styles/media';
+
+/*
+ * The host name suggestions (LAB-3655), on top of the venue list's `.list` and `.option` (VenueField.module.scss):
+ * a picture, the name and a grey line with the member's team, "Team" or "Member".
+ */
+
+/* The list comes in from the field: a 4px drop with a fade, ease-out; it leaves at once. */
+.list {
+  animation: host-list-in 150ms cubic-bezier(0.215, 0.61, 0.355, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes host-list-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.option {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 40px;
+
+  /* A finger needs the taller row. */
+  @include media.mobile-only {
+    min-height: 44px;
+  }
+
+  /* The highlight follows a mouse only; a tap would leave it behind. The keyboard's `.optionActive` shows anywhere. */
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--background-brand-soft-surface, #f2f5ff);
+      color: var(--foreground-brand-primary, #1b4dff);
+    }
+  }
+}
+
+/* As the event drawer draws a matched host: a team's logo in a square with 4px corners, a member's photo round. */
+.picture {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 4px;
+  background: var(--background-base-white, #ffffff);
+  object-fit: contain;
+}
+
+.pictureMember {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 500;
+}
+
+.secondary {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-secondary, #455468);
+}

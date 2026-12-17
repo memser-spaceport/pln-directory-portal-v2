@@ -104,6 +104,21 @@ export interface PlaceSuggestion {
   placeId: string;
 }
 
+/**
+ * One host suggestion of `GET /v1/irl/events/hosts` (LAB-3655): a directory member or team whose name holds the typed
+ * text. Picking one only fills the host name with `name`; the backend links that name to the profile when it saves.
+ */
+export interface HostSuggestion {
+  kind: 'member' | 'team';
+  uid: string;
+  /** The directory name, as stored. */
+  name: string;
+  /** The member's photo or the team's logo; null when there is none. */
+  image: string | null;
+  /** A member's main team name; null when they have none, and always null for a team. */
+  team: string | null;
+}
+
 /** `GET /v1/irl/events/places/resolve`: a place with its position, map link and time zone. */
 export interface ResolvedPlace {
   address: string;

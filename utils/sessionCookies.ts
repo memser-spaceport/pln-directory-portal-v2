@@ -124,10 +124,16 @@ export function expireSharedCookies(response: NextResponse, names: readonly stri
   }
 }
 
-/** Ends the session in the browser: host-only and shared copies of every session cookie. */
-export function clearSessionCookies(response: NextResponse) {
-  for (const name of [...SESSION_COOKIES, SESSION_SCOPE_COOKIE]) {
+/**
+ * Ends the session in the browser: host-only and shared copies of every session cookie. With `carried` (the request's
+ * cookies), only the ones the browser sent: a shared copy is sent too, since COOKIE_DOMAIN and its parents match the
+ * host. A visitor with none gets no Set-Cookie, which Next would count as a cookie change, refreshing the page after
+ * every server action (LAB-3659).
+ */
+export function clearSessionCookies(response: NextResponse, carried?: { has(name: string): boolean }) {
+  const isCarried = (name: string) => !carried || carried.has(name);
+  for (const name of [...SESSION_COOKIES, SESSION_SCOPE_COOKIE].filter(isCarried)) {
     response.cookies.delete(name);
   }
-  expireSharedCookies(response, SESSION_COOKIES);
+  expireSharedCookies(response, SESSION_COOKIES.filter(isCarried));
 }

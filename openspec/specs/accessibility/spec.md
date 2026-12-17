@@ -37,7 +37,7 @@ Every interactive target on `/`, `/members`, `/jobs` and the team news rail SHAL
 
 ### Requirement: The header and navigation stay still under reduced motion
 
-With `prefers-reduced-motion: reduce`, nothing in the global header, its menus, launch bars and Updates panel, or the mobile bottom nav SHALL animate: no CSS transition, keyframe animation or framer-motion movement, opacity fades included, and the notification bell SHALL NOT shake. Without it they animate as before (LAB-3652).
+With `prefers-reduced-motion: reduce`, nothing in the global header, its menus, launch bars, search dropdown and Updates panel, or the mobile bottom nav SHALL animate: no CSS transition, keyframe animation or framer-motion movement, opacity fades included, and the notification bell SHALL NOT shake. Without it they animate as before (LAB-3652).
 
 #### Scenario: Reduced motion
 

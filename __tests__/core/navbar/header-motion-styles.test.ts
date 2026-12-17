@@ -58,6 +58,14 @@ const FILES: Record<string, Record<string, string>> = {
     '.profile__profieimagesection__ddown__louts:hover': 'background-color 0.2s ease, border-radius 0.2s ease',
   },
   [`${C}/navbar/husky-link.tsx`]: {},
+  [`${C}/application-search/components/SearchResultsSection/SearchResultsSection.module.scss`]: {
+    '.foundItem': 'border-color 0.2s ease-out, background-color 0.2s ease-out, box-shadow 0.2s ease-out',
+    '.contentWrapper': 'background 0.2s ease-out',
+  },
+  [`${C}/application-search/components/SearchCategories/SearchCategories.module.scss`]: {
+    '.categoryBadge': 'border-color 0.2s ease',
+    '.aiBadge': 'border-color 0.2s ease',
+  },
 };
 
 const REDUCE = '@media (prefers-reduced-motion: reduce)';

@@ -54,6 +54,7 @@ import {
 import { RECENT_PAST_INLINE, goingEvents, wentEvents, whoHosts } from '@/services/events/all-events.side';
 import type { AllEventsItem, AllEventsResult } from '@/services/events/all-events.types';
 import { EventsQueryKeys } from '@/services/events/constants';
+import type { ContributorCounts } from '@/services/events/contributors.types';
 import { usePrefetchEventDetail } from '@/services/events/hooks/useEventDrawerQueries';
 import { useMyPastEventUids } from '@/services/events/hooks/useMyPastEventUids';
 import { useMyUpcomingEventUids } from '@/services/events/hooks/useMyUpcomingEventUids';
@@ -124,6 +125,8 @@ export interface AllEventsPageProps {
   embed?: boolean;
   /** The embed's `details=labos` (LAB-3392): an event opens on LabOS in a new tab instead of in the embed's drawer. */
   detailsOnLabOs?: boolean;
+  /** The header's "run by N teams and N people" (LAB-3654); null when they failed to load, absent in the embed. */
+  contributors?: ContributorCounts | null;
 }
 
 /** Same-origin frames can read their parent's address; another site's frame throws. */
@@ -177,6 +180,7 @@ export function AllEventsPage({
   submitInApp = false,
   embed = false,
   detailsOnLabOs = false,
+  contributors = null,
 }: AllEventsPageProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -895,7 +899,10 @@ export function AllEventsPage({
   const content = (
     <div className={s.page}>
       <div className={s.container} ref={containerRef}>
-        <AllEventsHeader mySubmissionsHref={submitInApp && signedIn ? EVENTS_MINE_PATH : undefined} />
+        <AllEventsHeader
+          mySubmissionsHref={submitInApp && signedIn ? EVENTS_MINE_PATH : undefined}
+          contributors={contributors}
+        />
 
         {!result.ok ? (
           <div className={s.layout}>

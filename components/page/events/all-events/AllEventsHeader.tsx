@@ -1,20 +1,72 @@
+'use client';
+
+import { Fragment } from 'react';
 import Link from 'next/link';
 
+import { useEventsAnalytics } from '@/analytics/events.analytics';
 import { ArrowBackIcon } from '@/components/icons';
+import { EVENTS_CONTRIBUTORS_PATH } from '@/components/page/events/all-events/SideCards/SideCards';
+import type { ContributorsTab } from '@/services/events/contributors';
+import type { ContributorCounts } from '@/services/events/contributors.types';
 
 import s from './AllEventsPage.module.scss';
+
+const LEDE = 'Meetups, conferences and office hours';
+
+/** The lede's two links, in sentence order: each opens its tab of the Event contributors page (People is its default). */
+const CONTRIBUTOR_LINKS: { tab: ContributorsTab; href: string; one: string; many: string }[] = [
+  { tab: 'teams', href: `${EVENTS_CONTRIBUTORS_PATH}?tab=teams`, one: 'team', many: 'teams' },
+  { tab: 'people', href: EVENTS_CONTRIBUTORS_PATH, one: 'person', many: 'people' },
+];
 
 /**
  * The title, one line about the page and, for a signed-in member with events submitted in LabOS, "My Submissions" on
  * the description's line, with an arrow (the prototype of 2026-12-08). "Submit an event" is in the sticky bars
  * (LAB-3576), not here. The page has no link to the PL events app (LAB-3420): the event data will move here soon.
+ *
+ * The description says who runs the events (LAB-3654, the prototype's lede of 2026-12-14): "run by N teams and N people"
+ * with each count a link to the Event contributors page, the arrow on the last one. A count of 0 drops its part; with
+ * no counts (failed, or both 0) the sentence ends after "office hours".
  */
-export function AllEventsHeader({ mySubmissionsHref }: { mySubmissionsHref?: string }) {
+export function AllEventsHeader({
+  mySubmissionsHref,
+  contributors = null,
+}: {
+  mySubmissionsHref?: string;
+  contributors?: ContributorCounts | null;
+}) {
+  const analytics = useEventsAnalytics();
+  const links = contributors ? CONTRIBUTOR_LINKS.filter((link) => contributors[link.tab] > 0) : [];
+
   return (
     <header className={s.header}>
       <div className={s.headerText}>
         <h1 className={s.title}>Events</h1>
-        <p className={s.lede}>Meetups and conferences across the Protocol Labs network.</p>
+        <p className={s.lede}>
+          {!contributors || !links.length ? (
+            `${LEDE}.`
+          ) : (
+            <>
+              {LEDE}, run by{' '}
+              {links.map((link, index) => {
+                const count = contributors[link.tab];
+                return (
+                  <Fragment key={link.tab}>
+                    {index > 0 && ' and '}
+                    <Link
+                      href={link.href}
+                      className={s.ledeContributors}
+                      onClick={() => analytics.onEventsLedeContributorsClicked({ tab: link.tab })}
+                    >
+                      {`${count} ${count === 1 ? link.one : link.many}`}
+                      {index === links.length - 1 && <ArrowBackIcon aria-hidden className={s.textLinkIcon} />}
+                    </Link>
+                  </Fragment>
+                );
+              })}
+            </>
+          )}
+        </p>
       </div>
       {mySubmissionsHref && (
         <div className={s.headerActions}>

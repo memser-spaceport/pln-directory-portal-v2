@@ -175,6 +175,40 @@
   }
 }
 
+/* "run by 67 teams and 130 people →" (LAB-3654, the prototype's `.ledeContributors`): links inside the lede's
+   sentence, in its own type and brand ink. Each count stays on one line with its noun, and the arrow with the last. */
+.ledeContributors {
+  display: inline;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+
+  // A tap leaves no underline behind on touch screens.
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  .textLinkIcon {
+    display: inline-block;
+    margin-left: 4px;
+    vertical-align: -2px;
+  }
+}
+
 .headerActions {
   display: flex;
   align-items: center;

@@ -950,6 +950,8 @@ export const ALL_EVENTS_ANALYTICS = {
   ON_EVENTS_CONTRIBUTORS_FILTER_APPLIED: 'events-contributors-filter-applied',
   ON_EVENTS_CONTRIBUTORS_CARD_CLICKED: 'events-contributors-card-clicked',
   ON_EVENTS_CONTRIBUTORS_TILE_CLICKED: 'events-contributors-tile-clicked',
+  // LAB-3654: "N teams" or "N people" in the header's description.
+  ON_EVENTS_LEDE_CONTRIBUTORS_CLICKED: 'events-lede-contributors-clicked',
 };
 
 /** Submitting and managing events in LabOS: the submit form, the edit page and My Submissions. */

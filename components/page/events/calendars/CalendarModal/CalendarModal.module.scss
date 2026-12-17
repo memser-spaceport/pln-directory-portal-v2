@@ -1,0 +1,208 @@
+// The calendar modal (LAB-3666): the parts the shell (SubmitDealModal.module.scss) does not have. Ported from the
+// prototype's CreateCalendarModal.module.scss (events-page-redesign, 2026-12-14); the error line, Delete and the phone footer are ours.
+
+@import 'styles/media.scss';
+
+.content.content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.optional {
+  font-weight: 400;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+// Filter pills: the page's quick-filter pills at modal size (28px, 14/20), white with a hairline,
+// brand when on.
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 999px;
+  background: var(--background-base-white, #ffffff);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-secondary, #455468);
+  cursor: pointer;
+  // The page's focus pills fade their colours (FocusPills.module.scss, 0.12s); the same here, ease-out, none under
+  // reduced motion.
+  transition:
+    border-color 0.12s ease-out,
+    background-color 0.12s ease-out,
+    color 0.12s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--border-brand-subtle, #aebfff);
+    outline-offset: 1px;
+  }
+}
+
+.pillOn {
+  border-color: var(--border-brand-subtle, #aebfff);
+  background: var(--background-brand-soft-surface, #f2f5ff);
+  color: var(--foreground-brand-primary, #1b4dff);
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      border-color: var(--foreground-brand-primary, #1b4dff);
+    }
+  }
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.more {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+  cursor: pointer;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+// Visibility: three bordered options in a row (stacked on phones), the picked one brand.
+.visibility {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+
+  @include mobile-only {
+    grid-template-columns: 1fr;
+  }
+}
+
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 8px;
+  cursor: pointer;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+    }
+  }
+}
+
+// Two classes outrank .option:hover, so the picked option keeps its look under the pointer.
+.optionOn.optionOn {
+  border-color: var(--foreground-brand-primary, #1b4dff);
+  background: var(--background-brand-soft-surface, #f2f5ff);
+}
+
+.radio {
+  margin: 3px 0 0;
+  accent-color: var(--foreground-brand-primary, #1b4dff);
+  flex-shrink: 0;
+}
+
+.optionText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.optionLabel {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.optionHint {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+// A 400's one line from the API, or our own when a save or delete fails.
+.error {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-error-primary, #d21a0e);
+}
+
+// Edit's "Delete calendar": a text action in the footer, the error colour of a destructive one.
+.delete {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-error-primary, #d21a0e);
+  cursor: pointer;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) {
+      text-decoration: underline;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+// Phones: the count takes its own line above the buttons, so four parts fit at 390px.
+.footer.footer {
+  @include mobile-only {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+}
+
+.footerActions.footerActions {
+  @include mobile-only {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+  }
+}

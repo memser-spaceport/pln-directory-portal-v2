@@ -62,7 +62,8 @@ import { useMyUpcomingEventUids } from '@/services/events/hooks/useMyUpcomingEve
 import { usePastEvents } from '@/services/events/hooks/usePastEvents';
 import { useSeenEvents } from '@/services/events/hooks/useSeenEvents';
 import { EVENTS_LIST_PATH, PAGE_ROUTES } from '@/utils/constants';
-import { HAS_EVENTS_MAP } from '@/utils/events-page';
+import { HAS_EVENTS_MAP, SHOW_EVENT_CALENDARS } from '@/utils/events-page';
+import { CalendarFollowButton } from '@/components/page/events/calendars/FollowButton/CalendarFollowButton';
 
 import { EventContributorsSection } from '@/components/page/events/contributors/EventContributorsSection';
 import { FocusPills } from '@/components/page/events/focus-areas/FocusPills';
@@ -87,6 +88,10 @@ import { ShareMenu } from './ShareMenu';
 import { EventsEmpty, EventsError, EventsSkeleton } from './states';
 import { SubmitEventLink } from './SubmitEventLink';
 import { useStickyHead } from './useStickyHead/useStickyHead';
+import { ChipsSaveAsCalendar, ViewHeader } from './ViewHeader/ViewHeader';
+import { CalendarModalHost } from '@/components/page/events/calendars/CalendarModal/CalendarModal';
+import { hasAnyFilter } from '@/services/events/calendars';
+import { YourCalendarsCard } from './YourCalendarsCard/YourCalendarsCard';
 import { PAGE_MOTION, useFadeOnChange, useGlideOnChange } from './usePageMotion/usePageMotion';
 import type { AllEventsView } from './icons';
 import type { EventsWhen } from './WhenSwitch';
@@ -398,6 +403,8 @@ export function AllEventsPage({
   }, [openUid, touched, cardsReady]);
 
   const visibleLive = useMemo(() => filterEvents(liveItems, filters, goingUids), [liveItems, filters, goingUids]);
+  /** What "Save as calendar" starts from (LAB-3666): the filters a calendar keeps. */
+  const calendarPrefill = { focus: filters.focus, city: filters.city, host: filters.host, topic: filters.topic };
   // Past's year: kept in the address on the other tab and in Calendar, where it means nothing. With no year Past shows
   // its most recent events ("Most recent", LAB-3540); `year=all` every year.
   const pastYear = past ? readPastYear(params) : YEAR_ALL;
@@ -754,8 +761,8 @@ export function AllEventsPage({
   const viewOptions = AVAILABLE_VIEWS.map((v) => ({ value: v, label: VIEW_LABEL[v] }));
 
   /**
-   * The side column's cards (LAB-3576): You're going (You went on Past), Near you, then Who hosts. Below 1200px the
-   * first two sit above the list instead (`wide` false), and Who hosts doesn't show.
+   * The side column's cards (LAB-3576): You're going (You went on Past), Your calendars (calendars on, LAB-3666), Near
+   * you, then Who hosts. Below 1200px all but Who hosts sit above the list instead (`wide` false).
    */
   const sideCards = (wide: boolean) => {
     const cards = (
@@ -771,6 +778,15 @@ export function AllEventsPage({
             }}
             onPrepare={prepare}
             onProfile={() => analytics.onEventsSideCardClicked({ card: 'going', action: 'profile' })}
+          />
+        )}
+        {SHOW_EVENT_CALENDARS && !embed && (
+          <YourCalendarsCard
+            signedIn={signedIn}
+            liveItems={liveItems}
+            todayIso={todayIso}
+            cities={filters.city}
+            onPickCity={(city) => setParam('city', encodeFilterValues([city]))}
           />
         )}
         {nearShown && (
@@ -876,9 +892,27 @@ export function AllEventsPage({
       />
     );
 
+  // Calendars on (LAB-3663): focus areas and cities picked show the view's header, except one city alone, which keeps
+  // its city header with Follow.
+  const viewShown =
+    SHOW_EVENT_CALENDARS && filters.focus.length + filters.city.length > 0 && !(scopedCity && !filters.focus.length);
   // A chosen city keeps its header, once its events are known.
   const listBands =
-    !listTop || (past && (!scopedCity || !pastLoaded)) ? null : scopedCity ? (
+    !listTop || (past && ((!scopedCity && !viewShown) || !pastLoaded)) ? null : viewShown ? (
+      <div className={s.listBands}>
+        <ViewHeader
+          view={{ focus: filters.focus, city: filters.city }}
+          events={past ? pastMatching : visible}
+          pastAsOf={past ? todayIso : undefined}
+          prefill={calendarPrefill}
+          signedIn={signedIn}
+          onBack={() => {
+            setParam('focus', undefined);
+            setParam('city', undefined);
+          }}
+        />
+      </div>
+    ) : scopedCity ? (
       <div className={s.listBands}>
         <CityHeader
           city={scopedCity}
@@ -891,6 +925,15 @@ export function AllEventsPage({
           zone={sharedZone(past ? pastMatching : visible)}
           pastAsOf={past ? todayIso : undefined}
           onBack={() => setCity(null, 'tile')}
+          follow={
+            SHOW_EVENT_CALENDARS ? (
+              <CalendarFollowButton
+                target={{ type: 'CITY', value: scopedCity }}
+                name={scopedCity}
+                signedIn={signedIn}
+              />
+            ) : undefined
+          }
         />
       </div>
     ) : null;
@@ -978,7 +1021,17 @@ export function AllEventsPage({
             </div>
 
             {/* The applied filters the pill rows don't show, while the rail is closed (LAB-3576). */}
-            <AppliedChips params={params} railOpen={railOpen} past={past} onClear={clearFilters} />
+            <AppliedChips
+              params={params}
+              railOpen={railOpen}
+              past={past}
+              onClear={clearFilters}
+              extra={
+                SHOW_EVENT_CALENDARS && hasAnyFilter(calendarPrefill) ? (
+                  <ChipsSaveAsCalendar prefill={calendarPrefill} signedIn={signedIn} />
+                ) : undefined
+              }
+            />
 
             <div className={s.layout} ref={listRef}>
               <div className={s.main} ref={mainRef}>
@@ -1078,6 +1131,7 @@ export function AllEventsPage({
         frameTitle={embedFrameTitle(embedLabels)}
         onCopied={onEmbedCopied}
       />
+      {SHOW_EVENT_CALENDARS && <CalendarModalHost items={liveItems} todayIso={todayIso} />}
       {locationFrom && viewerUid && (
         <LocationDialog
           viewerUid={viewerUid}

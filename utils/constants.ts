@@ -950,6 +950,14 @@ export const ALL_EVENTS_ANALYTICS = {
   ON_EVENTS_CONTRIBUTORS_FILTER_APPLIED: 'events-contributors-filter-applied',
   ON_EVENTS_CONTRIBUTORS_CARD_CLICKED: 'events-contributors-card-clicked',
   ON_EVENTS_CONTRIBUTORS_TILE_CLICKED: 'events-contributors-tile-clicked',
+  // LAB-3663: calendars. Created, edited and deleted from the calendar modal; followed and unfollowed from a header or a
+  // calendar page; "Save as calendar" opened from the view header or the chips bar.
+  ON_EVENTS_CALENDAR_CREATED: 'events-calendar-created',
+  ON_EVENTS_CALENDAR_EDITED: 'events-calendar-edited',
+  ON_EVENTS_CALENDAR_DELETED: 'events-calendar-deleted',
+  ON_EVENTS_CALENDAR_FOLLOWED: 'events-calendar-followed',
+  ON_EVENTS_CALENDAR_UNFOLLOWED: 'events-calendar-unfollowed',
+  ON_EVENTS_CALENDAR_SAVE_OPENED: 'events-calendar-save-opened',
 };
 
 /** Submitting and managing events in LabOS: the submit form, the edit page and My Submissions. */

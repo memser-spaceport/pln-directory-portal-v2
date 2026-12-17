@@ -1,6 +1,34 @@
+@use 'styles/media';
+
+/* `Modal` caps its container at 600px. The PDF was drawn wider than that, so the
+   page scrolled sideways inside a dialog that still had room on the screen. */
+.container.container {
+  max-width: calc(100vw - 48px);
+  width: calc(100vw - 48px);
+  height: calc(100dvh - 48px);
+
+  @include media.mobile-only {
+    max-width: 100%;
+    width: 100%;
+    height: calc(100dvh - 24px);
+  }
+}
+
+.frame {
+  height: 100%;
+  max-height: none;
+}
+
 .cvBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }

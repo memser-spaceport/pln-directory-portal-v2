@@ -39,7 +39,7 @@ describe.each([undefined, 'compact' as const])('FollowButton (%s)', (size) => {
     fireEvent.pointerLeave(button);
     fireEvent.pointerEnter(button);
     expect(button).toHaveTextContent(/^Unfollow$/);
-    expect(button).toHaveAccessibleName('Following Mock Team');
+    expect(button).toHaveAccessibleName('Unfollow Mock Team');
 
     fireEvent.click(button);
     expect(button).toHaveTextContent(/^Follow$/);

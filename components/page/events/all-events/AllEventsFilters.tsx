@@ -1,6 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
+import type { ReactNode } from 'react';
 
 import { CloseIcon } from '@/components/icons';
 import { FilterSearchInput } from '@/components/common/filters/FilterSearchInput';
@@ -185,6 +186,7 @@ export function AppliedChips({
   railOpen,
   past = false,
   onClear,
+  extra,
 }: {
   /** The page's state, as the page itself has it. */
   params: URLSearchParams;
@@ -192,6 +194,8 @@ export function AppliedChips({
   /** On Past, "Events I went to" (P14). */
   past?: boolean;
   onClear: () => void;
+  /** After "Clear all": "Save as calendar" (LAB-3666). */
+  extra?: ReactNode;
 }) {
   const { setParam } = useAllEventsFilterStore();
   const chips = appliedChips(params, null, past, { focus: false, city: false });
@@ -220,6 +224,7 @@ export function AppliedChips({
       <button type="button" className={s.clear} onClick={onClear}>
         Clear all
       </button>
+      {extra}
     </div>
   );
 }

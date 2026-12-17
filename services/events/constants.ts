@@ -30,4 +30,8 @@ export enum EventsQueryKeys {
   EVENT_PLACES = 'EVENT_PLACES',
   /** The All Events "Event contributors" tiles (LAB-3646): `[CONTRIBUTORS_SUMMARY]`, the same for everyone. */
   CONTRIBUTORS_SUMMARY = 'CONTRIBUTORS_SUMMARY',
+  /** The signed-in member's calendars and follows (LAB-3663): `[MY_EVENT_CALENDARS, viewerUid]`. */
+  MY_EVENT_CALENDARS = 'MY_EVENT_CALENDARS',
+  /** One calendar, as the viewer may see it (LAB-3663): `[EVENT_CALENDAR, calendarUid, viewerUid]`. */
+  EVENT_CALENDAR = 'EVENT_CALENDAR',
 }

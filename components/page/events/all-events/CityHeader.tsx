@@ -1,9 +1,12 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 import { ArrowBackIcon } from '@/components/icons';
 import { CityArt } from '@/components/page/events/EventCover/CityArt';
 import { pastSpanLabel, spanLabel, type CitySummary } from '@/services/events/all-events.filters';
 
+import name from './ViewHeader/ViewHeader.module.scss';
 import s from './AllEventsPage.module.scss';
 
 /** Known city codes (LAB-3540 section 5); any other city takes the first three letters of its name. */
@@ -38,6 +41,7 @@ export function CityHeader({
   zone,
   pastAsOf,
   onBack,
+  follow,
 }: {
   city: string;
   summary: CitySummary | undefined;
@@ -48,7 +52,14 @@ export function CityHeader({
   /** On Past (LAB-3418): today, so a date outside this year carries its year. */
   pastAsOf?: string;
   onBack: () => void;
+  /** Follow beside the name (LAB-3663, calendars on). Without it the header is as before. */
+  follow?: ReactNode;
 }) {
+  const title = (
+    <h2 id="city-title" className={s.cityHeaderTitle}>
+      {city}
+    </h2>
+  );
   return (
     <section className={s.cityHeader} aria-labelledby="city-title">
       <button type="button" className={s.back} onClick={onBack}>
@@ -60,9 +71,14 @@ export function CityHeader({
           <span className={s.cityCode}>{cityCode(city)}</span>
         </CityArt>
         <div>
-          <h2 id="city-title" className={s.cityHeaderTitle}>
-            {city}
-          </h2>
+          {follow ? (
+            <div className={name.name}>
+              {title}
+              {follow}
+            </div>
+          ) : (
+            title
+          )}
           <p className={s.cityHeaderMeta}>
             {eventCount} {pastAsOf ? 'past' : 'live & upcoming'} {eventCount === 1 ? 'event' : 'events'}
             {summary &&

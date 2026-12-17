@@ -1,0 +1,426 @@
+'use client';
+
+import clsx from 'clsx';
+import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+
+import { useEventCalendarsAnalytics, filterCounts } from '@/analytics/event-calendars.analytics';
+import { Button } from '@/components/common/Button';
+import { Input } from '@/components/common/form/Input';
+import { Modal } from '@/components/common/Modal';
+import { ConfirmDialog } from '@/components/core/ConfirmDialog';
+import { toast } from '@/components/core/ToastContainer';
+import { CloseIcon } from '@/components/icons';
+import m from '@/components/page/deals/SubmitDealModal/SubmitDealModal.module.scss';
+import { facetOptions } from '@/services/events/all-events.filters';
+import type { AllEventsItem } from '@/services/events/all-events.types';
+import { useCalendarModalStore, type CalendarModalState } from '@/services/events/calendar-modal.store';
+import {
+  calendarUpcoming,
+  FOCUS_DESCRIPTIONS,
+  hasAnyFilter,
+  sameFilters,
+  VISIBILITY_OPTIONS,
+} from '@/services/events/calendars';
+import { CalendarApiError } from '@/services/events/calendars.service';
+import type { CalendarFilters, CalendarVisibility, UpdateEventCalendarBody } from '@/services/events/calendars.types';
+import { FOCUS_AREA_CODES, FOCUS_AREA_COLORS, focusAreaName } from '@/services/events/focus-areas';
+import {
+  useCreateEventCalendar,
+  useDeleteEventCalendar,
+  useUpdateEventCalendar,
+} from '@/services/events/hooks/useEventCalendars';
+
+import s from './CalendarModal.module.scss';
+
+/** How many hosts show before "All N hosts" (the prototype's six busiest). */
+const HOSTS_SHOWN = 6;
+
+/** Values once each, ignoring case; the first spelling wins (the calendar's own, then the page's). */
+function uniqueIgnoringCase(values: string[]) {
+  const seen = new Set<string>();
+  return values.filter((v) => {
+    const key = v.trim().toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+const includesIgnoringCase = (values: string[], value: string) =>
+  values.some((v) => v.toLowerCase() === value.toLowerCase());
+
+/** What the API said, when it says something a person can act on (a 400's one line); else our own line. */
+function errorLine(error: unknown, fallback: string) {
+  return error instanceof CalendarApiError && error.status === 400 && error.apiMessage ? error.apiMessage : fallback;
+}
+
+/**
+ * Create or edit a calendar (LAB-3666), the prototype's CreateCalendarModal (events-page-redesign, 2026-12-14) on the
+ * gantry modal shell (Modal + SubmitDealModal.module.scss, as EmbedModal): a name, an optional description, focus area,
+ * city and host pills (topics only when it opens with some), who can see it, and a live count of the live and upcoming
+ * events it matches, counted by All Events' own filter. Editing adds "Delete calendar", behind a confirm dialog.
+ */
+export function CalendarModal({
+  state,
+  items,
+  todayIso,
+  onClose,
+  onDeleted,
+}: {
+  state: CalendarModalState;
+  /** The live and upcoming events: the count, and the city and host pills, come from these. */
+  items: AllEventsItem[];
+  todayIso: string;
+  onClose: () => void;
+  /** After a delete, for a page that showed the calendar (LAB-3667). */
+  onDeleted?: (uid: string) => void;
+}) {
+  const editing = state.mode === 'edit' ? state.calendar : null;
+  const initial = editing ? editing.filters : state.mode === 'create' ? state.initial : null;
+  const start = {
+    name: editing?.name ?? '',
+    description: editing?.description ?? '',
+    filters: initial as CalendarFilters,
+    visibility: editing?.visibility ?? ('PRIVATE' as CalendarVisibility),
+  };
+  const [name, setName] = useState(start.name);
+  const [description, setDescription] = useState(start.description);
+  const [filters, setFilters] = useState<CalendarFilters>(start.filters);
+  const [visibility, setVisibility] = useState<CalendarVisibility>(start.visibility);
+  // Hosts already picked stay visible even when they aren't among the busiest.
+  const [showAllHosts, setShowAllHosts] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+
+  const analytics = useEventCalendarsAnalytics();
+  const create = useCreateEventCalendar();
+  const update = useUpdateEventCalendar();
+  const remove = useDeleteEventCalendar();
+  const pending = create.isPending || update.isPending || remove.isPending;
+
+  const allHosts = useMemo(() => facetOptions(items, 'host').map((o) => o.value), [items]);
+  const allCities = useMemo(() => facetOptions(items, 'city').map((o) => o.value), [items]);
+  // The calendar's own hosts stay listed once unpicked, as its cities do.
+  const hostOptions = uniqueIgnoringCase([
+    ...start.filters.host,
+    ...filters.host,
+    ...(showAllHosts ? allHosts : allHosts.slice(0, HOSTS_SHOWN)),
+  ]);
+  const cityOptions = uniqueIgnoringCase([...start.filters.city, ...filters.city, ...allCities]);
+  const topicOptions = start.filters.topic;
+
+  const toggle = (key: keyof CalendarFilters, value: string) => {
+    setError(null);
+    setFilters((f) => ({
+      ...f,
+      [key]: includesIgnoringCase(f[key], value)
+        ? f[key].filter((v) => v.toLowerCase() !== value.toLowerCase())
+        : [...f[key], value],
+    }));
+  };
+
+  const count = calendarUpcoming(items, filters, todayIso).count;
+  const trimmed = { name: name.trim(), description: description.trim() };
+  // Edit sends only what changed: the API refuses an empty change.
+  const changes: UpdateEventCalendarBody = {};
+  if (editing) {
+    if (trimmed.name !== editing.name) changes.name = trimmed.name;
+    if (trimmed.description !== (editing.description ?? '')) changes.description = trimmed.description || null;
+    if (!sameFilters(filters, editing.filters)) changes.filters = filters;
+    if (visibility !== editing.visibility) changes.visibility = visibility;
+  }
+  const ready =
+    trimmed.name.length > 0 && hasAnyFilter(filters) && !pending && (!editing || Object.keys(changes).length > 0);
+
+  const submit = () => {
+    if (!ready) return;
+    setError(null);
+    const onError = (e: unknown) => setError(errorLine(e, 'Could not save the calendar. Try again.'));
+    if (editing) {
+      update.mutate(
+        { uid: editing.uid, body: changes },
+        {
+          onSuccess: (saved) => {
+            analytics.onCalendarEdited({ visibility: saved.visibility, ...filterCounts(saved.filters) });
+            toast.success(
+              <>
+                Saved <strong>{saved.name}</strong>.
+              </>,
+            );
+            onClose();
+          },
+          onError,
+        },
+      );
+      return;
+    }
+    create.mutate(
+      { name: trimmed.name, description: trimmed.description || null, filters, visibility },
+      {
+        onSuccess: (made) => {
+          analytics.onCalendarCreated({
+            source: state.mode === 'create' ? state.source : 'card',
+            visibility: made.visibility,
+            ...filterCounts(made.filters),
+          });
+          toast.success(
+            <>
+              You&apos;re following <strong>{made.name}</strong>.
+            </>,
+          );
+          onClose();
+        },
+        onError,
+      },
+    );
+  };
+
+  const confirmDelete = () => {
+    if (!editing) return;
+    remove.mutate(editing.uid, {
+      onSuccess: () => {
+        analytics.onCalendarDeleted();
+        toast.success(
+          <>
+            Deleted <strong>{editing.name}</strong>.
+          </>,
+        );
+        setConfirming(false);
+        onClose();
+        onDeleted?.(editing.uid);
+      },
+      onError: (e) => {
+        setConfirming(false);
+        setError(errorLine(e, 'Could not delete the calendar. Try again.'));
+      },
+    });
+  };
+
+  const pills = (
+    key: keyof CalendarFilters,
+    values: string[],
+    label: (v: string) => string,
+    dot?: (v: string) => string,
+  ) => (
+    <div className={s.pills}>
+      {values.map((v) => {
+        const on = includesIgnoringCase(filters[key], v);
+        return (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={on}
+            className={clsx(s.pill, on && s.pillOn)}
+            onClick={() => toggle(key, v)}
+          >
+            {dot && <span className={s.dot} style={{ background: dot(v) }} aria-hidden />}
+            {label(v)}
+          </button>
+        );
+      })}
+    </div>
+  );
+  const same = (v: string) => v;
+
+  return (
+    <>
+      <Modal
+        isOpen
+        onClose={onClose}
+        ariaLabelledBy="calendar-modal-title"
+        lockScroll
+        inertBackground
+        // The confirm dialog takes Escape while it is open; the modal's own handler would run first.
+        closeOnEscape={!confirming}
+      >
+        <div className={clsx(m.root, s.root)} data-testid="calendar-modal">
+          <div className={m.header}>
+            <div className={m.headerText}>
+              <h2 id="calendar-modal-title" className={m.title}>
+                {editing ? 'Edit calendar' : 'Create a calendar'}
+              </h2>
+              <p className={m.subtitle}>Pick what it shows.</p>
+            </div>
+            <button type="button" className={m.closeButton} onClick={onClose} aria-label="Close">
+              <CloseIcon width={20} height={20} color="#0a0c11" />
+            </button>
+          </div>
+
+          <div className={clsx(m.content, s.content)}>
+            <div className={m.fieldGroup}>
+              <label htmlFor="calendar-name" className={m.fieldLabel}>
+                Name<span className={m.required}>*</span>
+              </label>
+              <Input
+                id="calendar-name"
+                value={name}
+                maxLength={80}
+                onChange={(e) => {
+                  setError(null);
+                  setName(e.target.value);
+                }}
+                placeholder="E.g. Neurotech in Berlin"
+                autoFocus
+              />
+            </div>
+
+            <div className={m.fieldGroup}>
+              <label htmlFor="calendar-description" className={m.fieldLabel}>
+                Description<span className={s.optional}> (Optional)</span>
+              </label>
+              <Input
+                as="textarea"
+                id="calendar-description"
+                rows={3}
+                maxLength={500}
+                value={description}
+                onChange={(e) => {
+                  setError(null);
+                  setDescription(e.target.value);
+                }}
+                placeholder="What it covers, so people who open it know what they’re looking at"
+              />
+            </div>
+
+            <div className={m.fieldGroup} role="group" aria-label="Focus areas">
+              <span className={m.fieldLabel}>Focus areas</span>
+              {pills('focus', FOCUS_AREA_CODES, focusAreaName, (code) => FOCUS_AREA_COLORS[code])}
+              {filters.focus.length === 1 && (
+                <span className={m.helperText}>{FOCUS_DESCRIPTIONS[filters.focus[0].toUpperCase()]}</span>
+              )}
+            </div>
+
+            <div className={m.fieldGroup} role="group" aria-label="Cities">
+              <span className={m.fieldLabel}>Cities</span>
+              {pills('city', cityOptions, same)}
+            </div>
+
+            <div className={m.fieldGroup} role="group" aria-label="Hosts">
+              <span className={m.fieldLabel}>Hosts</span>
+              {pills('host', hostOptions, same)}
+              {!showAllHosts && allHosts.length > hostOptions.length && (
+                <button type="button" className={s.more} onClick={() => setShowAllHosts(true)}>
+                  All {allHosts.length} hosts
+                </button>
+              )}
+            </div>
+
+            {topicOptions.length > 0 && (
+              <div className={m.fieldGroup} role="group" aria-label="Topics">
+                <span className={m.fieldLabel}>Topics</span>
+                {pills('topic', topicOptions, (t) => `#${t}`)}
+              </div>
+            )}
+
+            <div className={m.fieldGroup} role="radiogroup" aria-label="Who can see it">
+              <span className={m.fieldLabel}>Who can see it</span>
+              <div className={s.visibility}>
+                {VISIBILITY_OPTIONS.map((o) => (
+                  <label key={o.value} className={clsx(s.option, visibility === o.value && s.optionOn)}>
+                    <input
+                      type="radio"
+                      name="calendar-visibility"
+                      value={o.value}
+                      checked={visibility === o.value}
+                      onChange={() => {
+                        setError(null);
+                        setVisibility(o.value);
+                      }}
+                      className={s.radio}
+                    />
+                    <span className={s.optionText}>
+                      <span className={s.optionLabel}>{o.label}</span>
+                      <span className={s.optionHint}>{o.hint}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {error && (
+              <p className={s.error} role="alert">
+                {error}
+              </p>
+            )}
+          </div>
+
+          <div className={clsx(m.footer, s.footer)}>
+            <span className={m.footerNote} aria-live="polite">
+              {hasAnyFilter(filters)
+                ? `${count} upcoming ${count === 1 ? 'event matches' : 'events match'}`
+                : 'Pick at least one filter'}
+            </span>
+            <div className={clsx(m.footerActions, s.footerActions)}>
+              {editing && (
+                <button
+                  type="button"
+                  className={s.delete}
+                  disabled={pending}
+                  onClick={() => {
+                    setError(null);
+                    setConfirming(true);
+                  }}
+                >
+                  Delete calendar
+                </button>
+              )}
+              <Button style="border" variant="neutral" size="s" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button style="fill" variant="primary" size="s" disabled={!ready} onClick={submit}>
+                {editing ? 'Save changes' : 'Create calendar'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Modal>
+      {/* On <body>, not in the page: the modal's inertBackground makes every other child of <body> inert when it opens,
+          so a confirm rendered in place could not be clicked or focused. Mounted after that, it stays live. */}
+      {editing &&
+        confirming &&
+        createPortal(
+          <ConfirmDialog
+            isOpen
+            title={`Delete ${editing.name}?`}
+            desc="People who follow it lose it from their calendars."
+            confirmTitle="Delete"
+            disabled={remove.isPending}
+            onClose={() => setConfirming(false)}
+            onConfirm={confirmDelete}
+          />,
+          document.body,
+        )}
+    </>
+  );
+}
+
+/**
+ * The calendar modal for a page (LAB-3666): mount it once; `useCalendarModalStore().openCreate` / `openEdit` open it.
+ * Keyed on each opening, so a new opening starts from its own values.
+ */
+export function CalendarModalHost({
+  items,
+  todayIso,
+  onDeleted,
+}: {
+  items: AllEventsItem[];
+  todayIso: string;
+  onDeleted?: (uid: string) => void;
+}) {
+  const modal = useCalendarModalStore((state) => state.modal);
+  const close = useCalendarModalStore((state) => state.close);
+  const [opening, setOpening] = useState({ modal, n: 0 });
+  if (opening.modal !== modal) setOpening({ modal, n: opening.n + 1 });
+  if (!modal) return null;
+  return (
+    <CalendarModal
+      key={opening.n}
+      state={modal}
+      items={items}
+      todayIso={todayIso}
+      onClose={close}
+      onDeleted={onDeleted}
+    />
+  );
+}

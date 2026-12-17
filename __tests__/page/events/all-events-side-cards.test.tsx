@@ -49,6 +49,25 @@ describe('GoingCard', () => {
 });
 
 describe('HostsCard', () => {
+  it('LAB-3655: draws two namesakes linked to two people as two rows, each with its own profile', () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    render(
+      <HostsCard
+        hosts={[
+          { name: 'Kevin', count: 3, logo: null, match: { kind: 'member', uid: 'm2', image: null } },
+          { name: 'Kevin', count: 2, logo: null, match: { kind: 'member', uid: 'm1', image: null } },
+        ]}
+        onPickHost={() => {}}
+        onContributors={() => {}}
+      />,
+    );
+    expect(
+      screen.getAllByRole('link', { name: 'Open Kevin profile' }).map((link) => link.getAttribute('href')),
+    ).toEqual(['/members/m2', '/members/m1']);
+    expect(error.mock.calls.flat().join(' ')).not.toMatch(/same key/);
+    error.mockRestore();
+  });
+
   it('says "1 event" for one, and draws a generated mark for a host with no logo', () => {
     render(
       <HostsCard

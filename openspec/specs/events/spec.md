@@ -2113,6 +2113,16 @@ In "Who hosts", a host that the events API matches SHALL show its match picture 
 - **WHEN** the visitor presses the Protocol Labs row outside the arrow
 - **THEN** the address has `host=Protocol Labs` and only the events Protocol Labs hosts or co-hosts show
 
+### Requirement: Who hosts counts each person once
+
+In "Who hosts", a matched host SHALL count as its member or team (LAB-3655): namesakes linked to two profiles SHALL be two rows, and one profile under two names SHALL be one row, named as its first event names it, counted once per event. A host with no match SHALL count toward the one profile with its name; with none, or with more than one, it SHALL be a row of its own name. The Host filter stays by name, so a press on either namesake row lists both people's events.
+
+#### Scenario: Two people named Kevin
+
+- **GIVEN** Kevin (member m1) hosts 2 events and another Kevin (member m2) hosts 3
+- **WHEN** "Who hosts" counts them
+- **THEN** it shows two "Kevin" rows, "3 events" and "2 events", each with its own picture and profile arrow
+
 ### Requirement: Host link analytics
 
 A press on a host link SHALL record `events-host-link-clicked` with `kind` (`member` or `team`) and `surface` (`drawer` or `who-hosts`). From the drawer it SHALL also carry `event_uid` and the drawer's `source`. It SHALL NOT carry the host's name or uid. The Who hosts arrow SHALL NOT also record `events-side-card-clicked` or `events-filters-applied`.

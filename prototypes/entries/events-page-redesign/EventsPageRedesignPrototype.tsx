@@ -210,6 +210,12 @@ const VIEW_OPTIONS: { value: View; label: string }[] = [
    asked to log in again. IRL_SUBMIT_FORM_URL isn't readable client-side, so its value is passed in. */
 /** Past opens on this many of the latest events (2026-12-03, "the last 10 or so"). */
 const RECENT_PAST = 10;
+/** The mock's follows on landing: one area and one city (a combination is a calendar of your own). */
+const FOLLOWED_SEED: FollowView[] = [
+  { focus: ['AI & Robotics'], city: [] },
+  { focus: [], city: ['Berlin'] },
+];
+const FOLLOWED_CURATED_SEED = ['founders'];
 
 const SUBMIT_HREF = getSubmitEventUrl('https://irl.os.pl.xyz/events');
 
@@ -408,17 +414,47 @@ export default function EventsPageRedesignPrototype() {
      follow a set of filters and get told when a new event matches, like job-board saved filters): what
      you follow is a VIEW, the focus areas and cities picked together. One area or one city is just the
      smallest view. Mock: one area, one city and one two-area view followed, so the card shows on landing. */
-  const [followed, setFollowed] = useState<FollowView[]>(() => [
-    { focus: ['AI & Robotics'], city: [] },
-    { focus: [], city: ['Berlin'] },
-  ]);
+  /* Review (2026-12-17): Your calendars empty, `?calendars=empty`: nothing made, nothing followed.
+     The switch resets the lists, so following or creating from the empty state fills them again. */
+  const calendarsEmpty = searchParams.get('calendars') === 'empty';
+  const [followed, setFollowed] = useState<FollowView[]>(() => (calendarsEmpty ? [] : FOLLOWED_SEED));
   /* Calendars (2026-12-14 standup): what you follow is now called a calendar (the view became
      Schedule). A focus area or a city followed above is the smallest one; a combination is saved
      as a named calendar of your own (the two-area view the mock used to follow is now one), and
      admins publish curated ones. calendars.ts. */
-  const [mine, setMine] = useState<Calendar[]>(MINE_SEED);
+  const [mine, setMine] = useState<Calendar[]>(() => (calendarsEmpty ? [] : MINE_SEED));
   const [curated, setCurated] = useState<Calendar[]>(CURATED_SEED);
-  const [followedCurated, setFollowedCurated] = useState<string[]>(['founders']);
+  const [followedCurated, setFollowedCurated] = useState<string[]>(() => (calendarsEmpty ? [] : FOLLOWED_CURATED_SEED));
+  const lastCalendarsEmpty = useRef(calendarsEmpty);
+  useEffect(() => {
+    if (lastCalendarsEmpty.current === calendarsEmpty) return;
+    lastCalendarsEmpty.current = calendarsEmpty;
+    setFollowed(calendarsEmpty ? [] : FOLLOWED_SEED);
+    setMine(calendarsEmpty ? [] : MINE_SEED);
+    setFollowedCurated(calendarsEmpty ? [] : FOLLOWED_CURATED_SEED);
+  }, [calendarsEmpty]);
+  const calendarsSwitch = (
+    <>
+      <span className={v0.switchLabel}>Your calendars</span>
+      <div className={clsx(v0.switch, home.reviewSwitch)} role="tablist" aria-label="Your calendars">
+        {[
+          { value: false, label: 'Some' },
+          { value: true, label: 'Empty' },
+        ].map((o) => (
+          <button
+            key={o.label}
+            type="button"
+            role="tab"
+            aria-selected={calendarsEmpty === o.value}
+            className={clsx(v0.switchBtn, calendarsEmpty === o.value && v0.switchBtnActive)}
+            onClick={() => setUrl({ calendars: o.value ? 'empty' : null })}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </>
+  );
   // Create a calendar: open with the filters it starts from; `curated` is an admin's New calendar.
   const [creating, setCreating] = useState<{ initial: CalendarFilters; curated: boolean } | null>(null);
   const [followToast, setFollowToast] = useState<string | null>(null);
@@ -586,6 +622,7 @@ export default function EventsPageRedesignPrototype() {
               <span className={clsx(v0.switchNote, feed.reviewNote)}>
                 {admin ? 'Admins publish curated calendars for everyone.' : 'Members create calendars for themselves.'}
               </span>
+              {calendarsSwitch}
             </div>
           </div>
         </div>
@@ -810,7 +847,21 @@ export default function EventsPageRedesignPrototype() {
       setAllParams(next);
     },
   };
-  const sidePlaces = <SidePlaces {...sideProps} />;
+  /* Who hosts (2026-12-17): the teams behind the list in view, most events first, top 5. Desktop
+     pane only; below 1200px the pane sits above the list and the contributors section covers it. */
+  const listHostCounts = new Map<string, number>();
+  scoped.forEach((e) => DETAILS[e.uid].hosts.forEach((h) => listHostCounts.set(h, (listHostCounts.get(h) ?? 0) + 1)));
+  const listHosts = Array.from(listHostCounts, ([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+    .slice(0, 5);
+  const sidePlaces = (
+    <SidePlaces
+      {...sideProps}
+      hosts={listHosts}
+      onPickHost={(h) => setParam('host', encodeMulti([h]))}
+      contributorsHref={`${pathname}?page=contributors`}
+    />
+  );
   const sideInline = <SidePlaces {...sideProps} />;
 
   /* A calendar's own page (2026-12-14 standup): `?page=area&focus=Neurotech` for a focus area,
@@ -1309,6 +1360,7 @@ export default function EventsPageRedesignPrototype() {
                 ? `Near you shows the next events in ${memberCity}.`
                 : 'No location on the profile: the Near you slot asks for one.'}
             </span>
+            {calendarsSwitch}
             {/* 2026-12-08 sync: "hide the map view under More", to compare with Map in the switch. */}
             <span className={v0.switchLabel}>Map</span>
             <div className={clsx(v0.switch, home.reviewSwitch)} role="tablist" aria-label="Map placement">
@@ -1670,7 +1722,9 @@ function ViewHeader({
               </Button>
             )}
           </div>
-          {area && single && <p className={s.viewDescription}>{FOCUS_DESCRIPTIONS[area]}</p>}
+          {/* No focus-area definition here (2026-12-17, "make it smaller or even remove"): in the filtered
+              list the header is a filter's caption, and the definition lives on the area's own page
+              (Open X's page) and its Calendars card. */}
           <p className={s.cityHeaderMeta}>
             {events.length} {past ? 'past' : 'live & upcoming'} {events.length === 1 ? 'event' : 'events'}
             {first && ` · ${spanLabel(first, last)}`}

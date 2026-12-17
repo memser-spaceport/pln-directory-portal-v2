@@ -92,7 +92,7 @@ $rim-size-mobile: 95% 60%;
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 48px; // Teams and People read as two blocks
+  gap: 24px; // the heading belongs to the tiles under it (was 72px with their own margin)
   margin-top: -24px; // the title starts in the glow's last light
 }
 
@@ -472,7 +472,7 @@ $rim-size-mobile: 95% 60%;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
-  margin: 24px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 
@@ -486,10 +486,9 @@ $rim-size-mobile: 95% 60%;
    steps as this section's switch (0.06 rest, 0.12 hover, 0.24 border). */
 .tile {
   display: flex;
-  align-items: center;
-  gap: 20px;
+  flex-direction: column;
   height: 100%;
-  padding: 24px;
+  overflow: hidden; // the logo grid's hairlines run to the card's edge
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.06);
@@ -502,7 +501,7 @@ $rim-size-mobile: 95% 60%;
     transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* Hover (2026-12-15, "make more elaborated hover"): the card lifts and brightens, the arrow's
-     circle fills brand and nudges right. The mosaic stays still ("don't move images tiles on
+     circle fills brand and nudges right. The preview stays still ("don't move images tiles on
      hover"). Reduced motion keeps only colour + shadow. */
   &:hover {
     transform: translateY(-4px);
@@ -538,56 +537,97 @@ $rim-size-mobile: 95% 60%;
     outline: 2px solid #8fb3ff;
     outline-offset: 3px;
   }
-
-  @include media.mobile-only {
-    gap: 16px;
-    padding: 16px;
-  }
 }
 
-/* 2×2, as the mock: 52px cells, 8px gap, 12px corners. */
-.mosaic {
-  flex: none;
-  display: grid;
-  grid-template-columns: repeat(2, 52px);
-  gap: 8px;
+/* The preview: three rows in both tiles at every width, the last one fading out (2026-12-16). */
+$preview-height: 172px;
 
-  @include media.mobile-only {
-    grid-template-columns: repeat(2, 40px);
-    gap: 6px;
-  }
-}
-
-.tileCell {
-  display: flex;
-  aspect-ratio: 1;
+.preview {
+  display: block;
+  height: $preview-height;
   overflow: hidden;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
+  -webkit-mask-image: linear-gradient(#000 56%, transparent 100%);
+  mask-image: linear-gradient(#000 56%, transparent 100%);
+}
 
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+/* Cells draw their top and left hairlines; the -1px offset hides the outer ones under the card's edge. */
+.logoGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: calc($preview-height / 3);
+  margin: -1px 0 0 -1px;
+
+  @include media.tablet-portrait-only {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @include media.mobile-only {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-/* Logos sit on the same light-on-dark cell; no white squares on the dark tile. */
-.tileLogo {
+.logoCell {
+  display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  gap: 8px;
+  min-width: 0;
+  padding: 0 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Demo Day's files are black or coloured: all white here. */
+.logoWordmark {
+  max-width: 100%;
+  max-height: 28px;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
+
+.logoMark {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.logoName {
+  min-width: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--foreground-base-white, #ffffff);
+}
+
+.faceGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 44px);
+  justify-content: space-between;
+  gap: 8px;
+  padding: 24px 24px 0;
 
   img {
-    width: 70%;
-    height: 70%;
-    object-fit: contain;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  @include media.mobile-only {
+    padding: 16px 16px 0;
   }
 }
 
-/* White marks need no inverted tile here: the dark ground already carries them. */
-.tileLogoDark {
-  background: rgba(255, 255, 255, 0.08);
+.tileFoot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 24px 24px;
+
+  @include media.mobile-only {
+    padding: 12px 16px 16px;
+  }
 }
 
 .tileText {
@@ -605,17 +645,16 @@ $rim-size-mobile: 95% 60%;
   color: var(--foreground-base-white, #ffffff);
 }
 
-.tileLine {
-  font-size: 14px;
-  line-height: 20px;
-  color: rgba(255, 255, 255, 0.72);
+/* The count belongs to the title: same line and size, quieter. */
+.tileCount {
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.64);
 }
 
 .tileMeta {
-  margin-top: 4px;
   font-size: 14px;
   line-height: 20px;
-  color: rgba(255, 255, 255, 0.56);
+  color: rgba(255, 255, 255, 0.72);
 }
 
 .tileGo {

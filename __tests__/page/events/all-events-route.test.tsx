@@ -28,11 +28,21 @@ jest.mock('@/services/events/all-events.service', () => ({
   getAllEventsPageEvents: () => loads.events(),
   getMemberProfileCity: (...a: unknown[]) => loads.city(...a),
 }));
+// The header's "run by N teams and N people" (LAB-3654) reads the contributors' cached copy.
+const mockContributors = jest.fn();
+jest.mock('@/services/events/contributors.service', () => ({ getEventContributors: () => mockContributors() }));
 jest.mock('@/components/page/events/all-events/AllEventsPage', () => ({
-  AllEventsPage: (props: { memberCity: unknown; signedIn: boolean; serverNow: number; initialQuery?: string }) => (
+  AllEventsPage: (props: {
+    memberCity: unknown;
+    signedIn: boolean;
+    serverNow: number;
+    initialQuery?: string;
+    contributors?: unknown;
+  }) => (
     <div
       data-testid="all-events"
       data-signed-in={String(props.signedIn)}
+      data-contributors={JSON.stringify(props.contributors)}
       data-city={String(props.memberCity)}
       data-server-now={String(props.serverNow)}
       data-initial-query={String(props.initialQuery)}
@@ -41,12 +51,14 @@ jest.mock('@/components/page/events/all-events/AllEventsPage', () => ({
 }));
 
 import Route from '@/app/events/all/page';
+import { CONTRIBUTORS_BODY } from '@/services/events/contributors.fixtures';
 
 const Page = (query: Record<string, string | string[]> = {}) => Route({ searchParams: Promise.resolve(query) });
 
 beforeEach(() => {
   loads.events.mockResolvedValue({ ok: true, items: [] });
   loads.city.mockResolvedValue('Lisbon');
+  mockContributors.mockReset().mockResolvedValue(CONTRIBUTORS_BODY);
   cookies.userInfo = null;
   cookies.authToken = '';
 });
@@ -108,4 +120,40 @@ it('hands the page the server’s clock, for the Live pills of the first render 
   jest.useRealTimers();
   render(page);
   expect(screen.getByTestId('all-events')).toHaveAttribute('data-server-now', String(Date.UTC(2030, 11, 1, 10)));
+});
+
+describe('the header’s contributor counts (LAB-3654)', () => {
+  const contributorsOf = () => JSON.parse(screen.getByTestId('all-events').getAttribute('data-contributors') as string);
+
+  it('hands the page the tiles’ totals, signed out and signed in', async () => {
+    flags.page = true;
+    const { unmount } = render(await Page());
+    // The fixture has 5 people and 3 teams, as the tiles count them (toContributorsSummary).
+    expect(contributorsOf()).toEqual({ teams: 3, people: 5 });
+    unmount();
+    cookies.userInfo = { uid: 'm1' };
+    cookies.authToken = 'tok';
+    render(await Page());
+    expect(contributorsOf()).toEqual({ teams: 3, people: 5 });
+    expect(mockContributors).toHaveBeenCalledTimes(2);
+  });
+
+  it('hands the page null when the contributors fail, and still renders the events', async () => {
+    flags.page = true;
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockContributors.mockRejectedValue(new Error('Contributors responded with 502'));
+    try {
+      render(await Page());
+      expect(contributorsOf()).toBeNull();
+      expect(screen.getByTestId('all-events')).toHaveAttribute('data-signed-in', 'false');
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it('never asks for them with the flag off (the iframe has no header of its own)', async () => {
+    flags.page = false;
+    render(await Page());
+    expect(mockContributors).not.toHaveBeenCalled();
+  });
 });

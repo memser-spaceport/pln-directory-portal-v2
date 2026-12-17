@@ -191,6 +191,16 @@ A host with no match SHALL show as its name in plain text, with no picture and n
 - **WHEN** a visitor opens an event in the drawer
 - **THEN** every host shows as plain text, as before this change, and the drawer shows no error
 
+### Requirement: Hosted by shows each person once
+
+The drawer's "Hosted by" SHALL show a matched host once per member or team, so namesakes both show, each linking to their own profile, and one profile named twice shows once (LAB-3655). A host with no match SHALL be left out when a matched host has its name (any case), in either order, or an earlier unmatched host has it. Preview and the edit page's summary SHALL draw the form's linked rows the same way, with pictures. The All Events lists SHALL keep one host per name, as before.
+
+#### Scenario: Two people with one name
+
+- **GIVEN** an event hosted by "Ada Lovelace" linked to member m1 and co-hosted by "Ada Lovelace" linked to member m3
+- **WHEN** a visitor opens it in the drawer
+- **THEN** "Hosted by" shows "Ada Lovelace and Ada Lovelace", linking to m1 and to m3
+
 ### Requirement: Host links in the embed
 
 In the embed, the drawer SHALL show matched hosts as on LabOS, and each host link SHALL open the profile on LabOS in a new tab, never inside the framing site.
@@ -576,14 +586,14 @@ The browser SHALL ask for past events once, after the page has loaded, from `GET
 
 ### Requirement: The page header
 
-The page SHALL open with the title "Events" and the description "Meetups and conferences across the Protocol Labs network." (LAB-3420). The title, the description, the toolbar and the pill rows SHALL sit on white, and the events below them on the page's grey (LAB-3576, the prototype's `?head=white`). The page SHALL NOT show "Open PL Events" or another link to the PL events app on any screen size, because the event data will move to LabOS (LAB-3420).
+The page SHALL open with the title "Events" and a description that starts "Meetups, conferences and office hours" (LAB-3654). The title, the description, the toolbar and the pill rows SHALL sit on white, and the events below them on the page's grey (LAB-3576, the prototype's `?head=white`). The page SHALL NOT show "Open PL Events" or another link to the PL events app on any screen size, because the event data will move to LabOS (LAB-3420).
 
 "Submit an event" SHALL NOT be in the header (LAB-3576). It SHALL be the filled primary (blue) button with a plus, in the sticky bars, so it stays on screen while the events scroll: at the end of the toolbar from 1024px, and at the end of the Filters bar below 1024px. It SHALL show for a signed-in member only; a signed-out visitor SHALL NOT see it (any signed-in member can submit an event). With `NEXT_PUBLIC_EVENTS_LOCAL_SUBMIT` on (LAB-3278), it SHALL open `/events/submit` in the same tab, and the header SHALL show "My Submissions" for a signed-in member, on the description's line with a forward arrow, which opens `/events/mine`. With it off, "Submit an event" SHALL lead where the production submit link leads today, in a new tab, and there SHALL be no "My Submissions". The embed SHALL show neither.
 
 #### Scenario: No link to the PL events app
 
 - **WHEN** a visitor opens `/events/all` on a phone or a wider screen
-- **THEN** the header shows "Meetups and conferences across the Protocol Labs network."
+- **THEN** the header's description starts "Meetups, conferences and office hours"
 - **AND** the page shows no "Open PL Events" link
 
 #### Scenario: Submit an event stays on screen
@@ -1547,6 +1557,135 @@ If the host email is not empty and is invalid, Submit and Save as draft SHALL st
 - **WHEN** the visitor adds two co-host rows
 - **THEN** the title reads "Host (3)"
 
+### Requirement: Host name suggestions
+
+On the submit and edit forms, the host name and each co-host name SHALL suggest directory members and teams while the visitor types (LAB-3655). After 2 or more characters and a 300 ms pause, the form SHALL list up to 8 members and teams whose name holds the text, in the order the API gives. Only the answer for the text in the field SHALL show, never one for an earlier text.
+
+#### Scenario: Suggestions for a host name
+
+- **GIVEN** a signed-in member on Submit Event
+- **WHEN** they type "Proto" in the host name and pause
+- **THEN** a list shows the matching members and teams under the field
+
+#### Scenario: One character
+
+- **WHEN** the visitor types "P" in a host name
+- **THEN** nothing is looked up and no list shows
+
+### Requirement: A host suggestion row
+
+Each suggestion SHALL show a 24px picture, the name, and a grey line under it: the member's team, "Member" when they have none, or "Team" for a team. A member's photo SHALL be round and a team's logo a square with 4px corners; with no picture, the generated mark for the name SHALL show. A row SHALL be at least 40px tall, and 44px below 640px.
+
+#### Scenario: A member with no team
+
+- **GIVEN** a suggested member with no team and no photo
+- **THEN** the row shows the generated mark, their name and "Member"
+
+### Requirement: Picking a host suggestion
+
+Picking a suggestion, with a press or with the arrows and Enter, SHALL put its directory name in that row's name field, link the row to it, clear that field's message, close the list and keep the focus in the field. It SHALL NOT change any email and SHALL NOT send the form. Escape, leaving the field or a press outside SHALL close the list. Only one suggestion SHALL be highlighted: a pointer moving over a row SHALL move the highlight to it, and the arrows SHALL scroll the list to keep it in view.
+
+#### Scenario: Keyboard pick
+
+- **GIVEN** the visitor typed "Proto" in a co-host name and the list shows "Protocol Labs"
+- **WHEN** they press the down arrow to it and press Enter
+- **THEN** the co-host name reads "Protocol Labs", its email is unchanged and the form is not sent
+
+#### Scenario: Tab with a long list open
+
+- **GIVEN** the visitor typed "pro" in the host name and the list shows more names than fit, so it scrolls
+- **WHEN** they press Tab
+- **THEN** the focus moves to the host email and the list closes
+
+#### Scenario: A new set of suggestions starts at the top
+
+- **GIVEN** the visitor scrolled the host suggestions down
+- **WHEN** they type more and other names are suggested
+- **THEN** the list shows its first name at the top
+
+### Requirement: Host suggestions leave out names already used
+
+A row's suggestions SHALL leave out the member or team linked in another host row, and every name in an unlinked other row, compared trimmed and in any case. A namesake with another uid SHALL stay, told apart by its grey line. A row's own text SHALL NOT leave out a suggestion. Known limit: two namesakes with the same grey line (the same team, or both "Member") look the same in the list.
+
+#### Scenario: A co-host already named
+
+- **GIVEN** the host is "Protocol Labs", typed and not linked
+- **WHEN** the visitor types "Proto" in a co-host name
+- **THEN** "Protocol Labs" is not suggested
+
+#### Scenario: A namesake
+
+- **GIVEN** the host is linked to "Ada Lovelace" of Protocol Labs, and another member "Ada Lovelace" is in Filecoin
+- **WHEN** the visitor types "Ada" in a co-host name
+- **THEN** only "Ada Lovelace" of Filecoin is suggested
+
+### Requirement: Host names stay free text
+
+A visitor SHALL be able to send any typed host or co-host name without picking a suggestion; the checks and their messages SHALL NOT change. No list, message or spinner SHALL show while the lookup first loads, when it finds nothing, or when it fails, and the form SHALL never wait for it.
+
+#### Scenario: A name with no pick
+
+- **GIVEN** the visitor typed "Proto Friends" as the host and picked nothing
+- **WHEN** they submit an otherwise valid form
+- **THEN** the event is sent with the host "Proto Friends"
+
+#### Scenario: The lookup fails
+
+- **GIVEN** the host lookup fails
+- **WHEN** the visitor types a host name
+- **THEN** no list shows and the form works as before
+
+### Requirement: A picked host stays linked
+
+Picking a suggestion SHALL link that row to the picked member or team, and Submit and Save as draft SHALL send it as `hostLink` and `coHosts[i].link` (`{ kind, uid }`). A row whose link was never set or read SHALL send no link key, so the backend keeps what it stored. Removing a co-host SHALL remove its link; Add Co-Host SHALL start a row with none. The picture SHALL NOT be sent.
+
+#### Scenario: A sent link
+
+- **GIVEN** the visitor picked the team "Protocol Labs" for co-host 1
+- **WHEN** they save the event
+- **THEN** co-host 1 is sent with `link: { kind: "team", uid: <team uid> }`
+
+#### Scenario: A link to a hidden profile
+
+- **GIVEN** an event whose host is linked to a member who is now hidden, so the event read gives no link
+- **WHEN** its submitter changes the description and saves
+- **THEN** the event is sent with no `hostLink` key, and the stored link stays
+
+### Requirement: An edit of a linked host name
+
+An edit that leaves a row's name other than the name it was picked or loaded with (trimmed, any case) SHALL clear its link and send `null`. An edit back to that name SHALL bring the link and its picture back, unless another row holds that member or team by then; for a loaded link the form could not read, it SHALL send no link key again.
+
+#### Scenario: A pick, then a typed change
+
+- **GIVEN** the visitor picked "Ada Lovelace" (member m1) as the host
+- **WHEN** they type one more letter in the host name
+- **THEN** the host has no link, and the event is sent with `hostLink: null`
+
+#### Scenario: A typed letter, then deleted
+
+- **GIVEN** the visitor picked "Ada Lovelace" (member m1) as the host
+- **WHEN** they type one more letter and delete it
+- **THEN** her picture shows again and the event is sent with `hostLink: { kind: "member", uid: "m1" }`
+
+### Requirement: The edit form keeps saved host links
+
+The edit form SHALL read the saved links from the event read (`details.host.link`, `details.coHosts[i].link`), each co-host row taking the link of the first unused co-host with the same name (trimmed, any case), and send them back unchanged. The picture SHALL be the matching `match` image, else the generated mark. A missing or malformed link SHALL read as unknown and SHALL NOT be sent.
+
+#### Scenario: An edit that changes nothing on the hosts
+
+- **GIVEN** an event whose host "Ada Lovelace" is linked to member m1
+- **WHEN** its submitter changes the description and saves
+- **THEN** the event is sent with `hostLink: { kind: "member", uid: "m1" }`
+
+### Requirement: A linked host row shows its picture
+
+While a row is linked, its name field SHALL show the linked member's or team's picture at 20px before the text (a member's round, a team's a square with 4px corners, the generated mark when there is none), and the input SHALL be described by its message, when one shows, and by "Linked to <name>'s profile". While the form saves, the picture SHALL dim with its disabled input. An unlinked row SHALL show neither.
+
+#### Scenario: A picked member
+
+- **WHEN** the visitor picks "Ada Lovelace" as the host
+- **THEN** her photo shows inside the host name field and a screen reader hears "Linked to Ada Lovelace's profile"
+
 ### Requirement: Registration link
 
 The registration link ("Enter Registration Link") SHALL be optional. A link typed with no "https://" SHALL be accepted. The form SHALL NOT import an event from Luma or any other site.
@@ -1974,6 +2113,26 @@ In "Who hosts", a host that the events API matches SHALL show its match picture 
 - **WHEN** the visitor presses the Protocol Labs row outside the arrow
 - **THEN** the address has `host=Protocol Labs` and only the events Protocol Labs hosts or co-hosts show
 
+### Requirement: Who hosts counts each person once
+
+In "Who hosts", a matched host SHALL count as its member or team (LAB-3655): namesakes linked to two profiles SHALL be two rows, and one profile under two names SHALL be one row, named as its first event names it, counted once per event. A host with no match SHALL count toward the one profile with its name; with none, or with more than one, it SHALL be a row of its own name.
+
+#### Scenario: Two people named Kevin
+
+- **GIVEN** Kevin (member m1) hosts 2 events and another Kevin (member m2) hosts 3
+- **WHEN** "Who hosts" counts them
+- **THEN** it shows two "Kevin" rows, "3 events" and "2 events", each with its own picture and profile arrow
+
+### Requirement: Who hosts known limits
+
+The Host filter stays by name (LAB-3655): a press on a Who hosts row SHALL set the Host filter to the row's name. So a press on either namesake row lists both people's events, and a profile linked under two names counts all its events in one row but a press lists only the events that use the row's name. Two linked people with one name in the same event SHALL reach the rail as one host, because the All Events list keeps one host per name.
+
+#### Scenario: One team under two names
+
+- **GIVEN** an event names the team Protocol Labs "Protocol Labs" and a later one names it "PL"
+- **WHEN** the visitor presses the "Protocol Labs" row, which counts 2 events
+- **THEN** the Host filter is "Protocol Labs" and the list shows only the first event
+
 ### Requirement: Host link analytics
 
 A press on a host link SHALL record `events-host-link-clicked` with `kind` (`member` or `team`) and `surface` (`drawer` or `who-hosts`). From the drawer it SHALL also carry `event_uid` and the drawer's `source`. It SHALL NOT carry the host's name or uid. The Who hosts arrow SHALL NOT also record `events-side-card-clicked` or `events-filters-applied`.
@@ -2172,3 +2331,44 @@ The contributors page and tiles SHALL record `events-contributors-tab-changed` w
 
 - **WHEN** the visitor ticks Europe on People
 - **THEN** `events-contributors-filter-applied` is recorded with `key` = `region`, `count` = 1 and `tab` = `people`
+
+### Requirement: The header says who runs the events
+
+The header's description SHALL read "Meetups, conferences and office hours, run by N teams and N people", with a forward arrow after the last link (LAB-3654). N SHALL be the Event contributors totals that the List's tiles show. "N teams" SHALL open `/events/contributors?tab=teams` and "N people" SHALL open `/events/contributors`. A count of 1 SHALL read "1 team" or "1 person". It SHALL be the same for signed-in and signed-out visitors.
+
+A count of 0 SHALL drop its link, and the arrow SHALL follow the link that is left. When the counts did not load, or both are 0, the description SHALL be "Meetups, conferences and office hours." with no links. The counts SHALL be read on the server with the page's events; the page SHALL wait at most 1 second for them, and a failed or slower read SHALL NOT hold or break the page.
+
+#### Scenario: Both counts
+
+- **GIVEN** 67 teams and 130 people in Event contributors
+- **WHEN** a visitor opens `/events/all`, signed in or out
+- **THEN** the header reads "Meetups, conferences and office hours, run by 67 teams and 130 people" with the arrow after "130 people"
+- **AND** "67 teams" opens `/events/contributors?tab=teams` and "130 people" opens `/events/contributors`
+
+#### Scenario: One of each
+
+- **GIVEN** 1 team and 1 person in Event contributors
+- **WHEN** a visitor opens `/events/all`
+- **THEN** the header reads "Meetups, conferences and office hours, run by 1 team and 1 person"
+
+#### Scenario: No teams
+
+- **GIVEN** 0 teams and 12 people in Event contributors
+- **WHEN** a visitor opens `/events/all`
+- **THEN** the header reads "Meetups, conferences and office hours, run by 12 people" with the arrow after "12 people"
+
+#### Scenario: Contributors fail to load
+
+- **GIVEN** `GET /v1/irl/contributors` fails, or has not answered after 1 second
+- **WHEN** a visitor opens `/events/all`
+- **THEN** the page shows the events
+- **AND** the header reads "Meetups, conferences and office hours." with no links
+
+### Requirement: Header contributor link analytics
+
+A press on "N teams" or "N people" in the header SHALL send the PostHog event `events-lede-contributors-clicked` with `tab` set to `teams` or `people`.
+
+#### Scenario: A press on the teams link
+
+- **WHEN** a visitor presses "67 teams" in the header
+- **THEN** PostHog gets `events-lede-contributors-clicked` with `tab: 'teams'`

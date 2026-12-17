@@ -268,6 +268,11 @@ export const useEventsAnalytics = () => {
     captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_CONTRIBUTORS_TILE_CLICKED, params);
   }
 
+  /** All Events (LAB-3654): "N teams" or "N people" in the header's description opened the Event contributors page. */
+  function onEventsLedeContributorsClicked(params: { tab: ContributorsTab }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_LEDE_CONTRIBUTORS_CLICKED, params);
+  }
+
   /** All Events (LAB-3394): the location dialog opened from Near you's rows, and a location saved there. */
   function onEventsLocationDialogOpened(params: { from: 'add' | 'change' | 'no-events' }) {
     captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_LOCATION_DIALOG_OPENED, params);
@@ -371,6 +376,7 @@ export const useEventsAnalytics = () => {
     onEventsContributorsFilterApplied,
     onEventsContributorsCardClicked,
     onEventsContributorsTileClicked,
+    onEventsLedeContributorsClicked,
     onEventsLocationDialogOpened,
     onEventsLocationSaved,
     onEventGoingMarked,

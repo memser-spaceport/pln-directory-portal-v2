@@ -31,8 +31,8 @@ describe('HostSection', () => {
     expect(screen.getAllByPlaceholderText('Enter Co-Host Name')).toHaveLength(2);
     expect(screen.getAllByPlaceholderText('Enter Co-Host Email')).toHaveLength(2);
     expect(form.current.getValues('coHosts')).toEqual([
-      { name: '', email: '' },
-      { name: 'Grace', email: 'grace@pl.xyz' },
+      { name: '', email: '', link: null },
+      { name: 'Grace', email: 'grace@pl.xyz', link: null },
     ]);
   });
 
@@ -40,8 +40,8 @@ describe('HostSection', () => {
     const { form } = renderSection(<HostSection />, {
       values: {
         coHosts: [
-          { name: 'Grace', email: '' },
-          { name: 'Linus', email: 'linus@pl.xyz' },
+          { name: 'Grace', email: '', link: null },
+          { name: 'Linus', email: 'linus@pl.xyz', link: null },
         ],
       },
     });
@@ -49,7 +49,7 @@ describe('HostSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove co-host 1' }));
 
     expect(screen.getByRole('heading', { name: 'Host (2)' })).toBeInTheDocument();
-    expect(form.current.getValues('coHosts')).toEqual([{ name: 'Linus', email: 'linus@pl.xyz' }]);
+    expect(form.current.getValues('coHosts')).toEqual([{ name: 'Linus', email: 'linus@pl.xyz', link: null }]);
     expect(screen.getByLabelText('Co-host 1 name')).toHaveValue('Linus');
   });
 
@@ -57,8 +57,8 @@ describe('HostSection', () => {
     const { form } = renderSection(<HostSection />, {
       values: {
         coHosts: [
-          { name: 'Grace', email: '' },
-          { name: '', email: 'not-an-email' },
+          { name: 'Grace', email: '', link: null },
+          { name: '', email: 'not-an-email', link: null },
         ],
       },
     });

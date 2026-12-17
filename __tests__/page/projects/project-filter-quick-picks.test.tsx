@@ -60,6 +60,15 @@ describe('Projects picks made while the list loads (LAB-3651)', () => {
     act(() => clearListUrlRequest());
   });
 
+  it('pushes once for a click on a focus area box', () => {
+    render(<ProjectFilter {...propsFor({})} />);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Digital Human Rights' }));
+
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(pushedSearch()).toEqual(['?focusAreas=Digital Human Rights']);
+  });
+
   it('builds a second focus area pick on the first one, before the server renders it', () => {
     render(<ProjectFilter {...propsFor({})} />);
 

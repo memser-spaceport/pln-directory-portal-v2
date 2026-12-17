@@ -262,7 +262,7 @@ describe('the When switch', () => {
   });
 
   it('Calendar has the same tabs and counts, and no year, also with `when=past&year=` in the address (LAB-3460)', () => {
-    renderPage({}, '/events/all?when=past&year=2029&view=calendar');
+    renderPage({}, '/events/all?when=past&year=2029&view=schedule');
     expect(screen.queryByRole('heading', { name: /^Coming up/ })).toBeNull();
     expect(tabTexts()).toEqual(['Live & upcoming 3', 'Past 4']);
     // `when` means nothing in Calendar: the tab is this month's.
@@ -629,7 +629,7 @@ describe('loading past events', () => {
 
   it('when it fails, Calendar works with the upcoming events', () => {
     pastEvents.state = query({ isError: true });
-    renderPage({}, '/events/all?view=calendar&cal=month');
+    renderPage({}, '/events/all?view=schedule&cal=month');
     expect(card('now')).not.toBeNull();
     expect(screen.queryByText("Events couldn't load")).toBeNull();
   });
@@ -1055,7 +1055,9 @@ describe('a link to a past event', () => {
   it.each([
     ['an upcoming event', '/events/all?event=dec'],
     ['Past with every year', '/events/all?when=past&event=p-dec'],
-    ['Calendar', '/events/all?view=calendar&event=p-dec'],
+    ['Schedule', '/events/all?view=schedule&event=p-dec'],
+    // LAB-3665: a link made before the rename.
+    ['Schedule by its old name', '/events/all?view=calendar&event=p-dec'],
   ])('leaves the address alone for %s', (_, url) => {
     renderPage({}, url);
     expect(window.location.pathname + window.location.search).toBe(url);
@@ -1086,7 +1088,7 @@ describe('Calendar', () => {
   const grid = (uid: string) => document.querySelector(`[class*="boardGrid"] [data-event-uid="${uid}"]`) as HTMLElement;
 
   it('shows past days when the member steps back, from the same events', () => {
-    renderPage({}, '/events/all?view=calendar&cal=month');
+    renderPage({}, '/events/all?view=schedule&cal=month');
     expect(card('p-nov')).not.toBeNull();
     expect(card('now')).not.toBeNull();
     for (let i = 0; i < 10; i++) fireEvent.click(screen.getByRole('button', { name: 'Previous month' }));
@@ -1095,7 +1097,7 @@ describe('Calendar', () => {
   });
 
   it('a past Week card reads "N went"; one still to come reads "N going"', () => {
-    renderPage({}, '/events/all?view=calendar&cal=week');
+    renderPage({}, '/events/all?view=schedule&cal=week');
     expect(within(grid('now')).getByText('5 going')).toBeInTheDocument();
     act(() => jest.advanceTimersByTime(30_000));
     expect(within(grid('now')).getByText('5 went')).toBeInTheDocument();
@@ -1106,14 +1108,14 @@ describe('Calendar', () => {
 
   it('shows an event once, before and after it ends', () => {
     pastEvents.state = query({ data: [...past(), on('now', TODAY)] });
-    renderPage({}, '/events/all?view=calendar&cal=month');
+    renderPage({}, '/events/all?view=schedule&cal=month');
     expect(document.querySelectorAll('[data-event-uid="now"]')).toHaveLength(1);
     act(() => jest.advanceTimersByTime(30_000));
     expect(document.querySelectorAll('[data-event-uid="now"]')).toHaveLength(1);
   });
 
   it('opens a linked past event’s week', () => {
-    renderPage({}, '/events/all?view=calendar&event=p-jan');
+    renderPage({}, '/events/all?view=schedule&event=p-jan');
     expect(screen.getByTestId('events-calendar')).toHaveTextContent('January 2030');
     expect(card('p-jan').className).toMatch(/barHighlight/);
   });
@@ -1135,7 +1137,7 @@ describe('Calendar', () => {
   };
 
   it('moves to a linked past event when past events come, unless the visitor has moved it', () => {
-    const url = '/events/all?view=calendar&cal=month&event=p-jan';
+    const url = '/events/all?view=schedule&cal=month&event=p-jan';
     pastEvents.state = query({ isFetching: true });
     const still = renderPage({}, url);
     expect(label()).toBe('November 2030');
@@ -1163,7 +1165,7 @@ describe('Calendar', () => {
     // Under way since October: it opens on today, and would move to October, or to the city's next event.
     const long = on('long', '2030-10-10', { endDay: TODAY, endDate: `${TODAY}T12:00:30.000Z`, city: 'Oslo' });
     const items = [long, ...upcoming(), on('oslo', '2031-02-02', { city: 'Oslo' })];
-    renderPage({ result: { ok: true, items } }, `/events/all?view=calendar&cal=month&${by}`);
+    renderPage({ result: { ok: true, items } }, `/events/all?view=schedule&cal=month&${by}`);
     expect(label()).toBe('November 2030');
     act(() => jest.advanceTimersByTime(30_000));
     expect(label()).toBe('November 2030');
@@ -1171,12 +1173,12 @@ describe('Calendar', () => {
 
   it('opens on a chosen city’s first event coming up, not its oldest past one', () => {
     pastEvents.state = query({ data: [...past(), on('p-dubai', '2029-05-01', { city: 'Dubai' })] });
-    renderPage({}, '/events/all?view=calendar&cal=month&city=Dubai');
+    renderPage({}, '/events/all?view=schedule&cal=month&city=Dubai');
     expect(label()).toBe('December 2030');
   });
 
   it('its drawer steps through past events, oldest first, then what is coming up', () => {
-    renderPage({}, '/events/all?view=calendar&cal=month');
+    renderPage({}, '/events/all?view=schedule&cal=month');
     fireEvent.click(card('p-nov'));
     expect(screen.getByTestId('event-drawer')).toHaveAttribute(
       'data-sequence',
@@ -1185,17 +1187,17 @@ describe('Calendar', () => {
   });
 
   it('stays a calendar when only past events match, and says nothing matches when none does', () => {
-    const { unmount } = renderPage({}, '/events/all?view=calendar&city=Paris');
+    const { unmount } = renderPage({}, '/events/all?view=schedule&city=Paris');
     expect(screen.getByTestId('events-calendar')).toBeInTheDocument();
     expect(tabTexts()).toEqual(['Live & upcoming 0', 'Past 2']);
     unmount();
-    renderPage({}, '/events/all?view=calendar&search=zzz');
+    renderPage({}, '/events/all?view=schedule&search=zzz');
     expect(screen.getByText('No live or upcoming events match')).toBeInTheDocument();
   });
 
   it('under "Events I’m going to", shows the past ones the viewer went to', () => {
     went.state = query({ data: ['p-nov'] });
-    renderPage(MEMBER, '/events/all?view=calendar&cal=month&going=true');
+    renderPage(MEMBER, '/events/all?view=schedule&cal=month&going=true');
     expect(went.enabled).toContain(true);
     expect(card('p-nov')).not.toBeNull();
     expect(card('now')).toBeNull();
@@ -1231,10 +1233,10 @@ describe('Embed', () => {
   });
 
   it('in Calendar, where `when` and `year` mean nothing, the link carries neither', async () => {
-    renderPage({}, '/events/all?when=past&year=2029&view=calendar&cal=month');
+    renderPage({}, '/events/all?when=past&year=2029&view=schedule&cal=month');
     const { dialog, src } = await scope();
-    expect(within(dialog).getByText('Month calendar · All live & upcoming events')).toBeInTheDocument();
-    expect(src).toBe('/events/embed?view=calendar&cal=month');
+    expect(within(dialog).getByText('Month schedule · All live & upcoming events')).toBeInTheDocument();
+    expect(src).toBe('/events/embed?view=schedule&cal=month');
   });
 
   it('on Live & upcoming, the link is as it was', async () => {
@@ -1261,7 +1263,7 @@ describe('Embed', () => {
 
   it('an embed of the Calendar asks for none either, and says so when nothing is coming up', () => {
     pastEvents.state = query({ fetchStatus: 'idle' });
-    renderPage({ embed: true }, '/events/embed?view=calendar&search=zzz');
+    renderPage({ embed: true }, '/events/embed?view=schedule&search=zzz');
     expect(pastEvents.enabled).not.toContain(true);
     expect(screen.getByText('No live or upcoming events match')).toBeInTheDocument();
   });
@@ -1286,7 +1288,7 @@ describe('the year', () => {
     expect(yearPicker()).not.toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Map' }));
     expect(yearPicker()).not.toBeNull();
-    fireEvent.click(screen.getByRole('tab', { name: 'Calendar' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Schedule' }));
     expect(yearPicker()).toBeNull();
   });
 
@@ -1397,7 +1399,7 @@ describe('the year', () => {
   });
 
   it('Calendar ignores it', () => {
-    renderPage({}, '/events/all?when=past&year=2029&view=calendar&cal=month');
+    renderPage({}, '/events/all?when=past&year=2029&view=schedule&cal=month');
     expect(card('p-nov')).not.toBeNull();
     expect(card('now')).not.toBeNull();
   });
@@ -1589,7 +1591,7 @@ describe('photos load near the screen only', () => {
       on('one', TODAY, { ...withPhotos(), endDate: `${TODAY}T18:00:00.000Z` }),
       on('span', TODAY, { ...withPhotos(), endDay: '2030-11-27', endDate: '2030-11-27T18:00:00.000Z' }),
     ];
-    renderPage({ result: { ok: true, items } }, '/events/all?view=calendar&cal=week');
+    renderPage({ result: { ok: true, items } }, '/events/all?view=schedule&cal=week');
     expectLazy(card('one'), 3, 0);
     expectLazy(card('span'), 3, 0);
   });
@@ -1753,17 +1755,22 @@ describe('a link to Past is Past from its first paint', () => {
     expect(screen.getByTestId('event-drawer')).toHaveAttribute('data-uid', 'p-jan');
   });
 
-  it.each(['/events/all', '/events/all?city=Lisbon', '/events/all?view=calendar', `${PAST}&view=calendar`])(
-    '%s: the server’s HTML is the plain page’s, as before',
-    async (url) => {
-      serve(url);
-      const plain = document.createElement('div');
-      plain.innerHTML = renderToString(page('/events/all', { initialQuery: undefined }));
-      expect(container.innerHTML).toBe(plain.innerHTML);
-      expect(listed()).toEqual(['now', 'dec', 'jan']);
-      await hydrate(url);
-    },
-  );
+  it.each([
+    '/events/all',
+    '/events/all?city=Lisbon',
+    '/events/all?view=schedule',
+    `${PAST}&view=schedule`,
+    // LAB-3665: links made before the rename.
+    '/events/all?view=calendar',
+    `${PAST}&view=calendar`,
+  ])('%s: the server’s HTML is the plain page’s, as before', async (url) => {
+    serve(url);
+    const plain = document.createElement('div');
+    plain.innerHTML = renderToString(page('/events/all', { initialQuery: undefined }));
+    expect(container.innerHTML).toBe(plain.innerHTML);
+    expect(listed()).toEqual(['now', 'dec', 'jan']);
+    await hydrate(url);
+  });
 });
 
 describe('the address', () => {
@@ -1904,7 +1911,7 @@ describe('the recent past above Today (LAB-3576)', () => {
     expect(pastBar()).toBeNull();
     none.unmount();
 
-    for (const url of ['/events/all?view=calendar', '/events/all?view=map']) {
+    for (const url of ['/events/all?view=schedule', '/events/all?view=map']) {
       const view = renderPage({}, url);
       expect(pastBar()).toBeNull();
       view.unmount();
@@ -2232,7 +2239,7 @@ describe('motion', () => {
     expect(animationsOn('main')).toEqual([[[{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' }]]);
     // An opened event and a view switch leave the events as they are.
     act(() => useAllEventsFilterStore.getState().setParam('event', 'dec'));
-    fireEvent.click(screen.getByRole('tab', { name: 'Calendar' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Schedule' }));
     fireEvent.click(screen.getByRole('tab', { name: 'List' }));
     expect(animationsOn('main')).toHaveLength(1);
     fireEvent.click(pastTab());

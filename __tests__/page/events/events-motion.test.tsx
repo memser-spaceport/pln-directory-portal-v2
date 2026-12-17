@@ -191,7 +191,7 @@ describe('the All Events view switch', () => {
         .map((tab) => [tab.textContent, tab.getAttribute('aria-selected'), tab.className.includes('viewBtnActive')]),
     ).toEqual([
       ['List', 'true', true],
-      ['Calendar', 'false', false],
+      ['Schedule', 'false', false],
       ['Map', 'false', false],
     ]);
     expect(pills(switchEl)).toHaveLength(1);

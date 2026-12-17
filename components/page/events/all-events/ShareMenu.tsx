@@ -96,7 +96,7 @@ export function ShareMenu({
   triggerRef?: Ref<HTMLButtonElement>;
   /** The page's moment for the share tip: the visitor's first filter is on and nothing covers the page. */
   tipWanted?: boolean;
-  /** The view on show, as the summary names it: "List view", "Calendar view", "Map view". */
+  /** The view on show, as the summary names it: "List view", "Schedule view", "Map view". */
   viewLabel: string;
   /** Every applied filter in the chips' order and words; the summary names the first and counts the rest. */
   filterLabels: string[];

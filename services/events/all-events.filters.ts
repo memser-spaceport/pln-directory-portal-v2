@@ -43,6 +43,26 @@ export const YEAR_PARAM = 'year';
 export const MONTH_PARAM = 'month';
 
 /**
+ * The Schedule view's `view` value (LAB-3665). Its key in the code stays `calendar`, its name until then, and so does
+ * its analytics value. Every address the page writes says `schedule`; `calendar` still opens it, so old links and
+ * embeds keep working.
+ */
+export const SCHEDULE_VIEW_PARAM = 'schedule';
+
+/**
+ * The view an address's `view` value names: `schedule` is the Schedule view (`calendar`). The old `view=calendar` is
+ * that key already, so it reads as the Schedule view with no mapping of its own.
+ */
+export function readViewParam(value: string | null | undefined): string | null {
+  return value === SCHEDULE_VIEW_PARAM ? 'calendar' : (value ?? null);
+}
+
+/** A view's `view` value in an address the page writes: `schedule` for the Schedule view, else the view itself. */
+export function viewParamValue(view: string): string {
+  return view === 'calendar' ? SCHEDULE_VIEW_PARAM : view;
+}
+
+/**
  * The part of the address the server's HTML is made from, as a query (LAB-3418): on a link to Past, all of the page's
  * state but the open event, so the page is Past from its first paint. Empty for any other address: its HTML is the plain
  * page, and the browser reads the address itself.
@@ -53,7 +73,7 @@ export function pastLandingQuery(searchParams: Record<string, string | string[] 
     const value = [searchParams[key]].flat()[0];
     if (value) query.set(key, value);
   });
-  return query.get(WHEN_PARAM) === WHEN_PAST && query.get('view') !== 'calendar' ? query.toString() : '';
+  return query.get(WHEN_PARAM) === WHEN_PAST && readViewParam(query.get('view')) !== 'calendar' ? query.toString() : '';
 }
 
 /** The embed page's address (LAB-3352). */
@@ -93,7 +113,8 @@ export function embedQuery(params: URLSearchParams): string {
   const next = new URLSearchParams();
   EMBED_PARAMS.forEach((key) => {
     const value = params.get(key);
-    if (value) next.set(key, value);
+    // An address that still says `view=calendar` gives `view=schedule` (LAB-3665).
+    if (value) next.set(key, key === 'view' ? viewParamValue(value) : value);
   });
   return next.toString();
 }

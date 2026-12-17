@@ -233,8 +233,8 @@
     border-radius: 0 0 2px 0;
   }
 
-  // LAB-3649: the grow is for a mouse; on a touch screen a tap left the pin grown.
-  @media (hover: hover) and (pointer: fine) {
+  // LAB-3649: the grow is for a mouse; on a touch screen a tap left the pin grown. Under reduced motion it stays still.
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     &:hover {
       transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(1.08);
     }

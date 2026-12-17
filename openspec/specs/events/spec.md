@@ -2035,7 +2035,7 @@ From 1024px, opening the filter rail SHALL slide it in from the left in 200ms wh
 
 LAB-3649: Live & upcoming | Past's 2px underline SHALL be one line that slides to the tab pressed in 200ms, ease-in-out, with each tab keeping its size and Past its badge's room. After the Calendar's previous or next arrow is pressed with a pointer, the month or week SHALL fade in and slide 12px in from the side it lies on, over 180ms ease-out; an arrow pressed with Enter or Space, Today, a picked month, a tab and Week | Month SHALL show it in place. Week | Month SHALL change only their background and colour, in 150ms, and turn white on hover only for a mouse. A List card SHALL shrink to 99% while pressed, in 100ms. A Map pin SHALL grow on hover only for a mouse. Who hosts' profile arrow SHALL move 2px up and right on hover, in 150ms, only for a mouse.
 
-All of it SHALL move only by transform and opacity, a new change SHALL start from where the last one is, search typing, the filter checkboxes and the keyboard SHALL stay instant, and for a visitor who asks for reduced motion nothing SHALL move, opacity included.
+All of it SHALL move only by transform and opacity, a new change SHALL start from where the last one is, search typing, the filter checkboxes and the keyboard SHALL stay instant, and for a visitor who asks for reduced motion nothing SHALL move, opacity included. Under reduced motion no colour, background or shadow on the page or in the event drawer SHALL fade either, and a hover or a press SHALL move nothing: a List card SHALL not shrink, a Map pin SHALL not grow, and Who hosts' arrow SHALL stay still.
 
 #### Scenario: Opening the rail
 
@@ -2070,7 +2070,9 @@ All of it SHALL move only by transform and opacity, a new change SHALL start fro
 
 ### Requirement: Event drawer motion
 
-The event drawer SHALL slide in over 250ms and out over 200ms, its overlay fading on the same timing, on ease-out-quint (`cubic-bezier(0.23, 1, 0.32, 1)`) (LAB-3649). The drawer SHALL stay on the page while it leaves, letting a click through to the page, and then go. Every other drawer SHALL keep 300ms ease-out both ways. For a visitor who asks for reduced motion every drawer SHALL be there at once and gone at once.
+The event drawer SHALL slide in over 250ms and out over 200ms, the page's dim under it fading on the same timing, on ease-out-quint (`cubic-bezier(0.23, 1, 0.32, 1)`) (LAB-3649). Every host of the event drawer, Home included, SHALL keep the drawer on the page while it leaves, letting a click through to the page, and then remove it. The same event opened again while its drawer is leaving SHALL open a new drawer, recorded as a new open and on the step it was asked to open on.
+
+Every other drawer SHALL keep 300ms ease-out both ways, and its dim SHALL keep catching clicks until it has gone. In every drawer only the dim SHALL fade: the panel SHALL keep full opacity while it slides (a full-screen drawer still fades). For a visitor who asks for reduced motion every drawer SHALL be there at once and gone at once.
 
 Previous / next pressed with a pointer SHALL keep the panel and the toolbar still and fade the content under them in, sliding 8px in from the side of travel, over 120ms; pressed with Enter or Space, the step SHALL be instant. A drawer opened again SHALL slide in afresh, whatever the last one stepped to. When the member says "Yes, I'm going" in the drawer, the check SHALL pop in from 80% with its opacity over 150ms; an event already marked going SHALL show it still. All of it SHALL move only by transform and opacity, and nothing SHALL move under reduced motion.
 
@@ -2085,7 +2087,13 @@ The drawer SHALL take no scroll lock on the page, and SHALL move no focus on ope
 #### Scenario: Close
 
 - **WHEN** the member closes the drawer
-- **THEN** it slides out over 200ms, a click on the page meanwhile reaches the page, and then the drawer is gone
+- **THEN** it slides out over 200ms with its panel opaque, a click on the page meanwhile reaches the page, and then the drawer is gone
+
+#### Scenario: Opened again while it leaves
+
+- **GIVEN** the member has just closed the drawer on an event
+- **WHEN** they open the same event before the drawer has gone
+- **THEN** a new drawer opens on it, and the open is recorded again
 
 ### Requirement: The sliding pill of the view switches
 

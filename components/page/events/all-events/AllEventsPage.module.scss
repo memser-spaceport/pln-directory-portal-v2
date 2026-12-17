@@ -343,6 +343,11 @@
     z-index: -1;
     background: var(--head-ground);
     transition: box-shadow 0.15s ease;
+
+    // LAB-3649: nothing fades under reduced motion, the stuck head's shadow included.
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   }
 
   &::after {
@@ -547,6 +552,10 @@
     background-color 150ms ease,
     color 150ms ease;
 
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
   &:hover {
     background: var(--background-base-white, #ffffff);
   }
@@ -602,6 +611,10 @@
   white-space: nowrap;
   cursor: pointer;
   transition: color 120ms;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 
   // The first tab starts on the content edge, under the title.
   &:first-child {
@@ -1277,9 +1290,11 @@
     border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
   }
 
-  // LAB-3649: a press sinks the card a little.
-  &:active {
-    transform: scale(0.99);
+  // LAB-3649: a press sinks the card a little; under reduced motion it stays still.
+  @media (prefers-reduced-motion: no-preference) {
+    &:active {
+      transform: scale(0.99);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

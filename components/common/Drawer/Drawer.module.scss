@@ -6,12 +6,20 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
   z-index: 10;
   display: flex;
   justify-content: flex-end;
+}
+
+/* The page's dim and blur, under the panel (LAB-3649): it fades on its own, so the panel keeps full opacity. Below
+   the panel through z-index -1 in the overlay's stacking context, so the panel needs no position of its own. */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 
   &.noBlur {
     background: rgba(0, 0, 0, 0.2);

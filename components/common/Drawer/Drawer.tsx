@@ -1,6 +1,6 @@
 'use client';
 
-import React, { PropsWithChildren, useEffect, useState } from 'react';
+import React, { PropsWithChildren, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion, type Transition } from 'framer-motion';
 
@@ -35,6 +35,11 @@ export interface DrawerProps {
   timing?: DrawerTiming;
   /** After the drawer has left (its exit has finished), e.g. to unmount a host that kept it mounted for the exit. */
   onExitComplete?: () => void;
+  /**
+   * While the drawer leaves, a click goes to the page under it (the event drawer, LAB-3649). Off by default: the
+   * overlay keeps catching clicks until it has gone.
+   */
+  passThroughOnExit?: boolean;
 }
 
 /** The enter and exit transitions of the panel and its overlay, which share them. */
@@ -77,8 +82,10 @@ export function Drawer(props: PropsWithChildren<DrawerProps>) {
     animateIn = true,
     timing = DRAWER_TIMING,
     onExitComplete,
+    passThroughOnExit = false,
   } = props;
   const [mounted, setMounted] = useState(false);
+  const backdropRef = useRef<HTMLDivElement>(null);
   // Reduced motion (every drawer): it is there at once and gone at once, panel and overlay.
   const reduceMotion = useReducedMotion();
   const enter = animateIn && !reduceMotion;
@@ -97,8 +104,9 @@ export function Drawer(props: PropsWithChildren<DrawerProps>) {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
+  // A click outside the panel: on the backdrop, or on the overlay itself.
   const handleOverlayClick = (e: React.MouseEvent) => {
-    if (closeOnOverlayClick && e.target === e.currentTarget) {
+    if (closeOnOverlayClick && (e.target === e.currentTarget || e.target === backdropRef.current)) {
       onClose();
     }
   };
@@ -108,16 +116,23 @@ export function Drawer(props: PropsWithChildren<DrawerProps>) {
   return createPortal(
     <AnimatePresence onExitComplete={onExitComplete}>
       {isOpen && (
+        // The overlay holds the page's dim and the panel side by side: only the dim fades, so the panel is never
+        // see-through while it slides (LAB-3649).
         <motion.div
-          className={clsx(s.overlay, {
-            [s.noBlur]: noBlur,
-          })}
+          className={s.overlay}
           onClick={handleOverlayClick}
-          initial={enter ? { opacity: 0 } : false}
-          animate={{ opacity: 1, transition: timing.enter }}
-          // While it leaves, a click goes to the page under it, not to the overlay again.
-          exit={{ opacity: 0, pointerEvents: 'none', transition: exit }}
+          exit={passThroughOnExit ? { pointerEvents: 'none', transition: exit } : undefined}
         >
+          <motion.div
+            ref={backdropRef}
+            aria-hidden="true"
+            className={clsx(s.backdrop, {
+              [s.noBlur]: noBlur,
+            })}
+            initial={enter ? { opacity: 0 } : false}
+            animate={{ opacity: 1, transition: timing.enter }}
+            exit={{ opacity: 0, transition: exit }}
+          />
           <motion.div
             ref={containerRef}
             className={`${s.container} ${fullScreen ? s.fullScreen : ''}`}

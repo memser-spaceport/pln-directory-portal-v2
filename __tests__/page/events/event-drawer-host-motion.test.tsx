@@ -36,17 +36,21 @@ const access = { canWrite: true, canRead: true, isLoading: false, isError: false
 jest.mock('@/services/access-control/hooks/useIrlGoingAccess', () => ({ useIrlGoingAccess: () => access }));
 
 const queries: {
+  /** Renders of a drawer: each mounted drawer asks for its event. */
+  detailCalls: number;
   detail: { data: EventDetailResponse | null | undefined; isError: boolean; refetch: jest.Mock };
   detailOptions?: { anonymous?: boolean };
   plans: { data: MyGatheringPlans | undefined; isError: boolean };
   attendeesEnabled: boolean[];
 } = {
+  detailCalls: 0,
   detail: { data: undefined, isError: false, refetch: jest.fn() },
   plans: { data: undefined, isError: false },
   attendeesEnabled: [],
 };
 jest.mock('@/services/events/hooks/useEventDrawerQueries', () => ({
   useEventDetail: (_uid: string, options?: { anonymous?: boolean }) => {
+    queries.detailCalls += 1;
     queries.detailOptions = options;
     return queries.detail;
   },
@@ -96,16 +100,21 @@ describe('EventDrawer motion through its host (LAB-3649)', () => {
       .filter((_, i) => (animate.mock.contexts[i] as HTMLElement).classList.contains('body'))
       .map(([keyframes]) => keyframes[0].transform);
   const overlay = () => document.querySelector('.overlay') as HTMLElement | null;
+  const backdrop = () => document.querySelector('.backdrop') as HTMLElement | null;
   const panel = () => document.querySelector('.container') as HTMLElement | null;
   const wait = (ms: number) =>
     act(async () => {
       await new Promise((resolve) => setTimeout(resolve, ms));
     });
 
-  function Host({ start = null }: { start?: string | null }) {
+  function Host({ start = null, initialStep }: { start?: string | null; initialStep?: 'attendees' }) {
     const [uid, setUid] = React.useState<string | null>(start);
+    const [, setPokes] = React.useState(0);
     return (
       <>
+        <button type="button" onClick={() => setPokes((n) => n + 1)}>
+          Poke the page
+        </button>
         <button type="button" onClick={() => setUid('labweek-lisbon')}>
           Open the event
         </button>
@@ -118,6 +127,7 @@ describe('EventDrawer motion through its host (LAB-3649)', () => {
           onClose={() => setUid(null)}
           sequence={SEQUENCE}
           onNavigate={setUid}
+          initialStep={initialStep}
         />
       </>
     );
@@ -125,6 +135,7 @@ describe('EventDrawer motion through its host (LAB-3649)', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    queries.detailCalls = 0;
     flag.on = true;
     queries.detail = { data: eventResponse(), isError: false, refetch: jest.fn() };
     queries.plans = { data: NO_PLANS, isError: false };
@@ -146,7 +157,7 @@ describe('EventDrawer motion through its host (LAB-3649)', () => {
     expect(steps()).toEqual(['translateX(8px)']);
     // The new drawer is in place at once: no slide-in, no fade.
     expect(panel()?.style.transform).toBe('none');
-    expect(overlay()?.style.opacity).toBe('1');
+    expect(backdrop()?.style.opacity).toBe('1');
     fireEvent.click(screen.getByRole('button', { name: 'Previous event' }), { detail: 1 });
     expect(steps()).toEqual(['translateX(8px)', 'translateX(-8px)']);
     // Enter or Space on the button (a click with `detail` 0).
@@ -179,7 +190,54 @@ describe('EventDrawer motion through its host (LAB-3649)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open next-one' }));
     await act(async () => {});
     expect(steps()).toEqual([]);
-    expect(overlay()?.style.opacity).not.toBe('1');
+    expect(backdrop()?.style.opacity).not.toBe('1');
+  });
+
+  // LAB-3649 review: the same event opened again while its drawer is still leaving.
+  const BACK = { name: 'Back to event' };
+  it('an event opened again during the exit gets a new drawer: its open is recorded and its step applies again', async () => {
+    render(<Host initialStep="attendees" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open the event' }));
+    await wait(400);
+    expect(analytics.onEventDrawerOpened).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', BACK));
+    expect(screen.queryByRole('button', BACK)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await wait(30);
+    expect(overlay()?.style.pointerEvents).toBe('none');
+    fireEvent.click(screen.getByRole('button', { name: 'Open the event' }));
+    await act(async () => {});
+    expect(analytics.onEventDrawerOpened).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('button', BACK)).toBeInTheDocument();
+    await wait(400);
+    expect(document.querySelectorAll('.overlay')).toHaveLength(1);
+    expect(overlay()?.style.pointerEvents).not.toBe('none');
+    expect(backdrop()?.style.opacity).toBe('1');
+  });
+
+  it('an event opened again after the exit gets a new drawer too', async () => {
+    render(<Host initialStep="attendees" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open the event' }));
+    await wait(400);
+    fireEvent.click(screen.getByRole('button', BACK));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await wait(400);
+    expect(overlay()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Open the event' }));
+    await act(async () => {});
+    expect(analytics.onEventDrawerOpened).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('button', BACK)).toBeInTheDocument();
+  });
+
+  it('once the exit has played, the closed drawer is gone from the page, not kept mounted', async () => {
+    render(<Host start="labweek-lisbon" />);
+    await wait(400);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await wait(400);
+    expect(overlay()).toBeNull();
+    const calls = queries.detailCalls;
+    fireEvent.click(screen.getByRole('button', { name: 'Poke the page' }));
+    expect(queries.detailCalls).toBe(calls);
   });
 
   it('takes no scroll lock and moves no focus on open, step and close, as before', async () => {

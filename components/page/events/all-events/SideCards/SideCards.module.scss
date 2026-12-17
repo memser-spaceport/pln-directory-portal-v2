@@ -68,7 +68,8 @@
     }
   }
 
-  @media (hover: hover) and (pointer: fine) {
+  // Under reduced motion it stays still.
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     &:hover svg {
       transform: translate(2px, -2px);
     }

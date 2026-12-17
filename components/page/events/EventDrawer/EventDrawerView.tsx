@@ -218,6 +218,7 @@ export function EventDrawerView(props: EventDrawerViewProps) {
       containerRef={scrollerRef}
       animateIn={animateIn}
       timing={DRAWER_QUICK_TIMING}
+      passThroughOnExit
     >
       {ready && event ? (
         <EventFlow

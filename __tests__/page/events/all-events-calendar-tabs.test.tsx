@@ -968,6 +968,19 @@ describe('the arrows slide the calendar', () => {
     expect(animations()).toEqual([slide(12)]);
   });
 
+  it('nor when the address turns it to Week after a pointer press (Back or Forward)', () => {
+    open(MONTH);
+    point('Next month');
+    settle();
+    expect(animations()).toEqual([slide(12)]);
+    // Back to the Week this visit showed before: Week comes in place, though the last pointer press slid forward.
+    window.history.replaceState(null, '', `${WEEK}&month=2030-11`);
+    act(() => void window.dispatchEvent(new PopStateEvent('popstate')));
+    settle();
+    expect(label()).toMatch(/^Nov \d+ – /);
+    expect(animations()).toEqual([slide(12)]);
+  });
+
   it('moves nothing under reduced motion', () => {
     window.matchMedia = jest.fn((query: string) => ({
       matches: query.includes('prefers-reduced-motion'),

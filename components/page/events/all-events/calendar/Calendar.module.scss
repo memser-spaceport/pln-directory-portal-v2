@@ -405,6 +405,10 @@
     border-color 0.15s ease,
     box-shadow 0.15s ease;
 
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
   &:hover {
     border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
     box-shadow: 0 1px 2px var(--transparent-dark-4, rgba(14, 15, 17, 0.04));

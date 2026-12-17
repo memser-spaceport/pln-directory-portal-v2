@@ -70,11 +70,15 @@ export function EventDrawer(props: EventDrawerProps) {
   // exit has played, then goes.
   const [leaving, setLeaving] = useState<string | null>(null);
   const [shownUid, setShownUid] = useState(props.eventUid);
+  // Each open from the page counts: an event opened again while its last drawer is still leaving gets a new drawer
+  // (its open is recorded again, `initialStep` applies again), not the leaving one back.
+  const [opens, setOpens] = useState(0);
   if (props.eventUid !== shownUid) {
     setShownUid(props.eventUid);
     setLeaving(props.eventUid ? null : shownUid);
     // A drawer opened again starts afresh: it slides in, and no step of the last one replays.
     if (!props.eventUid) setStepped(null);
+    else if (!shownUid) setOpens((n) => n + 1);
   }
   const uid = props.eventUid ?? leaving;
   if (!SHOW_EVENT_DRAWER || !uid) return null;
@@ -82,7 +86,7 @@ export function EventDrawer(props: EventDrawerProps) {
   const steppedHere = stepped?.uid === uid ? stepped : null;
   return (
     <EventDrawerContainer
-      key={uid}
+      key={`${uid}:${opens}`}
       {...props}
       eventUid={uid}
       open={!!props.eventUid}

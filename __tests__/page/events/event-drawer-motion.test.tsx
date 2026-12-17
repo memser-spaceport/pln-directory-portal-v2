@@ -45,6 +45,7 @@ jest.mock('framer-motion', () => {
 
 const motionOf = (el: Element | null) => JSON.parse(el?.getAttribute('data-motion') ?? 'null');
 const overlay = () => document.querySelector('.overlay');
+const backdrop = () => document.querySelector('.backdrop');
 const panel = () => document.querySelector('.container');
 const QUINT = [0.23, 1, 0.32, 1];
 
@@ -107,11 +108,13 @@ describe('the shared Drawer (LAB-3649)', () => {
     );
     const legacy = { duration: 0.3, ease: 'easeOut' };
     expect(DRAWER_TIMING).toEqual({ enter: legacy, exit: legacy });
-    expect(motionOf(overlay())).toEqual({
+    // The dim fades; the overlay round it neither fades nor lets clicks through while it leaves (develop's rule).
+    expect(motionOf(backdrop())).toEqual({
       initial: { opacity: 0 },
       animate: { opacity: 1, transition: legacy },
-      exit: { opacity: 0, pointerEvents: 'none', transition: legacy },
+      exit: { opacity: 0, transition: legacy },
     });
+    expect(motionOf(overlay())).toEqual({});
     expect(motionOf(panel())).toEqual({
       initial: { x: '100%' },
       animate: { x: 0, transition: legacy },
@@ -127,7 +130,7 @@ describe('the shared Drawer (LAB-3649)', () => {
     );
     const enter = { duration: 0.25, ease: QUINT };
     const exit = { duration: 0.2, ease: QUINT };
-    expect(motionOf(overlay())).toMatchObject({ animate: { transition: enter }, exit: { transition: exit } });
+    expect(motionOf(backdrop())).toMatchObject({ animate: { transition: enter }, exit: { transition: exit } });
     expect(motionOf(panel())).toMatchObject({ animate: { transition: enter }, exit: { transition: exit } });
   });
 
@@ -138,10 +141,48 @@ describe('the shared Drawer (LAB-3649)', () => {
         body
       </Drawer>,
     );
-    for (const el of [overlay(), panel()]) {
+    for (const el of [backdrop(), panel()]) {
       expect(motionOf(el).initial).toBe(false);
       expect(motionOf(el).exit.transition).toEqual({ duration: 0 });
     }
+  });
+
+  it('keeps the panel out of the fading dim, so it is never see-through while it slides', () => {
+    render(
+      <Drawer isOpen onClose={jest.fn()}>
+        body
+      </Drawer>,
+    );
+    expect(backdrop()?.contains(panel())).toBe(false);
+    expect(backdrop()?.parentElement).toBe(overlay());
+    expect(panel()?.parentElement).toBe(overlay());
+    // The panel sits after the dim (painted over it) and moves by x only.
+    expect(backdrop()?.nextElementSibling).toBe(panel());
+    for (const step of ['initial', 'animate', 'exit']) expect(motionOf(panel())[step]).not.toHaveProperty('opacity');
+    expect(backdrop()).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('closes on a click on the dim or the overlay, not on the panel, and never with closeOnOverlayClick off', () => {
+    const onClose = jest.fn();
+    const { rerender } = render(
+      <Drawer isOpen onClose={onClose}>
+        <p>body</p>
+      </Drawer>,
+    );
+    fireEvent.click(screen.getByText('body'));
+    fireEvent.click(panel() as Element);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(backdrop() as Element);
+    fireEvent.click(overlay() as Element);
+    expect(onClose).toHaveBeenCalledTimes(2);
+    rerender(
+      <Drawer isOpen onClose={onClose} closeOnOverlayClick={false}>
+        <p>body</p>
+      </Drawer>,
+    );
+    fireEvent.click(backdrop() as Element);
+    fireEvent.click(overlay() as Element);
+    expect(onClose).toHaveBeenCalledTimes(2);
   });
 
   it('also for the full-screen drawer', () => {
@@ -162,10 +203,14 @@ describe('the shared Drawer (LAB-3649)', () => {
 describe('the event drawer (LAB-3649)', () => {
   it('opens and closes on the quicker timing, panel and overlay alike', () => {
     render(eventView());
-    expect(motionOf(overlay())).toEqual({
+    expect(motionOf(backdrop())).toEqual({
       initial: { opacity: 0 },
       animate: { opacity: 1, transition: { duration: 0.25, ease: QUINT } },
-      exit: { opacity: 0, pointerEvents: 'none', transition: { duration: 0.2, ease: QUINT } },
+      exit: { opacity: 0, transition: { duration: 0.2, ease: QUINT } },
+    });
+    // Only the event drawer lets a click through to the page while it leaves.
+    expect(motionOf(overlay())).toEqual({
+      exit: { pointerEvents: 'none', transition: { duration: 0.2, ease: QUINT } },
     });
     expect(motionOf(panel())).toMatchObject({
       initial: { x: '100%' },
@@ -274,10 +319,16 @@ describe('the drawer leaving, with framer as it is (LAB-3649)', () => {
       await new Promise((resolve) => setTimeout(resolve, ms));
     });
 
-  function Stay({ onExitComplete }: { onExitComplete?: () => void }) {
+  function Stay({ onExitComplete, passThrough }: { onExitComplete?: () => void; passThrough?: boolean }) {
     const [open, setOpen] = React.useState(true);
     return (
-      <Drawer isOpen={open} onClose={() => setOpen(false)} timing={DRAWER_QUICK_TIMING} onExitComplete={onExitComplete}>
+      <Drawer
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        timing={DRAWER_QUICK_TIMING}
+        onExitComplete={onExitComplete}
+        passThroughOnExit={passThrough}
+      >
         <button type="button" onClick={() => setOpen(false)}>
           Shut
         </button>
@@ -287,7 +338,7 @@ describe('the drawer leaving, with framer as it is (LAB-3649)', () => {
 
   it('keeps the overlay while it fades out, letting clicks through, then removes it and says so', async () => {
     const onExitComplete = jest.fn();
-    render(<Stay onExitComplete={onExitComplete} />);
+    render(<Stay onExitComplete={onExitComplete} passThrough />);
     await tick(400);
     expect(overlay()).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Shut' }));
@@ -298,6 +349,33 @@ describe('the drawer leaving, with framer as it is (LAB-3649)', () => {
     await tick(400);
     expect(overlay()).toBeNull();
     expect(onExitComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it('other drawers keep catching clicks on the overlay until it has gone', async () => {
+    render(<Stay />);
+    await tick(400);
+    fireEvent.click(screen.getByRole('button', { name: 'Shut' }));
+    await tick(30);
+    expect(overlay()).not.toBeNull();
+    expect((overlay() as HTMLElement).style.pointerEvents).not.toBe('none');
+    await tick(400);
+    expect(overlay()).toBeNull();
+  });
+
+  it('fades the dim, not the panel, while it slides in and out', async () => {
+    render(<Stay />);
+    await tick(60);
+    const fading = Number((backdrop() as HTMLElement).style.opacity);
+    expect(fading).toBeGreaterThan(0);
+    expect(fading).toBeLessThan(1);
+    expect((panel() as HTMLElement).style.opacity).toBe('');
+    expect((overlay() as HTMLElement).style.opacity).toBe('');
+    await tick(400);
+    fireEvent.click(screen.getByRole('button', { name: 'Shut' }));
+    await tick(60);
+    expect(Number((backdrop() as HTMLElement).style.opacity)).toBeLessThan(1);
+    expect((panel() as HTMLElement).style.opacity).toBe('');
+    expect((overlay() as HTMLElement).style.opacity).toBe('');
   });
 
   it('under reduced motion removes it at once', async () => {

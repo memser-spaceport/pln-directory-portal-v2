@@ -95,6 +95,9 @@ describe('the view switch', () => {
 /* LAB-3649: the All Events page and the event drawer. Only transform and opacity move, a hover moves only for a mouse,
    and nothing moves under reduced motion. */
 const MOUSE = '(hover: hover) and (pointer: fine)';
+/** A mouse, with motion allowed: a hover that moves something. */
+const MOUSE_MOTION = '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)';
+const MOTION = '(prefers-reduced-motion: no-preference)';
 
 describe('the Calendar’s Week | Month tabs', () => {
   it('fade only their background and colour, in 150ms, never `all`', () => {
@@ -112,7 +115,8 @@ describe('the Calendar’s Week | Month tabs', () => {
 describe('the Map’s event pins', () => {
   it('grow on hover only for a mouse, keeping their spread', () => {
     expect(rules(map, '.eventPin:hover')).toBe('');
-    expect(media(map, MOUSE)).toContain(
+    expect(media(map, MOUSE)).not.toContain('.eventPin:hover');
+    expect(media(map, MOUSE_MOTION)).toContain(
       '.eventPin:hover { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(1.08); }',
     );
     expect(rules(map, '.eventPin')).toContain('transform: translate(var(--dx, 0px), var(--dy, 0px));');
@@ -127,7 +131,8 @@ describe('the Map’s event pins', () => {
 describe('the List’s event cards', () => {
   it('sink to 99% on a press in 100ms, with no transition under reduced motion', () => {
     expect(rules(allEvents, '.card')).toMatch(/transition: border-color 0\.15s ease, transform 100ms ease-out;/);
-    expect(rules(allEvents, '.card:active')).toContain('transform: scale(0.99);');
+    expect(rules(allEvents, '.card:active')).toBe('');
+    expect(media(allEvents, MOTION)).toContain('.card:active { transform: scale(0.99); }');
     expect(media(allEvents, REDUCED)).toContain('.card { transition: none; }');
   });
 });
@@ -136,7 +141,8 @@ describe('Who hosts’ profile arrow', () => {
   it('nudges up and right on hover in 150ms, only for a mouse, and not under reduced motion', () => {
     expect(rules(sideCards, '.profileLink svg')).toContain('transition: transform 150ms ease;');
     expect(rules(sideCards, '.profileLink:hover svg')).toBe('');
-    expect(media(sideCards, MOUSE)).toContain('.profileLink:hover svg { transform: translate(2px, -2px); }');
+    expect(media(sideCards, MOUSE)).not.toContain('.profileLink:hover svg');
+    expect(media(sideCards, MOUSE_MOTION)).toContain('.profileLink:hover svg { transform: translate(2px, -2px); }');
     expect(media(sideCards, REDUCED)).toContain('.profileLink svg { transition: none; }');
   });
 });
@@ -146,5 +152,114 @@ describe('the "You\'re going" check', () => {
     expect(rules(rsvp, '.goingCheckPop')).toMatch(/animation: going-check-pop 150ms ease-out both;/);
     expect(rsvp).toMatch(/@keyframes going-check-pop \{\s*from \{\s*opacity: 0;\s*transform: scale\(0\.8\);\s*\}\s*\}/);
     expect(media(rsvp, REDUCED)).toContain('.goingCheckPop { animation: none; }');
+  });
+});
+
+/* LAB-3649 review: under reduced motion nothing on the All Events page or in the event drawer moves or fades. Every
+   rule that transitions or animates has a twin under reduced motion that turns it off, and a hover or a press that
+   moves something applies only when motion is allowed. */
+describe('reduced motion across the All Events page and the event drawer', () => {
+  const SHEETS = [
+    'components/page/events/all-events/AllEventsPage.module.scss',
+    'components/page/events/all-events/calendar/Calendar.module.scss',
+    'components/page/events/all-events/EmbedModal.module.scss',
+    'components/page/events/all-events/LocationDialog.module.scss',
+    'components/page/events/all-events/LocationPills/LocationPills.module.scss',
+    'components/page/events/all-events/map/EventsMap.module.scss',
+    'components/page/events/all-events/NearYouCard/NearYouCard.module.scss',
+    'components/page/events/all-events/ShareMenu.module.scss',
+    'components/page/events/all-events/SideCalendar/SideCalendar.module.scss',
+    'components/page/events/all-events/SideCards/SideCards.module.scss',
+    'components/page/events/EventDrawer/EventDrawer.module.scss',
+    'components/page/events/EventDrawer/RsvpCard.module.scss',
+    'components/page/events/focus-areas/FocusPills.module.scss',
+    'components/page/events/focus-areas/FocusTags.module.scss',
+    'components/page/events/focus-areas/FocusDot.module.scss',
+    'components/ui/PillSwitch/PillSwitch.module.scss',
+  ];
+  type Rule = { selector: string; media: string[]; decls: Record<string, string> };
+  /** Every rule of a sheet with the media queries round it (comments dropped). */
+  const parse = (sheet: string): Rule[] => {
+    const out: Rule[] = [];
+    const walk = (text: string, mediaList: string[]) => {
+      let i = 0;
+      while (i < text.length) {
+        const open = text.indexOf('{', i);
+        if (open < 0) break;
+        const head = text.slice(i, open).trim();
+        let depth = 1;
+        let j = open + 1;
+        while (depth && j < text.length) {
+          if (text[j] === '{') depth++;
+          else if (text[j] === '}') depth--;
+          j++;
+        }
+        const body = text.slice(open + 1, j - 1);
+        if (head.startsWith('@media') || head.startsWith('@supports')) walk(body, [...mediaList, head]);
+        else if (!head.startsWith('@')) {
+          const decls: Record<string, string> = {};
+          body.split(';').forEach((d) => {
+            const k = d.indexOf(':');
+            if (k > 0) decls[d.slice(0, k).trim()] = d.slice(k + 1).trim();
+          });
+          out.push({ selector: head.replace(/\s+/g, ' '), media: mediaList, decls });
+        }
+        i = j;
+      }
+    };
+    walk(sheet.replace(/\/\*[\s\S]*?\*\//g, ''), []);
+    return out;
+  };
+  const sheets = SHEETS.map((file) => ({ file, rules: parse(css(file)) }));
+  const underReduce = (r: Rule) => r.media.some((m) => m.includes('prefers-reduced-motion: reduce'));
+
+  it('turns off every transition and animation', () => {
+    const left: string[] = [];
+    for (const { file, rules: all } of sheets) {
+      const off = all.filter(underReduce);
+      for (const r of all) {
+        if (r.media.some((m) => m.includes('prefers-reduced-motion'))) continue;
+        for (const prop of ['transition', 'animation']) {
+          const value = r.decls[prop];
+          if (!value || value.startsWith('none')) continue;
+          if (!off.some((o) => o.selector === r.selector && o.decls[prop] === 'none')) {
+            left.push(`${file} ${r.selector} ${prop}: ${value}`);
+          }
+        }
+      }
+    }
+    expect(left).toEqual([]);
+  });
+
+  it('moves nothing on a hover or a press', () => {
+    const moving = sheets.flatMap(({ file, rules: all }) =>
+      all
+        .filter((r) => /:hover|:active/.test(r.selector) && r.decls.transform)
+        .filter((r) => !r.media.some((m) => m.includes('prefers-reduced-motion: no-preference')))
+        .map((r) => `${file} ${r.selector}`),
+    );
+    expect(moving).toEqual([]);
+  });
+});
+
+/* LAB-3649 design D1: the drawer's dim fades on its own element under the panel, so the panel never fades with it.
+   The overlay round both has no paint of its own, and the dim sits below the panel without giving the panel a
+   position (its absolute children keep the overlay as their containing block). */
+describe('the shared Drawer’s dim', () => {
+  const drawer = css('components/common/Drawer/Drawer.module.scss');
+
+  it('is its own layer under the panel, with the dim and blur the overlay had', () => {
+    const overlay = rules(drawer, '.overlay');
+    expect(overlay).toContain('position: fixed;');
+    expect(overlay).toContain('z-index: 10;');
+    expect(overlay).not.toMatch(/background|backdrop-filter|opacity/);
+    const dim = rules(drawer, '.backdrop');
+    expect(dim).toContain('position: absolute;');
+    expect(dim).toContain('inset: 0;');
+    expect(dim).toContain('z-index: -1;');
+    expect(dim).toContain('background: rgba(0, 0, 0, 0.5);');
+    expect(dim).toContain('backdrop-filter: blur(4px);');
+    expect(rules(drawer, '.backdrop.noBlur')).toMatch(/background: rgba\(0, 0, 0, 0\.2\);\s*backdrop-filter: none;/);
+    expect(rules(drawer, '.container')).not.toContain('position');
   });
 });

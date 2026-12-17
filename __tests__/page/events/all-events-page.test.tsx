@@ -6,7 +6,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { AllEventsPage, type AllEventsPageProps } from '@/components/page/events/all-events/AllEventsPage';
 import { useAllEventsFilterStore } from '@/services/events/all-events-filters.store';
 import type { AllEventsItem } from '@/services/events/all-events.types';
-import { allEventsItem as item } from '@/services/events/all-events.fixtures';
+import { allEventsItem as item, namedHosts } from '@/services/events/all-events.fixtures';
 
 // The Node build, which the server runs; jsdom would resolve the browser build, which needs MessageChannel.
 const { renderToString } = require('react-dom/server.node');
@@ -165,7 +165,7 @@ function sample(): AllEventsItem[] {
       endDay: '2030-12-04',
       startTime: '9:00 AM',
       zone: 'UTC+5:30',
-      hosts: ['Protocol Labs'],
+      hosts: namedHosts('Protocol Labs'),
       goingCount: 3,
       faces: [{ uid: 'f1', name: 'Ann', image: null }],
     }),
@@ -679,12 +679,12 @@ describe('filters', () => {
 
   it('offers Access type, Focus area, Topic and Host once the events carry them, and hides them before', () => {
     const detailed = [
-      item({ uid: 'a', access: 'PAID', hosts: ['Protocol Labs'], focusAreas: ['FA3'], tags: ['AI'] }),
+      item({ uid: 'a', access: 'PAID', hosts: namedHosts('Protocol Labs'), focusAreas: ['FA3'], tags: ['AI'] }),
       item({
         uid: 'b',
         city: 'Dubai',
         access: 'INVITE ONLY',
-        hosts: ['Filecoin Foundation'],
+        hosts: namedHosts('Filecoin Foundation'),
         focusAreas: ['FA4'],
         tags: ['Storage'],
       }),

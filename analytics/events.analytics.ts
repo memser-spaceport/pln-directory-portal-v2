@@ -300,6 +300,23 @@ export const useEventsAnalytics = () => {
     captureEvent(EVENT_DRAWER_ANALYTICS.ON_EVENT_ATTENDEES_OPENED, { event_uid: params.eventUid });
   }
 
+  /**
+   * LAB-3639: a matched host's profile link, in the drawer's "Hosted by" (with the event and where the drawer opened)
+   * or the arrow on a Who hosts row. Never the host's name or uid.
+   */
+  function onEventHostLinkClicked(
+    params:
+      | { surface: 'drawer'; kind: 'member' | 'team'; eventUid: string; source: EventDrawerSource }
+      | { surface: 'who-hosts'; kind: 'member' | 'team' },
+  ) {
+    captureEvent(
+      EVENT_DRAWER_ANALYTICS.ON_EVENTS_HOST_LINK_CLICKED,
+      params.surface === 'drawer'
+        ? { kind: params.kind, surface: params.surface, event_uid: params.eventUid, source: params.source }
+        : { kind: params.kind, surface: params.surface },
+    );
+  }
+
   /** LAB-3361: the drawer's Copy link (the `/events/all?event=<uid>` address). */
   function onEventLinkCopied(params: { eventUid: string }) {
     captureEvent(EVENT_DRAWER_ANALYTICS.ON_EVENT_LINK_COPIED, { event_uid: params.eventUid });
@@ -361,6 +378,7 @@ export const useEventsAnalytics = () => {
     onEventPlansSaved,
     onEventAttendeesOpened,
     onEventLinkCopied,
+    onEventHostLinkClicked,
     onEventEventsAppOpened,
     onEventDrawerStepped,
     onProfileEventAddClicked,

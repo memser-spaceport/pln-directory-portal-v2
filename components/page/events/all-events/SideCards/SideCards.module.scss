@@ -21,6 +21,45 @@
   gap: 10px;
 }
 
+// LAB-3639: once any row has a profile arrow, every row keeps room for it, so the counts line up. A card with no
+// matched host keeps today's width for the names.
+.withArrows .hostRow.hostRow {
+  padding-right: 40px;
+}
+
+// LAB-3639: the row and its profile arrow, which sits over the row's right end.
+.hostItem {
+  position: relative;
+
+  // The row keeps its hover while the pointer is on the arrow.
+  &:hover > .hostRow {
+    background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+  }
+}
+
+// The arrow: the row's full height, 32px wide, 8px in from the row's edge.
+.profileLink {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  border-radius: 8px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+
+  &:hover {
+    color: var(--foreground-brand-primary, #1b4dff);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: -2px;
+  }
+}
+
 // A team's mark: the rounded square every team list in the product uses. Contain, on white: team logos are drawn for a
 // light ground and many are not square.
 .teamLogo {
@@ -31,6 +70,12 @@
   border-radius: 6px;
   background: var(--background-base-white, #ffffff);
   object-fit: contain;
+}
+
+// A member host's photo (LAB-3639): round, as people are everywhere in the product.
+.memberPhoto {
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .hostName.hostName {

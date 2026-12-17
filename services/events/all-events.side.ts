@@ -1,4 +1,5 @@
 import type { AllEventsItem } from '@/services/events/all-events.types';
+import type { EventHostMatch } from '@/services/events/event-drawer.types';
 
 /** How many past events the bar above the List unfolds (LAB-3576): the most recent that match. */
 export const RECENT_PAST_INLINE = 10;
@@ -13,11 +14,15 @@ export const HOSTS_SHOWN = 4;
 export const HOSTS_MIN_REPEAT = 2;
 export const HOSTS_MIN_EVENTS = 2;
 
-/** A host for "Who hosts": its name, how many events it hosted or co-hosted in the span, and its logo if known. */
+/**
+ * A host for "Who hosts": its name, how many events it hosted or co-hosted in the span, its events-app logo if known,
+ * and the directory member or team its name matches (LAB-3639).
+ */
 export interface HostSummary {
   name: string;
   count: number;
   logo: string | null;
+  match: EventHostMatch | null;
 }
 
 /** The day one year before `todayIso` ("2030-12-08" → "2029-12-08"). */
@@ -28,7 +33,8 @@ function yearBefore(todayIso: string): string {
 /**
  * "Who hosts" (LAB-3576): every host and co-host of the events that start from one year before today on, past and
  * upcoming, by how many of those events name it, then by name. Each event counts once per host. The logo is the one a
- * host carries as a main host; co-hosts come with none. Empty when fewer than `HOSTS_MIN_REPEAT` hosts have
+ * host carries as a main host; co-hosts come with none. The match is the first one any of its events carries (the API
+ * gives one name one answer). Empty when fewer than `HOSTS_MIN_REPEAT` hosts have
  * `HOSTS_MIN_EVENTS` or more events, so the page shows no card.
  */
 export function whoHosts(items: AllEventsItem[], todayIso: string): HostSummary[] {
@@ -39,10 +45,11 @@ export function whoHosts(items: AllEventsItem[], todayIso: string): HostSummary[
     // The live list and the past list can both hold an event that has just ended.
     if (seen.has(item.uid) || item.startDay < from) return;
     seen.add(item.uid);
-    item.hosts.forEach((name, i) => {
-      const host = counts.get(name) ?? { name, count: 0, logo: null };
+    item.hosts.forEach(({ name, match }, i) => {
+      const host = counts.get(name) ?? { name, count: 0, logo: null, match: null };
       host.count += 1;
       if (i === 0 && item.hostLogo && !host.logo) host.logo = item.hostLogo;
+      if (match && !host.match) host.match = match;
       counts.set(name, host);
     });
   });

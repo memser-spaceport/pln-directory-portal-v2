@@ -789,6 +789,7 @@ export function AllEventsPage({
               setParam('host', encodeFilterValues([host]));
             }}
             onContributors={() => analytics.onEventsSideCardClicked({ card: 'hosts', action: 'contributors' })}
+            onHostProfile={(kind) => analytics.onEventHostLinkClicked({ surface: 'who-hosts', kind })}
           />
         )}
       </>

@@ -17,6 +17,7 @@ import type {
   MyGatheringPlans,
 } from './event-drawer.types';
 import { isValidEmail, normalizeSocialHandle, SOCIAL_PLATFORMS } from './event-form';
+import { uniqueHosts } from './event-hosts';
 import { toFocusAreaCode } from './focus-areas';
 
 /*
@@ -172,15 +173,25 @@ function toResource(raw: unknown): Resource | null {
   };
 }
 
+/** "Others" is the events app's catch-all. "Online" is the shared gathering for an event with no city. Neither is a place. */
+function isCatchAllGathering(name: string | null | undefined): boolean {
+  const key = (name ?? '').trim().toLowerCase();
+  return key === 'others' || key === 'online';
+}
+
+function shownGatheringCity(city: string): string {
+  return isCatchAllGathering(city) ? '' : city;
+}
+
 /**
  * The place line of the drawer: the event's own venue address; for an event with no venue, its gathering's location.
- * The gathering "Others" is the events app's catch-all, not a place, so it is never shown.
+ * A catch-all gathering is never shown.
  */
 export function eventAddress(raw: Pick<EventDetailResponse, 'venue' | 'location'>): string | null {
   const venue = raw.venue?.address?.trim();
   if (venue) return venue;
   const gathering = raw.location?.location?.trim();
-  return gathering && gathering.toLowerCase() !== 'others' ? gathering : null;
+  return gathering && !isCatchAllGathering(gathering) ? gathering : null;
 }
 
 /** The URL as given (trimmed) when it is an `http` or `https` address, otherwise null. */
@@ -297,8 +308,14 @@ export function toEventDetail(raw: EventDetailResponse): EventDetail {
   const details = raw.details;
   const timezone = safeTimezone(raw.timezone || raw.location?.timezone);
   const allDay = raw.allDay === true;
-  const partyHosts = uniqueNames([details?.host?.name, ...(details?.coHosts ?? []).map((h) => h.name)]);
-  const hosts = partyHosts.length ? partyHosts : uniqueNames((raw.hosts ?? []).map((h) => h.name));
+  // LAB-3639: each host keeps the directory match the API sent. The older guest-row fallback is names only.
+  const partyHosts = uniqueHosts([details?.host, ...(details?.coHosts ?? [])], { ignoreCase: true });
+  const hosts = partyHosts.length
+    ? partyHosts
+    : uniqueHosts(
+        (raw.hosts ?? []).map((h) => ({ name: h.name })),
+        { ignoreCase: true },
+      );
   const tagNames = uniqueNames((details?.tags ?? []).map((t) => t.name));
   const focusAreas = uniqueNames(tagNames.map(toFocusAreaCode));
   const tags = tagNames.filter((name) => !toFocusAreaCode(name)).map(toEventTag);
@@ -332,7 +349,7 @@ export function toEventDetail(raw: EventDetailResponse): EventDetail {
       ? {
           uid: raw.location.uid,
           location: raw.location.location,
-          city: raw.location.city?.trim() || cityOf(raw.location.location),
+          city: shownGatheringCity(raw.location.city?.trim() || cityOf(raw.location.location)),
           timezone: safeTimezone(raw.location.timezone || raw.timezone),
           resources: (raw.location.resources ?? []).map(toResource).filter((r): r is Resource => !!r),
           events: (raw.location.events ?? []).map(({ uid, name, startDate, endDate }) => ({

@@ -6,7 +6,7 @@ import { AllEventsPage, type AllEventsPageProps } from '@/components/page/events
 import { monthsWithEvents } from '@/components/page/events/all-events/calendar/MonthYearPicker';
 import { parseMonthKey } from '@/components/page/events/all-events/calendar/weeks';
 import { useAllEventsFilterStore } from '@/services/events/all-events-filters.store';
-import { allEventsItem as item } from '@/services/events/all-events.fixtures';
+import { allEventsItem as item, namedHosts } from '@/services/events/all-events.fixtures';
 import type { AllEventsItem } from '@/services/events/all-events.types';
 
 /*
@@ -792,8 +792,8 @@ describe('month helpers', () => {
 
 describe('the focus area choices follow the tab (LAB-3540 QA)', () => {
   const live = () => [
-    on('dec', '2030-12-03', { focusAreas: ['FA1'], hosts: ['Live Host'] }),
-    on('jan', '2031-01-10', { focusAreas: ['FA2'], hosts: ['Other Live Host'] }),
+    on('dec', '2030-12-03', { focusAreas: ['FA1'], hosts: namedHosts('Live Host') }),
+    on('jan', '2031-01-10', { focusAreas: ['FA2'], hosts: namedHosts('Other Live Host') }),
   ];
   beforeEach(() => {
     pastEvents.state = {

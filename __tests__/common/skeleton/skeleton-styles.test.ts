@@ -16,6 +16,7 @@ const PAGES = {
   teams: 'components/page/teams/TeamsSkeleton/TeamsSkeleton.module.scss',
   projects: 'components/page/projects/ProjectsSkeleton/ProjectsSkeleton.module.scss',
   rail: 'components/common/skeleton/FilterRailSkeleton.module.scss',
+  contributors: 'components/page/events/contributors/ContributorsSkeleton.module.scss',
 };
 const WIDE = '@media (min-width: 1024px)';
 const TABLET = '@media (min-width: 768px)';

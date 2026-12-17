@@ -1,0 +1,25 @@
+// The Event contributors page while the list loads (LAB-3668). The boxes are the page's and the card's own classes
+// (ContributorsPage, ContributorCard); these rules only place the bones.
+
+// A tile is a card in shape only: no hover or press.
+.tile.tile {
+  pointer-events: none;
+}
+
+// One line of text: its bones centred in the line's height (set on the element).
+.line {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+// The switch's options: the 24px buttons with their 6px corners.
+.option {
+  border-radius: 6px;
+}
+
+// The result line ("134 people") is one 20px line of text.
+.resultLine {
+  height: 20px;
+}

@@ -2155,6 +2155,13 @@ A chip SHALL scale in from 95% and fade in over 150ms and fade out over 120ms wh
 - **WHEN** a visitor opens `/events/contributors`
 - **THEN** the app's error state shows
 
+#### Scenario: While the list loads
+
+- **GIVEN** the contributors list is slow to arrive
+- **WHEN** a visitor opens `/events/contributors`, by a link or by its address
+- **THEN** the page's own frame shows at once: the filter rail's shape on the left from 1024px, Back, "Event contributors" and its lede in the content column, the People | Teams switch (from 1024px) or the phone filter bar (below), the result line and card-shaped tiles (people's or teams', as the address's tab), each where the page puts it, so nothing moves when the list lands (LAB-3668)
+- **AND** the tiles' shimmer stops for a visitor who asks for reduced motion
+
 ### Requirement: Event contributors filters
 
 The rail SHALL hold a search ("Name, team or city" on People, "Team or city" on Teams) over name, a person's role and team, and city; then Contributed as (Hosts, Speakers, Sponsors), Focus area (the four areas by name and colour, in the pills' order) and Region (Europe, North America, Asia-Pacific, Latin America, Africa & Middle East). Every option SHALL show its count over the tab's list; one with 0 SHALL NOT show unless selected (ticked on the other tab): then it stays, by name, with 0. A section with no options SHALL NOT show, in the desktop rail and the phone sheet; the search always does.

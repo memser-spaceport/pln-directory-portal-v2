@@ -632,12 +632,20 @@
 .scopeBtnActive,
 .scopeBtnActive:hover {
   color: var(--foreground-brand-primary, #1b4dff);
-  border-bottom-color: var(--foreground-brand-primary, #1b4dff);
 
   .scopeCount {
     background: var(--background-brand-soft-surface, #f2f5ff);
     color: var(--foreground-brand-primary, #1b4dff);
   }
+}
+
+/* The active tab's 2px brand underline (LAB-3481): the `PillSwitch` pill, which slides from tab to tab. It sits on the
+   tab's transparent bottom border, where the underline was. Doubled to beat the pill's own inset. */
+.whenUnderline.whenUnderline {
+  inset: auto 0 -2px;
+  height: 2px;
+  border-radius: 0;
+  background: var(--foreground-brand-primary, #1b4dff);
 }
 
 /* The design system's badge: full round, 12/16 500 in secondary ink. Its neutral-subtle ground is the page's grey, so

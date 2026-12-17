@@ -228,8 +228,9 @@ describe('the All Events view switch', () => {
       </>,
     );
     const ids = pills().map((pill) => motionOf(pill).layoutId);
-    expect(ids).toHaveLength(2);
-    expect(new Set(ids).size).toBe(2);
+    // The View switch, the When underline (LAB-3481) and the Contributors tabs: three pills, three ids.
+    expect(ids).toHaveLength(3);
+    expect(new Set(ids).size).toBe(3);
   });
 });
 

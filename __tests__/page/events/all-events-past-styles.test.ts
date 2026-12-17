@@ -40,9 +40,11 @@ it('LAB-3576: When is the design system’s line tabs, a 2px brand underline on 
   expect(rule('.scopeBtn')).toContain('margin-bottom: -1px;');
   expect(rule('.scopeBtn')).toMatch(/font-size: 14px;\s*line-height: 20px;\s*font-weight: 500;/);
   expect(rule('.scopeBtn:first-child')).toContain('padding-left: 0;');
-  expect(rule('.scopeBtnActive,\n.scopeBtnActive:hover')).toContain(
-    'border-bottom-color: var(--foreground-brand-primary, #1b4dff);',
-  );
+  expect(rule('.scopeBtnActive,\n.scopeBtnActive:hover')).toContain('color: var(--foreground-brand-primary, #1b4dff);');
+  // LAB-3481: the underline is the PillSwitch pill, which slides; the active tab's own border stays transparent.
+  expect(rule('.scopeBtnActive,\n.scopeBtnActive:hover')).not.toContain('border-bottom-color');
+  expect(rule('.whenUnderline.whenUnderline')).toMatch(/inset: auto 0 -2px;\s*height: 2px;\s*border-radius: 0;/);
+  expect(rule('.whenUnderline.whenUnderline')).toContain('background: var(--foreground-brand-primary, #1b4dff);');
   expect(rule('.scopeBtnActive .scopeCount,\n.scopeBtnActive:hover .scopeCount')).toContain(
     'background: var(--background-brand-soft-surface, #f2f5ff);',
   );

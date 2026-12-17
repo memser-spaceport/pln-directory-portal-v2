@@ -32,3 +32,11 @@ it('ThisWeekList: the header "See all updates" carries the morph, with no static
 it('DealsSection: no static arrow is left', () => {
   expect(read(`${HOME}/DealsSection.tsx`)).not.toContain('ArrowRightIcon');
 });
+
+it('the Home feed passes viewJobLeavesPage, and the board does not', () => {
+  // The row's link and button cases are tested by interaction in refer-role-row-view-job-link.test.tsx.
+  expect(read('components/page/home/TeamNews/components/HiringCard/HiringCard.tsx')).toContain(
+    'viewJobLeavesPage: true',
+  );
+  expect(read('components/page/jobs/hooks/useJobApplySurface.tsx')).not.toContain('viewJobLeavesPage');
+});

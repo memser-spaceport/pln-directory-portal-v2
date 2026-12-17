@@ -176,7 +176,7 @@ Each event row SHALL show "N going" after the location when N is 1 or more (LAB-
 
 ### Requirement: Links that leave the page show a chevron morph
 
-"See all N jobs", "See all N events", "See all news", "See all N updates" (the signed-out This week list's last row), the This week list's header "See all updates", and "See all N deals" SHALL end in the shared `ArrowMorph` chevron (LAB-3481). At rest it SHALL be a ›. On hover or keyboard focus it SHALL become a → in 190ms. With reduced motion it SHALL change at once. It SHALL replace the hover underline. It SHALL be hidden from assistive technology. A button that opens content on the same page SHALL NOT use the chevron.
+"See all N jobs", "See all N events", "See all news", "See all N updates" (the signed-out This week list's last row), the This week list's header "See all updates", "See all N deals" and the feed's "View job" SHALL end in the shared `ArrowMorph` chevron (LAB-3481). At rest it SHALL be a ›. On hover or keyboard focus its shaft SHALL draw in and it SHALL become a → in 190ms; with reduced motion it SHALL change at once. It SHALL replace the hover underline, not add to it. It SHALL be hidden from assistive technology, so the link's name stays the same. Buttons that open something on the same page SHALL NOT have it: the Job Board's View job opens the drawer, so it has no chevron. The feed's View job and its role title SHALL be real links to `/jobs/openings/<uid>` with `target="_blank"` and `rel="noopener noreferrer"`, so new tab, copy link and modifier clicks work; a click on View job SHALL still record the feed's role click. The Job Board's View job SHALL stay a button.
 
 #### Scenario: Hovering See all
 

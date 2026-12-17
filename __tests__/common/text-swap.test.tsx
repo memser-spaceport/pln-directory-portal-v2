@@ -18,6 +18,8 @@ describe('TextSwap', () => {
   });
 });
 
+const positions = (el: Element) => Array.from(el.querySelectorAll('[data-pos]')).map((l) => l.getAttribute('data-pos'));
+
 function Harness({ size }: { size?: 'default' | 'compact' }) {
   const [following, setFollowing] = useState(false);
   return <FollowButton name="Mock Team" following={following} size={size} onClick={() => setFollowing((f) => !f)} />;
@@ -39,10 +41,26 @@ describe.each([undefined, 'compact' as const])('FollowButton (%s)', (size) => {
     fireEvent.pointerLeave(button);
     fireEvent.pointerEnter(button);
     expect(button).toHaveTextContent(/^Unfollow$/);
-    expect(button).toHaveAccessibleName('Following Mock Team');
+    // Label in name: the name starts with the visible label.
+    expect(button).toHaveAccessibleName('Unfollow Mock Team');
+    // Following → Unfollow moves forward: Unfollow is the later label, so it slides up.
+    expect(positions(button)).toEqual(['before', 'before', 'active']);
 
     fireEvent.click(button);
     expect(button).toHaveTextContent(/^Follow$/);
+    expect(button).toHaveAccessibleName('Follow Mock Team');
+    // Unfollow → Follow moves back: the later labels sit after, so Follow slides down.
+    expect(positions(button)).toEqual(['active', 'after', 'after']);
+  });
+
+  it('moves back from Unfollow to Following when the pointer leaves', () => {
+    render(<FollowButton name="Mock Team" following size={size} onClick={jest.fn()} />);
+    const button = screen.getByRole('button', { name: 'Following Mock Team' });
+    fireEvent.pointerEnter(button);
+    expect(button).toHaveAccessibleName('Unfollow Mock Team');
+    fireEvent.pointerLeave(button);
+    expect(button).toHaveAccessibleName('Following Mock Team');
+    expect(positions(button)).toEqual(['before', 'active', 'after']);
   });
 
   it('offers Unfollow on the first hover of a team already followed', () => {

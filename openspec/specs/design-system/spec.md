@@ -86,3 +86,9 @@ The labels SHALL share one grid cell in `common/TextSwap` (LAB-3481). The contro
 - **THEN** the control shows Following and keeps its width
 - **AND** Unfollow shows only after the pointer leaves and returns
 - **AND** the accessible name starts with the visible label
+
+#### Scenario: Saving a Demo Day team
+
+- **WHEN** the member selects Save or Unsave on a Demo Day team card
+- **THEN** the control changes its label and bookmark icon but keeps its width
+- **AND** the icon-only job bookmark stays icon-only

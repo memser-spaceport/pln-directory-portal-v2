@@ -54,6 +54,10 @@ const pastEvents: { state: Query<AllEventsItem[]>; enabled: boolean[] } = {
   state: { data: undefined, isError: false, isFetching: false },
   enabled: [],
 };
+// The Event contributors tiles (LAB-3646) load their own summary; covered in event-contributors-section.test.tsx.
+jest.mock('@/services/events/hooks/useContributorsSummary', () => ({
+  useContributorsSummary: () => ({ data: undefined }),
+}));
 jest.mock('@/services/events/hooks/usePastEvents', () => ({
   // As React Query has it: a query that is switched off has no data and nothing under way.
   usePastEvents: (enabled: boolean) => {
@@ -245,6 +249,61 @@ describe('the tabs follow the calendar', () => {
     // November holds today, so it is Live & upcoming again.
     expect(label()).toBe('November 2030');
     expect(selected()).toBe('live');
+  });
+});
+
+// LAB-3660: Week | Month is PillSwitch, as the toolbar's List | Calendar: the white under the selected mode is one pill
+// that slides. jsdom applies no SCSS, so the row's look and alignment are checked in the browser.
+describe('the Week | Month switch', () => {
+  const modes = () => screen.getByRole('tablist', { name: 'Calendar mode' });
+  const modeTab = (name: string) => within(modes()).getByRole('tab', { name });
+  const pills = () => modes().querySelectorAll('[class*="modePill"]');
+  const state = () =>
+    within(modes())
+      .getAllByRole('tab')
+      .map((t) => [t.textContent, t.getAttribute('aria-selected')]);
+
+  it('is a tablist of Week and Month with one pill under the selected tab, and a press switches the view', () => {
+    renderPage(MONTH);
+    expect(state()).toEqual([
+      ['Week', 'false'],
+      ['Month', 'true'],
+    ]);
+    expect(pills()).toHaveLength(1);
+    expect(modeTab('Month')).toContainElement(pills()[0] as HTMLElement);
+
+    fireEvent.click(modeTab('Week'));
+    expect(state()).toEqual([
+      ['Week', 'true'],
+      ['Month', 'false'],
+    ]);
+    expect(label()).toBe('Nov 25 – Dec 1, 2030');
+    expect(pills()).toHaveLength(1);
+    expect(modeTab('Week')).toContainElement(pills()[0] as HTMLElement);
+    settle();
+    expect(new URLSearchParams(window.location.search).get('cal')).toBe('week');
+
+    fireEvent.click(modeTab('Month'));
+    expect(label()).toBe('November 2030');
+    expect(modeTab('Month')).toContainElement(pills()[0] as HTMLElement);
+  });
+
+  it.each([
+    ['Week', WEEK, 'Next week', 'Dec 2 – Dec 8, 2030'],
+    // In Month the moved month stays: a re-press does not take it back to the month of the week in view.
+    ['Month', MONTH, 'Next month', 'December 2030'],
+  ])('a press on %s, on show, changes nothing and records nothing', (mode, url, step, shown) => {
+    renderPage(url);
+    press(step);
+    settle();
+    analytics.onEventsViewChanged.mockClear();
+    const push = jest.spyOn(window.history, 'pushState');
+    fireEvent.click(modeTab(mode));
+    settle();
+    expect(label()).toBe(shown);
+    expect(analytics.onEventsViewChanged).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    push.mockRestore();
   });
 });
 

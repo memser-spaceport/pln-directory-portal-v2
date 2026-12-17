@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import type { ReactNode, Ref } from 'react';
 
 import FilterCount from '@/components/ui/filter-count';
+import { PillSwitch } from '@/components/ui/PillSwitch';
 
 import { SlidersIcon, ViewIcon, type AllEventsView } from './icons';
 import s from './AllEventsPage.module.scss';
@@ -76,21 +77,25 @@ export function EventsToolbar({
             {moreFilterCount > 0 && <FilterCount count={moreFilterCount} />}
           </button>
           {views.length > 1 && (
-            <div className={s.viewSwitch} role="tablist" aria-label="View">
-              {views.map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  role="tab"
-                  aria-selected={view === v}
-                  className={clsx(s.viewBtn, view === v && s.viewBtnActive)}
-                  onClick={() => onViewChange(v)}
-                >
-                  <ViewIcon view={v} />
-                  {VIEW_LABEL[v]}
-                </button>
-              ))}
-            </div>
+            <PillSwitch
+              kind="tabs"
+              label="View"
+              options={views.map((v) => ({
+                value: v,
+                label: (
+                  <>
+                    <ViewIcon view={v} />
+                    {VIEW_LABEL[v]}
+                  </>
+                ),
+              }))}
+              value={view}
+              onChange={onViewChange}
+              className={s.viewSwitch}
+              optionClassName={s.viewBtn}
+              activeOptionClassName={s.viewBtnActive}
+              pillClassName={s.viewPill}
+            />
           )}
         </div>
         {/* After the view switch, as in Polina's design: it shares what the view and filters show. */}

@@ -1105,7 +1105,7 @@ On the All Events page and in its embed, a green "Live" pill SHALL start the tim
 
 The Calendar view SHALL have Week and Month. Month SHALL be the default on screens 960px wide and wider, and Week below 960px (LAB-3353). A mode the visitor picks SHALL be kept in the address (`cal=week` or `cal=month`) and SHALL win over the screen width. Weeks SHALL start on Monday, and every event SHALL sit on its days in its own time zone. In Week and in Month, every day before today SHALL be greyed, today marked. Week SHALL show one column per day of the week. An event that runs several days SHALL be one card across its days. One-day events SHALL stack in their day's column, earliest first, each card showing title, its first topic with "+n" for the rest when it has topics, its start and end time ("6:00 PM – 9:00 PM"), and the place and zone in the event's time zone ("Lisbon · UTC+0", "Lisbon · also online · UTC+0", "Online · UTC+0"). A Week card SHALL show up to 3 faces and "N going" when the event shows attendance and someone is going. A week with no matching event SHALL say "Nothing this week." On phones the cards SHALL stack by day, and empty days SHALL be skipped. Month SHALL show the month grid with a bar per event per week. Pressing a day number in Month SHALL open that week in Week, and switching to Month SHALL show the month of the week in view. Previous and next controls SHALL move by one week or one month, and "Today" SHALL return to the current week or month. Past days SHALL show the events that have ended, under the same filters, as soon as past events have loaded (LAB-3418); a Week card of one reads "N went", and "Went" when the page knows the viewer went. In the embed, Calendar SHALL show the live and upcoming events only, as before. With no live, upcoming or past match the view SHALL show the empty state. The calendar SHALL open on the linked event's week, else the chosen city's first event, else today's week or month, even when that week or month has no event. It SHALL NOT move when the event it opened on ends, nor, once the visitor has moved it, when a linked past event comes (LAB-3418).
 
-Beside Today and the previous / next controls, a pill with the month on show ("November 2026"; in Week, the month of the week's day the calendar moves from) SHALL open a month picker (LAB-3460, Polina's prototype of 2026-11-26): a compact popover of one year, "‹ 2026 ›", over its twelve months ("Jan" … "Dec") in three columns, the month on show filled, this month in brand text, and a dot under each month that has an event that matches; the dots of past months come with past events. Picking a month SHALL show it in Month, and in Week the week of that month's first matching event, else of its 1st; the popover SHALL then close. The popover SHALL reopen on the calendar's year. It SHALL open and close with the keyboard, Escape and a press outside SHALL close it, and focus SHALL go back to the pill. The pill's name SHALL be "<Month YYYY>: go to a month" and the popover's "Go to a month"; a month with events SHALL read "<Month YYYY> has events". In Month the month SHALL no longer be a visible heading beside the switch: the pill says it, and the heading stays for screen readers. In Week the week's range SHALL stay the heading. Today SHALL be 32px tall, as the pill and the steppers. Once the visitor moves the calendar (a step, Today, a picked month, a tab press, a day number), the month on show SHALL be kept in the address as `month=YYYY-MM`, in place, adding no step to Back; opening the Calendar SHALL NOT write it. A link with `view=calendar&month=YYYY-MM` SHALL open that month, over the linked event and the chosen city, and in Week its first matching event's week, or today's in this month; until the visitor moves it, Week SHALL move to that first event when past events come after it opened, and a linked past event that comes later SHALL NOT move it. Back and Forward SHALL take the calendar to the month of that address, and to where the Calendar opens when it has none, and write nothing. A city chosen, changed or cleared after a move SHALL drop the month: the calendar opens on that city's first event, else today, and `month` leaves the address (the entry before keeps it for Back). Other filters SHALL keep the month. This differs from the prototype, where the month stays. A `month` that is not a year from 1000, a dash and a month from 01 to 12 SHALL be ignored. `month` SHALL mean nothing in List and Map, and stay in the address there. In the embed, the calendar SHALL have the same picker. The Embed link SHALL NOT carry `month`: an embed opens on today (it shows no past events), whatever the page showed.
+Beside Today and the previous / next controls, a pill with the month on show ("November 2026"; in Week, the month of the week's day the calendar moves from) SHALL open a month picker (LAB-3460, Polina's prototype of 2026-11-26): a compact popover of one year, "‹ 2026 ›", over its twelve months ("Jan" … "Dec") in three columns, the month on show filled, this month in brand text, and a dot under each month that has an event that matches; the dots of past months come with past events. Picking a month SHALL show it in Month, and in Week the week of that month's first matching event, else of its 1st; the popover SHALL then close. The popover SHALL reopen on the calendar's year. It SHALL open and close with the keyboard, Escape and a press outside SHALL close it, and focus SHALL go back to the pill. The pill's name SHALL be "<Month YYYY>: go to a month" and the popover's "Go to a month"; a month with events SHALL read "<Month YYYY> has events". In Month the month SHALL no longer be a visible heading beside the switch: the pill says it, and the heading stays for screen readers. In Week the week's range SHALL stay the heading. Today SHALL be 32px tall, as the pill and the steppers, and the four SHALL share one centre line (LAB-3660). Once the visitor moves the calendar (a step, Today, a picked month, a tab press, a day number), the month on show SHALL be kept in the address as `month=YYYY-MM`, in place, adding no step to Back; opening the Calendar SHALL NOT write it. A link with `view=calendar&month=YYYY-MM` SHALL open that month, over the linked event and the chosen city, and in Week its first matching event's week, or today's in this month; until the visitor moves it, Week SHALL move to that first event when past events come after it opened, and a linked past event that comes later SHALL NOT move it. Back and Forward SHALL take the calendar to the month of that address, and to where the Calendar opens when it has none, and write nothing. A city chosen, changed or cleared after a move SHALL drop the month: the calendar opens on that city's first event, else today, and `month` leaves the address (the entry before keeps it for Back). Other filters SHALL keep the month. This differs from the prototype, where the month stays. A `month` that is not a year from 1000, a dash and a month from 01 to 12 SHALL be ignored. `month` SHALL mean nothing in List and Map, and stay in the address there. In the embed, the calendar SHALL have the same picker. The Embed link SHALL NOT carry `month`: an embed opens on today (it shows no past events), whatever the page showed.
 
 #### Scenario: Pick a month
 
@@ -2049,3 +2049,126 @@ From 1024px, opening the filter rail SHALL slide it in from the left in 200ms wh
 - **GIVEN** the visitor's system asks for reduced motion
 - **WHEN** they open the rail or pick a filter
 - **THEN** the rail and the events appear in place at once
+
+### Requirement: The sliding pill of the view switches
+
+The white of the selected tab in All Events' view switch (List · Calendar · Map), in the Calendar's Week | Month (LAB-3660) and in the Event contributors' People | Teams switch SHALL be one pill that slides to the tab pressed, on a 0.25s spring with no bounce, moving only by transform (LAB-3648). Each switch SHALL keep its own pill, its roles, names, labels, sizes and colours. For a visitor who asks for reduced motion the pill SHALL jump.
+
+#### Scenario: Switch to Calendar
+
+- **GIVEN** a visitor on `/events/all` in List at 1440px
+- **WHEN** they press Calendar
+- **THEN** the white pill slides from List to Calendar, and the Calendar opens as before
+
+### Requirement: Event contributors motion
+
+On `/events/contributors` the first 12 cards SHALL fade in and rise 8px over 200ms, 25ms apart, on the first paint and on each People | Teams switch; later cards SHALL show at once, and so SHALL every card a filter or the search brings (LAB-3648). The server's HTML SHALL show the cards without waiting for the page's script. A card SHALL shrink to 98% while pressed.
+
+A chip SHALL scale in from 95% and fade in over 150ms and fade out over 120ms while the chips after it slide over in 200ms. The empty state SHALL fade in over 150ms. On All Events each contributors tile's pictures SHALL fade in and rise over 300ms, 20ms apart, the first time the tile scrolls into view; a tile SHALL lift on hover only with a mouse. All of it SHALL move only by transform and opacity, and nothing SHALL move for a visitor who asks for reduced motion.
+
+#### Scenario: Cards on a tab switch
+
+- **GIVEN** a visitor on People at 1440px
+- **WHEN** they press Teams
+- **THEN** the first 12 team cards rise in one after the other, and the rest are there at once
+
+#### Scenario: A filter swaps the cards in place
+
+- **WHEN** the visitor ticks Hosts
+- **THEN** the cards change with no entrance
+
+#### Scenario: Reduced motion on the contributors page
+
+- **GIVEN** the visitor's system asks for reduced motion
+- **WHEN** they open `/events/contributors` and switch to Teams
+- **THEN** the cards and the pill appear in place at once
+
+### Requirement: The Event contributors page
+
+`/events/contributors` SHALL show "Event contributors": the members (People) and the teams (Teams) who hosted, spoke at or sponsored an event, counted over all time, in the API's order (LAB-3646). People SHALL open by default and Teams on `?tab=teams`; switching SHALL write or drop `tab` without a new history entry, and the tab on show SHALL always be the address's, after Back too. From 1024px a People | Teams switch shows the counts; below, the filter bar's "Show:" menu. The page is public.
+
+#### Scenario: Open Teams from a link
+
+- **WHEN** a visitor opens `/events/contributors?tab=teams`
+- **THEN** only team cards show, with "N teams" above them
+
+#### Scenario: Back to Teams
+
+- **GIVEN** a visitor on Teams who opened a team
+- **WHEN** they press Back
+- **THEN** Teams shows again at `/events/contributors?tab=teams`
+
+#### Scenario: Switch to People
+
+- **GIVEN** a visitor on Teams
+- **WHEN** they press People
+- **THEN** only people show, and the address is `/events/contributors` with no `tab`
+
+#### Scenario: The list can't load
+
+- **GIVEN** the contributors API fails
+- **WHEN** a visitor opens `/events/contributors`
+- **THEN** the app's error state shows
+
+### Requirement: Event contributors filters
+
+The rail SHALL hold a search ("Name, team or city" on People, "Team or city" on Teams) over name, a person's role and team, and city; then Contributed as (Hosts, Speakers, Sponsors), Focus area (the four areas by name and colour, in the pills' order) and Region (Europe, North America, Asia-Pacific, Latin America, Africa & Middle East). Every option SHALL show its count over the tab's list; one with 0 SHALL NOT show unless selected (ticked on the other tab): then it stays, by name, with 0. A section with no options SHALL NOT show, in the desktop rail and the phone sheet; the search always does.
+
+#### Scenario: A focus area narrows Teams
+
+- **GIVEN** the Teams tab
+- **WHEN** the visitor ticks "Neurotech" under Focus area
+- **THEN** only teams with a Neurotech event show, and a "Neurotech" chip is above them
+
+### Requirement: Event contributors results and chips
+
+Values inside one filter widen the list (any of them); filters together narrow it. Applied values SHALL show above the results as chips that remove one value, with "Clear all"; the search has no chip. A line SHALL say how many match ("N people", "1 person", "N teams", "1 team"). With none, it SHALL say "No people match." or "No teams match." with "Clear filters". The filters are not in the address, and leaving the page clears them.
+
+#### Scenario: A selected option the other tab has none of
+
+- **GIVEN** a visitor on People who ticked "AI & Robotics", and no team has an AI & Robotics event
+- **WHEN** they switch to Teams
+- **THEN** Focus area still lists "AI & Robotics", ticked, with 0, until they untick it
+
+#### Scenario: Nothing matches
+
+- **WHEN** the visitor's filters match nobody on People
+- **THEN** the page says "No people match. Clear filters", and "Clear filters" brings every person back
+
+### Requirement: Event contributor cards
+
+Each card SHALL link to the member's or the team's profile and show the photo (round) or logo (square), with the default avatar or team logo when there is none; the name; for a person "Role · Team", the role or the team alone when one is missing (a placeholder such as "--" counts as missing), and no line when both are; the city with a pin, when known; the focus areas with their colours; the roles with a count over 0 ("Host · Speaker · Sponsor").
+
+#### Scenario: A person with no team
+
+- **GIVEN** a person with the role "Researcher" and no team
+- **WHEN** a visitor sees their card
+- **THEN** the line under the name reads "Researcher"
+
+### Requirement: Event contributor card foot
+
+The card's foot SHALL show the number of distinct events ("1 event", "N events") and the last event's city ("Last: Lisbon", "Last: Online" for an online event). When that event has not started yet it SHALL read "Next: …". With no event, or one that is not online and has no city or the catch-all "Others", that part SHALL NOT show.
+
+#### Scenario: A coming event
+
+- **GIVEN** a person whose latest event starts next month in Tokyo
+- **WHEN** a visitor sees their card
+- **THEN** the foot reads "Next: Tokyo"
+
+### Requirement: Event contributors tiles on All Events
+
+Under the events in the List view (Live & upcoming and Past), All Events SHALL show "Event contributors" with two tiles, Teams then People (LAB-3646). Each SHALL show a mosaic of the first four with a logo or photo (API order), a line, "N teams · M hosted an event" or "N people · M hosted an event", and open `/events/contributors?tab=teams` or `/events/contributors`. The counts load after the page; the section SHALL NOT show while they load, when they fail, in Calendar, in Map or in the embed.
+
+#### Scenario: Reach Teams from All Events
+
+- **WHEN** a visitor on `/events/all` in List presses the Teams tile
+- **THEN** `/events/contributors?tab=teams` opens
+
+### Requirement: Event contributors analytics
+
+The contributors page and tiles SHALL record `events-contributors-tab-changed` with `tab` when the visitor switches People | Teams; `events-contributors-filter-applied` with `key` (`search`, `role`, `focus` or `region`), `count` (the values it now holds, 0 when cleared) and `tab`, for each filter change from the rail or a chip, never with the search text; "Clear all" (chips, rail or phone sheet) and "Clear filters" (empty state or phone sheet) record it once for each filter that was set, with `count` = 0; `events-contributors-card-clicked` with `tab`; and `events-contributors-tile-clicked` with `tile` (`people` or `teams`).
+
+#### Scenario: A region picked
+
+- **WHEN** the visitor ticks Europe on People
+- **THEN** `events-contributors-filter-applied` is recorded with `key` = `region`, `count` = 1 and `tab` = `people`

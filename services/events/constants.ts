@@ -28,4 +28,6 @@ export enum EventsQueryKeys {
   EVENT_FOR_EDIT = 'EVENT_FOR_EDIT',
   /** Venue suggestions for the submit form: `[EVENT_PLACES, query]`. */
   EVENT_PLACES = 'EVENT_PLACES',
+  /** The All Events "Event contributors" tiles (LAB-3646): `[CONTRIBUTORS_SUMMARY]`, the same for everyone. */
+  CONTRIBUTORS_SUMMARY = 'CONTRIBUTORS_SUMMARY',
 }

@@ -62,6 +62,7 @@ import { useSeenEvents } from '@/services/events/hooks/useSeenEvents';
 import { EVENTS_LIST_PATH, PAGE_ROUTES } from '@/utils/constants';
 import { HAS_EVENTS_MAP } from '@/utils/events-page';
 
+import { EventContributorsSection } from '@/components/page/events/contributors/EventContributorsSection';
 import { FocusPills } from '@/components/page/events/focus-areas/FocusPills';
 import { FocusPreferProvider } from '@/components/page/events/focus-areas/FocusPreferContext';
 
@@ -980,6 +981,9 @@ export function AllEventsPage({
               <div className={s.main} ref={mainRef}>
                 {listBands}
                 {viewBody}
+                {/* Event contributors (LAB-3646): two tiles under the List, each opening a tab of /events/contributors.
+                    Not in Calendar or Map, as the prototype; this content is never the embed's. */}
+                {view === 'list' && <EventContributorsSection />}
               </div>
             </div>
           </>

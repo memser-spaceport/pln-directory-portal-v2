@@ -543,7 +543,9 @@
   color: var(--foreground-neutral-secondary, #455468);
   white-space: nowrap;
   cursor: pointer;
-  transition: all 120ms;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
 
   &:hover {
     background: var(--background-base-white, #ffffff);
@@ -556,8 +558,13 @@
 }
 
 .viewBtnActive {
-  background: var(--background-base-white, #ffffff);
   color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+/* The active tab's white, as one pill that slides from tab to tab (LAB-3648, PillSwitch); also the Event contributors'
+   People | Teams. */
+.viewPill {
+  background: var(--background-base-white, #ffffff);
   box-shadow: var(--shadow-sm, 0px 1px 2px 0px rgba(14, 15, 17, 0.06), 0px 1px 3px 0px rgba(14, 15, 17, 0.12));
 }
 

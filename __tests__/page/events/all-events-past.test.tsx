@@ -106,6 +106,10 @@ const query = <T,>(over: Partial<Query<T>> = {}): Query<T> => ({
   ...over,
 });
 const pastEvents = { state: query<AllEventsItem[]>(), enabled: [] as boolean[] };
+// The Event contributors tiles (LAB-3646) load their own summary; covered in event-contributors-section.test.tsx.
+jest.mock('@/services/events/hooks/useContributorsSummary', () => ({
+  useContributorsSummary: () => ({ data: undefined }),
+}));
 jest.mock('@/services/events/hooks/usePastEvents', () => ({
   usePastEvents: (enabled: boolean) => {
     pastEvents.enabled.push(enabled);

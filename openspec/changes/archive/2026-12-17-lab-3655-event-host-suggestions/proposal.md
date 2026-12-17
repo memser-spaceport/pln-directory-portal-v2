@@ -11,7 +11,7 @@ Linear: [LAB-3655](https://linear.app/protocollabs/issue/LAB-3655) (FE part). Ba
 - Picking a suggestion only puts its directory name in that row's name field. The email stays as it is. Nothing else is stored; the backend links the name on save.
 - Names already in the form's other host rows are not suggested (compared trimmed, in any case).
 - Free text stays allowed: the visitor may type any name and send it without picking. No list shows while the lookup loads the first time, finds nothing or fails, and the form never waits for it.
-- The list works as the venue suggestions do: arrows move, Enter picks the highlighted name, Escape, leaving the field or a press outside closes it, and a press on a suggestion keeps the focus in the field.
+- The list works as the venue suggestions do: arrows or the pointer move the one highlight, Enter picks the highlighted name, Escape, leaving the field or a press outside closes it, and a press on a suggestion keeps the focus in the field.
 
 Out of scope:
 

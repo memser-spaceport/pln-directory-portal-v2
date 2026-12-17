@@ -14,4 +14,4 @@
 
 - [x] 3.1 Service, hook, component, form and compiled-style tests; each new test checked against a mutant.
 - [x] 3.2 `npm run lint` on the touched files, Prettier, `tsc --noEmit`, the events and event-form Jest suites.
-- [x] 3.3 `openspec validate lab-3655-event-host-suggestions --strict --json`.
+- [x] 3.3 `openspec validate lab-3655-event-host-suggestions --strict --json`; archived by hand into `openspec/specs/events/spec.md` after "Host and co-hosts" (the CLI refuses: the base spec already fails --strict on "An event that has ended shows who went").

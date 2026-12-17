@@ -4,7 +4,7 @@ import * as sass from 'sass';
 
 /*
  * LAB-3655: the host suggestion list's CSS, read from the compiled rules (jsdom applies no stylesheet): the list's
- * entrance and its reduced-motion twin, the mouse-only hover, the row heights and the picture shapes.
+ * entrance and its reduced-motion twin, no hover rule of its own, the row heights and the picture shapes.
  */
 
 const root = process.cwd();
@@ -34,11 +34,8 @@ describe('the host suggestion list', () => {
     expect(media('(prefers-reduced-motion: reduce)')).toContain('.list { animation: none; }');
   });
 
-  it('highlights a row on hover only for a mouse', () => {
-    expect(media('(hover: hover) and (pointer: fine)')).toMatch(
-      /\.option:hover \{ background: [^;]+; color: [^;]+; \}/,
-    );
-    expect(rules('.option:hover')).toBe('');
+  it('has no hover colour of its own: the pointer moves the one highlight (.optionActive)', () => {
+    expect(sheet).not.toContain(':hover');
   });
 
   it('keeps a row at least 40px tall, and 44px on a phone', () => {

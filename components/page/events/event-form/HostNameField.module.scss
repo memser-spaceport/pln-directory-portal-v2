@@ -36,14 +36,6 @@
   @include media.mobile-only {
     min-height: 44px;
   }
-
-  /* The highlight follows a mouse only; a tap would leave it behind. The keyboard's `.optionActive` shows anywhere. */
-  @media (hover: hover) and (pointer: fine) {
-    &:hover {
-      background: var(--background-brand-soft-surface, #f2f5ff);
-      color: var(--foreground-brand-primary, #1b4dff);
-    }
-  }
 }
 
 /* As the event drawer draws a matched host: a team's logo in a square with 4px corners, a member's photo round. */

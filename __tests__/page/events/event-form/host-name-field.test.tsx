@@ -218,6 +218,35 @@ describe('HostSection: host name suggestions', () => {
     expect(options()).toEqual([]);
   });
 
+  it('lets the pointer move the one highlight, which the arrows then go on from', async () => {
+    const { form } = renderSection(<HostSection />);
+    await typeAndWait(hostInput(), 'Pro');
+    const selected = () =>
+      screen
+        .getAllByRole('option')
+        .filter((option) => option.getAttribute('aria-selected') === 'true')
+        .map((option) => option.textContent);
+
+    fireEvent.keyDown(hostInput(), { key: 'ArrowDown' });
+    expect(selected()).toEqual(['Ada Lovelace Protocol Labs']);
+
+    const team = screen.getByRole('option', { name: 'Protocol Labs Team' });
+    fireEvent.mouseEnter(team);
+    expect(selected()).toEqual(['Protocol Labs Team']);
+    expect(hostInput()).toHaveAttribute('aria-activedescendant', team.id);
+
+    fireEvent.keyDown(hostInput(), { key: 'ArrowDown' });
+    expect(selected()).toEqual(['Grace Hopper Member']);
+
+    // The pointer still rests on the team row: moving it there takes the highlight back.
+    fireEvent.mouseMove(team);
+    expect(selected()).toEqual(['Protocol Labs Team']);
+
+    fireEvent.keyDown(hostInput(), { key: 'Enter' });
+    await settle();
+    expect(form.current.getValues('hostName')).toBe('Protocol Labs');
+  });
+
   it('lets Enter through with no highlighted suggestion, and keeps the typed text', async () => {
     const { form } = renderSection(<HostSection />);
     await typeAndWait(hostInput(), 'Pro');

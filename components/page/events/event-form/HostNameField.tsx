@@ -48,7 +48,7 @@ const secondLine = (suggestion: HostSuggestion) =>
 /**
  * A host or co-host name with directory members and teams suggested while a person types (LAB-3655). The combobox
  * works as the venue's (VenueField): a 300 ms pause before asking, only the answer for the text in the field, arrows,
- * Enter and Escape, and a press that keeps the focus in the field. A pick only fills the name; the email stays as it
+ * Enter and Escape, a pointer that moves the one highlight, and a press that keeps the focus in the field. A pick only fills the name; the email stays as it
  * is, and any text can still be sent. No list while the lookup is empty, loading or failed.
  */
 export function HostNameField({ value, exclude, listLabel, onPick, children }: Props) {
@@ -142,6 +142,9 @@ export function HostNameField({ value, exclude, listLabel, onPick, children }: P
               data-kind={suggestion.kind}
               // Keeps the focus in the input, so the press lands before the list closes.
               onMouseDown={(event) => event.preventDefault()}
+              // The pointer moves the one highlight, as in the venue list: never a hovered row and a keyboard row.
+              onMouseEnter={() => setActive(index)}
+              onMouseMove={() => setActive(index)}
               onClick={() => pick(suggestion)}
             >
               <img

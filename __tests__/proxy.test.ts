@@ -229,3 +229,65 @@ describe('proxy: auth state stays off the page response', () => {
     expectNoTokenResponseHeaders(res!);
   });
 });
+
+/**
+ * LAB-3659: a Set-Cookie on a server action's response counts as a cookie change, so Next refreshes the page after
+ * it. The signed-out path cleared every session cookie on every request, so each action refreshed the page. It now
+ * clears only the cookies the browser sent; a stale session is still cleared, host-only and shared copies alike.
+ */
+describe('proxy: signed-out requests clear only the session cookies they carry', () => {
+  const previousDomain = process.env.COOKIE_DOMAIN;
+  const cleared = (res: Response) => res.headers.getSetCookie().map((line) => line.split('=')[0]);
+  const deletes = (res: Response, name: string) =>
+    res.headers
+      .getSetCookie()
+      .filter((line) => line.startsWith(`${name}=;`) || line.startsWith(`${name}=`))
+      .map((line) => {
+        const domain = /Domain=([^;]+)/i.exec(line)?.[1] ?? 'host';
+        return { domain, expired: /Max-Age=0|Expires=Thu, 01 Jan 1970/i.test(line) };
+      });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.COOKIE_DOMAIN = '.dev.os.pl.xyz';
+  });
+
+  afterAll(() => {
+    if (previousDomain === undefined) delete process.env.COOKIE_DOMAIN;
+    else process.env.COOKIE_DOMAIN = previousDomain;
+  });
+
+  it('sends no Set-Cookie to a visitor with no session cookies', async () => {
+    const res = await proxy(request('/projects', { _ga: 'GA1.1.1' }, { 'next-action': 'abc123' }));
+
+    expect(res?.status).toBe(200);
+    expect(res!.headers.getSetCookie()).toEqual([]);
+  });
+
+  it('still expires a stale authToken (host-only and shared copies) and the leftover session marker', async () => {
+    const res = await proxy(request('/projects', { authToken: SESSION.authToken, sessionExpiresAt: '1700000000' }));
+
+    expect(res?.status).toBe(200);
+    expect(deletes(res!, 'authToken')).toEqual([
+      { domain: 'host', expired: true },
+      { domain: '.dev.os.pl.xyz', expired: true },
+      { domain: '.os.pl.xyz', expired: true },
+    ]);
+    expect(deletes(res!, 'sessionExpiresAt').every((cookie) => cookie.expired)).toBe(true);
+    expect(deletes(res!, 'sessionExpiresAt')).toHaveLength(3);
+    expect(new Set(cleared(res!))).toEqual(new Set(['authToken', 'sessionExpiresAt']));
+  });
+
+  it('still clears the whole session when the auth service rejects the refresh token', async () => {
+    mockedCheck.mockResolvedValue({ active: false });
+    mockedRenew.mockResolvedValue({ status: 401 });
+
+    const res = await proxy(request('/projects', { refreshToken: SESSION.refreshToken }));
+
+    expect(res?.status).toBe(200);
+    expect(new Set(cleared(res!))).toEqual(
+      new Set(['refreshToken', 'authToken', 'userInfo', 'sessionExpiresAt', 'sessionScope']),
+    );
+    expect(deletes(res!, 'refreshToken').every((cookie) => cookie.expired)).toBe(true);
+  });
+});

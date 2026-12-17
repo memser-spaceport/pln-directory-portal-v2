@@ -157,8 +157,8 @@ export function HostNameField({ value, exclude, listLabel, onPick, children }: P
               aria-selected={index === activeIndex}
               className={clsx(v.option, h.option, index === activeIndex && v.optionActive)}
               data-kind={suggestion.kind}
-              // The pointer moves the one highlight, as in the venue list: never a hovered row and a keyboard row.
-              onMouseEnter={() => setActive(index)}
+              // A moving pointer takes the one highlight, so a hovered row and a keyboard row are never both lit. Only a
+              // real move: a key that scrolls a row under a resting pointer fires mouseover alone and must keep its row.
               onMouseMove={() => setActive(index)}
               onClick={() => pick(suggestion)}
             >

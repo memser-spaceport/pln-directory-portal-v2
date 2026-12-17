@@ -231,7 +231,7 @@ describe('HostSection: host name suggestions', () => {
     expect(selected()).toEqual(['Ada Lovelace Protocol Labs']);
 
     const team = screen.getByRole('option', { name: 'Protocol Labs Team' });
-    fireEvent.mouseEnter(team);
+    fireEvent.mouseMove(team);
     expect(selected()).toEqual(['Protocol Labs Team']);
     expect(hostInput()).toHaveAttribute('aria-activedescendant', team.id);
 
@@ -245,6 +245,26 @@ describe('HostSection: host name suggestions', () => {
     fireEvent.keyDown(hostInput(), { key: 'Enter' });
     await settle();
     expect(form.current.getValues('hostName')).toBe('Protocol Labs');
+  });
+
+  it('keeps the keyboard row when a scroll brings a row under a resting pointer (mouseover with no move)', async () => {
+    const { form } = renderSection(<HostSection />);
+    await typeAndWait(hostInput(), 'Pro');
+    const selected = () =>
+      screen
+        .getAllByRole('option')
+        .filter((option) => option.getAttribute('aria-selected') === 'true')
+        .map((option) => option.textContent);
+
+    fireEvent.keyDown(hostInput(), { key: 'ArrowDown' });
+    const team = screen.getByRole('option', { name: 'Protocol Labs Team' });
+    fireEvent.mouseOver(team);
+    fireEvent.mouseEnter(team);
+    expect(selected()).toEqual(['Ada Lovelace Protocol Labs']);
+
+    fireEvent.keyDown(hostInput(), { key: 'Enter' });
+    await settle();
+    expect(form.current.getValues('hostName')).toBe('Ada Lovelace');
   });
 
   it('keeps the row the arrows reach in view, and never scrolls for the pointer', async () => {
@@ -261,7 +281,6 @@ describe('HostSection: host name suggestions', () => {
       expect(scrolled()).toEqual(['Ada Lovelace Protocol Labs', 'Grace Hopper Member']);
       expect(scroll).toHaveBeenLastCalledWith({ block: 'nearest' });
 
-      fireEvent.mouseEnter(screen.getByRole('option', { name: 'Protocol Labs Team' }));
       fireEvent.mouseMove(screen.getByRole('option', { name: 'Protocol Labs Team' }));
       expect(scroll).toHaveBeenCalledTimes(2);
 

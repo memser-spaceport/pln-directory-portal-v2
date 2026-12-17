@@ -1573,7 +1573,7 @@ Each suggestion SHALL show a 24px picture, the name, and a grey line under it: t
 
 ### Requirement: Picking a host suggestion
 
-Picking a suggestion, with a press or with the arrows and Enter, SHALL put its directory name in that row's name field, clear that field's message, close the list and keep the focus in the field. It SHALL NOT change any email and SHALL NOT send the form. Escape, leaving the field or a press outside SHALL close the list. Only one suggestion SHALL be highlighted: the pointer over a row SHALL move the highlight to it, and the arrows SHALL scroll the list to keep it in view.
+Picking a suggestion, with a press or with the arrows and Enter, SHALL put its directory name in that row's name field, clear that field's message, close the list and keep the focus in the field. It SHALL NOT change any email and SHALL NOT send the form. Escape, leaving the field or a press outside SHALL close the list. Only one suggestion SHALL be highlighted: a pointer moving over a row SHALL move the highlight to it, and the arrows SHALL scroll the list to keep it in view.
 
 #### Scenario: Keyboard pick
 

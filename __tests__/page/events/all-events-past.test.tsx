@@ -8,7 +8,7 @@ import { FocusPreferProvider } from '@/components/page/events/focus-areas/FocusP
 import { AllEventsPage, type AllEventsPageProps } from '@/components/page/events/all-events/AllEventsPage';
 import { useAllEventsFilterStore } from '@/services/events/all-events-filters.store';
 import { pastLandingQuery } from '@/services/events/all-events.filters';
-import { allEventsItem as item } from '@/services/events/all-events.fixtures';
+import { allEventsItem as item, namedHosts } from '@/services/events/all-events.fixtures';
 import type { AllEventsItem } from '@/services/events/all-events.types';
 
 // The Node build, which the server runs; jsdom would resolve the browser build, which needs MessageChannel.
@@ -73,6 +73,7 @@ const analytics = {
   onEventsCitySelected: jest.fn(),
   onEventsPastUnfolded: jest.fn(),
   onEventsSideCardClicked: jest.fn(),
+  onEventHostLinkClicked: jest.fn(),
   onSubmitEventButtonClicked: jest.fn(),
   onEventsEmbedLinkCopied: jest.fn(),
   onEventsEmbedCodeCopied: jest.fn(),
@@ -156,11 +157,11 @@ const on = (uid: string, startDay: string, over: Partial<AllEventsItem> = {}) =>
 
 const upcoming = () => [
   on('now', TODAY, { startDate: `${TODAY}T11:00:00.000Z`, endDate: `${TODAY}T12:00:30.000Z`, goingCount: 5 }),
-  on('dec', '2030-12-03', { city: 'Dubai', hosts: ['Upcoming Host'] }),
+  on('dec', '2030-12-03', { city: 'Dubai', hosts: namedHosts('Upcoming Host') }),
   on('jan', '2031-01-10', { mode: 'Virtual', city: null, place: null }),
 ];
 const past = () => [
-  on('p-nov', '2030-11-12', { goingCount: 1, access: 'INVITE ONLY', hosts: ['Past Host'] }),
+  on('p-nov', '2030-11-12', { goingCount: 1, access: 'INVITE ONLY', hosts: namedHosts('Past Host') }),
   on('p-jan', '2030-01-02', { city: 'Paris', cityKey: 'paris', place: 'Paris, France', goingCount: 12, zone: 'UTC+1' }),
   on('p-newyear', '2029-12-30', { endDay: '2030-01-03', endDate: '2030-01-03T18:00:00.000Z', city: 'Paris' }),
   on('p-dec', '2029-12-30', {
@@ -1336,8 +1337,8 @@ describe('the year', () => {
     pastEvents.state = query({
       data: [
         ...past(),
-        on('p-paris', '2029-05-01', { city: 'Paris', hosts: ['Host A'] }),
-        on('p-oslo', '2029-04-01', { city: 'Oslo', hosts: ['Host B'] }),
+        on('p-paris', '2029-05-01', { city: 'Paris', hosts: namedHosts('Host A') }),
+        on('p-oslo', '2029-04-01', { city: 'Oslo', hosts: namedHosts('Host B') }),
       ],
     });
     renderPage({}, '/events/all?when=past&year=2029&city=Lisbon');
@@ -1548,7 +1549,7 @@ describe('picking a year on a scrolled list', () => {
 describe('photos load near the screen only', () => {
   const withPhotos = () => ({
     goingCount: 3,
-    hosts: ['Host A', 'Host B'],
+    hosts: namedHosts('Host A', 'Host B'),
     picture: 'https://img.example/event.png',
     faces: ['a', 'b', 'c'].map((uid) => ({ uid, name: uid, image: `https://img.example/${uid}.png` })),
   });
@@ -2071,9 +2072,12 @@ describe('the side cards (LAB-3576)', () => {
 
   it('"Who hosts": the frequent hosts of the past year and what is coming; a row filters by that host', () => {
     const hosted = [
-      on('now', TODAY, { hosts: ['Protocol Labs', 'Filecoin Foundation'], hostLogo: 'https://logo.test/pl.png' }),
-      on('dec', '2030-12-03', { hosts: ['Protocol Labs'] }),
-      on('jan', '2031-01-10', { hosts: ['Filecoin Foundation'] }),
+      on('now', TODAY, {
+        hosts: namedHosts('Protocol Labs', 'Filecoin Foundation'),
+        hostLogo: 'https://logo.test/pl.png',
+      }),
+      on('dec', '2030-12-03', { hosts: namedHosts('Protocol Labs') }),
+      on('jan', '2031-01-10', { hosts: namedHosts('Filecoin Foundation') }),
     ];
     renderPage({ result: { ok: true, items: hosted } });
     const card = sideRegion('Who hosts');
@@ -2095,6 +2099,38 @@ describe('the side cards (LAB-3576)', () => {
     expect(analytics.onEventsSideCardClicked).toHaveBeenCalledWith({ card: 'hosts', action: 'host' });
     // Not above the list on narrow screens.
     expect(inline()?.textContent ?? '').not.toMatch(/Who hosts/);
+  });
+
+  it('"Who hosts": a matched host shows its match picture; its arrow opens the profile, records only the press and keeps the filters (LAB-3639)', () => {
+    const PL = { kind: 'team', uid: 'cmteam1', image: 'https://img.test/pl-team.png' } as const;
+    const hosted = [
+      on('now', TODAY, {
+        hosts: [
+          { name: 'Protocol Labs', match: PL },
+          { name: 'Filecoin Foundation', match: null },
+        ],
+        hostLogo: 'https://logo.test/pl.png',
+      }),
+      on('dec', '2030-12-03', { hosts: [{ name: 'Protocol Labs', match: PL }] }),
+      on('jan', '2031-01-10', { hosts: namedHosts('Filecoin Foundation') }),
+    ];
+    renderPage({ result: { ok: true, items: hosted } });
+    const card = sideRegion('Who hosts');
+    const row = within(card).getByRole('button', { name: /^Protocol Labs/ });
+    expect(row.querySelector('img')).toHaveAttribute('src', 'https://img.test/pl-team.png');
+    const arrow = within(card).getByRole('link', { name: 'Open Protocol Labs profile' });
+    expect(arrow).toHaveAttribute('href', '/teams/cmteam1');
+    expect(within(card).queryByRole('link', { name: /Filecoin Foundation/ })).toBeNull();
+
+    fireEvent.click(arrow);
+    act(() => jest.advanceTimersByTime(300));
+    expect(analytics.onEventHostLinkClicked).toHaveBeenCalledWith({ surface: 'who-hosts', kind: 'team' });
+    expect(analytics.onEventsSideCardClicked).not.toHaveBeenCalled();
+    expect(analytics.onEventsFiltersApplied).not.toHaveBeenCalled();
+    expect(storeParams().get('host')).toBeNull();
+
+    fireEvent.click(row);
+    expect(storeParams().get('host')).toBe('Protocol Labs');
   });
 
   it.each([
@@ -2124,9 +2160,9 @@ describe('the side cards (LAB-3576)', () => {
   describe('"Who hosts" waits for past events (LAB-3576 QA)', () => {
     // Live and upcoming alone have two repeat hosts, so a card counted from them alone would show.
     const hosted = () => [
-      on('now', TODAY, { hosts: ['Protocol Labs', 'Filecoin Foundation'] }),
-      on('dec', '2030-12-03', { hosts: ['Protocol Labs'] }),
-      on('jan', '2031-01-10', { hosts: ['Filecoin Foundation'] }),
+      on('now', TODAY, { hosts: namedHosts('Protocol Labs', 'Filecoin Foundation') }),
+      on('dec', '2030-12-03', { hosts: namedHosts('Protocol Labs') }),
+      on('jan', '2031-01-10', { hosts: namedHosts('Filecoin Foundation') }),
     ];
     const page = () => (
       <AllEventsPage
@@ -2150,7 +2186,9 @@ describe('the side cards (LAB-3576)', () => {
       const { rerender } = render(page());
       expect(sideRegionOrNull('Who hosts')).toBeNull();
 
-      pastEvents.state = query({ data: [...past(), on('p-oct', '2030-10-01', { hosts: ['Protocol Labs'] })] });
+      pastEvents.state = query({
+        data: [...past(), on('p-oct', '2030-10-01', { hosts: namedHosts('Protocol Labs') })],
+      });
       rerender(page());
       expect(hostRows()).toEqual(['Protocol Labs3 events', 'Filecoin Foundation2 events', 'Past Host1 event']);
     });

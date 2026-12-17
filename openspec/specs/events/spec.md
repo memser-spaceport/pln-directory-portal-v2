@@ -28,7 +28,7 @@ The event drawer SHALL be available only when the build flag `NEXT_PUBLIC_SHOW_E
 The drawer SHALL follow the redesigned drawer prototype (LAB-3361, `prototypes/entries/event-drawer-redesign`): 640px wide, the full width on a narrow screen. It SHALL open on one event and show, top to bottom:
 
 1. A toolbar that stays at the top while the drawer scrolls (LAB-3361). On the left: "Copy link", which copies `/events/all?event=<uid>` on the current site and reads "Copied" for two seconds (only its icon on a phone). The drawer SHALL NOT show "Open in PL Events" or another link to the PL events app, also in the embed, because the event data will move to LabOS (LAB-3420). On the right: previous and next, when the page that opened the drawer passes a list of more than one event (see the All Events requirement); then Close.
-2. The event's picture as a 56px thumbnail when it has one (on the All Events page and its embed, the event's generated cover when it has none, LAB-3540 section 4), beside the title and "Hosted by <hosts>" ("A and B", "A, B and C"). Hosts are names, not links.
+2. The event's picture as a 56px thumbnail when it has one (on the All Events page and its embed, the event's generated cover when it has none, LAB-3540 section 4), beside the title and "Hosted by <hosts>" ("A and B", "A, B and C"). A host the directory matches to one member or team SHALL show its picture and link to its profile; any other host SHALL be its name as plain text (see "Matched hosts link to their profile", LAB-3639).
 3. A date row: a tile with the month and day, then the day ("Thursday, November 19", or "Tue, Dec 1 – Sat, Dec 5" for an event across days) and the time with its zone ("6:00 PM – 9:00 PM · UTC−5"), all in the event's own time zone: the one the event has, otherwise its gathering's, otherwise UTC (LAB-3404). Once the event has ended, a day in a year other than the current one SHALL carry its year (LAB-3418): "Tuesday, November 4, 2025", "Mon, Jun 30 – Fri, Jul 4, 2025", and over New Year a year on each end, "Tue, Dec 30, 2025 – Fri, Jan 2, 2026". Both years are read in the line's own time zone. An event that has not ended SHALL carry no year, and the line SHALL NOT change while the drawer is open. An event whose end is before its start SHALL be on its first day, as on its card, and neither the day nor the time SHALL read backwards. When the dates can't be read, the row SHALL show the events app's date line instead.
 4. A place row with a pin tile: the address for an in-person event; "Online" with "Link sent after you register" for an online event ("Online event" once it has ended); the address with "Hybrid, also online" under it for a hybrid event (LAB-3283). When the event has a map link (the events service's `location_url`) and an address, the place text and its arrow SHALL be one link that opens the map in a new tab, as on the PL events app (LAB-3324). An event without a map link, or whose map link is not an `http` or `https` address, SHALL show the place as plain text with no arrow. "Online" SHALL never link to a map.
 5. The event's own page (for example its Luma page) when it has one, as a link under the place row (LAB-3271). The link SHALL open in a new tab. It SHALL show the address without `https://`. The row SHALL look like the other fact rows (LAB-3333, LAB-3361): a link icon in a tile like the place row's, then the link text styled like the day line, with no arrow. Only `http` and `https` links SHALL appear in this row or the Register action.
@@ -143,6 +143,63 @@ When both links are valid, the page row SHALL show the website and the Registrat
 - **GIVEN** the request for the event fails for a reason other than a missing event
 - **WHEN** a member opens it
 - **THEN** the drawer says it couldn't load the event, with "Try again" and a way to close it
+
+### Requirement: Matched hosts link to their profile
+
+In the drawer's "Hosted by", a host or co-host that the events API matches to one member or one team SHALL show a 20px picture before its name: a team's logo as a rounded square, a member's photo as a circle (LAB-3639, Polina's prototype). With no picture on file it SHALL show the generated mark for its name. Its name and picture SHALL be one link to that member's or team's LabOS profile, opening in a new tab.
+
+#### Scenario: A team host and a member co-host
+
+- **GIVEN** an event hosted by "Protocol Labs", which matches one team, and co-hosted by "Jane Doe", which matches one member
+- **WHEN** a visitor opens it in the drawer
+- **THEN** "Hosted by" shows the team's logo as a rounded square and "Protocol Labs" as a link to that team's profile
+- **AND** "and" then Jane's photo as a circle and "Jane Doe" as a link to her profile
+- **AND** each link opens in a new tab
+
+#### Scenario: A match with no picture
+
+- **GIVEN** a co-host that matches one member who has no photo
+- **WHEN** a visitor opens the event in the drawer
+- **THEN** the co-host shows the generated mark for its name and still links to the member's profile
+
+#### Scenario: Enter opens a link in the drawer
+
+- **GIVEN** the drawer shows a matched host, Register and the map link
+- **WHEN** a keyboard user moves to one of them and presses Enter
+- **THEN** it opens as a click would, and a button such as who's going acts once
+- **AND** Enter in a text field of the drawer (the people search, the plans) still does not submit the plans or add a line
+
+### Requirement: Unmatched hosts stay plain text
+
+A host with no match SHALL show as its name in plain text, with no picture and no link. That includes a name that matches nobody, a name that matches more than one member or team, and every host when the events API sends no match at all (an older API). Old and new events SHALL look the same.
+
+#### Scenario: A host that matches nobody
+
+- **GIVEN** an event hosted by "PL", which matches no member and no team
+- **WHEN** a visitor opens it in the drawer
+- **THEN** "Hosted by PL" shows "PL" as plain text with no picture and no link
+
+#### Scenario: A name shared by two teams
+
+- **GIVEN** a host name that the events API returns with no match because two teams have that name
+- **WHEN** a visitor opens the event in the drawer
+- **THEN** the host is plain text with no picture and no link
+
+#### Scenario: An API without matches
+
+- **GIVEN** the events API sends hosts with no `match` field
+- **WHEN** a visitor opens an event in the drawer
+- **THEN** every host shows as plain text, as before this change, and the drawer shows no error
+
+### Requirement: Host links in the embed
+
+In the embed, the drawer SHALL show matched hosts as on LabOS, and each host link SHALL open the profile on LabOS in a new tab, never inside the framing site.
+
+#### Scenario: A host link inside another site
+
+- **GIVEN** `/events/embed` framed by another site
+- **WHEN** a visitor opens an event hosted by a matched team and presses the team's name
+- **THEN** the team's LabOS profile opens in a new tab and the framed page stays on the event
 
 ### Requirement: The drawer never opens empty
 
@@ -1213,7 +1270,7 @@ The dialog SHALL show:
 - under the title, what the embed shows: "List view", "Week calendar", "Month calendar" or "Map view", then each applied filter's chip label (the search text in curly quotes), joined by " · ", or with none "All live & upcoming events" (LAB-3425), on Past "All past events" (LAB-3418);
 - a live preview: `/events/embed` with that query, 320px high, loaded only while the dialog is open;
 - "Embed code": one line, `<iframe src="<link>" width="100%" height="640" style="border: 1px solid #e2e8f0; border-radius: 12px;" title="<title>" allow="clipboard-write" loading="lazy"></iframe>`, whose title is "Protocol Labs events: " and the filter labels joined by " · ", or "Protocol Labs events" with none; `&`, `"` and `<` escaped; with the line "New events that match appear on their own. Change height to fit your page.";
-- the checkbox "Open event details on LabOS", unticked whenever the dialog opens, with the line "In a new tab. Otherwise they open inside the embed, with a link to RSVP on LabOS." Ticked, the preview, the code and the copied link SHALL end with `details=labos` (LAB-3392);
+- the checkbox "Open event details on LabOS", unticked whenever the dialog opens, with the line "In a new tab. Otherwise they open inside the embed." (LAB-3636) Ticked, the preview, the code and the copied link SHALL end with `details=labos` (LAB-3392);
 - Copy link (a text button, left) and Copy code (primary, right). Each copies its text and reads "Link copied" / "Code copied" for 2 seconds; a second press starts the 2 seconds again. When the browser refuses the clipboard, a toast SHALL say "Could not copy the link" / "Could not copy the code", the button SHALL keep its label and nothing SHALL be recorded.
 
 Escape, Close and the backdrop SHALL close the dialog, focus SHALL go back to the Embed button, and the page SHALL keep its view and filters.
@@ -1240,7 +1297,7 @@ Escape, Close and the backdrop SHALL close the dialog, focus SHALL go back to th
 
 ### Requirement: The embed shows one view for other sites
 
-`/events/embed` SHALL show only the view and filters in its address, on the page's grey, for anyone, signed in or not, with no member data: no Near you, no Add location, no "Events I'm going to", no Going marks (LAB-3352). Under the view it SHALL show the link "All events on PL Directory ↗", which opens `/events/all` with the same view and filters, and the month the embed's calendar shows once its visitor has moved it (LAB-3460), but not the open event, in a new tab. It SHALL NOT show the site header, the mobile bottom bar, the feedback button, contact support, the rating prompts, the page header ("Submit an event", the events app link), Browse by city, the city header, the toolbar (the tabs and their counts, the year, Filters, the view switch, Share), the focus area pills, the side calendar, the filters or the applied-filter chips (Polina's design, 2026-11-20): the person embedding it chose the view and filters. Pressing an event SHALL open its drawer inside the embed (LAB-3392): the same drawer as the page, with previous / next through the events on show, read signed out whoever is signed in. In the embed the drawer SHALL NOT ask to sign in or offer "Yes, I'm going": its card and pinned bar SHALL offer "RSVP on LabOS ↗", which opens `/events/all?event=<uid>` in a new tab, and "N members going" SHALL be text that opens nothing; an event that has ended shows the ended card, with no "RSVP on LabOS" (LAB-3426). Opening, stepping and closing the drawer SHALL leave the embed's address and the framing page's history alone, and closing it SHALL leave the view and filters as they were. With `details=labos` in its address, pressing an event SHALL instead open `/events/all?event=<uid>` in a new tab, with no drawer. The embed SHALL NOT open a drawer for `event` in its own address. With no match it SHALL show the page's empty state, and when the events fail to load the page's error state. It SHALL be served only while the native page flag is on (else not found), and SHALL NOT be indexed. Any https site (and LabOS itself) may frame it (see the runtime platform's security headers).
+`/events/embed` SHALL show only the view and filters in its address, on the page's grey, for anyone, signed in or not, with no member data: no Near you, no Add location, no "Events I'm going to", no Going marks (LAB-3352). Under the view it SHALL show the link "All events on PL Directory ↗", which opens `/events/all` with the same view and filters, and the month the embed's calendar shows once its visitor has moved it (LAB-3460), but not the open event, in a new tab. It SHALL NOT show the site header, the mobile bottom bar, the feedback button, contact support, the rating prompts, the page header ("Submit an event", the events app link), Browse by city, the city header, the toolbar (the tabs and their counts, the year, Filters, the view switch, Share), the focus area pills, the side calendar, the filters or the applied-filter chips (Polina's design, 2026-11-20): the person embedding it chose the view and filters. Pressing an event SHALL open its drawer inside the embed (LAB-3392): the same drawer as the page, with previous / next through the events on show, read signed out whoever is signed in. In the embed the drawer SHALL NOT ask to sign in or show any RSVP control (LAB-3636): no "Are you going?", no "Yes, I'm going", no "RSVP on LabOS" and no pinned bar. Its card SHALL read "Who's going", with "Register" when the event has one and "N members going" as text that opens nothing; an event that has ended shows the ended card (LAB-3426). Opening, stepping and closing the drawer SHALL leave the embed's address and the framing page's history alone, and closing it SHALL leave the view and filters as they were. With `details=labos` in its address, pressing an event SHALL instead open `/events/all?event=<uid>` in a new tab, with no drawer. The embed SHALL NOT open a drawer for `event` in its own address. With no match it SHALL show the page's empty state, and when the events fail to load the page's error state. It SHALL be served only while the native page flag is on (else not found), and SHALL NOT be indexed. Any https site (and LabOS itself) may frame it (see the runtime platform's security headers).
 
 #### Scenario: plrd.org frames online events
 
@@ -1249,7 +1306,7 @@ Escape, Close and the backdrop SHALL close the dialog, focus SHALL go back to th
 - **THEN** the iframe shows the map with only online events, without the LabOS header, "Submit an event" or the toolbar
 - **AND** under the map, "All events on PL Directory ↗" links to `/events/all?view=map&mode=Online`
 - **WHEN** the reader presses an event
-- **THEN** its drawer opens inside the iframe, with "RSVP on LabOS ↗" in place of "Yes, I'm going"
+- **THEN** its drawer opens inside the iframe with the event details, "Register" and "N members going" as text, and no "Yes, I'm going", "RSVP on LabOS" or pinned bar
 - **WHEN** they close it
 - **THEN** the iframe still shows the map with only online events
 
@@ -1877,7 +1934,7 @@ For a signed-in member going to at least one live or upcoming event, the List's 
 
 ### Requirement: Who hosts
 
-From 1200px, the List's side column SHALL end with a "Who hosts" card on both tabs (LAB-3576). It SHALL count, for each host, the events that start from one year before today on, past and upcoming, where it is the host or a co-host, and list the top 4 by that count (then by name), each row with the host's logo (a generated mark when there is none), its name and "N events" ("1 event"). A press on a row SHALL set the Host filter to that host alone. Under the rows, "See all contributors" SHALL lead to `/events/contributors`. The card SHALL NOT show when fewer than 2 hosts have 2 or more events in that span (the data check LAB-3571 is still open), below 1200px, in Calendar, in Map or in the embed. It counts every event, not only the filtered ones; it lists organisations only (the event data names no people as hosts). It SHALL show only once past events have loaded, and SHALL NOT show while they load or when they fail to load, so it never counts the live and upcoming events alone.
+From 1200px, the List's side column SHALL end with a "Who hosts" card on both tabs (LAB-3576). It SHALL count, for each host, the events that start from one year before today on, past and upcoming, where it is the host or a co-host, and list the top 4 by that count (then by name), each row with the host's picture, its name and "N events" ("1 event"). The picture SHALL be the match picture for a matched host (see "Who hosts links matched hosts", LAB-3639), else the events-app logo, else a generated mark. A press on a row SHALL set the Host filter to that host alone. Under the rows, "See all contributors" SHALL lead to `/events/contributors`. The card SHALL NOT show when fewer than 2 hosts have 2 or more events in that span (the data check LAB-3571 is still open), below 1200px, in Calendar, in Map or in the embed. It counts every event, not only the filtered ones; a host may be a team, a member or a name that matches neither. It SHALL show only once past events have loaded, and SHALL NOT show while they load or when they fail to load, so it never counts the live and upcoming events alone.
 
 #### Scenario: Frequent hosts
 
@@ -1895,6 +1952,43 @@ From 1200px, the List's side column SHALL end with a "Who hosts" card on both ta
 - **GIVEN** only one host has 2 or more events in the span
 - **WHEN** a visitor opens the page
 - **THEN** there is no "Who hosts" card
+
+### Requirement: Who hosts links matched hosts
+
+In "Who hosts", a host that the events API matches SHALL show its match picture in place of the events-app logo: a team's logo as the rounded square, a member's photo as a circle. A match with no picture SHALL show the events-app logo, else the generated mark. A press on the row SHALL still set the Host filter. A matched row SHALL end with an arrow link, named "Open <host> profile", that opens the profile in a new tab and does not set the filter. An unmatched row SHALL have no arrow.
+
+#### Scenario: A matched team in Who hosts
+
+- **GIVEN** "Protocol Labs" leads "Who hosts" and matches one team
+- **WHEN** a visitor on a 1440px screen looks at the card
+- **THEN** its row shows the team's logo, "Protocol Labs", its count and an arrow at the end
+
+#### Scenario: The arrow opens the profile
+
+- **WHEN** the visitor presses the arrow on the Protocol Labs row
+- **THEN** the team's profile opens in a new tab
+- **AND** the Host filter does not change
+
+#### Scenario: The row still filters
+
+- **WHEN** the visitor presses the Protocol Labs row outside the arrow
+- **THEN** the address has `host=Protocol Labs` and only the events Protocol Labs hosts or co-hosts show
+
+### Requirement: Host link analytics
+
+A press on a host link SHALL record `events-host-link-clicked` with `kind` (`member` or `team`) and `surface` (`drawer` or `who-hosts`). From the drawer it SHALL also carry `event_uid` and the drawer's `source`. It SHALL NOT carry the host's name or uid. The Who hosts arrow SHALL NOT also record `events-side-card-clicked` or `events-filters-applied`.
+
+#### Scenario: A host link in the drawer
+
+- **GIVEN** a member opened event A from `/events/all`
+- **WHEN** they press a matched team host in "Hosted by"
+- **THEN** `events-host-link-clicked` is recorded with `kind` = `team`, `surface` = `drawer`, `event_uid` = A's uid and `source` = `all-events`
+
+#### Scenario: The Who hosts arrow
+
+- **WHEN** a visitor presses the arrow on a matched member's row in "Who hosts"
+- **THEN** `events-host-link-clicked` is recorded with `kind` = `member` and `surface` = `who-hosts`
+- **AND** no `events-side-card-clicked` and no `events-filters-applied` is recorded
 
 ### Requirement: The share tip
 

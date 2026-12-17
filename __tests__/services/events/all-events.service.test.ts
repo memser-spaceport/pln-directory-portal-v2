@@ -52,7 +52,7 @@ describe('toAllEventsItem', () => {
       place: 'Bangalore, India',
       mode: 'Hybrid',
       access: 'PAID',
-      hosts: ['Protocol Labs'],
+      hosts: [{ name: 'Protocol Labs', match: null }],
       tags: ['AI'],
       featured: false,
       picture: 'https://img/banner.png',
@@ -82,7 +82,10 @@ describe('toAllEventsItem', () => {
 
   it('lists the host first, then the co-hosts, each once', () => {
     const coHosts = [{ name: 'Filecoin Foundation' }, { name: 'Protocol Labs' }];
-    expect(toAllEventsItem(row({ coHosts })).hosts).toEqual(['Protocol Labs', 'Filecoin Foundation']);
+    expect(toAllEventsItem(row({ coHosts })).hosts).toEqual([
+      { name: 'Protocol Labs', match: null },
+      { name: 'Filecoin Foundation', match: null },
+    ]);
   });
 
   it('carries the featured mark', () => {

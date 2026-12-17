@@ -402,6 +402,13 @@ describe('toEventBody', () => {
     expect(toEventBody(valid({ hostLink: null }), null).hostLink).toBeNull();
   });
 
+  it('LAB-3655: leaves out the link of a row that is untouched and unknown', () => {
+    const body = toEventBody(valid({ hostLink: undefined, coHosts: [{ name: 'Ann', email: '' }] }), null);
+    expect('hostLink' in body).toBe(false);
+    expect(body.coHosts).toEqual([{ name: 'Ann', email: null }]);
+    expect('link' in body.coHosts![0]).toBe(false);
+  });
+
   it('sends no address for an online event and no meeting link for an in-person one', () => {
     const online = toEventBody(
       valid({ format: 'VIRTUAL', venue: 'Somewhere', place, meetingUrl: 'https://meet.x/y' }),

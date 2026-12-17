@@ -15,7 +15,7 @@ import { flushSync } from 'react-dom';
 
 import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
 import { hostImage } from '@/services/events/event-hosts';
-import type { EventFormHostLink, HostSuggestion } from '@/services/events/event-submission.types';
+import type { EventFormRowLink, HostSuggestion } from '@/services/events/event-submission.types';
 import { useHostSuggestions } from '@/services/events/hooks/useEventSubmission';
 
 import { useDismiss } from './useDismiss';
@@ -31,7 +31,7 @@ export interface HostNameComboboxProps {
   'aria-expanded': boolean;
   'aria-controls': string;
   'aria-activedescendant'?: string;
-  /** The "Linked to …" hint while the row is linked to a profile. */
+  /** The row's own message (`describedBy`) and the "Linked to …" hint, whichever show. */
   'aria-describedby'?: string;
   autoComplete: 'off';
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
@@ -42,14 +42,19 @@ export interface HostNameComboboxProps {
 /** A host row: its name and the profile it is linked to, if any. */
 export interface HostRow {
   name: string;
-  link: EventFormHostLink | null;
+  link: EventFormRowLink;
 }
 
 interface Props {
   /** The name in the field. */
   value: string;
   /** The profile the row is linked to: its picture shows in the field (`picture`), and the input says so. */
-  link: EventFormHostLink | null;
+  link: EventFormRowLink;
+  /**
+   * The id of the row's message while it shows. The input is described by it and by the "Linked to …" hint, so a
+   * screen reader reads both: an `aria-describedby` passed to an input replaces the one it would have had.
+   */
+  describedBy?: string;
   /**
    * The form's other host rows. A suggestion is left out when a row is linked to that member or team, or when an
    * unlinked row has its name (trimmed, any case). A namesake linked to another profile stays.
@@ -80,7 +85,7 @@ const secondLine = (suggestion: HostSuggestion) =>
  * the name and links the row to that member or team (the caller keeps the link; any edit of the name clears it); the
  * email stays as it is, and any text can still be sent. No list while the lookup is empty, loading or failed.
  */
-export function HostNameField({ value, link, exclude, listLabel, onPick, children }: Props) {
+export function HostNameField({ value, link, describedBy, exclude, listLabel, onPick, children }: Props) {
   const id = useId();
   const listId = `${id}-host-suggestions`;
   const hintId = `${id}-host-link`;
@@ -171,8 +176,8 @@ export function HostNameField({ value, link, exclude, listLabel, onPick, childre
     'aria-expanded': expanded,
     'aria-controls': listId,
     'aria-activedescendant': activeIndex >= 0 ? optionId(activeIndex) : undefined,
-    // Only while linked: an undefined key would still replace the description `FormField` gives the host's message.
-    ...(link && { 'aria-describedby': hintId }),
+    // No key with nothing to describe: an undefined key would still replace the description `FormField` gives.
+    ...((describedBy || link) && { 'aria-describedby': [describedBy, link && hintId].filter(Boolean).join(' ') }),
     autoComplete: 'off',
     onKeyDown,
     onFocus: () => setOpen(true),

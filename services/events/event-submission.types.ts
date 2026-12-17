@@ -168,11 +168,17 @@ export interface EventFormHostLink extends EventHostLink {
   image: string | null;
 }
 
+/**
+ * A host row's link in the form (LAB-3655): an object for a picked suggestion or a saved link the edit page read;
+ * `null` once the name was edited (sent as `null`, which clears a stored link); `undefined` while unknown and untouched,
+ * for instance a saved link to a profile now hidden (not sent, so the backend keeps what it stored).
+ */
+export type EventFormRowLink = EventFormHostLink | null | undefined;
+
 export interface EventFormCoHost {
   name: string;
   email: string;
-  /** Set by a picked suggestion; any edit of the name clears it (LAB-3655). */
-  link: EventFormHostLink | null;
+  link?: EventFormRowLink;
 }
 
 export interface EventFormSocialHandle {
@@ -222,8 +228,8 @@ export interface EventFormValues {
   tags: string[];
   hostName: string;
   hostEmail: string;
-  /** Set by a picked suggestion; any edit of the host name clears it (LAB-3655). */
-  hostLink: EventFormHostLink | null;
+  /** The host row's link; see `EventFormRowLink`. */
+  hostLink?: EventFormRowLink;
   coHosts: EventFormCoHost[];
   /** Edit page only. */
   websiteUrl: string;

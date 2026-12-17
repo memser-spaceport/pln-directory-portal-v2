@@ -46,6 +46,11 @@ interface Props extends PropsWithChildren {
   'aria-controls'?: string;
   'aria-activedescendant'?: string;
   'aria-describedby'?: string;
+  /**
+   * A fixed id for the error message, for a field that passes its own `aria-describedby` and must still name the
+   * message in it (the event form's host name, LAB-3655). Without it the message gets a generated id.
+   */
+  errorId?: string;
 }
 
 export const FormField = ({
@@ -65,6 +70,7 @@ export const FormField = ({
   onBlur,
   topDescription,
   inputMode,
+  errorId,
   ...rest
 }: Props) => {
   const {
@@ -143,7 +149,7 @@ export const FormField = ({
           {!errors[name] && description ? (
             <Field.Description className={s.fieldDescription}>{description}</Field.Description>
           ) : (
-            <Field.Error className={s.errorMsg} match={!!errors[name]}>
+            <Field.Error id={errorId} className={s.errorMsg} match={!!errors[name]}>
               {(errors?.[name]?.message as string) ?? ''}
             </Field.Error>
           )}

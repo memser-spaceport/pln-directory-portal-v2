@@ -1,7 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
-import type { ChangeEvent } from 'react';
+import { useId, type ChangeEvent } from 'react';
 import { useFormContext } from 'react-hook-form';
 
 import { FormField } from '@/components/form/FormField';
@@ -36,9 +36,13 @@ export function HostSection() {
     formState: { errors },
   } = useFormContext<EventFormValues>();
   const { busy } = useEventFormContext();
+  // The ids of the name messages, so a linked name field is described by its message and its "Linked to" hint both.
+  const messageId = useId();
+  const hostErrorId = `${messageId}-host-name`;
+  const coHostErrorId = (index: number) => `${messageId}-co-host-${index}-name`;
   const coHosts = watch('coHosts') ?? [];
   const hostName = watch('hostName') ?? '';
-  const hostLink = watch('hostLink') ?? null;
+  const hostLink = watch('hostLink');
   // Every row, the host's first: a row's suggestions leave out what the others hold.
   const rows: HostRow[] = [{ name: hostName, link: hostLink }, ...coHosts.map(({ name, link }) => ({ name, link }))];
   const otherRows = (row: number) => rows.filter((_, at) => at !== row);
@@ -80,6 +84,7 @@ export function HostSection() {
           <HostNameField
             value={hostName}
             link={hostLink}
+            describedBy={errors.hostName ? hostErrorId : undefined}
             exclude={otherRows(0)}
             listLabel="Host name suggestions"
             onPick={(suggestion) => {
@@ -95,6 +100,7 @@ export function HostSection() {
                 aria-label="Host name"
                 disabled={busy}
                 icon={picture}
+                errorId={hostErrorId}
                 rules={{
                   onChange: (event: ChangeEvent<HTMLInputElement>) => {
                     clearErrors('hostName');
@@ -130,6 +136,7 @@ export function HostSection() {
                     <HostNameField
                       value={row.name}
                       link={row.link}
+                      describedBy={rowErrors?.name ? coHostErrorId(index) : undefined}
                       exclude={otherRows(index + 1)}
                       listLabel={`Co-host ${index + 1} name suggestions`}
                       onPick={(suggestion) =>
@@ -157,7 +164,7 @@ export function HostSection() {
                         </>
                       )}
                     </HostNameField>
-                    <FieldError message={rowErrors?.name?.message} />
+                    <FieldError id={coHostErrorId(index)} message={rowErrors?.name?.message} />
                   </div>
                   <div className={c.cell}>
                     <input

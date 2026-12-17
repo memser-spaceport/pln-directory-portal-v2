@@ -109,7 +109,8 @@ describe('HostSection: links', () => {
     await pick(coHostInput(1), 'Pro', 'Protocol Labs Team');
 
     expect(form.current.getValues('coHosts')).toEqual([{ name: 'Protocol Labs', email: 'keep@pl.xyz', link: PL_LINK }]);
-    expect(form.current.getValues('hostLink')).toBeNull();
+    // The host row was not touched: its link stays unknown, so nothing is sent for it.
+    expect(form.current.getValues('hostLink')).toBeUndefined();
     const picture = pictureOf(coHostInput(1))!;
     expect(picture).toHaveAttribute('src', 'https://img.test/pl.png');
     expect(picture).not.toHaveClass('pictureMember');
@@ -270,6 +271,57 @@ describe('HostSection: links', () => {
     await typeAndWait(coHostInput(1), 'Ada');
 
     expect(options()).toEqual(['Protocol Labs Team']);
+  });
+
+  it('leaves an unknown loaded link (a hidden profile) untouched until the name is edited, then clears it', async () => {
+    const { form } = renderSection(<HostSection />, {
+      values: {
+        hostName: 'Ada Lovelace',
+        hostLink: undefined,
+        coHosts: [
+          { name: 'Grace Hopper', email: '', link: undefined },
+          { name: 'Protocol Labs', email: '', link: undefined },
+        ],
+      },
+    });
+
+    fireEvent.change(screen.getByPlaceholderText('Enter Host Email'), { target: { value: 'ada@pl.xyz' } });
+    fireEvent.change(screen.getByLabelText('Co-host 1 email'), { target: { value: 'g@pl.xyz' } });
+    expect(form.current.getValues('hostLink')).toBeUndefined();
+    expect(form.current.getValues('coHosts').map((row) => row.link)).toEqual([undefined, undefined]);
+
+    fireEvent.change(hostInput(), { target: { value: 'Ada' } });
+    fireEvent.change(coHostInput(1), { target: { value: 'Grace' } });
+    expect(form.current.getValues('hostLink')).toBeNull();
+    expect(form.current.getValues('coHosts').map((row) => row.link)).toEqual([null, undefined]);
+  });
+
+  it('reads both the host message and the "Linked to" hint on a linked host name', async () => {
+    const { form } = renderSection(<HostSection />, { values: { hostName: 'Ada Lovelace', hostLink: ADA_LINK } });
+    act(() => form.current.setError('hostName', { type: 'manual', message: 'Enter a valid host name' }));
+    await screen.findByText('Enter a valid host name');
+
+    expect(hostInput()).toHaveAccessibleDescription("Enter a valid host name Linked to Ada Lovelace's profile");
+  });
+
+  it('reads both a co-host message and its hint, and the message alone on an unlinked row', async () => {
+    const { form } = renderSection(<HostSection />, {
+      values: {
+        coHosts: [
+          { name: 'Protocol Labs', email: '', link: PL_LINK },
+          { name: 'Typed', email: '', link: null },
+        ],
+      },
+    });
+    act(() => {
+      form.current.setError('coHosts.0.name', { type: 'manual', message: 'Co-host name is required' });
+      form.current.setError('coHosts.1.name', { type: 'manual', message: 'Co-host name is required' });
+    });
+    await screen.findAllByText('Co-host name is required');
+
+    expect(coHostInput(1)).toHaveAccessibleDescription("Co-host name is required Linked to Protocol Labs's profile");
+    expect(coHostInput(2)).toHaveAccessibleDescription('Co-host name is required');
+    expect(coHostInput(1).getAttribute('aria-describedby')).not.toBe(coHostInput(2).getAttribute('aria-describedby'));
   });
 
   it('keeps the host name message as the input’s description while the row is not linked', async () => {

@@ -62,8 +62,8 @@ describe('toEditableEvent', () => {
       hostName: 'Protocol Labs',
       hostEmail: 'host@pl.xyz',
       coHosts: [
-        { name: 'Ann', email: 'ann@pl.xyz', link: null },
-        { name: 'Bo', email: '', link: null },
+        { name: 'Ann', email: 'ann@pl.xyz' },
+        { name: 'Bo', email: '' },
       ],
       registrationUrl: 'https://lu.ma/abc',
       meetingUrl: 'https://meet.x/y',
@@ -132,8 +132,10 @@ describe('toEditableEvent: host links', () => {
     ['an older API (no link)', { name: 'Protocol Labs', logo: null, match: adaMatch }],
     ['a null link', { name: 'Protocol Labs', logo: null, link: null }],
     ['a malformed link', { name: 'Protocol Labs', logo: null, link: { kind: 'project', uid: 'p1' } }],
-  ])('reads %s as no host link', (_label, host) => {
-    expect(toEditableEvent(linked({}, { host })).values.hostLink).toBeNull();
+  ])('reads %s as an unknown host link, which an edit leaves out', (_label, host) => {
+    const values = toEditableEvent(linked({}, { host })).values;
+    expect(values.hostLink).toBeUndefined();
+    expect('hostLink' in toEventBody(values, null)).toBe(false);
   });
 
   it('takes no host link from a details host with another name', () => {
@@ -143,7 +145,7 @@ describe('toEditableEvent: host links', () => {
         { host: { name: 'Protocol Labs', logo: null, link: { kind: 'team', uid: 't1' } } },
       ),
     );
-    expect(event.values.hostLink).toBeNull();
+    expect(event.values.hostLink).toBeUndefined();
   });
 
   it('pairs each co-host row with the link of the same name, namesakes in order', () => {
@@ -171,7 +173,7 @@ describe('toEditableEvent: host links', () => {
         email: 'a1@pl.xyz',
         link: { kind: 'member', uid: 'm1', image: 'https://img.test/ada.png' },
       },
-      { name: 'Free Text', email: '', link: null },
+      { name: 'Free Text', email: '', link: undefined },
       { name: 'ada lovelace', email: 'a2@pl.xyz', link: { kind: 'member', uid: 'm3', image: null } },
     ]);
   });
@@ -196,6 +198,9 @@ describe('toEditableEvent: host links', () => {
       ),
     );
     expect(event.values.coHosts.map((row) => row.link?.uid ?? null)).toEqual(['m2', null, 't1']);
+    // A row with no co-host of its name in the read is unknown, not unlinked: an edit sends no link for it.
+    expect(event.values.coHosts[1].link).toBeUndefined();
+    expect('link' in toEventBody(event.values, null).coHosts![1]).toBe(false);
   });
 
   it('reads the links of co-host rows that come from the details alone', () => {
@@ -233,8 +238,22 @@ describe('toEditableEvent: host links', () => {
     expect(body.hostLink).toEqual({ kind: 'member', uid: 'm1' });
     expect(body.coHosts).toEqual([
       { name: 'Protocol Labs', email: null, link: { kind: 'team', uid: 't1' } },
-      { name: 'Bo', email: null, link: null },
+      { name: 'Bo', email: null },
     ]);
+    // Bo has no link the form could read (none, or a hidden profile): the key is left out, so the backend keeps it.
+    expect('link' in body.coHosts![1]).toBe(false);
+  });
+
+  it('sends null, which clears the stored link, once the visitor edits a loaded linked name', () => {
+    const { values } = toEditableEvent(
+      linked(
+        { hostName: 'Ada Lovelace' },
+        { host: { name: 'Ada Lovelace', logo: null, match: adaMatch, link: { kind: 'member', uid: 'm1' } } },
+      ),
+    );
+    // What HostSection writes on a typed change.
+    const body = toEventBody({ ...values, hostName: 'Ada L.', hostLink: null }, null);
+    expect(body).toMatchObject({ hostName: 'Ada L.', hostLink: null });
   });
 });
 

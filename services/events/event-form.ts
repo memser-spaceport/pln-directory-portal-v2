@@ -11,8 +11,8 @@ import type {
   EventContactInfos,
   EventFormat,
   EventFormErrors,
-  EventFormHostLink,
   EventFormMode,
+  EventFormRowLink,
   EventFormSocialHandle,
   EventFormValues,
   EventHostLink,
@@ -134,7 +134,6 @@ export function defaultEventFormValues(timezone: string): EventFormValues {
     tags: [DEFAULT_EVENT_TAGS[0]],
     hostName: '',
     hostEmail: '',
-    hostLink: null,
     coHosts: [],
     websiteUrl: '',
     socialHandles: [],
@@ -445,9 +444,14 @@ export const hasEventFormErrors = (errors: EventFormErrors) => Object.keys(error
 
 const orNull = (value: string) => value.trim() || null;
 
-/** A row's link as sent: kind and uid only (the picture stays in the form), null when the row has none. */
-const wireLink = (link: EventFormHostLink | null | undefined): EventHostLink | null =>
-  link ? { kind: link.kind, uid: link.uid } : null;
+/**
+ * A row's link as sent, under `key`: kind and uid only (the picture stays in the form), `null` once the name was edited,
+ * and no key at all while it is untouched (`undefined`), so the backend keeps what it stored for that name.
+ */
+function wireLink<K extends string>(key: K, link: EventFormRowLink): { [k in K]?: EventHostLink | null } {
+  if (link === undefined) return {};
+  return { [key]: link ? { kind: link.kind, uid: link.uid } : null } as { [k in K]?: EventHostLink | null };
+}
 
 /**
  * The one mapping from form values to the request body. The format decides which location fields are sent: In Person
@@ -471,11 +475,11 @@ export function toEventBody(values: EventFormValues, logoUid: string | null): Ev
     tags: values.tags,
     hostName: orNull(values.hostName),
     hostEmail: orNull(values.hostEmail),
-    hostLink: wireLink(values.hostLink),
+    ...wireLink('hostLink', values.hostLink),
     coHosts: values.coHosts.map((coHost) => ({
       name: coHost.name.trim(),
       email: orNull(coHost.email),
-      link: wireLink(coHost.link),
+      ...wireLink('link', coHost.link),
     })),
     websiteUrl: toHttpUrl(values.websiteUrl),
     registrationUrl: toHttpUrl(values.registrationUrl),

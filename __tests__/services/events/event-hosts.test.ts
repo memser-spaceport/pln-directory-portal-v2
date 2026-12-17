@@ -121,6 +121,33 @@ describe('toEventDetail hosts (detail API)', () => {
     ]);
   });
 
+  it('LAB-3655: shows namesakes matched to two people, and one person named twice once', () => {
+    const ada = { kind: 'member', uid: 'm1', image: null } as const;
+    const otherAda = { kind: 'member', uid: 'm3', image: null } as const;
+    const event = detail({
+      host: { name: 'Ada Lovelace', logo: null, match: ada },
+      coHosts: [
+        { name: 'Ada Lovelace', logo: null, match: otherAda },
+        { name: 'ada lovelace', logo: null, match: ada },
+        { name: 'ADA LOVELACE', logo: null, match: null },
+      ],
+    });
+    expect(event.hosts).toEqual([
+      { name: 'Ada Lovelace', match: ada },
+      { name: 'Ada Lovelace', match: otherAda },
+    ]);
+  });
+
+  it('LAB-3655: keeps the All Events lists by name, as before', () => {
+    const ada = { kind: 'member', uid: 'm1', image: null } as const;
+    const otherAda = { kind: 'member', uid: 'm3', image: null } as const;
+    const entries = [
+      { name: 'Ada Lovelace', match: ada },
+      { name: 'Ada Lovelace', match: otherAda },
+    ];
+    expect(uniqueHosts(entries, { ignoreCase: false })).toEqual([{ name: 'Ada Lovelace', match: ada }]);
+  });
+
   it('keeps the first of a name whatever its case', () => {
     const event = detail({
       host: { name: 'Protocol Labs', logo: null, match: team },

@@ -89,11 +89,12 @@ const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /**
  * A host's saved link (LAB-3655) as the form holds it, with the picture of the profile it matches (the API gives the
- * match from the link first). A link with no such match keeps the generated mark.
+ * match from the link first). A link with no such match keeps the generated mark. No link read is `undefined`, not
+ * `null`: the API leaves out a link to a hidden profile, so the form must not send `null` and clear it.
  */
-function formLink(party: EventDetailsPartyResponse | null | undefined): EventFormHostLink | null {
+function formLink(party: EventDetailsPartyResponse | null | undefined): EventFormHostLink | undefined {
   const link = toHostLink(party?.link);
-  if (!link) return null;
+  if (!link) return undefined;
   const match = toHostMatch(party?.match);
   return { ...link, image: match && match.kind === link.kind && match.uid === link.uid ? match.image : null };
 }
@@ -108,7 +109,7 @@ function coHostRows(rows: (EventBodyCoHost | null | undefined)[], parties: Event
     const name = text(row?.name);
     const at = parties.findIndex((party, i) => !used.has(i) && sameName(text(party?.name), name));
     if (at >= 0) used.add(at);
-    return { name, email: text(row?.email), link: at >= 0 ? formLink(parties[at]) : null };
+    return { name, email: text(row?.email), link: at >= 0 ? formLink(parties[at]) : undefined };
   });
 }
 
@@ -158,7 +159,7 @@ export function toEditableEvent(raw: EventEditResponse): EditableEvent {
     hostName,
     hostEmail: text(raw.hostEmail),
     // The saved links, so an edit sends them back as they are (LAB-3655).
-    hostLink: hostName && sameName(text(details?.host?.name), hostName) ? formLink(details?.host) : null,
+    hostLink: hostName && sameName(text(details?.host?.name), hostName) ? formLink(details?.host) : undefined,
     coHosts: coHostRows(coHosts, details?.coHosts ?? []),
     websiteUrl: text(raw.websiteUrl),
     socialHandles: fromContactInfos(raw.contactInfos),

@@ -2115,13 +2115,23 @@ In "Who hosts", a host that the events API matches SHALL show its match picture 
 
 ### Requirement: Who hosts counts each person once
 
-In "Who hosts", a matched host SHALL count as its member or team (LAB-3655): namesakes linked to two profiles SHALL be two rows, and one profile under two names SHALL be one row, named as its first event names it, counted once per event. A host with no match SHALL count toward the one profile with its name; with none, or with more than one, it SHALL be a row of its own name. The Host filter stays by name, so a press on either namesake row lists both people's events.
+In "Who hosts", a matched host SHALL count as its member or team (LAB-3655): namesakes linked to two profiles SHALL be two rows, and one profile under two names SHALL be one row, named as its first event names it, counted once per event. A host with no match SHALL count toward the one profile with its name; with none, or with more than one, it SHALL be a row of its own name.
 
 #### Scenario: Two people named Kevin
 
 - **GIVEN** Kevin (member m1) hosts 2 events and another Kevin (member m2) hosts 3
 - **WHEN** "Who hosts" counts them
 - **THEN** it shows two "Kevin" rows, "3 events" and "2 events", each with its own picture and profile arrow
+
+### Requirement: Who hosts known limits
+
+The Host filter stays by name (LAB-3655): a press on a Who hosts row SHALL set the Host filter to the row's name. So a press on either namesake row lists both people's events, and a profile linked under two names counts all its events in one row but a press lists only the events that use the row's name. Two linked people with one name in the same event SHALL reach the rail as one host, because the All Events list keeps one host per name.
+
+#### Scenario: One team under two names
+
+- **GIVEN** an event names the team Protocol Labs "Protocol Labs" and a later one names it "PL"
+- **WHEN** the visitor presses the "Protocol Labs" row, which counts 2 events
+- **THEN** the Host filter is "Protocol Labs" and the list shows only the first event
 
 ### Requirement: Host link analytics
 

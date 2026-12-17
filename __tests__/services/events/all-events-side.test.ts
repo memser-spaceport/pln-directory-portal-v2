@@ -117,6 +117,20 @@ describe('whoHosts', () => {
       ]);
     });
 
+    it('names a row as its first event names it, not as a later event does', () => {
+      expect(
+        rows([
+          hosted('a', '2030-12-10', [{ name: 'Protocol Labs', match: pl }]),
+          hosted('b', '2030-12-11', [{ name: 'PL', match: pl }]),
+          hosted('c', '2030-12-12', [{ name: 'Ann', match: null }]),
+          hosted('d', '2030-12-13', [{ name: 'Ann', match: null }]),
+        ]),
+      ).toEqual([
+        ['Ann', 2, null],
+        ['Protocol Labs', 2, 't1'],
+      ]);
+    });
+
     it('counts one profile under two names as one row, named as its first event names it, once per event', () => {
       expect(
         rows([

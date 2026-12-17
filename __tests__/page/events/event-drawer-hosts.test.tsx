@@ -124,4 +124,33 @@ describe('Hosted by (LAB-3639)', () => {
     expect(hostsLine().textContent).toBe('Hosted by Protocol Labs');
     expect(hostsLine().querySelector('a, img')).toBeNull();
   });
+
+  it('LAB-3655: Preview draws a picked host and co-host with their pictures and profile links', () => {
+    const values = {
+      ...defaultEventFormValues('Europe/Lisbon'),
+      name: 'Lisbon Meetup',
+      startDay: '2030-01-28',
+      startTime: '09:00',
+      endDay: '2030-01-28',
+      endTime: '18:00',
+      hostName: 'Ada Lovelace',
+      hostLink: { kind: 'member' as const, uid: 'm1', image: 'https://img.test/ada.png' },
+      coHosts: [
+        {
+          name: 'Protocol Labs',
+          email: '',
+          link: { kind: 'team' as const, uid: 't1', image: 'https://img.test/pl.png' },
+        },
+        { name: 'Free Text', email: '', link: null },
+      ],
+    };
+    render(<EventSummary event={toPreviewEvent(values)} />);
+    expect(hostsLine().textContent).toBe('Hosted by Ada Lovelace, Protocol Labs and Free Text');
+    expect(screen.getByRole('link', { name: 'Ada Lovelace' })).toHaveAttribute('href', '/members/m1');
+    expect(screen.getByRole('link', { name: 'Protocol Labs' })).toHaveAttribute('href', '/teams/t1');
+    expect(Array.from(hostsLine().querySelectorAll('img'), (img) => img.getAttribute('src'))).toEqual([
+      'https://img.test/ada.png',
+      'https://img.test/pl.png',
+    ]);
+  });
 });

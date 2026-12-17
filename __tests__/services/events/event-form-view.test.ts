@@ -321,6 +321,34 @@ describe('toPreviewEvent', () => {
     });
   });
 
+  it('LAB-3655: draws linked hosts with their profile and picked picture, namesakes apart, once per profile', () => {
+    const ada = { kind: 'member', uid: 'm1', image: 'https://img.test/ada.png' } as const;
+    const otherAda = { kind: 'member', uid: 'm3', image: null } as const;
+    const pl = { kind: 'team', uid: 't1', image: 'https://img.test/pl.png' } as const;
+    const event = toPreviewEvent({
+      ...values,
+      hostName: ' Ada Lovelace ',
+      hostLink: ada,
+      coHosts: [
+        { name: 'Ada Lovelace', email: '', link: otherAda },
+        { name: 'ada lovelace', email: '', link: null },
+        { name: 'Protocol Labs', email: '', link: pl },
+        { name: 'PL', email: '', link: pl },
+        { name: 'Hidden', email: '', link: undefined },
+        { name: 'Ann', email: '', link: null },
+        { name: 'ann', email: '', link: null },
+      ],
+    });
+    expect(event.hosts).toEqual([
+      { name: 'Ada Lovelace', match: ada },
+      { name: 'Ada Lovelace', match: otherAda },
+      { name: 'Protocol Labs', match: pl },
+      // An unknown link (a hidden profile) draws as text.
+      { name: 'Hidden', match: null },
+      { name: 'Ann', match: null },
+    ]);
+  });
+
   it('LAB-3456: keeps the website and the registration link both, by the drawer rule', () => {
     expect(toPreviewEvent({ ...values, websiteUrl: 'example.com', registrationUrl: 'lu.ma/abc' })).toMatchObject({
       websiteUrl: 'https://example.com',

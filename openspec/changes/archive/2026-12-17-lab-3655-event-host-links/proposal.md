@@ -15,7 +15,7 @@ Linear: [LAB-3655](https://linear.app/protocollabs/issue/LAB-3655) (FE part). Ba
 
 Out of scope:
 
-- The Who hosts rail still groups by name (follow-up). Preview still shows typed hosts unlinked.
+- The Who hosts rail still groups by name (follow-up). Preview shows typed hosts unlinked; picked ones draw their profile.
 - Old events: not backfilled.
 
 ## Capabilities

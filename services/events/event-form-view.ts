@@ -8,7 +8,7 @@ import {
   toEventTag,
 } from './event-drawer.mappers';
 import { toFocusAreaCode } from './focus-areas';
-import { toHostLink, toHostMatch } from './event-hosts';
+import { toHostLink, toHostMatch, uniqueHosts } from './event-hosts';
 import type { EventDetail, EventDetailResponse, EventDetailsPartyResponse } from './event-drawer.types';
 import {
   browserTimezone,
@@ -190,9 +190,15 @@ export function toPreviewEvent(values: EventFormValues, uid = 'preview'): EventD
   // LAB-3447: only a venue that Google found (a place is set) shows. Text that matched no place shows no location.
   const place = hasVenue && values.venue.trim() ? values.place : null;
   const venue = place ? values.venue.trim() : '';
-  const hosts = [values.hostName, ...values.coHosts.map((coHost) => coHost.name)]
-    .map((name) => name.trim())
-    .filter(Boolean);
+  // LAB-3655: a picked or loaded link draws its profile and picture, as the drawer does for the saved event.
+  const hostRows = [{ name: values.hostName, link: values.hostLink }, ...values.coHosts];
+  const hosts = uniqueHosts(
+    hostRows.map(({ name, link }) => ({
+      name,
+      match: link ? { kind: link.kind, uid: link.uid, image: link.image } : null,
+    })),
+    { ignoreCase: true, byMatch: true },
+  );
   const access = toEventAccess(values.accessOption);
 
   return {
@@ -214,8 +220,8 @@ export function toPreviewEvent(values: EventFormValues, uid = 'preview'): EventD
     image: values.logo ? (values.logo.kind === 'file' ? values.logo.previewUrl : values.logo.url) : null,
     focusAreas: Array.from(new Set(values.tags.map(toFocusAreaCode).filter((code): code is string => !!code))),
     tags: values.tags.filter((name) => !toFocusAreaCode(name)).map(toEventTag),
-    // Typed names match nobody until the event is saved and the API reads it (LAB-3639).
-    hosts: Array.from(new Set(hosts), (name) => ({ name, match: null })),
+    // Typed names match nobody until the event is saved and the API reads it (LAB-3639); linked rows do (LAB-3655).
+    hosts,
     description: descriptionText(values.description) ? values.description : null,
     agenda: toAgendaDays(values.agenda ? { ...values.agenda } : null, timezone),
     // LAB-3451: the same links as the drawer draws for the stored event.

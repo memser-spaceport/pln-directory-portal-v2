@@ -53,7 +53,7 @@ While a row is linked, its name field SHALL show the linked member's or team's p
 
 ### Requirement: Hosted by shows each person once
 
-The drawer's "Hosted by" SHALL show a matched host once per member or team, so two people with the same name both show, each linking to their own profile, and one profile named twice shows once (LAB-3655). A host with no match SHALL be left out when a matched host has its name (in any case), wherever either comes, or when an earlier unmatched host has it. The All Events lists SHALL keep one host per name, as before.
+The drawer's "Hosted by" SHALL show a matched host once per member or team, so namesakes both show, each linking to their own profile, and one profile named twice shows once (LAB-3655). A host with no match SHALL be left out when a matched host has its name (any case), in either order, or an earlier unmatched host has it. Preview and the edit page's summary SHALL draw the form's linked rows the same way, with pictures. The All Events lists SHALL keep one host per name, as before.
 
 #### Scenario: Two people with one name
 

@@ -1,5 +1,6 @@
 'use client';
 
+import type { CalendarFollowSource } from '@/analytics/event-calendars.analytics';
 import type { CalendarFollowTarget, EventCalendar } from '@/services/events/calendars.types';
 
 import { useCalendarFollow } from '../useCalendarFollow';
@@ -14,6 +15,7 @@ export function CalendarFollowButton({
   size = 's',
   secondary = false,
   className,
+  source,
 }: {
   target: CalendarFollowTarget;
   name: string;
@@ -22,8 +24,10 @@ export function CalendarFollowButton({
   size?: 'xs' | 's';
   secondary?: boolean;
   className?: string;
+  /** Where the button is, for analytics; All Events by default. */
+  source?: CalendarFollowSource;
 }) {
-  const { following, toggle } = useCalendarFollow({ target, name, signedIn, calendar });
+  const { following, toggle } = useCalendarFollow({ target, name, signedIn, calendar, source });
   return (
     <FollowButton
       following={following}

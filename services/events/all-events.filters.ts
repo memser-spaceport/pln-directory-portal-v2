@@ -205,6 +205,41 @@ export function facetLabel(key: FacetKey, value: string): string {
   return value;
 }
 
+/** An applied filter as All Events shows it: a chip on the page, a label in Share and Embed. */
+export interface Chip {
+  key: string;
+  /** The one value a chip removes from a multi-value filter; undefined removes the whole param. */
+  value?: string;
+  label: string;
+}
+
+/** "Events I'm going to", and on Past "Events I went to" (P14): the same filter, `?going=`, in the tense of the tab. */
+export const goingFilterLabel = (past: boolean) => (past ? 'Events I went to' : "Events I'm going to");
+
+/**
+ * Every applied filter as a chip. The city is left out when the city header already says it. `focus: false` and
+ * `city: false` leave those out too: on the page their pill rows show them (LAB-3540 section 1, LAB-3576); the Embed
+ * dialog's scope keeps them.
+ */
+export function appliedChips(
+  params: URLSearchParams,
+  scopedCity: string | null,
+  past = false,
+  { focus = true, city = true }: { focus?: boolean; city?: boolean } = {},
+): Chip[] {
+  const f = readFilters(params);
+  const chips: Chip[] = [];
+  if (f.search) chips.push({ key: 'search', label: `“${f.search}”` });
+  if (f.going) chips.push({ key: 'going', label: goingFilterLabel(past) });
+  if (f.featured) chips.push({ key: 'featured', label: 'Featured events' });
+  FACET_KEYS.forEach((key) => {
+    if (key === 'city' && (scopedCity || !city)) return;
+    if (key === 'focus' && !focus) return;
+    f[key].forEach((value) => chips.push({ key, value, label: facetLabel(key, value) }));
+  });
+  return chips;
+}
+
 /**
  * A facet's options with how many events carry each, most first. Focus areas keep the events portal's order instead,
  * as the pill row has them (LAB-3540).

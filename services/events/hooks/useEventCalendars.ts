@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useCurrentUserStore } from '@/services/auth/store';
 import { EventsQueryKeys } from '@/services/events/constants';
@@ -38,13 +38,20 @@ export const myCalendarsKey = (viewerUid: string | null) => [EventsQueryKeys.MY_
 export const retryCalendarsOnce = (failureCount: number, error: unknown) =>
   failureCount < 1 && !(error instanceof CalendarApiError && error.status < 500);
 
-/** The member's calendars and follows; off signed out, so the token fetch never runs. */
+const WRITE_KEY = [EventsQueryKeys.EVENT_CALENDAR_WRITE] as const;
+
+/**
+ * The member's calendars and follows; off signed out, so the token fetch never runs. Also off while a calendar write is
+ * in flight: a fetch then (a new observer mounting on stale data, a window focus) would answer with the list from
+ * before the write and undo the follow shown at once. The write's own invalidate reloads it once it settles.
+ */
 export function useMyEventCalendars(enabled = true) {
   const viewerUid = useViewerUid();
+  const writing = useIsMutating({ mutationKey: WRITE_KEY }) > 0;
   return useQuery({
     queryKey: myCalendarsKey(viewerUid),
     queryFn: getMyEventCalendars,
-    enabled: enabled && !!viewerUid,
+    enabled: enabled && !!viewerUid && !writing,
     retry: retryCalendarsOnce,
   });
 }
@@ -74,6 +81,7 @@ export function useCreateEventCalendar() {
   const queryClient = useQueryClient();
   const viewerUid = useViewerUid();
   return useMutation({
+    mutationKey: WRITE_KEY,
     mutationFn: (body: CreateEventCalendarBody) => createEventCalendar(body),
     onSuccess: (calendar) => {
       queryClient.setQueryData<MyEventCalendars>(myCalendarsKey(viewerUid), (mine) =>
@@ -88,6 +96,7 @@ export function useUpdateEventCalendar() {
   const queryClient = useQueryClient();
   const viewerUid = useViewerUid();
   return useMutation({
+    mutationKey: WRITE_KEY,
     mutationFn: ({ uid, body }: { uid: string; body: UpdateEventCalendarBody }) => updateEventCalendar(uid, body),
     onSuccess: (calendar) => {
       queryClient.setQueryData<MyEventCalendars>(myCalendarsKey(viewerUid), (mine) =>
@@ -103,6 +112,7 @@ export function useDeleteEventCalendar() {
   const queryClient = useQueryClient();
   const viewerUid = useViewerUid();
   return useMutation({
+    mutationKey: WRITE_KEY,
     mutationFn: (uid: string) => deleteEventCalendar(uid),
     onSuccess: (_result, uid) => {
       queryClient.setQueryData<MyEventCalendars>(myCalendarsKey(viewerUid), (mine) =>
@@ -150,6 +160,7 @@ function useCalendarFollowMutation(on: boolean) {
   const viewerUid = useViewerUid();
   const key = myCalendarsKey(viewerUid);
   return useMutation({
+    mutationKey: WRITE_KEY,
     mutationFn: ({ target }: { target: CalendarFollowTarget; calendar?: EventCalendar }) =>
       on ? followCalendarTarget(target) : unfollowCalendarTarget(target),
     onMutate: async ({ target, calendar }) => {

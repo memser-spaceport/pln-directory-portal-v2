@@ -958,6 +958,12 @@ export const ALL_EVENTS_ANALYTICS = {
   ON_EVENTS_CALENDAR_FOLLOWED: 'events-calendar-followed',
   ON_EVENTS_CALENDAR_UNFOLLOWED: 'events-calendar-unfollowed',
   ON_EVENTS_CALENDAR_SAVE_OPENED: 'events-calendar-save-opened',
+  // LAB-3667: the Calendars page and a calendar's own page (focus area or custom) viewed; on a calendar's page, Share's
+  // Copy link and Embed on a website.
+  ON_EVENTS_CALENDARS_PAGE_VIEWED: 'events-calendars-page-viewed',
+  ON_EVENTS_CALENDAR_VIEWED: 'events-calendar-viewed',
+  ON_EVENTS_CALENDAR_LINK_COPIED: 'events-calendar-link-copied',
+  ON_EVENTS_CALENDAR_EMBED_OPENED: 'events-calendar-embed-opened',
 };
 
 /** Submitting and managing events in LabOS: the submit form, the edit page and My Submissions. */

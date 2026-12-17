@@ -1,6 +1,6 @@
 'use client';
 
-import { useEventCalendarsAnalytics } from '@/analytics/event-calendars.analytics';
+import { useEventCalendarsAnalytics, type CalendarFollowSource } from '@/analytics/event-calendars.analytics';
 import { useLoginRedirect } from '@/components/core/login/utils/loginRedirect';
 import { toast } from '@/components/core/ToastContainer';
 import type { CalendarFollowTarget, EventCalendar, MyEventCalendars } from '@/services/events/calendars.types';
@@ -33,6 +33,7 @@ export function useCalendarFollow({
   name,
   signedIn,
   calendar,
+  source = 'all-events',
 }: {
   target: CalendarFollowTarget;
   /** What the toast and the button's name call it: "Neurotech", "Berlin". */
@@ -40,6 +41,8 @@ export function useCalendarFollow({
   signedIn: boolean;
   /** A shared calendar's object, so "Your calendars" can list it at once. */
   calendar?: EventCalendar;
+  /** Where the button is, for analytics (LAB-3667). */
+  source?: CalendarFollowSource;
 }) {
   const goToLogin = useLoginRedirect();
   const analytics = useEventCalendarsAnalytics();
@@ -56,7 +59,7 @@ export function useCalendarFollow({
     const onError = () => toast.error('Could not update your calendars. Try again.');
     if (following) {
       unfollow.mutate({ target }, { onError });
-      analytics.onCalendarUnfollowed({ type: target.type });
+      analytics.onCalendarUnfollowed({ type: target.type, source });
       return;
     }
     follow.mutate(
@@ -71,7 +74,7 @@ export function useCalendarFollow({
         onError,
       },
     );
-    analytics.onCalendarFollowed({ type: target.type });
+    analytics.onCalendarFollowed({ type: target.type, source });
   };
 
   return { following, toggle };

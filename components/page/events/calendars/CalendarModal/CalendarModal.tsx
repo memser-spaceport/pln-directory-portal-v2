@@ -23,7 +23,12 @@ import {
   VISIBILITY_OPTIONS,
 } from '@/services/events/calendars';
 import { CalendarApiError } from '@/services/events/calendars.service';
-import type { CalendarFilters, CalendarVisibility, UpdateEventCalendarBody } from '@/services/events/calendars.types';
+import type {
+  CalendarFilters,
+  CalendarVisibility,
+  EventCalendar,
+  UpdateEventCalendarBody,
+} from '@/services/events/calendars.types';
 import { FOCUS_AREA_CODES, FOCUS_AREA_COLORS, focusAreaName } from '@/services/events/focus-areas';
 import {
   useCreateEventCalendar,
@@ -96,8 +101,7 @@ export function CalendarModal({
   const analytics = useEventCalendarsAnalytics();
   const create = useCreateEventCalendar();
   const update = useUpdateEventCalendar();
-  const remove = useDeleteEventCalendar();
-  const pending = create.isPending || update.isPending || remove.isPending;
+  const pending = create.isPending || update.isPending;
 
   const allHosts = useMemo(() => facetOptions(items, 'host').map((o) => o.value), [items]);
   const allCities = useMemo(() => facetOptions(items, 'city').map((o) => o.value), [items]);
@@ -174,27 +178,6 @@ export function CalendarModal({
         onError,
       },
     );
-  };
-
-  const confirmDelete = () => {
-    if (!editing) return;
-    remove.mutate(editing.uid, {
-      onSuccess: () => {
-        analytics.onCalendarDeleted();
-        toast.success(
-          <>
-            Deleted <strong>{editing.name}</strong>.
-          </>,
-        );
-        setConfirming(false);
-        onClose();
-        onDeleted?.(editing.uid);
-      },
-      onError: (e) => {
-        setConfirming(false);
-        setError(errorLine(e, 'Could not delete the calendar. Try again.'));
-      },
-    });
   };
 
   const pills = (
@@ -375,23 +358,78 @@ export function CalendarModal({
           </div>
         </div>
       </Modal>
-      {/* On <body>, not in the page: the modal's inertBackground makes every other child of <body> inert when it opens,
-          so a confirm rendered in place could not be clicked or focused. Mounted after that, it stays live. */}
-      {editing &&
-        confirming &&
-        createPortal(
-          <ConfirmDialog
-            isOpen
-            title={`Delete ${editing.name}?`}
-            desc="People who follow it lose it from their calendars."
-            confirmTitle="Delete"
-            disabled={remove.isPending}
-            onClose={() => setConfirming(false)}
-            onConfirm={confirmDelete}
-          />,
-          document.body,
-        )}
+      {editing && confirming && (
+        <DeleteCalendarConfirm
+          calendar={editing}
+          onClose={() => setConfirming(false)}
+          onDeleted={(uid) => {
+            onClose();
+            onDeleted?.(uid);
+          }}
+          onError={setError}
+        />
+      )}
     </>
+  );
+}
+
+/**
+ * "Delete <name>?" for a calendar: from the calendar modal's "Delete calendar" (LAB-3666) and a calendar page's Delete
+ * (LAB-3667). Deleted, it records the delete, toasts "Deleted <name>." and closes, then `onDeleted`. Failed, it closes
+ * and hands the line to `onError` (the modal shows it in place), else toasts it. Cancel, ✕ and Escape do nothing while
+ * the delete is in flight.
+ *
+ * On <body>, not in the page: a modal's inertBackground makes every other child of <body> inert when it opens, so a
+ * confirm rendered in place could not be clicked or focused. Mounted after that, it stays live.
+ */
+export function DeleteCalendarConfirm({
+  calendar,
+  onClose,
+  onDeleted,
+  onError,
+}: {
+  calendar: EventCalendar;
+  onClose: () => void;
+  onDeleted?: (uid: string) => void;
+  onError?: (line: string) => void;
+}) {
+  const analytics = useEventCalendarsAnalytics();
+  const remove = useDeleteEventCalendar();
+  // Not while the delete is in flight: the mutation's callbacks (toast, analytics, `onDeleted`, the error line) run
+  // only while this observer is mounted, so a confirm closed mid-delete would drop them all.
+  const close = () => {
+    if (!remove.isPending) onClose();
+  };
+  const confirm = () =>
+    remove.mutate(calendar.uid, {
+      onSuccess: () => {
+        analytics.onCalendarDeleted();
+        toast.success(
+          <>
+            Deleted <strong>{calendar.name}</strong>.
+          </>,
+        );
+        onClose();
+        onDeleted?.(calendar.uid);
+      },
+      onError: (e) => {
+        onClose();
+        const line = errorLine(e, 'Could not delete the calendar. Try again.');
+        if (onError) onError(line);
+        else toast.error(line);
+      },
+    });
+  return createPortal(
+    <ConfirmDialog
+      isOpen
+      title={`Delete ${calendar.name}?`}
+      desc="People who follow it lose it from their calendars."
+      confirmTitle="Delete"
+      disabled={remove.isPending}
+      onClose={close}
+      onConfirm={confirm}
+    />,
+    document.body,
   );
 }
 

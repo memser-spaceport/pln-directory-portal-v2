@@ -30,6 +30,12 @@ export const VISIBILITY_OPTIONS: { value: CalendarVisibility; label: string; hin
 export const visibilityLabel = (v: CalendarVisibility) =>
   VISIBILITY_OPTIONS.find((o) => o.value === v)?.label ?? VISIBILITY_OPTIONS[0].label;
 
+/**
+ * Whether a calendar's name and description may leave the page (LAB-3667): in its metadata, share cards and embed code.
+ * Only a calendar open to anyone with the link; a Private or Members one never, whoever makes the link, its owner too.
+ */
+export const calendarNameIsPublic = (calendar: { visibility: CalendarVisibility }) => calendar.visibility === 'LINK';
+
 /** The events a calendar holds: All Events' filter with only the calendar's four lists set. */
 export function calendarEvents(items: AllEventsItem[], f: CalendarFilters): AllEventsItem[] {
   return filterEvents(

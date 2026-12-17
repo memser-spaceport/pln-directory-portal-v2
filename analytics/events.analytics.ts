@@ -21,7 +21,9 @@ export type EventDrawerSource =
   | 'add-event'
   | 'digest'
   | 'all-events'
-  | 'embed';
+  | 'embed'
+  /** A calendar's own page (LAB-3667). */
+  | 'calendar-page';
 
 /** Where the embed opens an event's details (LAB-3392): its own drawer, or LabOS in a new tab. */
 export type EmbedDetails = 'embed' | 'labos';

@@ -7,14 +7,15 @@ Linear: [LAB-3655](https://linear.app/protocollabs/issue/LAB-3655) (FE part). Ba
 ## What Changes
 
 - Picking a suggestion links that row to the picked member or team (`{ kind, uid }`) as well as filling its name. Any edit of the row's name clears the link, so typed text is free text again. Removing a row removes its link; an added row starts with none.
-- Submit and Save send `hostLink` and `coHosts[i].link` (`null` for a row with no link). The picture is kept in the form only and never sent.
+- Submit and Save send `hostLink` and `coHosts[i].link`: `{ kind, uid }` for a picked or loaded link, `null` once the name was edited, and no key for a row whose link was never set or read (a hidden profile's link stays stored). The picture is kept in the form only and never sent.
 - The edit form reads the saved links from the event read (`details.host.link`, `details.coHosts[i].link`) and sends them back unchanged.
-- A linked row shows the profile's picture (20px) inside its name field, before the text, and the input is described as "Linked to <name>'s profile".
+- A linked row shows the profile's picture (20px) inside its name field, before the text, and the input is described by its message (when one shows) and by "Linked to <name>'s profile".
 - A row's suggestions leave out the member or team linked in another row, not a namesake with another uid. An unlinked row still leaves out its name, as before.
+- The drawer's "Hosted by" keeps one host per matched profile, so namesakes linked to two people both show.
 
 Out of scope:
 
-- The drawer, the Who hosts rail and Preview: they read `match`, which the backend now derives from the link first. Preview still shows typed hosts unlinked.
+- The Who hosts rail still groups by name (follow-up). Preview still shows typed hosts unlinked.
 - Old events: not backfilled.
 
 ## Capabilities

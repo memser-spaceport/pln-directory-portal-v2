@@ -191,6 +191,16 @@ A host with no match SHALL show as its name in plain text, with no picture and n
 - **WHEN** a visitor opens an event in the drawer
 - **THEN** every host shows as plain text, as before this change, and the drawer shows no error
 
+### Requirement: Hosted by shows each person once
+
+The drawer's "Hosted by" SHALL show a matched host once per member or team, so two people with the same name both show, each linking to their own profile, and one profile named twice shows once (LAB-3655). A host with no match SHALL be left out when its name, in any case, already shows. The All Events lists SHALL keep one host per name, as before.
+
+#### Scenario: Two people with one name
+
+- **GIVEN** an event hosted by "Ada Lovelace" linked to member m1 and co-hosted by "Ada Lovelace" linked to member m3
+- **WHEN** a visitor opens it in the drawer
+- **THEN** "Hosted by" shows "Ada Lovelace and Ada Lovelace", linking to m1 and to m3
+
 ### Requirement: Host links in the embed
 
 In the embed, the drawer SHALL show matched hosts as on LabOS, and each host link SHALL open the profile on LabOS in a new tab, never inside the framing site.
@@ -1595,7 +1605,7 @@ Picking a suggestion, with a press or with the arrows and Enter, SHALL put its d
 
 ### Requirement: Host suggestions leave out names already used
 
-A row's suggestions SHALL leave out the member or team linked in another host row, and every name in an unlinked other row, compared trimmed and in any case. A namesake with another uid SHALL stay, told apart by its grey line. A row's own text SHALL NOT leave out a suggestion.
+A row's suggestions SHALL leave out the member or team linked in another host row, and every name in an unlinked other row, compared trimmed and in any case. A namesake with another uid SHALL stay, told apart by its grey line. A row's own text SHALL NOT leave out a suggestion. Known limit: two namesakes with the same grey line (the same team, or both "Member") look the same in the list.
 
 #### Scenario: A co-host already named
 
@@ -1627,7 +1637,7 @@ A visitor SHALL be able to send any typed host or co-host name without picking a
 
 ### Requirement: A picked host stays linked
 
-Picking a suggestion SHALL link that row to the picked member or team, and Submit and Save as draft SHALL send it as `hostLink` and `coHosts[i].link` (`{ kind, uid }`, `null` for a row with no link). Any edit of a row's name SHALL clear its link. Removing a co-host SHALL remove its link; Add Co-Host SHALL start a row with none. The picture SHALL NOT be sent.
+Picking a suggestion SHALL link that row to the picked member or team, and Submit and Save as draft SHALL send it as `hostLink` and `coHosts[i].link` (`{ kind, uid }`). Any edit of a row's name SHALL clear its link and send `null`. A row whose link was never set or read SHALL send no link key, so the backend keeps what it stored. Removing a co-host SHALL remove its link; Add Co-Host SHALL start a row with none. The picture SHALL NOT be sent.
 
 #### Scenario: A pick, then a typed change
 
@@ -1641,9 +1651,15 @@ Picking a suggestion SHALL link that row to the picked member or team, and Submi
 - **WHEN** they save the event
 - **THEN** co-host 1 is sent with `link: { kind: "team", uid: <team uid> }`
 
+#### Scenario: A link to a hidden profile
+
+- **GIVEN** an event whose host is linked to a member who is now hidden, so the event read gives no link
+- **WHEN** its submitter changes the description and saves
+- **THEN** the event is sent with no `hostLink` key, and the stored link stays
+
 ### Requirement: The edit form keeps saved host links
 
-The edit form SHALL read the saved links from the event read (`details.host.link`, `details.coHosts[i].link`), each co-host row taking the link of the first unused co-host with the same name (trimmed, any case), and send them back unchanged. The picture SHALL be the matching `match` image, else the generated mark. A missing or malformed link SHALL read as none.
+The edit form SHALL read the saved links from the event read (`details.host.link`, `details.coHosts[i].link`), each co-host row taking the link of the first unused co-host with the same name (trimmed, any case), and send them back unchanged. The picture SHALL be the matching `match` image, else the generated mark. A missing or malformed link SHALL read as unknown and SHALL NOT be sent.
 
 #### Scenario: An edit that changes nothing on the hosts
 
@@ -1653,7 +1669,7 @@ The edit form SHALL read the saved links from the event read (`details.host.link
 
 ### Requirement: A linked host row shows its picture
 
-While a row is linked, its name field SHALL show the linked member's or team's picture at 20px before the text (a member's round, a team's a square with 4px corners, the generated mark when there is none), and the input SHALL be described as "Linked to <name>'s profile". An unlinked row SHALL show neither.
+While a row is linked, its name field SHALL show the linked member's or team's picture at 20px before the text (a member's round, a team's a square with 4px corners, the generated mark when there is none), and the input SHALL be described by its message, when one shows, and by "Linked to <name>'s profile". An unlinked row SHALL show neither.
 
 #### Scenario: A picked member
 

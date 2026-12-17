@@ -4,7 +4,7 @@
 
 The header's description SHALL read "Meetups, conferences and office hours, run by N teams and N people", with a forward arrow after the last link (LAB-3654). N SHALL be the Event contributors totals that the List's tiles show. "N teams" SHALL open `/events/contributors?tab=teams` and "N people" SHALL open `/events/contributors`. A count of 1 SHALL read "1 team" or "1 person". It SHALL be the same for signed-in and signed-out visitors.
 
-A count of 0 SHALL drop its link, and the arrow SHALL follow the link that is left. When the counts did not load, or both are 0, the description SHALL be "Meetups, conferences and office hours." with no links. The counts SHALL be read on the server with the page's events; a failed read SHALL NOT break the page.
+A count of 0 SHALL drop its link, and the arrow SHALL follow the link that is left. When the counts did not load, or both are 0, the description SHALL be "Meetups, conferences and office hours." with no links. The counts SHALL be read on the server with the page's events; the page SHALL wait at most 1 second for them, and a failed or slower read SHALL NOT hold or break the page.
 
 #### Scenario: Both counts
 
@@ -27,7 +27,7 @@ A count of 0 SHALL drop its link, and the arrow SHALL follow the link that is le
 
 #### Scenario: Contributors fail to load
 
-- **GIVEN** `GET /v1/irl/contributors` fails
+- **GIVEN** `GET /v1/irl/contributors` fails, or has not answered after 1 second
 - **WHEN** a visitor opens `/events/all`
 - **THEN** the page shows the events
 - **AND** the header reads "Meetups, conferences and office hours." with no links

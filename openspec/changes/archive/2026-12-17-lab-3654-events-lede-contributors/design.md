@@ -17,6 +17,8 @@ Trade-off, measured from a laptop on 2026-12-17 against dev (`curl -w`, 6 runs):
 
 So on a cold cache the server read adds about 0.5–1 s to `/events/all`'s response. It is cold only once per deploy or server instance: `unstable_cache` serves the stale copy while it refreshes, and the List tiles' `/api/events/contributors` call warms the same entry. Chosen by the Goal lead over the alternative below.
 
+The page waits at most 1000 ms for the counts (review fix, LAB-3655 review FE finding 1). D1 accepted the cold-cache cost, not a hang: undici waits up to 300 s for a hung API, and `unstable_cache` never caches a failure, so every request on a cold entry would pay the full time to fail. `readLedeCounts()` races the read against a 1000 ms timer that resolves `null`, and keeps the `.catch` to `null`. Past the timer the page renders "Meetups, conferences and office hours." with no links. The cached read is not cancelled: it keeps running and still fills the `unstable_cache` entry, so the next request gets the counts at once. 1000 ms is below the measured cold read (1.37–1.77 s on dev), so on a cold entry (after a deploy, or on a new instance) the first requests render the sentence without counts until the background read fills the entry, about 0.4–0.8 s later; warm requests answer from the cache at once.
+
 Alternative: the client hook `useContributorsSummary`. No server cost, and on List view no extra request (the tiles already ask). But the lede would render the fallback sentence first and swap to the counts after load: a visible text change, and possibly a line-count change on phones.
 
 ### D2: The same numbers as the tiles

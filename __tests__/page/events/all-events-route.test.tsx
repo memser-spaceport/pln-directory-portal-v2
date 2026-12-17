@@ -151,6 +151,68 @@ describe('the header’s contributor counts (LAB-3654)', () => {
     }
   });
 
+  describe('a slow read never holds the page (1000 ms)', () => {
+    beforeEach(() => {
+      flags.page = true;
+      jest.useFakeTimers();
+    });
+    afterEach(() => jest.useRealTimers());
+
+    /** Starts the page and says, after each step of the fake clock, whether it has rendered yet. */
+    const start = () => {
+      const state = { done: false };
+      const page = Page().then((element) => {
+        state.done = true;
+        return element;
+      });
+      return { state, page };
+    };
+
+    it('renders without the counts after 1000 ms when the read never answers', async () => {
+      mockContributors.mockReturnValue(new Promise(() => {}));
+      const { state, page } = start();
+      await jest.advanceTimersByTimeAsync(999);
+      expect(state.done).toBe(false);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(state.done).toBe(true);
+      render(await page);
+      expect(contributorsOf()).toBeNull();
+    });
+
+    it('keeps the counts when they answer at 900 ms, and leaves no timer behind', async () => {
+      mockContributors.mockReturnValue(new Promise((resolve) => setTimeout(() => resolve(CONTRIBUTORS_BODY), 900)));
+      const { state, page } = start();
+      await jest.advanceTimersByTimeAsync(900);
+      expect(state.done).toBe(true);
+      render(await page);
+      expect(contributorsOf()).toEqual({ teams: 3, people: 5 });
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it('a read that fails after the page has rendered is handled', async () => {
+      const unhandled = jest.fn();
+      process.on('unhandledRejection', unhandled);
+      const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        mockContributors.mockReturnValue(
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Contributors responded with 502')), 1500)),
+        );
+        const { state, page } = start();
+        await jest.advanceTimersByTimeAsync(1000);
+        expect(state.done).toBe(true);
+        render(await page);
+        expect(contributorsOf()).toBeNull();
+        await jest.advanceTimersByTimeAsync(600);
+        jest.useRealTimers();
+        for (let i = 0; i < 3; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(unhandled).not.toHaveBeenCalled();
+      } finally {
+        process.off('unhandledRejection', unhandled);
+        error.mockRestore();
+      }
+    });
+  });
+
   it('never asks for them with the flag off (the iframe has no header of its own)', async () => {
     flags.page = false;
     render(await Page());

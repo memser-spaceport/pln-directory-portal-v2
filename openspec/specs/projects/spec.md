@@ -24,13 +24,19 @@ The server renders the projects list from the URL, so a filter change (a filter 
 
 ### Requirement: Projects picks made while the list loads
 
-Until the server's list for a push arrives, the filter panel and the toolbar SHALL show the filters of that push and build the next change on them, so a filter, the sort, the search or the view picked meanwhile keeps every earlier pick. Back or Forward SHALL show the URL's filters again (LAB-3651).
+Until the server's list for a push arrives, the filter panel and the toolbar SHALL show the filters of that push and build the next change on them, so a filter, the sort, the search or the view picked meanwhile keeps every earlier pick. Back, Forward, or a link that lands before the push (such as the navbar's Projects) SHALL show the filters of the URL on screen again (LAB-3651).
 
 #### Scenario: Second focus area while the first loads
 
 - **GIVEN** a visitor on `/projects` on a slow connection
 - **WHEN** they tick "Digital Human Rights", and tick "Economies & Governance" before that list arrives
 - **THEN** both stay ticked, and the URL and the list that arrives are for both
+
+#### Scenario: Navbar link while a pick loads
+
+- **GIVEN** a visitor on `/projects` who ticked a focus area whose list is still loading
+- **WHEN** they click Projects in the navbar
+- **THEN** the page shows `/projects` with no focus area ticked and the list not dimmed, and their next pick does not bring the dropped one back
 
 ### Requirement: Projects Grid and List
 

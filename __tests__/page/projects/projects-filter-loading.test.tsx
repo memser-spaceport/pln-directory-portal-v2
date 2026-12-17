@@ -107,6 +107,41 @@ describe('Projects filter loading (LAB-3653)', () => {
     expect(toProjectsListKey({ tags: '', searchBy: undefined } as never)).toBe('');
   });
 
+  // LAB-3651 review: a link clicked while a push loads (the navbar's Projects) makes Next drop the push.
+  it('forgets a push when a render for another URL arrives, even the URL already on screen', () => {
+    const view = render(ui({}, ['Alpha', 'Beta']));
+    push('tags=AI');
+    expect(isDimmed('Alpha')).toBe(true);
+
+    view.rerender(ui({}, ['Alpha', 'Beta'])); // the navbar's /projects rendered, not tags=AI
+
+    expect(useListUrlRequest.getState().request).toBeNull();
+    expect(isDimmed('Alpha')).toBe(false);
+    wait(1000);
+    expect(gridSkeleton()).not.toBeInTheDocument();
+  });
+
+  it('forgets a push when a link to other filters lands before it', () => {
+    const view = render(ui({ tags: 'AI' }, ['Alpha']));
+    push('tags=AI%7CDeSci');
+
+    view.rerender(ui({ funding: 'true' }, ['Beta']));
+
+    expect(useListUrlRequest.getState().request).toBeNull();
+    expect(isDimmed('Beta')).toBe(false);
+  });
+
+  it('keeps a push while client re-renders pass the same server params', () => {
+    const params = {};
+    const view = render(ui(params, ['Alpha']));
+    push('tags=AI');
+
+    view.rerender(ui(params, ['Alpha']));
+
+    expect(useListUrlRequest.getState().request).toEqual({ pathname: '/projects', search: 'tags=AI' });
+    expect(isDimmed('Alpha')).toBe(true);
+  });
+
   it('dims the old projects from the push until the list for it arrives; no skeleton within 400 ms', () => {
     const view = render(ui({}, ['Alpha', 'Beta']));
     expect(isDimmed('Alpha')).toBe(false);

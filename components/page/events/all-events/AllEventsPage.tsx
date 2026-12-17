@@ -30,6 +30,7 @@ import {
   YEAR_PARAM,
   YEAR_RECENT,
   allEventsEventHref,
+  appliedChips,
   type FilterParam,
   countAppliedFilters,
   embedQuery,
@@ -70,7 +71,7 @@ import { FocusPills } from '@/components/page/events/focus-areas/FocusPills';
 import { FocusPreferProvider } from '@/components/page/events/focus-areas/FocusPreferContext';
 
 import { usePastLinkLanding } from './usePastLinkLanding/usePastLinkLanding';
-import { AllEventsFilterRail, AppliedChips, appliedChips } from './AllEventsFilters';
+import { AllEventsFilterRail, AppliedChips } from './AllEventsFilters';
 import { EventsCalendar, type CalendarJump } from './calendar/EventsCalendar';
 import { parseMonthKey, type CalMode } from './calendar/weeks';
 import { AllEventsHeader } from './AllEventsHeader';

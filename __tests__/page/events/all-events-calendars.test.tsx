@@ -324,7 +324,7 @@ describe('Follow on the headers', () => {
     const { container } = render(<div>{toastNode}</div>);
     expect(container.textContent).toBe("You're following AI & Robotics.");
     expect(container.querySelector('strong')).toHaveTextContent('AI & Robotics');
-    expect(calendarAnalytics.onCalendarFollowed).toHaveBeenCalledWith({ type: 'FOCUS_AREA' });
+    expect(calendarAnalytics.onCalendarFollowed).toHaveBeenCalledWith({ type: 'FOCUS_AREA', source: 'all-events' });
   });
 
   it('shows Following for a city you follow in another case, and unfollows it', () => {
@@ -332,7 +332,7 @@ describe('Follow on the headers', () => {
     renderPage('/events/all?city=Berlin');
     fireEvent.click(screen.getByRole('button', { name: 'Following Berlin' }));
     expect(api.unfollow).toHaveBeenCalledWith({ target: { type: 'CITY', value: 'Berlin' } });
-    expect(calendarAnalytics.onCalendarUnfollowed).toHaveBeenCalledWith({ type: 'CITY' });
+    expect(calendarAnalytics.onCalendarUnfollowed).toHaveBeenCalledWith({ type: 'CITY', source: 'all-events' });
     expect(toast.success).not.toHaveBeenCalled();
   });
 

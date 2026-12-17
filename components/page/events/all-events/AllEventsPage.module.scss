@@ -571,7 +571,9 @@
 /* Live & upcoming | Past (LAB-3418): the design system's Tabs, *line* variant (LAB-3576, the prototype's redo of
    2026-12-07, from pl-design-system/components/Tabs): label-sm, 8/16 padding, a 2px brand underline on the active tab
    pulled 1px down onto the toolbar's hairline. Phones: equal halves of the whole row on their own hairline, so the
-   year goes under the tabs and moves nothing; a label never wraps. */
+   year goes under the tabs and moves nothing; a label never wraps. The underline is one line that slides from tab to
+   tab (LAB-3649, PillSwitch's pill as `.scopeLine`); each tab keeps its transparent 2px border, so the tabs keep their
+   size and the line sits on that border. */
 .whenSwitch {
   display: flex;
   align-items: flex-end;
@@ -599,9 +601,7 @@
   color: var(--foreground-neutral-secondary, #455468);
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    color 120ms,
-    border-color 120ms;
+  transition: color 120ms;
 
   // The first tab starts on the content edge, under the title.
   &:first-child {
@@ -632,12 +632,21 @@
 .scopeBtnActive,
 .scopeBtnActive:hover {
   color: var(--foreground-brand-primary, #1b4dff);
-  border-bottom-color: var(--foreground-brand-primary, #1b4dff);
 
   .scopeCount {
     background: var(--background-brand-soft-surface, #f2f5ff);
     color: var(--foreground-brand-primary, #1b4dff);
   }
+}
+
+/* The active tab's 2px brand underline, on the tab's bottom border (LAB-3649). The doubled class beats PillSwitch's
+   fill. */
+.scopeLine.scopeLine {
+  top: auto;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 0;
+  background: var(--foreground-brand-primary, #1b4dff);
 }
 
 /* The design system's badge: full round, 12/16 500 in secondary ink. Its neutral-subtle ground is the page's grey, so
@@ -1260,10 +1269,21 @@
   font: inherit;
   color: inherit;
   cursor: pointer;
-  transition: border-color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    transform 100ms ease-out;
 
   &:hover {
     border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  }
+
+  // LAB-3649: a press sinks the card a little.
+  &:active {
+    transform: scale(0.99);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 
   &:hover .cardTitle {

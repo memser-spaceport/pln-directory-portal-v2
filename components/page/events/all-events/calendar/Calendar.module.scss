@@ -54,15 +54,24 @@
   color: var(--foreground-neutral-secondary, #455468);
   white-space: nowrap;
   cursor: pointer;
-  transition: all 120ms;
+  // LAB-3649: only what changes, never `all`; the white on hover only for a mouse (a tap leaves no hover behind).
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
 
-  &:hover {
-    background: var(--background-base-white, #ffffff);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--background-base-white, #ffffff);
+    }
   }
 
   &:focus-visible {
     outline: 2px solid var(--foreground-brand-primary, #1b4dff);
     outline-offset: 1px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 

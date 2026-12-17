@@ -58,6 +58,21 @@
     outline: 2px solid var(--foreground-brand-primary, #1b4dff);
     outline-offset: -2px;
   }
+
+  // LAB-3649: the arrow nudges toward where it leads, for a mouse only.
+  svg {
+    transition: transform 150ms ease;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover svg {
+      transform: translate(2px, -2px);
+    }
+  }
 }
 
 // A team's mark: the rounded square every team list in the product uses. Contain, on white: team logos are drawn for a

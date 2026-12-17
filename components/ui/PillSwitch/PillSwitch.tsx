@@ -1,7 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion, type Transition } from 'framer-motion';
 import { type ReactNode, useId } from 'react';
 
 import s from './PillSwitch.module.scss';
@@ -19,6 +19,9 @@ export type PillSwitchOption<T extends string> = { value: T; label: ReactNode };
  *
  * `kind` keeps each switch's semantics: `tabs` is a tablist of tabs (`aria-selected`), `toggle` a group of buttons
  * (`aria-pressed`). Every press calls `onChange`, the selected option's too; the caller decides what that does.
+ *
+ * The pill need not fill the option: All Events' Live & upcoming | Past draws it as the line tabs' 2px underline, on
+ * its own `transition` (LAB-3649).
  */
 export function PillSwitch<T extends string>({
   kind,
@@ -30,6 +33,7 @@ export function PillSwitch<T extends string>({
   optionClassName,
   activeOptionClassName,
   pillClassName,
+  transition = PILL_SPRING,
 }: {
   kind: 'tabs' | 'toggle';
   /** The switch's accessible name. */
@@ -44,6 +48,8 @@ export function PillSwitch<T extends string>({
   activeOptionClassName?: string;
   /** The pill's look: background, shadow. Its corners follow the option's. */
   pillClassName?: string;
+  /** How the pill moves; the spring by default. Reduced motion always jumps. */
+  transition?: Transition;
 }) {
   const reduceMotion = useReducedMotion();
   const layoutId = `pill-switch-${useId()}`;
@@ -65,7 +71,7 @@ export function PillSwitch<T extends string>({
                 layoutId={layoutId}
                 layoutDependency={value}
                 className={clsx(s.pill, pillClassName)}
-                transition={reduceMotion ? PILL_JUMP : PILL_SPRING}
+                transition={reduceMotion ? PILL_JUMP : transition}
                 aria-hidden
               />
             )}

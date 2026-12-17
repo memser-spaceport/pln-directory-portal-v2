@@ -20,7 +20,8 @@ export interface DrawerToolbarProps {
   next: string | null;
   /** Previous / next show only when the drawer was opened from a list of more than one event, on the event itself. */
   showStepper: boolean;
-  onNavigate: (uid: string, direction: 'previous' | 'next') => void;
+  /** `keyboard`: pressed with Enter or Space, so the step is instant (LAB-3649). */
+  onNavigate: (uid: string, direction: 'previous' | 'next', keyboard: boolean) => void;
   onClose: () => void;
   onCopied?: () => void;
 }
@@ -95,7 +96,7 @@ export function DrawerToolbar({
             <button
               type="button"
               className={e.iconBtn}
-              onClick={() => prev && onNavigate(prev, 'previous')}
+              onClick={(ev) => prev && onNavigate(prev, 'previous', ev.detail === 0)}
               disabled={!prev}
               aria-label="Previous event"
             >
@@ -104,7 +105,7 @@ export function DrawerToolbar({
             <button
               type="button"
               className={e.iconBtn}
-              onClick={() => next && onNavigate(next, 'next')}
+              onClick={(ev) => next && onNavigate(next, 'next', ev.detail === 0)}
               disabled={!next}
               aria-label="Next event"
             >

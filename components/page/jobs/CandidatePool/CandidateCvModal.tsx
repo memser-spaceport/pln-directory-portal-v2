@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import clsx from 'clsx';
+import { useMeasure } from 'react-use';
 
 import { Modal } from '@/components/common/Modal';
 import { Button } from '@/components/common/Button';
@@ -19,7 +20,19 @@ import s from './CandidateCvModal.module.scss';
 
 const CvPdfPage = dynamic(() => import('@/components/common/profile/StoredCv/CvPdfPage'), { ssr: false });
 
-const PAGE_WIDTH = 640;
+async function downloadCv(url: string, fileName: string) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('download failed');
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = objectUrl;
+  anchor.download = fileName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(objectUrl);
+}
 
 export function CandidateCvModal({
   people,
@@ -41,6 +54,8 @@ export function CandidateCvModal({
   const prev = position > 0 ? people[position - 1] : null;
   const next = position >= 0 && position < people.length - 1 ? people[position + 1] : null;
   const stored = useStoredCv(candidate?.uid);
+  const [readerRef, { width: readerWidth }] = useMeasure<HTMLDivElement>();
+  const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     if (!candidate || !steppingEnabled) return;
@@ -55,9 +70,19 @@ export function CandidateCvModal({
   }, [candidate, prev, next, onOpen, steppingEnabled]);
 
   const meta = [candidate?.title, candidate?.location].filter(Boolean).join(' · ');
+  const fileName = stored.data?.fileName || candidate?.cvFileName || 'cv.pdf';
+
+  const onDownload = () => {
+    const url = stored.data?.url;
+    if (!url || downloading) return;
+    setDownloading(true);
+    downloadCv(url, fileName)
+      .catch(() => window.open(url, '_blank', 'noopener'))
+      .finally(() => setDownloading(false));
+  };
 
   return (
-    <Modal isOpen={!!candidate} onClose={onClose} ariaLabelledBy="candidate-cv-title" lockScroll>
+    <Modal isOpen={!!candidate} onClose={onClose} ariaLabelledBy="candidate-cv-title" lockScroll className={s.container}>
       {candidate && (
         <div className={cv.modal}>
           <Button style="link" variant="neutral" className={cv.closeButton} onClick={onClose} aria-label="Close CV">
@@ -93,22 +118,35 @@ export function CandidateCvModal({
                 {position + 1} of {people.length}
               </span>
             </div>
-            <Button style="border" variant="primary" size="s" onClick={() => onReachOut(candidate)}>
-              Reach out
-            </Button>
+            <div className={s.actions}>
+              <Button
+                style="border"
+                variant="neutral"
+                size="s"
+                onClick={onDownload}
+                disabled={!stored.data?.url || downloading}
+              >
+                Download CV
+              </Button>
+              <Button style="border" variant="primary" size="s" onClick={() => onReachOut(candidate)}>
+                Reach out
+              </Button>
+            </div>
           </div>
           <div className={cv.page}>
-            {stored.data?.url ? (
-              <CvPdfPage
-                key={candidate.uid}
-                url={stored.data.url}
-                width={PAGE_WIDTH}
-                pages="all"
-                fallback={<p className={cv.loading}>Loading…</p>}
-              />
-            ) : (
-              <p className={cv.loading}>{stored.isLoading ? 'Loading…' : 'This CV could not be loaded.'}</p>
-            )}
+            <div ref={readerRef} className={cv.pageInner}>
+              {stored.data?.url && readerWidth > 0 ? (
+                <CvPdfPage
+                  key={candidate.uid}
+                  url={stored.data.url}
+                  width={readerWidth}
+                  pages="all"
+                  fallback={<p className={cv.loading}>Loading…</p>}
+                />
+              ) : (
+                <p className={cv.loading}>{stored.isLoading || stored.data?.url ? 'Loading…' : 'This CV could not be loaded.'}</p>
+              )}
+            </div>
           </div>
         </div>
       )}

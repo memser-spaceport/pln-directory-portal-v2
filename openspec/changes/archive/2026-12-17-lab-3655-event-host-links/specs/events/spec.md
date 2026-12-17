@@ -44,7 +44,7 @@ The edit form SHALL read the saved links from the event read (`details.host.link
 
 ### Requirement: A linked host row shows its picture
 
-While a row is linked, its name field SHALL show the linked member's or team's picture at 20px before the text (a member's round, a team's a square with 4px corners, the generated mark when there is none), and the input SHALL be described by its message, when one shows, and by "Linked to <name>'s profile". An unlinked row SHALL show neither.
+While a row is linked, its name field SHALL show the linked member's or team's picture at 20px before the text (a member's round, a team's a square with 4px corners, the generated mark when there is none), and the input SHALL be described by its message, when one shows, and by "Linked to <name>'s profile". While the form saves, the picture SHALL dim with its disabled input. An unlinked row SHALL show neither.
 
 #### Scenario: A picked member
 

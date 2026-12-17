@@ -73,6 +73,11 @@
   object-fit: cover;
 }
 
+/* Busy (the form disables its fields while it saves): the picture dims with the name, as the input's own 0.6. */
+.field:has(input:disabled) .linkedPicture {
+  opacity: 0.6;
+}
+
 .text {
   display: flex;
   flex-direction: column;

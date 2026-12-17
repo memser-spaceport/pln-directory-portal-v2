@@ -197,7 +197,7 @@ export function HostNameField({ value, link, describedBy, exclude, listLabel, on
   ) : null;
 
   return (
-    <div ref={box} className={v.box}>
+    <div ref={box} className={clsx(v.box, h.field)}>
       {children(combobox, onType, picture)}
       {link && (
         <span id={hintId} className={h.srOnly}>

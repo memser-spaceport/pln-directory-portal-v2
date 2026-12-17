@@ -208,6 +208,18 @@ describe('HostSection: links', () => {
     expect('link' in body.coHosts![0]).toBe(false);
   });
 
+  it('keeps each linked picture and its input inside one field root, so the busy rule dims both', async () => {
+    renderSection(<HostSection />, { values: { coHosts: [{ name: '', email: '', link: null }] } });
+    await pick(hostInput(), 'Ada', 'Ada Lovelace Protocol Labs');
+    await pick(coHostInput(1), 'Pro', 'Protocol Labs Team');
+
+    for (const input of [hostInput(), coHostInput(1)]) {
+      const field = pictureOf(input)!.closest('[class~="field"]');
+      expect(field).not.toBeNull();
+      expect(field).toContainElement(input);
+    }
+  });
+
   it('does not bring a host link back once a co-host holds that profile', async () => {
     const { form } = renderSection(<HostSection />, { values: { coHosts: [{ name: '', email: '', link: null }] } });
     await pick(hostInput(), 'Ada', 'Ada Lovelace Protocol Labs');

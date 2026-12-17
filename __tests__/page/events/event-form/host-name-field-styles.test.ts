@@ -51,6 +51,13 @@ describe('the host suggestion list', () => {
     expect(media('(max-width: 639px)')).toContain('.option { min-height: 44px; }');
   });
 
+  it('dims a linked row’s in-field picture to 0.6 with its disabled input while the form saves', () => {
+    const busy = sheet.match(/\n\.field:has\(input:disabled\) \.linkedPicture \{([^}]*)\}/)?.[1] ?? '';
+    expect(busy).toContain('opacity: 0.6;');
+    // At rest the picture is not dimmed.
+    expect(rules('.linkedPicture')).not.toContain('opacity');
+  });
+
   it('draws a 24px picture: square with 4px corners for a team, round for a member', () => {
     expect(rules('.picture')).toMatch(/width: 24px;\s*height: 24px;/);
     expect(rules('.picture')).toContain('border-radius: 4px;');

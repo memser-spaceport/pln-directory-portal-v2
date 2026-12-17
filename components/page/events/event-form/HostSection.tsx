@@ -66,9 +66,16 @@ export function HostSection() {
   });
 
   // An edit of a row's name: free text (null), unless it ends on the name the row was picked or loaded with, which
-  // brings that link back.
-  const linkAfterEdit = (text: string, restore: EventFormLinkRestore | undefined): EventFormRowLink =>
-    restore && sameHostName(text, restore.name) ? restore.link : null;
+  // brings that link back. Not when another row holds that member or team by then: one profile links one row.
+  const linkAfterEdit = (
+    text: string,
+    restore: EventFormLinkRestore | undefined,
+    others: EventFormRowLink[],
+  ): EventFormRowLink => {
+    if (!restore || !sameHostName(text, restore.name)) return null;
+    const back = restore.link;
+    return back && others.some((link) => link?.kind === back.kind && link.uid === back.uid) ? null : back;
+  };
 
   const remove = (index: number) => {
     write(coHosts.filter((_, at) => at !== index));
@@ -117,9 +124,17 @@ export function HostSection() {
                   onChange: (event: ChangeEvent<HTMLInputElement>) => {
                     clearErrors('hostName');
                     // Typed text is free text, unless it is the picked or loaded name again.
-                    setValue('hostLink', linkAfterEdit(event.target.value, getValues('hostLinkRestore')), {
-                      shouldDirty: true,
-                    });
+                    setValue(
+                      'hostLink',
+                      linkAfterEdit(
+                        event.target.value,
+                        getValues('hostLinkRestore'),
+                        getValues('coHosts').map((coHost) => coHost.link),
+                      ),
+                      {
+                        shouldDirty: true,
+                      },
+                    );
                     onType(event.target.value);
                   },
                 }}
@@ -178,7 +193,15 @@ export function HostSection() {
                               // Typed text is free text, unless it is the picked or loaded name again.
                               update(
                                 index,
-                                { name: event.target.value, link: linkAfterEdit(event.target.value, row.linkRestore) },
+                                {
+                                  name: event.target.value,
+                                  link: linkAfterEdit(event.target.value, row.linkRestore, [
+                                    getValues('hostLink'),
+                                    ...getValues('coHosts')
+                                      .filter((_, at) => at !== index)
+                                      .map((coHost) => coHost.link),
+                                  ]),
+                                },
                                 'name',
                               );
                               onType(event.target.value);

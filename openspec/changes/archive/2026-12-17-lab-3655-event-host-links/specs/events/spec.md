@@ -18,7 +18,7 @@ Picking a suggestion SHALL link that row to the picked member or team, and Submi
 
 ### Requirement: An edit of a linked host name
 
-An edit that leaves a row's name other than the name it was picked or loaded with (trimmed, any case) SHALL clear its link and send `null`. An edit back to that name SHALL bring the link and its picture back; for a loaded link the form could not read, it SHALL send no link key again.
+An edit that leaves a row's name other than the name it was picked or loaded with (trimmed, any case) SHALL clear its link and send `null`. An edit back to that name SHALL bring the link and its picture back, unless another row holds that member or team by then; for a loaded link the form could not read, it SHALL send no link key again.
 
 #### Scenario: A pick, then a typed change
 

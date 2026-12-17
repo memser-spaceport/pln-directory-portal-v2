@@ -70,6 +70,12 @@ async function typeAndWait(input: HTMLElement, text: string) {
   await settle();
 }
 
+/** An edit of a name that ends with the field left (its list closed), so the next pick has the only open list. */
+function retype(input: HTMLElement, value: string) {
+  fireEvent.change(input, { target: { value } });
+  fireEvent.blur(input);
+}
+
 async function pick(input: HTMLElement, text: string, option: string) {
   await typeAndWait(input, text);
   fireEvent.click(screen.getByRole('option', { name: option }));
@@ -200,6 +206,71 @@ describe('HostSection: links', () => {
     expect(body.hostLink).toEqual({ kind: 'member', uid: 'm1' });
     // The hidden profile's link was never known: the reverted row sends no key, so the backend keeps it.
     expect('link' in body.coHosts![0]).toBe(false);
+  });
+
+  it('does not bring a host link back once a co-host holds that profile', async () => {
+    const { form } = renderSection(<HostSection />, { values: { coHosts: [{ name: '', email: '', link: null }] } });
+    await pick(hostInput(), 'Ada', 'Ada Lovelace Protocol Labs');
+    retype(hostInput(), 'Ada Lovelacex');
+    await pick(coHostInput(1), 'Ada', 'Ada Lovelace Protocol Labs');
+
+    retype(hostInput(), 'Ada Lovelace');
+
+    expect(form.current.getValues('hostLink')).toBeNull();
+    expect(form.current.getValues('coHosts')[0].link).toEqual(ADA_LINK);
+    expect(pictureOf(hostInput())).toBeNull();
+    expect(pictureOf(coHostInput(1))).toHaveAttribute('src', 'https://img.test/ada.png');
+    const body = bodyOf(form.current.getValues());
+    expect(body.hostLink).toBeNull();
+    expect(body.coHosts![0].link).toEqual({ kind: 'member', uid: 'm1' });
+  });
+
+  it('does not bring a co-host link back once the host or another co-host holds that profile', async () => {
+    const { form } = renderSection(<HostSection />, {
+      values: {
+        coHosts: [
+          { name: '', email: '', link: null },
+          { name: '', email: '', link: null },
+        ],
+      },
+    });
+    await pick(coHostInput(2), 'Ada', 'Ada Lovelace Protocol Labs');
+    retype(coHostInput(2), 'Ada Lovelacex');
+    await pick(hostInput(), 'Ada', 'Ada Lovelace Protocol Labs');
+    retype(coHostInput(2), 'Ada Lovelace');
+    expect(form.current.getValues('coHosts')[1].link).toBeNull();
+
+    // Another co-host holding it blocks the same way.
+    retype(hostInput(), 'Grace');
+    await pick(coHostInput(1), 'Pro', 'Protocol Labs Team');
+    retype(coHostInput(1), 'Protocol Labsx');
+    await pick(coHostInput(2), 'Pro', 'Protocol Labs Team');
+    retype(coHostInput(1), 'Protocol Labs');
+
+    expect(form.current.getValues('coHosts').map((row) => row.link)).toEqual([null, PL_LINK]);
+  });
+
+  it('keeps a co-host link on a spacing-only edit, and tells a member from a team with the same uid', () => {
+    const { form } = renderSection(<HostSection />, {
+      values: {
+        // A member whose uid equals the team's: another profile, so it does not hold the team.
+        hostName: 'Tee One',
+        hostLink: { kind: 'member', uid: 't1', image: null },
+        hostLinkRestore: { name: 'Tee One', link: { kind: 'member', uid: 't1', image: null } },
+        coHosts: [
+          { name: 'Protocol Labs', email: '', link: PL_LINK, linkRestore: { name: 'Protocol Labs', link: PL_LINK } },
+        ],
+      },
+    });
+
+    // The row's own link does not count as another row holding it.
+    retype(coHostInput(1), ' Protocol Labs ');
+    expect(form.current.getValues('coHosts')[0].link).toEqual(PL_LINK);
+
+    retype(coHostInput(1), 'Protocol Labsx');
+    retype(coHostInput(1), 'Protocol Labs');
+    expect(form.current.getValues('coHosts')[0].link).toEqual(PL_LINK);
+    expect(form.current.getValues('hostLink')).toEqual({ kind: 'member', uid: 't1', image: null });
   });
 
   it('brings a picked co-host link back when an edit ends on the picked name, and not on another row', async () => {

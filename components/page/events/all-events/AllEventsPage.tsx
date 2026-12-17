@@ -47,9 +47,11 @@ import {
   pastYears,
   readFilters,
   readPastYear,
+  readViewParam,
   readYear,
   sortPast,
   topCities,
+  viewParamValue,
 } from '@/services/events/all-events.filters';
 import { RECENT_PAST_INLINE, goingEvents, wentEvents, whoHosts } from '@/services/events/all-events.side';
 import type { AllEventsItem, AllEventsResult } from '@/services/events/all-events.types';
@@ -219,7 +221,8 @@ export function AllEventsPage({
   // (LAB-3576, reversing LAB-3540 section 0.3): the pill rows are the quick filters, the rest is behind "More filters".
   const [railOpen, setRailOpen] = useState(false);
 
-  const viewParam = params.get('view') as AllEventsView | null;
+  // `view=schedule`, and the old `view=calendar`, are the Schedule view, `calendar` in the code (LAB-3665).
+  const viewParam = readViewParam(params.get('view')) as AllEventsView | null;
   const view: AllEventsView = viewParam && AVAILABLE_VIEWS.includes(viewParam) ? viewParam : 'list';
   // Month from 960px, Week below (LAB-3353; seven Month columns are too narrow under 960). `cal` in the address wins.
   // The server and the first render take Month; a phone switches to Week once mounted.
@@ -565,7 +568,7 @@ export function AllEventsPage({
 
   const setView = (next: AllEventsView) => {
     if (next === view) return;
-    setParam('view', next === 'list' ? undefined : next);
+    setParam('view', next === 'list' ? undefined : viewParamValue(next));
     analytics.onEventsViewChanged(next === 'calendar' ? { view: next, mode: calMode } : { view: next });
   };
   const when: EventsWhen = (view === 'calendar' ? calPast : past) ? 'past' : 'upcoming';
@@ -738,7 +741,7 @@ export function AllEventsPage({
       referrerHost = null;
     }
     // From the address: the store only takes it in after the first render.
-    const opened = new URLSearchParams(window.location.search).get('view') as AllEventsView | null;
+    const opened = readViewParam(new URLSearchParams(window.location.search).get('view')) as AllEventsView | null;
     analytics.onEventsEmbedViewed({
       view: opened && AVAILABLE_VIEWS.includes(opened) ? opened : 'list',
       referrer_host: referrerHost,

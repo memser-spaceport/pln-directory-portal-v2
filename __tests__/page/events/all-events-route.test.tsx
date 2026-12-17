@@ -96,6 +96,9 @@ it('hands the page a link to Past as it read it, without the open event, and not
     'view=map&when=past&year=2025&city=Paris',
   );
   expect(await read({})).toBe('');
+  expect(await read({ view: 'schedule' })).toBe('');
+  expect(await read({ when: 'past', view: 'schedule' })).toBe('');
+  // LAB-3665: the Schedule view by its old name.
   expect(await read({ view: 'calendar' })).toBe('');
   expect(await read({ when: 'past', view: 'calendar' })).toBe('');
   expect(await read({ year: '2025', city: 'Paris' })).toBe('');

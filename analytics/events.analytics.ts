@@ -176,7 +176,10 @@ export const useEventsAnalytics = () => {
     captureEvent(EVENT_DRAWER_ANALYTICS.ON_EVENT_DRAWER_OPENED, { event_uid: params.eventUid, source: params.source });
   }
 
-  /** All Events (LAB-3247): the member switched view; `mode` only for the calendar. */
+  /**
+   * All Events (LAB-3247): the member switched view; `mode` only for the calendar. In every All Events event, `calendar`
+   * is the Schedule view: the value outlived its rename (LAB-3665), so the PostHog series stay one.
+   */
   function onEventsViewChanged(params: { view: 'list' | 'calendar' | 'map'; mode?: 'week' | 'month' }) {
     captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_VIEW_CHANGED, params);
   }

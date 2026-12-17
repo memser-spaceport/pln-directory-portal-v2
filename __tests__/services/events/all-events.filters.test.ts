@@ -17,6 +17,7 @@ import {
   pastSpanLabel,
   pastYears,
   readFilters,
+  readViewParam,
   readYear,
   sharedZone,
   sortPast,
@@ -24,6 +25,7 @@ import {
   startLabel,
   timeRange,
   topCities,
+  viewParamValue,
   whenLine,
 } from '@/services/events/all-events.filters';
 import { allEventsItem as item, namedHosts } from '@/services/events/all-events.fixtures';
@@ -404,9 +406,40 @@ describe('pastLandingQuery (LAB-3418)', () => {
   });
 
   it('is empty for any other address, and for the Calendar, which has no Past', () => {
-    [{}, { when: undefined }, { when: 'upcoming' }, { year: '2025' }, { when: 'past', view: 'calendar' }].forEach((q) =>
-      expect(pastLandingQuery(q)).toBe(''),
-    );
+    [
+      {},
+      { when: undefined },
+      { when: 'upcoming' },
+      { year: '2025' },
+      { when: 'past', view: 'schedule' },
+      // LAB-3665: the Schedule view by its old name.
+      { when: 'past', view: 'calendar' },
+    ].forEach((q) => expect(pastLandingQuery(q)).toBe(''));
+  });
+});
+
+describe('the Schedule view in the address (LAB-3665)', () => {
+  it('reads `schedule` and the old `calendar` as the Schedule view, whose key stays `calendar`', () => {
+    expect(readViewParam('schedule')).toBe('calendar');
+    expect(readViewParam('calendar')).toBe('calendar');
+    expect(readViewParam('map')).toBe('map');
+    expect(readViewParam('list')).toBe('list');
+    expect(readViewParam('tiles')).toBe('tiles');
+    expect(readViewParam(null)).toBeNull();
+    expect(readViewParam(undefined)).toBeNull();
+  });
+
+  it('writes `schedule` for the Schedule view, and the other views as they are', () => {
+    expect(viewParamValue('calendar')).toBe('schedule');
+    expect(viewParamValue('schedule')).toBe('schedule');
+    expect(viewParamValue('map')).toBe('map');
+    expect(viewParamValue('list')).toBe('list');
+  });
+
+  it('an embed link made from an address that still says `calendar` says `schedule`', () => {
+    expect(embedQuery(params('view=calendar&cal=week&city=Lisbon'))).toBe('view=schedule&cal=week&city=Lisbon');
+    expect(embedQuery(params('view=schedule&cal=month'))).toBe('view=schedule&cal=month');
+    expect(embedQuery(params('view=map&mode=Online'))).toBe('view=map&mode=Online');
   });
 });
 

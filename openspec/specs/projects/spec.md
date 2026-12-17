@@ -54,13 +54,19 @@ Below 1024px the toolbar's Filters button SHALL open the projects filters in the
 
 ### Requirement: Projects list requests
 
-The server's render for the URL SHALL be the list's page 1: the browser SHALL NOT fetch page 1 again, on load, after a filter change, after a server refresh of the page or when the tab is focused again. The browser SHALL fetch only the next page, one page per scroll to the bottom. A page left open SHALL make no list or page requests on its own (LAB-3659).
+Each time the list shows, on load, on coming back to `/projects` (Back included) or after a filter change, it SHALL start from the server's page 1 for that render, never from a list cached earlier, and the browser SHALL NOT fetch page 1 again. The browser SHALL fetch only the next page, one per scroll to the bottom. A refresh or a refocused tab SHALL keep the pages already loaded, and an idle page SHALL make no requests (LAB-3659).
 
 #### Scenario: Idle page
 
 - **GIVEN** a signed-out visitor on `/projects`
 - **WHEN** they leave the page open for a minute
 - **THEN** the page sends no list request and no page refresh
+
+#### Scenario: Back to the list after a change
+
+- **GIVEN** a member who scrolled `/projects` to page 2 and then deleted a project
+- **WHEN** they are sent back to `/projects`
+- **THEN** the list shows the server's new page 1, without the deleted project, and the browser fetches nothing for it
 
 #### Scenario: Scroll
 

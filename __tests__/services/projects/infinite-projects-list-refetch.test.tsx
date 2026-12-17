@@ -140,4 +140,37 @@ describe('useInfiniteProjectsList (LAB-3659)', () => {
 
     expect(pagesRequested()).toEqual([]);
   });
+
+  it("coming back to the list shows the server's new page 1, not the list cached on the way out", async () => {
+    // E.g. a project deleted, then router.push('/projects') a few seconds later.
+    const first = renderList({ searchParams: {}, items: projectsPage('server-old', 1) });
+    await settle();
+    await act(async () => {
+      await first.result.current.fetchNextPage();
+    });
+    await settle();
+    first.unmount();
+    await settle();
+    mockGetAllProjects.mockClear();
+
+    const back = renderList({ searchParams: {}, items: projectsPage('server-new', 1) });
+    await settle();
+
+    expect(back.result.current.data[0]).toMatchObject({ id: 'server-new-1-0' });
+    expect(back.result.current.data).toHaveLength(ITEMS_PER_PAGE);
+    expect(pagesRequested()).toEqual([]);
+  });
+
+  it("a filter and back to the full list shows the server's new full list", async () => {
+    const { result, rerender } = renderList({ searchParams: {}, items: projectsPage('server-old', 1) });
+    await settle();
+
+    rerender({ searchParams: { searchBy: 'lab' }, items: projectsPage('server-lab', 1) });
+    await settle();
+    rerender({ searchParams: {}, items: projectsPage('server-new', 1) });
+    await settle();
+
+    expect(result.current.data[0]).toMatchObject({ id: 'server-new-1-0' });
+    expect(pagesRequested()).toEqual([]);
+  });
 });

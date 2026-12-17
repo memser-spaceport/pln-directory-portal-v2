@@ -66,6 +66,10 @@ export function useInfiniteProjectsList(
       pages: [{ items: initialData.items, total: initialData.total }],
       pageParams: [1],
     },
+    // `initialData` only seeds a new query, so a cached one would ignore the server's newer render (a deleted project
+    // still listed after the redirect back). Dropping the list once nothing shows it makes every mount, and every
+    // server render (the server's QueryClient is shared by the process), start from the server's page 1.
+    gcTime: 0,
     staleTime: 30000,
     refetchOnWindowFocus: false,
   });

@@ -91,3 +91,24 @@ When Production has nothing deployed and no draft to set up, and the viewer may 
 - **GIVEN** an app whose Production and Preview both have an address
 - **WHEN** a viewer who may open its Preview opens the app page
 - **THEN** Production is selected
+
+### Requirement: The manage menu follows canManage and canDelete
+
+The AI Apps grid and the app page SHALL show the manage menu when the app payload has `canManage` true, including when the viewer is an app admin. The menu SHALL hide Delete app when `canDelete` is false. Deployment settings SHALL hide Tear down when `canDelete` is false. When `canDelete` is absent, Delete app and Tear down SHALL stay available.
+
+#### Scenario: An app admin opens the menu
+
+- **GIVEN** an app whose payload has `canManage` true and `canDelete` false
+- **WHEN** the viewer opens the manage menu
+- **THEN** Manage access is available
+- **AND** Delete app is not shown
+
+### Requirement: Manage access edits the production audience
+
+On the Production tab, Manage access SHALL show policies, permissions, and named members, with its own Save. That Save SHALL send only those three lists. Preview SHALL NOT show that section. The App admins section SHALL show only when `canDelete` is true. App admin search SHALL use the same member search as the private list.
+
+#### Scenario: Production audience save
+
+- **WHEN** a manager saves the audience section
+- **THEN** the request body has policy codes, permission codes, and member uids
+- **AND** the private-list save is a separate request

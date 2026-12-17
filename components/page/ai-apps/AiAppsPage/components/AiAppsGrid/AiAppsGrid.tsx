@@ -104,7 +104,7 @@ export function AiAppsGrid({ onOpenCreateModal }: Props) {
           <motion.div key={app.uid} variants={cardVariants}>
             <AiAppCard
               app={app}
-              canManage={canLikelyManage(app.member.uid)}
+              canManage={!!app.canManage || canLikelyManage(app.member.uid)}
               onEdit={() => setAction({ uid: app.uid, type: 'edit' })}
               onAccess={() => setAction({ uid: app.uid, type: 'access' })}
               onDeployment={() => setAction({ uid: app.uid, type: 'deployment' })}

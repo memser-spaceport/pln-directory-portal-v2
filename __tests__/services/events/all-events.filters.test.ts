@@ -26,11 +26,11 @@ import {
   topCities,
   whenLine,
 } from '@/services/events/all-events.filters';
-import { allEventsItem as item } from '@/services/events/all-events.fixtures';
+import { allEventsItem as item, namedHosts } from '@/services/events/all-events.fixtures';
 
 /* LAB-3247 (design D4): the All Events page's pure views over the loaded events. */
 
-const lisbon = item({ uid: 'lis', name: 'LabWeek Lisbon', hosts: ['Protocol Labs'], tags: ['Storage'] });
+const lisbon = item({ uid: 'lis', name: 'LabWeek Lisbon', hosts: namedHosts('Protocol Labs'), tags: ['Storage'] });
 const online = item({ uid: 'onl', name: 'Community Call', mode: 'Virtual', city: null });
 const hybrid = item({ uid: 'hyb', name: 'FIL Dev Summit', mode: 'Hybrid', city: 'Dubai' });
 
@@ -94,14 +94,14 @@ describe('filterEvents', () => {
     const paid = item({
       uid: 'paid',
       access: 'PAID',
-      hosts: ['Filecoin Foundation', 'Protocol Labs'],
+      hosts: namedHosts('Filecoin Foundation', 'Protocol Labs'),
       focusAreas: ['FA4'],
       tags: ['AI'],
     });
     const invite = item({
       uid: 'inv',
       access: 'INVITE ONLY',
-      hosts: ['Protocol Labs'],
+      hosts: namedHosts('Protocol Labs'),
       focusAreas: ['FA3', 'FA4'],
       tags: ['Storage', 'AI'],
     });

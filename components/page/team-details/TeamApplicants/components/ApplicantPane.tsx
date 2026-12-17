@@ -86,11 +86,13 @@ export function MemberProfilePane({
   isLoggedIn,
   section,
   officeHours = true,
+  requestIntro = true,
 }: {
   memberUid: string;
   isLoggedIn: boolean;
   section: ReactNode;
   officeHours?: boolean;
+  requestIntro?: boolean;
 }) {
   const { currentUser: userInfo } = useCurrentUserStore();
   const { data: member, isLoading, isError } = useCandidateMember(memberUid, isLoggedIn);
@@ -129,6 +131,7 @@ export function MemberProfilePane({
           member={member}
           isLoggedIn={isLoggedIn}
           offerBooking={officeHours && !jobAspirant}
+          showRequestIntro={requestIntro}
         />
       </ProfileSection>
 

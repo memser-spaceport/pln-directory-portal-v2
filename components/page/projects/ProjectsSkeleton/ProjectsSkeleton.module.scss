@@ -1,0 +1,202 @@
+@use 'styles/media';
+
+// Project cards as they load (LAB-3658). Sizes are the real card's (project-grid-view, project-list-view): a grid
+// card is 167.5 × 173px with a 33px top (289 × 285px and 64px from 1024), a list row 158px tall (112px from 768).
+
+.gridTile {
+  display: flex;
+  flex-direction: column;
+  width: 167.5px;
+  height: 173px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+
+  @include media.breakpoint-1024 {
+    width: 289px;
+    height: 285px;
+  }
+}
+
+.gridTop {
+  position: relative;
+  flex-shrink: 0;
+  height: 33px;
+  border-bottom: 1px solid #e2e8f0;
+  background: linear-gradient(180deg, #fff 0%, #e2e8f0 205.47%);
+
+  @include media.breakpoint-1024 {
+    height: 64px;
+  }
+}
+
+.logo {
+  position: absolute;
+  top: 13px;
+  left: 50%;
+  width: 36px;
+  height: 36px;
+  transform: translateX(-50%);
+
+  @include media.breakpoint-1024 {
+    top: 20px;
+    width: 72px;
+    height: 72px;
+  }
+}
+
+.gridDetails {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 15px;
+  padding: 0 12px;
+
+  @include media.breakpoint-1024 {
+    margin-top: 38px;
+    padding: 0 20px;
+  }
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 18px;
+
+  @include media.breakpoint-1024 {
+    height: 20px;
+  }
+}
+
+.name {
+  height: 22px;
+  margin-bottom: 2px;
+
+  @include media.breakpoint-1024 {
+    height: 28px;
+    margin-bottom: 6px;
+  }
+}
+
+.maintainer {
+  display: none;
+
+  @include media.breakpoint-1024 {
+    display: flex;
+    gap: 4px;
+    height: 20px;
+    margin-top: 6px;
+    padding-bottom: 10px;
+    box-sizing: content-box;
+    border-bottom: 1px solid #e2e8f0;
+  }
+}
+
+.tags {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+
+  @include media.breakpoint-1024 {
+    justify-content: flex-start;
+    margin-top: 10px;
+  }
+}
+
+.listTile {
+  display: flex;
+  gap: 8px;
+  height: 158px;
+  padding: 20px;
+  border: 1px solid #fff;
+  border-radius: 12px;
+  background: #fff;
+
+  @media (min-width: 768px) {
+    height: 112px;
+  }
+}
+
+.listText {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 6px;
+}
+
+.listSide {
+  display: none;
+
+  @media (min-width: 768px) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 16px;
+    padding-top: 4px;
+  }
+}
+
+.listTagsPhone {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+
+  @media (min-width: 768px) {
+    display: none;
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// The page above the cards. Phones and tablets: a white bar with the filter button, the sort and the view toggle,
+// then the title row. From 1024px: the title on the left, the sort and the toggle on the right.
+.toolbarPhone {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+
+  @include media.breakpoint-1024 {
+    display: none;
+  }
+}
+
+.toolbarWide {
+  display: none;
+
+  @include media.breakpoint-1024 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+}
+
+.side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// The flat rail (no section cards): each bone where the real control is, from the top of the rail's body.
+.rail {
+  position: relative;
+  height: 860px;
+  flex-shrink: 0;
+}

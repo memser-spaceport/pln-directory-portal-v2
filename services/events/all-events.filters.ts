@@ -168,7 +168,7 @@ export function facetValues(item: AllEventsItem, key: FacetKey): string[] {
     case 'topic':
       return item.tags;
     case 'host':
-      return item.hosts;
+      return item.hosts.map((host) => host.name);
     case 'city':
       return item.city ? [item.city] : [];
   }
@@ -202,9 +202,13 @@ export function facetOptions(items: AllEventsItem[], key: FacetKey) {
 function matchesSearch(item: AllEventsItem, search: string): boolean {
   const q = search.trim().toLowerCase();
   if (!q) return true;
-  return [item.name, item.city ?? '', ...item.hosts, ...item.focusAreas.map(focusAreaName), ...item.tags].some((v) =>
-    v.toLowerCase().includes(q),
-  );
+  return [
+    item.name,
+    item.city ?? '',
+    ...item.hosts.map((host) => host.name),
+    ...item.focusAreas.map(focusAreaName),
+    ...item.tags,
+  ].some((v) => v.toLowerCase().includes(q));
 }
 
 function matchesFacet(item: AllEventsItem, key: FacetKey, selected: string[]): boolean {
@@ -440,11 +444,11 @@ export function pastCitySummary(city: string, items: AllEventsItem[]): CitySumma
 
 /**
  * The city the All Events page shows for a gathering name, and filters on:
- * "Lisbon, Portugal" → "Lisbon"; "new york" → "New York"; "Others" (the events app's catch-all) → null.
+ * "Lisbon, Portugal" → "Lisbon"; "new york" → "New York". "Others" and "Online" are not cities.
  */
 export function toDisplayCity(raw: string | null | undefined): string | null {
   const head = (raw ?? '').split(',')[0]?.trim() ?? '';
-  if (!head || head.toLowerCase() === 'others') return null;
+  if (!head || head.toLowerCase() === 'others' || head.toLowerCase() === 'online') return null;
   return head === head.toLowerCase() ? head.replace(/(^|[\s-])(\p{L})/gu, (m) => m.toUpperCase()) : head;
 }
 

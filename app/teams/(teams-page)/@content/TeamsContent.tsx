@@ -12,7 +12,7 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 import { TeamNewsModal } from '@/components/page/team-details/TeamNews';
 import { useTeamNewsCounts } from '@/services/team-news/hooks/useTeamNewsCounts';
 import { SHOW_TEAM_NEWS_COUNT_CHIP } from '@/services/team-news/constants';
-import { ContentPanelSkeletonLoader } from '@/components/core/dashboard-pages-layout/ContentPanelSkeletonLoader';
+import { TeamsPageSkeleton } from '@/components/page/teams/TeamsSkeleton';
 import { useTeamsFilters } from '../hooks/useGetTeamsFilterValues';
 import { useGetTeamsFilterAsObjectFromStore } from '@/hooks/teams/useGetTeamsFilterAsObjectFromStore';
 import { useTeamFilterStore } from '@/services/teams';
@@ -20,6 +20,7 @@ import { useInfiniteTeamsList } from '@/services/teams/hooks/useInfiniteTeamsLis
 import type { ServerTeamsPage } from '@/services/teams/teamsListQuery';
 import { useFollowingTeamsCount } from '@/services/follow/hooks/useFollowingTeamsCount';
 import { FollowingEmptyState } from '@/components/page/teams/FollowingEmptyState';
+import { FilterResultsLoadProvider } from '@/components/common/filters/FilterResultsLoader';
 
 interface TeamsContentProps {
   userInfo: IUserInfo | undefined;
@@ -35,7 +36,6 @@ export default function TeamsContent(props: TeamsContentProps) {
 
   const searchParams = useGetTeamsFilterAsObjectFromStore();
   const clearParams = useTeamFilterStore((s) => s.clearParams);
-  const isFollowingOnly = searchParams.followingOnly === 'true';
 
   // Use the shared hook for filters
   const { filterValues, isError: isFiltersError } = useTeamsFilters(searchParams);
@@ -51,7 +51,19 @@ export default function TeamsContent(props: TeamsContentProps) {
     isLoading: isLoadingTeams,
     isError: isTeamsError,
     isRefetching,
+    isPreviousData,
+    fetchStatus,
+    shownSearchParams,
   } = useInfiniteTeamsList({ searchParams }, { serverPage });
+  // Which list is on screen, All or Following: while the other tab's list loads, the dimmed one is still this one.
+  const isFollowingList = shownSearchParams.followingOnly === 'true';
+
+  /* A filter change keeps the previous filters' teams on screen, dimmed, while the new list loads (LAB-3653), as on
+     Members: the toolbar, search, pills and the mobile filter sheet stay mounted. The list is fetched in the browser
+     the moment the filters change, so the skeleton wait starts with that fetch. A fetch paused for the network
+     (offline) counts as in flight too, so the skeleton stands in rather than the old list dimmed until reconnect. */
+  const isListStale = isPreviousData;
+  const listRequestKey = isPreviousData && fetchStatus !== 'idle' ? JSON.stringify(searchParams) : null;
 
   // Lives in its own cache entry, decoupled from the active tab, so it stays accurate
   // whether the user is following/unfollowing from the All tab or the Following tab.
@@ -87,65 +99,71 @@ export default function TeamsContent(props: TeamsContentProps) {
   const isLoading = isLoadingTeams;
   const isError = isTeamsError || isFiltersError;
 
-  // Manage loader visibility
+  // Manage loader visibility: the progress bar runs while a list loads, the first one or a filter change's.
+  const isLoaderOn = isLoading || isListStale;
   useEffect(() => {
-    if (isLoading) {
+    if (isLoaderOn) {
       triggerLoader(true);
     } else {
       triggerLoader(false);
     }
-  }, [isLoading]);
+  }, [isLoaderOn]);
 
   if (isError) {
     return <Error />;
   }
 
+  // Only before any list has loaded: once one has, a filter change dims it instead (FilterResults in TeamList). The
+  // page's one skeleton, as in loading.tsx (LAB-3658).
   if (isLoading) {
-    return <ContentPanelSkeletonLoader />;
+    return <TeamsPageSkeleton />;
   }
 
   return (
-    <div className={styles.team__right__content}>
-      <div className={styles.team__right__toolbar}>
-        <TeamsToolbar
-          totalTeams={totalTeams}
-          followingTotal={liveFollowingTotal}
-          userInfo={userInfo}
-          isLoggedIn={isLoggedIn}
-        />
-      </div>
-      <div className={styles.team__right__teamslist}>
-        <TeamList
-          teams={teams}
-          totalTeams={totalTeams}
-          followingTotal={liveFollowingTotal}
-          hasNextPage={hasNextPage}
-          fetchNextPage={fetchNextPage}
-          isFetchingNextPage={isFetchingNextPage}
-          searchParams={searchParams}
-          userInfo={userInfo}
-          filterValues={filterValues}
-          isLoggedIn={isLoggedIn}
-          onOpenTeamNews={openTeamNews}
-          emptyState={isFollowingOnly ? <FollowingEmptyState /> : <EmptyResult onClearAll={clearParams} />}
-        />
-      </div>
-      {browseLink}
+    <FilterResultsLoadProvider isStale={isListStale} requestKey={listRequestKey}>
+      <div className={styles.team__right__content}>
+        <div className={styles.team__right__toolbar}>
+          <TeamsToolbar
+            totalTeams={totalTeams}
+            followingTotal={liveFollowingTotal}
+            userInfo={userInfo}
+            isLoggedIn={isLoggedIn}
+          />
+        </div>
+        <div className={styles.team__right__teamslist}>
+          <TeamList
+            teams={teams}
+            totalTeams={totalTeams}
+            followingTotal={liveFollowingTotal}
+            hasNextPage={hasNextPage}
+            fetchNextPage={fetchNextPage}
+            isFetchingNextPage={isFetchingNextPage}
+            searchParams={searchParams}
+            userInfo={userInfo}
+            filterValues={filterValues}
+            isLoggedIn={isLoggedIn}
+            onOpenTeamNews={openTeamNews}
+            isFollowingList={isFollowingList}
+            emptyState={isFollowingList ? <FollowingEmptyState /> : <EmptyResult onClearAll={clearParams} />}
+          />
+        </div>
+        {browseLink}
 
-      {/* The chip's answer: this team's news, over the grid rather than instead
+        {/* The chip's answer: this team's news, over the grid rather than instead
           of it. `total` is deliberately omitted — the chip counted 7 days and
           this box lists the whole archive, so it latches its own figure. */}
-      {newsModal && (
-        <TeamNewsModal
-          isOpen
-          focusUid={null}
-          onClose={closeTeamNews}
-          teamUid={newsModal.teamUid}
-          teamName={newsModal.teamName}
-          fullscreen={isMobile}
-          source="teams-listing-modal"
-        />
-      )}
-    </div>
+        {newsModal && (
+          <TeamNewsModal
+            isOpen
+            focusUid={null}
+            onClose={closeTeamNews}
+            teamUid={newsModal.teamUid}
+            teamName={newsModal.teamName}
+            fullscreen={isMobile}
+            source="teams-listing-modal"
+          />
+        )}
+      </div>
+    </FilterResultsLoadProvider>
   );
 }

@@ -745,7 +745,7 @@ export function AiAppDetailPage(props: Props) {
             App Details
           </Button>
         )}
-        {canLikelyManage(app.member.uid) && (
+        {(app.canManage || canLikelyManage(app.member.uid)) && (
           <AppActionsMenu
             app={app}
             onEdit={() => setAction('edit')}

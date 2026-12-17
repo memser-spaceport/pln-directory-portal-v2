@@ -24,7 +24,8 @@
   border-radius: 8px;
   background: white;
   min-height: 40px;
-  transition: all 0.2s ease;
+  // The border on hover; the focus ring shows at once, so typing never waits on it (LAB-3650).
+  transition: border-color 150ms ease;
   position: relative;
 
   &:hover {
@@ -34,6 +35,10 @@
   &:focus-within {
     border-color: #5e718d;
     box-shadow: 0 0 0 4px rgba(27, 56, 96, 0.12) !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 
@@ -92,7 +97,9 @@
   cursor: pointer;
   padding: 8px;
   border-radius: 4px;
-  transition: all 0.2s ease;
+  transition:
+    filter 150ms ease,
+    transform 100ms ease-out;
   flex-shrink: 0;
 
   &:hover {
@@ -110,5 +117,9 @@
   svg {
     width: 16px;
     height: 16px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }

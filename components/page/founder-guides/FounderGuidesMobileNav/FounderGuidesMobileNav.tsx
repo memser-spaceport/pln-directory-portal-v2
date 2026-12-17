@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
 import { useMobileNavVisibility } from '@/hooks/useMobileNavVisibility';
+import { lockBodyScroll } from '@/utils/body-scroll-lock';
 import { useFounderGuidesAnalytics } from '@/analytics/founder-guides.analytics';
 import ArticlesSidebar from '@/components/page/founder-guides/ArticlesSidebar/ArticlesSidebar';
 import s from './FounderGuidesMobileNav.module.scss';
@@ -59,11 +60,11 @@ export default function FounderGuidesMobileNav({ children }: FounderGuidesMobile
     };
 
     document.addEventListener('keydown', handleEscape);
-    document.documentElement.classList.add('drawer-scroll-lock');
+    const unlockScroll = lockBodyScroll();
 
     return () => {
       document.removeEventListener('keydown', handleEscape);
-      document.documentElement.classList.remove('drawer-scroll-lock');
+      unlockScroll();
     };
   }, [isOpen, close]);
 

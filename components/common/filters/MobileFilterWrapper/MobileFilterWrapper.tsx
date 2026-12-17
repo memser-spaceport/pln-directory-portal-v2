@@ -1,13 +1,11 @@
 import { clsx } from 'clsx';
 import React, { ReactNode, useState } from 'react';
-import { useSwipeable } from 'react-swipeable';
 
 import { Menu } from '@base-ui-components/react/menu';
-import { Dialog } from '@base-ui-components/react/dialog';
 
-import { Button } from '@/components/common/Button';
-import { CloseIcon, PlusIcon, ChevronDownIcon } from '@/components/icons';
+import { PlusIcon, ChevronDownIcon } from '@/components/icons';
 
+import { MobileFilterSheet } from './MobileFilterSheet';
 import s from './MobileFilterWrapper.module.scss';
 
 export interface SortOption {
@@ -102,22 +100,6 @@ export function MobileFilterWrapper({
     setIsFilterDrawerOpen(false);
   };
 
-  const handleCloseWithCallback = () => {
-    if (onFilterClose) {
-      onFilterClose();
-    }
-    setIsFilterDrawerOpen(false);
-  };
-
-  const swipeHandlers = useSwipeable({
-    onSwipedDown: () => {
-      if (onFilterClose) {
-        onFilterClose();
-      }
-      setIsFilterDrawerOpen(false);
-    },
-  });
-
   return (
     <>
       <div className={s.root}>
@@ -155,33 +137,14 @@ export function MobileFilterWrapper({
         </div>
       </div>
 
-      <Dialog.Root open={isFilterDrawerOpen} onOpenChange={setIsFilterDrawerOpen}>
-        <Dialog.Portal>
-          <Dialog.Backdrop className={s.dialogBackdrop} />
-          <Dialog.Popup className={s.dialogPopup}>
-            <div className={s.dialogHandle} {...swipeHandlers} />
-            <div className={s.dialogHeader} {...swipeHandlers}>
-              <Dialog.Title className={s.dialogTitle}>Filters</Dialog.Title>
-              <button className={s.dialogClose} onClick={handleCloseWithCallback}>
-                <CloseIcon />
-              </button>
-            </div>
-            <div className={s.dialogContent}>{renderFilter(handleCloseFilterDrawer)}</div>
-            <div className={s.dialogFooter}>
-              <Button
-                style="border"
-                onClick={() => {
-                  onClearFilters?.();
-                }}
-              >
-                Clear filters
-              </Button>
-
-              <Button onClick={handleCloseFilterDrawer}>Apply filters</Button>
-            </div>
-          </Dialog.Popup>
-        </Dialog.Portal>
-      </Dialog.Root>
+      <MobileFilterSheet
+        open={isFilterDrawerOpen}
+        onOpenChange={setIsFilterDrawerOpen}
+        onDismiss={onFilterClose}
+        onClearFilters={onClearFilters}
+      >
+        {renderFilter(handleCloseFilterDrawer)}
+      </MobileFilterSheet>
     </>
   );
 }

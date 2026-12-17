@@ -621,6 +621,22 @@ export const useJobsAnalytics = () => {
     captureEvent(JOBS_ANALYTICS.ON_JOB_SUBMIT_FORM_SUBMITTED, { ...args });
   };
 
+  const onJobCandidatesPoolViewed = (args: { candidate_count: number }) => {
+    captureEvent(JOBS_ANALYTICS.ON_JOB_CANDIDATES_POOL_VIEWED, { ...args });
+  };
+
+  const onJobCandidatesPoolProfileOpened = (args: { member_uid: string }) => {
+    captureEvent(JOBS_ANALYTICS.ON_JOB_CANDIDATES_POOL_PROFILE_OPENED, { ...args });
+  };
+
+  const onJobCandidatesPoolCvOpened = (args: { member_uid: string }) => {
+    captureEvent(JOBS_ANALYTICS.ON_JOB_CANDIDATES_POOL_CV_OPENED, { ...args });
+  };
+
+  const onJobCandidatesPoolReachOutSent = (args: { member_uid: string }) => {
+    captureEvent(JOBS_ANALYTICS.ON_JOB_CANDIDATES_POOL_REACH_OUT_SENT, { ...args });
+  };
+
   return {
     onJobsPageViewed,
     onJobsFiltersApplied,
@@ -694,5 +710,9 @@ export const useJobsAnalytics = () => {
     onJobsSavedFilterApplied,
     onJobSubmitFormOpened,
     onJobSubmitFormSubmitted,
+    onJobCandidatesPoolViewed,
+    onJobCandidatesPoolProfileOpened,
+    onJobCandidatesPoolCvOpened,
+    onJobCandidatesPoolReachOutSent,
   };
 };

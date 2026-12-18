@@ -22,6 +22,22 @@ The server renders the projects list from the URL, so a filter change (a filter 
 - **WHEN** they pick a tag
 - **THEN** the old cards dim, the skeleton fades in over them 400ms after the push, and the new cards show when the list arrives
 
+### Requirement: Projects picks made while the list loads
+
+Until the server's list for a push arrives, the filter panel and the toolbar SHALL show the filters of that push and build the next change on them, so a filter, the sort, the search or the view picked meanwhile keeps every earlier pick. Back, Forward, or a link that lands before the push (such as the navbar's Projects) SHALL show the filters of the URL on screen again (LAB-3651).
+
+#### Scenario: Second focus area while the first loads
+
+- **GIVEN** a visitor on `/projects` on a slow connection
+- **WHEN** they tick "Digital Human Rights", and tick "Economies & Governance" before that list arrives
+- **THEN** both stay ticked, and the URL and the list that arrives are for both
+
+#### Scenario: Navbar link while a pick loads
+
+- **GIVEN** a visitor on `/projects` who ticked a focus area whose list is still loading
+- **WHEN** they click Projects in the navbar
+- **THEN** the page shows `/projects` with no focus area ticked and the list not dimmed, and their next pick does not bring the dropped one back
+
 ### Requirement: Projects Grid and List
 
 The Grid/List toggle SHALL switch the layout at once, before the server's render for the new URL arrives, and SHALL NOT dim the list. The old layout SHALL fade out over 150ms on top of the new one; under reduced motion the layout SHALL switch with no fade. The toggle has no sliding pill: LAB-3648's pill is not on `develop` (LAB-3653). A `viewType` that is not `List View` (missing, or a value that is not an option, such as `list`) SHALL show the grid: the cards, the skeleton and the toggle alike. The rail's toggles and focus-area chevrons SHALL NOT animate under reduced motion.
@@ -51,3 +67,25 @@ Below 1024px the toolbar's Filters button SHALL open the projects filters in the
 - **GIVEN** a visitor on a phone with the projects filter sheet open
 - **WHEN** they turn on "New Projects"
 - **THEN** the sheet stays open while the list behind it dims and reloads, and "Apply filters" closes it
+
+### Requirement: Projects list requests
+
+Each time the list shows, on load, on coming back to `/projects` (Back included) or after a filter change, it SHALL start from the server's page 1 for that render, never from a list cached earlier, and the browser SHALL NOT fetch page 1 again. The browser SHALL fetch only the next page, one per scroll to the bottom. A refresh or a refocused tab SHALL keep the pages already loaded, and an idle page SHALL make no requests (LAB-3659).
+
+#### Scenario: Idle page
+
+- **GIVEN** a signed-out visitor on `/projects`
+- **WHEN** they leave the page open for a minute
+- **THEN** the page sends no list request and no page refresh
+
+#### Scenario: Back to the list after a change
+
+- **GIVEN** a member who scrolled `/projects` to page 2 and then deleted a project
+- **WHEN** they are sent back to `/projects`
+- **THEN** the list shows the server's new page 1, without the deleted project, and the browser fetches nothing for it
+
+#### Scenario: Scroll
+
+- **GIVEN** a visitor on `/projects` with more than one page of projects
+- **WHEN** they scroll to the bottom of the list
+- **THEN** the browser fetches page 2 once and its projects show below the first page

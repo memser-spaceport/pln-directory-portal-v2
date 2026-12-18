@@ -8,11 +8,12 @@ import { FilterStoreUrlSync } from '@/components/common/filters/FilterStoreUrlSy
 const { renderToString } = require('react-dom/server.node');
 
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
 const mockRefresh = jest.fn();
 let currentSearch = '';
 
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush, refresh: mockRefresh }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace, refresh: mockRefresh }),
   useSearchParams: () => new URLSearchParams(currentSearch),
 }));
 
@@ -182,6 +183,109 @@ describe('FilterStoreUrlSync', () => {
 
     expect(mockPush).toHaveBeenCalledTimes(2);
     expect(mockPush).toHaveBeenLastCalledWith('/list?search=matcher', { scroll: false });
+  });
+
+  /*
+    LAB-3651: under 'router' Next commits a push only when its server render arrives. Until then `useSearchParams` and
+    `window.location` still show the old URL (the push mock changes neither), while the store already holds newer picks.
+  */
+  describe('picks made while a push loads (LAB-3651)', () => {
+    const ui = () => <FilterStoreUrlSync store={useTestStore} debounceTime={700} />;
+    /** Next commits a navigation: the URL and `useSearchParams` change together. */
+    const commit = (view: ReturnType<typeof render>, search: string) => {
+      setLocation(search);
+      view.rerender(ui());
+    };
+    const pushed = () => mockPush.mock.calls.map(([url]) => url);
+
+    it('keeps a pick made before the earlier push lands, and pushes both', () => {
+      const view = render(ui());
+
+      act(() => useTestStore.getState().setParam('createdBy', 'Nina'));
+      flush(700);
+      expect(pushed()).toEqual(['/list?createdBy=Nina']);
+
+      flush(300);
+      act(() => useTestStore.getState().setParam('sort', 'name'));
+      flush(200);
+      commit(view, 'createdBy=Nina'); // the first push lands inside the second pick's debounce
+
+      expect(useTestStore.getState().params.toString()).toBe('createdBy=Nina&sort=name');
+      flush(500);
+      expect(pushed()).toEqual(['/list?createdBy=Nina', '/list?createdBy=Nina&sort=name']);
+
+      commit(view, 'createdBy=Nina&sort=name');
+      flush(1000);
+      expect(useTestStore.getState().params.toString()).toBe('createdBy=Nina&sort=name');
+      expect(mockPush).toHaveBeenCalledTimes(2);
+    });
+
+    it('still reads a URL it did not write (Back) into the store', () => {
+      const view = render(ui());
+      act(() => useTestStore.getState().setParam('createdBy', 'Nina'));
+      flush(700);
+      flush(300);
+      act(() => useTestStore.getState().setParam('sort', 'name'));
+      flush(200);
+      commit(view, 'createdBy=Nina');
+      flush(500);
+      commit(view, 'createdBy=Nina&sort=name');
+
+      commit(view, 'createdBy=Nina'); // Back
+
+      expect(useTestStore.getState().params.toString()).toBe('createdBy=Nina');
+      flush(1000);
+      expect(mockPush).toHaveBeenCalledTimes(2);
+    });
+
+    it('writes an unpick made while the push loads, so the push landing cannot bring the filter back', () => {
+      const view = render(ui());
+      act(() => useTestStore.getState().setParam('createdBy', 'Nina'));
+      flush(700);
+
+      act(() => useTestStore.getState().setParam('createdBy', undefined));
+      flush(700);
+      expect(pushed()).toEqual(['/list?createdBy=Nina', '/list']);
+
+      // Back to a URL that the dropped push once asked for is still a read.
+      commit(view, 'createdBy=Nina');
+      expect(useTestStore.getState().params.get('createdBy')).toBe('Nina');
+    });
+
+    it('does not read back its own normalizing replace when it lands', () => {
+      setLocation('search=matcher&junk=1');
+      const normalizeParams = (params: URLSearchParams) => {
+        const next = new URLSearchParams(params);
+        next.delete('junk');
+        return next;
+      };
+      const onUrlRead = jest.fn();
+      const view = render(
+        <FilterStoreUrlSync
+          store={useTestStore}
+          debounceTime={700}
+          normalizeParams={normalizeParams}
+          onUrlRead={onUrlRead}
+        />,
+      );
+      expect(mockReplace).toHaveBeenCalledWith('/list?search=matcher', { scroll: false });
+
+      act(() => useTestStore.getState().setParam('sort', 'name'));
+      setLocation('search=matcher');
+      view.rerender(
+        <FilterStoreUrlSync
+          store={useTestStore}
+          debounceTime={700}
+          normalizeParams={normalizeParams}
+          onUrlRead={onUrlRead}
+        />,
+      );
+
+      expect(onUrlRead).not.toHaveBeenCalled();
+      expect(useTestStore.getState().params.get('sort')).toBe('name');
+      flush(700);
+      expect(pushed()).toEqual(['/list?search=matcher&sort=name']);
+    });
   });
 
   describe('history strategy', () => {

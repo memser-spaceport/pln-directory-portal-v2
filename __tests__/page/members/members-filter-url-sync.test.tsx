@@ -2,13 +2,16 @@ import { act, render } from '@testing-library/react';
 
 import { useFilterStore } from '@/services/members/store';
 import { useMembersFilterHydration } from '@/services/members/useMembersFilterHydration';
+import { useMembersListRequest } from '@/services/members/useMembersListRequest';
+import { toTrackedParamsKey } from '@/components/page/members/MembersContentLoader/utils/toTrackedParamsKey';
 import { MembersFilterUrlSync } from '@/components/page/members/MembersFilterUrlSync';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
+const mockRefresh = jest.fn();
 
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush, replace: mockReplace, refresh: jest.fn() }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace, refresh: mockRefresh }),
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
@@ -23,6 +26,7 @@ describe('MembersFilterUrlSync and the New this month pill', () => {
     jest.useFakeTimers();
     mockPush.mockClear();
     mockReplace.mockClear();
+    mockRefresh.mockClear();
     act(() => useFilterStore.getState().setAllParams(new URLSearchParams()));
   });
 
@@ -92,6 +96,54 @@ describe('MembersFilterUrlSync and the New this month pill', () => {
 
     act(() => jest.advanceTimersByTime(10));
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  // LAB-3651: a second topic picked while the first one's list loads (the push lands inside the 700 ms debounce).
+  it('writes one URL per change, and a quick second pick survives the first push landing', () => {
+    setLocation('');
+    const view = render(<MembersFilterUrlSync>{null}</MembersFilterUrlSync>);
+
+    act(() => useFilterStore.getState().setParam('topics', 'engineering'));
+    act(() => jest.advanceTimersByTime(700));
+    act(() => jest.advanceTimersByTime(300));
+    act(() => useFilterStore.getState().setParam('topics', 'engineering|strategy'));
+    act(() => jest.advanceTimersByTime(200));
+
+    setLocation('topics=engineering'); // the first push lands
+    view.rerender(<MembersFilterUrlSync>{null}</MembersFilterUrlSync>);
+    expect(useFilterStore.getState().params.get('topics')).toBe('engineering|strategy');
+
+    act(() => jest.advanceTimersByTime(500));
+    const both = 'topics=engineering%7Cstrategy';
+    expect(useMembersListRequest.getState().requestedKey).toBe(toTrackedParamsKey(new URLSearchParams(both)));
+    setLocation(both); // the second push lands
+    view.rerender(<MembersFilterUrlSync>{null}</MembersFilterUrlSync>);
+    act(() => jest.advanceTimersByTime(2000));
+
+    expect(mockPush.mock.calls).toEqual([
+      ['/members?topics=engineering', { scroll: false }],
+      [`/members?${both}`, { scroll: false }],
+    ]);
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(mockRefresh).not.toHaveBeenCalled();
+    expect(useFilterStore.getState().params.get('topics')).toBe('engineering|strategy');
+  });
+
+  it('keeps the request for the newer pick when the earlier push lands', () => {
+    setLocation('');
+    const view = render(<MembersFilterUrlSync>{null}</MembersFilterUrlSync>);
+
+    act(() => useFilterStore.getState().setParam('topics', 'engineering'));
+    act(() => jest.advanceTimersByTime(700));
+    act(() => useFilterStore.getState().setParam('topics', 'engineering|strategy'));
+    act(() => jest.advanceTimersByTime(700));
+    const both = toTrackedParamsKey(new URLSearchParams('topics=engineering%7Cstrategy'));
+    expect(useMembersListRequest.getState().requestedKey).toBe(both);
+
+    setLocation('topics=engineering'); // the older push lands after all
+    view.rerender(<MembersFilterUrlSync>{null}</MembersFilterUrlSync>);
+
+    expect(useMembersListRequest.getState().requestedKey).toBe(both);
   });
 
   it('leaves a link whose filters its rail offers as it is', () => {

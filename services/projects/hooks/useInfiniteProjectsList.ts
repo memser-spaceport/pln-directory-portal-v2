@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { toast } from '@/components/core/ToastContainer';
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { ITEMS_PER_PAGE, TOAST_MESSAGES } from '@/utils/constants';
 import { getProjectSelectOptions, getProjectsFiltersFromQuery } from '@/utils/projects.utils';
 import { getAllProjects } from '@/app/actions/projects.actions';
@@ -39,8 +39,6 @@ export function useInfiniteProjectsList(
     initialData: QueryData;
   },
 ) {
-  const queryClient = useQueryClient();
-
   const {
     isRefetching,
     data,
@@ -61,37 +59,20 @@ export function useInfiniteProjectsList(
     getNextPageParam: (data, allPages, lastPageParam) => {
       return data.items.length < ITEMS_PER_PAGE ? undefined : lastPageParam + 1;
     },
+    // Page 1 is the server's render for these params (LAB-3659): fresh when it arrives, so neither mounting nor a new
+    // key fetches it again. The browser fetches only the next pages, on scroll. The key is hashed by value, so the new
+    // `searchParams` object of every server render is the same query.
     initialData: {
       pages: [{ items: initialData.items, total: initialData.total }],
       pageParams: [1],
     },
+    // `initialData` only seeds a new query, so a cached one would ignore the server's newer render (a deleted project
+    // still listed after the redirect back). Dropping the list once nothing shows it makes every mount, and every
+    // server render (the server's QueryClient is shared by the process), start from the server's page 1.
+    gcTime: 0,
+    staleTime: 30000,
+    refetchOnWindowFocus: false,
   });
-
-  useEffect(() => {
-    if (!hasNextPage) return;
-
-    queryClient.fetchInfiniteQuery({
-      queryKey: [ProjectsQueryKeys.GET_PROJECTS_LIST, queryParams.searchParams],
-      queryFn: ({ pageParam = 2 }) => {
-        return infiniteFetcher(queryParams.searchParams, pageParam);
-      },
-      initialPageParam: 2,
-      getNextPageParam: (data: unknown, allPages: unknown, lastPageParam: number) => {
-        return lastPageParam + 2;
-      },
-    });
-
-    queryClient.fetchInfiniteQuery({
-      queryKey: [ProjectsQueryKeys.GET_PROJECTS_LIST, queryParams.searchParams],
-      queryFn: ({ pageParam = 3 }) => {
-        return infiniteFetcher(queryParams.searchParams, pageParam);
-      },
-      initialPageParam: 3,
-      getNextPageParam: (data: unknown, allPages: unknown, lastPageParam: number) => {
-        return lastPageParam + 3;
-      },
-    });
-  }, [hasNextPage, queryParams.searchParams, queryClient]);
 
   useEffect(() => {
     if (isError && error) {

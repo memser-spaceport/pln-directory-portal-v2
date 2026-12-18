@@ -11,7 +11,12 @@ import s from './PillSwitch.module.scss';
 /** Reduced motion: the pill jumps to the option pressed. */
 const PILL_JUMP = { duration: 0 } as const;
 
-export type PillSwitchOption<T extends string> = { value: T; label: ReactNode };
+export type PillSwitchOption<T extends string> = {
+  value: T;
+  label: ReactNode;
+  /** The option can't be pressed; the selected one keeps its pill. */
+  disabled?: boolean;
+};
 
 /**
  * A segmented switch whose active background is one pill that slides to the option pressed (LAB-3648): All Events'
@@ -27,6 +32,7 @@ export type PillSwitchOption<T extends string> = { value: T; label: ReactNode };
 export function PillSwitch<T extends string>({
   kind,
   label,
+  labelledBy,
   options,
   value,
   onChange,
@@ -37,7 +43,9 @@ export function PillSwitch<T extends string>({
 }: {
   kind: 'tabs' | 'toggle';
   /** The switch's accessible name. */
-  label: string;
+  label?: string;
+  /** The id of the visible element that names the switch, in place of `label`. */
+  labelledBy?: string;
   options: PillSwitchOption<T>[];
   value: T;
   onChange: (value: T) => void;
@@ -53,7 +61,12 @@ export function PillSwitch<T extends string>({
   const layoutId = `pill-switch-${useId()}`;
 
   return (
-    <div className={clsx(s.track, className)} role={kind === 'tabs' ? 'tablist' : 'group'} aria-label={label}>
+    <div
+      className={clsx(s.track, className)}
+      role={kind === 'tabs' ? 'tablist' : 'group'}
+      aria-label={labelledBy ? undefined : label}
+      aria-labelledby={labelledBy}
+    >
       {options.map((option) => {
         const active = option.value === value;
         return (
@@ -62,6 +75,7 @@ export function PillSwitch<T extends string>({
             type="button"
             {...(kind === 'tabs' ? { role: 'tab', 'aria-selected': active } : { 'aria-pressed': active })}
             className={clsx(optionClassName, s.option, active && activeOptionClassName)}
+            disabled={option.disabled}
             onClick={() => onChange(option.value)}
           >
             {active && (

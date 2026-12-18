@@ -4,6 +4,7 @@ import { FOCUS_AREA_CODES } from './focus-areas';
 import {
   CONTRIBUTOR_REGIONS,
   type Contributor,
+  type ContributorCounts,
   type ContributorLastEvent,
   type ContributorPerson,
   type ContributorsResponse,
@@ -170,6 +171,12 @@ export function toContributorsSummary(body: ContributorsResponse): ContributorsS
     people: tileSummary(body.people, (c) => (c as ContributorPerson).image),
     teams: tileSummary(body.teams, (c) => (c as ContributorTeam).logo),
   };
+}
+
+/** The All Events lede (LAB-3654): the same totals the tiles print, so the two never disagree. */
+export function toContributorCounts(body: ContributorsResponse): ContributorCounts {
+  const summary = toContributorsSummary(body);
+  return { teams: summary.teams.total, people: summary.people.total };
 }
 
 type Row = Record<string, unknown>;

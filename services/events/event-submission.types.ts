@@ -20,9 +20,19 @@ export interface EventBodyAddress {
   locationInstructions?: string | null;
 }
 
+/**
+ * The directory member or team a host name was picked from (LAB-3655). The backend keeps it only while the sent name
+ * equals that profile's name (trimmed, any case); `null` clears it.
+ */
+export interface EventHostLink {
+  kind: 'member' | 'team';
+  uid: string;
+}
+
 export interface EventBodyCoHost {
   name: string;
   email?: string | null;
+  link?: EventHostLink | null;
 }
 
 /** One agenda session, as the agenda parser returns it and the backend stores it. Instants in UTC. */
@@ -57,6 +67,7 @@ export interface EventBodyFields {
   tags: string[];
   hostName?: string | null;
   hostEmail?: string | null;
+  hostLink?: EventHostLink | null;
   coHosts?: EventBodyCoHost[];
   websiteUrl?: string | null;
   registrationUrl?: string | null;
@@ -104,6 +115,21 @@ export interface PlaceSuggestion {
   placeId: string;
 }
 
+/**
+ * One host suggestion of `GET /v1/irl/events/hosts` (LAB-3655): a directory member or team whose name holds the typed
+ * text. Picking one fills the host name with `name` and links the row to `kind` and `uid` (`EventHostLink`).
+ */
+export interface HostSuggestion {
+  kind: 'member' | 'team';
+  uid: string;
+  /** The directory name, as stored. */
+  name: string;
+  /** The member's photo or the team's logo; null when there is none. */
+  image: string | null;
+  /** A member's main team name; null when they have none, and always null for a team. */
+  team: string | null;
+}
+
 /** `GET /v1/irl/events/places/resolve`: a place with its position, map link and time zone. */
 export interface ResolvedPlace {
   address: string;
@@ -136,9 +162,33 @@ export interface EditableEvent {
 
 /* ---------- Form ---------- */
 
+/** A host row's link in the form: the link, and the picture the field shows for it (never sent). */
+export interface EventFormHostLink extends EventHostLink {
+  /** The member's photo or the team's logo; null shows the generated mark for the name. */
+  image: string | null;
+}
+
+/**
+ * A host row's link in the form (LAB-3655): an object for a picked suggestion or a saved link the edit page read;
+ * `null` once the name was edited (sent as `null`, which clears a stored link); `undefined` while unknown and untouched,
+ * for instance a saved link to a profile now hidden (not sent, so the backend keeps what it stored).
+ */
+export type EventFormRowLink = EventFormHostLink | null | undefined;
+
+/**
+ * The last link a row was picked with or loaded with, and the name it belongs to (form only, never sent). An edit that
+ * ends on that name again (trimmed, any case) brings the link back, picture included; any other name clears it.
+ */
+export interface EventFormLinkRestore {
+  name: string;
+  link: EventFormHostLink | undefined;
+}
+
 export interface EventFormCoHost {
   name: string;
   email: string;
+  link?: EventFormRowLink;
+  linkRestore?: EventFormLinkRestore;
 }
 
 export interface EventFormSocialHandle {
@@ -188,6 +238,10 @@ export interface EventFormValues {
   tags: string[];
   hostName: string;
   hostEmail: string;
+  /** The host row's link; see `EventFormRowLink`. */
+  hostLink?: EventFormRowLink;
+  /** What an edit back to the picked or loaded host name restores; see `EventFormLinkRestore`. */
+  hostLinkRestore?: EventFormLinkRestore;
   coHosts: EventFormCoHost[];
   /** Edit page only. */
   websiteUrl: string;

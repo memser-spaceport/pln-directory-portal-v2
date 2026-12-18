@@ -964,6 +964,8 @@ export const ALL_EVENTS_ANALYTICS = {
   ON_EVENTS_CALENDAR_VIEWED: 'events-calendar-viewed',
   ON_EVENTS_CALENDAR_LINK_COPIED: 'events-calendar-link-copied',
   ON_EVENTS_CALENDAR_EMBED_OPENED: 'events-calendar-embed-opened',
+  // LAB-3654: "N teams" or "N people" in the header's description.
+  ON_EVENTS_LEDE_CONTRIBUTORS_CLICKED: 'events-lede-contributors-clicked',
 };
 
 /** Submitting and managing events in LabOS: the submit form, the edit page and My Submissions. */

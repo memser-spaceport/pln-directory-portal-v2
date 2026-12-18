@@ -66,6 +66,89 @@ describe('whoHosts', () => {
     expect(byName).toEqual({ 'Protocol Labs': pl, 'Jane Doe': jane, 'Filecoin Foundation': null });
   });
 
+  describe('LAB-3655: a matched host is one member or team', () => {
+    const kevin1 = { kind: 'member', uid: 'm1', image: 'https://img.test/k1.png' } as const;
+    const kevin2 = { kind: 'member', uid: 'm2', image: null } as const;
+    const pl = { kind: 'team', uid: 't1', image: null } as const;
+    const hosted = (
+      uid: string,
+      startDay: string,
+      hosts: { name: string; match: typeof kevin1 | typeof kevin2 | typeof pl | null }[],
+    ) => item({ uid, startDay, startDate: `${startDay}T09:00:00.000Z`, hosts });
+    const rows = (items: ReturnType<typeof hosted>[]) =>
+      whoHosts(items, TODAY).map((h) => [h.name, h.count, h.match?.uid ?? null]);
+
+    it('keeps namesakes linked to two people apart', () => {
+      expect(
+        rows([
+          hosted('a', '2030-12-10', [{ name: 'Kevin', match: kevin1 }]),
+          hosted('b', '2030-12-11', [{ name: 'Kevin', match: kevin1 }]),
+          hosted('c', '2030-12-12', [{ name: 'Kevin', match: kevin2 }]),
+          hosted('d', '2030-12-13', [{ name: 'Kevin', match: kevin2 }]),
+          hosted('e', '2030-12-14', [{ name: 'Kevin', match: kevin2 }]),
+        ]),
+      ).toEqual([
+        ['Kevin', 3, 'm2'],
+        ['Kevin', 2, 'm1'],
+      ]);
+    });
+
+    it('counts an unmatched name toward the one profile that has it, and alone when two profiles do', () => {
+      const oneProfile = [
+        hosted('a', '2030-12-10', [{ name: 'Kevin', match: kevin1 }]),
+        hosted('b', '2030-12-11', [{ name: 'Kevin', match: null }]),
+        hosted('c', '2030-12-12', [{ name: 'Ann', match: null }]),
+        hosted('d', '2030-12-13', [{ name: 'Ann', match: null }]),
+      ];
+      expect(rows(oneProfile)).toEqual([
+        ['Ann', 2, null],
+        ['Kevin', 2, 'm1'],
+      ]);
+      // With a second Kevin, which one an unmatched "Kevin" is is unknown: it is its own row.
+      const secondKevin = [
+        hosted('e', '2030-12-14', [{ name: 'Kevin', match: kevin2 }]),
+        hosted('f', '2030-12-15', [{ name: 'Kevin', match: kevin2 }]),
+      ];
+      expect(rows([...oneProfile, ...secondKevin])).toEqual([
+        ['Ann', 2, null],
+        ['Kevin', 2, 'm2'],
+        ['Kevin', 1, 'm1'],
+        ['Kevin', 1, null],
+      ]);
+    });
+
+    it('names a row as its first event names it, not as a later event does', () => {
+      expect(
+        rows([
+          hosted('a', '2030-12-10', [{ name: 'Protocol Labs', match: pl }]),
+          hosted('b', '2030-12-11', [{ name: 'PL', match: pl }]),
+          hosted('c', '2030-12-12', [{ name: 'Ann', match: null }]),
+          hosted('d', '2030-12-13', [{ name: 'Ann', match: null }]),
+        ]),
+      ).toEqual([
+        ['Ann', 2, null],
+        ['Protocol Labs', 2, 't1'],
+      ]);
+    });
+
+    it('counts one profile under two names as one row, named as its first event names it, once per event', () => {
+      expect(
+        rows([
+          hosted('a', '2030-12-10', [{ name: 'Protocol Labs', match: pl }]),
+          hosted('b', '2030-12-11', [
+            { name: 'PL', match: pl },
+            { name: 'Protocol Labs', match: pl },
+          ]),
+          hosted('c', '2030-12-12', [{ name: 'Ann', match: null }]),
+          hosted('d', '2030-12-13', [{ name: 'Ann', match: null }]),
+        ]),
+      ).toEqual([
+        ['Ann', 2, null],
+        ['Protocol Labs', 2, 't1'],
+      ]);
+    });
+  });
+
   it('takes the logo a host carries as the main host, never as a co-host', () => {
     const items = [
       at('a', '2030-12-10', ['Co Host', 'Protocol Labs'], 'https://logo.test/co.png'),

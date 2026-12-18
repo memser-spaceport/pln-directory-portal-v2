@@ -33,6 +33,24 @@ interface Props extends PropsWithChildren {
    * omit it there and the visible label goes on naming the input.
    */
   'aria-label'?: string;
+  /**
+   * Combobox wiring for a field with a suggestion list (the event form's host name, LAB-3655). Declared for the same
+   * reason as `aria-label`: `{...rest}` already reaches `Field.Control`.
+   */
+  role?: React.AriaRole;
+  autoComplete?: string;
+  onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
+  onFocus?: React.FocusEventHandler<HTMLInputElement>;
+  'aria-autocomplete'?: React.AriaAttributes['aria-autocomplete'];
+  'aria-expanded'?: boolean;
+  'aria-controls'?: string;
+  'aria-activedescendant'?: string;
+  'aria-describedby'?: string;
+  /**
+   * A fixed id for the error message, for a field that passes its own `aria-describedby` and must still name the
+   * message in it (the event form's host name, LAB-3655). Without it the message gets a generated id.
+   */
+  errorId?: string;
 }
 
 export const FormField = ({
@@ -52,6 +70,7 @@ export const FormField = ({
   onBlur,
   topDescription,
   inputMode,
+  errorId,
   ...rest
 }: Props) => {
   const {
@@ -130,7 +149,7 @@ export const FormField = ({
           {!errors[name] && description ? (
             <Field.Description className={s.fieldDescription}>{description}</Field.Description>
           ) : (
-            <Field.Error className={s.errorMsg} match={!!errors[name]}>
+            <Field.Error id={errorId} className={s.errorMsg} match={!!errors[name]}>
               {(errors?.[name]?.message as string) ?? ''}
             </Field.Error>
           )}

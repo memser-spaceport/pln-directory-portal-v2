@@ -171,7 +171,8 @@ export function HostsCard({
         {hosts.map((host) => {
           const match = host.match;
           return (
-            <li key={host.name} className={s.hostItem}>
+            // Namesakes linked to two profiles are two rows (LAB-3655): key by the profile when there is one.
+            <li key={match ? `${match.kind}:${match.uid}` : `name:${host.name}`} className={s.hostItem}>
               <button type="button" className={clsx(card.row, s.hostRow)} onClick={() => onPickHost(host.name)}>
                 {/* A team's mark: the rounded square every team list in the product uses; a member's photo is round. */}
                 <img

@@ -77,6 +77,7 @@ const analytics = {
   onEventsEmbedViewed: jest.fn(),
   onEventsLocationDialogOpened: jest.fn(),
   onEventsLocationSaved: jest.fn(),
+  onEventsLedeContributorsClicked: jest.fn(),
 };
 jest.mock('@/analytics/events.analytics', () => ({ useEventsAnalytics: () => analytics }));
 
@@ -250,8 +251,9 @@ describe('header and List', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Events' })).toBeInTheDocument();
     // The header has one markup for phones and wider screens, so no link means none on any viewport.
     const header = container.querySelector('header') as HTMLElement;
-    expect(within(header).getByText('Meetups and conferences across the Protocol Labs network.')).toBeInTheDocument();
-    expect(header).not.toHaveTextContent(/office hours/i);
+    // No contributor counts handed down: the sentence ends after "office hours" (LAB-3654).
+    expect(within(header).getByText('Meetups, conferences and office hours.')).toBeInTheDocument();
+    expect(header).not.toHaveTextContent(/Protocol Labs network/);
     expect(within(header).queryByRole('link', { name: /Open PL Events/ })).toBeNull();
     // "Submit an event" left the header for the sticky bars (LAB-3576), and is for a signed-in member only.
     expect(within(header).queryAllByRole('link')).toHaveLength(0);
@@ -260,6 +262,87 @@ describe('header and List', () => {
     expect(analytics.onGoToEventsButtonClicked).not.toHaveBeenCalled();
     expect(container.querySelector('iframe')).toBeNull();
     expect(toolbarCount()).toBe('Live & upcoming 11');
+  });
+
+  describe('the description says who runs the events (LAB-3654)', () => {
+    const lede = (container: HTMLElement) => (container.querySelector('header') as HTMLElement).querySelector('p')!;
+    const arrowIn = (link: HTMLElement) => link.querySelector('svg');
+
+    it('reads "run by N teams and N people" with each count a link to its tab, the arrow on the last', () => {
+      const { container } = renderPage({ contributors: { teams: 67, people: 130 } });
+      expect(lede(container)).toHaveTextContent(
+        /^Meetups, conferences and office hours, run by 67 teams and 130 people$/,
+      );
+      const teams = within(lede(container)).getByRole('link', { name: '67 teams' });
+      const people = within(lede(container)).getByRole('link', { name: '130 people' });
+      expect(teams).toHaveAttribute('href', '/events/contributors?tab=teams');
+      expect(people).toHaveAttribute('href', '/events/contributors');
+      expect(arrowIn(teams)).toBeNull();
+      expect(arrowIn(people)).not.toBeNull();
+      expect(within(lede(container)).getAllByRole('link')).toHaveLength(2);
+    });
+
+    it('records which link was pressed', () => {
+      const { container } = renderPage({ contributors: { teams: 67, people: 130 } });
+      fireEvent.click(within(lede(container)).getByRole('link', { name: '67 teams' }));
+      expect(analytics.onEventsLedeContributorsClicked).toHaveBeenLastCalledWith({ tab: 'teams' });
+      fireEvent.click(within(lede(container)).getByRole('link', { name: '130 people' }));
+      expect(analytics.onEventsLedeContributorsClicked).toHaveBeenLastCalledWith({ tab: 'people' });
+      expect(analytics.onEventsLedeContributorsClicked).toHaveBeenCalledTimes(2);
+    });
+
+    it('says "1 team" and "1 person"', () => {
+      const { container } = renderPage({ contributors: { teams: 1, people: 1 } });
+      expect(lede(container)).toHaveTextContent(/^Meetups, conferences and office hours, run by 1 team and 1 person$/);
+      expect(within(lede(container)).getByRole('link', { name: '1 team' })).toBeInTheDocument();
+      expect(within(lede(container)).getByRole('link', { name: '1 person' })).toBeInTheDocument();
+    });
+
+    it('drops a count of 0, and the arrow moves to the link that is left', () => {
+      const first = renderPage({ contributors: { teams: 0, people: 12 } });
+      expect(lede(first.container)).toHaveTextContent(/^Meetups, conferences and office hours, run by 12 people$/);
+      expect(within(lede(first.container)).getAllByRole('link')).toHaveLength(1);
+      expect(arrowIn(within(lede(first.container)).getByRole('link', { name: '12 people' }))).not.toBeNull();
+      first.unmount();
+
+      const second = renderPage({ contributors: { teams: 5, people: 0 } });
+      expect(lede(second.container)).toHaveTextContent(/^Meetups, conferences and office hours, run by 5 teams$/);
+      const teams = within(lede(second.container)).getByRole('link', { name: '5 teams' });
+      expect(teams).toHaveAttribute('href', '/events/contributors?tab=teams');
+      expect(arrowIn(teams)).not.toBeNull();
+      expect(within(lede(second.container)).getAllByRole('link')).toHaveLength(1);
+    });
+
+    it.each([
+      ['failed to load', null],
+      ['both 0', { teams: 0, people: 0 }],
+    ])('ends after "office hours" with no links when the counts %s', (_, contributors) => {
+      const { container } = renderPage({ contributors });
+      expect(lede(container)).toHaveTextContent(/^Meetups, conferences and office hours\.$/);
+      expect(within(lede(container)).queryAllByRole('link')).toHaveLength(0);
+      expect(lede(container).querySelector('svg')).toBeNull();
+    });
+
+    it('is the same for a signed-in member, beside "My Submissions"', () => {
+      const { container } = renderPage({
+        ...signedIn('Berlin'),
+        submitInApp: true,
+        contributors: { teams: 67, people: 130 },
+      });
+      expect(lede(container)).toHaveTextContent(
+        /^Meetups, conferences and office hours, run by 67 teams and 130 people$/,
+      );
+      const header = container.querySelector('header') as HTMLElement;
+      expect(within(header).getByRole('link', { name: 'My Submissions' })).toHaveAttribute('href', '/events/mine');
+      expect(within(header).getAllByRole('link')).toHaveLength(3);
+    });
+
+    it('never shows in the embed, which has no header', () => {
+      renderPage({ embed: true, contributors: { teams: 67, people: 130 } }, '/events/embed');
+      expect(document.querySelector('header')).toBeNull();
+      expect(screen.queryByRole('link', { name: '67 teams' })).toBeNull();
+      expect(analytics.onEventsLedeContributorsClicked).not.toHaveBeenCalled();
+    });
   });
 
   it('gives a signed-in member "Submit an event" in the toolbar and the Filters bar, to the portal in a new tab (LAB-3576)', () => {

@@ -91,6 +91,14 @@ The labels SHALL share one grid cell in `common/TextSwap` (LAB-3481). The contro
 
 The indicator of `common/Tabs` and the pill of `ui/PillSwitch` SHALL slide to the option pressed in 200ms, ease-in-out (LAB-3481). `PillSwitch` SHALL use `TAB_INDICATOR_SLIDE` from `components/common/Tabs/indicatorMotion.ts`. `Tabs.module.scss` SHALL use the same duration and easing. With reduced motion the pill SHALL jump. Each switch SHALL keep its own pill, roles, labels and keyboard behavior.
 
+The Updates switch (All / Unread / Read) in the header panel and on the Home Recent updates section SHALL use `PillSwitch`. Its white pill SHALL slide to the view pressed. It SHALL stay a tablist named "Filter updates" and keep the unread count in the Unread tab.
+
+#### Scenario: Switching the Updates view
+
+- **WHEN** the member presses Read in the Updates panel
+- **THEN** the white pill slides from the selected tab to Read
+- **AND** the Unread tab keeps its count
+
 #### Scenario: Switching the All Events view
 
 - **WHEN** the visitor presses Map in List · Schedule · Map

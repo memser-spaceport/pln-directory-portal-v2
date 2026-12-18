@@ -25,10 +25,7 @@
   letter-spacing: -0.2px;
   color: var(--foreground-neutral-secondary, #455468);
   cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease,
-    box-shadow 0.15s ease;
+  transition: color 0.15s ease;
 
   &:hover {
     color: var(--foreground-neutral-primary, #0a0c11);
@@ -39,17 +36,20 @@
     outline-offset: 1px;
   }
 
-  /* Selected reads as a raised white pill — shape and elevation, not colour
-     alone. */
   &[aria-selected='true'] {
-    background: var(--background-neutral-primary, #ffffff);
     color: var(--foreground-neutral-primary, #0a0c11);
-    box-shadow: 0 1px 2px rgba(14, 15, 17, 0.08);
   }
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
+}
+
+/* Selected reads as a raised white pill — shape and elevation, not colour
+   alone. PillSwitch slides it to the view pressed (LAB-3481). */
+.pill {
+  background: var(--background-neutral-primary, #ffffff);
+  box-shadow: 0 1px 2px rgba(14, 15, 17, 0.08);
 }
 
 .segmentCount {

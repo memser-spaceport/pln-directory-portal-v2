@@ -107,6 +107,8 @@ export function EventsSection({ events, total, signedIn }: { events: IHomeEvent[
           const tile = eventTile(ev.startDate, ev.timezone);
           const going = drawerMode && signedIn && goingUids.has(ev.uid);
           const goingCount = ev.goingCount && ev.goingCount > 0 ? ev.goingCount : 0;
+          // Cut with "…" when it doesn't fit (LAB-3693); the full line on hover.
+          const meta = `${range ? `${range} · ` : ''}${ev.location}${goingCount > 0 ? ` · ${goingCount} going` : ''}`;
           const onPress = () =>
             analytics.onEventClicked({ event_uid: ev.uid, position: index + 1, signed_in: signedIn });
           return (
@@ -138,10 +140,8 @@ export function EventsSection({ events, total, signedIn }: { events: IHomeEvent[
                     {ev.name}
                   </Link>
                 )}
-                <span className={s.roleLocation}>
-                  {range ? `${range} · ` : ''}
-                  {ev.location}
-                  {goingCount > 0 ? ` · ${goingCount} going` : ''}
+                <span className={s.roleLocation} title={meta}>
+                  {meta}
                 </span>
               </span>
               {going ? (

@@ -2,10 +2,21 @@ import React from 'react';
 import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
-import { PillSwitch } from '@/components/ui/PillSwitch';
+import type { PillSwitch as PillSwitchComponent } from '@/components/ui/PillSwitch';
 
 /* LAB-3648: the pill slides only when the selected option changes. Real framer-motion; jsdom has no layout, so the
-   rects are made up: options are 100px wide, after a sibling whose width moves the whole switch. */
+   rects are made up: options are 100px wide, after a sibling whose width moves the whole switch.
+   LAB-3676: the spring runs on a fake clock. framer-motion keeps the requestAnimationFrame it finds when it loads, so
+   the fake timers go in first and the switch is imported after them; on jsdom's own frames the pill's place after
+   "60ms" depended on how busy the machine was (a stalled worker saw the spring already over). queueMicrotask stays
+   real: framer clears its frame time on a microtask. */
+
+let PillSwitch: typeof PillSwitchComponent;
+beforeAll(async () => {
+  jest.useFakeTimers({ doNotFake: ['queueMicrotask'] });
+  ({ PillSwitch } = await import('@/components/ui/PillSwitch'));
+});
+afterAll(() => jest.useRealTimers());
 
 const rect = (x: number, width: number) =>
   ({ x, y: 0, left: x, top: 0, width, height: 30, right: x + width, bottom: 30, toJSON: () => ({}) }) as DOMRect;
@@ -41,7 +52,7 @@ function Page({ sibling, value }: { sibling: number; value: 'a' | 'b' }) {
 
 const pill = () => document.querySelector<HTMLElement>('button > span[aria-hidden]')!;
 /** A few animation frames: well inside the pill's 200ms slide. */
-const frames = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 60)));
+const frames = () => act(() => jest.advanceTimersByTimeAsync(60));
 /** How far left or right of its option the pill is drawn. */
 const offset = () => Number(/translate(?:3d|X)?\((-?[\d.]+)px/.exec(pill().style.transform)?.[1] ?? 0);
 

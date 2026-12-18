@@ -123,3 +123,9 @@ The Updates switch (All / Unread / Read) in the header panel and on the Home Rec
 - **WHEN** the visitor presses Table View in the "NAV view" group (Monthly Graph | Table View)
 - **THEN** the white pill of `PillSwitch` slides to Table View
 - **AND** the buttons stay toggle buttons with `aria-pressed`
+
+#### Scenario: Saving a Demo Day team
+
+- **WHEN** the member selects Save or Unsave on a Demo Day team card
+- **THEN** the control changes its label and bookmark icon but keeps its width
+- **AND** the icon-only job bookmark stays icon-only

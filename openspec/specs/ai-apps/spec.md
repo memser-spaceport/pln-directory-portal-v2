@@ -92,6 +92,10 @@ When Production has nothing deployed and no draft to set up, and the viewer may 
 - **WHEN** a viewer who may open its Preview opens the app page
 - **THEN** Production is selected
 
+### Requirement: The app feedback drawer uses the shared switch
+
+The app feedback drawer SHALL use `PillSwitch` for Feedback and Comments. The Comments tab SHALL keep its count when the count is greater than zero.
+
 ### Requirement: The manage menu follows canManage and canDelete
 
 The AI Apps grid and the app page SHALL show the manage menu when the app payload has `canManage` true, including when the viewer is an app admin. The menu SHALL hide Delete app when `canDelete` is false. Deployment settings SHALL hide Tear down when `canDelete` is false. When `canDelete` is absent, Delete app and Tear down SHALL stay available.

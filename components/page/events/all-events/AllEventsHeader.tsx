@@ -8,6 +8,7 @@ import { ArrowBackIcon } from '@/components/icons';
 import { EVENTS_CONTRIBUTORS_PATH } from '@/components/page/events/all-events/SideCards/SideCards';
 import type { ContributorsTab } from '@/services/events/contributors';
 import type { ContributorCounts } from '@/services/events/contributors.types';
+import { useContributorsSummary } from '@/services/events/hooks/useContributorsSummary';
 
 import s from './AllEventsPage.module.scss';
 
@@ -27,15 +28,24 @@ const CONTRIBUTOR_LINKS: { tab: ContributorsTab; href: string; one: string; many
  * The description says who runs the events (LAB-3654, the prototype's lede of 2026-12-14): "run by N teams and N people"
  * with each count a link to the Event contributors page, the arrow on the last one. A count of 0 drops its part; with
  * no counts (failed, or both 0) the sentence ends after "office hours".
+ *
+ * The server waits at most 1 second for the counts (LAB-3654); the contributors API can take longer while the cache is
+ * cold, after a deploy or an event change. Then the header reads the tiles' own query in the browser and the links come
+ * in once it answers. The embed renders no header, so it asks for nothing.
  */
 export function AllEventsHeader({
   mySubmissionsHref,
-  contributors = null,
+  contributors: fromServer = null,
 }: {
   mySubmissionsHref?: string;
   contributors?: ContributorCounts | null;
 }) {
   const analytics = useEventsAnalytics();
+  const { data: summary } = useContributorsSummary({ enabled: !fromServer });
+  const teams = summary?.teams?.total;
+  const people = summary?.people?.total;
+  const contributors: ContributorCounts | null =
+    fromServer ?? (typeof teams === 'number' && typeof people === 'number' ? { teams, people } : null);
   const links = contributors ? CONTRIBUTOR_LINKS.filter((link) => contributors[link.tab] > 0) : [];
 
   return (

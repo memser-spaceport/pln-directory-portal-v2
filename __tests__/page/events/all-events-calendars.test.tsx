@@ -55,6 +55,10 @@ jest.mock('@/components/page/events/contributors/EventContributorsSection', () =
 }));
 jest.mock('@/services/events/hooks/usePastEvents', () => ({ usePastEvents: () => ({ data: [] }) }));
 jest.mock('@/services/events/hooks/useMyPastEventUids', () => ({ useMyPastEventUids: () => ({ data: [] }) }));
+// The lede's browser fallback (LAB-3654) reads the tiles' query; not under test here.
+jest.mock('@/services/events/hooks/useContributorsSummary', () => ({
+  useContributorsSummary: () => ({ data: undefined }),
+}));
 jest.mock('@tanstack/react-query', () => ({
   ...jest.requireActual('@tanstack/react-query'),
   useQueryClient: () => ({ setQueryData: jest.fn() }),

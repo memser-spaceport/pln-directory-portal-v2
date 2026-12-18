@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
+import { TextSwap } from '@/components/common/TextSwap';
 import { CheckIcon } from '@/components/icons';
 import { copyInviteLink } from '@/services/members/invite-link.service';
 
@@ -47,7 +48,8 @@ export function DigestCopyLink({ url }: Props) {
         ) : (
           <img src="/icons/link-gray.svg" width={14} height={14} alt="" />
         )}
-        {state === 'copied' ? 'Copied' : 'Copy link'}
+        {/* One cell for both labels (LAB-3481): the button keeps its width, and only the active label is text. */}
+        <TextSwap labels={['Copy link', 'Copied']} active={state === 'copied' ? 1 : 0} />
       </Button>
       <span role="status" className={state === 'fallback' ? s.fallback : s.hidden}>
         {state === 'copied' && 'Link copied'}

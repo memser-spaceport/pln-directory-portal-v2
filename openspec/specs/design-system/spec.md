@@ -36,6 +36,23 @@ A copy item in a Share menu SHALL show the menu's green tick and "Link copied" f
 - **THEN** the item says "Link copied" with a green tick, or "Copy failed" with the link icon, and the menu stays open
 - **AND** the share event goes out only when the copy succeeds
 
+### Requirement: Tab rows slide one indicator
+
+A tab row SHALL be the shared `common/Tabs` (LAB-3481), or `ui/PillSwitch` on Events (LAB-3648). One indicator SHALL slide to the selected tab in 200ms. With reduced motion it SHALL move at once. A tab row SHALL NOT swap a border or a background on the selected tab. The row SHALL be a named tab list. Only the selected tab SHALL be in the Tab order; the arrow keys SHALL move focus, and Enter, Space or a click SHALL select. These rows use it: AI Apps feedback Received | Given, Agent session Overview | Chat, and the settings step tabs (member settings, manage members, manage teams).
+
+#### Scenario: Selecting Given
+
+- **GIVEN** the AI Apps feedback page on Received
+- **WHEN** the member clicks Given
+- **THEN** the line slides from Received to Given, and the page opens Given
+- **AND** with reduced motion on, the line moves at once
+
+#### Scenario: A settings step with an error
+
+- **GIVEN** a settings step with a field error
+- **WHEN** the step tabs show
+- **THEN** the step name is red, and the line under it is red when it is selected
+
 ### Requirement: The page does not shift sideways when its scrollbar comes and goes
 
 `body` is the page's scroll container (`html` and `body` are 100dvh tall). `body` SHALL reserve a stable scrollbar gutter (`scrollbar-gutter: stable`), so the content keeps the same width and x on a page that scrolls, a page that does not, and while a list swaps between a skeleton and a short result. `html` SHALL have no scrollbar gutter, because a gutter on both shows two strips (LAB-3650). Every page scroll lock (`Modal` `lockScroll`, `MobileDrawer`, the founder guides drawer, the projects and demo-day filter drawers, the mobile `DateRangePicker`, the fullscreen team news archive, the alignment-assets feedback form, the give-kudos modal and the mobile filter sheet `MobileFilterWrapper`) SHALL hide overflow on `body`, not on `html`, so the one gutter stays where the scrollbar was. These locks SHALL share one counted lock (`lockBodyScroll` in `utils/body-scroll-lock.ts`, or `useBodyScrollLock`): the first lock saves `body`'s inline overflow, gutter and padding, and only the last unlock puts them back, so overlapping locks may end in any order or in one render. Without `scrollbar-gutter` support, the lock SHALL pad `body` by its scrollbar's width instead.

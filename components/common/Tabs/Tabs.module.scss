@@ -92,6 +92,9 @@
   transition-property: translate, width;
   transition-duration: 200ms;
   transition-timing-function: ease-in-out;
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 // Pill variant

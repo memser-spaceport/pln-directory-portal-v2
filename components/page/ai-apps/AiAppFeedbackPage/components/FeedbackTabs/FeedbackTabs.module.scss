@@ -1,45 +1,38 @@
+/* Received | Given: the shared Tabs (LAB-3481) with this page's sizes and count badge. */
 .tabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
   min-width: 0;
   flex: 1;
-  overflow-x: auto;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
 }
 
-.tab {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
+.tab.tab {
   gap: 8px;
   padding: 10px 4px 14px;
   margin-right: 20px;
-  background: none;
-  border: none;
-  cursor: pointer;
   font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
+  line-height: 20px;
   color: var(--foreground-neutral-primary, #0a0c11);
 
-  &:hover {
+  @media (hover: hover) {
+    &:not([data-disabled]):hover {
+      color: var(--foreground-brand-primary, #1b4dff);
+    }
+  }
+
+  &[data-selected] {
     color: var(--foreground-brand-primary, #1b4dff);
+
+    .tabCount {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
   }
 }
 
-.activeIndicator {
-  position: absolute;
-  left: 0;
-  right: 0;
+.activeIndicator.activeIndicator {
+  top: auto;
   bottom: 0;
+  translate: var(--active-tab-left) 0;
   height: 2px;
-  border-radius: 9px 9px 0 0;
   background: var(--foreground-brand-primary, #1b4dff);
 }
 
@@ -55,13 +48,4 @@
   color: #475569;
   font-size: 12px;
   font-weight: 600;
-}
-
-.tabActive {
-  color: var(--foreground-brand-primary, #1b4dff);
-
-  .tabCount {
-    background: #dbeafe;
-    color: #1d4ed8;
-  }
 }

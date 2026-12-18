@@ -1,7 +1,9 @@
 import React, { FC, PropsWithChildren, ReactNode } from 'react';
+import { clsx } from 'clsx';
+
+import { PillSwitch } from '@/components/ui/PillSwitch';
 
 import s from './Tabs.module.css';
-import { clsx } from 'clsx';
 
 interface Props extends PropsWithChildren {
   tabs: { name: string; count?: number; endAdornment?: ReactNode }[];
@@ -9,33 +11,45 @@ interface Props extends PropsWithChildren {
   errorInfo?: Record<string, boolean>;
   onTabClick: (item: string) => void;
   variant: 'primary' | 'secondary';
+  /** The row's accessible name, for example "Teams to show". */
+  label: string;
 }
 
-export const Tabs: FC<Props> = ({ tabs, activeTab, onTabClick, variant, errorInfo = {}, children }) => {
+/**
+ * A row of view buttons with a 2px underline under the active one. The underline is `PillSwitch`'s pill, drawn as
+ * a line, so it slides to the tab pressed in 200ms ease-in-out and jumps with reduced motion (LAB-3481). Each tab is
+ * a toggle button (`aria-pressed`) in a group named `label`. Every press calls `onTabClick`, the active tab's too.
+ * `endAdornment` sits inside the button, so it must not be interactive. `children` render after the row.
+ */
+export const Tabs: FC<Props> = ({ tabs, activeTab, onTabClick, variant, errorInfo = {}, label, children }) => {
   return (
     <div
       className={clsx(s.root, {
         [s.secondary]: variant === 'secondary',
       })}
     >
-      <div className={s.tabsList}>
-        {tabs.map((tab, index) => (
-          <div
-            key={`${tab.name}-${index}`}
-            className={clsx(s.tab, {
-              [s.active]: tab.name === activeTab,
-              [s.error]: errorInfo[tab.name] === true && tab.name === activeTab,
-            })}
-            onClick={() => onTabClick(tab.name)}
-          >
-            <p className={clsx(s.text)}>
-              {tab.name} {variant === 'secondary' && tab.count !== undefined && tab.count > 0 ? `(${tab.count})` : ''}
-            </p>
-            {tab.count !== undefined && tab.count > 0 && <div className={s.count}>{tab.count}</div>}
-            {tab.endAdornment}
-          </div>
-        ))}
-      </div>
+      <PillSwitch
+        kind="toggle"
+        label={label}
+        options={tabs.map((tab) => ({
+          value: tab.name,
+          label: (
+            <>
+              <span className={s.text}>
+                {tab.name} {variant === 'secondary' && tab.count !== undefined && tab.count > 0 ? `(${tab.count})` : ''}
+              </span>
+              {tab.count !== undefined && tab.count > 0 && <span className={s.count}>{tab.count}</span>}
+              {tab.endAdornment}
+            </>
+          ),
+        }))}
+        value={activeTab}
+        onChange={onTabClick}
+        className={s.tabsList}
+        optionClassName={s.tab}
+        activeOptionClassName={clsx(s.active, errorInfo[activeTab] === true && s.error)}
+        pillClassName={s.indicator}
+      />
       {children}
     </div>
   );

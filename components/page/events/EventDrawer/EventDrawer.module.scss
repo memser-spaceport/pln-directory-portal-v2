@@ -12,6 +12,10 @@
   // and the sticky toolbar and footer scroll away with a long event.
   flex-shrink: 0;
   min-height: 100%;
+  // LAB-3677: a previous / next step slides the body in from 8px to the side. The Drawer scrolls on y, so x overflow
+  // turns into a horizontal scrollbar for the step's 120ms. Clip x here: `clip` makes no scroll container, so the
+  // sticky toolbar and footer still stick to the Drawer.
+  overflow-x: clip;
   color: var(--foreground-neutral-primary, #0a0c11);
 }
 

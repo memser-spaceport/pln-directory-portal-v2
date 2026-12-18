@@ -199,9 +199,8 @@ jest.mock('@/components/page/jobs/TeamGroupCard/component/ReferRoleRow/component
   ReferMenu: () => <div data-testid="refer-menu" />,
 }));
 
-/* View job is a <button> on the board's row (title and button are one door with
-   two handles there), so from the feed it reaches the board via window.open
-   rather than an href. */
+/* From the feed, View job is a real link to the job page in a new tab
+   (LAB-3481). window.open stays mocked so a test fails loudly if it comes back. */
 const mockWindowOpen = jest.fn();
 
 const mockUseFeedHiring = jest.fn((): { hiring: IJobTeamGroup[] | undefined } => ({ hiring: undefined }));
@@ -1840,9 +1839,13 @@ describe('TeamNews', () => {
       mockUseFeedHiring.mockReturnValue({ hiring: [hiringGroup('acme')] });
       renderTeamNews(<TeamNews groups={wideGroups} pageSize={20} />);
 
-      fireEvent.click(screen.getAllByRole('button', { name: 'View job' })[0]);
+      const viewJob = screen.getAllByRole('link', { name: 'View job' })[0];
+      expect(viewJob).toHaveAttribute('href', '/jobs/openings/acme-r1');
+      expect(viewJob).toHaveAttribute('target', '_blank');
+      expect(viewJob).toHaveAttribute('rel', 'noopener noreferrer');
+      fireEvent.click(viewJob);
 
-      expect(mockWindowOpen).toHaveBeenCalledWith('/jobs/openings/acme-r1', '_blank', 'noopener,noreferrer');
+      expect(mockWindowOpen).not.toHaveBeenCalled();
     });
 
     // Used to be "renders a role without an apply link as plain text, not a dead
@@ -1855,9 +1858,7 @@ describe('TeamNews', () => {
       });
       renderTeamNews(<TeamNews groups={wideGroups} pageSize={20} />);
 
-      fireEvent.click(screen.getByRole('button', { name: 'View job' }));
-
-      expect(mockWindowOpen).toHaveBeenCalledWith('/jobs/openings/no-url', '_blank', 'noopener,noreferrer');
+      expect(screen.getByRole('link', { name: 'View job' })).toHaveAttribute('href', '/jobs/openings/no-url');
     });
 
     // The board's row builds "seniority · function · location" and omits the
@@ -1919,7 +1920,7 @@ describe('TeamNews', () => {
       mockUseFeedHiring.mockReturnValue({ hiring: [hiringGroup('acme')] });
       renderTeamNews(<TeamNews groups={wideGroups} pageSize={20} />);
 
-      fireEvent.click(screen.getAllByRole('button', { name: 'View job' })[0]);
+      fireEvent.click(screen.getAllByRole('link', { name: 'View job' })[0]);
       expect(mockOnFeedHiringRoleClicked).toHaveBeenCalledWith(
         expect.objectContaining({ team: expect.objectContaining({ uid: 'acme' }) }),
         expect.objectContaining({ uid: 'acme-r1' }),
@@ -2465,16 +2466,19 @@ describe('TeamNews', () => {
         expect(screen.getByText('Engineering · Remote')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Refer' })).toBeInTheDocument();
         expect(screen.getByTestId('refer-menu')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'View job' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'View job' })).toBeInTheDocument();
       });
 
       it('opens the board with that role’s drawer in a new tab, and reports the click', () => {
         mockUseFeedForYouJobs.mockReturnValue({ forYouJobs: [forYouJobGroup('acme')] });
         renderForYou();
 
-        fireEvent.click(screen.getByRole('button', { name: 'View job' }));
+        const viewJob = screen.getByRole('link', { name: 'View job' });
+        expect(viewJob).toHaveAttribute('href', '/jobs/openings/acme-r1');
+        expect(viewJob).toHaveAttribute('target', '_blank');
+        fireEvent.click(viewJob);
 
-        expect(mockWindowOpen).toHaveBeenCalledWith('/jobs/openings/acme-r1', '_blank', 'noopener,noreferrer');
+        expect(mockWindowOpen).not.toHaveBeenCalled();
         expect(mockOnFeedHiringRoleClicked).toHaveBeenCalledWith(
           expect.objectContaining({ team: expect.objectContaining({ uid: 'acme' }) }),
           expect.objectContaining({ uid: 'acme-r1' }),

@@ -22,6 +22,9 @@ describe('tabs are associated with their panels', () => {
         media: query,
         addEventListener: jest.fn(),
         removeEventListener: jest.fn(),
+        // framer-motion's reduced-motion check (the form's PillSwitch) listens the legacy way.
+        addListener: jest.fn(),
+        removeListener: jest.fn(),
       })),
     });
   }

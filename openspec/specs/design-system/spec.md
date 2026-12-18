@@ -74,6 +74,16 @@ Page skeletons built from `components/common/skeleton` (`Bone`, `Sweep`, `skelet
 - **WHEN** a members, teams or projects skeleton shows
 - **THEN** its bones show with no moving band
 
+### Requirement: The legacy view tabs slide their underline
+
+`components/ui/tabs/Tabs` SHALL render its row with `PillSwitch` (LAB-3481). The active tab's 2px underline SHALL be the pill, drawn as a line, so it slides to the tab pressed. The row SHALL be a group of toggle buttons with an accessible name: "Teams to show" on Teams, "Asks to show" on a team's asks and "Applicants to show" on a team's applicants. The tabs SHALL keep their names, counts, end adornments, the error colour on the active tab, the primary and secondary looks and the content after the row. Every press SHALL call the caller, the active tab's too.
+
+#### Scenario: Switching to Following on Teams
+
+- **WHEN** the member presses Following in "Teams to show"
+- **THEN** the underline slides from All to Following
+- **AND** Following is pressed and All is not
+
 ### Requirement: A label swap keeps the control's width
 
 The labels SHALL share one grid cell in `common/TextSwap` (LAB-3481). The control SHALL reserve the width of its longest label. The next label SHALL slide up in 220ms. The previous label SHALL slide down in 220ms. With reduced motion the labels SHALL fade. Only the active label SHALL be visible to assistive technology.
@@ -93,7 +103,21 @@ The indicator of `common/Tabs` and the pill of `ui/PillSwitch` SHALL slide to th
 
 The Alignment Assets profile SHALL use `PillSwitch` for Balance History and Snapshot history. Balance History SHALL remain the default.
 
+The Updates switch (All / Unread / Read) in the header panel and on the Home Recent updates section SHALL use `PillSwitch`. Its white pill SHALL slide to the view pressed. It SHALL stay a tablist named "Filter updates" and keep the unread count in the Unread tab.
+
+#### Scenario: Switching the Updates view
+
+- **WHEN** the member presses Read in the Updates panel
+- **THEN** the white pill slides from the selected tab to Read
+- **AND** the Unread tab keeps its count
+
 #### Scenario: Switching the All Events view
 
 - **WHEN** the visitor presses Map in List · Schedule · Map
 - **THEN** the white pill slides to Map in 200ms, ease-in-out, as the line tabs' underline does
+
+#### Scenario: Switching the Trust Holdings NAV view
+
+- **WHEN** the visitor presses Table View in the "NAV view" group (Monthly Graph | Table View)
+- **THEN** the white pill of `PillSwitch` slides to Table View
+- **AND** the buttons stay toggle buttons with `aria-pressed`

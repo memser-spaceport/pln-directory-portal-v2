@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
 import { AiAppDetailPage } from '@/components/page/ai-apps/AiAppDetailPage';
 import { AiApp, recordAiAppView } from '@/services/ai-apps/ai-apps.service';
@@ -279,9 +279,16 @@ describe('AiAppDetailPage', () => {
     render(<AiAppDetailPage uid="app-1" basePath={BASE_PATH} />);
 
     expect(screen.getByRole('link', { name: /^back$/i })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: 'Preview' }));
+    const environments = screen.getByRole('tablist', { name: 'App environment' });
+    const preview = within(environments).getByRole('tab', { name: 'Preview', selected: false });
+    fireEvent.click(preview);
 
     expect(mockAnalytics.onEnvironmentSelected).toHaveBeenCalledWith({ environment: 'preview', surface: 'detail' });
+    expect(screen.getByRole('tablist', { name: 'App environment' })).toBe(environments);
+    expect(preview).toHaveAttribute('aria-selected', 'true');
+    expect(preview.querySelector('[aria-hidden="true"]')).toBeInTheDocument();
+    fireEvent.click(preview);
+    expect(mockAnalytics.onEnvironmentSelected).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('link', { name: /^back$/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Production' })).toBeInTheDocument();
     expect(screen.getByText('AppActionsMenu')).toBeInTheDocument();

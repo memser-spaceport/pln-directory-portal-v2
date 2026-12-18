@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { ConfirmDialog } from '@/components/core/ConfirmDialog/ConfirmDialog';
+import { PillSwitch } from '@/components/ui/PillSwitch';
 import { FeedbackApiError, FeedbackType, TYPE_LABELS } from '@/services/plaa/feedback/feedback.types';
 import { lockBodyScroll } from '@/utils/body-scroll-lock';
 import { stripImageMetadata, validateScreenshotFile } from './screenshot.utils';
@@ -56,7 +57,7 @@ export default function FeedbackForm({
 }) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const typeGroupRef = useRef<HTMLDivElement>(null);
+  const typeGroupRef = useRef<HTMLFieldSetElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
 
   const initial = {
@@ -183,21 +184,20 @@ export default function FeedbackForm({
 
       <form className="fb-form" onSubmit={handleSubmit} noValidate>
         {!editing && (
-          <fieldset className="fb-field">
+          <fieldset className="fb-field" ref={typeGroupRef}>
             <legend className="fb-label">Type</legend>
-            <div className="fb-segmented" role="group" aria-label="Feedback type" ref={typeGroupRef}>
-              {TYPES.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  className={`fb-segmented__btn ${type === option ? 'fb-segmented__btn--active' : ''}`}
-                  aria-pressed={type === option}
-                  onClick={() => setType(option)}
-                >
-                  {TYPE_LABELS[option]}
-                </button>
-              ))}
-            </div>
+            {/* LAB-3481: one pill slides to the type pressed (PillSwitch). */}
+            <PillSwitch
+              kind="toggle"
+              label="Feedback type"
+              options={TYPES.map((option) => ({ value: option, label: TYPE_LABELS[option] }))}
+              value={type}
+              onChange={setType}
+              className="fb-segmented"
+              optionClassName="fb-segmented__btn"
+              activeOptionClassName="fb-segmented__btn--active"
+              pillClassName="fb-segmented__pill"
+            />
           </fieldset>
         )}
 

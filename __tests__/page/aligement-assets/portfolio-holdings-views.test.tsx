@@ -74,6 +74,18 @@ describe('Portfolio & Holdings NAV views', () => {
     expect(screen.getByRole('table')).toHaveTextContent("Sep '26");
   });
 
+  it('draws one white pill in the pressed view and moves it with the view (LAB-3481)', () => {
+    render(<TrustHoldings data={data} />);
+    const views = screen.getByRole('group', { name: 'NAV view' });
+    const pills = () => views.querySelectorAll('button > .th-toggle__pill');
+
+    expect(pills()).toHaveLength(1);
+    expect(pills()[0].parentElement).toBe(screen.getByRole('button', { name: 'Monthly Graph' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Table View' }));
+    expect(pills()).toHaveLength(1);
+    expect(pills()[0].parentElement).toBe(screen.getByRole('button', { name: 'Table View' }));
+  });
+
   it('shows reserves in the table, blank for months before they existed', () => {
     render(<TrustHoldings data={data} />);
     fireEvent.click(screen.getByRole('button', { name: 'Table View' }));

@@ -325,6 +325,8 @@ After Upcoming events, the page SHALL show "From the forum" only to a signed-in 
 - "All email preferences", a link to `/settings/email`;
 - "Read your digest", a link to `/digest?t=<the same token>`.
 
+The "Digest email" (On | Off) and "How often" (Daily | Weekly) switches SHALL use `PillSwitch` as groups of toggle buttons named by their row labels (LAB-3481). Their white pill SHALL slide to the option pressed. While the digest is off, Daily and Weekly SHALL stay disabled.
+
 The page SHALL NOT be indexed and SHALL send no Referer.
 
 #### Scenario: Manage from the footer

@@ -1,6 +1,6 @@
 import React from 'react';
 import '@testing-library/jest-dom';
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { PillSwitch } from '@/components/ui/PillSwitch';
 
@@ -62,4 +62,30 @@ it('slides from the old option to the new one, from where the switch is now', as
   await frames();
   expect(offset()).toBeLessThan(0);
   expect(offset()).toBeGreaterThan(-100);
+});
+
+it('names the switch by a visible label and keeps a disabled option from being pressed', () => {
+  const onChange = jest.fn();
+  render(
+    <>
+      <span id="how-often">How often</span>
+      <PillSwitch
+        kind="toggle"
+        labelledBy="how-often"
+        options={[
+          { value: 'daily', label: 'Daily', disabled: true },
+          { value: 'weekly', label: 'Weekly', disabled: true },
+        ]}
+        value="daily"
+        onChange={onChange}
+      />
+    </>,
+  );
+  const group = screen.getByRole('group', { name: 'How often' });
+  expect(group).not.toHaveAttribute('aria-label');
+  expect(screen.getByRole('button', { name: 'Daily' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Daily' })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(screen.getByRole('button', { name: 'Weekly' }));
+  expect(onChange).not.toHaveBeenCalled();
+  expect(group.querySelectorAll('button > span[aria-hidden]')).toHaveLength(1);
 });

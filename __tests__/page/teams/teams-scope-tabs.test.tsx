@@ -32,7 +32,9 @@ describe('TeamsScopeTabs', () => {
 
   it('defaults to the All tab when followingOnly is not set', () => {
     render(<TeamsScopeTabs searchParams={baseSearchParams} followingTotal={3} />);
-    expect(screen.getByText('All').closest('div')).toHaveClass(/active/i);
+    expect(screen.getByRole('group', { name: 'Teams to show' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /Following/ })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('shows the Following tab as active with a count when followingOnly=true', () => {

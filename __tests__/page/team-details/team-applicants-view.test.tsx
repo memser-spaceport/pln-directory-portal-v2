@@ -165,6 +165,13 @@ const renderView = (props: Partial<React.ComponentProps<typeof TeamApplicantsVie
  * pane renders their name too, so the query matches the row and the pane both.
  */
 const rowFor = (name: string) => screen.getAllByRole('button').find((b) => b.textContent?.includes(name));
+/** The one pressed row of the list. The view tabs are pressed buttons too, in their own group (LAB-3481). */
+const pressedRow = () => {
+  const tabs = screen.getByRole('group', { name: 'Applicants to show' });
+  const rows = screen.getAllByRole('button', { pressed: true }).filter((b) => !tabs.contains(b));
+  expect(rows).toHaveLength(1);
+  return rows[0];
+};
 
 beforeEach(() => {
   isNarrow = false;
@@ -261,7 +268,7 @@ describe('TeamApplicantsView', () => {
       renderView();
 
       expect(screen.getByTestId('pane')).toHaveTextContent('Devon Park');
-      expect(screen.getByRole('button', { pressed: true }).textContent).toContain('Devon Park');
+      expect(pressedRow().textContent).toContain('Devon Park');
     });
 
     /* On a narrow screen the pane is a second screen the list hands you to.
@@ -305,7 +312,7 @@ describe('TeamApplicantsView', () => {
       renderView({ initialCandidateUid: LINA.memberUid });
 
       expect(screen.getByTestId('pane')).toHaveTextContent('Lina Suarez');
-      expect(screen.getByRole('button', { pressed: true }).textContent).toContain('Lina Suarez');
+      expect(pressedRow().textContent).toContain('Lina Suarez');
     });
 
     it('opens on the linked candidate on a narrow screen too', () => {
@@ -381,7 +388,7 @@ describe('TeamApplicantsView', () => {
 
     await userEvent.click(rowFor('Lina Suarez')!);
 
-    const pressed = screen.getByRole('button', { pressed: true });
+    const pressed = pressedRow();
     expect(pressed.textContent).toContain('Lina Suarez');
   });
 
@@ -504,13 +511,13 @@ describe('TeamApplicantsView', () => {
   it('drops the selection and the search when the role changes', async () => {
     renderView();
     await userEvent.click(rowFor('Lina Suarez')!);
-    expect(screen.getByRole('button', { pressed: true })).toBeInTheDocument();
+    expect(pressedRow()).toBeInTheDocument();
 
     await userEvent.click(within(screen.getByTestId('role-picker')).getByText(/Developer Advocate/));
 
     /* The chosen person does not follow the role. The new role's list opens on
        its own first person, the same way the page opened in the first place. */
-    expect(screen.getByRole('button', { pressed: true }).textContent).toContain('Devon Park');
+    expect(pressedRow().textContent).toContain('Devon Park');
   });
 
   describe('analytics', () => {

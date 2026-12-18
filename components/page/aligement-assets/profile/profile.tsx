@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { PillSwitch, type PillSwitchOption } from '@/components/ui/PillSwitch';
 import { useProfileData } from '@/services/plaa/hooks/useProfileData';
 import ProfileHero from './profile-hero';
 import { ProfileOnboardingCard } from './profile-onboarding-card';
@@ -14,9 +15,9 @@ import styles from './profile.module.css';
 
 type ProfileTabKey = 'snapshots' | 'contribution';
 
-const PROFILE_TABS: Array<{ key: ProfileTabKey; label: string }> = [
-  { key: 'contribution', label: 'Balance History' },
-  { key: 'snapshots', label: 'Snapshot history' },
+const PROFILE_TABS: PillSwitchOption<ProfileTabKey>[] = [
+  { value: 'contribution', label: 'Balance History' },
+  { value: 'snapshots', label: 'Snapshot history' },
 ];
 
 const Profile = () => {
@@ -49,19 +50,17 @@ const Profile = () => {
         currentSnapshotLabel={data.currentSnapshotLabel}
       />
 
-      <div className={styles.tabs} role="tablist">
-        {PROFILE_TABS.map((tab) => (
-          <button
-            key={tab.key}
-            role="tab"
-            aria-selected={activeTab === tab.key}
-            className={`${styles.tab} ${activeTab === tab.key ? styles.tabActive : ''}`}
-            onClick={() => setActiveTab(tab.key)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <PillSwitch
+        kind="tabs"
+        label="Profile history"
+        options={PROFILE_TABS}
+        value={activeTab}
+        onChange={setActiveTab}
+        className={styles.tabs}
+        optionClassName={styles.tab}
+        activeOptionClassName={styles.tabActive}
+        pillClassName={styles.tabPill}
+      />
 
       {activeTab === 'snapshots' && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 24 }}>

@@ -7,9 +7,6 @@ export type EventsWhen = 'upcoming' | 'past';
 const WHEN_LABEL: Record<EventsWhen, string> = { upcoming: 'Live & upcoming', past: 'Past' };
 const WHENS: EventsWhen[] = ['upcoming', 'past'];
 
-/** LAB-3649: the underline slides to the tab pressed in 200ms, ease-in-out (it moves within the row it already is). */
-const UNDERLINE_SLIDE = { duration: 0.2, ease: 'easeInOut' } as const;
-
 /**
  * "Live & upcoming | Past" (LAB-3418, the prototype's When switch): the design system's line tabs (LAB-3576, the
  * prototype's redo of 2026-12-07), each with its count in a badge. They pick which events show, so they no longer
@@ -17,7 +14,8 @@ const UNDERLINE_SLIDE = { duration: 0.2, ease: 'easeInOut' } as const;
  * when it fails to load: the switch keeps its width.
  *
  * The active tab's 2px underline is one line that slides from tab to tab (LAB-3649): PillSwitch's pill, drawn as the
- * line, so it has its own `layoutId` per switch and jumps under reduced motion.
+ * line, so it has its own `layoutId` per switch, slides in PillSwitch's 200ms ease-in-out and jumps under reduced
+ * motion.
  */
 export function WhenSwitch({
   when,
@@ -56,7 +54,6 @@ export function WhenSwitch({
       optionClassName={s.scopeBtn}
       activeOptionClassName={s.scopeBtnActive}
       pillClassName={s.scopeLine}
-      transition={UNDERLINE_SLIDE}
     />
   );
 }

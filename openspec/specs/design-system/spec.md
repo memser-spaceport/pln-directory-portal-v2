@@ -86,3 +86,12 @@ The labels SHALL share one grid cell in `common/TextSwap` (LAB-3481). The contro
 - **THEN** the control shows Following and keeps its width
 - **AND** Unfollow shows only after the pointer leaves and returns
 - **AND** the accessible name starts with the visible label
+
+### Requirement: Tab rows and pill switches slide the same way
+
+The indicator of `common/Tabs` and the pill of `ui/PillSwitch` SHALL slide to the option pressed in 200ms, ease-in-out (LAB-3481). `PillSwitch` SHALL use `TAB_INDICATOR_SLIDE` from `components/common/Tabs/indicatorMotion.ts`. `Tabs.module.scss` SHALL use the same duration and easing. With reduced motion the pill SHALL jump. Each switch SHALL keep its own pill, roles, labels and keyboard behavior.
+
+#### Scenario: Switching the All Events view
+
+- **WHEN** the visitor presses Map in List · Schedule · Map
+- **THEN** the white pill slides to Map in 200ms, ease-in-out, as the line tabs' underline does

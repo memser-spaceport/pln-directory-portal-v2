@@ -40,7 +40,7 @@ function Page({ sibling, value }: { sibling: number; value: 'a' | 'b' }) {
 }
 
 const pill = () => document.querySelector<HTMLElement>('button > span[aria-hidden]')!;
-/** A few animation frames: well inside the pill's 0.25s spring. */
+/** A few animation frames: well inside the pill's 200ms slide. */
 const frames = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 60)));
 /** How far left or right of its option the pill is drawn. */
 const offset = () => Number(/translate(?:3d|X)?\((-?[\d.]+)px/.exec(pill().style.transform)?.[1] ?? 0);

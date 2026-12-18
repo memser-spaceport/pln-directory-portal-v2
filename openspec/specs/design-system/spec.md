@@ -91,6 +91,8 @@ The labels SHALL share one grid cell in `common/TextSwap` (LAB-3481). The contro
 
 The indicator of `common/Tabs` and the pill of `ui/PillSwitch` SHALL slide to the option pressed in 200ms, ease-in-out (LAB-3481). `PillSwitch` SHALL use `TAB_INDICATOR_SLIDE` from `components/common/Tabs/indicatorMotion.ts`. `Tabs.module.scss` SHALL use the same duration and easing. With reduced motion the pill SHALL jump. Each switch SHALL keep its own pill, roles, labels and keyboard behavior.
 
+The Alignment Assets profile SHALL use `PillSwitch` for Balance History and Snapshot history. Balance History SHALL remain the default.
+
 #### Scenario: Switching the All Events view
 
 - **WHEN** the visitor presses Map in List · Schedule · Map

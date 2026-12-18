@@ -64,8 +64,8 @@ const renderRow = (applyUrl: string | null, apply?: RowApplyProps) =>
     />,
   );
 
-/* LAB-3481: View job that leaves the page (the Home feed) is a real link with the chevron morph. View job that opens
-   the drawer on this page (the board) stays a button with no morph. */
+/* LAB-3481: View job that leaves the page (the Home feed) is a real link with the static chevron. View job that opens
+   the drawer on this page (the board) stays a button with no chevron. */
 describe('View job', () => {
   const onViewJob = jest.fn();
   beforeEach(() => onViewJob.mockClear());
@@ -97,7 +97,7 @@ describe('View job', () => {
     expect(onViewJob).toHaveBeenCalledTimes(1);
   });
 
-  it('stays a button with no morph when it opens the drawer on this page', () => {
+  it('stays a button with no chevron when it opens the drawer on this page', () => {
     renderRow(null, { onApply: jest.fn(), memberUid: 'm1', onViewJob });
     expect(screen.queryByRole('link', { name: 'View job' })).not.toBeInTheDocument();
     const button = screen.getByRole('button', { name: 'View job' });

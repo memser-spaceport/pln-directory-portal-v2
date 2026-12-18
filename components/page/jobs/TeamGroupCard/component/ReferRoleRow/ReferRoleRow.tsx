@@ -65,7 +65,7 @@ export interface RowApplyProps {
   /**
    * True when View job leaves for the job page in a new tab (the Home feed) rather than opening a drawer here.
    * Then View job and the title are real links to `/jobs/openings/<uid>` with `target="_blank"`, `onViewJob` only
-   * records the click, and View job carries the chevron morph (LAB-3481): it is for links that leave the page.
+   * records the click, and View job carries the static chevron (LAB-3481): it is for links that leave the page.
    */
   viewJobLeavesPage?: boolean;
 }

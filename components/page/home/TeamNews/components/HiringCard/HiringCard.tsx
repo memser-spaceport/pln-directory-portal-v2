@@ -155,7 +155,7 @@ export function HiringCard({
                 onApply: NEVER_APPLIES_FROM_THE_FEED,
                 memberUid: currentUser?.uid,
                 onViewJob: (target) => recordViewJob(target.role, index),
-                /* View job is a link to the job page in a new tab, with the chevron morph (LAB-3481). */
+                /* View job is a link to the job page in a new tab, with the static chevron (LAB-3481). */
                 viewJobLeavesPage: true,
               }}
             />

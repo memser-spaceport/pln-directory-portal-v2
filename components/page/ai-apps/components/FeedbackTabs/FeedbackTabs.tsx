@@ -1,7 +1,7 @@
 'use client';
 
-import { clsx } from 'clsx';
 import { CommentIcon } from '@/components/icons';
+import { PillSwitch } from '@/components/ui/PillSwitch';
 
 import s from './FeedbackTabs.module.scss';
 
@@ -23,28 +23,28 @@ type Props = {
  */
 export function FeedbackTabs({ active, commentCount, onSelect }: Props) {
   return (
-    <div className={s.root} role="tablist" aria-label="Feedback on this app">
-      {/* Feedback first: it's the primary door (prototype ai-apps-comments). */}
-      <button
-        type="button"
-        role="tab"
-        aria-selected={active === 'feedback'}
-        className={clsx(s.tab, active === 'feedback' && s.active)}
-        onClick={() => onSelect('feedback')}
-      >
-        Feedback
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={active === 'comment'}
-        className={clsx(s.tab, active === 'comment' && s.active)}
-        onClick={() => onSelect('comment')}
-      >
-        <CommentIcon />
-        Comments
-        {commentCount > 0 && <span className={s.count}>{commentCount}</span>}
-      </button>
-    </div>
+    <PillSwitch
+      kind="tabs"
+      label="Feedback on this app"
+      options={[
+        { value: 'feedback', label: 'Feedback' },
+        {
+          value: 'comment',
+          label: (
+            <>
+              <CommentIcon />
+              Comments
+              {commentCount > 0 && <span className={s.count}>{commentCount}</span>}
+            </>
+          ),
+        },
+      ]}
+      value={active}
+      onChange={onSelect}
+      className={s.root}
+      optionClassName={s.tab}
+      activeOptionClassName={s.active}
+      pillClassName={s.pill}
+    />
   );
 }

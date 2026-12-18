@@ -474,8 +474,10 @@
 }
 
 /* A city chosen: the band becomes where you are and the way back. */
+/* 2026-12-17, "add more gap here": 24px under the header too, so the meta line doesn't sit on the
+   past bar or the first row (city and focus-area headers alike). */
 .cityHeader {
-  margin-top: 24px;
+  margin: 24px 0;
 }
 
 .back {
@@ -2244,15 +2246,6 @@
   &:hover {
     text-decoration: underline;
   }
-}
-
-/* A focus area's header (2026-12-14): what the area covers, under its name. */
-.viewDescription {
-  max-width: 640px;
-  margin: 4px 0 0;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--foreground-neutral-secondary, #455468);
 }
 
 .viewPageLink {

@@ -52,6 +52,33 @@ const FILLER: [uid: string, name: string, start: string, city: string, host: str
   ['neuro-reading-may', 'Neurotech Reading Group', '2027-05-04', 'Online', 'PL Neurotech', 'online'],
   ['singapore-ipfs-may', 'IPFS Singapore Meetup', '2027-05-06', 'Singapore', 'IPFS Foundation', 'meetup'],
   ['berlin-builders-may', 'Berlin Builders Night', '2027-05-11', 'Berlin', 'Protocol Labs', 'meetup'],
+  /* 2026-12-17, "make it so there are enough events to fill the right rail": a focus area filtered
+     to 3 events left the list far shorter than the side pane. Each area now has a dozen or so
+     upcoming, from several hosts, so Who hosts has a ranking to show. */
+  ['dhr-privacy-clinic-dec', 'Privacy Tools Clinic', '2026-12-29', 'Online', 'IPFS Foundation', 'online'],
+  ['dhr-censorship-berlin-jan', 'Censorship Resistance Meetup', '2027-01-08', 'Berlin', 'Protocol Labs', 'meetup'],
+  ['dhr-identity-workshop-jan', 'Self-Sovereign Identity Workshop', '2027-01-14', 'London', 'Filecoin Foundation', 'workshop'],
+  ['dhr-archive-sprint-jan', 'Web Archiving Sprint', '2027-01-28', 'Online', 'Filecoin Foundation', 'online'],
+  ['dhr-lisbon-privacy-feb', 'Privacy Builders Lisbon', '2027-02-03', 'Lisbon', 'IPFS Foundation', 'meetup'],
+  ['dhr-journalists-feb', 'Secure Publishing for Journalists', '2027-02-10', 'New York', 'Filecoin Foundation', 'workshop'],
+  ['dhr-reading-feb', 'Digital Rights Reading Group', '2027-02-18', 'Online', 'Protocol Labs', 'online'],
+  ['dhr-paris-mar', 'Data Sovereignty Roundtable', '2027-03-10', 'Paris', 'Protocol Labs', 'workshop'],
+  ['dhr-tokyo-identity-mar', 'Decentralized Identity Tokyo', '2027-03-30', 'Tokyo', 'IPFS Foundation', 'meetup'],
+  ['dhr-reading-apr', 'Digital Rights Reading Group', '2027-04-14', 'Online', 'Protocol Labs', 'online'],
+  ['dhr-sf-privacy-apr', 'Privacy Engineering Night', '2027-04-27', 'San Francisco', 'IPFS Foundation', 'meetup'],
+  ['neuro-bci-sf-jan', 'BCI Builders Night', '2027-01-13', 'San Francisco', 'PL Neurotech', 'meetup'],
+  ['neuro-data-workshop-jan', 'Open Neurodata Workshop', '2027-01-27', 'Berlin', 'PL Neurotech', 'workshop'],
+  ['neuro-nyc-feb', 'Neurotech Founders Dinner', '2027-02-17', 'New York', 'PL Venture', 'meetup'],
+  ['neuro-reading-mar', 'Neurotech Reading Group', '2027-03-03', 'Online', 'PL Neurotech', 'online'],
+  ['neuro-desci-mar', 'Neuroscience x DeSci', '2027-03-24', 'Online', 'DeSci Labs', 'online'],
+  ['neuro-lisbon-apr', 'Neurotech Salon Lisbon', '2027-04-07', 'Lisbon', 'PL Neurotech', 'meetup'],
+  ['neuro-reading-apr', 'Neurotech Reading Group', '2027-04-21', 'Online', 'PL Neurotech', 'online'],
+  ['eg-public-goods-jan', 'Public Goods Funding Call', '2027-01-20', 'Online', 'Protocol Labs', 'online'],
+  ['eg-dao-paris-mar', 'DAO Operators Meetup', '2027-03-17', 'Paris', 'Protocol Labs', 'meetup'],
+  ['eg-mechanism-apr', 'Mechanism Design Workshop', '2027-04-28', 'Berlin', 'DeSci Labs', 'workshop'],
+  ['ai-agents-online-jan', 'Agents Office Hours', '2027-01-22', 'Online', 'Protocol Labs', 'online'],
+  ['ai-london-mar', 'AI Builders Night London', '2027-03-12', 'London', 'Filecoin Foundation', 'meetup'],
+  ['ai-robotics-tokyo-may', 'Robotics Demo Night Tokyo', '2027-05-13', 'Tokyo', 'PL Venture', 'meetup'],
 ];
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -192,7 +219,19 @@ const EVENT_FOCUS: Record<string, string[]> = {
   'privacy-workshop-mar': ['Digital Human Rights'],
   'ipfs-meetup-berlin-dec': ['Digital Human Rights'],
   'tokyo-ipfs-jan': ['Digital Human Rights'],
+  // 2026-12-17 fillers: by their uid prefix (dhr-, neuro-, eg-, ai-); see FILLER.
 };
+const PREFIX_FOCUS: [prefix: string, area: string][] = [
+  ['dhr-', 'Digital Human Rights'],
+  ['neuro-', 'Neurotech'],
+  ['eg-', 'Economies & Governance'],
+  ['ai-', 'AI & Robotics'],
+];
+FILLER.forEach(([uid]) => {
+  if (EVENT_FOCUS[uid]) return;
+  const hit = PREFIX_FOCUS.find(([p]) => uid.startsWith(p));
+  if (hit) EVENT_FOCUS[uid] = [hit[1]];
+});
 
 export const focusAreasOf = (uid: string) => EVENT_FOCUS[uid] ?? [];
 

@@ -9,6 +9,7 @@ import { venueOf } from '../event-drawer-redesign/format';
 import local from '../home-refactor/HomeRefactorPrototype.module.scss';
 import { day, month } from '../member-events-going/EventRow';
 
+import { hasRealLogo, hostLogo } from './hostLogos';
 import { FOCUS_COLORS, type CalEvent } from './mocks';
 import s from './SidePlaces.module.scss';
 
@@ -49,6 +50,12 @@ export interface FollowItem {
   locked?: boolean;
 }
 
+/** A team in Who hosts: how many of the events in view it hosts. */
+export interface HostSummary {
+  name: string;
+  count: number;
+}
+
 export function SidePlaces({
   memberCity,
   nearEvents,
@@ -62,6 +69,9 @@ export function SidePlaces({
   onPickFollow,
   browseHref,
   onCreate,
+  hosts,
+  onPickHost,
+  contributorsHref,
 }: {
   memberCity: string | null;
   /** The next events in the member's city; null when Near you doesn't apply. */
@@ -81,6 +91,11 @@ export function SidePlaces({
   browseHref: string;
   /** Opens Create a calendar. */
   onCreate: () => void;
+  /** Who hosts the events in view, most first; none = no card. */
+  hosts?: HostSummary[];
+  onPickHost?: (name: string) => void;
+  /** The Event contributors page. */
+  contributorsHref?: string;
 }) {
   const goingShown = goingEvents.slice(0, 3);
   return (
@@ -121,7 +136,8 @@ export function SidePlaces({
           </Link>
         </div>
         {following.length === 0 && (
-          <p className={s.empty}>Follow a focus area or a city to hear when a new event matches.</p>
+          /* Empty (2026-12-17): one line, as the card's other empties; Browse and Create a calendar are its doors. */
+          <p className={s.empty}>No calendars yet. Follow one to hear when a new event matches.</p>
         )}
         <ul className={s.rows}>
           {following.map((f) => {
@@ -201,6 +217,48 @@ export function SidePlaces({
         </section>
       )}
 
+      {/* Who hosts, back in the pane (2026-12-17; it lived here 12-08 to 12-10, then became the
+          contributors section under the list). It follows the list: with a focus area or a city
+          picked, it ranks the teams behind those events. A row filters the list to that host. */}
+      {hosts && hosts.length > 0 && (
+        <section className={s.card} aria-labelledby="side-hosts">
+          <h2 id="side-hosts" className={clsx(s.title, s.titleIcon)}>
+            <PeopleGlyph />
+            Who hosts
+          </h2>
+          <ul className={s.rows}>
+            {hosts.map((h) => (
+              <li key={h.name}>
+                <button
+                  type="button"
+                  className={clsx(s.row, s.hostRow)}
+                  onClick={() => onPickHost?.(h.name)}
+                  aria-label={`${h.name}, ${h.count} ${h.count === 1 ? 'event' : 'events'}`}
+                >
+                  {/* A team's mark: the rounded square every team list in the product uses. */}
+                  <img
+                    className={clsx(s.teamLogo, hasRealLogo(h.name) && s.logoOnDark)}
+                    src={hostLogo(h.name)}
+                    alt=""
+                    width={28}
+                    height={28}
+                  />
+                  <span className={s.name}>{h.name}</span>
+                  <span className={s.count}>
+                    {h.count} {h.count === 1 ? 'event' : 'events'}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {contributorsHref && (
+            <Link href={contributorsHref} className={s.link}>
+              See all contributors
+            </Link>
+          )}
+        </section>
+      )}
+
       {askLocation && (
         <section className={s.card} aria-label="Events near you">
           <h2 className={s.title}>See events near you</h2>
@@ -259,6 +317,22 @@ function BellGlyph() {
     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden className={s.titleGlyph}>
       <path d="M4 11.5V7.5a4 4 0 1 1 8 0v4l1 1H3l1-1Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
       <path d="M6.5 14h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Who hosts' mark, drawn to the pair's rules (14px box, 1.5 stroke, heading ink). */
+function PeopleGlyph() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden className={s.titleGlyph}>
+      <circle cx="6" cy="5.5" r="2.25" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M2 13c.4-2.2 2-3.5 4-3.5s3.6 1.3 4 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <path
+        d="M10.5 3.5a2.25 2.25 0 0 1 0 4.25M12 9.75c1 .5 1.7 1.6 2 3.25"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }

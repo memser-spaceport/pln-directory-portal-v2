@@ -95,3 +95,9 @@ The indicator of `common/Tabs` and the pill of `ui/PillSwitch` SHALL slide to th
 
 - **WHEN** the visitor presses Map in List · Schedule · Map
 - **THEN** the white pill slides to Map in 200ms, ease-in-out, as the line tabs' underline does
+
+#### Scenario: Switching the Trust Holdings NAV view
+
+- **WHEN** the visitor presses Table View in the "NAV view" group (Monthly Graph | Table View)
+- **THEN** the white pill of `PillSwitch` slides to Table View
+- **AND** the buttons stay toggle buttons with `aria-pressed`

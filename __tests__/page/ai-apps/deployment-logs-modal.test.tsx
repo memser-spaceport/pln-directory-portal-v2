@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 
 import { DeploymentLogsModal } from '@/components/page/ai-apps/AiAppsPage/components/DeploymentLogsModal';
 import { AiApp, AiAppFetchErrorKind, AiAppLogEvent } from '@/services/ai-apps/ai-apps.service';
@@ -7,6 +7,7 @@ import { AiApp, AiAppFetchErrorKind, AiAppLogEvent } from '@/services/ai-apps/ai
 const mockAnalytics = {
   onDeploymentLogsTabSwitched: jest.fn(),
   onDeploymentLogsExported: jest.fn(),
+  onEnvironmentSelected: jest.fn(),
 };
 jest.mock('@/analytics/ai-apps.analytics', () => ({
   useAiAppsAnalytics: () => mockAnalytics,
@@ -94,6 +95,25 @@ describe('DeploymentLogsModal', () => {
 
     render(<DeploymentLogsModal app={buildApp({ status: 'ERROR' })} onClose={onClose} />);
     expect(screen.getByRole('tab', { name: /build/i })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('keeps Preview absent when unavailable', () => {
+    render(<DeploymentLogsModal app={buildApp()} onClose={onClose} />);
+    const environments = within(screen.getByRole('group', { name: 'Log environment' }));
+    expect(environments.getByRole('button', { name: 'Production', pressed: true })).toBeInTheDocument();
+    expect(environments.queryByRole('button', { name: 'Preview' })).not.toBeInTheDocument();
+  });
+
+  it('moves the pill to Preview and reports the environment change once', () => {
+    render(<DeploymentLogsModal app={buildApp({ canViewPreview: true })} onClose={onClose} />);
+    const environments = within(screen.getByRole('group', { name: 'Log environment' }));
+    const preview = environments.getByRole('button', { name: 'Preview', pressed: false });
+    fireEvent.click(preview);
+    fireEvent.click(preview);
+    expect(preview).toHaveAttribute('aria-pressed', 'true');
+    expect(preview.querySelector('span[aria-hidden="true"]')).toBeInTheDocument();
+    expect(mockAnalytics.onEnvironmentSelected).toHaveBeenCalledTimes(1);
+    expect(mockAnalytics.onEnvironmentSelected).toHaveBeenCalledWith({ environment: 'preview', surface: 'logs' });
   });
 
   it('marks where the newest-first list crosses into an earlier deployment', () => {

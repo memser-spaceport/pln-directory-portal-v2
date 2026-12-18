@@ -92,6 +92,10 @@ When Production has nothing deployed and no draft to set up, and the viewer may 
 - **WHEN** a viewer who may open its Preview opens the app page
 - **THEN** Production is selected
 
+### Requirement: The app feedback drawer uses the shared switch
+
+The app feedback drawer SHALL use `PillSwitch` for Feedback and Comments. The Comments tab SHALL keep its count when the count is greater than zero.
+
 ### Requirement: The manage menu follows canManage and canDelete
 
 The AI Apps grid and the app page SHALL show the manage menu when the app payload has `canManage` true, including when the viewer is an app admin. The menu SHALL hide Delete app when `canDelete` is false. Deployment settings SHALL hide Tear down when `canDelete` is false. When `canDelete` is absent, Delete app and Tear down SHALL stay available.
@@ -103,7 +107,13 @@ The AI Apps grid and the app page SHALL show the manage menu when the app payloa
 - **THEN** Manage access is available
 - **AND** Delete app is not shown
 
+### Requirement: Deployment logs use the shared environment switch
+
+The logs modal SHALL use `PillSwitch` for Production and Preview. Preview SHALL remain hidden when the existing app payload does not allow it.
+
 ### Requirement: Manage access edits the production audience
+
+The Deployment settings and Manage access environment rows SHALL use the shared `PillSwitch`. They SHALL keep their existing disabled states and environment callbacks.
 
 On the Production tab, Manage access SHALL show policies, permissions, and named members, with its own Save. That Save SHALL send only those three lists. Preview SHALL NOT show that section. The App admins section SHALL show only when `canDelete` is true. App admin search SHALL use the same member search as the private list.
 
@@ -112,3 +122,7 @@ On the Production tab, Manage access SHALL show policies, permissions, and named
 - **WHEN** a manager saves the audience section
 - **THEN** the request body has policy codes, permission codes, and member uids
 - **AND** the private-list save is a separate request
+
+### Requirement: Shared view switches on the app page and feedback form
+
+The app page SHALL use `PillSwitch` for Production and Preview (LAB-3481). The feedback form SHALL use `PillSwitch` for Rich and Markdown. Each switch SHALL use the shared slide and move at once with reduced motion. The switch SHALL NOT change access to Preview or the feedback draft.

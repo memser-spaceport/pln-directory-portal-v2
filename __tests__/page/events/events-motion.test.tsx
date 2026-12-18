@@ -122,7 +122,8 @@ const motionOf = (el: Element | null) => JSON.parse(el?.getAttribute('data-motio
 const tabButton = (name: RegExp) =>
   within(screen.getByRole('group', { name: 'Contributors' })).getByRole('button', { name });
 const pills = (within: ParentNode = document) => Array.from(within.querySelectorAll('[data-motion*="layoutId"]'));
-const SPRING = { type: 'spring', duration: 0.25, bounce: 0 };
+/* LAB-3481: every pill slides like common/Tabs' indicator (TAB_INDICATOR_SLIDE). */
+const SLIDE = { duration: 0.2, ease: 'easeInOut' };
 const grid = () => screen.getByRole('list') as HTMLUListElement;
 const cards = () => within(grid()).getAllByRole('listitem');
 /** Which cards rise in, as [index, delay]. */
@@ -134,11 +135,11 @@ const rising = () =>
 const setSearch = (value: string) => act(() => useContributorsFilterStore.getState().setParam('search', value));
 
 describe('the People | Teams pill', () => {
-  it('is one element in the pressed tab, on a 0.25s spring with no bounce, and follows the tab', () => {
+  it('is one element in the pressed tab, in 200ms ease-in-out, and follows the tab', () => {
     render(page());
     expect(pills()).toHaveLength(1);
     expect(tabButton(/^People/)).toContainElement(pills()[0] as HTMLElement);
-    expect(motionOf(pills()[0])).toEqual({ layoutId: expect.stringMatching(/^pill-switch-/), transition: SPRING });
+    expect(motionOf(pills()[0])).toEqual({ layoutId: expect.stringMatching(/^pill-switch-/), transition: SLIDE });
     expect(pills()[0].className).toContain('viewPill');
     expect(tabButton(/^People/)).toHaveAttribute('aria-pressed', 'true');
     expect(tabButton(/^People/)).not.toHaveAttribute('role');
@@ -178,7 +179,7 @@ describe('the All Events view switch', () => {
   );
   const viewTab = (name: string) => within(screen.getByRole('tablist', { name: 'View' })).getByRole('tab', { name });
 
-  it('keeps its tabs, with one sliding pill in the selected one, on the spring', () => {
+  it('keeps its tabs, with one sliding pill in the selected one, in 200ms ease-in-out', () => {
     const onViewChange = jest.fn();
     const { rerender } = render(toolbar({ onViewChange }));
     const switchEl = screen.getByRole('tablist', { name: 'View' });
@@ -199,7 +200,7 @@ describe('the All Events view switch', () => {
     expect(viewTab('List').querySelector('svg')).not.toBeNull();
     expect(motionOf(pills(switchEl)[0])).toEqual({
       layoutId: expect.stringMatching(/^pill-switch-/),
-      transition: SPRING,
+      transition: SLIDE,
     });
 
     fireEvent.click(viewTab('Map'));
@@ -274,7 +275,7 @@ describe('the When underline', () => {
     expect(whenTab(/Live/)).toContainElement(pills(when())[0] as HTMLElement);
     expect(motionOf(pills(when())[0])).toEqual({
       layoutId: expect.stringMatching(/^pill-switch-/),
-      transition: { duration: 0.2, ease: 'easeInOut' },
+      transition: SLIDE,
     });
 
     fireEvent.click(whenTab(/Past/));

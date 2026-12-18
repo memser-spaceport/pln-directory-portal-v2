@@ -2,6 +2,9 @@
 
 import React, { useState } from 'react';
 import clsx from 'clsx';
+
+import { PillSwitch } from '@/components/ui/PillSwitch';
+
 import { ISLANDS } from '../data/islands';
 import type { PortfolioTile } from '../data/portfolio';
 import { displayNameOf } from '../data/directoryUrl';
@@ -43,47 +46,38 @@ export const PortfolioPanel = <T extends PortfolioTile>({
 }: Props<T>) => {
   const [view, setView] = useState<PortfolioView>('map');
 
-  const header = (
-    <div className={s.panelHeader}>
-      <div className={s.panelSwitch} role="group" aria-label="Portfolio view">
-        {VIEWS.map((v) => (
-          <button
-            key={v.value}
-            type="button"
-            aria-pressed={view === v.value}
-            className={clsx(s.panelTab, { [s.panelTabOn]: view === v.value })}
-            onClick={() => {
-              if (v.value === view) return;
-              setView(v.value);
-              onViewChanged?.(v.value);
-            }}
-          >
-            {v.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-
-  if (view === 'map') {
-    return (
-      <IslandsMap
-        teams={teams}
-        header={header}
-        onTileOpened={onTileOpened}
-        onProfileClicked={(logo) => onProfileClicked?.(logo, 'map')}
-      />
-    );
-  }
-
   return (
     <div className={s.islandsRoot}>
-      {header}
-      <PortfolioList
-        teams={teams}
-        onProfileClicked={(logo) => onProfileClicked?.(logo, 'list')}
-        onShowAllToggled={onShowAllToggled}
-      />
+      <div className={s.panelHeader}>
+        <PillSwitch
+          kind="toggle"
+          label="Portfolio view"
+          options={VIEWS}
+          value={view}
+          onChange={(next) => {
+            if (next === view) return;
+            setView(next);
+            onViewChanged?.(next);
+          }}
+          className={s.panelSwitch}
+          optionClassName={s.panelTab}
+          activeOptionClassName={s.panelTabOn}
+          pillClassName={s.panelPill}
+        />
+      </div>
+      {view === 'map' ? (
+        <IslandsMap
+          teams={teams}
+          onTileOpened={onTileOpened}
+          onProfileClicked={(logo) => onProfileClicked?.(logo, 'map')}
+        />
+      ) : (
+        <PortfolioList
+          teams={teams}
+          onProfileClicked={(logo) => onProfileClicked?.(logo, 'list')}
+          onShowAllToggled={onShowAllToggled}
+        />
+      )}
     </div>
   );
 };

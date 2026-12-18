@@ -50,6 +50,10 @@ jest.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams('dialog=signup'),
 }));
 
+/** The parts that enter and leave. A `PillSwitch` pill (the Updates view switch, LAB-3481) has a `layoutId`: it slides
+ * between options and has no entrance, so it is checked on its own. */
+const entering = () => mockMotion.filter((props) => !props.layoutId);
+
 const panel = () => (
   <UpdatesPanel open notifications={[]} unreadCount={0} onClose={jest.fn()} onMarkAsRead={jest.fn()} />
 );
@@ -93,17 +97,19 @@ describe('header framer-motion under reduced motion (LAB-3652)', () => {
   ])('the %s appears and leaves at once', (_, element) => {
     mockReduced = true;
     render(element());
-    expect(mockMotion.length).toBeGreaterThan(0);
-    for (const props of mockMotion) {
+    expect(entering().length).toBeGreaterThan(0);
+    for (const props of entering()) {
       expect(props.initial).toBe(false);
       expect(props.transition.duration).toBe(0);
       expect(props.transition.delay ?? 0).toBe(0);
     }
+    // A switch's pill jumps instead of sliding.
+    for (const props of mockMotion.filter((p) => p.layoutId)) expect(props.transition.duration).toBe(0);
   });
 
   it('otherwise the updates panel fades and scales in over 150ms', () => {
     render(panel());
-    expect(mockMotion.map((p) => [p.initial, p.transition])).toEqual([
+    expect(entering().map((p) => [p.initial, p.transition])).toEqual([
       [{ opacity: 0 }, { duration: 0.15 }],
       [
         { opacity: 0, scale: 0.95, y: -10 },

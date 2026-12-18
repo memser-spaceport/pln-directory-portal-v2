@@ -1,11 +1,11 @@
 'use client';
 
-import clsx from 'clsx';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import { type DigestEmailAction, digestEmailLinkType, useDigestEmailAnalytics } from '@/analytics/digest.analytics';
 import { Button } from '@/components/common/Button';
+import { PillSwitch } from '@/components/ui/PillSwitch';
 import { saveDigestEmailSettings } from '@/services/digest/digest.service';
 import type {
   DigestEmailSettings as Settings,
@@ -179,38 +179,40 @@ export function DigestEmailSettings({ token, initial, linkType, to, isLoggedIn }
             <span className={s.rowLabel} id="digest-email-on">
               Digest email
             </span>
-            <div className={s.segmented} role="group" aria-labelledby="digest-email-on">
-              {[true, false].map((on) => (
-                <button
-                  key={String(on)}
-                  type="button"
-                  className={clsx(s.segment, settings.enabled === on && s.segmentOn)}
-                  aria-pressed={settings.enabled === on}
-                  onClick={() => save({ enabled: on, frequency: settings.frequency }, 'controls')}
-                >
-                  {on ? 'On' : 'Off'}
-                </button>
-              ))}
-            </div>
+            <PillSwitch
+              kind="toggle"
+              labelledBy="digest-email-on"
+              options={[
+                { value: 'on', label: 'On' },
+                { value: 'off', label: 'Off' },
+              ]}
+              value={settings.enabled ? 'on' : 'off'}
+              onChange={(on) => save({ enabled: on === 'on', frequency: settings.frequency }, 'controls')}
+              className={s.segmented}
+              optionClassName={s.segment}
+              activeOptionClassName={s.segmentOn}
+              pillClassName={s.segmentPill}
+            />
           </div>
           <div className={s.row}>
             <span className={s.rowLabel} id="digest-email-frequency">
               How often
             </span>
-            <div className={s.segmented} role="group" aria-labelledby="digest-email-frequency">
-              {(['daily', 'weekly'] as const).map((frequency) => (
-                <button
-                  key={frequency}
-                  type="button"
-                  className={clsx(s.segment, settings.frequency === frequency && s.segmentOn)}
-                  aria-pressed={settings.frequency === frequency}
-                  disabled={!settings.enabled}
-                  onClick={() => save({ enabled: true, frequency }, 'controls')}
-                >
-                  {frequency === 'daily' ? 'Daily' : 'Weekly'}
-                </button>
-              ))}
-            </div>
+            <PillSwitch
+              kind="toggle"
+              labelledBy="digest-email-frequency"
+              options={(['daily', 'weekly'] as const).map((frequency) => ({
+                value: frequency,
+                label: frequency === 'daily' ? 'Daily' : 'Weekly',
+                disabled: !settings.enabled,
+              }))}
+              value={settings.frequency}
+              onChange={(frequency) => save({ enabled: true, frequency }, 'controls')}
+              className={s.segmented}
+              optionClassName={s.segment}
+              activeOptionClassName={s.segmentOn}
+              pillClassName={s.segmentPill}
+            />
           </div>
         </fieldset>
 

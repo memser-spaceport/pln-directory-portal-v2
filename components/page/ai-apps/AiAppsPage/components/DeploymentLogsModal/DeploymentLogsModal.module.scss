@@ -59,6 +59,31 @@
   white-space: nowrap;
 }
 
+.environment {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.environmentOption {
+  padding: 0 6px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 13px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.environmentOptionActive {
+  color: var(--foreground-brand-primary, #1b4dff);
+}
+
+.environmentPill {
+  background: var(--background-brand-subtle, rgba(27, 77, 255, 0.08));
+}
+
 .status {
   flex-shrink: 0;
   padding: 1px 8px;

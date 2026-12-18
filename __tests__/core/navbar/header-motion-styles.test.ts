@@ -39,7 +39,7 @@ const FILES: Record<string, Record<string, string>> = {
     '.viewAllLink': 'color 0.15s ease',
   },
   [`${C}/UpdatesPanel/ViewSwitch/ViewSwitch.module.scss`]: {
-    '.segmentedBtn': 'background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease',
+    '.segmentedBtn': 'color 0.15s ease',
   },
   [`${C}/UpdatesPanel/HeaderSearch/HeaderSearch.module.scss`]: {
     '.searchToggle': 'background 0.12s ease, border-color 0.12s ease, color 0.12s ease',

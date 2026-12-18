@@ -32,6 +32,7 @@ Treat this repository as a **Next.js frontend monolith** using the App Router.
   - `components/common/`: shared building blocks (`Badge`, `Button`, `Modal`, `Tabs`, ...)
   - `components/form/`: form-specific building blocks
   - Use `common/TextSwap` to keep the width of controls whose labels change (LAB-3481).
+  - Tab rows use `common/Tabs`; segmented pill switches use `ui/PillSwitch`. `PillSwitch` uses `TAB_INDICATOR_SLIDE` (`common/Tabs/indicatorMotion.ts`), which matches the CSS timing of `Tabs.module.scss` (LAB-3481).
   - `components/icons/`: icon components
   - Use `common/ArrowMorph` (a static chevron, no animation) on links that leave the page, not on buttons that open content on the same page (LAB-3481).
 - `services/`

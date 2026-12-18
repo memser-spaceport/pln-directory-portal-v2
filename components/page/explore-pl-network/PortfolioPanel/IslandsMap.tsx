@@ -134,13 +134,11 @@ const phoneTiles = <T extends PortfolioTile>(logos: T[], perRow: number) => {
 type Props<T extends PortfolioTile> = {
   /** The merged teams as tiles, in fallback-file order. */
   teams: T[];
-  /** Controls drawn inside the black box, above the map (the Map / List switch). */
-  header?: React.ReactNode;
   onTileOpened?: (logo: T) => void;
   onProfileClicked?: (logo: T) => void;
 };
 
-export const IslandsMap = <T extends PortfolioTile>({ teams, header, onTileOpened, onProfileClicked }: Props<T>) => {
+export const IslandsMap = <T extends PortfolioTile>({ teams, onTileOpened, onProfileClicked }: Props<T>) => {
   const [ref, { width }] = useMeasure<HTMLDivElement>();
   const [focus, setFocus] = useState<IslandId | null>(null);
   const [year, setYear] = useState(CURRENT_YEAR);
@@ -184,8 +182,7 @@ export const IslandsMap = <T extends PortfolioTile>({ teams, header, onTileOpene
   };
 
   return (
-    <div className={s.islandsRoot} ref={ref}>
-      {header}
+    <div ref={ref}>
       <div className={s.islandsStage}>
         {focus && (
           <button type="button" className={s.islandsClose} onClick={() => setFocus(null)}>

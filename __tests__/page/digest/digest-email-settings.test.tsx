@@ -142,6 +142,21 @@ describe('DigestEmailSettings', () => {
     expect(saveDigestEmailSettings).not.toHaveBeenCalled();
   });
 
+  it('names each switch by its row label and slides one pill per switch (LAB-3481)', async () => {
+    open({ linkType: 'manage' });
+    const onOff = screen.getByRole('group', { name: 'Digest email' });
+    const often = screen.getByRole('group', { name: 'How often' });
+    const pillOf = (group: HTMLElement) => group.querySelectorAll('button > span[aria-hidden]');
+    expect(pillOf(onOff)).toHaveLength(1);
+    expect(pillOf(onOff)[0].parentElement).toHaveTextContent('On');
+    expect(pillOf(often)[0].parentElement).toHaveTextContent('Daily');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Weekly' }));
+    expect(await screen.findByRole('button', { name: 'Weekly' })).toHaveAttribute('aria-pressed', 'true');
+    expect(pillOf(often)).toHaveLength(1);
+    expect(pillOf(often)[0].parentElement).toHaveTextContent('Weekly');
+  });
+
   it('keeps the old settings when a save fails, and Try again repeats it', async () => {
     saveDigestEmailSettings.mockRejectedValueOnce(new Error('down'));
     open({ linkType: 'unsubscribe' });

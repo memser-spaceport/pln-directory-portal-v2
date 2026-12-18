@@ -443,9 +443,12 @@
   }
 }
 
-.panelTabOn.panelTabOn {
-  background: rgba(255, 255, 255, 0.12);
+.panelTabOn {
   color: var(--Neutral-White, #fff);
+}
+
+.panelPill {
+  background: rgba(255, 255, 255, 0.12);
 }
 
 // ---- Dark list -------------------------------------------------------------------

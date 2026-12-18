@@ -174,15 +174,15 @@ Each event row SHALL show "N going" after the location when N is 1 or more (LAB-
 - **WHEN** a member opens `/`
 - **THEN** its row shows the tile "NOV 30" and "Nov 30–Dec 4"
 
-### Requirement: Links that leave the page show a chevron morph
+### Requirement: Links that leave the page show a chevron
 
-"See all N jobs", "See all N events", "See all news", "See all N updates" (the signed-out This week list's last row), the This week list's header "See all updates", and "See all N deals" SHALL end in the shared `ArrowMorph` chevron (LAB-3481). At rest it SHALL be a ›. On hover or keyboard focus it SHALL become a → in 190ms. With reduced motion it SHALL change at once. It SHALL replace the hover underline. It SHALL be hidden from assistive technology. A button that opens content on the same page SHALL NOT use the chevron.
+"See all N jobs", "See all N events", "See all news", "See all N updates" (the signed-out This week list's last row), the This week list's header "See all updates", and "See all N deals" SHALL end in the shared `ArrowMorph` chevron (LAB-3481). It SHALL be a static ›: the same at rest, on hover and on keyboard focus,, with no animation. It SHALL replace the hover underline. It SHALL be hidden from assistive technology. A button that opens content on the same page SHALL NOT use the chevron.
 
 #### Scenario: Hovering See all
 
 - **GIVEN** the sidebar shows "See all 24 jobs"
 - **WHEN** the visitor hovers it
-- **THEN** the › becomes a →, and the label has no underline
+- **THEN** the › stays a › and does not move, and the label has no underline
 
 ### Requirement: Focus-area cards
 

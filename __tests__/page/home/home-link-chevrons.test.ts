@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs';
 import path from 'path';
 
-/* LAB-3481: the Home links that leave the page end in the chevron morph; buttons that stay on the page do not. */
+/* LAB-3481: the Home links that leave the page end in the static chevron; buttons that stay on the page do not. */
 const read = (p: string) => readFileSync(path.join(process.cwd(), p), 'utf8');
 const HOME = 'components/page/home/HomeV2';
 
@@ -11,7 +11,7 @@ it.each([
   ['NetworkUpdates.tsx', 'See all news'],
   ['ThisWeekList.tsx', "'See all updates'}"],
   ['DealsSection.tsx', 'See all {total} deals'],
-])('%s: "See all" carries the morph', (file, label) => {
+])('%s: "See all" carries the chevron', (file, label) => {
   const src = read(`${HOME}/${file}`);
   expect(src).toContain("import { ArrowMorph, arrowMorphHost } from '@/components/common/ArrowMorph';");
   const at = src.lastIndexOf(label);

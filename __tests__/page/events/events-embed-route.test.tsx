@@ -83,6 +83,14 @@ it('hands the page a link to Past as it read it, and nothing of any other (LAB-3
   expect(screen.getByTestId('all-events')).toHaveAttribute('data-initial-query', '');
 });
 
+it('hands the page nothing for Past in the Schedule view, by its name or its old one (LAB-3665)', async () => {
+  for (const view of ['schedule', 'calendar']) {
+    const { unmount } = render(await route({ view, cal: 'month', when: 'past', year: '2025' }));
+    expect(screen.getByTestId('all-events')).toHaveAttribute('data-initial-query', '');
+    unmount();
+  }
+});
+
 it('stays out of search results: `/events/all` is the page to index', () => {
   expect(metadata.robots).toEqual({ index: false, follow: true });
 });

@@ -446,6 +446,11 @@ $band-inset-phone: 24px;
   &:hover {
     text-decoration: underline;
   }
+
+  /* LAB-3481: the flex gap is the space before the chevron morph. */
+  > [data-arrow-morph] {
+    margin-left: 0;
+  }
 }
 
 .newsPreviewList {
@@ -1239,6 +1244,13 @@ $band-inset-phone: 24px;
   white-space: nowrap;
 }
 
+/* LAB-3693: the team and location line under a title is cut like the title. A long location ("Greater Melbourne
+   Area, Greater Sydney Area") ran past the rail card's edge. */
+.jobText > .roleLocation {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 // newsfeed-v0/FeedActions.module.scss: the Views / Likes / Comments meta items on a story row.
 
 // Copied 1:1 from the production forum LikesButton.module.scss
@@ -1640,12 +1652,9 @@ $band-inset-phone: 24px;
   line-height: 20px;
   text-decoration: none;
 
-  svg {
-    transition: transform 0.15s ease;
-  }
-
-  &:hover svg {
-    transform: translateX(2px);
+  /* LAB-3481: the chevron morph replaces the 2px nudge. The flex gap is the space before it. */
+  > [data-arrow-morph] {
+    margin-left: 0;
   }
 }
 

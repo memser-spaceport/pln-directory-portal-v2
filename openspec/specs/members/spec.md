@@ -245,6 +245,28 @@ A URL write from before the list last matched the filters (before Back, on an ea
 - **WHEN** they turn on the same filter again
 - **THEN** the URL is written again 700ms later, the old cards dim until then, and the skeleton shows only if the list has not arrived 400ms after that write
 
+### Requirement: Picks made while the list loads
+
+A filter picked or unpicked while the list for an earlier change is still loading SHALL stay as the viewer left it: in the rail, in the URL and in the list that arrives. The filter sync SHALL write each change once, built on the last URL it wrote, and SHALL NOT read its own write back into the filters when it lands. A URL it did not write (Back, Forward, a link) SHALL still be read into the filters (LAB-3651).
+
+#### Scenario: Second topic while the first loads
+
+- **GIVEN** a visitor on `/members` on a slow connection
+- **WHEN** they tick "engineering", and tick "strategy" while the list for "engineering" is still loading
+- **THEN** both stay ticked, the URL gets `topics=engineering|strategy`, and the list that arrives is for both
+
+#### Scenario: Unpick while the pick loads
+
+- **GIVEN** a visitor on `/members` who ticked a topic whose list is still loading
+- **WHEN** they untick it and wait
+- **THEN** the URL is written without it, and the topic does not come back when the earlier list arrives
+
+#### Scenario: Back after quick picks
+
+- **GIVEN** a visitor who ticked two topics in quick succession and got their list
+- **WHEN** they press Back
+- **THEN** the rail shows the filters of the URL that Back returned to
+
 ### Requirement: Members page motion
 
 On the members page only transform and opacity SHALL animate, except the member card's hover ring (mouse only) and the filter controls' hover `border-color`, `background-color`, `color` and `filter`, all 150ms. New results and the next page of cards SHALL fade in over 150ms, all at once; the first cards of a list SHALL NOT. Search typing and keyboard actions SHALL not animate. Under reduced motion nothing SHALL animate, and the skeleton wait still applies (LAB-3650).

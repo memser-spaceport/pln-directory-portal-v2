@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { EventForm, type EventFormHandle, type EventFormProps } from '@/components/page/events/event-form/EventForm';
 import { eventFormValues } from '@/components/page/events/event-form/EventForm.fixtures';
+import { searchHosts } from '@/services/events/event-submission.service';
 import type { EventFormValues } from '@/services/events/event-submission.types';
 
 /* The assembled form: the old portal's order of sections, the Enter rule, the checks with their texts, one send. */
@@ -12,6 +13,11 @@ import type { EventFormValues } from '@/services/events/event-submission.types';
 jest.unmock('@tanstack/react-query');
 jest.mock('react-calendar', () => ({ __esModule: true, default: () => <div data-testid="calendar" /> }));
 jest.mock('@/components/form/FormEditor', () => ({ FormEditor: () => <div data-testid="editor" /> }));
+jest.mock('@/app/actions/events.actions', () => ({ revalidateAllEvents: jest.fn() }));
+jest.mock('@/services/events/event-submission.service', () => ({
+  ...jest.requireActual('@/services/events/event-submission.service'),
+  searchHosts: jest.fn(async () => []),
+}));
 
 const scrollIntoView = jest.fn();
 beforeAll(() => {
@@ -57,6 +63,7 @@ const filled: Partial<EventFormValues> = {
 };
 
 beforeEach(() => scrollIntoView.mockClear());
+afterEach(() => jest.useRealTimers());
 
 describe('sections', () => {
   it('keeps the old portal’s order on the submit page', () => {
@@ -133,7 +140,7 @@ describe('Submit Event checks', () => {
   });
 
   it('says "Co-host name is required" and "Enter a valid email" on the co-host row', async () => {
-    const { run } = open({ values: { ...filled, coHosts: [{ name: '', email: 'nope' }] } });
+    const { run } = open({ values: { ...filled, coHosts: [{ name: '', email: 'nope', link: null }] } });
     await run('submit');
     expect(screen.getByText('Co-host name is required')).toBeInTheDocument();
     expect(screen.getByText('Enter a valid email')).toBeInTheDocument();
@@ -173,6 +180,25 @@ describe('Submit Event checks', () => {
     expect(onSend).toHaveBeenCalledTimes(1);
     expect(onSend.mock.calls[0]).toEqual([expect.objectContaining({ name: 'Lisbon Meetup', venue: '' }), 'submit']);
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('sends a typed host name that matches no suggestion picked (LAB-3655)', async () => {
+    (searchHosts as jest.Mock).mockResolvedValue([
+      { kind: 'team', uid: 't1', name: 'Protocol Labs', image: null, team: null },
+    ]);
+    // LAB-3676: a fake clock, so a busy machine can't run the wait out: the suggestions come after a 300ms pause in
+    // typing and a lookup, and findByRole counts its time on the same clock. queueMicrotask stays real for React.
+    jest.useFakeTimers({ doNotFake: ['queueMicrotask'] });
+    const { run, onSend } = open({ values: { ...filled, hostName: '' } });
+    const host = screen.getByRole('combobox', { name: 'Host name' });
+    fireEvent.focus(host);
+    fireEvent.change(host, { target: { value: 'Proto Friends' } });
+    await act(() => jest.advanceTimersByTimeAsync(300));
+    expect(await screen.findByRole('option', { name: 'Protocol Labs Team' })).toBeInTheDocument();
+
+    await run('submit');
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(onSend.mock.calls[0][0]).toMatchObject({ hostName: 'Proto Friends', hostEmail: '' });
   });
 });
 

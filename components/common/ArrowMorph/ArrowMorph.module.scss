@@ -1,0 +1,23 @@
+// LAB-3481: the static chevron of a link that leaves the page. It replaces the hover underline. It does not animate.
+
+.root {
+  display: inline-block;
+  flex: none;
+  margin-left: 4px;
+  vertical-align: -3px;
+  overflow: visible;
+
+  path {
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+// The chevron replaces the underline. Tripled to beat the links' own hover rules, which are doubled.
+.host.host.host,
+.host.host.host:hover,
+.host.host.host:focus-visible {
+  text-decoration: none;
+}

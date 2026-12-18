@@ -30,6 +30,7 @@ import {
   YEAR_PARAM,
   YEAR_RECENT,
   allEventsEventHref,
+  appliedChips,
   type FilterParam,
   countAppliedFilters,
   embedQuery,
@@ -47,27 +48,31 @@ import {
   pastYears,
   readFilters,
   readPastYear,
+  readViewParam,
   readYear,
   sortPast,
   topCities,
+  viewParamValue,
 } from '@/services/events/all-events.filters';
 import { RECENT_PAST_INLINE, goingEvents, wentEvents, whoHosts } from '@/services/events/all-events.side';
 import type { AllEventsItem, AllEventsResult } from '@/services/events/all-events.types';
 import { EventsQueryKeys } from '@/services/events/constants';
+import type { ContributorCounts } from '@/services/events/contributors.types';
 import { usePrefetchEventDetail } from '@/services/events/hooks/useEventDrawerQueries';
 import { useMyPastEventUids } from '@/services/events/hooks/useMyPastEventUids';
 import { useMyUpcomingEventUids } from '@/services/events/hooks/useMyUpcomingEventUids';
 import { usePastEvents } from '@/services/events/hooks/usePastEvents';
 import { useSeenEvents } from '@/services/events/hooks/useSeenEvents';
 import { EVENTS_LIST_PATH, PAGE_ROUTES } from '@/utils/constants';
-import { HAS_EVENTS_MAP } from '@/utils/events-page';
+import { HAS_EVENTS_MAP, SHOW_EVENT_CALENDARS } from '@/utils/events-page';
+import { CalendarFollowButton } from '@/components/page/events/calendars/FollowButton/CalendarFollowButton';
 
 import { EventContributorsSection } from '@/components/page/events/contributors/EventContributorsSection';
 import { FocusPills } from '@/components/page/events/focus-areas/FocusPills';
 import { FocusPreferProvider } from '@/components/page/events/focus-areas/FocusPreferContext';
 
 import { usePastLinkLanding } from './usePastLinkLanding/usePastLinkLanding';
-import { AllEventsFilterRail, AppliedChips, appliedChips } from './AllEventsFilters';
+import { AllEventsFilterRail, AppliedChips } from './AllEventsFilters';
 import { EventsCalendar, type CalendarJump } from './calendar/EventsCalendar';
 import { parseMonthKey, type CalMode } from './calendar/weeks';
 import { AllEventsHeader } from './AllEventsHeader';
@@ -85,6 +90,10 @@ import { ShareMenu } from './ShareMenu';
 import { EventsEmpty, EventsError, EventsSkeleton } from './states';
 import { SubmitEventLink } from './SubmitEventLink';
 import { useStickyHead } from './useStickyHead/useStickyHead';
+import { ChipsSaveAsCalendar, ViewHeader } from './ViewHeader/ViewHeader';
+import { CalendarModalHost } from '@/components/page/events/calendars/CalendarModal/CalendarModal';
+import { hasAnyFilter } from '@/services/events/calendars';
+import { YourCalendarsCard } from './YourCalendarsCard/YourCalendarsCard';
 import { PAGE_MOTION, useFadeOnChange, useGlideOnChange } from './usePageMotion/usePageMotion';
 import type { AllEventsView } from './icons';
 import type { EventsWhen } from './WhenSwitch';
@@ -124,6 +133,8 @@ export interface AllEventsPageProps {
   embed?: boolean;
   /** The embed's `details=labos` (LAB-3392): an event opens on LabOS in a new tab instead of in the embed's drawer. */
   detailsOnLabOs?: boolean;
+  /** The header's "run by N teams and N people" (LAB-3654); null when they failed to load, absent in the embed. */
+  contributors?: ContributorCounts | null;
 }
 
 /** Same-origin frames can read their parent's address; another site's frame throws. */
@@ -177,6 +188,7 @@ export function AllEventsPage({
   submitInApp = false,
   embed = false,
   detailsOnLabOs = false,
+  contributors = null,
 }: AllEventsPageProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -219,7 +231,8 @@ export function AllEventsPage({
   // (LAB-3576, reversing LAB-3540 section 0.3): the pill rows are the quick filters, the rest is behind "More filters".
   const [railOpen, setRailOpen] = useState(false);
 
-  const viewParam = params.get('view') as AllEventsView | null;
+  // `view=schedule`, and the old `view=calendar`, are the Schedule view, `calendar` in the code (LAB-3665).
+  const viewParam = readViewParam(params.get('view')) as AllEventsView | null;
   const view: AllEventsView = viewParam && AVAILABLE_VIEWS.includes(viewParam) ? viewParam : 'list';
   // Month from 960px, Week below (LAB-3353; seven Month columns are too narrow under 960). `cal` in the address wins.
   // The server and the first render take Month; a phone switches to Week once mounted.
@@ -395,6 +408,8 @@ export function AllEventsPage({
   }, [openUid, touched, cardsReady]);
 
   const visibleLive = useMemo(() => filterEvents(liveItems, filters, goingUids), [liveItems, filters, goingUids]);
+  /** What "Save as calendar" starts from (LAB-3666): the filters a calendar keeps. */
+  const calendarPrefill = { focus: filters.focus, city: filters.city, host: filters.host, topic: filters.topic };
   // Past's year: kept in the address on the other tab and in Calendar, where it means nothing. With no year Past shows
   // its most recent events ("Most recent", LAB-3540); `year=all` every year.
   const pastYear = past ? readPastYear(params) : YEAR_ALL;
@@ -563,9 +578,13 @@ export function AllEventsPage({
     );
   };
 
+  // The visitor's view switches (LAB-3649): each one fades the new view in. Counted here, not read off the address, so
+  // the address catching up on load or Back and Forward fade nothing.
+  const [viewSwitches, setViewSwitches] = useState(0);
   const setView = (next: AllEventsView) => {
     if (next === view) return;
-    setParam('view', next === 'list' ? undefined : next);
+    setViewSwitches((n) => n + 1);
+    setParam('view', next === 'list' ? undefined : viewParamValue(next));
     analytics.onEventsViewChanged(next === 'calendar' ? { view: next, mode: calMode } : { view: next });
   };
   const when: EventsWhen = (view === 'calendar' ? calPast : past) ? 'past' : 'upcoming';
@@ -595,8 +614,10 @@ export function AllEventsPage({
     captureForRail();
     setRailOpen(next);
   };
-  // A change of filters, tab or year fades the events in; a view switch, the drawer or the Map's pins do not.
+  // A change of filters, tab or year fades the events in; the drawer and the Map's pins do not.
   useFadeOnChange(mainRef, `${JSON.stringify(filters)}|${past}|${pastYear}`, view !== 'map');
+  // A view switch fades the new view in (LAB-3649), the Map too.
+  useFadeOnChange(mainRef, String(viewSwitches), true, PAGE_MOTION.viewFade);
   const yearPicked = useRef(false);
   /**
    * `recent` (no `year`), `all` or a year. `events-year-changed` keeps its contract (a year or `all`): "Most recent"
@@ -738,7 +759,7 @@ export function AllEventsPage({
       referrerHost = null;
     }
     // From the address: the store only takes it in after the first render.
-    const opened = new URLSearchParams(window.location.search).get('view') as AllEventsView | null;
+    const opened = readViewParam(new URLSearchParams(window.location.search).get('view')) as AllEventsView | null;
     analytics.onEventsEmbedViewed({
       view: opened && AVAILABLE_VIEWS.includes(opened) ? opened : 'list',
       referrer_host: referrerHost,
@@ -751,8 +772,8 @@ export function AllEventsPage({
   const viewOptions = AVAILABLE_VIEWS.map((v) => ({ value: v, label: VIEW_LABEL[v] }));
 
   /**
-   * The side column's cards (LAB-3576): You're going (You went on Past), Near you, then Who hosts. Below 1200px the
-   * first two sit above the list instead (`wide` false), and Who hosts doesn't show.
+   * The side column's cards (LAB-3576): You're going (You went on Past), Your calendars (calendars on, LAB-3666), Near
+   * you, then Who hosts. Below 1200px all but Who hosts sit above the list instead (`wide` false).
    */
   const sideCards = (wide: boolean) => {
     const cards = (
@@ -768,6 +789,15 @@ export function AllEventsPage({
             }}
             onPrepare={prepare}
             onProfile={() => analytics.onEventsSideCardClicked({ card: 'going', action: 'profile' })}
+          />
+        )}
+        {SHOW_EVENT_CALENDARS && !embed && (
+          <YourCalendarsCard
+            signedIn={signedIn}
+            liveItems={liveItems}
+            todayIso={todayIso}
+            cities={filters.city}
+            onPickCity={(city) => setParam('city', encodeFilterValues([city]))}
           />
         )}
         {nearShown && (
@@ -873,9 +903,27 @@ export function AllEventsPage({
       />
     );
 
+  // Calendars on (LAB-3663): focus areas and cities picked show the view's header, except one city alone, which keeps
+  // its city header with Follow.
+  const viewShown =
+    SHOW_EVENT_CALENDARS && filters.focus.length + filters.city.length > 0 && !(scopedCity && !filters.focus.length);
   // A chosen city keeps its header, once its events are known.
   const listBands =
-    !listTop || (past && (!scopedCity || !pastLoaded)) ? null : scopedCity ? (
+    !listTop || (past && ((!scopedCity && !viewShown) || !pastLoaded)) ? null : viewShown ? (
+      <div className={s.listBands}>
+        <ViewHeader
+          view={{ focus: filters.focus, city: filters.city }}
+          events={past ? pastMatching : visible}
+          pastAsOf={past ? todayIso : undefined}
+          prefill={calendarPrefill}
+          signedIn={signedIn}
+          onBack={() => {
+            setParam('focus', undefined);
+            setParam('city', undefined);
+          }}
+        />
+      </div>
+    ) : scopedCity ? (
       <div className={s.listBands}>
         <CityHeader
           city={scopedCity}
@@ -888,6 +936,15 @@ export function AllEventsPage({
           zone={sharedZone(past ? pastMatching : visible)}
           pastAsOf={past ? todayIso : undefined}
           onBack={() => setCity(null, 'tile')}
+          follow={
+            SHOW_EVENT_CALENDARS ? (
+              <CalendarFollowButton
+                target={{ type: 'CITY', value: scopedCity }}
+                name={scopedCity}
+                signedIn={signedIn}
+              />
+            ) : undefined
+          }
         />
       </div>
     ) : null;
@@ -895,7 +952,10 @@ export function AllEventsPage({
   const content = (
     <div className={s.page}>
       <div className={s.container} ref={containerRef}>
-        <AllEventsHeader mySubmissionsHref={submitInApp && signedIn ? EVENTS_MINE_PATH : undefined} />
+        <AllEventsHeader
+          mySubmissionsHref={submitInApp && signedIn ? EVENTS_MINE_PATH : undefined}
+          contributors={contributors}
+        />
 
         {!result.ok ? (
           <div className={s.layout}>
@@ -975,7 +1035,17 @@ export function AllEventsPage({
             </div>
 
             {/* The applied filters the pill rows don't show, while the rail is closed (LAB-3576). */}
-            <AppliedChips params={params} railOpen={railOpen} past={past} onClear={clearFilters} />
+            <AppliedChips
+              params={params}
+              railOpen={railOpen}
+              past={past}
+              onClear={clearFilters}
+              extra={
+                SHOW_EVENT_CALENDARS && hasAnyFilter(calendarPrefill) ? (
+                  <ChipsSaveAsCalendar prefill={calendarPrefill} signedIn={signedIn} />
+                ) : undefined
+              }
+            />
 
             <div className={s.layout} ref={listRef}>
               <div className={s.main} ref={mainRef}>
@@ -1075,6 +1145,7 @@ export function AllEventsPage({
         frameTitle={embedFrameTitle(embedLabels)}
         onCopied={onEmbedCopied}
       />
+      {SHOW_EVENT_CALENDARS && <CalendarModalHost items={liveItems} todayIso={todayIso} />}
       {locationFrom && viewerUid && (
         <LocationDialog
           viewerUid={viewerUid}

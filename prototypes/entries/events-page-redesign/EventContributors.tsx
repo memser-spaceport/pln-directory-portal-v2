@@ -1,13 +1,12 @@
 'use client';
 
-import clsx from 'clsx';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import { resolveHost } from '../event-drawer-redesign/hostDirectory';
 
-import { PEOPLE, TAIL_TEAMS } from './contributorsMocks';
-import { hasLogoFile, hasRealLogo, hostLogo } from './hostLogos';
+import { PEOPLE, TAIL_TEAMS, teamWallLogo } from './contributorsMocks';
+import { hasLogoFile, hostLogo } from './hostLogos';
 
 import s from './EventContributors.module.scss';
 
@@ -137,12 +136,28 @@ export function EventContributors({
 }
 
 /**
- * Tiles (2026-12-14, "an alternative view … showing tiles like this but with team logos and members and
- * navigating to teams and members pages", after the R&D mock's Browse tiles: a 2×2 mosaic, a title, a
- * line, counts and a chevron). Two tiles, Teams and People; each opens its tab of the Event
- * contributors page. The teams mosaic takes the four teams with real logos (hostLogos), each on its
- * own tile (white marks on the inverted one); Demo Day's wall files are white marks for a dark wall.
+ * Tiles (2026-12-14): Teams and People, each one link to its tab of the Event contributors page.
+ *
+ * 2026-12-16 ("improve contributions section … using mobbin"): the 2x2 thumbnail, description and
+ * chevron became a preview over a footer. Four thumbnails said nothing about 67 teams or 130 people,
+ * and the descriptions repeated the section's subtitle.
+ *  - Teams: a hairline logo grid (ReadMe's and Linear's customer grids on Mobbin). Demo Day's files are
+ *    drawn white; a host with no wordmark there is its mark beside its name.
+ *  - People: a wall of faces (Meetup's Members card), each photo once.
+ *  - The last row fades out: there are more behind the link. Nothing inside the preview is a link.
+ *  - The footer has the count beside the title and how many hosted, spoke and sponsored.
  */
+const roleLine = (list: { hosted: number; spoke: number; sponsored: number }[]) =>
+  [
+    `${list.filter((c) => c.hosted > 0).length} hosted`,
+    `${list.filter((c) => c.spoke > 0).length} spoke`,
+    `${list.filter((c) => c.sponsored > 0).length} sponsored`,
+  ].join(' · ');
+
+/* Three rows at the widest layout: 4 logos or 10 faces across. Narrower cards clip the rest. */
+const LOGO_CELLS = 12;
+const FACES = 30;
+
 function ContributorTiles({
   teams,
   people,
@@ -154,33 +169,48 @@ function ContributorTiles({
   teamsHref: string;
   peopleHref: string;
 }) {
-  const logoTeams = teams.filter((t) => hasLogoFile(t.name)).slice(0, 4);
-  const teamHosts = teams.filter((t) => t.hosted > 0).length;
-  const peopleHosts = people.filter((p) => p.hosted > 0).length;
+  const logoTeams = teams.filter((t) => teamWallLogo(t.name) || hasLogoFile(t.name)).slice(0, LOGO_CELLS);
+  const faces = people.filter((p, i) => people.findIndex((o) => o.photo === p.photo) === i).slice(0, FACES);
   const tiles = [
     {
       key: 'teams',
       href: teamsHref,
       title: 'Teams',
-      line: "The teams behind the network's events, from Protocol Labs to the funds that sponsor them.",
-      meta: `${teams.length} teams · ${teamHosts} hosted an event`,
-      mosaic: logoTeams.map((t) => (
-        <span key={t.name} className={clsx(s.tileCell, s.tileLogo, hasRealLogo(t.name) && s.tileLogoDark)}>
-          <img src={hostLogo(t.name)} alt="" />
+      count: teams.length,
+      meta: roleLine(teams),
+      preview: (
+        <span className={s.logoGrid}>
+          {logoTeams.map((t) => {
+            const wordmark = teamWallLogo(t.name);
+            return (
+              <span key={t.name} className={s.logoCell}>
+                {wordmark ? (
+                  <img className={s.logoWordmark} src={wordmark} alt="" />
+                ) : (
+                  <>
+                    <img className={s.logoMark} src={hostLogo(t.name)} alt="" />
+                    <span className={s.logoName}>{t.name}</span>
+                  </>
+                )}
+              </span>
+            );
+          })}
         </span>
-      )),
+      ),
     },
     {
       key: 'people',
       href: peopleHref,
       title: 'People',
-      line: 'Members who hosted, spoke at or sponsored an event. Open a profile to see what else they do.',
-      meta: `${people.length} people · ${peopleHosts} hosted an event`,
-      mosaic: people.slice(0, 4).map((p) => (
-        <span key={p.uid} className={s.tileCell}>
-          <img src={p.photo} alt="" />
+      count: people.length,
+      meta: roleLine(people),
+      preview: (
+        <span className={s.faceGrid}>
+          {faces.map((p) => (
+            <img key={p.uid} src={p.photo} alt="" />
+          ))}
         </span>
-      )),
+      ),
     },
   ];
   return (
@@ -188,24 +218,27 @@ function ContributorTiles({
       {tiles.map((tile) => (
         <li key={tile.key}>
           <Link href={tile.href} className={s.tile}>
-            <span className={s.mosaic} aria-hidden>
-              {tile.mosaic}
+            <span className={s.preview} aria-hidden>
+              {tile.preview}
             </span>
-            <span className={s.tileText}>
-              <span className={s.tileTitle}>{tile.title}</span>
-              <span className={s.tileLine}>{tile.line}</span>
-              <span className={s.tileMeta}>{tile.meta}</span>
-            </span>
-            <span className={s.tileGo} aria-hidden>
-              <svg className={s.tileChevron} width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <path
-                  d="M6 3.5 10.5 8 6 12.5"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+            <span className={s.tileFoot}>
+              <span className={s.tileText}>
+                <span className={s.tileTitle}>
+                  {tile.title} <span className={s.tileCount}>{tile.count}</span>
+                </span>
+                <span className={s.tileMeta}>{tile.meta}</span>
+              </span>
+              <span className={s.tileGo} aria-hidden>
+                <svg className={s.tileChevron} width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <path
+                    d="M6 3.5 10.5 8 6 12.5"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
             </span>
           </Link>
         </li>

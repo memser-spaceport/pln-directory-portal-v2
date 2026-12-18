@@ -20,7 +20,8 @@ export type RailBlock =
 export interface RailSection {
   /** The section's height in the real rail, so the next section starts where the real one does. */
   height: number;
-  titleWidth: number;
+  /** The title's width; none for a section with no title (the search heading the Event contributors rail). */
+  titleWidth?: number;
   blocks: RailBlock[];
 }
 
@@ -79,11 +80,13 @@ export function FilterRailSkeleton({ sections, children, bodyClassName }: Props)
       <div className={clsx(panel.body, s.body, bodyClassName)}>
         {sections?.map((item, index) => (
           <div key={index} className={clsx(section.root, s.section)} style={{ height: item.height }}>
-            <div className={section.header}>
-              <div className={s.title}>
-                <Bone width={item.titleWidth} height={14} />
+            {item.titleWidth !== undefined && (
+              <div className={section.header}>
+                <div className={s.title}>
+                  <Bone width={item.titleWidth} height={14} />
+                </div>
               </div>
-            </div>
+            )}
             <div className={clsx(section.body, s.sectionBody)}>
               {item.blocks.map((block, blockIndex) => (
                 <Block key={blockIndex} block={block} />

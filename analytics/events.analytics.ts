@@ -21,7 +21,9 @@ export type EventDrawerSource =
   | 'add-event'
   | 'digest'
   | 'all-events'
-  | 'embed';
+  | 'embed'
+  /** A calendar's own page (LAB-3667). */
+  | 'calendar-page';
 
 /** Where the embed opens an event's details (LAB-3392): its own drawer, or LabOS in a new tab. */
 export type EmbedDetails = 'embed' | 'labos';
@@ -176,7 +178,10 @@ export const useEventsAnalytics = () => {
     captureEvent(EVENT_DRAWER_ANALYTICS.ON_EVENT_DRAWER_OPENED, { event_uid: params.eventUid, source: params.source });
   }
 
-  /** All Events (LAB-3247): the member switched view; `mode` only for the calendar. */
+  /**
+   * All Events (LAB-3247): the member switched view; `mode` only for the calendar. In every All Events event, `calendar`
+   * is the Schedule view: the value outlived its rename (LAB-3665), so the PostHog series stay one.
+   */
   function onEventsViewChanged(params: { view: 'list' | 'calendar' | 'map'; mode?: 'week' | 'month' }) {
     captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_VIEW_CHANGED, params);
   }
@@ -266,6 +271,11 @@ export const useEventsAnalytics = () => {
   /** All Events: the People or Teams tile under the List opened the Event contributors page. */
   function onEventsContributorsTileClicked(params: { tile: ContributorsTab }) {
     captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_CONTRIBUTORS_TILE_CLICKED, params);
+  }
+
+  /** All Events (LAB-3654): "N teams" or "N people" in the header's description opened the Event contributors page. */
+  function onEventsLedeContributorsClicked(params: { tab: ContributorsTab }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_LEDE_CONTRIBUTORS_CLICKED, params);
   }
 
   /** All Events (LAB-3394): the location dialog opened from Near you's rows, and a location saved there. */
@@ -371,6 +381,7 @@ export const useEventsAnalytics = () => {
     onEventsContributorsFilterApplied,
     onEventsContributorsCardClicked,
     onEventsContributorsTileClicked,
+    onEventsLedeContributorsClicked,
     onEventsLocationDialogOpened,
     onEventsLocationSaved,
     onEventGoingMarked,

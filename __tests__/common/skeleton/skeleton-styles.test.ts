@@ -16,12 +16,15 @@ const PAGES = {
   teams: 'components/page/teams/TeamsSkeleton/TeamsSkeleton.module.scss',
   projects: 'components/page/projects/ProjectsSkeleton/ProjectsSkeleton.module.scss',
   rail: 'components/common/skeleton/FilterRailSkeleton.module.scss',
+  contributors: 'components/page/events/contributors/ContributorsSkeleton.module.scss',
 };
 const WIDE = '@media (min-width: 1024px)';
 const TABLET = '@media (min-width: 768px)';
 const REDUCED = '@media (prefers-reduced-motion: reduce)';
 
-const css = (file: string) => sass.compile(path.join(root, file), { loadPaths: [root], style: 'expanded' }).css;
+// Comments dropped: a comment before a rule would read as part of its selector.
+const css = (file: string) =>
+  sass.compile(path.join(root, file), { loadPaths: [root], style: 'expanded' }).css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 type Rule = { selector: string; media: string; decls: Record<string, string> };
 
@@ -116,5 +119,92 @@ describe('page skeleton styles (LAB-3658)', () => {
     expect(decl(LIST_MODULE, '.listItem', 'width')).toBe('100%');
     expect(decl(LIST_MODULE, '.listItem', 'padding')).toBe('0 16px');
     expect(decl(LIST_MODULE, '.listItem', 'padding', WIDE)).toBe('0');
+  });
+});
+
+/**
+ * LAB-3668: the Event contributors skeleton copies the page's boxes instead of importing the page's style modules (the
+ * import pulled the events CSS into the Members, Teams and Projects routes). Each copied rule must keep its source's
+ * declarations, at the same media query, so a change to the page fails here until the skeleton follows.
+ */
+describe('Event contributors skeleton copies the page’s boxes (LAB-3668)', () => {
+  const SKELETON = PAGES.contributors;
+  const PAGE = 'components/page/events/contributors/ContributorsPage.module.scss';
+  const EVENTS = 'components/page/events/all-events/AllEventsPage.module.scss';
+  const MINE = 'components/page/events/my-submissions/MySubmissionsPage.module.scss';
+  const CARD = 'components/page/events/contributors/ContributorCard.module.scss';
+  const norm = (selector: string) => selector.replace(/\s+/g, ' ');
+
+  /** Every declaration of `from` (and the rules nested under it) in `file`, or only `props`, equals the skeleton's. */
+  const expectCopied = (file: string, from: string, to: string, props?: string[]) => {
+    const skeleton = rules(SKELETON);
+    let compared = 0;
+    for (const rule of rules(file)) {
+      const selector = norm(rule.selector);
+      const parts = selector.split(', ');
+      if (!parts.every((part) => part === from || part.startsWith(`${from} `))) continue;
+      const target = parts.map((part) => to + part.slice(from.length)).join(', ');
+      const copy = skeleton.filter((r) => norm(r.selector) === target && r.media === rule.media).at(-1);
+      for (const [property, value] of Object.entries(rule.decls)) {
+        if (props && !props.includes(property)) continue;
+        expect([target, rule.media, property, copy?.decls[property]]).toEqual([target, rule.media, property, value]);
+        compared++;
+      }
+    }
+    expect(compared).toBeGreaterThanOrEqual(props?.length ?? 1);
+  };
+
+  it('the frame: shell, rail column, content column', () => {
+    expectCopied(PAGE, '.shell', '.shell');
+    expectCopied(EVENTS, '.railWrap', '.railWrap');
+    expectCopied(PAGE, '.content', '.content');
+  });
+
+  it('Back, the heading and the lede', () => {
+    expectCopied(MINE, '.back.back', '.back.back');
+    expectCopied(PAGE, '.header', '.header');
+    expectCopied(MINE, '.title', '.title');
+    expectCopied(PAGE, '.lede', '.lede');
+  });
+
+  it('the switch, the phone bar, the result line and the grid', () => {
+    expectCopied(EVENTS, '.viewSwitch', '.tabs', ['gap', 'padding', 'border-radius', 'background']);
+    expectCopied(PAGE, '.tabs.tabs', '.tabs', ['display']);
+    expectCopied(EVENTS, '.viewBtn', '.option', ['border-radius']);
+    expectCopied(PAGE, '.mobileFilters', '.mobileFilters');
+    expectCopied(PAGE, '.resultLine', '.resultLine', ['display', 'align-items', 'margin']);
+    expectCopied(PAGE, '.grid', '.grid');
+  });
+
+  it('the card', () => {
+    expectCopied(CARD, '.card', '.card', [
+      'display',
+      'flex-direction',
+      'gap',
+      'height',
+      'padding',
+      'border',
+      'border-radius',
+      'background',
+    ]);
+    expectCopied(CARD, '.top', '.top');
+    expectCopied(CARD, '.who', '.who');
+    expectCopied(CARD, '.roles', '.roles', ['margin-top']);
+    expectCopied(CARD, '.foot', '.foot', [
+      'display',
+      'align-items',
+      'justify-content',
+      'gap',
+      'padding-top',
+      'border-top',
+    ]);
+  });
+
+  it('imports none of the page’s style modules', () => {
+    const source = fs.readFileSync(
+      path.join(root, 'components/page/events/contributors/ContributorsSkeleton.tsx'),
+      'utf8',
+    );
+    expect(source.match(/from '[^']+\.module\.scss'/g)).toEqual(["from './ContributorsSkeleton.module.scss'"]);
   });
 });

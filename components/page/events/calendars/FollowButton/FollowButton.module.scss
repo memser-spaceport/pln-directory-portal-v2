@@ -1,0 +1,19 @@
+// The prototype's follow-shared/FollowButton.module.scss (events-page-redesign, 2026-12-14): the parts the calendars use.
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  // The production primary Button's own radius (8px), not a pill.
+}
+
+// The Following check reads quieter in grey, not brand blue.
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}

@@ -5,6 +5,10 @@ import s from './AllEventsPage.module.scss';
 export type EventsWhen = 'upcoming' | 'past';
 
 const WHEN_LABEL: Record<EventsWhen, string> = { upcoming: 'Live & upcoming', past: 'Past' };
+const WHENS: EventsWhen[] = ['upcoming', 'past'];
+
+/** LAB-3649: the underline slides to the tab pressed in 200ms, ease-in-out (it moves within the row it already is). */
+const UNDERLINE_SLIDE = { duration: 0.2, ease: 'easeInOut' } as const;
 
 /**
  * "Live & upcoming | Past" (LAB-3418, the prototype's When switch): the design system's line tabs (LAB-3576, the
@@ -12,9 +16,8 @@ const WHEN_LABEL: Record<EventsWhen, string> = { upcoming: 'Live & upcoming', pa
  * wear the view switch's enclosed look, which picks how they show. Past's count comes after the page has loaded, so its tab holds the badge's room while there is none, also
  * when it fails to load: the switch keeps its width.
  *
- * The active underline slides from tab to tab (LAB-3481): it is the shared sliding `PillSwitch` (LAB-3648), the View
- * switch's, with the pill drawn as the 2px underline. With reduced motion it jumps. The tabs stay plain buttons, each
- * one in the tab order, as before.
+ * The active tab's 2px underline is one line that slides from tab to tab (LAB-3649): PillSwitch's pill, drawn as the
+ * line, so it has its own `layoutId` per switch and jumps under reduced motion.
  */
 export function WhenSwitch({
   when,
@@ -30,13 +33,7 @@ export function WhenSwitch({
     <PillSwitch
       kind="tabs"
       label="When"
-      className={s.whenSwitch}
-      optionClassName={s.scopeBtn}
-      activeOptionClassName={s.scopeBtnActive}
-      pillClassName={s.whenUnderline}
-      value={when}
-      onChange={onChange}
-      options={(['upcoming', 'past'] as EventsWhen[]).map((value) => {
+      options={WHENS.map((value) => {
         const count = counts[value];
         return {
           value,
@@ -53,6 +50,13 @@ export function WhenSwitch({
           ),
         };
       })}
+      value={when}
+      onChange={onChange}
+      className={s.whenSwitch}
+      optionClassName={s.scopeBtn}
+      activeOptionClassName={s.scopeBtnActive}
+      pillClassName={s.scopeLine}
+      transition={UNDERLINE_SLIDE}
     />
   );
 }

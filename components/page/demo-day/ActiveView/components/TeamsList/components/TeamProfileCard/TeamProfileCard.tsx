@@ -22,6 +22,7 @@ import { GiveFeedbackModal } from '@/components/page/demo-day/GiveFeedbackModal'
 import { clsx } from 'clsx';
 import { useCardVisibilityTracking } from '@/hooks/useCardVisibilityTracking';
 import { BookmarkIcon, BookmarkIconFilled, ChartIcon } from '@/components/icons';
+import { TextSwap } from '@/components/common/TextSwap';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { DemoDayActionButtons } from '@/components/page/demo-day/DemoDayActionButtons';
@@ -395,17 +396,12 @@ export const TeamProfileCard: React.FC<TeamProfileCardProps> = ({
               }}
               disabled={saveTeam.isPending || !team.uid}
             >
-              {team.saved ? (
-                <>
-                  <BookmarkIconFilled />
-                  <span>Unsave</span>
-                </>
-              ) : (
-                <>
-                  <BookmarkIcon />
-                  <span>Save</span>
-                </>
-              )}
+              {/* LAB-3481: Save and Unsave share one cell with their icons, so the button keeps its width. */}
+              <TextSwap
+                labels={['Save', 'Unsave']}
+                icons={[<BookmarkIcon key="save" />, <BookmarkIconFilled key="unsave" />]}
+                active={team.saved ? 1 : 0}
+              />
             </button>
           )}
           {canOpenDrawer && (

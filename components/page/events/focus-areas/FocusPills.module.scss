@@ -46,6 +46,10 @@
     background 0.12s ease,
     color 0.12s ease;
 
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
   &:hover {
     color: var(--foreground-neutral-primary, #0a0c11);
   }

@@ -40,6 +40,7 @@ import type { ITeamNewsItem } from '@/types/team-news.types';
 // Production Home's mobile search row and its description line, as the prototype.
 import tn from '@/components/page/home/TeamNews/TeamNews.module.scss';
 import nb from '@/components/page/home/TeamNews/components/NewsBase/NewsBase.module.scss';
+import { ArrowMorph, arrowMorphHost } from '@/components/common/ArrowMorph';
 // The Job Board "See all N …" expander: the same brand text every rail ends in.
 import jobsCss from '@/components/page/jobs/TeamGroupCard/TeamGroupCard.module.scss';
 
@@ -323,10 +324,11 @@ export function NetworkUpdates({
 
       <Link
         href={HOME_NEWS_VIEW_HREF}
-        className={clsx(jobsCss.expander, s.cutSeeAll, cut && s.cutSeeAllOnFade)}
+        className={clsx(jobsCss.expander, s.cutSeeAll, cut && s.cutSeeAllOnFade, arrowMorphHost)}
         onClick={() => homeAnalytics.onSeeAllClicked({ section: 'news' })}
       >
         See all news
+        <ArrowMorph />
       </Link>
 
       <AutoMarkNewsCommentNotification newsItemUid={activeNewsUid} />

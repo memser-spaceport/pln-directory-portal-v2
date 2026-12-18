@@ -1,0 +1,741 @@
+import React from 'react';
+import '@testing-library/jest-dom';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+import { CalendarPage, calendarEmbedPath } from '@/components/page/events/calendars/CalendarPage/CalendarPage';
+import { CalendarsPage, calendarCities } from '@/components/page/events/calendars/CalendarsPage/CalendarsPage';
+import { allEventsItem, namedHosts } from '@/services/events/all-events.fixtures';
+import { filterEvents, readFilters } from '@/services/events/all-events.filters';
+import type { AllEventsItem } from '@/services/events/all-events.types';
+import { useCalendarModalStore } from '@/services/events/calendar-modal.store';
+import type { EventCalendar, MyEventCalendars } from '@/services/events/calendars.types';
+
+/*
+ * LAB-3667: the Calendars page (`/events/calendars`) and a calendar's own page (a focus area's, or a custom calendar's),
+ * behind NEXT_PUBLIC_SHOW_EVENT_CALENDARS. Counts are All Events' own filter; Follow goes through the member's follows;
+ * the owner edits and deletes; Share copies the page's link or embeds the calendar's filters.
+ */
+
+const flags = { calendars: true };
+jest.mock('@/utils/events-page', () => ({
+  ...jest.requireActual('@/utils/events-page'),
+  get SHOW_EVENT_CALENDARS() {
+    return flags.calendars;
+  },
+}));
+
+const router = { push: jest.fn(), replace: jest.fn(), prefetch: jest.fn(), refresh: jest.fn(), back: jest.fn() };
+jest.mock('next/navigation', () => ({
+  useRouter: () => router,
+  usePathname: () => '/events/calendars',
+  useSearchParams: () => new URLSearchParams(window.location.search),
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND');
+  },
+}));
+jest.mock('next/dynamic', () => () => {
+  const Drawer = (props: { eventUid: string | null }) => <div data-testid="drawer" data-uid={props.eventUid ?? ''} />;
+  return Drawer;
+});
+const eventsAnalytics = { onEventsEmbedCodeCopied: jest.fn(), onEventsEmbedLinkCopied: jest.fn() };
+jest.mock('@/analytics/events.analytics', () => ({ useEventsAnalytics: () => eventsAnalytics }));
+const calendarAnalytics = {
+  onCalendarDeleted: jest.fn(),
+  onCalendarFollowed: jest.fn(),
+  onCalendarUnfollowed: jest.fn(),
+  onCalendarsPageViewed: jest.fn(),
+  onCalendarViewed: jest.fn(),
+  onCalendarLinkCopied: jest.fn(),
+  onCalendarEmbedOpened: jest.fn(),
+};
+jest.mock('@/analytics/event-calendars.analytics', () => ({
+  ...jest.requireActual('@/analytics/event-calendars.analytics'),
+  useEventCalendarsAnalytics: () => calendarAnalytics,
+}));
+jest.mock('@/hooks/useOneTimeCallout', () => ({ useOneTimeCallout: () => ({ open: false, dismiss: jest.fn() }) }));
+jest.mock('@/services/events/hooks/useMyUpcomingEventUids', () => ({ useMyUpcomingEventUids: () => ({ data: [] }) }));
+const past = { items: [] as AllEventsItem[] };
+jest.mock('@/services/events/hooks/usePastEvents', () => ({
+  usePastEvents: () => ({ data: past.items, isError: false, isFetching: false, refetch: jest.fn() }),
+}));
+jest.mock('@/services/events/hooks/useMyPastEventUids', () => ({ useMyPastEventUids: () => ({ data: [] }) }));
+jest.mock('@tanstack/react-query', () => ({
+  ...jest.requireActual('@tanstack/react-query'),
+  useQueryClient: () => ({ setQueryData: jest.fn() }),
+}));
+jest.mock('@/services/events/hooks/useEventDrawerQueries', () => ({ usePrefetchEventDetail: () => jest.fn() }));
+jest.mock('@/components/core/ToastContainer', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
+const goToLogin = jest.fn();
+jest.mock('@/components/core/login/utils/loginRedirect', () => ({ useLoginRedirect: () => goToLogin }));
+const { toast } = jest.requireMock('@/components/core/ToastContainer');
+
+const api = {
+  mine: undefined as MyEventCalendars | undefined,
+  calendar: undefined as EventCalendar | undefined,
+  follow: jest.fn(),
+  unfollow: jest.fn(),
+  remove: jest.fn(),
+  create: jest.fn(),
+  update: jest.fn(),
+};
+const mutation = (fn: jest.Mock) => ({
+  mutate: (vars: unknown, opts?: { onSuccess?: (r: unknown) => void; onError?: (e: unknown) => void }) => {
+    Promise.resolve()
+      .then(() => fn(vars))
+      .then(
+        (r) => opts?.onSuccess?.(r),
+        (e) => opts?.onError?.(e),
+      );
+  },
+  isPending: false,
+});
+jest.mock('@/services/events/hooks/useEventCalendars', () => ({
+  useMyEventCalendars: (enabled = true) => ({ data: enabled ? api.mine : undefined }),
+  useEventCalendar: () => ({ data: api.calendar }),
+  useFollowCalendarTarget: () => mutation(api.follow),
+  useUnfollowCalendarTarget: () => mutation(api.unfollow),
+  useDeleteEventCalendar: () => mutation(api.remove),
+  useCreateEventCalendar: () => mutation(api.create),
+  useUpdateEventCalendar: () => mutation(api.update),
+}));
+
+const SERVER_TODAY = '2026-12-17';
+
+/** An event on `day` (to `endDay`), its start and end on those days, so the page's clock files it where it belongs. */
+const ev = (uid: string, name: string, day: string, over: Partial<AllEventsItem> = {}, endDay = day) =>
+  allEventsItem({
+    uid,
+    name,
+    startDay: day,
+    endDay,
+    startDate: `${day}T09:00:00.000Z`,
+    endDate: `${endDay}T18:00:00.000Z`,
+    ...over,
+  });
+
+function sample(): AllEventsItem[] {
+  return [
+    ev('a1', 'AI Berlin', '2030-12-03', { city: 'Berlin', focusAreas: ['FA3'] }),
+    ev('a2', 'AI Lisbon', '2030-12-05', { city: 'Lisbon', focusAreas: ['FA3'], hosts: namedHosts('PL Venture') }),
+    ev('r1', 'Rights Lisbon', '2030-12-08', { city: 'Lisbon', focusAreas: ['FA1'], tags: ['privacy'] }),
+    ev('n1', 'Neuro Paris', '2030-12-20', { city: 'Paris', focusAreas: ['FA4'] }),
+    // Online: no city row, though its gathering names one.
+    ev('o1', 'Neuro online', '2030-12-21', { city: 'Zoomtown', mode: 'Virtual', focusAreas: ['FA4'] }),
+  ];
+}
+const pastSample = () => [
+  ev('p1', 'AI Berlin 2020', '2020-05-03', { city: 'Berlin', focusAreas: ['FA3'] }),
+  ev('p2', 'Rights 2020', '2020-06-03', { city: 'Lisbon', focusAreas: ['FA1'] }),
+];
+
+const NOTHING: MyEventCalendars = { created: [], followed: { focusAreas: [], cities: [], calendars: [] } };
+const calendar = (over: Partial<EventCalendar> = {}): EventCalendar => ({
+  uid: 'AbCdEfGhIjKlMnOpQrStUv',
+  name: 'Lisbon AI',
+  description: 'AI meetups in Lisbon.',
+  filters: { focus: ['FA3'], city: ['Lisbon'], host: ['PL Venture'], topic: ['ai'] },
+  visibility: 'PRIVATE',
+  owner: { uid: 'm1', name: 'Me', image: null },
+  isOwner: true,
+  isFollowed: false,
+  createdAt: '2030-11-01T00:00:00.000Z',
+  updatedAt: '2030-11-01T00:00:00.000Z',
+  ...over,
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  flags.calendars = true;
+  api.mine = NOTHING;
+  api.calendar = undefined;
+  api.follow.mockImplementation((v: { target: { type: string; value: string } }) => ({ ...v.target, following: true }));
+  api.unfollow.mockImplementation((v: { target: { type: string; value: string } }) => ({
+    ...v.target,
+    following: false,
+  }));
+  api.remove.mockResolvedValue({ deleted: true });
+  past.items = pastSample();
+  useCalendarModalStore.setState({ modal: null });
+  window.history.replaceState(null, '', '/events/calendars');
+});
+
+const flush = () => act(async () => void (await Promise.resolve()));
+
+/* ---------------------------------------------------------------- The Calendars page */
+
+function renderCalendars(over: Partial<React.ComponentProps<typeof CalendarsPage>> = {}) {
+  return render(
+    <CalendarsPage
+      result={{ ok: true, items: sample() }}
+      signedIn
+      memberCity={null}
+      serverTodayIso={SERVER_TODAY}
+      {...over}
+    />,
+  );
+}
+
+describe('Calendars page', () => {
+  it('shows Your calendars, Focus areas and Cities in that order, with no lede and no Curated', () => {
+    renderCalendars();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Your calendars ',
+      'Focus areas',
+      'Cities',
+    ]);
+    expect(screen.getByRole('heading', { level: 1, name: 'Calendars' })).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/Curated|tell you when a new event matches/);
+    expect(
+      screen.getByText(
+        'Nothing here yet. Follow a focus area or a city below, or create your own from any mix of focus areas, cities and hosts.',
+      ),
+    ).toBeInTheDocument();
+    expect(calendarAnalytics.onCalendarsPageViewed).toHaveBeenCalledTimes(1);
+    expect(calendarAnalytics.onCalendarsPageViewed).toHaveBeenCalledWith({ signed_in: true });
+  });
+
+  it('lists the created calendars with who can see them and their count, then every follow, with a count badge', () => {
+    api.mine = {
+      created: [
+        calendar(),
+        calendar({
+          uid: 'u2',
+          name: 'Members neuro',
+          visibility: 'MEMBERS',
+          filters: { focus: ['FA4'], city: [], host: [], topic: [] },
+        }),
+      ],
+      followed: {
+        focusAreas: ['FA1'],
+        cities: ['Berlin'],
+        calendars: [calendar({ uid: 'u3', name: 'Ada’s list', isOwner: false, visibility: 'LINK', isFollowed: true })],
+      },
+    };
+    renderCalendars();
+    const yours = screen.getByTestId('your-calendars');
+    const rows = within(yours).getAllByRole('listitem');
+    expect(rows.map((r) => within(r).getByRole('link').getAttribute('title'))).toEqual([
+      'Lisbon AI',
+      'Members neuro',
+      'Ada’s list',
+      'Digital Human Rights',
+      'Berlin',
+    ]);
+    // Lisbon AI is FA3, Lisbon, PL Venture and #ai: no upcoming event has all four.
+    expect(rows[0]).toHaveTextContent('Private · Nothing upcoming yet');
+    expect(rows[0].querySelector('[class*="visibility"] svg')).not.toBeNull();
+    expect(rows[1].querySelector('[class*="visibility"] svg')).toBeNull();
+    expect(rows[1]).toHaveTextContent('Members · 2 upcoming');
+    expect(rows[0].querySelector('a')).toHaveAttribute('href', '/events/calendars/AbCdEfGhIjKlMnOpQrStUv');
+    expect(rows[3].querySelector('a')).toHaveAttribute('href', '/events/calendars/focus-areas/digital-human-rights');
+    expect(rows[4].querySelector('a')).toHaveAttribute('href', '/events/all?city=Berlin');
+    // Created calendars are kept, not followed; the follows carry Following.
+    expect(within(rows[0]).queryByRole('button')).toBeNull();
+    expect(within(rows[2]).getByRole('button', { name: 'Following Ada’s list' })).toBeInTheDocument();
+    expect(within(rows[3]).getByRole('button', { name: 'Following Digital Human Rights' })).toBeInTheDocument();
+    expect(within(rows[4]).getByRole('button', { name: 'Following Berlin' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Your calendars/ })).toHaveTextContent('Your calendars 5');
+    expect(screen.queryByText(/Nothing here yet/)).toBeNull();
+  });
+
+  it('shows the four focus areas with their description, All Events’ count and next date, each opening its page', () => {
+    renderCalendars();
+    const cards = screen.getAllByTestId('focus-area-card');
+    expect(cards.map((c) => c.querySelector('a')?.getAttribute('href'))).toEqual([
+      '/events/calendars/focus-areas/digital-human-rights',
+      '/events/calendars/focus-areas/economies-governance',
+      '/events/calendars/focus-areas/ai-robotics',
+      '/events/calendars/focus-areas/neurotech',
+    ]);
+    const items = sample();
+    const count = (code: string) =>
+      filterEvents(
+        items,
+        {
+          search: '',
+          going: false,
+          featured: false,
+          mode: [],
+          access: [],
+          focus: [code],
+          city: [],
+          host: [],
+          topic: [],
+        },
+        new Set(),
+      ).length;
+    expect([count('FA1'), count('FA2'), count('FA3'), count('FA4')]).toEqual([1, 0, 2, 2]);
+    expect(cards[0]).toHaveTextContent('Digital Human Rights');
+    expect(cards[0]).toHaveTextContent('Privacy, censorship resistance and digital identity');
+    expect(cards[0]).toHaveTextContent('1 upcoming · next Dec 8');
+    expect(cards[1]).toHaveTextContent('Nothing upcoming yet');
+    expect(cards[2]).toHaveTextContent('2 upcoming · next Dec 3');
+    expect(cards[3]).toHaveTextContent('2 upcoming · next Dec 20');
+    expect(within(cards[2]).getByRole('button', { name: 'Follow AI & Robotics' })).toBeInTheDocument();
+  });
+
+  it('lists every city with upcoming events, busiest first, the member’s city first as Near you, opening All Events', () => {
+    renderCalendars({ memberCity: 'Paris, France' });
+    const rows = within(screen.getByTestId('calendar-cities')).getAllByRole('listitem');
+    expect(rows.map((r) => r.querySelector('a')?.getAttribute('title'))).toEqual(['Paris', 'Lisbon', 'Berlin']);
+    expect(rows[0]).toHaveTextContent('Near you · 1 upcoming');
+    expect(rows[1]).toHaveTextContent('2 upcoming');
+    expect(rows[1]).not.toHaveTextContent('Near you');
+    expect(rows[1].querySelector('a')).toHaveAttribute('href', '/events/all?city=Lisbon');
+    expect(screen.queryByText('Zoomtown')).toBeNull();
+  });
+
+  it('orders cities without a profile city by count, then the soonest', () => {
+    expect(calendarCities(sample(), SERVER_TODAY, null).map((c) => [c.city, c.count, c.nearYou])).toEqual([
+      ['Lisbon', 2, false],
+      ['Berlin', 1, false],
+      ['Paris', 1, false],
+    ]);
+    // A city whose events have all ended (not in the live list) is not there at all.
+    expect(calendarCities([], SERVER_TODAY, 'Lisbon')).toEqual([]);
+  });
+
+  it('follows a focus area and a city from their cards, with the toast and the page as the source', async () => {
+    renderCalendars();
+    fireEvent.click(screen.getByRole('button', { name: 'Follow Neurotech' }));
+    await flush();
+    expect(api.follow).toHaveBeenCalledWith(expect.objectContaining({ target: { type: 'FOCUS_AREA', value: 'FA4' } }));
+    expect(toast.success).toHaveBeenCalledTimes(1);
+    expect(calendarAnalytics.onCalendarFollowed).toHaveBeenCalledWith({ type: 'FOCUS_AREA', source: 'calendars-page' });
+    fireEvent.click(screen.getByRole('button', { name: 'Follow Lisbon' }));
+    await flush();
+    expect(api.follow).toHaveBeenLastCalledWith(expect.objectContaining({ target: { type: 'CITY', value: 'Lisbon' } }));
+  });
+
+  it('shows Following for what the member follows, and a press unfollows', async () => {
+    api.mine = { ...NOTHING, followed: { focusAreas: ['FA3'], cities: [], calendars: [] } };
+    renderCalendars();
+    const card = screen.getAllByTestId('focus-area-card')[2];
+    fireEvent.click(within(card).getByRole('button', { name: 'Following AI & Robotics' }));
+    await flush();
+    expect(api.unfollow).toHaveBeenCalledWith({ target: { type: 'FOCUS_AREA', value: 'FA3' } });
+    expect(calendarAnalytics.onCalendarUnfollowed).toHaveBeenCalledWith({
+      type: 'FOCUS_AREA',
+      source: 'calendars-page',
+    });
+  });
+
+  it('unfollows from a Your calendars row, with the Calendars page as the source', async () => {
+    api.mine = { ...NOTHING, followed: { focusAreas: ['FA3'], cities: ['Lisbon'], calendars: [] } };
+    renderCalendars();
+    const yours = screen.getByTestId('your-calendars');
+    fireEvent.click(within(yours).getByRole('button', { name: 'Following AI & Robotics' }));
+    await flush();
+    expect(api.unfollow).toHaveBeenCalledWith({ target: { type: 'FOCUS_AREA', value: 'FA3' } });
+    expect(calendarAnalytics.onCalendarUnfollowed).toHaveBeenLastCalledWith({
+      type: 'FOCUS_AREA',
+      source: 'calendars-page',
+    });
+    fireEvent.click(within(yours).getByRole('button', { name: 'Following Lisbon' }));
+    await flush();
+    expect(calendarAnalytics.onCalendarUnfollowed).toHaveBeenLastCalledWith({ type: 'CITY', source: 'calendars-page' });
+  });
+
+  it('Create a calendar opens the calendar modal from the Calendars page', () => {
+    renderCalendars();
+    fireEvent.click(screen.getByRole('button', { name: 'Create a calendar' }));
+    expect(useCalendarModalStore.getState().modal).toEqual({
+      mode: 'create',
+      initial: { focus: [], city: [], host: [], topic: [] },
+      source: 'calendars-page',
+    });
+    // LAB-3666's modal, mounted on this page, opens empty.
+    expect(screen.getByRole('heading', { name: 'Create a calendar' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /Name/ })).toHaveValue('');
+  });
+
+  it('signed out: the page shows, and Follow and Create ask to sign in instead', async () => {
+    api.mine = undefined;
+    renderCalendars({ signedIn: false, memberCity: undefined });
+    expect(screen.getAllByTestId('focus-area-card')).toHaveLength(4);
+    fireEvent.click(screen.getByRole('button', { name: 'Follow Neurotech' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Follow Berlin' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create a calendar' }));
+    await flush();
+    expect(goToLogin).toHaveBeenCalledTimes(3);
+    expect(api.follow).not.toHaveBeenCalled();
+    expect(useCalendarModalStore.getState().modal).toBeNull();
+  });
+});
+
+/* ---------------------------------------------------------------- A calendar's page */
+
+function renderCalendar(over: Partial<React.ComponentProps<typeof CalendarPage>> = {}) {
+  return render(
+    <CalendarPage
+      subject={{ type: 'focus', code: 'FA3' }}
+      result={{ ok: true, items: sample() }}
+      signedIn
+      viewerUid="m1"
+      serverNow={Date.now()}
+      serverTodayIso={SERVER_TODAY}
+      {...over}
+    />,
+  );
+}
+
+const header = () => screen.getByRole('region', { name: /./ });
+const listed = () =>
+  Array.from(document.querySelectorAll('[data-event-uid]'))
+    .map((el) => el.getAttribute('data-event-uid'))
+    .filter((uid, i, all) => all.indexOf(uid) === i);
+
+describe('A focus area’s page', () => {
+  it('is the focus area: its kicker, name, description, count and next date, Follow and Share, no Edit', () => {
+    renderCalendar();
+    const head = header();
+    expect(head).toHaveTextContent('Focus area');
+    expect(within(head).getByRole('heading', { level: 1 })).toHaveTextContent('AI & Robotics');
+    expect(head).toHaveTextContent('Decentralized AI, agents, open models and robotics');
+    expect(head).toHaveTextContent('2 live & upcoming · next Dec 3');
+    expect(within(head).getByRole('link', { name: 'All events' })).toHaveAttribute('href', '/events/all');
+    expect(within(head).getByRole('button', { name: 'Follow AI & Robotics' })).toBeInTheDocument();
+    expect(within(head).getByRole('button', { name: 'Share' })).toBeInTheDocument();
+    expect(within(head).queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(calendarAnalytics.onCalendarViewed).toHaveBeenCalledWith({
+      type: 'focus',
+      signed_in: true,
+      visibility: null,
+      is_owner: false,
+    });
+    // No All Events chrome: no filter rail, pills or side cards.
+    expect(screen.queryByRole('button', { name: /More filters/ })).toBeNull();
+    expect(document.querySelector('[data-side-card]')).toBeNull();
+  });
+
+  it('has All Events’ side calendar with only this calendar’s days, and a day press scrolls the list there', () => {
+    const scrollIntoView = jest.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrollIntoView;
+    // jsdom lays nothing out: every day below the top line, so the first day is at the top (as on All Events).
+    const rect = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ bottom: 100 } as DOMRect);
+    renderCalendar();
+    const nav = screen.getByRole('navigation', { name: 'Jump to a date' });
+    expect(within(nav).getByText('December 2030')).toBeInTheDocument();
+    // AI & Robotics: Dec 3 and 5; not Rights (Dec 8) or Neurotech (Dec 20, 21).
+    expect(
+      within(nav)
+        .getAllByRole('button', { name: /December/ })
+        .map((b) => b.textContent),
+    ).toEqual(['3', '5']);
+    expect(within(nav).getByRole('button', { name: 'Tuesday, December 3' })).toHaveAttribute('aria-current', 'date');
+    fireEvent.click(within(nav).getByRole('button', { name: 'Thursday, December 5' }));
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(scrollIntoView.mock.contexts[0]).toBe(document.querySelector('[data-list-day="2030-12-05"]'));
+    expect(within(nav).getByText('2 days with events this month')).toBeInTheDocument();
+    // In the list's side column, as on All Events (sticky from 1200px in its SCSS).
+    expect(nav.closest('[class*="sidePane"]')).not.toBeNull();
+    // No sticky head on a calendar page: what sticks rests right under the site header, as in the prototype.
+    const container = nav.closest('[class*="container"]') as HTMLElement;
+    expect(container.style.getPropertyValue('--events-stuck')).toBe('var(--app-header-height, 80px)');
+    rect.mockRestore();
+    Element.prototype.scrollIntoView = original;
+  });
+
+  it('lists only the area’s live and upcoming events, and Past its past ones, with both counts', () => {
+    renderCalendar();
+    expect(listed()).toEqual(['a1', 'a2']);
+    const tabs = screen.getByRole('tablist', { name: 'When' });
+    expect(within(tabs).getByRole('tab', { selected: true })).toHaveTextContent('Live & upcoming 2');
+    expect(within(tabs).getByRole('tab', { name: /Past/ })).toHaveTextContent('Past 1');
+    fireEvent.click(within(tabs).getByRole('tab', { name: /Past/ }));
+    expect(listed()).toEqual(['p1']);
+    expect(window.location.search).toBe('?when=past');
+    fireEvent.click(within(tabs).getByRole('tab', { name: /Live/ }));
+    expect(window.location.search).toBe('');
+  });
+
+  it('an empty calendar says so in its own words, with a link to All Events, on both tabs', () => {
+    past.items = [];
+    renderCalendar({ subject: { type: 'focus', code: 'FA1' }, result: { ok: true, items: [] } });
+    const empty = () => screen.getByTestId('calendar-empty');
+    expect(empty().querySelector('p')!.textContent).toBe('No upcoming events in this calendar yet.');
+    expect(within(empty()).getByRole('link', { name: 'See all events' })).toHaveAttribute('href', '/events/all');
+    expect(screen.queryByText(/Try another search or filter/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Show all events' })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: /Past/ }));
+    expect(empty().querySelector('p')!.textContent).toBe('No past events in this calendar.');
+    expect(within(empty()).getByRole('link', { name: 'See all events' })).toHaveAttribute('href', '/events/all');
+    expect(screen.queryByText(/No past events match/)).toBeNull();
+  });
+
+  it('opens on Past when the address says so', () => {
+    renderCalendar({ initialPast: true });
+    expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Past');
+    expect(listed()).toEqual(['p1']);
+  });
+
+  it('opens an event in the event drawer', () => {
+    renderCalendar();
+    fireEvent.click(screen.getAllByText('AI Lisbon')[0]);
+    expect(screen.getByTestId('drawer')).toHaveAttribute('data-uid', 'a2');
+  });
+
+  it('Follow follows the area from its page; signed out it asks to sign in', async () => {
+    renderCalendar();
+    fireEvent.click(screen.getByRole('button', { name: 'Follow AI & Robotics' }));
+    await flush();
+    expect(api.follow).toHaveBeenCalledWith(expect.objectContaining({ target: { type: 'FOCUS_AREA', value: 'FA3' } }));
+    expect(calendarAnalytics.onCalendarFollowed).toHaveBeenCalledWith({ type: 'FOCUS_AREA', source: 'calendar-page' });
+  });
+
+  it('signed out, Follow asks to sign in and follows nothing', async () => {
+    api.mine = undefined;
+    renderCalendar({ signedIn: false, viewerUid: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Follow AI & Robotics' }));
+    await flush();
+    expect(goToLogin).toHaveBeenCalledTimes(1);
+    expect(api.follow).not.toHaveBeenCalled();
+  });
+});
+
+describe('A custom calendar’s page', () => {
+  it('the owner’s: Your calendar · Private with the lock, the filter summary, Edit and Delete, no Follow', () => {
+    renderCalendar({
+      subject: {
+        type: 'custom',
+        calendar: calendar({ filters: { focus: ['FA3'], city: ['Lisbon'], host: [], topic: [] } }),
+      },
+    });
+    const head = header();
+    expect(head).toHaveTextContent('Your calendar · Private');
+    expect(head.querySelector('[class*="kicker"] svg')).not.toBeNull();
+    expect(within(head).getByRole('heading', { level: 1 })).toHaveTextContent('Lisbon AI');
+    expect(head).toHaveTextContent('AI meetups in Lisbon.');
+    expect(head).toHaveTextContent('AI & Robotics · Lisbon · 1 live & upcoming · next Dec 5');
+    expect(within(head).getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+    expect(within(head).getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+    expect(within(head).queryByRole('button', { name: /Follow/ })).toBeNull();
+    expect(listed()).toEqual(['a2']);
+    expect(calendarAnalytics.onCalendarViewed).toHaveBeenCalledTimes(1);
+    expect(calendarAnalytics.onCalendarViewed).toHaveBeenCalledWith({
+      type: 'custom',
+      signed_in: true,
+      visibility: 'PRIVATE',
+      is_owner: true,
+    });
+  });
+
+  it('labels a Members or Link calendar of the owner without the lock', () => {
+    renderCalendar({ subject: { type: 'custom', calendar: calendar({ visibility: 'LINK' }) } });
+    expect(header()).toHaveTextContent('Your calendar · Anyone with the link');
+    expect(header().querySelector('[class*="kicker"] svg')).toBeNull();
+  });
+
+  it('Edit opens the calendar modal on this calendar', () => {
+    const own = calendar();
+    renderCalendar({ subject: { type: 'custom', calendar: own } });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(useCalendarModalStore.getState().modal).toEqual({ mode: 'edit', calendar: own });
+    // LAB-3666's modal, mounted on this page, opens on this calendar.
+    expect(screen.getByRole('heading', { name: 'Edit calendar' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /Name/ })).toHaveValue('Lisbon AI');
+  });
+
+  it('the modal’s Delete calendar also deletes and goes to the Calendars page', async () => {
+    renderCalendar({ subject: { type: 'custom', calendar: calendar() } });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete calendar' }));
+    const confirm = screen.getAllByRole('button', { name: 'Delete' }).at(-1) as HTMLElement;
+    fireEvent.click(confirm);
+    await flush();
+    await flush();
+    expect(api.remove).toHaveBeenCalledWith('AbCdEfGhIjKlMnOpQrStUv');
+    expect(router.push).toHaveBeenCalledWith('/events/calendars');
+    expect(useCalendarModalStore.getState().modal).toBeNull();
+  });
+
+  it('Delete asks first, then deletes, says so and goes to the Calendars page', async () => {
+    renderCalendar({ subject: { type: 'custom', calendar: calendar() } });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(api.remove).not.toHaveBeenCalled();
+    expect(screen.getByText('Delete Lisbon AI?')).toBeInTheDocument();
+    const dialogButtons = screen.getAllByRole('button', { name: 'Delete' });
+    fireEvent.click(dialogButtons[dialogButtons.length - 1]);
+    await flush();
+    await flush();
+    expect(api.remove).toHaveBeenCalledWith('AbCdEfGhIjKlMnOpQrStUv');
+    expect(toast.success).toHaveBeenCalledTimes(1);
+    expect(router.push).toHaveBeenCalledWith('/events/calendars');
+    expect(calendarAnalytics.onCalendarDeleted).toHaveBeenCalledTimes(1);
+  });
+
+  it('the page’s Delete confirm is on <body>, outside the page and any inert background', () => {
+    const { container } = renderCalendar({ subject: { type: 'custom', calendar: calendar() } });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    const confirm = screen.getAllByRole('button', { name: 'Delete' }).at(-1) as HTMLElement;
+    expect(container.contains(confirm)).toBe(false);
+    expect(document.body.contains(confirm)).toBe(true);
+    for (let el: HTMLElement | null = confirm; el; el = el.parentElement) {
+      expect(el.inert || el.hasAttribute('inert')).toBe(false);
+    }
+  });
+
+  it('a failed delete says so and stays on the page', async () => {
+    api.remove.mockRejectedValueOnce(new Error('down'));
+    renderCalendar({ subject: { type: 'custom', calendar: calendar() } });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete' }).at(-1) as HTMLElement);
+    await flush();
+    await flush();
+    expect(toast.error).toHaveBeenCalledWith('Could not delete the calendar. Try again.');
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.queryByText('Delete Lisbon AI?')).toBeNull();
+  });
+
+  it('Cancel in the Delete dialog keeps the calendar', () => {
+    renderCalendar({ subject: { type: 'custom', calendar: calendar() } });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(api.remove).not.toHaveBeenCalled();
+    expect(screen.queryByText('Delete Lisbon AI?')).toBeNull();
+  });
+
+  it('another member’s shared calendar: Shared calendar · by its owner, Follow, no Edit or Delete', async () => {
+    const shared = calendar({ isOwner: false, visibility: 'MEMBERS', owner: { uid: 'm2', name: 'Ada', image: null } });
+    renderCalendar({ subject: { type: 'custom', calendar: shared } });
+    const head = header();
+    expect(head).toHaveTextContent('Shared calendar · by Ada');
+    expect(within(head).queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(within(head).queryByRole('button', { name: 'Delete' })).toBeNull();
+    fireEvent.click(within(head).getByRole('button', { name: 'Follow Lisbon AI' }));
+    await flush();
+    expect(api.follow).toHaveBeenCalledWith({
+      target: { type: 'EVENT_CALENDAR', value: 'AbCdEfGhIjKlMnOpQrStUv' },
+      calendar: shared,
+    });
+    expect(calendarAnalytics.onCalendarFollowed).toHaveBeenCalledWith({
+      type: 'EVENT_CALENDAR',
+      source: 'calendar-page',
+    });
+    expect(calendarAnalytics.onCalendarViewed).toHaveBeenCalledWith({
+      type: 'custom',
+      signed_in: true,
+      visibility: 'MEMBERS',
+      is_owner: false,
+    });
+  });
+
+  it('a shared calendar with no owner to show says Shared calendar only; a followed one shows Following', async () => {
+    api.mine = {
+      ...NOTHING,
+      followed: { focusAreas: [], cities: [], calendars: [calendar({ isOwner: false, isFollowed: true })] },
+    };
+    renderCalendar({
+      subject: { type: 'custom', calendar: calendar({ isOwner: false, owner: null, visibility: 'LINK' }) },
+    });
+    expect(header()).toHaveTextContent(/^All events\s*Shared calendarLisbon AI/);
+    fireEvent.click(screen.getByRole('button', { name: 'Following Lisbon AI' }));
+    await flush();
+    expect(api.unfollow).toHaveBeenCalledWith({ target: { type: 'EVENT_CALENDAR', value: 'AbCdEfGhIjKlMnOpQrStUv' } });
+    expect(calendarAnalytics.onCalendarUnfollowed).toHaveBeenCalledWith({
+      type: 'EVENT_CALENDAR',
+      source: 'calendar-page',
+    });
+  });
+
+  it('shows the cached calendar after an edit (the name changes without a reload)', () => {
+    api.calendar = calendar({ name: 'Renamed' });
+    renderCalendar({ subject: { type: 'custom', calendar: calendar() } });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Renamed');
+  });
+});
+
+describe('Share on a calendar’s page', () => {
+  beforeEach(() => {
+    Object.assign(navigator, { clipboard: { writeText: jest.fn().mockResolvedValue(undefined) } });
+  });
+
+  it('Copy link copies the calendar page’s address', async () => {
+    renderCalendar({ subject: { type: 'custom', calendar: calendar() } });
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    expect(screen.getByText(/Opens the/)).toHaveTextContent('Opens the Lisbon AI page.');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Copy link' }));
+    await waitFor(() =>
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+        `${window.location.origin}/events/calendars/AbCdEfGhIjKlMnOpQrStUv`,
+      ),
+    );
+    expect(calendarAnalytics.onCalendarLinkCopied).toHaveBeenCalledWith({ type: 'custom' });
+  });
+
+  it('Embed on a website opens the Embed dialog with the calendar’s filters in the List', async () => {
+    renderCalendar({ subject: { type: 'custom', calendar: calendar() } });
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Embed on a website' }));
+    const dialog = await screen.findByTestId('events-embed-dialog');
+    const code = within(dialog).getByText(/<iframe/).textContent as string;
+    const src = new URL(code.match(/src="([^"]+)"/)![1].replace(/&amp;/g, '&'));
+    expect(src.pathname).toBe('/events/embed');
+    expect(Object.fromEntries(src.searchParams)).toEqual({
+      focus: 'FA3',
+      city: 'Lisbon',
+      host: 'PL Venture',
+      topic: 'ai',
+    });
+    expect(calendarAnalytics.onCalendarEmbedOpened).toHaveBeenCalledWith({
+      type: 'custom',
+      focus_count: 1,
+      city_count: 1,
+      host_count: 1,
+      topic_count: 1,
+    });
+  });
+
+  /** The Embed dialog's text, its subtitle (prototype: "<title> · Live & upcoming events") and the iframe title. */
+  async function embedNames(subject: React.ComponentProps<typeof CalendarPage>['subject'], onPast = false) {
+    const view = renderCalendar({ subject });
+    if (onPast)
+      fireEvent.click(within(screen.getByRole('tablist', { name: 'When' })).getByRole('tab', { name: /Past/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Embed on a website' }));
+    const dialog = await screen.findByTestId('events-embed-dialog');
+    const code = within(dialog).getByText(/<iframe/).textContent as string;
+    const heading = within(dialog).getByRole('heading', { name: 'Embed these events' });
+    const names = {
+      dialog: dialog.textContent as string,
+      subtitle: heading.parentElement!.querySelector('p')!.textContent,
+      frameTitle: code.match(/title="([^"]+)"/)![1],
+    };
+    view.unmount();
+    return names;
+  }
+
+  it.each(['PRIVATE', 'MEMBERS'] as const)(
+    'a %s calendar’s embed lists its filters as All Events does, never its name or description',
+    async (visibility) => {
+      const { dialog, subtitle, frameTitle } = await embedNames({ type: 'custom', calendar: calendar({ visibility }) });
+      expect(frameTitle).toBe('Protocol Labs events: AI &amp; Robotics · PL Venture · Lisbon · ai');
+      expect(subtitle).toBe('AI & Robotics · PL Venture · Lisbon · ai · Live & upcoming events');
+      const onPast = await embedNames({ type: 'custom', calendar: calendar({ visibility }) }, true);
+      expect(onPast.subtitle).toBe('AI & Robotics · PL Venture · Lisbon · ai · Past events');
+      expect(dialog).not.toContain('Lisbon AI');
+      expect(dialog).not.toContain('AI meetups in Lisbon.');
+    },
+  );
+
+  it('a Link calendar’s embed and a focus area’s carry their name', async () => {
+    const link = await embedNames({ type: 'custom', calendar: calendar({ visibility: 'LINK', isOwner: false }) });
+    expect(link.frameTitle).toBe('Protocol Labs events: Lisbon AI');
+    expect(link.subtitle).toBe('Lisbon AI · Live & upcoming events');
+    const focus = await embedNames({ type: 'focus', code: 'FA4' });
+    expect(focus.frameTitle).toBe('Protocol Labs events: Neurotech');
+    expect(focus.subtitle).toBe('Neurotech · Live & upcoming events');
+    expect((await embedNames({ type: 'focus', code: 'FA4' }, true)).subtitle).toBe('Neurotech · Past events');
+  });
+
+  it('the embed path carries every list, the values encoded as All Events writes them, and Past', () => {
+    const filters = { focus: ['FA1', 'FA3'], city: ['San Francisco', 'A|B'], host: ['PL'], topic: [] };
+    const path = calendarEmbedPath(filters, true);
+    expect(path).toBe('/events/embed?focus=FA1%7CFA3&city=San+Francisco%7CA%257CB&host=PL&when=past');
+    // The embed reads back exactly the calendar's lists.
+    const read = readFilters(new URLSearchParams(path.split('?')[1]));
+    expect({ focus: read.focus, city: read.city, host: read.host, topic: read.topic }).toEqual(filters);
+    expect(calendarEmbedPath({ focus: ['FA4'], city: [], host: [], topic: [] }, false)).toBe('/events/embed?focus=FA4');
+  });
+});

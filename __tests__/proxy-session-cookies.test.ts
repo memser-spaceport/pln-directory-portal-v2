@@ -219,8 +219,23 @@ describe('proxy: host-only refreshToken/userInfo (authToken shared, AI_APPS_SHAR
     expect(cookies.find((c) => c.name === 'refreshToken')?.httpOnly).toBe(true);
   });
 
+  // No refresh token: only the cookies the request carries; a delete of one it doesn't is a no-op in the browser, and
+  // a Set-Cookie on a server action's response makes Next refresh the page (LAB-3659).
+  it('clears host-only and shared copies of the session cookies the request carries on no refresh token', async () => {
+    const res = await proxy(request('/home', { authToken: SESSION.authToken }));
+    const cleared = setCookies(res!).filter((c) => c.expired);
+
+    expect(cleared).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'authToken', domain: undefined }),
+        expect.objectContaining({ name: 'authToken', domain: DOMAIN }),
+      ]),
+    );
+    expect(new Set(cleared.map((c) => c.name))).toEqual(new Set(['authToken']));
+    expect(setCookies(res!).filter((c) => !c.expired)).toEqual([]);
+  });
+
   it.each<[string, Record<string, string>, () => void]>([
-    ['no refresh token', { authToken: SESSION.authToken }, () => undefined],
     ['force logout', SESSION, () => void mockedCheck.mockResolvedValue({ forceLogout: true })],
   ])('clears host-only and shared copies of every session cookie on %s', async (_label, cookies, arrange) => {
     arrange();

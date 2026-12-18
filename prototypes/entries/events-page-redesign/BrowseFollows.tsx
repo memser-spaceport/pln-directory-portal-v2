@@ -168,10 +168,19 @@ export function BrowseFollows({
             </Button>
           </div>
           {yoursCount === 0 ? (
-            <p className={s.empty}>
-              Nothing here yet. Follow a focus area, a city or a curated calendar below, or create your own from any mix
-              of focus areas, cities and hosts.
-            </p>
+            /* Empty (2026-12-17): the DS EmptyState (pl-design-system/components/EmptyState), transcribed:
+               icon tile, title, description. No action of its own: Create a calendar sits in the heading
+               row above and every Follow is in the sections below, so a third button would repeat them. */
+            <div className={s.empty}>
+              <span className={s.emptyIcon} aria-hidden>
+                <CalendarGlyph />
+              </span>
+              <p className={s.emptyTitle}>No calendars yet</p>
+              <p className={s.emptyText}>
+                Follow a curated calendar, a focus area or a city below and we&apos;ll tell you when a new event
+                matches. Or create your own from any mix of focus areas, cities and hosts.
+              </p>
+            </div>
           ) : (
             <ul className={s.grid}>
               {mine.map((c) =>
@@ -339,6 +348,16 @@ export function BrowseFollows({
     </div>
   );
 }
+
+/** The DS EmptyState's 32px line icon, drawn as a calendar (same box, 1.5 stroke, currentColor). */
+const CalendarGlyph = () => (
+  <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden>
+    <rect x="5" y="7" width="22" height="20" rx="2" stroke="currentColor" strokeWidth="1.5" />
+    <path d="M5 13h22" stroke="currentColor" strokeWidth="1.5" />
+    <path d="M11 4.5v5M21 4.5v5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    <path d="M11 18.5h4M11 22.5h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+  </svg>
+);
 
 /** Submit a Deal's bare plus (no circle), as on Submit an event. */
 const PlusGlyph = () => (

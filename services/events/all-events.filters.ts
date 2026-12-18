@@ -43,6 +43,26 @@ export const YEAR_PARAM = 'year';
 export const MONTH_PARAM = 'month';
 
 /**
+ * The Schedule view's `view` value (LAB-3665). Its key in the code stays `calendar`, its name until then, and so does
+ * its analytics value. Every address the page writes says `schedule`; `calendar` still opens it, so old links and
+ * embeds keep working.
+ */
+export const SCHEDULE_VIEW_PARAM = 'schedule';
+
+/**
+ * The view an address's `view` value names: `schedule` is the Schedule view (`calendar`). The old `view=calendar` is
+ * that key already, so it reads as the Schedule view with no mapping of its own.
+ */
+export function readViewParam(value: string | null | undefined): string | null {
+  return value === SCHEDULE_VIEW_PARAM ? 'calendar' : (value ?? null);
+}
+
+/** A view's `view` value in an address the page writes: `schedule` for the Schedule view, else the view itself. */
+export function viewParamValue(view: string): string {
+  return view === 'calendar' ? SCHEDULE_VIEW_PARAM : view;
+}
+
+/**
  * The part of the address the server's HTML is made from, as a query (LAB-3418): on a link to Past, all of the page's
  * state but the open event, so the page is Past from its first paint. Empty for any other address: its HTML is the plain
  * page, and the browser reads the address itself.
@@ -53,7 +73,7 @@ export function pastLandingQuery(searchParams: Record<string, string | string[] 
     const value = [searchParams[key]].flat()[0];
     if (value) query.set(key, value);
   });
-  return query.get(WHEN_PARAM) === WHEN_PAST && query.get('view') !== 'calendar' ? query.toString() : '';
+  return query.get(WHEN_PARAM) === WHEN_PAST && readViewParam(query.get('view')) !== 'calendar' ? query.toString() : '';
 }
 
 /** The embed page's address (LAB-3352). */
@@ -93,7 +113,8 @@ export function embedQuery(params: URLSearchParams): string {
   const next = new URLSearchParams();
   EMBED_PARAMS.forEach((key) => {
     const value = params.get(key);
-    if (value) next.set(key, value);
+    // An address that still says `view=calendar` gives `view=schedule` (LAB-3665).
+    if (value) next.set(key, key === 'view' ? viewParamValue(value) : value);
   });
   return next.toString();
 }
@@ -182,6 +203,41 @@ export function facetLabel(key: FacetKey, value: string): string {
   if (key === 'focus') return focusAreaName(value);
   if (key === 'access' && value.toLowerCase() === RSVP_ACCESS_VALUE.toLowerCase()) return RSVP_ACCESS_LABEL;
   return value;
+}
+
+/** An applied filter as All Events shows it: a chip on the page, a label in Share and Embed. */
+export interface Chip {
+  key: string;
+  /** The one value a chip removes from a multi-value filter; undefined removes the whole param. */
+  value?: string;
+  label: string;
+}
+
+/** "Events I'm going to", and on Past "Events I went to" (P14): the same filter, `?going=`, in the tense of the tab. */
+export const goingFilterLabel = (past: boolean) => (past ? 'Events I went to' : "Events I'm going to");
+
+/**
+ * Every applied filter as a chip. The city is left out when the city header already says it. `focus: false` and
+ * `city: false` leave those out too: on the page their pill rows show them (LAB-3540 section 1, LAB-3576); the Embed
+ * dialog's scope keeps them.
+ */
+export function appliedChips(
+  params: URLSearchParams,
+  scopedCity: string | null,
+  past = false,
+  { focus = true, city = true }: { focus?: boolean; city?: boolean } = {},
+): Chip[] {
+  const f = readFilters(params);
+  const chips: Chip[] = [];
+  if (f.search) chips.push({ key: 'search', label: `“${f.search}”` });
+  if (f.going) chips.push({ key: 'going', label: goingFilterLabel(past) });
+  if (f.featured) chips.push({ key: 'featured', label: 'Featured events' });
+  FACET_KEYS.forEach((key) => {
+    if (key === 'city' && (scopedCity || !city)) return;
+    if (key === 'focus' && !focus) return;
+    f[key].forEach((value) => chips.push({ key, value, label: facetLabel(key, value) }));
+  });
+  return chips;
 }
 
 /**

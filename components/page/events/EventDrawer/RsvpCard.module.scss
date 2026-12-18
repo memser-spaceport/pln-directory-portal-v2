@@ -43,6 +43,23 @@
   }
 }
 
+// LAB-3649: the check pops in when the member says "Yes, I'm going" in the drawer (in the card and in the pinned bar),
+// not when an event already marked opens. Transform and opacity only; nothing under reduced motion.
+.goingCheckPop {
+  animation: going-check-pop 150ms ease-out both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes going-check-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
 .goingLink {
   display: inline-flex;
   align-items: center;

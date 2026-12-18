@@ -74,7 +74,8 @@ function HostNames({ hosts, onHostLink }: { hosts: EventHost[]; onHostLink?: (ki
       {hosts.map((host, i) => {
         const match = host.match;
         return (
-          <span key={host.name} className={e.host}>
+          // Namesakes linked to two profiles are two hosts with one name (LAB-3655).
+          <span key={match ? `${match.kind}:${match.uid}` : `name:${host.name}`} className={e.host}>
             {/* "A and B", "A, B and C": the comma hangs on the name before it. */}
             {i > 0 && i === n - 1 && 'and '}
             {match ? (

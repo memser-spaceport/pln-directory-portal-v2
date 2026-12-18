@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import { ArrowMorph, arrowMorphHost } from '@/components/common/ArrowMorph';
 import { useHomeAnalytics } from '@/analytics/home.analytics';
 import type { IHomeRole } from '@/types/home.types';
 import { getTeamLogoFallback } from '@/components/page/home/TeamNews/utils/getTeamLogoFallback';
@@ -52,6 +53,8 @@ export function RolesSection({
         {roles.map((job, index) => {
           // The posting itself, with the Home feed's UTM medium; a role without one opens the board.
           const href = jobApplyHref(job.applyUrl, 'home-feed');
+          // Cut with "…" when it doesn't fit (LAB-3693); the full line on hover.
+          const meta = job.location ? `${job.teamName} · ${job.location}` : job.teamName;
           return (
             <li key={job.uid} className={clsx(s.roleRow, s.jobRow)}>
               {job.teamLogoUrl ? (
@@ -72,9 +75,8 @@ export function RolesSection({
                 >
                   {job.title}
                 </a>
-                <span className={s.roleLocation}>
-                  {job.teamName}
-                  {job.location ? ` · ${job.location}` : ''}
+                <span className={s.roleLocation} title={meta}>
+                  {meta}
                 </span>
               </span>
               <span className={s.roleArrow} aria-hidden>
@@ -89,10 +91,11 @@ export function RolesSection({
 
       <Link
         href={JOBS_HREF}
-        className={clsx(jobsCss.expander, s.viewAllExpander)}
+        className={clsx(jobsCss.expander, s.viewAllExpander, arrowMorphHost)}
         onClick={() => analytics.onSeeAllClicked({ section: 'roles' })}
       >
         See all {total} jobs
+        <ArrowMorph />
       </Link>
     </section>
   );

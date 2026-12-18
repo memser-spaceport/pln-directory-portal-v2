@@ -31,7 +31,9 @@ Treat this repository as a **Next.js frontend monolith** using the App Router.
   - `components/ui/`: reusable presentational primitives
   - `components/common/`: shared building blocks (`Badge`, `Button`, `Modal`, `Tabs`, ...). Build a new tab row on `common/Tabs` (LAB-3481): `underline`, `pill` or `segmented` (a grey track, sizes from `--tabs-*` variables on `classes.root`). Its indicator slides and respects reduced motion. Events' view switch and Week | Month use `ui/PillSwitch` (LAB-3648), which also slides. Do not add a row that swaps a border or a background.
   - `components/form/`: form-specific building blocks
+  - Use `common/TextSwap` to keep the width of controls whose labels change (LAB-3481).
   - `components/icons/`: icon components
+  - Use `common/ArrowMorph` (a static chevron, no animation) on links that leave the page, not on buttons that open content on the same page (LAB-3481).
 - `services/`
   - Primary business/data access layer (`*.service.ts`)
   - Domain folders with hooks/types/store where needed

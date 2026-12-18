@@ -49,6 +49,16 @@ const commit = (view: ReturnType<typeof render>, query: string) => {
   view.rerender(ui(query));
 };
 
+/** Back/Forward: the browser moves the URL and fires popstate, then Next renders that URL (its pending pushes dropped). */
+const back = (view: ReturnType<typeof render>, query: string) => {
+  window.history.replaceState(null, '', query ? `/members?${query}` : '/members');
+  act(() => {
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  mockSearch = query;
+  view.rerender(ui(query));
+};
+
 describe('Members loader with the real URL sync (LAB-3650)', () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -86,29 +96,35 @@ describe('Members loader with the real URL sync (LAB-3650)', () => {
     expect(skeleton()).toBeInTheDocument();
   });
 
+  // Past the debounce the unpick is a change of its own: it is written, so a push still loading cannot bring the filter
+  // back (LAB-3651), and the re-pick is written again, its skeleton timed from that write.
   it.each([
-    ['inside the URL debounce', 50, 1250],
-    ['past the URL debounce', 800, 2000],
-  ])('keeps a request in flight when its filter is unpicked and picked again %s', (_, unpickedFor, skeletonAt) => {
-    const view = render(ui(''));
-    act(() => useFilterStore.getState().setParam('topics', 'AI'));
-    wait(800);
-    expect(push).toHaveBeenCalledTimes(1);
+    ['inside the URL debounce', 50, 1250, ['/?topics=AI']],
+    ['past the URL debounce', 800, 2700, ['/?topics=AI', '/', '/?topics=AI']],
+  ])(
+    'keeps a request in flight when its filter is unpicked and picked again %s',
+    (_, unpickedFor, skeletonAt, pushed) => {
+      const view = render(ui(''));
+      act(() => useFilterStore.getState().setParam('topics', 'AI'));
+      wait(800);
+      expect(push).toHaveBeenCalledTimes(1);
 
-    act(() => useFilterStore.getState().setParam('topics', ''));
-    wait(unpickedFor);
-    act(() => useFilterStore.getState().setParam('topics', 'AI'));
+      act(() => useFilterStore.getState().setParam('topics', ''));
+      wait(unpickedFor);
+      act(() => useFilterStore.getState().setParam('topics', 'AI'));
 
-    wait(skeletonAt - 800 - unpickedFor - 1);
-    expect(skeleton()).not.toBeInTheDocument();
-    wait(1);
-    expect(skeleton()).toBeInTheDocument();
-    expect(push).toHaveBeenCalledTimes(1);
+      // In 50 ms steps, as a real clock runs: the re-pick's push lands inside this wait, and its effects must run then.
+      for (let left = skeletonAt - 800 - unpickedFor - 1; left > 0; left -= 50) wait(Math.min(50, left));
+      expect(skeleton()).not.toBeInTheDocument();
+      wait(1);
+      expect(skeleton()).toBeInTheDocument();
+      expect(push.mock.calls.map(([url]) => url)).toEqual(pushed);
 
-    commit(view, 'topics=AI');
-    expect(skeleton()).not.toBeInTheDocument();
-    expect(isDimmed()).toBe(false);
-  });
+      commit(view, 'topics=AI');
+      expect(skeleton()).not.toBeInTheDocument();
+      expect(isDimmed()).toBe(false);
+    },
+  );
 
   it.each(['before', 'after'])(
     'times the skeleton from the write that normalizes the URL at hydration (sync %s the loader)',
@@ -185,6 +201,73 @@ describe('Members loader with the real URL sync (LAB-3650)', () => {
     commit(view, 'topics=AI');
     expect(skeleton()).not.toBeInTheDocument();
     expect(isDimmed()).toBe(false);
+  });
+
+  // LAB-3651 review: Back to a URL whose string equals a push still pending is Back, not that push landing.
+  describe('Back to a URL equal to a pending write (LAB-3651)', () => {
+    /** On `topics=AI`, the viewer unticks AI and that list lands: the history is [topics=AI, bare]. */
+    const leaveAi = () => {
+      mockSearch = 'topics=AI';
+      window.history.replaceState(null, '', '/members?topics=AI');
+      const view = render(ui('topics=AI'));
+      act(() => useFilterStore.getState().setParam('topics', ''));
+      wait(700);
+      commit(view, '');
+      return view;
+    };
+
+    it('reads it, and the page settles on it, when Back comes after both pushes', () => {
+      const view = leaveAi();
+      act(() => useFilterStore.getState().setParam('topics', 'AI'));
+      wait(700);
+      act(() => useFilterStore.getState().setParam('sort', 'name,asc'));
+      wait(700);
+      expect(push).toHaveBeenCalledTimes(3);
+
+      back(view, 'topics=AI'); // before either push lands
+
+      expect(useFilterStore.getState().params.toString()).toBe('topics=AI');
+      for (let t = 0; t < 2000; t += 50) wait(50);
+      expect(isDimmed()).toBe(false);
+      expect(skeleton()).not.toBeInTheDocument();
+      expect(push).toHaveBeenCalledTimes(3);
+    });
+
+    it('reads it, and does not push the change still in its debounce, when Back comes 100 ms after the push', () => {
+      const view = leaveAi();
+      act(() => useFilterStore.getState().setParam('topics', 'AI'));
+      wait(700);
+      expect(push).toHaveBeenCalledTimes(2);
+      wait(50);
+      act(() => useFilterStore.getState().setParam('sort', 'name,asc'));
+      wait(50);
+
+      back(view, 'topics=AI');
+
+      expect(useFilterStore.getState().params.toString()).toBe('topics=AI');
+      for (let t = 0; t < 2000; t += 50) wait(50);
+      expect(push).toHaveBeenCalledTimes(2);
+      expect(useFilterStore.getState().params.toString()).toBe('topics=AI');
+      expect(isDimmed()).toBe(false);
+    });
+
+    it('still treats its own push landing after a same-page #hash link as its own', () => {
+      const view = render(ui(''));
+      act(() => useFilterStore.getState().setParam('topics', 'AI'));
+      wait(700);
+      wait(100);
+      act(() => useFilterStore.getState().setParam('roles', 'Engineer'));
+      wait(100);
+      // A `#section` link fires popstate on the same URL; the topics push then lands inside the roles debounce.
+      act(() => {
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+      commit(view, 'topics=AI');
+
+      expect(useFilterStore.getState().params.get('roles')).toBe('Engineer');
+      wait(600);
+      expect(push).toHaveBeenLastCalledWith('/members?topics=AI&roles=Engineer', { scroll: false });
+    });
   });
 
   it('dims at the change, writes the URL at 700 ms, and shows the skeleton only 400 ms after that', () => {

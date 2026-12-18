@@ -5,6 +5,7 @@ import {
   getMyEvents,
   parseAgenda,
   resolvePlace,
+  searchHosts,
   searchPlaces,
   submitEvent,
   updateEvent,
@@ -225,5 +226,68 @@ describe('uploadEventLogo', () => {
   it('throws when the upload fails', async () => {
     global.fetch = jest.fn(() => answer(500, {})) as unknown as typeof fetch;
     await expect(uploadEventLogo(file)).rejects.toMatchObject({ status: 500 });
+  });
+});
+
+describe('searchHosts (LAB-3655)', () => {
+  it('asks nothing under 2 characters, counting an emoji as one', async () => {
+    await expect(searchHosts('   ')).resolves.toEqual([]);
+    await expect(searchHosts(' a ')).resolves.toEqual([]);
+    await expect(searchHosts('🙂')).resolves.toEqual([]);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('asks with the trimmed text, encoded, and the member token', async () => {
+    mockFetch.mockReturnValue(answer(200, { items: [] }));
+    await expect(searchHosts('  Ada & Co/Labs  ')).resolves.toEqual([]);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch.mock.calls[0][0]).toBe('https://api.test/v1/irl/events/hosts?query=Ada%20%26%20Co%2FLabs');
+    expect(mockFetch.mock.calls[0][1]).toMatchObject({ method: 'GET' });
+    expect(mockFetch.mock.calls[0][2]).toBe(true);
+  });
+
+  it('asks for 2 characters', async () => {
+    mockFetch.mockReturnValue(answer(200, { items: [] }));
+    await searchHosts('Pr');
+    expect(mockFetch.mock.calls[0][0]).toBe('https://api.test/v1/irl/events/hosts?query=Pr');
+  });
+
+  it('keeps members and teams in the order given, and drops malformed items', async () => {
+    mockFetch.mockReturnValue(
+      answer(200, {
+        items: [
+          { kind: 'member', uid: 'm1', name: 'Ada Lovelace', image: 'https://img/ada.png', team: 'Protocol Labs' },
+          { kind: 'team', uid: 't1', name: 'Protocol Labs', image: null, team: null },
+          { kind: 'member', uid: 'm2', name: 'Grace Hopper', image: '', team: null },
+          { kind: 'person', uid: 'x1', name: 'Wrong kind', image: null, team: null },
+          { kind: 'member', uid: '', name: 'No uid', image: null, team: null },
+          { kind: 'team', uid: 't2', name: '   ', image: null, team: null },
+          { kind: 'team', uid: 't3', image: null, team: null },
+          null,
+          'Protocol Labs',
+        ],
+      }),
+    );
+
+    await expect(searchHosts('pro')).resolves.toEqual([
+      { kind: 'member', uid: 'm1', name: 'Ada Lovelace', image: 'https://img/ada.png', team: 'Protocol Labs' },
+      { kind: 'team', uid: 't1', name: 'Protocol Labs', image: null, team: null },
+      { kind: 'member', uid: 'm2', name: 'Grace Hopper', image: null, team: null },
+    ]);
+  });
+
+  it('reads no team for a team, and an empty list when the answer has no items', async () => {
+    mockFetch.mockReturnValueOnce(answer(200, { items: [{ kind: 'team', uid: 't1', name: 'PL', team: 'Other' }] }));
+    await expect(searchHosts('PL')).resolves.toEqual([
+      { kind: 'team', uid: 't1', name: 'PL', image: null, team: null },
+    ]);
+
+    mockFetch.mockReturnValueOnce(answer(200, {}));
+    await expect(searchHosts('PL')).resolves.toEqual([]);
+  });
+
+  it('fails with the status when the API refuses', async () => {
+    mockFetch.mockReturnValue(answer(404, { message: 'Not Found' }));
+    await expect(searchHosts('Proto')).rejects.toMatchObject({ status: 404 });
   });
 });

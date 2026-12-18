@@ -8,6 +8,7 @@ import {
   parseContributorsResponse,
   readContributorFilters,
   readContributorsTab,
+  toContributorCounts,
   toContributorsSummary,
 } from '@/services/events/contributors';
 import {
@@ -274,5 +275,12 @@ describe('parseContributorsResponse', () => {
 
   it.each([[null], [{}], [{ people: [], teams: null }], [[]]])('throws on %j', (body) => {
     expect(() => parseContributorsResponse(body)).toThrow('unexpected shape');
+  });
+});
+
+describe('toContributorCounts (LAB-3654)', () => {
+  it('gives the All Events lede the tiles’ totals', () => {
+    expect(toContributorCounts(CONTRIBUTORS_BODY)).toEqual({ teams: 3, people: 5 });
+    expect(toContributorCounts({ ...CONTRIBUTORS_BODY, people: [] })).toEqual({ teams: 3, people: 0 });
   });
 });

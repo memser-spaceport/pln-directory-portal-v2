@@ -347,3 +347,20 @@ No analytics event or person property SHALL carry a login link's `loginToken` or
 - **GIVEN** a browser whose stored analytics state still holds an invite URL with a `loginToken`
 - **WHEN** analytics sends any event
 - **THEN** the event carries that URL without `loginToken` or `prefillEmail`
+
+### Requirement: A request without a session writes no cookies
+
+When a request carries no `refreshToken`, the proxy SHALL expire only the session cookies the request carries, on LabOS's host and on the shared `COOKIE_DOMAIN`. A request that carries none of them SHALL get no `Set-Cookie`. Next counts any cookie write on a server action's response as a change and refreshes the page, so a signed-out visitor's every action refreshed it (LAB-3659).
+
+#### Scenario: Signed-out server action
+
+- **GIVEN** a signed-out visitor with no session cookies
+- **WHEN** the page calls a server action
+- **THEN** the response has no `Set-Cookie` and no `x-action-revalidated`
+- **AND** the page does not refresh
+
+#### Scenario: Leftover access token
+
+- **GIVEN** a browser that holds an `authToken` but no `refreshToken`
+- **WHEN** it requests a page
+- **THEN** the `authToken` is expired on LabOS's host and on the shared `COOKIE_DOMAIN`

@@ -69,3 +69,9 @@ export interface ContributorsSummary {
   people: ContributorsTileSummary;
   teams: ContributorsTileSummary;
 }
+
+/** The All Events lede's "run by N teams and N people" (LAB-3654): the tiles' totals, read on the server. */
+export interface ContributorCounts {
+  teams: number;
+  people: number;
+}

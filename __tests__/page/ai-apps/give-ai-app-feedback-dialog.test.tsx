@@ -415,7 +415,11 @@ describe('GiveAiAppFeedbackDialog', () => {
 
     expect(screen.getByRole('tab', { name: 'Rich' })).toHaveAttribute('aria-selected', 'true');
     fireEvent.change(screen.getByPlaceholderText(FEEDBACK_PLACEHOLDER), { target: { value: rich } });
-    fireEvent.click(screen.getByRole('tab', { name: 'Markdown' }));
+    const noteViews = screen.getByRole('tablist', { name: 'Show the note as' });
+    const markdown = within(noteViews).getByRole('tab', { name: 'Markdown', selected: false });
+    fireEvent.click(markdown);
+    expect(markdown).toHaveAttribute('aria-selected', 'true');
+    expect(markdown.querySelector('[aria-hidden="true"]')).toBeInTheDocument();
 
     expect(screen.getByPlaceholderText(FEEDBACK_PLACEHOLDER)).toHaveValue(
       '## Title\n\n- one\n\n[link](https://x.test) ![pic](https://cdn.test/i.png)',

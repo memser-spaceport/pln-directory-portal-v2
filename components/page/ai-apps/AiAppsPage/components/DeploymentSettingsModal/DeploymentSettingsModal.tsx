@@ -23,6 +23,7 @@ import {
 import { AiAppsQueryKeys } from '@/services/ai-apps/constants';
 import { useAiApp } from '@/services/ai-apps/hooks/useAiApp';
 
+import { EnvironmentSwitch } from '../EnvironmentSwitch/EnvironmentSwitch';
 import { PublicEndpointsSection } from './PublicEndpointsSection';
 import { DisclosureSection } from './SectionTitle';
 import s from './DeploymentSettingsModal.module.scss';
@@ -329,21 +330,13 @@ export function DeploymentSettingsModal({ app, onClose, onDeployingChange }: Pro
           {phase === 'form' && (
             <>
               <div className={s.body}>
-                <div className={s.envSwitch} role="tablist" aria-label="Deployment environment">
-                  {(['prod', 'preview'] as const).map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      role="tab"
-                      aria-selected={environment === value}
-                      className={environment === value ? s.envSwitchOn : s.envSwitchOff}
-                      onClick={() => selectEnvironment(value)}
-                      disabled={isSubmitting}
-                    >
-                      {value === 'prod' ? 'Production' : 'Preview'}
-                    </button>
-                  ))}
-                </div>
+                <EnvironmentSwitch
+                  label="Deployment environment"
+                  value={environment}
+                  disabled={isSubmitting}
+                  onChange={selectEnvironment}
+                  className={s.envSwitch}
+                />
                 <DisclosureSection icon="build" title="Build">
                   <p className={s.intro}>The last bundle deployed to this environment.</p>
                   {target.lastDeployedAt ? (

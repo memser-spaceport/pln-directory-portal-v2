@@ -18,6 +18,7 @@ import {
 import { useAiAppAccess } from '@/services/ai-apps/hooks/useAiAppAccess';
 import { useSaveAiAppAccess } from '@/services/ai-apps/hooks/useSaveAiAppAccess';
 
+import { EnvironmentSwitch } from '../EnvironmentSwitch/EnvironmentSwitch';
 import { AiAppMemberSearch } from './components/AiAppMemberSearch';
 import { AppAdminsSection } from './components/AppAdminsSection';
 import { ProductionAudienceSection } from './components/ProductionAudienceSection';
@@ -312,21 +313,12 @@ export function ManageAccessModal({ app, onClose, onRedeploy }: Props) {
         </div>
 
         <div className={s.body}>
-          <div className={s.envSwitch} role="tablist" aria-label="Access environment">
-            {(['prod', 'preview'] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                aria-selected={environment === value}
-                className={environment === value ? s.envSwitchOn : s.envSwitchOff}
-                onClick={() => selectEnvironment(value)}
-                disabled={isSaving}
-              >
-                {value === 'prod' ? 'Production' : 'Preview'}
-              </button>
-            ))}
-          </div>
+          <EnvironmentSwitch
+            label="Access environment"
+            value={environment}
+            disabled={isSaving}
+            onChange={selectEnvironment}
+          />
           {environment === 'preview' && (
             <p className={s.helpText}>Preview starts private. Only you can open it until you change this.</p>
           )}

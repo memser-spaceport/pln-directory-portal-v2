@@ -105,6 +105,8 @@ The AI Apps grid and the app page SHALL show the manage menu when the app payloa
 
 ### Requirement: Manage access edits the production audience
 
+The Deployment settings and Manage access environment rows SHALL use the shared `PillSwitch`. They SHALL keep their existing disabled states and environment callbacks.
+
 On the Production tab, Manage access SHALL show policies, permissions, and named members, with its own Save. That Save SHALL send only those three lists. Preview SHALL NOT show that section. The App admins section SHALL show only when `canDelete` is true. App admin search SHALL use the same member search as the private list.
 
 #### Scenario: Production audience save

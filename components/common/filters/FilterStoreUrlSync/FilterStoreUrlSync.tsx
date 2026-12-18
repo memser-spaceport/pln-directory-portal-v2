@@ -43,8 +43,8 @@ interface Props {
    */
   onUrlWrite?: (search: string) => void;
   /**
-   * 'router' only: called each time the URL changes and is about to be read into the store (back/forward, or one of
-   * our own writes landing), before any normalizing write.
+   * 'router' only: called each time the URL changes to one this did not write and is about to be read into the store
+   * (back/forward, a link), before any normalizing write. One of our own writes landing is not a read (LAB-3651).
    */
   onUrlRead?: () => void;
   /**
@@ -91,6 +91,17 @@ export function FilterStoreUrlSync(props: Props) {
   const [isHydrated, setIsHydrated] = useState(false);
   const didHydrate = useRef(false);
   const lastWritten = useRef<string | null>(null);
+  /**
+   * 'router' only: the query strings we pushed or replaced that Next has not committed yet, oldest first. Next commits
+   * a push only when its server render arrives, so until then `window.location` and `useSearchParams` still show the
+   * old URL, while the store may already hold newer picks (LAB-3651).
+   */
+  const pendingWrites = useRef<string[]>([]);
+  /**
+   * 'router' only: the query string Back/Forward moved to, until the URL change it causes is observed. Next drops
+   * every pending push on Back/Forward, so that URL is never one of our writes landing, even when its string is equal.
+   */
+  const traversedTo = useRef<string | null>(null);
 
   // Memoized so it can't re-create `writeUrl` on every render.
   const keys = useMemo(() => trackedParams ?? store.trackedParams ?? [], [trackedParams, store]);
@@ -112,6 +123,7 @@ export function FilterStoreUrlSync(props: Props) {
       if (strategy === 'history') {
         window.history.replaceState(null, '', url);
       } else {
+        pendingWrites.current.push(normalizedString);
         router.replace(url, { scroll: false });
       }
       onUrlWrite?.(normalizedString);
@@ -152,10 +164,36 @@ export function FilterStoreUrlSync(props: Props) {
     }
 
     lastObservedUrl.current = urlString;
+    const traversed = traversedTo.current;
+    traversedTo.current = null;
+
+    // One of our own writes landed. The store already holds it, or newer picks made while it loaded: reading it back
+    // would drop those picks (LAB-3651). The writes before it were superseded (Next drops an older pending push).
+    const own = urlString === traversed ? -1 : pendingWrites.current.lastIndexOf(urlString);
+    if (own !== -1) {
+      pendingWrites.current = pendingWrites.current.slice(own + 1);
+      return;
+    }
+
+    // A URL we did not write, or Back/Forward: any push still pending is dropped by it.
+    pendingWrites.current = [];
     // The URL is this one now, so the next write compares with it: re-picking the filters Back left is a new push.
     onUrlRead?.();
     lastWritten.current = readUrl(urlString);
   }, [isHydrated, strategy, urlString, readUrl, onUrlRead]);
+
+  // Back/Forward under 'router': remember where it went, so its URL is read even when it equals a pending write. Only
+  // that URL: a same-page `#hash` link also fires popstate, and pending pushes still land after it.
+  useLayoutEffect(() => {
+    if (strategy !== 'router') return;
+
+    const onPopState = () => {
+      traversedTo.current = new URLSearchParams(window.location.search).toString();
+    };
+    window.addEventListener('popstate', onPopState);
+
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [strategy]);
 
   useLayoutEffect(() => {
     if (!isHydrated || strategy !== 'history') return;
@@ -169,7 +207,13 @@ export function FilterStoreUrlSync(props: Props) {
   }, [isHydrated, strategy, readUrl]);
 
   const writeUrl = useCallback(() => {
-    const current = window.location.search.replace(/^\?/, '');
+    // Build on the last URL we asked for, not the one on screen: under 'router' a pending push has not reached
+    // `window.location` yet, and building on the old URL would undo the picks it carries (LAB-3651).
+    const pending = pendingWrites.current;
+    const current =
+      strategy === 'router' && pending.length > 0
+        ? pending[pending.length - 1]
+        : window.location.search.replace(/^\?/, '');
     const next = new URLSearchParams(current);
 
     keys.forEach((key) => {
@@ -195,6 +239,10 @@ export function FilterStoreUrlSync(props: Props) {
     if (strategy === 'history') {
       window.history.pushState(null, '', url);
     } else {
+      // A push back to the URL on screen supersedes the pending ones, and its landing changes no search params, so
+      // nothing would ever take it off the list.
+      const onScreen = new URLSearchParams(window.location.search).toString();
+      pendingWrites.current = nextString === onScreen ? [] : [...pendingWrites.current, nextString];
       router.push(url, { scroll: false });
 
       if (_clearImmediate && refreshOnClear) {

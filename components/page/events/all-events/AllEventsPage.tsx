@@ -578,8 +578,12 @@ export function AllEventsPage({
     );
   };
 
+  // The visitor's view switches (LAB-3649): each one fades the new view in. Counted here, not read off the address, so
+  // the address catching up on load or Back and Forward fade nothing.
+  const [viewSwitches, setViewSwitches] = useState(0);
   const setView = (next: AllEventsView) => {
     if (next === view) return;
+    setViewSwitches((n) => n + 1);
     setParam('view', next === 'list' ? undefined : viewParamValue(next));
     analytics.onEventsViewChanged(next === 'calendar' ? { view: next, mode: calMode } : { view: next });
   };
@@ -610,8 +614,10 @@ export function AllEventsPage({
     captureForRail();
     setRailOpen(next);
   };
-  // A change of filters, tab or year fades the events in; a view switch, the drawer or the Map's pins do not.
+  // A change of filters, tab or year fades the events in; the drawer and the Map's pins do not.
   useFadeOnChange(mainRef, `${JSON.stringify(filters)}|${past}|${pastYear}`, view !== 'map');
+  // A view switch fades the new view in (LAB-3649), the Map too.
+  useFadeOnChange(mainRef, String(viewSwitches), true, PAGE_MOTION.viewFade);
   const yearPicked = useRef(false);
   /**
    * `recent` (no `year`), `all` or a year. `events-year-changed` keeps its contract (a year or `all`): "Most recent"

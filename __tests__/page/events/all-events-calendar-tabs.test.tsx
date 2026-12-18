@@ -876,3 +876,123 @@ describe('the focus area choices follow the tab (LAB-3540 QA)', () => {
     expect(within(rail()).getByRole('checkbox', { name: /Digital Human Rights/ })).toBeChecked();
   });
 });
+
+/*
+ * LAB-3649: after an arrow pressed with a pointer, the month or week fades in and slides 12px in from the side it lies
+ * on, 180ms ease-out (transform and opacity only). The keyboard, Today, the tabs, a picked month and Week | Month show
+ * it in place, and so does everything for a visitor who asks for reduced motion.
+ */
+describe('the arrows slide the calendar', () => {
+  const realAnimate = Element.prototype.animate;
+  const realMatchMedia = window.matchMedia;
+  let animate: jest.Mock;
+  beforeEach(() => {
+    animate = jest.fn();
+    Element.prototype.animate = animate;
+  });
+  afterEach(() => {
+    if (realAnimate) Element.prototype.animate = realAnimate;
+    else delete (Element.prototype as Partial<Element>).animate;
+    window.matchMedia = realMatchMedia;
+  });
+  /** Each animation as [the element's test id or class, keyframes, options]. */
+  const animations = () =>
+    animate.mock.calls.map((call, i) => {
+      const el = animate.mock.contexts[i] as HTMLElement;
+      return [el.getAttribute('data-testid') ?? el.className, ...call];
+    });
+  const slide = (x: number) => [
+    'events-calendar-period',
+    [
+      { opacity: 0, transform: `translateX(${x}px)` },
+      { opacity: 1, transform: 'none' },
+    ],
+    { duration: 180, easing: 'ease-out' },
+  ];
+  /** A pointer press: `detail` 1. Enter or Space on the button clicks with `detail` 0. */
+  const point = (name: string) => fireEvent.click(screen.getByRole('button', { name }), { detail: 1 });
+  const key = (name: string) => fireEvent.click(screen.getByRole('button', { name }), { detail: 0 });
+  /** As the route renders it: the server's query first. Opening the Calendar fades nothing in. */
+  const open = (url: string) => {
+    renderPage(url, { initialQuery: url.split('?')[1] });
+    expect(animate).not.toHaveBeenCalled();
+  };
+
+  it('in Month: next comes in from the right, previous from the left', () => {
+    open(MONTH);
+    point('Next month');
+    expect(label()).toBe('December 2030');
+    expect(animations()).toEqual([slide(12)]);
+    point('Previous month');
+    expect(label()).toBe('November 2030');
+    expect(animations()).toEqual([slide(12), slide(-12)]);
+  });
+
+  it('in Week too', () => {
+    open(WEEK);
+    point('Previous week');
+    expect(label()).toBe('Nov 18 – Nov 24, 2030');
+    expect(animations()).toEqual([slide(-12)]);
+  });
+
+  it('moves in place from the keyboard, Today, a tab and Week | Month', () => {
+    open(MONTH);
+    key('Next month');
+    expect(label()).toBe('December 2030');
+    press('Today');
+    expect(label()).toBe('November 2030');
+    fireEvent.click(pastTab());
+    fireEvent.click(liveTab());
+    fireEvent.click(screen.getByRole('tab', { name: 'Week' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Month' }));
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it('never replays a slide for a later move that lands on the same period', () => {
+    open(MONTH);
+    point('Next month');
+    press('Today');
+    // December again, from the keyboard: in place, though the last pointer press led there too.
+    key('Next month');
+    expect(label()).toBe('December 2030');
+    expect(animations()).toEqual([slide(12)]);
+  });
+
+  it('nor when Week | Month leads back to the week the last pointer press went to', () => {
+    open(WEEK);
+    point('Next week');
+    expect(label()).toBe('Dec 2 – Dec 8, 2030');
+    fireEvent.click(screen.getByRole('tab', { name: 'Month' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Week' }));
+    expect(label()).toBe('Dec 2 – Dec 8, 2030');
+    expect(animations()).toEqual([slide(12)]);
+  });
+
+  it('nor when the address turns it to Week after a pointer press (Back or Forward)', () => {
+    open(MONTH);
+    point('Next month');
+    settle();
+    expect(animations()).toEqual([slide(12)]);
+    // Back to the Week this visit showed before: Week comes in place, though the last pointer press slid forward.
+    window.history.replaceState(null, '', `${WEEK}&month=2030-11`);
+    act(() => void window.dispatchEvent(new PopStateEvent('popstate')));
+    settle();
+    expect(label()).toMatch(/^Nov \d+ – /);
+    expect(animations()).toEqual([slide(12)]);
+  });
+
+  it('moves nothing under reduced motion', () => {
+    window.matchMedia = jest.fn((query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+      addListener: jest.fn(),
+      removeListener: jest.fn(),
+    })) as unknown as typeof window.matchMedia;
+    open(MONTH);
+    point('Next month');
+    point('Previous month');
+    expect(animate).not.toHaveBeenCalled();
+  });
+});

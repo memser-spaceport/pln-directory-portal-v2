@@ -16,6 +16,8 @@ export interface RsvpCardProps {
   faces: EventPersonResponse[];
   /** The viewer is going (saved, or just marked in this drawer). */
   going: boolean;
+  /** The viewer said "Yes, I'm going" in this drawer: the check pops in (LAB-3649), not on an event already marked. */
+  justMarked?: boolean;
   /**
    * The card asks "Are you going?": signed in with the attendance permission, or signed out (where "Yes, I'm going"
    * starts sign-in, LAB-3271). Otherwise it only says who is going.
@@ -61,6 +63,7 @@ export function RsvpCard({
   count,
   faces,
   going,
+  justMarked = false,
   asks,
   city,
   registerUrl,
@@ -140,7 +143,7 @@ export function RsvpCard({
       <div className={r.goingTop}>
         <div className={r.goingText}>
           <p className={clsx(r.cardTitle, r.cardTitleGoing)}>
-            <SuccessCircleIcon width={20} height={20} />
+            <SuccessCircleIcon width={20} height={20} className={justMarked ? r.goingCheckPop : undefined} />
             You&apos;re going
           </p>
           {people}

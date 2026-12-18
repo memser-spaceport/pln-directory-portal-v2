@@ -19,7 +19,7 @@ jest.mock('@/utils/event-drawer', () => ({
 }));
 
 type DrawerProps = {
-  eventUid: string;
+  eventUid: string | null;
   source: string;
   onClose: () => void;
   onGoing?: (notice: { eventName: string }) => void;
@@ -126,13 +126,14 @@ describe('Home rail opens the event drawer (LAB-3220)', () => {
     expect(screen.queryByRole('button', { name: /going/i })).not.toBeInTheDocument();
   });
 
-  it('closes the drawer', async () => {
+  it('closes the drawer, keeping it mounted with no event so its exit plays (LAB-3649)', async () => {
     renderRail();
     await click(screen.getByRole('button', { name: 'libp2p Day' }));
 
     await act(async () => drawers[drawers.length - 1].onClose());
 
-    expect(screen.queryByTestId('event-drawer')).not.toBeInTheDocument();
+    expect(screen.getByTestId('event-drawer')).not.toHaveAttribute('data-uid');
+    expect(drawers[drawers.length - 1]).toMatchObject({ eventUid: null, onGoing: undefined });
   });
 
   it("marks the events the viewer is going to with 'Going' in place of the arrow", () => {

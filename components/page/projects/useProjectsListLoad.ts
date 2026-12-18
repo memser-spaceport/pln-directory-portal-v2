@@ -60,6 +60,16 @@ export function useProjectsListLoad(listSearchParams: ListSearchParams) {
     if (pendingFullKey !== null && pendingFullKey === listFullKey) clearListUrlRequest();
   }, [pendingFullKey, listFullKey]);
 
+  // A server render for another URL means Next dropped the push: a link (even one to the URL on screen, such as the
+  // navbar's Projects) or a redirect preempted it. Each render is a new `listSearchParams` object. Next commits renders
+  // in order and a push discards the one pending before it, so no older render can land while the push waits (LAB-3651).
+  useEffect(() => {
+    const request = useListUrlRequest.getState().request;
+    if (request?.pathname !== PAGE_ROUTES.PROJECTS) return;
+    const rendered = toProjectsListKey(listSearchParams, { withView: true });
+    if (toProjectsListKey(new URLSearchParams(request.search), { withView: true }) !== rendered) clearListUrlRequest();
+  }, [listSearchParams]);
+
   // Back/Forward replaces the pushed URL: its render may never come.
   useEffect(() => {
     window.addEventListener('popstate', clearListUrlRequest);

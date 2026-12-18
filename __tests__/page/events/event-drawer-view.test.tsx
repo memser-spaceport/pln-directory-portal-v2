@@ -815,9 +815,10 @@ describe('EventDrawerView (LAB-3216)', () => {
       const { rerender } = render(<Harness sequence={['a', 'labweek-lisbon', 'c']} onNavigate={onNavigate} />);
       fireEvent.click(screen.getByRole('button', { name: 'Previous event' }));
       fireEvent.click(screen.getByRole('button', { name: 'Next event' }));
+      // `true`: fireEvent's click has `detail` 0, as a press of Enter or Space (LAB-3649).
       expect(onNavigate.mock.calls).toEqual([
-        ['a', 'previous'],
-        ['c', 'next'],
+        ['a', 'previous', true],
+        ['c', 'next', true],
       ]);
 
       rerender(<Harness sequence={['labweek-lisbon', 'c']} onNavigate={onNavigate} />);
@@ -846,7 +847,7 @@ describe('EventDrawerView (LAB-3216)', () => {
         fireEvent.click(screen.getByRole('button', { name: "Yes, I'm going" }));
       });
       fireEvent.click(screen.getByRole('button', { name: 'Next event' }));
-      expect(onNavigate).toHaveBeenCalledWith('c', 'next');
+      expect(onNavigate).toHaveBeenCalledWith('c', 'next', true);
       expect(onGoing).toHaveBeenCalledWith({ eventName: 'LabWeek Lisbon' });
     });
   });

@@ -93,8 +93,6 @@ const ICONS: Record<ReasonKind, React.ReactNode> = {
  * not colorful") — the word carries the meaning, the icon only helps scanning.
  */
 const MARK_ICON: Record<string, React.ReactNode> = {
-  // Flag
-  Flagship: svg(<path d="M3.5 14V2.5M3.5 3h8l-1.75 3L11.5 9h-8" {...stroke} />),
   // Cube (user's pick for Portfolio)
   Portfolio: svg(
     <>

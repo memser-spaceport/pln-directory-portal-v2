@@ -28,6 +28,7 @@ async function infiniteFetcher(searchParams: MembersListQueryParams['searchParam
       ...searchParams,
       isInvestor,
       roles: searchParams.roles?.split('|'),
+      researchFocusAreas: searchParams.researchFocusAreas?.split('|'),
       topics: searchParams.topics?.split('|') || '',
       investorType: invType,
       sort: toMembersApiSort(searchParams.sort),

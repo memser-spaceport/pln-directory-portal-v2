@@ -55,7 +55,7 @@ function view({ raw, search = '', attendees, ...rest }: Props = {}) {
 }
 
 const SIGNED_OUT: Props = { canMarkGoing: false, viewerUid: null, plans: null };
-const EMBED: Props = { ...SIGNED_OUT, rsvpHref: '/events/all?event=labweek-lisbon' };
+const EMBED: Props = { ...SIGNED_OUT, embed: true };
 
 const card = () => screen.getByTestId('ended-card');
 const passTime = (ms: number) => act(() => void jest.advanceTimersByTime(ms));
@@ -245,7 +245,8 @@ describe('EventDrawerView: an event that has ended (LAB-3426)', () => {
       expect(within(toolbar()).queryByRole('button', { name: /next/i })).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Back to event' }));
       fireEvent.click(within(toolbar()).getByRole('button', { name: /next/i }));
-      expect(onNavigate).toHaveBeenCalledWith('after', 'next');
+      // `true`: fireEvent's click has `detail` 0, as a press of Enter or Space (LAB-3649).
+      expect(onNavigate).toHaveBeenCalledWith('after', 'next', true);
     });
 
     it('signed out or in the embed, initialStep="attendees" opens on the event and loads no list', () => {
@@ -366,7 +367,7 @@ describe('EventDrawerView: an event that has ended (LAB-3426)', () => {
     });
   });
 
-  it('the embed shows the same card, the count as text and no "RSVP on LabOS"', () => {
+  it('the embed shows the same card, the count as text and no RSVP control', () => {
     render(view(EMBED));
     expect(within(card()).getByText('This event has ended')).toBeInTheDocument();
     expect(within(card()).getByText('40 members went')).toBeInTheDocument();
@@ -514,10 +515,11 @@ describe('EventDrawerView: an event that has ended (LAB-3426)', () => {
       }
     });
 
-    it('in the embed, "RSVP on LabOS" goes away', () => {
+    it('in the embed, "Who\'s going" turns into the ended card', () => {
       render(view(EMBED));
-      expect(screen.getByRole('link', { name: /RSVP on LabOS/ })).toBeInTheDocument();
+      expect(within(screen.getByTestId('rsvp-card')).getByText("Who's going")).toBeInTheDocument();
       passTime(LEFT);
+      expect(within(card()).getByText('This event has ended')).toBeInTheDocument();
       expectNoRsvp();
     });
   });

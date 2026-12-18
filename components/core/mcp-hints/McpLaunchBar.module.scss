@@ -60,6 +60,10 @@
 
   svg {
     transition: transform 0.15s ease;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   }
 
   &:hover svg {

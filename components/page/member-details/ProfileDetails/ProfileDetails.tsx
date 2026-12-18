@@ -23,9 +23,17 @@ interface Props {
   userInfo: IUserInfo | null;
   variant?: 'investor-drawer' | 'apply-flow';
   offerBooking?: boolean;
+  showRequestIntro?: boolean;
 }
 
-export const ProfileDetails = ({ isLoggedIn, userInfo, member, variant, offerBooking = true }: Props) => {
+export const ProfileDetails = ({
+  isLoggedIn,
+  userInfo,
+  member,
+  variant,
+  offerBooking = true,
+  showRequestIntro = true,
+}: Props) => {
   const [editView, setEditView] = useState(false);
 
   const bioRef = useRef<HTMLDivElement>(null);
@@ -74,6 +82,7 @@ export const ProfileDetails = ({ isLoggedIn, userInfo, member, variant, offerBoo
             }}
             variant={variant}
             offerBooking={offerBooking}
+            showRequestIntro={showRequestIntro}
           />
           {hasBio && member.bio && variant !== 'investor-drawer' && (
             <div className={s.bioContainer}>

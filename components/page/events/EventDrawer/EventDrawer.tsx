@@ -12,7 +12,6 @@ import { toast } from '@/components/core/ToastContainer';
 import { useEventsAnalytics, type EventDrawerSource } from '@/analytics/events.analytics';
 import { useIrlGoingAccess } from '@/services/access-control/hooks/useIrlGoingAccess';
 import { useCurrentUserStore } from '@/services/auth/store';
-import { allEventsEventHref } from '@/services/events/all-events.filters';
 import { EMPTY_PLANS, toEventDetail } from '@/services/events/event-drawer.mappers';
 import { useMarkGoing, useRemoveGoing, useUpdateEventPlans } from '@/services/events/hooks/useEventDrawerMutations';
 import { useEventAttendees, useEventDetail, useMyGatheringPlans } from '@/services/events/hooks/useEventDrawerQueries';
@@ -50,8 +49,8 @@ export interface EventDrawerProps {
   onNavigate?: (uid: string) => void;
   /**
    * The embed (LAB-3392), framed by another site: the drawer is signed out whoever is signed in (a framed page often
-   * has no LabOS cookies, and the Embed dialog's preview must not show the member's own), going is "RSVP on LabOS ↗"
-   * in a new tab, and nothing asks to sign in or opens the attendee list.
+   * has no LabOS cookies, and the Embed dialog's preview must not show the member's own), there is no RSVP control
+   * (LAB-3636), and nothing asks to sign in or opens the attendee list.
    */
   embed?: boolean;
 }
@@ -64,26 +63,48 @@ export interface EventDrawerProps {
  * Each host keeps its own `eventUid` state and renders `<EventDrawer eventUid={uid} … />` (design D2).
  */
 export function EventDrawer(props: EventDrawerProps) {
-  // The event previous / next stepped to: its drawer replaces the last one in place instead of sliding in again.
-  const [steppedTo, setSteppedTo] = useState<string | null>(null);
-  if (!SHOW_EVENT_DRAWER || !props.eventUid) return null;
+  // The event previous / next stepped to: its drawer replaces the last one in place instead of sliding in again. A
+  // step by pointer slides the new content in from its side (LAB-3649); a keyboard step is instant (`direction` null).
+  const [stepped, setStepped] = useState<{ uid: string; direction: StepDirection | null } | null>(null);
+  // LAB-3649: a host closes the drawer by dropping `eventUid`. The last event's drawer stays mounted, closed, until its
+  // exit has played, then goes.
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const [shownUid, setShownUid] = useState(props.eventUid);
+  // Each open from the page counts: an event opened again while its last drawer is still leaving gets a new drawer
+  // (its open is recorded again, `initialStep` applies again), not the leaving one back.
+  const [opens, setOpens] = useState(0);
+  if (props.eventUid !== shownUid) {
+    setShownUid(props.eventUid);
+    setLeaving(props.eventUid ? null : shownUid);
+    // A drawer opened again starts afresh: it slides in, and no step of the last one replays.
+    if (!props.eventUid) setStepped(null);
+    else if (!shownUid) setOpens((n) => n + 1);
+  }
+  const uid = props.eventUid ?? leaving;
+  if (!SHOW_EVENT_DRAWER || !uid) return null;
   const { onNavigate } = props;
+  const steppedHere = stepped?.uid === uid ? stepped : null;
   return (
     <EventDrawerContainer
-      key={props.eventUid}
+      key={`${uid}:${opens}`}
       {...props}
-      eventUid={props.eventUid}
-      animateIn={steppedTo !== props.eventUid}
+      eventUid={uid}
+      open={!!props.eventUid}
+      onExitComplete={() => setLeaving(null)}
+      animateIn={!steppedHere}
+      stepIn={steppedHere?.direction ?? null}
       onNavigate={
         onNavigate &&
-        ((uid: string) => {
-          setSteppedTo(uid);
+        ((uid, direction, keyboard) => {
+          setStepped({ uid, direction: keyboard ? null : direction });
           onNavigate(uid);
         })
       }
     />
   );
 }
+
+type StepDirection = 'previous' | 'next';
 
 function EventDrawerContainer({
   eventUid,
@@ -95,7 +116,17 @@ function EventDrawerContainer({
   onNavigate,
   embed = false,
   animateIn,
-}: EventDrawerProps & { eventUid: string; animateIn: boolean }) {
+  stepIn,
+  open,
+  onExitComplete,
+}: Omit<EventDrawerProps, 'onNavigate'> & {
+  eventUid: string;
+  open: boolean;
+  onExitComplete: () => void;
+  animateIn: boolean;
+  stepIn: StepDirection | null;
+  onNavigate?: (uid: string, direction: StepDirection, keyboard: boolean) => void;
+}) {
   const { currentUser: signedInUser } = useCurrentUserStore();
   const currentUser = embed ? null : signedInUser;
   const viewerUid = currentUser?.uid ?? null;
@@ -281,17 +312,21 @@ function EventDrawerContainer({
       onSave={onSave}
       onGoing={onGoing}
       onSignIn={onSignIn}
-      rsvpHref={embed ? allEventsEventHref(eventUid) : undefined}
+      embed={embed}
       sequence={sequence}
       animateIn={animateIn}
+      stepIn={stepIn}
+      open={open}
+      onExitComplete={onExitComplete}
       onNavigate={
         onNavigate &&
-        ((uid, direction) => {
+        ((uid, direction, keyboard) => {
           analytics.onEventDrawerStepped({ eventUid: uid, direction, source });
-          onNavigate(uid);
+          onNavigate(uid, direction, keyboard);
         })
       }
       onLinkCopied={() => analytics.onEventLinkCopied({ eventUid })}
+      onHostLink={(kind) => analytics.onEventHostLinkClicked({ surface: 'drawer', kind, eventUid, source })}
     />
   );
 }

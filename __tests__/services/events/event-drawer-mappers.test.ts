@@ -114,7 +114,7 @@ describe('event drawer mappers (LAB-3216)', () => {
       expect(event.mode).toBe('In-Person');
       expect(event.access).toBe('FREE w/ RSVP');
       expect(event.tags.map((t) => t.name)).toEqual(['Conference', 'AI']);
-      expect(event.hosts).toEqual(['Protocol Labs']);
+      expect(event.hosts).toEqual([{ name: 'Protocol Labs', match: null }]);
       expect(event.agenda).toHaveLength(2);
       expect(event.address).toBe('Lisbon, Portugal');
       expect(event.gathering?.city).toBe('Lisbon');
@@ -201,7 +201,7 @@ describe('event drawer mappers (LAB-3216)', () => {
 
     it('falls back to the member hosts when the sync sent none', () => {
       const event = toEventDetail(bareEventResponse({ hosts: [{ uid: 'm-9', name: 'Iris Host', image: null }] }));
-      expect(event.hosts).toEqual(['Iris Host']);
+      expect(event.hosts).toEqual([{ name: 'Iris Host', match: null }]);
     });
 
     it('keeps the viewer only when they are going', () => {

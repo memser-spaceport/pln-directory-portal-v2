@@ -2,7 +2,7 @@
 
 import clsx from 'clsx';
 
-import { Button } from '@/components/common/Button';
+import { TextSwap } from '@/components/common/TextSwap';
 import btn from '@/components/common/Button/Button.module.scss';
 import { CheckIcon } from '@/components/icons';
 
@@ -99,35 +99,30 @@ export function OpenRoleRow(props: OpenRoleRowProps) {
 
       <div className={`${s.right} ${s.actions}`}>
         <div className={s.actionButtons}>
-          {isInterested ? (
-            /* `disabled` is the honest semantics: there is nothing left to
-               press and nothing to undo. */
-            <button
-              type="button"
-              disabled
-              className={clsx(btn.root, btn.xs, btn.border, btn.neutral, local.button, local.marker)}
-            >
-              <CheckIcon width={12} height={12} aria-hidden="true" />
-              {OPEN_ROLE_SENT_LABEL}
-            </button>
-          ) : (
-            /* Bordered, not filled, and this is the product's own treatment for
-               this exact press — the per-role "I'm interested" is bordered too.
-               It is also the rank the block asks for: a filled brand button
-               would be the loudest thing on the card, above the postings this
-               invitation is offered *after*. */
-            <Button
-              size="xs"
-              style="border"
-              variant="primary"
-              className={local.button}
-              disabled={isPending}
-              onClick={onExpressInterest}
-              aria-label={`Tell ${teamName} you're interested`}
-            >
-              {OPEN_ROLE_CTA_LABEL}
-            </Button>
-          )}
+          {/* One button for both states (LAB-3481): "I'm interested" and "Interested" share one cell, so the button
+              keeps its width and the label slides up. `disabled` after the press is the honest semantics: there is
+              nothing left to press and nothing to undo. Bordered, not filled: the per-role "I'm interested" is
+              bordered too, and a filled brand button would be the loudest thing on the card. */}
+          <button
+            type="button"
+            disabled={isInterested || isPending}
+            className={clsx(
+              btn.root,
+              btn.xs,
+              btn.border,
+              isInterested ? btn.neutral : btn.primary,
+              local.button,
+              isInterested && local.marker,
+            )}
+            onClick={isInterested ? undefined : onExpressInterest}
+            aria-label={isInterested ? undefined : `Tell ${teamName} you're interested`}
+          >
+            <TextSwap
+              labels={[OPEN_ROLE_CTA_LABEL, OPEN_ROLE_SENT_LABEL]}
+              icons={[undefined, <CheckIcon key="check" width={12} height={12} />]}
+              active={isInterested ? 1 : 0}
+            />
+          </button>
         </div>
       </div>
     </div>

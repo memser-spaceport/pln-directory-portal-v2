@@ -16,10 +16,29 @@ import { facetToFilterItems } from '@/components/page/jobs/JobsFilterBody/utils/
 
 import { useMockJobsFilterStore } from './mockJobsFilterStore';
 import { JobBoardSavedFilter, SAVED_PARAM } from './JobBoardSavedFilter';
-import { MOCK_ROLE_CATEGORY_FACETS, MOCK_SENIORITY_FACETS, MOCK_WORKMODE_FACETS, MOCK_LOCATION_FACETS } from './mocks';
+import {
+  MOCK_ROLE_CATEGORY_FACETS,
+  MOCK_SENIORITY_FACETS,
+  MOCK_WORKMODE_FACETS,
+  MOCK_LOCATION_FACETS,
+  MOCK_JOB_GROUPS,
+} from './mocks';
+
+/** The URL key the Focus Area facet writes. Team-level: a role belongs to every
+ *  focus area its team lists. */
+export const FOCUS_PARAM = 'focus';
+
+/** Focus areas with the number of roles under them, most roles first. */
+const MOCK_FOCUS_AREA_FACETS = (() => {
+  const counts = new Map<string, number>();
+  for (const group of MOCK_JOB_GROUPS) {
+    for (const area of group.team.focusAreas ?? []) counts.set(area, (counts.get(area) ?? 0) + group.roles.length);
+  }
+  return Array.from(counts, ([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count);
+})();
 
 // Params that count toward the "applied filters" badge (mirrors production's tracked set, minus sort/q).
-const COUNTED_PARAMS = ['roleCategory', 'seniority', 'workplaceType', 'location', SAVED_PARAM];
+const COUNTED_PARAMS = [FOCUS_PARAM, 'roleCategory', 'seniority', 'workplaceType', 'location', SAVED_PARAM];
 
 interface Props {
   onClose?: () => void;
@@ -31,7 +50,10 @@ interface Props {
  * COPY-SIMPLIFY of production `JobsFilterBody` + `FiltersContent`. Reuses the real
  * filter components (FiltersSidePanel, FilterSection, GenericCheckboxList, SearchInput)
  * verbatim, wired to a mock filter store + mock facets via `createFilterGetter`.
- * The production Focus Area tree is omitted (matches the teams prototype's approach).
+ * Focus Area sits second, right under Search (standup 2026-12-14: production puts
+ * it below Seniority, where Anuj could not find it). It is a flat checklist over
+ * the mock teams' focus areas rather than production's tree, which needs the live
+ * taxonomy; the selection shows as a chip above the results like every facet.
  */
 export function JobBoardFilterView({ onClose, isLoggedIn = false }: Props) {
   const { params, setParam, clearParams } = useMockJobsFilterStore();
@@ -47,6 +69,7 @@ export function JobBoardFilterView({ onClose, isLoggedIn = false }: Props) {
     formatLabel: (item) => workplaceTypeDisplayLabel(item.value),
   });
   const getLocations = createFilterGetter(facetToFilterItems(MOCK_LOCATION_FACETS));
+  const getFocusAreas = createFilterGetter(facetToFilterItems(MOCK_FOCUS_AREA_FACETS));
 
   return (
     <FiltersSidePanel onClose={onClose} clearParams={clearParams} appliedFiltersCount={appliedFiltersCount} hideFooter>
@@ -55,6 +78,16 @@ export function JobBoardFilterView({ onClose, isLoggedIn = false }: Props) {
           value={qFromUrl}
           onChange={(value: string) => setParam('q', value.trim() || undefined)}
           placeholder="Search a team or role"
+        />
+      </FilterSection>
+
+      <FilterSection title="Focus Area">
+        <GenericCheckboxList
+          paramKey={FOCUS_PARAM}
+          placeholder="Search focus areas..."
+          filterStore={useMockJobsFilterStore}
+          useGetDataHook={getFocusAreas}
+          hideSearch
         />
       </FilterSection>
 

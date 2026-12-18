@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type KeyboardEvent,
   type MutableRefObject,
   type RefObject,
 } from 'react';
@@ -15,7 +16,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 
 import { Button } from '@/components/common/Button';
 import btn from '@/components/common/Button/Button.module.scss';
-import { Drawer } from '@/components/common/Drawer';
+import { DRAWER_QUICK_TIMING, Drawer } from '@/components/common/Drawer';
 import { ArrowUpRightIcon, SuccessCircleIcon } from '@/components/icons';
 import { Modal } from '@/components/common/Modal/Modal';
 import { AdditionalDetailsSection } from '@/components/core/UpdatesPanel/IrlGatheringModal/components/AdditionalDetailsSection';
@@ -35,7 +36,7 @@ import { DrawerToolbar } from './DrawerToolbar';
 import { EndedCard } from './EndedCard';
 import { EventSummary } from './EventSummary';
 import e from './EventDrawer.module.scss';
-import { RsvpCard, RsvpLink } from './RsvpCard';
+import { RsvpCard } from './RsvpCard';
 import r from './RsvpCard.module.scss';
 
 export type EventDrawerStatus = 'loading' | 'error' | 'not-found' | 'ready';
@@ -92,21 +93,76 @@ export interface EventDrawerViewProps {
    */
   onSignIn?: () => void;
   /**
-   * The embed (LAB-3392), framed by another site: going happens on LabOS, so the card and its pinned bar offer
-   * "RSVP on LabOS ↗" to this address in a new tab, and the going count opens nothing. Leave out everywhere else.
+   * The embed (LAB-3392), framed by another site: the card says who is going with no RSVP control and no pinned bar
+   * (LAB-3636), and the going count opens nothing. Leave out everywhere else.
    */
-  rsvpHref?: string;
+  embed?: boolean;
   /** The list the drawer was opened from, in its order, for previous / next (LAB-3361). Leave out for none. */
   sequence?: string[];
-  /** Previous / next pressed: the host opens that event. */
-  onNavigate?: (uid: string, direction: 'previous' | 'next') => void;
+  /** Previous / next pressed: the host opens that event. `keyboard`: with Enter or Space (the step is instant). */
+  onNavigate?: (uid: string, direction: 'previous' | 'next', keyboard: boolean) => void;
   /** Show the drawer in place, without its entrance: the host stepped from one event to the next. */
   animateIn?: boolean;
+  /** `false`: the drawer is leaving (LAB-3649), it plays its exit and then calls `onExitComplete`. Open by default. */
+  open?: boolean;
+  onExitComplete?: () => void;
+  /**
+   * The host stepped here with previous / next pressed by a pointer (LAB-3649): the content under the toolbar fades in
+   * and slides 8px in from that side, while the panel stays still. Left out for an opened drawer and a keyboard step.
+   */
+  stepIn?: StepDirection | null;
   onLinkCopied?: () => void;
+  /** LAB-3639: a press on a matched host's profile link in "Hosted by". */
+  onHostLink?: (kind: 'member' | 'team') => void;
 }
 
 const NOOP = () => {};
+
+/**
+ * Enter in a text field must not submit the plans form (or add a newline to "How should people connect"). Only those
+ * fields: links and buttons in the drawer (Register, a host's profile, the map, who's going) keep Enter (LAB-3639).
+ */
+function keepEnterFromTextFields(ev: KeyboardEvent<HTMLFormElement>) {
+  if (ev.key === 'Enter' && (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement)) {
+    ev.preventDefault();
+  }
+}
 const NO_SEQUENCE: string[] = [];
+
+type StepDirection = 'previous' | 'next';
+
+/** LAB-3649: the content's entrance after previous / next, in the direction of travel. */
+export const DRAWER_STEP_MOTION = { duration: 120, distance: 8 } as const;
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+}
+
+/**
+ * Slides `target` in from the side of the step `takeStep` hands over, once: the first body to mount after a step (the
+ * placeholders, or the event when it is already loaded) takes it, and the next gets none. Transform and opacity only,
+ * never for reduced motion. Before paint, so the body never shows in place first.
+ */
+function useStepIn(target: RefObject<HTMLElement | null>, takeStep: () => StepDirection | null) {
+  useLayoutEffect(() => {
+    const direction = takeStep();
+    if (!direction) return;
+    const el = target.current;
+    if (!el || typeof el.animate !== 'function' || prefersReducedMotion()) return;
+    // Next comes in from the right, previous from the left.
+    const from = direction === 'next' ? DRAWER_STEP_MOTION.distance : -DRAWER_STEP_MOTION.distance;
+    el.animate(
+      [
+        { opacity: 0, transform: `translateX(${from}px)` },
+        { opacity: 1, transform: 'none' },
+      ],
+      {
+        duration: DRAWER_STEP_MOTION.duration,
+        easing: 'ease-out',
+      },
+    );
+  }, [target, takeStep]);
+}
 
 /** The prototype's drawer width (560 → 640 on 2026-11-18); full width on narrow screens. */
 const DRAWER_WIDTH = 640;
@@ -122,7 +178,18 @@ const members = (n: number) => `${n} ${n === 1 ? 'member' : 'members'}`;
  * `EventDrawer` is the container that wires the hooks.
  */
 export function EventDrawerView(props: EventDrawerViewProps) {
-  const { status, event, canMarkGoing, plans, onClose, onRetry, animateIn = true } = props;
+  const {
+    status,
+    event,
+    canMarkGoing,
+    plans,
+    onClose,
+    onRetry,
+    animateIn = true,
+    stepIn = null,
+    open = true,
+    onExitComplete,
+  } = props;
   const ready = status === 'ready' && !!event && (!canMarkGoing || !!plans);
   // The drawer's scroller: the going card's "away" check reads it, and a sub-view starts at its top.
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -134,9 +201,25 @@ export function EventDrawerView(props: EventDrawerViewProps) {
     if (!ready) closeRef.current = onClose;
   });
   const handleDrawerClose = useCallback(() => closeRef.current(), []);
+  // The step this drawer was opened by, until a body takes it (the drawer is new with each event).
+  const pendingStep = useRef<StepDirection | null>(stepIn);
+  const takeStep = useCallback(() => {
+    const direction = pendingStep.current;
+    pendingStep.current = null;
+    return direction;
+  }, []);
 
   return (
-    <Drawer isOpen onClose={handleDrawerClose} width={drawerWidth()} containerRef={scrollerRef} animateIn={animateIn}>
+    <Drawer
+      isOpen={open}
+      onExitComplete={onExitComplete}
+      onClose={handleDrawerClose}
+      width={drawerWidth()}
+      containerRef={scrollerRef}
+      animateIn={animateIn}
+      timing={DRAWER_QUICK_TIMING}
+      passThroughOnExit
+    >
       {ready && event ? (
         <EventFlow
           key={event.uid}
@@ -145,21 +228,31 @@ export function EventDrawerView(props: EventDrawerViewProps) {
           plans={plans}
           drawerCloseRef={closeRef}
           scrollerRef={scrollerRef}
+          takeStep={takeStep}
         />
       ) : (
-        <DrawerStates status={status} onClose={onClose} onRetry={onRetry} />
+        <DrawerStates status={status} onClose={onClose} onRetry={onRetry} takeStep={takeStep} />
       )}
     </Drawer>
   );
 }
 
 /** Loading, missing and failed: the drawer's body before an event can show, under a toolbar with Close only. */
-function DrawerStates({ status, onClose, onRetry }: Pick<EventDrawerViewProps, 'status' | 'onClose' | 'onRetry'>) {
+function DrawerStates({
+  status,
+  onClose,
+  onRetry,
+  takeStep,
+}: Pick<EventDrawerViewProps, 'status' | 'onClose' | 'onRetry'> & {
+  takeStep: () => StepDirection | null;
+}) {
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useStepIn(bodyRef, takeStep);
   return (
     <div className={e.root}>
       <DrawerToolbar eventUid={null} prev={null} next={null} showStepper={false} onNavigate={NOOP} onClose={onClose} />
       {status === 'not-found' ? (
-        <div className={e.state} role="status">
+        <div className={e.state} role="status" ref={bodyRef}>
           <h2 className={e.stateTitle}>This event is no longer available</h2>
           <p className={e.stateText}>It may have been removed or cancelled.</p>
           <div className={e.stateActions}>
@@ -169,7 +262,7 @@ function DrawerStates({ status, onClose, onRetry }: Pick<EventDrawerViewProps, '
           </div>
         </div>
       ) : status === 'error' ? (
-        <div className={e.state} role="alert">
+        <div className={e.state} role="alert" ref={bodyRef}>
           <h2 className={e.stateTitle}>We couldn&apos;t load this event</h2>
           <p className={e.stateText}>Check your connection and try again.</p>
           <div className={e.stateActions}>
@@ -184,7 +277,7 @@ function DrawerStates({ status, onClose, onRetry }: Pick<EventDrawerViewProps, '
           </div>
         </div>
       ) : (
-        <div className={e.state} aria-busy="true" aria-label="Loading the event">
+        <div className={e.state} aria-busy="true" aria-label="Loading the event" ref={bodyRef}>
           {/* Shaped like the event it becomes (thumbnail and title, the facts, the going card), so a slow load reads
               as loading rather than as an empty drawer. */}
           <div className={e.skeleton} data-testid="event-drawer-skeleton">
@@ -251,16 +344,19 @@ function EventFlow({
   onSave,
   onGoing,
   onSignIn,
-  rsvpHref,
+  embed = false,
   sequence = NO_SEQUENCE,
   onNavigate,
   onLinkCopied,
+  onHostLink,
   drawerCloseRef,
   scrollerRef,
+  takeStep,
 }: EventDrawerViewProps & {
   event: EventDetail;
   drawerCloseRef: MutableRefObject<() => void>;
   scrollerRef: RefObject<HTMLDivElement | null>;
+  takeStep: () => StepDirection | null;
 }) {
   const gathering = event.gathering;
   // An event that is not approved shows its status to its submitter and a directory admin, and has no "I'm going".
@@ -272,7 +368,7 @@ function EventFlow({
   const [view, setView] = useState<View>(() =>
     canMarkGoing && wasGoing && initialStep === 'plans'
       ? 'plans'
-      : initialStep === 'attendees' && !onSignIn && !rsvpHref
+      : initialStep === 'attendees' && !onSignIn && !embed
         ? 'attendees'
         : 'event',
   );
@@ -333,8 +429,8 @@ function EventFlow({
     if (justMarked && going) onGoing?.({ eventName: event.name });
   };
   // Stepping to another event leaves this one like a close does, so "<event> is on your profile." still shows.
-  const step = (uid: string, direction: 'previous' | 'next') => {
-    onNavigate?.(uid, direction);
+  const step = (uid: string, direction: StepDirection, keyboard: boolean) => {
+    onNavigate?.(uid, direction, keyboard);
     if (justMarked && going) onGoing?.({ eventName: event.name });
   };
 
@@ -393,8 +489,9 @@ function EventFlow({
     onAttendeesOpen?.();
   };
 
-  // Signed out, "Yes, I'm going" starts sign-in (LAB-3271); in the embed it is a link to LabOS (LAB-3392).
-  const asks = !unpublishedStatus && (canMarkGoing || !!onSignIn || !!rsvpHref);
+  // Signed out, "Yes, I'm going" starts sign-in (LAB-3271). The embed has no member and no sign-in, so it never asks
+  // (LAB-3636): the card only says who is going, and no bar is pinned.
+  const asks = !unpublishedStatus && (canMarkGoing || !!onSignIn);
   const signInToGo = () => {
     if (!checkEnded()) onSignIn?.();
   };
@@ -407,6 +504,10 @@ function EventFlow({
   // The pinned bar stands in for the going card once less than half of it is on screen (the prototype's RsvpBar).
   const cardRef = useRef<HTMLDivElement>(null);
   const [cardAway, resetCardAway] = useAwayFromView(cardRef, scrollerRef, view === 'event' && asks && !ended);
+
+  // After previous / next, the event under the toolbar slides in (the toolbar and the panel stay put).
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useStepIn(bodyRef, takeStep);
 
   const renderOverlay = () => {
     if (picker.currentView === 'datePicker') {
@@ -461,7 +562,7 @@ function EventFlow({
   return (
     <>
       <FormProvider {...methods}>
-        <form onSubmit={handleSave} className={e.root} onKeyDown={(ev) => ev.key === 'Enter' && ev.preventDefault()}>
+        <form onSubmit={handleSave} className={e.root} onKeyDown={keepEnterFromTextFields}>
           <DrawerToolbar
             eventUid={event.uid}
             editHref={view === 'event' ? editHref : undefined}
@@ -474,7 +575,7 @@ function EventFlow({
           />
 
           {view === 'event' && (
-            <div className={e.body}>
+            <div className={e.body} ref={bodyRef}>
               {unpublishedStatus && (
                 <p className={e.statusLine} role="status">
                   Status: <strong>{EVENT_STATUS_LABEL[unpublishedStatus]}</strong>. Only you and directory admins see
@@ -484,6 +585,7 @@ function EventFlow({
               <EventSummary
                 event={event}
                 ended={ended}
+                onHostLink={onHostLink}
                 card={
                   unpublishedStatus ? undefined : ended ? (
                     <EndedCard
@@ -491,7 +593,7 @@ function EventFlow({
                       faces={event.faces}
                       went={going}
                       attendanceHidden={!viewerUid && event.inviteOnly}
-                      onOpenAttendees={rsvpHref ? undefined : openAttendees}
+                      onOpenAttendees={embed ? undefined : openAttendees}
                     />
                   ) : (
                     <div ref={cardRef}>
@@ -499,13 +601,13 @@ function EventFlow({
                         count={count}
                         faces={event.faces}
                         going={going}
+                        justMarked={justMarked}
                         asks={asks}
                         city={gathering?.city ?? null}
                         registerUrl={event.registerUrl}
                         saving={saving}
-                        rsvpHref={rsvpHref}
                         onYes={pressYes}
-                        onOpenAttendees={openAttendees}
+                        onOpenAttendees={embed ? undefined : openAttendees}
                         onNotGoing={handleNotGoing}
                         onOpenPlans={openPlans}
                       />
@@ -572,7 +674,7 @@ function EventFlow({
             <div key="rsvp-bar" className={clsx(e.footer, e.rsvpBar)} data-testid="rsvp-bar">
               {going ? (
                 <p className={clsx(r.cardTitle, r.cardTitleGoing, e.rsvpBarText, e.rsvpBarGoing)}>
-                  <SuccessCircleIcon width={20} height={20} />
+                  <SuccessCircleIcon width={20} height={20} className={justMarked ? r.goingCheckPop : undefined} />
                   You&apos;re going
                 </p>
               ) : (
@@ -585,14 +687,11 @@ function EventFlow({
               )}
               <div className={e.rsvpBarActions}>
                 {register}
-                {!going &&
-                  (rsvpHref ? (
-                    <RsvpLink href={rsvpHref} />
-                  ) : (
-                    <Button type="button" size="s" onClick={pressYes} disabled={saving}>
-                      Yes, I&apos;m going
-                    </Button>
-                  ))}
+                {!going && (
+                  <Button type="button" size="s" onClick={pressYes} disabled={saving}>
+                    Yes, I&apos;m going
+                  </Button>
+                )}
               </div>
             </div>
           )}

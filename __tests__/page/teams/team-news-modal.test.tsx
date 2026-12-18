@@ -590,3 +590,60 @@ describe('TeamNewsModal opened without rail-owned state', () => {
     expect(mockRecordVisible).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * The fullscreen archive locks page scroll through the shared counted body lock,
+ * so it can close before or after a lockScroll Modal opened over it and the page
+ * scrolls again only after the last one closes.
+ */
+describe('TeamNewsModal fullscreen scroll lock, mixed with a lockScroll Modal', () => {
+  const { Modal: RealModal } = jest.requireActual(
+    '@/components/common/Modal/Modal',
+  ) as typeof import('@/components/common/Modal/Modal');
+
+  const Pair = ({ archive, modal }: { archive: boolean; modal: boolean }) => (
+    <>
+      <TeamNewsModal
+        isOpen={archive}
+        fullscreen
+        focusUid={null}
+        onClose={jest.fn()}
+        teamUid="team-1"
+        teamName="Protocol Labs"
+        total={9}
+      />
+      <RealModal isOpen={modal} lockScroll>
+        <p>other dialog</p>
+      </RealModal>
+    </>
+  );
+
+  beforeEach(() => {
+    queryState = loaded([makeItem('news-1')]);
+    document.body.style.overflow = 'auto';
+  });
+
+  afterEach(() => {
+    document.body.removeAttribute('style');
+  });
+
+  it('archive opens first and closes first: the page stays locked until the Modal closes', () => {
+    const { rerender } = render(<Pair archive modal={false} />);
+    rerender(<Pair archive modal />);
+    rerender(<Pair archive={false} modal />);
+    expect(document.body.style.overflow).toBe('hidden');
+
+    rerender(<Pair archive={false} modal={false} />);
+    expect(document.body.style.overflow).toBe('auto');
+  });
+
+  it('Modal opens first and closes first: the page stays locked until the archive closes', () => {
+    const { rerender } = render(<Pair archive={false} modal />);
+    rerender(<Pair archive modal />);
+    rerender(<Pair archive modal={false} />);
+    expect(document.body.style.overflow).toBe('hidden');
+
+    rerender(<Pair archive={false} modal={false} />);
+    expect(document.body.style.overflow).toBe('auto');
+  });
+});

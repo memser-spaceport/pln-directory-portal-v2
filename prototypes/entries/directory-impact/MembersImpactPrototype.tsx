@@ -1,23 +1,22 @@
 'use client';
 
 import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
+import { OFFICE_HOURS_FILTER_PARAM_KEY } from '@/app/constants/filters';
 
-import { DirectoryPage, topCounts } from './DirectoryPage';
+import { DirectoryPage } from './DirectoryPage';
 import { ImpactMemberCard } from './ImpactMemberCard';
+import { MembersFilters, useMembersFilterMatch } from './DirectoryFilters';
 import {
   IMPACT_MEMBERS,
   MEMBER_COLLECTIONS,
-  MEMBER_GROUPS,
-  memberFacts,
   memberMark,
   memberReason,
-  memberImpact,
+  memberRank,
   memberInCollection,
   memberTier,
+  teamOf,
   type ImpactMember,
 } from './mocks';
-
-const REGIONS = ['Europe', 'North America', 'Asia', 'Africa', 'Middle East'];
 
 export default function MembersImpactPrototype() {
   return (
@@ -34,9 +33,8 @@ export default function MembersImpactPrototype() {
         x.role.toLowerCase().includes(q) ||
         x.skills.some((sk) => sk.title.toLowerCase().includes(q))
       }
-      impact={memberImpact}
+      rank={memberRank}
       joinedDaysAgo={(x) => x.joinedDaysAgo}
-      facts={memberFacts}
       row={(x) => ({
         image: x.profile ?? getDefaultAvatar(x.name),
         name: x.name,
@@ -44,31 +42,32 @@ export default function MembersImpactPrototype() {
         sub: `${x.mainTeam.name} · ${x.role}`,
       })}
       tierOf={memberTier}
-      tierTitle={{ priority: 'In flagship teams', portfolio: 'In portfolio teams', other: 'Everyone else' }}
-      tierDescription={{ priority: 'People on the teams at the centre of the network', portfolio: 'People on teams PL has backed' }}
-      group={{ title: 'Role', options: MEMBER_GROUPS, of: (x) => x.group }}
+      tierTitle={{ portfolio: 'In portfolio teams', other: 'Everyone else' }}
       collections={MEMBER_COLLECTIONS}
       inCollection={memberInCollection}
-      extraFilter={{ title: 'Region', options: REGIONS, of: (x) => x.region }}
+      filters={(scope) => <MembersFilters scope={scope} />}
+      useFilterMatch={useMembersFilterMatch}
       scenarios={[
         { key: 'seed', label: 'A seed investor', search: 'seed', collection: 'investors' },
         { key: 'legal', label: 'Legal help', search: 'legal', collection: 'pl-support', collectionSearch: 'legal' },
         { key: 'neuro', label: 'A neurotech researcher', search: 'neuro', collection: 'researchers' },
       ]}
-      summarize={(rows) => {
+      summarize={(rows, pick) => {
         const sum = (f: (x: ImpactMember) => number) => rows.reduce((n, x) => n + f(x), 0);
-        const teams = new Set(rows.map((x) => x.mainTeam.name)).size;
+        // Teams in the directory only, so the figure is the count the Teams page opens on.
+        const teams = new Set(rows.map((x) => teamOf(x)?.id).filter(Boolean)).size;
         return {
           stats: [
-            `${rows.length} members`,
-            `${teams} teams`,
-            `${sum((x) => x.scheduleMeetingCount)} office hours held`,
-            `${sum((x) => x.projects)} projects`,
-          ],
-          groups: [
-            { title: 'Teams', items: topCounts(rows.map((x) => x.mainTeam.name), 4) },
-            { title: 'Top skills', items: topCounts(rows.flatMap((x) => x.skills.map((sk) => sk.title)), 5) },
-            { title: 'Regions', items: topCounts(rows.map((x) => x.region), 4) },
+            { value: rows.length, label: 'members' },
+            { value: teams, label: 'teams', href: `/prototypes/teams-impact?members=${pick}` },
+            // Was "office hours held" (meetings). As a filter it counts what it
+            // narrows to: the people offering office hours.
+            {
+              value: rows.filter((x) => !!x.officeHours).length,
+              label: 'with office hours',
+              filter: OFFICE_HOURS_FILTER_PARAM_KEY,
+            },
+            { value: sum((x) => x.projects), label: 'projects' },
           ],
         };
       }}

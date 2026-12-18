@@ -6,7 +6,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { AllEventsPage, type AllEventsPageProps } from '@/components/page/events/all-events/AllEventsPage';
 import { useAllEventsFilterStore } from '@/services/events/all-events-filters.store';
 import type { AllEventsItem } from '@/services/events/all-events.types';
-import { allEventsItem as item } from '@/services/events/all-events.fixtures';
+import { allEventsItem as item, namedHosts } from '@/services/events/all-events.fixtures';
 
 // The Node build, which the server runs; jsdom would resolve the browser build, which needs MessageChannel.
 const { renderToString } = require('react-dom/server.node');
@@ -77,6 +77,7 @@ const analytics = {
   onEventsEmbedViewed: jest.fn(),
   onEventsLocationDialogOpened: jest.fn(),
   onEventsLocationSaved: jest.fn(),
+  onEventsLedeContributorsClicked: jest.fn(),
 };
 jest.mock('@/analytics/events.analytics', () => ({ useEventsAnalytics: () => analytics }));
 
@@ -109,7 +110,25 @@ jest.mock('@/services/events/hooks/useMyUpcomingEventUids', () => ({
   },
 }));
 // LAB-3418: past events have their own suite (all-events-past.test.tsx); here there are none.
+// The Event contributors tiles (LAB-3646): only where they go here; their own suite is event-contributors-section.test.tsx.
+jest.mock('@/components/page/events/contributors/EventContributorsSection', () => ({
+  EventContributorsSection: () => <div data-testid="event-contributors" />,
+}));
 jest.mock('@/services/events/hooks/usePastEvents', () => ({ usePastEvents: () => ({ data: [] }) }));
+// The lede's browser fallback (LAB-3654): the tiles' summary query, read only when the server's counts are missing.
+const summaryQuery: { enabled: boolean[]; data?: { teams: { total: number }; people: { total: number } } } = {
+  enabled: [],
+};
+jest.mock('@/services/events/hooks/useContributorsSummary', () => ({
+  useContributorsSummary: ({ enabled = true }: { enabled?: boolean } = {}) => {
+    summaryQuery.enabled.push(enabled);
+    return { data: enabled ? summaryQuery.data : undefined };
+  },
+}));
+beforeEach(() => {
+  summaryQuery.enabled = [];
+  summaryQuery.data = undefined;
+});
 jest.mock('@/services/events/hooks/useMyPastEventUids', () => ({ useMyPastEventUids: () => ({ data: [] }) }));
 jest.mock('@tanstack/react-query', () => ({
   ...jest.requireActual('@tanstack/react-query'),
@@ -161,7 +180,7 @@ function sample(): AllEventsItem[] {
       endDay: '2030-12-04',
       startTime: '9:00 AM',
       zone: 'UTC+5:30',
-      hosts: ['Protocol Labs'],
+      hosts: namedHosts('Protocol Labs'),
       goingCount: 3,
       faces: [{ uid: 'f1', name: 'Ann', image: null }],
     }),
@@ -246,8 +265,9 @@ describe('header and List', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Events' })).toBeInTheDocument();
     // The header has one markup for phones and wider screens, so no link means none on any viewport.
     const header = container.querySelector('header') as HTMLElement;
-    expect(within(header).getByText('Meetups and conferences across the Protocol Labs network.')).toBeInTheDocument();
-    expect(header).not.toHaveTextContent(/office hours/i);
+    // No contributor counts handed down: the sentence ends after "office hours" (LAB-3654).
+    expect(within(header).getByText('Meetups, conferences and office hours.')).toBeInTheDocument();
+    expect(header).not.toHaveTextContent(/Protocol Labs network/);
     expect(within(header).queryByRole('link', { name: /Open PL Events/ })).toBeNull();
     // "Submit an event" left the header for the sticky bars (LAB-3576), and is for a signed-in member only.
     expect(within(header).queryAllByRole('link')).toHaveLength(0);
@@ -256,6 +276,121 @@ describe('header and List', () => {
     expect(analytics.onGoToEventsButtonClicked).not.toHaveBeenCalled();
     expect(container.querySelector('iframe')).toBeNull();
     expect(toolbarCount()).toBe('Live & upcoming 11');
+  });
+
+  describe('the description says who runs the events (LAB-3654)', () => {
+    const lede = (container: HTMLElement) => (container.querySelector('header') as HTMLElement).querySelector('p')!;
+    const arrowIn = (link: HTMLElement) => link.querySelector('svg');
+
+    it('reads "run by N teams and N people" with each count a link to its tab, the arrow on the last', () => {
+      const { container } = renderPage({ contributors: { teams: 67, people: 130 } });
+      expect(lede(container)).toHaveTextContent(
+        /^Meetups, conferences and office hours, run by 67 teams and 130 people$/,
+      );
+      const teams = within(lede(container)).getByRole('link', { name: '67 teams' });
+      const people = within(lede(container)).getByRole('link', { name: '130 people' });
+      expect(teams).toHaveAttribute('href', '/events/contributors?tab=teams');
+      expect(people).toHaveAttribute('href', '/events/contributors');
+      expect(arrowIn(teams)).toBeNull();
+      expect(arrowIn(people)).not.toBeNull();
+      expect(within(lede(container)).getAllByRole('link')).toHaveLength(2);
+    });
+
+    it('records which link was pressed', () => {
+      const { container } = renderPage({ contributors: { teams: 67, people: 130 } });
+      fireEvent.click(within(lede(container)).getByRole('link', { name: '67 teams' }));
+      expect(analytics.onEventsLedeContributorsClicked).toHaveBeenLastCalledWith({ tab: 'teams' });
+      fireEvent.click(within(lede(container)).getByRole('link', { name: '130 people' }));
+      expect(analytics.onEventsLedeContributorsClicked).toHaveBeenLastCalledWith({ tab: 'people' });
+      expect(analytics.onEventsLedeContributorsClicked).toHaveBeenCalledTimes(2);
+    });
+
+    it('says "1 team" and "1 person"', () => {
+      const { container } = renderPage({ contributors: { teams: 1, people: 1 } });
+      expect(lede(container)).toHaveTextContent(/^Meetups, conferences and office hours, run by 1 team and 1 person$/);
+      expect(within(lede(container)).getByRole('link', { name: '1 team' })).toBeInTheDocument();
+      expect(within(lede(container)).getByRole('link', { name: '1 person' })).toBeInTheDocument();
+    });
+
+    it('drops a count of 0, and the arrow moves to the link that is left', () => {
+      const first = renderPage({ contributors: { teams: 0, people: 12 } });
+      expect(lede(first.container)).toHaveTextContent(/^Meetups, conferences and office hours, run by 12 people$/);
+      expect(within(lede(first.container)).getAllByRole('link')).toHaveLength(1);
+      expect(arrowIn(within(lede(first.container)).getByRole('link', { name: '12 people' }))).not.toBeNull();
+      first.unmount();
+
+      const second = renderPage({ contributors: { teams: 5, people: 0 } });
+      expect(lede(second.container)).toHaveTextContent(/^Meetups, conferences and office hours, run by 5 teams$/);
+      const teams = within(lede(second.container)).getByRole('link', { name: '5 teams' });
+      expect(teams).toHaveAttribute('href', '/events/contributors?tab=teams');
+      expect(arrowIn(teams)).not.toBeNull();
+      expect(within(lede(second.container)).getAllByRole('link')).toHaveLength(1);
+    });
+
+    describe('when the server had no counts in time', () => {
+      it("fills the links in from the tiles' query once it answers", () => {
+        summaryQuery.data = { teams: { total: 4 }, people: { total: 9 } };
+        const { container } = renderPage({ contributors: null });
+        expect(lede(container)).toHaveTextContent(
+          /^Meetups, conferences and office hours, run by 4 teams and 9 people$/,
+        );
+        expect(within(lede(container)).getByRole('link', { name: '9 people' })).toHaveAttribute(
+          'href',
+          '/events/contributors',
+        );
+        expect(summaryQuery.enabled).toContain(true);
+      });
+
+      it('keeps the short sentence while the query has not answered', () => {
+        const { container } = renderPage({ contributors: null });
+        expect(lede(container)).toHaveTextContent(/^Meetups, conferences and office hours\.$/);
+        expect(summaryQuery.enabled).toContain(true);
+      });
+
+      it('asks for nothing when the server had the counts', () => {
+        summaryQuery.data = { teams: { total: 4 }, people: { total: 9 } };
+        const { container } = renderPage({ contributors: { teams: 67, people: 130 } });
+        expect(lede(container)).toHaveTextContent(/run by 67 teams and 130 people$/);
+        expect(summaryQuery.enabled).not.toContain(true);
+      });
+
+      it('asks for nothing in the embed', () => {
+        summaryQuery.data = { teams: { total: 4 }, people: { total: 9 } };
+        renderPage({ embed: true, contributors: undefined });
+        expect(summaryQuery.enabled).not.toContain(true);
+      });
+    });
+
+    it.each([
+      ['failed to load', null],
+      ['both 0', { teams: 0, people: 0 }],
+    ])('ends after "office hours" with no links when the counts %s', (_, contributors) => {
+      const { container } = renderPage({ contributors });
+      expect(lede(container)).toHaveTextContent(/^Meetups, conferences and office hours\.$/);
+      expect(within(lede(container)).queryAllByRole('link')).toHaveLength(0);
+      expect(lede(container).querySelector('svg')).toBeNull();
+    });
+
+    it('is the same for a signed-in member, beside "My Submissions"', () => {
+      const { container } = renderPage({
+        ...signedIn('Berlin'),
+        submitInApp: true,
+        contributors: { teams: 67, people: 130 },
+      });
+      expect(lede(container)).toHaveTextContent(
+        /^Meetups, conferences and office hours, run by 67 teams and 130 people$/,
+      );
+      const header = container.querySelector('header') as HTMLElement;
+      expect(within(header).getByRole('link', { name: 'My Submissions' })).toHaveAttribute('href', '/events/mine');
+      expect(within(header).getAllByRole('link')).toHaveLength(3);
+    });
+
+    it('never shows in the embed, which has no header', () => {
+      renderPage({ embed: true, contributors: { teams: 67, people: 130 } }, '/events/embed');
+      expect(document.querySelector('header')).toBeNull();
+      expect(screen.queryByRole('link', { name: '67 teams' })).toBeNull();
+      expect(analytics.onEventsLedeContributorsClicked).not.toHaveBeenCalled();
+    });
   });
 
   it('gives a signed-in member "Submit an event" in the toolbar and the Filters bar, to the portal in a new tab (LAB-3576)', () => {
@@ -432,6 +567,8 @@ describe('the Live pill (LAB-3425)', () => {
     const one = renderPage({ result: { ok: true, items: around().slice(0, 1) } });
     const withOne = jest.getTimerCount();
     one.unmount();
+    // The view switch's pill (framer-motion, LAB-3648) has one animation frame queued; let it run out.
+    act(() => jest.advanceTimersByTime(20));
     expect(jest.getTimerCount()).toBe(before);
     render3();
     expect(jest.getTimerCount()).toBe(withOne);
@@ -475,18 +612,18 @@ describe('the switches are tabs (LAB-3425)', () => {
       .getAllByRole('tab')
       .map((tab) => [tab.textContent, tab.tagName, tab.getAttribute('aria-selected')]);
 
-  it('keeps the roles, names and selection of List | Calendar and Week | Month', () => {
+  it('keeps the roles, names and selection of List | Schedule and Week | Month', () => {
     renderPage();
     expect(tabs('View')).toEqual([
       ['List', 'BUTTON', 'true'],
-      ['Calendar', 'BUTTON', 'false'],
+      ['Schedule', 'BUTTON', 'false'],
     ]);
-    fireEvent.click(screen.getByRole('tab', { name: 'Calendar' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Schedule' }));
     expect(tabs('View')).toEqual([
       ['List', 'BUTTON', 'false'],
-      ['Calendar', 'BUTTON', 'true'],
+      ['Schedule', 'BUTTON', 'true'],
     ]);
-    expect(tabs('Calendar mode')).toEqual([
+    expect(tabs('Schedule mode')).toEqual([
       ['Week', 'BUTTON', 'false'],
       ['Month', 'BUTTON', 'true'],
     ]);
@@ -496,13 +633,137 @@ describe('the switches are tabs (LAB-3425)', () => {
   });
 
   it('takes every tab in with the keyboard', () => {
-    renderPage({}, '/events/all?view=calendar');
+    renderPage({}, '/events/all?view=schedule');
     screen.getAllByRole('tab').forEach((tab) => {
       tab.focus();
       expect(tab).toHaveFocus();
       expect(tab.tabIndex).toBe(0);
     });
   });
+
+  // LAB-3648: the view switch's white is one pill that slides (PillSwitch); the switch does what it did before.
+  it('moves the view, the address and the pill on a press, records it once, and nothing for the view on show', () => {
+    renderPage();
+    const viewTab = (name: string) => within(screen.getByRole('tablist', { name: 'View' })).getByRole('tab', { name });
+    const pills = () => screen.getByRole('tablist', { name: 'View' }).querySelectorAll('[class*="viewPill"]');
+    expect(pills()).toHaveLength(1);
+    expect(viewTab('List')).toContainElement(pills()[0] as HTMLElement);
+
+    fireEvent.click(viewTab('Schedule'));
+    act(() => jest.runOnlyPendingTimers());
+    expect(storeParams().get('view')).toBe('schedule');
+    expect(new URLSearchParams(window.location.search).get('view')).toBe('schedule');
+    expect(analytics.onEventsViewChanged).toHaveBeenCalledTimes(1);
+    expect(analytics.onEventsViewChanged).toHaveBeenLastCalledWith({ view: 'calendar', mode: 'month' });
+    expect(viewTab('Schedule')).toHaveAttribute('aria-selected', 'true');
+    expect(viewTab('Schedule').className).toContain('viewBtnActive');
+    expect(viewTab('List').className).not.toContain('viewBtnActive');
+    expect(pills()).toHaveLength(1);
+    expect(viewTab('Schedule')).toContainElement(pills()[0] as HTMLElement);
+    expect(screen.getByTestId('events-calendar')).toBeInTheDocument();
+
+    fireEvent.click(viewTab('Schedule'));
+    expect(analytics.onEventsViewChanged).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(viewTab('List'));
+    act(() => jest.runOnlyPendingTimers());
+    expect(storeParams().get('view')).toBeNull();
+    expect(new URLSearchParams(window.location.search).get('view')).toBeNull();
+    expect(analytics.onEventsViewChanged).toHaveBeenLastCalledWith({ view: 'list' });
+    expect(viewTab('List')).toContainElement(pills()[0] as HTMLElement);
+  });
+});
+
+/*
+ * LAB-3665: the Calendar view is Schedule. The address says `view=schedule`; `view=calendar`, from links and embeds made
+ * before, still opens it. Analytics keep `calendar`, so the PostHog series stay one.
+ */
+describe('the Schedule view (LAB-3665)', () => {
+  const writeText = jest.fn();
+  beforeEach(() => {
+    writeText.mockReset().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  });
+  const viewTablist = () => screen.getByRole('tablist', { name: 'View' });
+  const viewLabels = () =>
+    within(viewTablist())
+      .getAllByRole('tab')
+      .map((tab) => tab.textContent);
+  const selectedView = () => within(viewTablist()).getByRole('tab', { selected: true }).textContent;
+  const addressView = () => new URLSearchParams(window.location.search).get('view');
+  const footLink = () => screen.getByRole('link', { name: /All events on PL Directory/ });
+
+  it('names the view Schedule in the view switch, and no view reads Calendar', () => {
+    renderPage();
+    expect(viewLabels()).toContain('Schedule');
+    expect(viewLabels()).not.toContain('Calendar');
+  });
+
+  it.each(['schedule', 'calendar'])('opens Schedule for `view=%s` and leaves the address as it came', (value) => {
+    renderPage({}, `/events/all?view=${value}&cal=week`);
+    act(() => jest.runOnlyPendingTimers());
+    expect(selectedView()).toBe('Schedule');
+    expect(screen.getByTestId('events-calendar')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Week' })).toHaveAttribute('aria-selected', 'true');
+    expect(addressView()).toBe(value);
+  });
+
+  it('writes `view=schedule` on a press on Schedule, and records `calendar`', () => {
+    renderPage();
+    fireEvent.click(within(viewTablist()).getByRole('tab', { name: 'Schedule' }));
+    act(() => jest.runOnlyPendingTimers());
+    expect(addressView()).toBe('schedule');
+    expect(storeParams().get('view')).toBe('schedule');
+    expect(analytics.onEventsViewChanged).toHaveBeenLastCalledWith({ view: 'calendar', mode: 'month' });
+  });
+
+  it('names it Schedule in the phone view picker, and a pick writes `view=schedule`', async () => {
+    renderPage();
+    const picker = screen.getByRole('button', { name: /^List/ });
+    await act(async () => fireEvent.click(picker));
+    const items = await screen.findAllByRole('menuitem');
+    expect(items.map((item) => item.textContent)).toContain('Schedule');
+    expect(items.map((item) => item.textContent)).not.toContain('Calendar');
+    await act(async () => fireEvent.click(screen.getByRole('menuitem', { name: 'Schedule' })));
+    act(() => jest.runOnlyPendingTimers());
+    expect(addressView()).toBe('schedule');
+    expect(screen.getByRole('button', { name: /^Schedule/ })).toBeInTheDocument();
+    expect(analytics.onEventsViewChanged).toHaveBeenLastCalledWith({ view: 'calendar', mode: 'month' });
+  });
+
+  it('shares and embeds `view=schedule` from a link that still says `view=calendar`', async () => {
+    renderPage({}, '/events/all?view=calendar&cal=month&city=Lisbon');
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }));
+    });
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/events/all?view=schedule&cal=month&city=Lisbon`);
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Embed on a website' }));
+    act(() => jest.advanceTimersByTime(0));
+    const dialog = screen.getByRole('dialog', { name: 'Embed these events' });
+    expect(within(dialog).getByText('Month schedule · Lisbon')).toBeInTheDocument();
+    expect(dialog.querySelector('iframe')).toHaveAttribute('src', '/events/embed?view=schedule&cal=month&city=Lisbon');
+    expect(within(dialog).getByLabelText('Embed code').textContent).toContain(
+      `${window.location.origin}/events/embed?view=schedule&amp;cal=month&amp;city=Lisbon`,
+    );
+    await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Copy link' })));
+    expect(writeText).toHaveBeenLastCalledWith(
+      `${window.location.origin}/events/embed?view=schedule&cal=month&city=Lisbon`,
+    );
+    expect(analytics.onEventsEmbedLinkCopied).toHaveBeenCalledWith(expect.objectContaining({ view: 'calendar' }));
+  });
+
+  it.each(['schedule', 'calendar'])(
+    'opens Schedule in the embed for `view=%s`, records `calendar` and links to `view=schedule`',
+    (value) => {
+      renderPage({ embed: true }, `/events/embed?view=${value}&cal=week&mode=Online`);
+      expect(screen.getByTestId('events-calendar')).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'Week' })).toHaveAttribute('aria-selected', 'true');
+      expect(analytics.onEventsEmbedViewed).toHaveBeenCalledWith(expect.objectContaining({ view: 'calendar' }));
+      expect(footLink()).toHaveAttribute('href', '/events/all?view=schedule&cal=week&mode=Online');
+    },
+  );
 });
 
 describe('Near you (LAB-3540 section 0.1)', () => {
@@ -556,7 +817,7 @@ describe('Near you (LAB-3540 section 0.1)', () => {
   it('shows on List’s Live & upcoming with no city picked: with other filters, not in Calendar or Past', () => {
     const { unmount } = renderPage(signedIn('Lisbon'));
     expect(nearCard('Lisbon')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: /Calendar/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Schedule/ }));
     expect(sideRegionOrNull('Near you in Lisbon')).toBeNull();
     unmount();
 
@@ -568,7 +829,7 @@ describe('Near you (LAB-3540 section 0.1)', () => {
     expect(sideRegionOrNull('Near you in Lisbon')).toBeNull();
     past.unmount();
 
-    renderPage(signedIn(null), '/events/all?view=calendar');
+    renderPage(signedIn(null), '/events/all?view=schedule');
     expect(screen.queryByText('See events near you')).toBeNull();
   });
 
@@ -580,7 +841,7 @@ describe('Near you (LAB-3540 section 0.1)', () => {
   });
 
   it('shows a chosen city as its pressed location pill in Calendar, where the city header does not show (LAB-3576)', () => {
-    renderPage(signedIn('Lisbon'), '/events/all?view=calendar&city=Dubai');
+    renderPage(signedIn('Lisbon'), '/events/all?view=schedule&city=Dubai');
     expect(screen.queryByRole('heading', { name: 'Dubai' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Remove filter Dubai' })).toBeNull();
     const location = screen.getByRole('group', { name: 'Location' });
@@ -641,12 +902,12 @@ describe('filters', () => {
 
   it('offers Access type, Focus area, Topic and Host once the events carry them, and hides them before', () => {
     const detailed = [
-      item({ uid: 'a', access: 'PAID', hosts: ['Protocol Labs'], focusAreas: ['FA3'], tags: ['AI'] }),
+      item({ uid: 'a', access: 'PAID', hosts: namedHosts('Protocol Labs'), focusAreas: ['FA3'], tags: ['AI'] }),
       item({
         uid: 'b',
         city: 'Dubai',
         access: 'INVITE ONLY',
-        hosts: ['Filecoin Foundation'],
+        hosts: namedHosts('Filecoin Foundation'),
         focusAreas: ['FA4'],
         tags: ['Storage'],
       }),
@@ -783,8 +1044,8 @@ describe('filters', () => {
   });
 
   it('restores the view and filters from a copied link', () => {
-    renderPage({}, '/events/all?view=calendar&mode=Online');
-    expect(storeParams().get('view')).toBe('calendar');
+    renderPage({}, '/events/all?view=schedule&mode=Online');
+    expect(storeParams().get('view')).toBe('schedule');
     expect(storeParams().get('mode')).toBe('Online');
     expect(toolbarCount()).toBe('Live & upcoming 1');
   });
@@ -921,8 +1182,8 @@ describe('Calendar', () => {
 
   it('is offered next to List, opens on Month from 960px, and records the switch with its mode', () => {
     renderPage();
-    fireEvent.click(screen.getByRole('tab', { name: /Calendar/ }));
-    expect(storeParams().get('view')).toBe('calendar');
+    fireEvent.click(screen.getByRole('tab', { name: /Schedule/ }));
+    expect(storeParams().get('view')).toBe('schedule');
     expect(analytics.onEventsViewChanged).toHaveBeenCalledWith({ view: 'calendar', mode: 'month' });
     expect(within(calendar()).getByRole('tab', { name: 'Month', selected: true })).toBeInTheDocument();
     expect(label()).toBe('December 2030');
@@ -930,7 +1191,7 @@ describe('Calendar', () => {
   });
 
   it('shows an event across days as one card over its days, and one-day events in their day', () => {
-    renderPage({}, '/events/all?view=calendar&cal=week');
+    renderPage({}, '/events/all?view=schedule&cal=week');
     fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
     expect(label()).toBe('Dec 2 – Dec 8, 2030');
     expect(inGrid('dai')?.style.gridColumn).toBe('2 / 4');
@@ -943,7 +1204,7 @@ describe('Calendar', () => {
   });
 
   it('says so for a quiet week, and Today comes back', () => {
-    renderPage({}, '/events/all?view=calendar&cal=week');
+    renderPage({}, '/events/all?view=schedule&cal=week');
     fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
@@ -954,7 +1215,7 @@ describe('Calendar', () => {
   });
 
   it('opens a day number’s week from Month', () => {
-    renderPage({}, '/events/all?view=calendar&cal=month');
+    renderPage({}, '/events/all?view=schedule&cal=month');
     expect(label()).toBe('December 2030');
     fireEvent.click(screen.getByRole('button', { name: 'Tuesday, December 10: open the week' }));
     expect(label()).toBe('Dec 9 – Dec 15, 2030');
@@ -963,7 +1224,7 @@ describe('Calendar', () => {
   });
 
   it('opens Month on the month of the week in view', () => {
-    renderPage({}, '/events/all?view=calendar&cal=week');
+    renderPage({}, '/events/all?view=schedule&cal=week');
     fireEvent.click(screen.getByRole('button', { name: 'Previous week' }));
     expect(label()).toBe('Nov 18 – Nov 24, 2030');
     fireEvent.click(screen.getByRole('tab', { name: 'Month' }));
@@ -976,21 +1237,21 @@ describe('Calendar', () => {
   });
 
   it('opens a linked event’s week with its card marked and its drawer open', () => {
-    renderPage({}, '/events/all?view=calendar&cal=week&event=denver');
+    renderPage({}, '/events/all?view=schedule&cal=week&event=denver');
     expect(label()).toBe('Dec 9 – Dec 15, 2030');
     expect(inGrid('denver')?.className).toMatch(/cardHighlight/);
     expect(screen.getByTestId('event-drawer')).toHaveAttribute('data-uid', 'denver');
   });
 
   it('opens the drawer from a card', () => {
-    renderPage({}, '/events/all?view=calendar&cal=week');
+    renderPage({}, '/events/all?view=schedule&cal=week');
     fireEvent.click(inGrid('lis1') as HTMLElement);
     expect(storeParams().get('event')).toBe('lis1');
     expect(screen.getByTestId('event-drawer')).toHaveAttribute('data-uid', 'lis1');
   });
 
   it('keeps the filters, and says when nothing matches', () => {
-    renderPage({}, '/events/all?view=calendar&cal=week&mode=Online');
+    renderPage({}, '/events/all?view=schedule&cal=week&mode=Online');
     // Today's week, although its only online event is next week (LAB-3353: no jump to the first busy week).
     expect(label()).toBe('Nov 25 – Dec 1, 2030');
     expect(within(calendar()).getByText('Nothing this week.')).toBeInTheDocument();
@@ -1001,7 +1262,7 @@ describe('Calendar', () => {
   });
 
   it('shows the empty state with no match', () => {
-    renderPage({}, '/events/all?view=calendar&search=zzz');
+    renderPage({}, '/events/all?view=schedule&search=zzz');
     expect(screen.queryByTestId('events-calendar')).toBeNull();
     expect(screen.getByText('No live or upcoming events match')).toBeInTheDocument();
   });
@@ -1042,7 +1303,7 @@ describe('review fixes', () => {
   });
 
   it('hands an unknown linked event to the drawer and marks nothing', () => {
-    const { container } = renderPage({}, '/events/all?view=calendar&cal=week&event=gone');
+    const { container } = renderPage({}, '/events/all?view=schedule&cal=week&event=gone');
     expect(screen.getByTestId('event-drawer')).toHaveAttribute('data-uid', 'gone');
     expect(container.querySelector('[class*="ighlight"]')).toBeNull();
     expect(within(screen.getByTestId('events-calendar')).getByRole('heading', { level: 3 }).textContent).toBe(
@@ -1085,13 +1346,13 @@ describe('Embed dialog (LAB-3352, LAB-3365)', () => {
   });
 
   it('names the view and filters, previews them and titles the code with them', () => {
-    renderPage({}, '/events/all?view=calendar&cal=month&city=Lisbon');
+    renderPage({}, '/events/all?view=schedule&cal=month&city=Lisbon');
     openDialog();
-    expect(within(dialog()).getByText('Month calendar · Lisbon')).toBeInTheDocument();
-    expect(preview()).toHaveAttribute('src', '/events/embed?view=calendar&cal=month&city=Lisbon');
+    expect(within(dialog()).getByText('Month schedule · Lisbon')).toBeInTheDocument();
+    expect(preview()).toHaveAttribute('src', '/events/embed?view=schedule&cal=month&city=Lisbon');
     expect(preview()).toHaveAttribute('title', 'Preview: Protocol Labs events: Lisbon');
     expect(code()).toBe(
-      `<iframe src="${window.location.origin}/events/embed?view=calendar&amp;cal=month&amp;city=Lisbon" width="100%" height="640" style="border: 1px solid #e2e8f0; border-radius: 12px;" title="Protocol Labs events: Lisbon" allow="clipboard-write" loading="lazy"></iframe>`,
+      `<iframe src="${window.location.origin}/events/embed?view=schedule&amp;cal=month&amp;city=Lisbon" width="100%" height="640" style="border: 1px solid #e2e8f0; border-radius: 12px;" title="Protocol Labs events: Lisbon" allow="clipboard-write" loading="lazy"></iframe>`,
     );
     expect(within(dialog()).getByText(/New events that match appear on their own/)).toBeInTheDocument();
   });
@@ -1118,14 +1379,14 @@ describe('Embed dialog (LAB-3352, LAB-3365)', () => {
   it('copies the embed link with the view and filters, never going or the open event', async () => {
     renderPage(
       { signedIn: true, viewerUid: 'm1', memberCity: 'Lisbon' },
-      '/events/all?view=calendar&cal=month&mode=Online&going=true&event=dai&search=call&utm_source=x',
+      '/events/all?view=schedule&cal=month&mode=Online&going=true&event=dai&search=call&utm_source=x',
     );
     openDialog();
-    expect(within(dialog()).getByText('Month calendar · “call” · Online')).toBeInTheDocument();
+    expect(within(dialog()).getByText('Month schedule · “call” · Online')).toBeInTheDocument();
     await press('Copy link');
     expect(copiedUrl().origin + copiedUrl().pathname).toBe(`${window.location.origin}/events/embed`);
     expect([...copiedUrl().searchParams]).toEqual([
-      ['view', 'calendar'],
+      ['view', 'schedule'],
       ['cal', 'month'],
       ['search', 'call'],
       ['mode', 'Online'],
@@ -1141,26 +1402,26 @@ describe('Embed dialog (LAB-3352, LAB-3365)', () => {
   });
 
   it('embeds the calendar mode on show when the address has none', () => {
-    renderPage({}, '/events/all?view=calendar');
+    renderPage({}, '/events/all?view=schedule');
     openDialog();
-    expect(within(dialog()).getByText('Month calendar · All live & upcoming events')).toBeInTheDocument();
-    expect(preview()).toHaveAttribute('src', '/events/embed?view=calendar&cal=month');
+    expect(within(dialog()).getByText('Month schedule · All live & upcoming events')).toBeInTheDocument();
+    expect(preview()).toHaveAttribute('src', '/events/embed?view=schedule&cal=month');
   });
 
   it('lets the host open event details on LabOS instead, in the link, the code and the preview (LAB-3392)', async () => {
-    renderPage({}, '/events/all?view=calendar&cal=month&city=Lisbon');
+    renderPage({}, '/events/all?view=schedule&cal=month&city=Lisbon');
     openDialog();
     const option = within(dialog()).getByRole('checkbox', { name: 'Open event details on LabOS' });
     expect(option).not.toBeChecked();
     fireEvent.click(option);
     expect(option).toBeChecked();
-    expect(preview()).toHaveAttribute('src', '/events/embed?view=calendar&cal=month&city=Lisbon&details=labos');
+    expect(preview()).toHaveAttribute('src', '/events/embed?view=schedule&cal=month&city=Lisbon&details=labos');
     expect(code()).toContain(
-      `src="${window.location.origin}/events/embed?view=calendar&amp;cal=month&amp;city=Lisbon&amp;details=labos"`,
+      `src="${window.location.origin}/events/embed?view=schedule&amp;cal=month&amp;city=Lisbon&amp;details=labos"`,
     );
     await press('Copy link');
     expect(writeText).toHaveBeenCalledWith(
-      `${window.location.origin}/events/embed?view=calendar&cal=month&city=Lisbon&details=labos`,
+      `${window.location.origin}/events/embed?view=schedule&cal=month&city=Lisbon&details=labos`,
     );
     expect(analytics.onEventsEmbedLinkCopied).toHaveBeenCalledWith({
       view: 'calendar',
@@ -1215,7 +1476,7 @@ describe('Embed dialog (LAB-3352, LAB-3365)', () => {
   });
 
   it('closes on Escape and on Close, gives focus back to Share and keeps the view', () => {
-    renderPage({}, '/events/all?view=calendar&cal=week');
+    renderPage({}, '/events/all?view=schedule&cal=week');
     shareBtn().focus();
     openDialog();
     expect(within(dialog()).getByRole('button', { name: 'Close' })).toHaveFocus();
@@ -1227,7 +1488,7 @@ describe('Embed dialog (LAB-3352, LAB-3365)', () => {
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Close' }));
     act(() => jest.advanceTimersByTime(300));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(storeParams().get('view')).toBe('calendar');
+    expect(storeParams().get('view')).toBe('schedule');
     expect(storeParams().get('cal')).toBe('week');
   });
 });
@@ -1251,7 +1512,7 @@ describe('the embed (LAB-3352)', () => {
     expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Focus areas' })).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Jump to a date' })).toBeNull();
-    expect(screen.queryByRole('tab', { name: /Calendar/ })).toBeNull();
+    expect(screen.queryByRole('tab', { name: /Schedule/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Filters/ })).toBeNull();
     expect(card('DAI Summit')).toBeInTheDocument();
   });
@@ -1261,14 +1522,14 @@ describe('the embed (LAB-3352)', () => {
     expect(card('Community Call')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /DAI Summit/ })).toBeNull();
     unmount();
-    renderPage({ embed: true }, '/events/embed?view=calendar&mode=Online');
+    renderPage({ embed: true }, '/events/embed?view=schedule&mode=Online');
     expect(screen.getByTestId('events-calendar')).toBeInTheDocument();
   });
 
   it('links to the same view and filters on the full page, in a new tab', () => {
-    renderPage({ embed: true }, '/events/embed?view=calendar&cal=month&mode=Online&event=dai');
+    renderPage({ embed: true }, '/events/embed?view=schedule&cal=month&mode=Online&event=dai');
     const link = screen.getByRole('link', { name: /All events on PL Directory/ });
-    expect(link).toHaveAttribute('href', '/events/all?view=calendar&cal=month&mode=Online');
+    expect(link).toHaveAttribute('href', '/events/all?view=schedule&cal=month&mode=Online');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
@@ -1339,7 +1600,7 @@ describe('the embed (LAB-3352)', () => {
 
   it('records one view, with the host of the framing site', () => {
     Object.defineProperty(document, 'referrer', { configurable: true, value: 'https://www.plrd.org/' });
-    renderPage({ embed: true }, '/events/embed?view=calendar');
+    renderPage({ embed: true }, '/events/embed?view=schedule');
     expect(analytics.onEventsEmbedViewed).toHaveBeenCalledTimes(1);
     expect(analytics.onEventsEmbedViewed).toHaveBeenCalledWith({
       view: 'calendar',
@@ -1375,19 +1636,19 @@ describe('Calendar defaults, past days and faces (LAB-3353)', () => {
 
   it('opens Week under 960px', () => {
     setWidth(959);
-    renderPage({}, '/events/all?view=calendar');
+    renderPage({}, '/events/all?view=schedule');
     expect(within(calendar()).getByRole('tab', { name: 'Week', selected: true })).toBeInTheDocument();
     expect(label()).toBe('Nov 25 – Dec 1, 2030');
   });
 
   it('opens Month from 960px', () => {
     setWidth(960);
-    renderPage({}, '/events/all?view=calendar');
+    renderPage({}, '/events/all?view=schedule');
     expect(within(calendar()).getByRole('tab', { name: 'Month', selected: true })).toBeInTheDocument();
   });
 
   it('lets `cal` in the address win over the width, and writes the switch both ways', () => {
-    renderPage({}, '/events/all?view=calendar&cal=week');
+    renderPage({}, '/events/all?view=schedule&cal=week');
     expect(within(calendar()).getByRole('tab', { name: 'Week', selected: true })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Month' }));
     expect(storeParams().get('cal')).toBe('month');
@@ -1397,16 +1658,16 @@ describe('Calendar defaults, past days and faces (LAB-3353)', () => {
 
   it('opens on a phone in Month when the address says so', () => {
     setWidth(400);
-    renderPage({}, '/events/all?view=calendar&cal=month');
+    renderPage({}, '/events/all?view=schedule&cal=month');
     expect(label()).toBe('December 2030');
   });
 
   it('opens at today’s month and week, even when the next event is months away', () => {
     const later = [item({ uid: 'feb', name: 'February meetup', startDay: '2031-02-12', endDay: '2031-02-12' })];
-    const { unmount } = renderPage({ result: { ok: true, items: later } }, '/events/all?view=calendar');
+    const { unmount } = renderPage({ result: { ok: true, items: later } }, '/events/all?view=schedule');
     expect(label()).toBe('December 2030');
     unmount();
-    renderPage({ result: { ok: true, items: later } }, '/events/all?view=calendar&cal=week');
+    renderPage({ result: { ok: true, items: later } }, '/events/all?view=schedule&cal=week');
     expect(label()).toBe('Nov 25 – Dec 1, 2030');
     expect(within(calendar()).getByText('Nothing this week.')).toBeInTheDocument();
   });
@@ -1414,7 +1675,7 @@ describe('Calendar defaults, past days and faces (LAB-3353)', () => {
   it('greys the days before today in Month and in Week, and only those', () => {
     // Today is Sunday, December 1: Monday 25 to Saturday 30 November are past.
     const past = ['2030-11-25', '2030-11-26', '2030-11-27', '2030-11-28', '2030-11-29', '2030-11-30'];
-    const { unmount } = renderPage({}, '/events/all?view=calendar');
+    const { unmount } = renderPage({}, '/events/all?view=schedule');
     const marked = () =>
       Array.from(calendar().querySelectorAll('[data-past-day]')).map((el) => el.getAttribute('data-past-day'));
     expect(marked()).toEqual(past);
@@ -1422,7 +1683,7 @@ describe('Calendar defaults, past days and faces (LAB-3353)', () => {
     expect(dayNumbers.filter((el) => /dayPast/.test(el.className))).toHaveLength(6);
     expect(dayNumbers.find((el) => /dayToday/.test(el.className))?.className).not.toMatch(/dayPast/);
     unmount();
-    renderPage({}, '/events/all?view=calendar&cal=week');
+    renderPage({}, '/events/all?view=schedule&cal=week');
     expect(marked()).toEqual(past);
     fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
     expect(marked()).toEqual([]);
@@ -1447,7 +1708,7 @@ describe('Calendar defaults, past days and faces (LAB-3353)', () => {
       item({ uid: 'none', name: 'Nobody yet', startDay: '2030-12-03', endDay: '2030-12-03', goingCount: 0 }),
       item({ uid: 'hidden', name: 'Invite only', startDay: '2030-12-03', endDay: '2030-12-03', goingCount: null }),
     ];
-    renderPage({ result: { ok: true, items: events } }, '/events/all?view=calendar&cal=week');
+    renderPage({ result: { ok: true, items: events } }, '/events/all?view=schedule&cal=week');
     fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
     const card = (uid: string) =>
       calendar().querySelector(`[class*="boardGrid"] [data-event-uid="${uid}"]`) as HTMLElement;
@@ -1517,7 +1778,7 @@ describe('LAB-3540', () => {
     });
 
     it('a `?focus=` link opens filtered, in Calendar too', () => {
-      renderFocus('/events/all?view=calendar&cal=month&focus=FA4');
+      renderFocus('/events/all?view=schedule&cal=month&focus=FA4');
       expect(pill(/^Neurotech/)).toHaveAttribute('aria-pressed', 'true');
       const calendar = screen.getByTestId('events-calendar');
       expect(calendar.querySelector('[data-event-uid="both"]')).not.toBeNull();
@@ -1584,19 +1845,19 @@ describe('LAB-3540', () => {
 
   describe('colours (section 2)', () => {
     it('a month bar takes its area’s colour, grey with none, and a filtered area first', () => {
-      const page = renderFocus('/events/all?view=calendar&cal=month');
+      const page = renderFocus('/events/all?view=schedule&cal=month');
       const bar = (uid: string) =>
         screen.getByTestId('events-calendar').querySelector(`[data-event-uid="${uid}"]`) as HTMLElement;
       expect(bar('ai1')).toHaveAttribute('data-focus-color', '#7b4dff');
       expect(bar('none')).toHaveAttribute('data-focus-color', '#8897ae');
       expect(bar('both')).toHaveAttribute('data-focus-color', '#7b4dff');
       page.unmount();
-      renderFocus('/events/all?view=calendar&cal=month&focus=FA4');
+      renderFocus('/events/all?view=schedule&cal=month&focus=FA4');
       expect(bar('both')).toHaveAttribute('data-focus-color', '#e0457b');
     });
 
     it('a week card has the same rule', () => {
-      renderFocus('/events/all?view=calendar&cal=week&focus=FA4');
+      renderFocus('/events/all?view=schedule&cal=week&focus=FA4');
       // Today is Sunday Dec 1, the last day of its week; the events are in the next one.
       fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
       const week = screen.getByTestId('events-calendar');
@@ -1636,7 +1897,7 @@ describe('LAB-3540', () => {
       ['signed out', {}],
       ['signed in', signedIn('Lisbon')],
     ])('copies this view with its filters, %s, and says "Link copied"', async (_who, over) => {
-      renderFocus('/events/all?view=calendar&cal=month&focus=FA3&month=2031-01&event=ai1', over);
+      renderFocus('/events/all?view=schedule&cal=month&focus=FA3&month=2031-01&event=ai1', over);
       fireEvent.click(screen.getByRole('button', { name: 'Share' }));
       expect(screen.getByText('Share this view')).toBeInTheDocument();
       await act(async () => {
@@ -1644,7 +1905,7 @@ describe('LAB-3540', () => {
       });
       // The open event is not part of the view.
       expect(writeText).toHaveBeenCalledWith(
-        `${window.location.origin}/events/all?view=calendar&cal=month&focus=FA3&month=2031-01`,
+        `${window.location.origin}/events/all?view=schedule&cal=month&focus=FA3&month=2031-01`,
       );
       expect(screen.getByRole('menuitem', { name: 'Link copied' })).toBeInTheDocument();
       expect(analytics.onEventsEmbedLinkCopied).not.toHaveBeenCalled();
@@ -1708,9 +1969,9 @@ describe('LAB-3540', () => {
         expect(keys(summary)).toEqual(['List view', 'Events I went to']);
       });
 
-      it('names the view on show: Calendar', () => {
-        const summary = openShare('/events/all?view=calendar&focus=FA3');
-        expect(summary).toHaveTextContent(/^Opens the Calendar view, filtered to AI & Robotics\.$/);
+      it('names the view on show: Schedule (LAB-3665)', () => {
+        const summary = openShare('/events/all?view=schedule&focus=FA3');
+        expect(summary).toHaveTextContent(/^Opens the Schedule view, filtered to AI & Robotics\.$/);
       });
     });
 
@@ -1821,7 +2082,7 @@ describe('the share tip', () => {
   });
 
   it('also follows a search, a rail filter and Calendar or Map', () => {
-    renderPage({}, '/events/all?view=calendar');
+    renderPage({}, '/events/all?view=schedule');
     act(() => useAllEventsFilterStore.getState().setParam('search', 'dai'));
     expect(gotIt()).toBeInTheDocument();
   });
@@ -1988,5 +2249,36 @@ describe('the share tip', () => {
     neurotech();
     expect(screen.queryByTestId('events-share-banner')).toBeNull();
     expect(screen.queryByText(/The link opens this view:/)).toBeNull();
+  });
+});
+
+describe('Event contributors (LAB-3646)', () => {
+  const tiles = () => screen.queryByTestId('event-contributors');
+
+  it('sits under the List, after the events', () => {
+    renderPage();
+    const list = document.querySelector('[data-live-start]') as HTMLElement;
+    expect(tiles()).toBeInTheDocument();
+    expect(list.compareDocumentPosition(tiles() as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('is under the List on Past too', () => {
+    renderPage({}, '/events/all?when=past');
+    expect(tiles()).toBeInTheDocument();
+  });
+
+  it('is not in Calendar', () => {
+    renderPage({}, '/events/all?view=schedule');
+    expect(tiles()).toBeNull();
+  });
+
+  it('is not in the embed', () => {
+    renderPage({ embed: true }, '/events/embed');
+    expect(tiles()).toBeNull();
+  });
+
+  it('is not on the error state', () => {
+    renderPage({ result: { ok: false } });
+    expect(tiles()).toBeNull();
   });
 });

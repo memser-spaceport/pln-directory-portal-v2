@@ -1,0 +1,352 @@
+import React from 'react';
+import '@testing-library/jest-dom';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+
+import { CalendarModal, CalendarModalHost } from '@/components/page/events/calendars/CalendarModal/CalendarModal';
+import { allEventsItem as item, namedHosts } from '@/services/events/all-events.fixtures';
+import { useCalendarModalStore, type CalendarModalState } from '@/services/events/calendar-modal.store';
+import { CalendarApiError } from '@/services/events/calendars.service';
+import type { CalendarFilters, EventCalendar } from '@/services/events/calendars.types';
+
+/* LAB-3666: create and edit a calendar, and delete it behind a confirm dialog. */
+
+const analytics = {
+  onCalendarCreated: jest.fn(),
+  onCalendarEdited: jest.fn(),
+  onCalendarDeleted: jest.fn(),
+};
+jest.mock('@/analytics/event-calendars.analytics', () => ({
+  ...jest.requireActual('@/analytics/event-calendars.analytics'),
+  useEventCalendarsAnalytics: () => analytics,
+}));
+jest.mock('@/components/core/ToastContainer', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
+const { toast } = jest.requireMock('@/components/core/ToastContainer');
+
+const api = { create: jest.fn(), update: jest.fn(), remove: jest.fn(), pending: false };
+const mutation = (fn: jest.Mock) => ({
+  mutate: (vars: unknown, opts?: { onSuccess?: (r: never) => void; onError?: (e: unknown) => void }) => {
+    Promise.resolve()
+      .then(() => fn(vars))
+      .then(
+        (r) => opts?.onSuccess?.(r as never),
+        (e) => opts?.onError?.(e),
+      );
+  },
+  isPending: api.pending,
+});
+jest.mock('@/services/events/hooks/useEventCalendars', () => ({
+  useCreateEventCalendar: () => mutation(api.create),
+  useUpdateEventCalendar: () => mutation(api.update),
+  useDeleteEventCalendar: () => mutation(api.remove),
+}));
+
+const calendar = (over: Partial<EventCalendar> = {}): EventCalendar => ({
+  uid: 'c1',
+  name: 'Neuro in Berlin',
+  description: 'Talks',
+  filters: { focus: ['FA4'], city: ['berlin'], host: [], topic: ['bci'] },
+  visibility: 'MEMBERS',
+  owner: { uid: 'm1', name: 'Me', image: null },
+  isOwner: true,
+  isFollowed: false,
+  createdAt: '2030-11-01T00:00:00.000Z',
+  updatedAt: '2030-11-01T00:00:00.000Z',
+  ...over,
+});
+
+const HOSTS = ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7'];
+const ITEMS = [
+  item({
+    uid: 'a',
+    city: 'Berlin',
+    focusAreas: ['FA3'],
+    startDay: '2030-12-03',
+    endDay: '2030-12-03',
+    hosts: namedHosts('H1'),
+  }),
+  item({
+    uid: 'b',
+    city: 'Berlin',
+    focusAreas: ['FA4'],
+    tags: ['BCI'],
+    startDay: '2030-12-04',
+    endDay: '2030-12-04',
+    hosts: namedHosts('H1', 'PL Venture'),
+  }),
+  item({
+    uid: 'c',
+    city: 'Lisbon',
+    focusAreas: ['FA4'],
+    startDay: '2030-12-05',
+    endDay: '2030-12-05',
+    hosts: namedHosts('H2'),
+  }),
+  ...HOSTS.slice(2).map((h, i) =>
+    item({
+      uid: `h${i}`,
+      city: 'Paris',
+      focusAreas: ['FA1'],
+      startDay: '2030-12-06',
+      endDay: '2030-12-06',
+      hosts: namedHosts(h),
+    }),
+  ),
+];
+const NONE: CalendarFilters = { focus: [], city: [], host: [], topic: [] };
+const onClose = jest.fn();
+const onDeleted = jest.fn();
+
+function open(state: CalendarModalState) {
+  return render(
+    <CalendarModal state={state} items={ITEMS} todayIso="2030-12-01" onClose={onClose} onDeleted={onDeleted} />,
+  );
+}
+const create = (initial = NONE) => open({ mode: 'create', initial, source: 'chips' });
+const dialog = () => screen.getByTestId('calendar-modal');
+const footer = () => dialog().querySelector('[aria-live="polite"]') as HTMLElement;
+const pill = (group: string, name: string | RegExp) =>
+  within(screen.getByRole('group', { name: group })).getByRole('button', { name });
+const primary = (name: string) => screen.getByRole('button', { name });
+const settle = () => act(async () => {});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  api.pending = false;
+  useCalendarModalStore.setState({ modal: null });
+});
+
+describe('create', () => {
+  it('has the prototype copy, starts Private, and creates nothing without a name and a filter', () => {
+    create();
+    expect(screen.getByRole('heading', { name: 'Create a calendar' })).toBeInTheDocument();
+    expect(dialog()).toHaveTextContent('Pick what it shows.');
+    expect(screen.getByLabelText(/^Name/)).toHaveAttribute('placeholder', 'E.g. Neurotech in Berlin');
+    expect(screen.getByLabelText(/^Description/)).toHaveAttribute(
+      'placeholder',
+      'What it covers, so people who open it know what they’re looking at',
+    );
+    expect(screen.getByRole('radio', { name: /Private/ })).toBeChecked();
+    expect(footer()).toHaveTextContent('Pick at least one filter');
+    expect(primary('Create calendar')).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: '   ' } });
+    fireEvent.click(pill('Focus areas', 'Neurotech'));
+    expect(primary('Create calendar')).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'N' } });
+    fireEvent.click(pill('Focus areas', 'Neurotech'));
+    expect(primary('Create calendar')).toBeDisabled();
+    expect(footer()).toHaveTextContent('Pick at least one filter');
+  });
+
+  it('counts the live and upcoming events the filters match, as All Events does', () => {
+    create();
+    fireEvent.click(pill('Focus areas', 'Neurotech'));
+    expect(footer()).toHaveTextContent('2 upcoming events match');
+    expect(dialog()).toHaveTextContent(/Brain-computer interfaces, NeuroAI/);
+    fireEvent.click(pill('Cities', 'Berlin'));
+    expect(footer()).toHaveTextContent('1 upcoming event matches');
+    fireEvent.click(pill('Focus areas', 'AI & Robotics'));
+    // Two areas: no one area's description; AI or Neuro, in Berlin.
+    expect(dialog()).not.toHaveTextContent(/Brain-computer interfaces, NeuroAI/);
+    expect(footer()).toHaveTextContent('2 upcoming events match');
+  });
+
+  it('opens with the page filters: the pills on, the topic shown, a city once whatever its case', () => {
+    create({ focus: ['FA4'], city: ['berlin'], host: ['PL Venture'], topic: ['bci'] });
+    expect(pill('Focus areas', 'Neurotech')).toHaveAttribute('aria-pressed', 'true');
+    expect(pill('Focus areas', 'AI & Robotics')).toHaveAttribute('aria-pressed', 'false');
+    const cities = within(screen.getByRole('group', { name: 'Cities' })).getAllByRole('button');
+    expect(cities.map((b) => [b.textContent, b.getAttribute('aria-pressed')])).toEqual([
+      ['berlin', 'true'],
+      ['Paris', 'false'],
+      ['Lisbon', 'false'],
+    ]);
+    expect(pill('Hosts', 'PL Venture')).toHaveAttribute('aria-pressed', 'true');
+    expect(pill('Topics', '#bci')).toHaveAttribute('aria-pressed', 'true');
+    expect(footer()).toHaveTextContent('1 upcoming event matches');
+  });
+
+  it("keeps a calendar's own host listed once unpicked, though it is not among the busiest", () => {
+    open({ mode: 'edit', calendar: calendar({ filters: { focus: ['FA4'], city: [], host: ['H7'], topic: [] } }) });
+    fireEvent.click(pill('Hosts', 'H7'));
+    expect(pill('Hosts', 'H7')).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(pill('Hosts', 'H7'));
+    expect(pill('Hosts', 'H7')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('has no Topics without a topic, and the six busiest hosts before "All N hosts"', () => {
+    create();
+    expect(screen.queryByRole('group', { name: 'Topics' })).toBeNull();
+    const hosts = () =>
+      within(screen.getByRole('group', { name: 'Hosts' }))
+        .getAllByRole('button', { pressed: false })
+        .map((b) => b.textContent);
+    expect(hosts()).toEqual(['H1', 'H2', 'H3', 'H4', 'H5', 'H6']);
+    fireEvent.click(screen.getByRole('button', { name: 'All 8 hosts' }));
+    expect(hosts()).toEqual(['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'PL Venture']);
+    expect(screen.queryByRole('button', { name: /^All \d+ hosts/ })).toBeNull();
+  });
+
+  it('creates it, toasts, records it, and closes', async () => {
+    api.create.mockResolvedValue(calendar({ name: 'Neuro', visibility: 'LINK', filters: { ...NONE, focus: ['FA4'] } }));
+    create();
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: '  Neuro ' } });
+    fireEvent.change(screen.getByLabelText(/^Description/), { target: { value: '  ' } });
+    fireEvent.click(pill('Focus areas', 'Neurotech'));
+    fireEvent.click(screen.getByRole('radio', { name: /Anyone with the link/ }));
+    fireEvent.click(primary('Create calendar'));
+    await settle();
+    expect(api.create).toHaveBeenCalledWith({
+      name: 'Neuro',
+      description: null,
+      filters: { focus: ['FA4'], city: [], host: [], topic: [] },
+      visibility: 'LINK',
+    });
+    const { container } = render(<div>{toast.success.mock.calls[0][0]}</div>);
+    expect(container.textContent).toBe("You're following Neuro.");
+    expect(analytics.onCalendarCreated).toHaveBeenCalledWith({
+      source: 'chips',
+      visibility: 'LINK',
+      focus_count: 1,
+      city_count: 0,
+      host_count: 0,
+      topic_count: 0,
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the API's 400 line and stays open; any other failure gets our line", async () => {
+    api.create.mockRejectedValueOnce(new CalendarApiError(400, 'name is too long'));
+    create({ ...NONE, city: ['Berlin'] });
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'B' } });
+    fireEvent.click(primary('Create calendar'));
+    await settle();
+    expect(screen.getByRole('alert')).toHaveTextContent('name is too long');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
+    // Typing clears it.
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Be' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    api.create.mockRejectedValueOnce(new CalendarApiError(500, 'Internal server error'));
+    fireEvent.click(primary('Create calendar'));
+    await settle();
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not save the calendar. Try again.');
+  });
+});
+
+describe('edit', () => {
+  it('opens with the calendar, and saves only what changed', async () => {
+    api.update.mockResolvedValue(calendar({ name: 'Neuro Berlin' }));
+    open({ mode: 'edit', calendar: calendar() });
+    expect(screen.getByRole('heading', { name: 'Edit calendar' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Name/)).toHaveValue('Neuro in Berlin');
+    expect(screen.getByLabelText(/^Description/)).toHaveValue('Talks');
+    expect(screen.getByRole('radio', { name: /Members/ })).toBeChecked();
+    expect(pill('Topics', '#bci')).toHaveAttribute('aria-pressed', 'true');
+    // Nothing changed yet.
+    expect(primary('Save changes')).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Neuro Berlin' } });
+    fireEvent.change(screen.getByLabelText(/^Description/), { target: { value: '' } });
+    fireEvent.click(primary('Save changes'));
+    await settle();
+    expect(api.update).toHaveBeenCalledWith({ uid: 'c1', body: { name: 'Neuro Berlin', description: null } });
+    const { container } = render(<div>{toast.success.mock.calls[0][0]}</div>);
+    expect(container.textContent).toBe('Saved Neuro Berlin.');
+    expect(analytics.onCalendarEdited).toHaveBeenCalledWith(expect.objectContaining({ visibility: 'MEMBERS' }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('sends the filters when a pill changes, and not when it changes back', async () => {
+    api.update.mockResolvedValue(calendar());
+    open({ mode: 'edit', calendar: calendar() });
+    fireEvent.click(pill('Cities', 'berlin'));
+    fireEvent.click(pill('Cities', 'berlin'));
+    expect(primary('Save changes')).toBeDisabled();
+    fireEvent.click(pill('Cities', 'Lisbon'));
+    fireEvent.click(screen.getByRole('radio', { name: /Private/ }));
+    fireEvent.click(primary('Save changes'));
+    await settle();
+    expect(api.update).toHaveBeenCalledWith({
+      uid: 'c1',
+      body: {
+        filters: { focus: ['FA4'], city: ['berlin', 'Lisbon'], host: [], topic: ['bci'] },
+        visibility: 'PRIVATE',
+      },
+    });
+  });
+
+  it('create has no Delete', () => {
+    create();
+    expect(screen.queryByRole('button', { name: 'Delete calendar' })).toBeNull();
+  });
+
+  it('the confirm sits outside the background the modal makes inert, so it can be pressed', () => {
+    open({ mode: 'edit', calendar: calendar() });
+    fireEvent.click(primary('Delete calendar'));
+    const confirm = screen.getByRole('button', { name: 'Delete' });
+    const inert: string[] = [];
+    for (let el: HTMLElement | null = confirm; el; el = el.parentElement) {
+      if (el.inert || el.hasAttribute('inert')) inert.push(el.tagName);
+    }
+    expect(inert).toEqual([]);
+    // The modal does make the page inert (else this test proves nothing).
+    expect(dialog().closest('[inert]')).toBeNull();
+    expect(Array.from(document.body.children).some((el) => (el as HTMLElement).inert)).toBe(true);
+  });
+
+  it('Delete asks first; Cancel keeps it, and Escape closes only the confirm', () => {
+    open({ mode: 'edit', calendar: calendar() });
+    fireEvent.click(primary('Delete calendar'));
+    expect(screen.getByRole('heading', { name: 'Delete Neuro in Berlin?' })).toBeInTheDocument();
+    expect(screen.getByText('People who follow it lose it from their calendars.')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('heading', { name: 'Delete Neuro in Berlin?' })).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(primary('Delete calendar'));
+    const confirm = screen.getByRole('heading', { name: 'Delete Neuro in Berlin?' }).parentElement as HTMLElement;
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }));
+    expect(api.remove).not.toHaveBeenCalled();
+    expect(screen.getByTestId('calendar-modal')).toBeInTheDocument();
+  });
+
+  it('Delete deletes, toasts, records, closes and tells the page', async () => {
+    api.remove.mockResolvedValue({ uid: 'c1', deleted: true });
+    open({ mode: 'edit', calendar: calendar() });
+    fireEvent.click(primary('Delete calendar'));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await settle();
+    expect(api.remove).toHaveBeenCalledWith('c1');
+    expect(analytics.onCalendarDeleted).toHaveBeenCalledTimes(1);
+    const { container } = render(<div>{toast.success.mock.calls[0][0]}</div>);
+    expect(container.textContent).toBe('Deleted Neuro in Berlin.');
+    expect(onClose).toHaveBeenCalled();
+    expect(onDeleted).toHaveBeenCalledWith('c1');
+  });
+
+  it('a failed delete says so in the modal', async () => {
+    api.remove.mockRejectedValue(new Error('offline'));
+    open({ mode: 'edit', calendar: calendar() });
+    fireEvent.click(primary('Delete calendar'));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await settle();
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not delete the calendar. Try again.');
+    expect(onDeleted).not.toHaveBeenCalled();
+  });
+});
+
+describe('CalendarModalHost', () => {
+  it('opens from the store, and a new opening starts from its own values', () => {
+    render(<CalendarModalHost items={ITEMS} todayIso="2030-12-01" />);
+    expect(screen.queryByTestId('calendar-modal')).toBeNull();
+    act(() => useCalendarModalStore.getState().openCreate({ ...NONE, focus: ['FA4'] }, 'card'));
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Draft' } });
+    act(() => useCalendarModalStore.getState().openEdit(calendar()));
+    expect(screen.getByLabelText(/^Name/)).toHaveValue('Neuro in Berlin');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByTestId('calendar-modal')).toBeNull();
+    act(() => useCalendarModalStore.getState().openCreate(NONE, 'card'));
+    expect(screen.getByLabelText(/^Name/)).toHaveValue('');
+  });
+});

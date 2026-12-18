@@ -36,6 +36,7 @@ interface IMemberDetailHeader {
   onEdit: () => void;
   variant?: 'investor-drawer' | 'apply-flow';
   offerBooking: boolean;
+  showRequestIntro?: boolean;
 }
 
 export const MemberDetailHeader = (props: IMemberDetailHeader) => {
@@ -48,7 +49,7 @@ export const MemberDetailHeader = (props: IMemberDetailHeader) => {
   const isOpenToWork = member?.openToWork;
   const skills = memberSkillTags(member);
   const userInfo = props?.userInfo;
-  const { onEdit, variant, offerBooking } = props;
+  const { onEdit, variant, offerBooking, showRequestIntro = true } = props;
 
   const showInvestorTag = shouldShowInvestorTag(member);
   const hasBio = !!member.bio && member.bio.trim() !== '<p><br></p>';
@@ -62,7 +63,7 @@ export const MemberDetailHeader = (props: IMemberDetailHeader) => {
   mainTeam = !mainTeam && member?.teams.length === 1 ? member.teams[0] : mainTeam;
 
   const isOwner = userInfo?.uid === member.id;
-  const showContactAction = isLoggedIn && !isOwner && !variant;
+  const showContactAction = isLoggedIn && !isOwner && !variant && showRequestIntro;
   const isAdmin = isAdminUser(userInfo);
   const defaultAvatarImage = useDefaultAvatar(member?.name);
   const profile = member?.profile ?? defaultAvatarImage;
@@ -102,6 +103,7 @@ export const MemberDetailHeader = (props: IMemberDetailHeader) => {
                 {member?.teams?.length > 0 ? (
                   <div className={clsx(s.metaItem, s.teams)}>
                     <CustomTooltip
+                      classes={{ trigger: s.teamsTrigger }}
                       trigger={
                         <p className={s.teamsName}>
                           <Link href={`/teams/${mainTeam?.id}`} target="_blank" className={s.teamLink}>

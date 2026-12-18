@@ -16,6 +16,8 @@ export interface RsvpCardProps {
   faces: EventPersonResponse[];
   /** The viewer is going (saved, or just marked in this drawer). */
   going: boolean;
+  /** The viewer said "Yes, I'm going" in this drawer: the check pops in (LAB-3649), not on an event already marked. */
+  justMarked?: boolean;
   /**
    * The card asks "Are you going?": signed in with the attendance permission, or signed out (where "Yes, I'm going"
    * starts sign-in, LAB-3271). Otherwise it only says who is going.
@@ -26,13 +28,9 @@ export interface RsvpCardProps {
   /** The event's own page, for Register. Left out when unknown. */
   registerUrl: string | null;
   saving: boolean;
-  /**
-   * The embed (LAB-3392): going happens on LabOS, so "RSVP on LabOS ↗" opens this address in a new tab in place of
-   * "Yes, I'm going", and the going count is plain text (no sign-in, no attendee list inside another site).
-   */
-  rsvpHref?: string | null;
   onYes: () => void;
-  onOpenAttendees: () => void;
+  /** The going count opens who's going. Left out in the embed (LAB-3392): there the count is plain text. */
+  onOpenAttendees?: () => void;
   onNotGoing: () => void;
   onOpenPlans: () => void;
 }
@@ -47,21 +45,6 @@ export function Facepile({ faces }: { faces: EventPersonResponse[] }) {
         <img key={face.uid} src={face.image || getDefaultAvatar(face.name)} alt="" width={24} height={24} />
       ))}
     </span>
-  );
-}
-
-/** "RSVP on LabOS ↗": the embed's "Yes, I'm going" (LAB-3392), a link to the event on LabOS in a new tab. */
-export function RsvpLink({ href }: { href: string }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={clsx(btn.root, btn.small, btn.fill, btn.primary, r.btn)}
-    >
-      RSVP on LabOS
-      <ArrowUpRightIcon width={14} height={14} />
-    </a>
   );
 }
 
@@ -80,11 +63,11 @@ export function RsvpCard({
   count,
   faces,
   going,
+  justMarked = false,
   asks,
   city,
   registerUrl,
   saving,
-  rsvpHref = null,
   onYes,
   onOpenAttendees,
   onNotGoing,
@@ -111,22 +94,13 @@ export function RsvpCard({
     : `${members(count)} going`;
   const people =
     count > 0 ? (
-      rsvpHref ? (
+      !onOpenAttendees ? (
         <span className={r.goingCount}>
           <Facepile faces={faces} />
           {goingText}
         </span>
       ) : (
-        <button
-          type="button"
-          className={r.goingLink}
-          onClick={onOpenAttendees}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              onOpenAttendees();
-            }
-          }}
-        >
+        <button type="button" className={r.goingLink} onClick={onOpenAttendees}>
           <Facepile faces={faces} />
           {goingText}
         </button>
@@ -155,13 +129,9 @@ export function RsvpCard({
           {people}
         </div>
         <div className={r.cardActions}>
-          {rsvpHref ? (
-            <RsvpLink href={rsvpHref} />
-          ) : (
-            <Button type="button" size="s" onClick={onYes} disabled={saving}>
-              Yes, I&apos;m going
-            </Button>
-          )}
+          <Button type="button" size="s" onClick={onYes} disabled={saving}>
+            Yes, I&apos;m going
+          </Button>
           {register}
         </div>
       </div>
@@ -173,7 +143,7 @@ export function RsvpCard({
       <div className={r.goingTop}>
         <div className={r.goingText}>
           <p className={clsx(r.cardTitle, r.cardTitleGoing)}>
-            <SuccessCircleIcon width={20} height={20} />
+            <SuccessCircleIcon width={20} height={20} className={justMarked ? r.goingCheckPop : undefined} />
             You&apos;re going
           </p>
           {people}

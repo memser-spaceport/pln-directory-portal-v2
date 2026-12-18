@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { Suspense, useEffect, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 
 import useHash from '@/hooks/useHash';
@@ -35,9 +35,16 @@ const getServerDemand = () => false;
 export function AuthBox({ isLoggedIn }: { isLoggedIn: boolean }) {
   const hash = useHash();
   const router = useRouter();
-  const isLoginPopup = hash === '#login' && !isLoggedIn;
   const demanded = useSyncExternalStore(privyDemand.subscribe, privyDemand.isRequested, getServerDemand);
   const oauthReturn = isPrivyOAuthReturn();
+  // Privy sends Google and GitHub back to the whole address, so a sign-in started on `#login` comes back on `#login`.
+  // That sign-in is still finishing: opening a new one (AuthInfo) clears localStorage and signs Privy out, so the
+  // visitor saw the sign-in dialog again and only a second try worked. Privy drops its parameters before it is done,
+  // so the gate stays shut until the `#login` hash goes (an error or a dismissed dialog clears it, below).
+  const [finishingOAuth, setFinishingOAuth] = useState(oauthReturn);
+  // A later sign-in starts from a fresh `#login`, once this one has cleared the hash.
+  if (finishingOAuth && hash !== null && hash !== '#login') setFinishingOAuth(false);
+  const isLoginPopup = hash === '#login' && !isLoggedIn && !oauthReturn && !finishingOAuth;
   const loadPrivy = isEagerPrivy() || isLoggedIn || isLoginPopup || oauthReturn || demanded;
 
   // A sign-in that has started keeps Privy loaded after the hash, or Privy's OAuth parameters, are cleared.

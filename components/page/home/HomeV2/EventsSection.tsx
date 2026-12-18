@@ -9,6 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useHomeAnalytics } from '@/analytics/home.analytics';
 import type { IHomeEvent } from '@/types/home.types';
 import nc from '@/components/page/home/TeamNews/components/NewsCard/NewsCard.module.scss';
+import { ArrowMorph, arrowMorphHost } from '@/components/common/ArrowMorph';
 import jobsCss from '@/components/page/jobs/TeamGroupCard/TeamGroupCard.module.scss';
 import { ArrowIcon } from '@/components/page/jobs/TeamGroupCard/component/ReferRoleRow/components/Icons';
 import { toast } from '@/components/core/ToastContainer';
@@ -57,6 +58,10 @@ export function EventsSection({ events, total, signedIn }: { events: IHomeEvent[
   const goingUids = new Set(Array.isArray(goingData) ? goingData : []);
 
   const [openUid, setOpenUid] = useState<string | null>(null);
+  // LAB-3649: once opened, the drawer stays mounted, closed, so its exit plays as on All Events. Its code still loads
+  // only when a row is pointed at or opened.
+  const [drawerUsed, setDrawerUsed] = useState(false);
+  if (openUid && !drawerUsed) setDrawerUsed(true);
   const prefetchEvent = usePrefetchEventDetail();
 
   if (events.length === 0) return null;
@@ -156,14 +161,20 @@ export function EventsSection({ events, total, signedIn }: { events: IHomeEvent[
 
       <Link
         href={EVENTS_HREF}
-        className={clsx(jobsCss.expander, s.viewAllExpander)}
+        className={clsx(jobsCss.expander, s.viewAllExpander, arrowMorphHost)}
         onClick={() => analytics.onSeeAllClicked({ section: 'events' })}
       >
         See all {total} {total === 1 ? 'event' : 'events'}
+        <ArrowMorph />
       </Link>
 
-      {drawerMode && openUid && (
-        <EventDrawer eventUid={openUid} source="home" onClose={() => setOpenUid(null)} onGoing={onGoing(openUid)} />
+      {drawerMode && drawerUsed && (
+        <EventDrawer
+          eventUid={openUid}
+          source="home"
+          onClose={() => setOpenUid(null)}
+          onGoing={openUid ? onGoing(openUid) : undefined}
+        />
       )}
     </section>
   );

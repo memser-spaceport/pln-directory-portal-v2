@@ -22,8 +22,15 @@ $padding-inline: 16px;
   border-radius: 8px;
   border: 1px solid #f1f5f9;
 
-  transition: all 0.2s ease-out;
+  transition:
+    border-color 0.2s ease-out,
+    background-color 0.2s ease-out,
+    box-shadow 0.2s ease-out;
   cursor: pointer;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 
   &:hover {
     border: 1px solid #f8fafc;
@@ -98,6 +105,10 @@ $padding-inline: 16px;
   padding: 4px;
   margin-bottom: 8px;
   transition: background 0.2s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 
   &:hover {
     border-radius: 4px;

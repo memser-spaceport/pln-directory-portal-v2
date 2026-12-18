@@ -14,15 +14,7 @@
   }
 }
 
+// The filter panel inside the shared mobile filter sheet (LAB-3653), which brings its own frame and backdrop.
 .mob {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  height: 100%;
-  width: 100%;
   background: #fff;
-
-  @include media.breakpoint-1024 {
-    display: none;
-  }
 }

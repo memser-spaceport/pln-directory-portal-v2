@@ -2,24 +2,16 @@
 
 import clsx from 'clsx';
 import Link from 'next/link';
-
-import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
+import { LockIcon } from '@/components/icons';
 
 import { DETAILS } from '../event-drawer-redesign/mocks';
 import { venueOf } from '../event-drawer-redesign/format';
 import local from '../home-refactor/HomeRefactorPrototype.module.scss';
 import { day, month } from '../member-events-going/EventRow';
-import { ATTENDEES } from '../member-events-going/mocks';
 
 import { hasRealLogo, hostLogo } from './hostLogos';
-import { type CalEvent } from './mocks';
+import { FOCUS_COLORS, type CalEvent } from './mocks';
 import s from './SidePlaces.module.scss';
-
-/** A team that hosted events, for the Who hosts card. */
-export interface HostSummary {
-  name: string;
-  count: number;
-}
 
 /**
  * The List view's side pane, under the calendar.
@@ -31,21 +23,55 @@ export interface HostSummary {
  *  - "You're going": the events you said you're going to. Until now only your profile listed them.
  *    Past shows "You went". Its link goes to the profile, so people learn the list lives there too.
  *    ("Your plan", the mock's word, was rejected in the sync.)
- *  - "Who hosts": the event contributors section folded into this page instead of a separate page
- *    you have to click through to ("why would I go to another page for that?"). Teams AND people,
- *    because PL's contributors are both (the mock showed people only). A team row filters the list
- *    by that host; "See all contributors" goes to the existing page until its redesign.
+ *  - "Who hosts" lived here until 2026-12-10; it is now the Event contributors section under the
+ *    list (EventContributors.tsx).
+ *
+ * 2026-12-10, "we need to show this following list somewhere": Following lists the focus areas and
+ * cities you follow (each followed from its own header), with how many events each has in scope. A
+ * row is a shortcut: it filters the page to that area or city, where its header holds Following to
+ * undo. The Followed pill (removed 2026-12-04) was a filter; this is the list itself.
+ *
+ * 2026-12-14: Browse beside the heading opens Focus areas & cities (BrowseFollows.tsx), the list of
+ * everything you can follow. The card now shows with nothing followed too, so the door is always there.
  */
+export interface FollowItem {
+  /** A followed view: the focus areas and cities picked together (one of either is the smallest). */
+  focus: string[];
+  city: string[];
+  key: string;
+  /** Short: "Digital Human Rights +1 in Berlin" (the header's +N). */
+  label: string;
+  /** "Digital Human Rights + Economies & Governance in Berlin", for the row's accessible name and hover. */
+  fullLabel: string;
+  count: number;
+  /** A calendar or a focus area opens its own page; without one the row filters the list in place. */
+  href?: string;
+  /** One of your calendars that only you can see. */
+  locked?: boolean;
+}
+
+/** A team in Who hosts: how many of the events in view it hosts. */
+export interface HostSummary {
+  name: string;
+  count: number;
+}
+
 export function SidePlaces({
   memberCity,
   nearEvents,
   askLocation,
   goingEvents,
   past = false,
-  hosts,
   onOpen,
   onPickCity,
+  following,
+  activeFollow,
+  onPickFollow,
+  browseHref,
+  onCreate,
+  hosts,
   onPickHost,
+  contributorsHref,
 }: {
   memberCity: string | null;
   /** The next events in the member's city; null when Near you doesn't apply. */
@@ -55,11 +81,21 @@ export function SidePlaces({
   /** Upcoming events you're going to (or, on Past, the ones you went to). */
   goingEvents: CalEvent[];
   past?: boolean;
-  /** Frequent hosts; omitted where the pane is inline above the list (phones, tablets). */
-  hosts?: HostSummary[];
   onOpen: (uid: string, from: CalEvent[]) => void;
   onPickCity: (city: string) => void;
-  onPickHost?: (host: string) => void;
+  following: FollowItem[];
+  /** The follow the page is filtered to right now (`focus:AI & Robotics`, `city:Berlin`). */
+  activeFollow: string | null;
+  onPickFollow: (view: { focus: string[]; city: string[] }) => void;
+  /** The Calendars page, the list of what you can follow. */
+  browseHref: string;
+  /** Opens Create a calendar. */
+  onCreate: () => void;
+  /** Who hosts the events in view, most first; none = no card. */
+  hosts?: HostSummary[];
+  onPickHost?: (name: string) => void;
+  /** The Event contributors page. */
+  contributorsHref?: string;
 }) {
   const goingShown = goingEvents.slice(0, 3);
   return (
@@ -81,10 +117,80 @@ export function SidePlaces({
             ))}
           </ul>
           <Link href="/prototypes/member-events-going" className={s.link}>
-            {goingEvents.length > goingShown.length ? `All ${goingEvents.length} on your profile` : 'See on your profile'}
+            {goingEvents.length > goingShown.length
+              ? `All ${goingEvents.length} on your profile`
+              : 'See on your profile'}
           </Link>
         </section>
       )}
+
+      <section className={s.card} aria-labelledby="side-following">
+        <div className={s.titleRow}>
+          <h2 id="side-following" className={clsx(s.title, s.titleIcon)}>
+            <BellGlyph />
+            {/* "Your calendars" (2026-12-14 standup: the view became Schedule, so follows are calendars). */}
+            Your calendars
+          </h2>
+          <Link href={browseHref} className={s.link}>
+            Browse
+          </Link>
+        </div>
+        {following.length === 0 && (
+          /* Empty (2026-12-17): one line, as the card's other empties; Browse and Create a calendar are its doors. */
+          <p className={s.empty}>No calendars yet. Follow one to hear when a new event matches.</p>
+        )}
+        <ul className={s.rows}>
+          {following.map((f) => {
+            const active = activeFollow === f.key;
+            const body = (
+              <>
+                {/* A view's marks: each area's dot, then the pin when it has cities; a lock for a private one. */}
+                <span className={s.followMark} aria-hidden>
+                  {f.focus.map((area) => (
+                    <span key={area} className={s.followDot} style={{ background: FOCUS_COLORS[area] }} />
+                  ))}
+                  {f.city.length > 0 && <PinIcon />}
+                  {!f.focus.length && !f.city.length && <span className={s.followDot} />}
+                </span>
+                <span className={clsx(s.name, s.followName)}>{f.label}</span>
+                {f.locked && <LockIcon width={12} height={12} aria-label="Private" className={s.lock} />}
+                <span className={s.count}>
+                  {f.count} {f.count === 1 ? 'event' : 'events'}
+                </span>
+              </>
+            );
+            const label = `${f.fullLabel}, ${f.count} ${f.count === 1 ? 'event' : 'events'}`;
+            return (
+              <li key={f.key}>
+                {f.href ? (
+                  <Link href={f.href} className={clsx(s.row, s.hostRow)} title={f.fullLabel} aria-label={label}>
+                    {body}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    aria-current={active || undefined}
+                    className={clsx(s.row, s.hostRow, active && s.rowActive)}
+                    onClick={() => onPickFollow(f)}
+                    title={f.fullLabel}
+                    aria-label={label}
+                  >
+                    {body}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        {/* Always here (2026-12-14, Anuj: "how would you know you can create a view for yourself?"). */}
+        <button type="button" className={s.create} onClick={onCreate}>
+          <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden>
+            <path d="M9 3.75V14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            <path d="M3.75 9H14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+          Create a calendar
+        </button>
+      </section>
 
       {nearEvents && memberCity && (
         <section className={s.card} aria-labelledby="side-near">
@@ -111,25 +217,24 @@ export function SidePlaces({
         </section>
       )}
 
-      {askLocation && (
-        <section className={s.card} aria-label="Events near you">
-          <h2 className={s.title}>See events near you</h2>
-          <p className={s.empty}>Add your location to your profile and we&apos;ll show what&apos;s coming up nearby.</p>
-          <Link href="/prototypes/member-profile-edit" className={s.link}>
-            Add location
-          </Link>
-        </section>
-      )}
-
+      {/* Who hosts, back in the pane (2026-12-17; it lived here 12-08 to 12-10, then became the
+          contributors section under the list). It follows the list: with a focus area or a city
+          picked, it ranks the teams behind those events. A row filters the list to that host. */}
       {hosts && hosts.length > 0 && (
         <section className={s.card} aria-labelledby="side-hosts">
-          <h2 id="side-hosts" className={s.title}>
+          <h2 id="side-hosts" className={clsx(s.title, s.titleIcon)}>
+            <PeopleGlyph />
             Who hosts
           </h2>
           <ul className={s.rows}>
             {hosts.map((h) => (
               <li key={h.name}>
-                <button type="button" className={clsx(s.row, s.hostRow)} onClick={() => onPickHost?.(h.name)}>
+                <button
+                  type="button"
+                  className={clsx(s.row, s.hostRow)}
+                  onClick={() => onPickHost?.(h.name)}
+                  aria-label={`${h.name}, ${h.count} ${h.count === 1 ? 'event' : 'events'}`}
+                >
                   {/* A team's mark: the rounded square every team list in the product uses. */}
                   <img
                     className={clsx(s.teamLogo, hasRealLogo(h.name) && s.logoOnDark)}
@@ -146,18 +251,21 @@ export function SidePlaces({
               </li>
             ))}
           </ul>
-          {/* People who hosted or spoke: the members half of the contributors section (mock faces). */}
-          <p className={s.people}>
-            <span className={s.facepile} aria-hidden>
-              {ATTENDEES.slice(4, 8).map((a) => (
-                <img key={a.uid} src={getDefaultAvatar(a.name)} alt="" width={20} height={20} />
-              ))}
-            </span>
-            18 members hosted or spoke this year
-          </p>
-          <a href="/events/contributors" className={s.link}>
-            See all contributors
-          </a>
+          {contributorsHref && (
+            <Link href={contributorsHref} className={s.link}>
+              See all contributors
+            </Link>
+          )}
+        </section>
+      )}
+
+      {askLocation && (
+        <section className={s.card} aria-label="Events near you">
+          <h2 className={s.title}>See events near you</h2>
+          <p className={s.empty}>Add your location to your profile and we&apos;ll show what&apos;s coming up nearby.</p>
+          <Link href="/prototypes/member-profile-edit" className={s.link}>
+            Add location
+          </Link>
         </section>
       )}
     </div>
@@ -199,6 +307,32 @@ function PinIcon() {
         strokeLinejoin="round"
       />
       <circle cx="8" cy="6.5" r="1.5" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+/** Following's bell, drawn to the pair's rules (14px box, 1.5 stroke, heading ink). */
+function BellGlyph() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden className={s.titleGlyph}>
+      <path d="M4 11.5V7.5a4 4 0 1 1 8 0v4l1 1H3l1-1Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M6.5 14h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Who hosts' mark, drawn to the pair's rules (14px box, 1.5 stroke, heading ink). */
+function PeopleGlyph() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden className={s.titleGlyph}>
+      <circle cx="6" cy="5.5" r="2.25" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M2 13c.4-2.2 2-3.5 4-3.5s3.6 1.3 4 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <path
+        d="M10.5 3.5a2.25 2.25 0 0 1 0 4.25M12 9.75c1 .5 1.7 1.6 2 3.25"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }

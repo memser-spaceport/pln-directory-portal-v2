@@ -64,7 +64,7 @@ const CUBE = {
 };
 const CUBE_INDEX = FIGURES.findIndex((f) => f.cube);
 
-/** Tone 0 (the first card: Flagship, Founders…): a large cube and a small one, an arch behind. */
+/** Tone 0 (the first card: Portfolio, Founders…): a large cube and a small one, an arch behind. */
 const ALL_CUBES = 0;
 
 function rng(seed: string) {

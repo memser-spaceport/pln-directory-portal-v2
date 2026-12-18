@@ -89,6 +89,7 @@ export function ShareMenu({
   tipWanted = false,
   viewLabel,
   filterLabels,
+  triggerClassName,
 }: {
   getLink: () => string;
   onEmbed: () => void;
@@ -96,10 +97,12 @@ export function ShareMenu({
   triggerRef?: Ref<HTMLButtonElement>;
   /** The page's moment for the share tip: the visitor's first filter is on and nothing covers the page. */
   tipWanted?: boolean;
-  /** The view on show, as the summary names it: "List view", "Calendar view", "Map view". */
+  /** The view on show, as the summary names it: "List view", "Schedule view", "Map view". */
   viewLabel: string;
   /** Every applied filter in the chips' order and words; the summary names the first and counts the rest. */
   filterLabels: string[];
+  /** Share's own extra class: a calendar's page shows it at every width (LAB-3667); All Events from 1024px only. */
+  triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const { state, copy } = useCopyToClipboard();
@@ -135,7 +138,7 @@ export function ShareMenu({
             <span ref={anchorRef} className={s.tipAnchor} aria-describedby={undefined}>
               <Menu.Trigger
                 ref={triggerRef}
-                className={clsx(page.filtersBtn, s.trigger)}
+                className={clsx(page.filtersBtn, s.trigger, triggerClassName)}
                 aria-describedby={tipOpen ? tipId : undefined}
               >
                 <ShareIcon width={16} height={16} aria-hidden />

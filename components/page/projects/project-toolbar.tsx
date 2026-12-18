@@ -4,12 +4,14 @@ import FilterCount from '../../ui/filter-count';
 import ViewType from '../../ui/view-type';
 import useUpdateQueryParams from '../../../hooks/useUpdateQueryParams';
 import { ChangeEvent, useEffect, useRef, useState } from 'react';
-import { EVENTS, VIEW_TYPE_OPTIONS } from '@/utils/constants';
+import { EVENTS, PAGE_ROUTES, VIEW_TYPE_OPTIONS } from '@/utils/constants';
 import { getAnalyticsUserInfo, getFilterCount, getQuery, triggerLoader } from '@/utils/common.utils';
 import { SORT_OPTIONS } from '@/utils/projects.utils';
 import Image from 'next/image';
 import { useProjectAnalytics } from '@/analytics/project.analytics';
 import { SortDropdown } from '@/components/common/filters/SortDropdown';
+import { useProjectsViewType } from './useProjectsListLoad';
+import { useRequestedSearchParams } from '@/services/filters/listUrlRequest';
 
 const PROJECT_SORT_OPTIONS = [
   { value: SORT_OPTIONS.DEFAULT, label: 'Default' },
@@ -21,14 +23,17 @@ const ProjectsToolbar = (props: any) => {
   //props
   const totalProjects = props?.totalProjects;
   const userInfo = props?.userInfo;
-  const searchParams = props?.searchParams;
+  const serverSearchParams = props?.searchParams;
+  // The URL of the pick still loading, if any, so a sort or search made meanwhile keeps that pick (LAB-3651).
+  const searchParams = useRequestedSearchParams(PAGE_ROUTES.PROJECTS, serverSearchParams);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const { updateQueryParams } = useUpdateQueryParams();
 
   const searchBy = searchParams['searchBy'] || '';
   const sortBy = searchParams['sort'] ?? SORT_OPTIONS.DEFAULT;
-  const view = searchParams['viewType'] ?? VIEW_TYPE_OPTIONS.GRID;
+  // The view just picked, before the server's render for it (LAB-3653), so the toggle and the list switch together.
+  const view = useProjectsViewType(searchParams);
   const query = getQuery(searchParams);
   const filterCount = getFilterCount(query);
   const analytics = useProjectAnalytics();
@@ -87,7 +92,8 @@ const ProjectsToolbar = (props: any) => {
       inputRef.current?.focus();
     }
     setSearchInput(searchBy);
-  }, [searchParams]);
+    // On the server's render only: a filter picked elsewhere must not reset what is being typed here.
+  }, [serverSearchParams]);
 
   return (
     <>

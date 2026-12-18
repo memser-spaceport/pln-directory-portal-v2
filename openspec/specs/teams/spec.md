@@ -51,6 +51,46 @@ Once `/teams` has loaded in the browser, filtering, sorting, the All and Followi
 - **WHEN** the page hydrates
 - **THEN** the browser console shows no hydration mismatch error
 
+### Requirement: Teams filter loading
+
+From a filter change (rail, sheet, pill, search, sort, the All and Following tabs) until the browser's list for the new filters arrives, the page SHALL keep the previous filters' teams on screen at half opacity, from 100ms after the change, with the global progress bar. The toolbar, search, pills and the phone filter sheet SHALL stay on screen and usable. The filter rail and the sheet's filters SHALL keep their sections, with the last counts, while the counts for the new filters load: they SHALL NOT change to the rail skeleton or change height, and the new counts show when they arrive. When the list has not arrived 400ms after its request started (the request starts with the change), a skeleton of team-card tiles in the cards' grid SHALL stand in for the cards until it arrives, fading in over the dimmed cards and out over the new ones. The page skeleton SHALL show only before any list has loaded. The values are shared with Members and Projects. Under reduced motion nothing fades, and the 400ms wait still applies (LAB-3653). Under reduced motion the rail's focus-area chevrons and the cards' "N new posts" chips SHALL NOT animate either.
+
+While the previous list is on screen, what belongs to it SHALL stay as it was: the Add card and the empty result of the All list, or no Add card and the Following empty state of the Following list. They SHALL change to the new tab's only when its list arrives. A request that waits for the network (offline) SHALL count as started: the skeleton stands in after 400ms, and the new list shows when the connection is back.
+
+#### Scenario: Fast list
+
+- **GIVEN** a visitor on `/teams` with a list loaded
+- **WHEN** they turn on a filter and its list arrives within 400ms
+- **THEN** the old cards dim until it arrives, the new cards show, and no skeleton shows
+
+#### Scenario: Slow list
+
+- **GIVEN** a visitor on `/teams` on a slow connection
+- **WHEN** they turn on a filter
+- **THEN** the old cards dim, the skeleton tiles fade in over them 400ms after the request, and the new cards show when the list arrives
+
+#### Scenario: All to Following on a slow connection
+
+- **GIVEN** an approved member on the All tab, with the Add card first in the grid
+- **WHEN** they pick Following
+- **THEN** the dimmed All list keeps its Add card, and the Following list shows without it when it arrives
+
+#### Scenario: Phone filter sheet
+
+- **GIVEN** a visitor on a phone with the Teams filter sheet open
+- **WHEN** they tick a filter in it
+- **THEN** the sheet stays open while the list behind it dims and reloads, until they close it
+
+### Requirement: Teams page skeleton
+
+The teams page SHALL have one skeleton, shaped like the page, and use it in three places: the route's loading screen (and while the client loads the first list or the first filter values), the slow filter change, and the next page on scroll. On the loading screen it SHALL show the toolbar (the phone title row and filter bar below 1024px), the cards' grid with a first page of tiles, and the filter rail with the real sections at their heights and a few checkbox rows in each. Each tile SHALL be a team card's size (168px tall, 261px from 1024px) with bones where the logo, name, description and tags are. While the next page loads, six of the same tiles SHALL sit in the cards' grid below the cards. When the cards land nothing SHALL move: the tiles and the rail sections SHALL be within 2px of the real cards and sections. The rail waits in the browser for the URL before it shows; until then the server HTML SHALL hold the rail skeleton in the rail's column, so the cards do not paint full width and move right when the rail appears. The shimmer is the shared skeleton sweep (design-system) (LAB-3658).
+
+#### Scenario: First load on a slow connection
+
+- **GIVEN** a visitor opening `/teams` on a slow connection
+- **WHEN** the page is still loading
+- **THEN** the toolbar, the filter rail and team-card tiles show where the page will be, and the cards replace the tiles without moving
+
 ### Requirement: Teams sort
 
 The toolbar's sort dropdown SHALL offer Default, A-Z (Ascending) and Z-A (Descending), with Default selected when the URL has no `sort`; Default is the API's team priority order (no `sort` sent; `Name,default` sends `name:default`). The mobile Filters bar SHALL offer A-Z and Z-A as before LAB-3573. The URL's `Field,dir` SHALL be sent lowercased as `field:dir`. The server page and the browser SHALL build the same query (`buildTeamsListQuery`), so the server page stays the list's key, and the collection card previews and pill counts SHALL send the same sort as the list.

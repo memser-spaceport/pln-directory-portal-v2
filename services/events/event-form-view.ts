@@ -8,7 +8,8 @@ import {
   toEventTag,
 } from './event-drawer.mappers';
 import { toFocusAreaCode } from './focus-areas';
-import type { EventDetail, EventDetailResponse } from './event-drawer.types';
+import { toHostLink, toHostMatch, uniqueHosts } from './event-hosts';
+import type { EventDetail, EventDetailResponse, EventDetailsPartyResponse } from './event-drawer.types';
 import {
   browserTimezone,
   defaultEventFormValues,
@@ -25,6 +26,7 @@ import type {
   EventBodyAgenda,
   EventBodyCoHost,
   EventFormat,
+  EventFormHostLink,
   EventFormValues,
   EventStatus,
 } from './event-submission.types';
@@ -83,6 +85,36 @@ function readAgenda(raw: EventEditResponse): EventBodyAgenda | null {
   };
 }
 
+const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/**
+ * A host's saved link (LAB-3655) as the form holds it, with the picture of the profile it matches (the API gives the
+ * match from the link first). A link with no such match keeps the generated mark. No link read is `undefined`, not
+ * `null`: the API leaves out a link to a hidden profile, so the form must not send `null` and clear it.
+ */
+function formLink(party: EventDetailsPartyResponse | null | undefined): EventFormHostLink | undefined {
+  const link = toHostLink(party?.link);
+  if (!link) return undefined;
+  const match = toHostMatch(party?.match);
+  return { ...link, image: match && match.kind === link.kind && match.uid === link.uid ? match.image : null };
+}
+
+/**
+ * The co-host rows with their saved links. The rows (names and emails) and the links (on `details.coHosts`) come in two
+ * lists: each row takes the link of the first co-host not yet used with the same name, so namesakes keep their order.
+ */
+function coHostRows(rows: (EventBodyCoHost | null | undefined)[], parties: EventDetailsPartyResponse[]) {
+  const used = new Set<number>();
+  return rows.map((row) => {
+    const name = text(row?.name);
+    const at = parties.findIndex((party, i) => !used.has(i) && sameName(text(party?.name), name));
+    if (at >= 0) used.add(at);
+    const link = at >= 0 ? formLink(parties[at]) : undefined;
+    // Typing this name back after an edit brings the loaded link (or its unknown state) back.
+    return { name, email: text(row?.email), link, linkRestore: { name, link } };
+  });
+}
+
 /** A stored event as the edit page holds it: its status, and the form filled with its values. */
 export function toEditableEvent(raw: EventEditResponse): EditableEvent {
   const details = raw.details;
@@ -94,7 +126,9 @@ export function toEditableEvent(raw: EventEditResponse): EditableEvent {
   const address = raw.address;
   const venue = text(address?.address);
   const hasPlace = !!address && (address.latitude != null || !!text(address.city));
-  const coHosts = raw.coHosts ?? details?.coHosts ?? [];
+  const coHosts: (EventBodyCoHost | null | undefined)[] = raw.coHosts ?? details?.coHosts ?? [];
+  const hostName = text(raw.hostName) || text(details?.host?.name);
+  const hostLink = hostName && sameName(text(details?.host?.name), hostName) ? formLink(details?.host) : undefined;
   const tags = raw.tags ?? (details?.tags ?? []).map((tag) => tag.name);
 
   const values: EventFormValues = {
@@ -125,9 +159,12 @@ export function toEditableEvent(raw: EventEditResponse): EditableEvent {
     description: raw.description ?? '',
     agenda: readAgenda(raw),
     tags: Array.from(new Set(tags.map(text).filter(Boolean))),
-    hostName: text(raw.hostName) || text(details?.host?.name),
+    hostName,
     hostEmail: text(raw.hostEmail),
-    coHosts: coHosts.map((coHost) => ({ name: text(coHost?.name), email: text((coHost as EventBodyCoHost)?.email) })),
+    // The saved links, so an edit sends them back as they are (LAB-3655).
+    hostLink,
+    hostLinkRestore: { name: hostName, link: hostLink },
+    coHosts: coHostRows(coHosts, details?.coHosts ?? []),
     websiteUrl: text(raw.websiteUrl),
     socialHandles: fromContactInfos(raw.contactInfos),
   };
@@ -153,9 +190,15 @@ export function toPreviewEvent(values: EventFormValues, uid = 'preview'): EventD
   // LAB-3447: only a venue that Google found (a place is set) shows. Text that matched no place shows no location.
   const place = hasVenue && values.venue.trim() ? values.place : null;
   const venue = place ? values.venue.trim() : '';
-  const hosts = [values.hostName, ...values.coHosts.map((coHost) => coHost.name)]
-    .map((name) => name.trim())
-    .filter(Boolean);
+  // LAB-3655: a picked or loaded link draws its profile and picture, as the drawer does for the saved event.
+  const hostRows = [{ name: values.hostName, link: values.hostLink }, ...values.coHosts];
+  const hosts = uniqueHosts(
+    hostRows.map(({ name, link }) => ({
+      name,
+      match: link ? { kind: link.kind, uid: link.uid, image: link.image } : null,
+    })),
+    { ignoreCase: true, byMatch: true },
+  );
   const access = toEventAccess(values.accessOption);
 
   return {
@@ -177,7 +220,8 @@ export function toPreviewEvent(values: EventFormValues, uid = 'preview'): EventD
     image: values.logo ? (values.logo.kind === 'file' ? values.logo.previewUrl : values.logo.url) : null,
     focusAreas: Array.from(new Set(values.tags.map(toFocusAreaCode).filter((code): code is string => !!code))),
     tags: values.tags.filter((name) => !toFocusAreaCode(name)).map(toEventTag),
-    hosts: Array.from(new Set(hosts)),
+    // Typed names match nobody until the event is saved and the API reads it (LAB-3639); linked rows do (LAB-3655).
+    hosts,
     description: descriptionText(values.description) ? values.description : null,
     agenda: toAgendaDays(values.agenda ? { ...values.agenda } : null, timezone),
     // LAB-3451: the same links as the drawer draws for the stored event.

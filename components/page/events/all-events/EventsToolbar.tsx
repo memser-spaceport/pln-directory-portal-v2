@@ -2,12 +2,13 @@ import clsx from 'clsx';
 import type { ReactNode, Ref } from 'react';
 
 import FilterCount from '@/components/ui/filter-count';
+import { PillSwitch } from '@/components/ui/PillSwitch';
 
 import { SlidersIcon, ViewIcon, type AllEventsView } from './icons';
 import s from './AllEventsPage.module.scss';
 import { WhenSwitch, type EventsWhen } from './WhenSwitch';
 
-export const VIEW_LABEL: Record<AllEventsView, string> = { list: 'List', calendar: 'Calendar', map: 'Map' };
+export const VIEW_LABEL: Record<AllEventsView, string> = { list: 'List', calendar: 'Schedule', map: 'Map' };
 
 /** The toolbar's row, which the sticky head slides under the site header below 1024px (LAB-3576). */
 export const EVENTS_TOOLBAR_ATTR = 'data-events-toolbar';
@@ -76,21 +77,25 @@ export function EventsToolbar({
             {moreFilterCount > 0 && <FilterCount count={moreFilterCount} />}
           </button>
           {views.length > 1 && (
-            <div className={s.viewSwitch} role="tablist" aria-label="View">
-              {views.map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  role="tab"
-                  aria-selected={view === v}
-                  className={clsx(s.viewBtn, view === v && s.viewBtnActive)}
-                  onClick={() => onViewChange(v)}
-                >
-                  <ViewIcon view={v} />
-                  {VIEW_LABEL[v]}
-                </button>
-              ))}
-            </div>
+            <PillSwitch
+              kind="tabs"
+              label="View"
+              options={views.map((v) => ({
+                value: v,
+                label: (
+                  <>
+                    <ViewIcon view={v} />
+                    {VIEW_LABEL[v]}
+                  </>
+                ),
+              }))}
+              value={view}
+              onChange={onViewChange}
+              className={s.viewSwitch}
+              optionClassName={s.viewBtn}
+              activeOptionClassName={s.viewBtnActive}
+              pillClassName={s.viewPill}
+            />
           )}
         </div>
         {/* After the view switch, as in Polina's design: it shares what the view and filters show. */}

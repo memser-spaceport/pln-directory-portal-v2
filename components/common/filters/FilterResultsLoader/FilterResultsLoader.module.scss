@@ -1,0 +1,69 @@
+// The two values Polina may still change (LAB-3650), for Members, Teams and Projects at once (LAB-3653): how far the
+// old results fade while new ones load. The skeleton's wait is `FILTER_RESULTS_SKELETON_DELAY_MS` in
+// FilterResultsLoader.tsx.
+$dimmed-opacity: 0.5;
+$ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+
+// While new results load, the old ones stay and dim; the new ones fade back to full. Un-dimming is immediate.
+.results {
+  transition: opacity 150ms ease-out;
+  // Its own stacking context at full opacity too, so nothing in the cards (the avatar's z-index below 1024px) paints
+  // over the skeleton fading out on top of them.
+  isolation: isolate;
+}
+
+// The dim waits 100ms, so a fast or cached answer never flickers.
+.dimmed {
+  opacity: $dimmed-opacity;
+  pointer-events: none;
+  transition: opacity 150ms ease-out 100ms;
+}
+
+// The skeleton fades in over the dimmed results it replaces, rather than cutting to them.
+.skeleton {
+  animation: resultsFadeIn 150ms $ease-out-quint;
+}
+
+// While it fades in, the skeleton lies on top of the dimmed results, on the page's background, so the two cross-fade;
+// the results hide once it has fully shown and the skeleton takes their place in the flow, at the same spot. When the
+// list arrives, it lies on top of the new results again and fades out over them.
+.root {
+  position: relative;
+}
+
+.covering {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  background: #f1f5f9;
+}
+
+.leaving {
+  animation: resultsFadeOut 150ms ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes resultsFadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes resultsFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results,
+  .dimmed {
+    transition: none;
+  }
+
+  .skeleton,
+  .leaving {
+    animation: none;
+  }
+}

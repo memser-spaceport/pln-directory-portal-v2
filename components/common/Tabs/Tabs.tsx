@@ -17,7 +17,7 @@ export interface TabsProps {
   tabs: Tab[];
   value: TabValue;
   onValueChange: (value: TabValue) => void;
-  variant?: 'underline' | 'pill' | 'segmented';
+  variant?: 'underline' | 'pill';
   ariaLabel?: string;
   /** False: the arrow keys move focus only, and Enter, Space or a click selects (base-ui default: true). */
   activateOnFocus?: boolean;
@@ -38,7 +38,6 @@ export function Tabs(props: TabsProps) {
 
   const rootClass = clsx(s.root, classes?.root, {
     [s.pill]: variant === 'pill',
-    [s.segmented]: variant === 'segmented',
   });
 
   return (

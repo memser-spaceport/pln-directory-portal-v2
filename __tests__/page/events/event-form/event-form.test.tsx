@@ -63,6 +63,7 @@ const filled: Partial<EventFormValues> = {
 };
 
 beforeEach(() => scrollIntoView.mockClear());
+afterEach(() => jest.useRealTimers());
 
 describe('sections', () => {
   it('keeps the old portal’s order on the submit page', () => {
@@ -185,11 +186,15 @@ describe('Submit Event checks', () => {
     (searchHosts as jest.Mock).mockResolvedValue([
       { kind: 'team', uid: 't1', name: 'Protocol Labs', image: null, team: null },
     ]);
+    // LAB-3676: a fake clock, so a busy machine can't run the wait out: the suggestions come after a 300ms pause in
+    // typing and a lookup, and findByRole counts its time on the same clock. queueMicrotask stays real for React.
+    jest.useFakeTimers({ doNotFake: ['queueMicrotask'] });
     const { run, onSend } = open({ values: { ...filled, hostName: '' } });
     const host = screen.getByRole('combobox', { name: 'Host name' });
     fireEvent.focus(host);
     fireEvent.change(host, { target: { value: 'Proto Friends' } });
-    expect(await screen.findByRole('option', { name: 'Protocol Labs Team' }, { timeout: 2000 })).toBeInTheDocument();
+    await act(() => jest.advanceTimersByTimeAsync(300));
+    expect(await screen.findByRole('option', { name: 'Protocol Labs Team' })).toBeInTheDocument();
 
     await run('submit');
     expect(onSend).toHaveBeenCalledTimes(1);

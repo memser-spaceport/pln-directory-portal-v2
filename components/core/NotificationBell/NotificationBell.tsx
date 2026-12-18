@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { usePushNotificationsContext } from '@/providers/PushNotificationsProvider';
 import { UpdatesPanel } from '@/components/core/UpdatesPanel';
 import { useNotificationAnalytics } from '@/analytics/notification.analytics';
-import { motion, useAnimation } from 'framer-motion';
+import { motion, useAnimation, useReducedMotion } from 'framer-motion';
 import s from './NotificationBell.module.scss';
 
 export function NotificationBell({ isLoggedIn }: { isLoggedIn: boolean }) {
@@ -12,11 +12,12 @@ export function NotificationBell({ isLoggedIn }: { isLoggedIn: boolean }) {
   const { notifications, unreadCount, markAsRead, markAllAsRead } = usePushNotificationsContext();
   const analytics = useNotificationAnalytics();
   const controls = useAnimation();
+  const reduceMotion = useReducedMotion();
   const prevUnreadCountRef = useRef(unreadCount);
 
   useEffect(() => {
     // Trigger animation when unread count increases
-    if (unreadCount > prevUnreadCountRef.current && unreadCount > 0) {
+    if (!reduceMotion && unreadCount > prevUnreadCountRef.current && unreadCount > 0) {
       controls.start({
         rotate: [0, -15, 15, -15, 15, -10, 10, -5, 5, 0],
         transition: {
@@ -26,7 +27,7 @@ export function NotificationBell({ isLoggedIn }: { isLoggedIn: boolean }) {
       });
     }
     prevUnreadCountRef.current = unreadCount;
-  }, [unreadCount, controls]);
+  }, [unreadCount, controls, reduceMotion]);
 
   const handleToggle = () => {
     if (!isOpen) {
@@ -52,9 +53,9 @@ export function NotificationBell({ isLoggedIn }: { isLoggedIn: boolean }) {
         {unreadCount > 0 && (
           <motion.span
             className={s.badge}
-            initial={{ scale: 0 }}
+            initial={reduceMotion ? false : { scale: 0 }}
             animate={{ scale: 1 }}
-            transition={{ type: 'spring', stiffness: 500, damping: 15 }}
+            transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 15 }}
             key={unreadCount}
           >
             {unreadCount > 99 ? '99+' : unreadCount}

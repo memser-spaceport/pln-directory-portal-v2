@@ -8,7 +8,7 @@ import { SlidersIcon, ViewIcon, type AllEventsView } from './icons';
 import s from './AllEventsPage.module.scss';
 import { WhenSwitch, type EventsWhen } from './WhenSwitch';
 
-export const VIEW_LABEL: Record<AllEventsView, string> = { list: 'List', calendar: 'Calendar', map: 'Map' };
+export const VIEW_LABEL: Record<AllEventsView, string> = { list: 'List', calendar: 'Schedule', map: 'Map' };
 
 /** The toolbar's row, which the sticky head slides under the site header below 1024px (LAB-3576). */
 export const EVENTS_TOOLBAR_ATTR = 'data-events-toolbar';

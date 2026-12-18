@@ -36,16 +36,29 @@ function Place({ item }: { item: AllEventsItem }) {
   );
 }
 
-/** Who hosts: up to two faces, then "By <hosts>". */
+/**
+ * Who hosts: up to two faces, then "By <hosts>". A face is the matched member's photo or team's logo, as in the
+ * drawer (LAB-3684), then the event's host logo for the first host, then a generated mark. No links: the whole card
+ * is a button that opens the drawer, which links the hosts (LAB-3639).
+ */
 function Hosts({ item }: { item: AllEventsItem }) {
-  // Names only: the cards keep generated marks and no links (LAB-3639 is the drawer and Who hosts).
   const names = item.hosts.map((host) => host.name);
   const text = `By ${names.join(' & ')}`;
   return (
     <>
       <span className={s.hostFaces} aria-hidden>
-        {names.slice(0, 2).map((host) => (
-          <img key={host} src={getDefaultAvatar(host)} alt="" width={16} height={16} loading="lazy" />
+        {item.hosts.slice(0, 2).map((host, index) => (
+          <img
+            key={host.name}
+            className={
+              host.match?.kind === 'team' || (!host.match && index === 0 && item.hostLogo) ? s.hostLogo : undefined
+            }
+            src={host.match?.image || (index === 0 ? item.hostLogo : null) || getDefaultAvatar(host.name)}
+            alt=""
+            width={16}
+            height={16}
+            loading="lazy"
+          />
         ))}
       </span>
       {text}

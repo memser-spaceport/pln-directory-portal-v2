@@ -1,0 +1,267 @@
+@use 'styles/media';
+
+// The Calendars page (LAB-3667): the prototype's BrowseFollows.module.scss (events-page-redesign, 2026-12-14), without
+// the lede and Curated. Shell from My Submissions. Focus areas as cover cards, your calendars and the cities as a compact
+// grid; cards and cells take the side pane's card treatment (white, subtle border, 12px).
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.section {
+  margin-top: 32px;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 600;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+/* The count beside a heading: a quiet grey disc, not "· 3" run into the words. */
+.headingCount {
+  min-width: 24px;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+  font-size: 14px;
+  line-height: 24px;
+  font-weight: 500;
+  text-align: center;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+/* ---------- Focus area cards ---------- */
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include media.mobile-only {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 12px;
+  background: var(--background-base-white, #ffffff);
+  transition: border-color 0.15s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+    }
+  }
+}
+
+.cardLink {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover .cardName {
+      color: var(--foreground-brand-primary, #1b4dff);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: -2px;
+  }
+}
+
+.cover {
+  display: flex;
+  height: 96px;
+}
+
+.cardBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px 0;
+}
+
+.cardName {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.cardFoot {
+  padding: 12px 16px 16px;
+}
+
+/* ---------- Compact grid: your follows and cities ---------- */
+
+.grid {
+  display: grid;
+  /* Two columns: three would cut names ("San Francisco") beside a Following button at 880px. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include media.mobile-only {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 12px;
+  background: var(--background-base-white, #ffffff);
+  transition: border-color 0.15s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+    }
+  }
+}
+
+.cellLink {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover .name {
+      color: var(--foreground-brand-primary, #1b4dff);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+}
+
+.mark {
+  flex: none;
+  display: flex;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.art {
+  width: 100%;
+  height: 100%;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.meta {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.note {
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+}
+
+/* A section heading with its one action opposite (Create a calendar). */
+.headingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+
+  .heading {
+    margin: 0;
+  }
+}
+
+/* DS Button lays its children inline-block, so the glyph takes a margin, not the row gap. */
+.plus {
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+
+.empty {
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+/* What a calendar covers: two lines at most on a card. */
+.description {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 2px 0 4px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.visibility {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: -1px;
+}

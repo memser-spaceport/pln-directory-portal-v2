@@ -309,7 +309,8 @@ export function toEventDetail(raw: EventDetailResponse): EventDetail {
   const timezone = safeTimezone(raw.timezone || raw.location?.timezone);
   const allDay = raw.allDay === true;
   // LAB-3639: each host keeps the directory match the API sent. The older guest-row fallback is names only.
-  const partyHosts = uniqueHosts([details?.host, ...(details?.coHosts ?? [])], { ignoreCase: true });
+  // LAB-3655: a matched host is kept once per profile, so namesakes linked to two people both show.
+  const partyHosts = uniqueHosts([details?.host, ...(details?.coHosts ?? [])], { ignoreCase: true, byMatch: true });
   const hosts = partyHosts.length
     ? partyHosts
     : uniqueHosts(

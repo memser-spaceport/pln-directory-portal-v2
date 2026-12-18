@@ -245,7 +245,8 @@ describe('EventDrawerView: an event that has ended (LAB-3426)', () => {
       expect(within(toolbar()).queryByRole('button', { name: /next/i })).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Back to event' }));
       fireEvent.click(within(toolbar()).getByRole('button', { name: /next/i }));
-      expect(onNavigate).toHaveBeenCalledWith('after', 'next');
+      // `true`: fireEvent's click has `detail` 0, as a press of Enter or Space (LAB-3649).
+      expect(onNavigate).toHaveBeenCalledWith('after', 'next', true);
     });
 
     it('signed out or in the embed, initialStep="attendees" opens on the event and loads no list', () => {

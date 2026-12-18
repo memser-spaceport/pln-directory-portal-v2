@@ -4,7 +4,7 @@ import { toAllEventsItem } from '@/services/events/all-events.service';
 import type { EventListItemResponse } from '@/services/events/all-events.types';
 import { toEventDetail } from '@/services/events/event-drawer.mappers';
 import type { EventDetailResponse } from '@/services/events/event-drawer.types';
-import { hostHref, hostImage, toHostMatch, uniqueHosts } from '@/services/events/event-hosts';
+import { hostHref, hostImage, toHostLink, toHostMatch, uniqueHosts } from '@/services/events/event-hosts';
 import { toPastEventItem } from '@/services/events/past-events.mapper';
 
 /* LAB-3639: hosts with the directory match the events API sends (BE LAB-3637), in the drawer and the All Events lists. */
@@ -34,6 +34,23 @@ describe('toHostMatch', () => {
     ['a number uid', { kind: 'member', uid: 7, image: null }],
   ])('reads %s as no match', (_label, value) => {
     expect(toHostMatch(value)).toBeNull();
+  });
+});
+
+describe('toHostLink (LAB-3655)', () => {
+  it('keeps a member or a team with a trimmed uid, and nothing else', () => {
+    expect(toHostLink({ kind: 'member', uid: ' m1 ', image: 'x' })).toEqual({ kind: 'member', uid: 'm1' });
+    expect(toHostLink({ kind: 'team', uid: 't1' })).toEqual({ kind: 'team', uid: 't1' });
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['null', null],
+    ['an unknown kind', { kind: 'project', uid: 'p1' }],
+    ['an empty uid', { kind: 'team', uid: ' ' }],
+    ['a number uid', { kind: 'member', uid: 7 }],
+  ])('reads %s as no link', (_label, value) => {
+    expect(toHostLink(value)).toBeNull();
   });
 });
 
@@ -102,6 +119,55 @@ describe('toEventDetail hosts (detail API)', () => {
       { name: 'Protocol Labs', match: null },
       { name: 'Jane Doe', match: null },
     ]);
+  });
+
+  it('LAB-3655: shows namesakes matched to two people, and one person named twice once', () => {
+    const ada = { kind: 'member', uid: 'm1', image: null } as const;
+    const otherAda = { kind: 'member', uid: 'm3', image: null } as const;
+    const event = detail({
+      host: { name: 'Ada Lovelace', logo: null, match: ada },
+      coHosts: [
+        { name: 'Ada Lovelace', logo: null, match: otherAda },
+        { name: 'ada lovelace', logo: null, match: ada },
+        { name: 'ADA LOVELACE', logo: null, match: null },
+      ],
+    });
+    expect(event.hosts).toEqual([
+      { name: 'Ada Lovelace', match: ada },
+      { name: 'Ada Lovelace', match: otherAda },
+    ]);
+  });
+
+  it('LAB-3655: drops an unmatched host named like a matched one, in either order', () => {
+    const ada = { kind: 'member', uid: 'm1', image: null } as const;
+    const otherAda = { kind: 'member', uid: 'm3', image: null } as const;
+    const matched = { name: 'Ada Lovelace', match: ada };
+    const unmatched = { name: 'ada lovelace', match: null };
+    const opts = { ignoreCase: true, byMatch: true };
+    expect(uniqueHosts([unmatched, matched], opts)).toEqual([{ name: 'Ada Lovelace', match: ada }]);
+    expect(uniqueHosts([matched, unmatched], opts)).toEqual([{ name: 'Ada Lovelace', match: ada }]);
+    // Two matched namesakes both stay, wherever the unmatched one sits.
+    expect(uniqueHosts([unmatched, matched, { name: 'Ada Lovelace', match: otherAda }], opts)).toEqual([
+      { name: 'Ada Lovelace', match: ada },
+      { name: 'Ada Lovelace', match: otherAda },
+    ]);
+    // Through the drawer mapper too.
+    expect(
+      detail({
+        host: { name: 'Ada Lovelace', logo: null, match: null },
+        coHosts: [{ name: 'Ada Lovelace', logo: null, match: ada }],
+      }).hosts,
+    ).toEqual([{ name: 'Ada Lovelace', match: ada }]);
+  });
+
+  it('LAB-3655: keeps the All Events lists by name, as before', () => {
+    const ada = { kind: 'member', uid: 'm1', image: null } as const;
+    const otherAda = { kind: 'member', uid: 'm3', image: null } as const;
+    const entries = [
+      { name: 'Ada Lovelace', match: ada },
+      { name: 'Ada Lovelace', match: otherAda },
+    ];
+    expect(uniqueHosts(entries, { ignoreCase: false })).toEqual([{ name: 'Ada Lovelace', match: ada }]);
   });
 
   it('keeps the first of a name whatever its case', () => {

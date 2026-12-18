@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import { CaretLeftIcon, CaretRightIcon } from '@/components/icons';
 import { PillSwitch, type PillSwitchOption } from '@/components/ui/PillSwitch';
 import type { AllEventsItem } from '@/services/events/all-events.types';
+
+import { useSlideOnChange } from '../usePageMotion/usePageMotion';
 
 import { MonthGrid } from './MonthGrid';
 import { MonthYearPicker } from './MonthYearPicker';
@@ -39,6 +41,10 @@ const MODE_OPTIONS: PillSwitchOption<CalMode>[] = [
 ];
 
 const sameMonth = (a: MonthRef, b: MonthRef) => a.year === b.year && a.month === b.month;
+
+/** The period on show, as Month or Week: what the grid's slide is keyed on. */
+const periodKey = (mode: CalMode, month: MonthRef, day: string) =>
+  mode === 'month' ? `month:${monthKey(month)}` : `week:${mondayOf(day)}`;
 
 /** The month's first day with an event on it, else its 1st: where Week lands on a picked month (the prototype's rule). */
 function firstBusyDay(events: AllEventsItem[], ref: MonthRef): string {
@@ -130,6 +136,9 @@ export function EventsCalendar({
   const [anchor, setAnchor] = useState(anchorIso);
   // The visitor's own move (a step, Today, a picked month, a tab press, a day number).
   const [moved, setMoved] = useState(false);
+  // LAB-3649: the last arrow press by a pointer, and the period it leads to. Only that period slides in, from the side
+  // it lies on; every other move (the keyboard, Today, a picked month, a tab, Back) clears it and shows in place.
+  const [lastStep, setLastStep] = useState<{ to: string; direction: 1 | -1 } | null>(null);
   if (anchorIso !== anchor) {
     setAnchor(anchorIso);
     // A followed month holds too: a linked past event that comes later doesn't take the calendar away from it.
@@ -150,6 +159,7 @@ export function EventsCalendar({
     setSeenMonth(initialMonth || null);
     if (initialMonth !== monthKey(mode === 'month' ? month : monthOf(day))) {
       const ref = parseMonthKey(initialMonth);
+      setLastStep(null);
       setMoved(false);
       setFollow(ref);
       setMonth(ref ?? monthOf(anchorIso));
@@ -160,6 +170,7 @@ export function EventsCalendar({
   const move = () => {
     setMoved(true);
     setFollow(null);
+    setLastStep(null);
   };
   const goToday = () => {
     move();
@@ -186,14 +197,18 @@ export function EventsCalendar({
     setMonth(ref);
     setDay(firstBusyDay(events, ref));
   };
-  const step = (delta: number) => {
+  /** An arrow: `keyboard` (Enter or Space) moves in place, a pointer press slides the period in (LAB-3649). */
+  const step = (delta: 1 | -1, keyboard: boolean) => {
     move();
+    if (!keyboard)
+      setLastStep({ to: periodKey(mode, stepMonth(month, delta), addDays(day, 7 * delta)), direction: delta });
     if (mode === 'month') setMonth((m) => stepMonth(m, delta));
     else setDay((d) => addDays(d, 7 * delta));
   };
   // Month opens on the month of the week in view, so switching never jumps away from it.
   const switchMode = (next: CalMode) => {
     if (next === mode) return;
+    setLastStep(null);
     if (next === 'month') setMonth(monthOf(day));
     onModeChange(next);
   };
@@ -209,6 +224,12 @@ export function EventsCalendar({
   // Week's month is its day's: the one the steppers and the picker move from.
   const shownMonth = mode === 'month' ? month : monthOf(day);
   const shownKey = monthKey(shownMonth);
+
+  // The grid fades and slides in after an arrow pressed with a pointer (transform and opacity only: nothing moves the
+  // layout, and the frame clips the 12px).
+  const gridRef = useRef<HTMLDivElement>(null);
+  const shownPeriod = periodKey(mode, month, day);
+  useSlideOnChange(gridRef, shownPeriod, lastStep?.to === shownPeriod ? lastStep.direction : null);
 
   // The month on show goes to the address once the visitor has moved the calendar, not on opening it.
   useEffect(() => {
@@ -227,10 +248,10 @@ export function EventsCalendar({
   return (
     <div className={k.frame} data-testid="events-calendar">
       <div className={k.bar}>
-        {/* The white under Week or Month is one pill that slides (PillSwitch, LAB-3660), as the toolbar's List | Calendar. */}
+        {/* The white under Week or Month is one pill that slides (PillSwitch, LAB-3660), as the toolbar's List | Schedule. */}
         <PillSwitch
           kind="tabs"
-          label="Calendar mode"
+          label="Schedule mode"
           options={MODE_OPTIONS}
           value={mode}
           onChange={switchMode}
@@ -254,20 +275,32 @@ export function EventsCalendar({
           <Button style="border" variant="neutral" size="s" className={k.todayBtn} onClick={goToday}>
             Today
           </Button>
-          <button type="button" className={k.iconBtn} aria-label={`Previous ${unit}`} onClick={() => step(-1)}>
+          <button
+            type="button"
+            className={k.iconBtn}
+            aria-label={`Previous ${unit}`}
+            onClick={(ev) => step(-1, ev.detail === 0)}
+          >
             <CaretLeftIcon width={16} height={16} />
           </button>
-          <button type="button" className={k.iconBtn} aria-label={`Next ${unit}`} onClick={() => step(1)}>
+          <button
+            type="button"
+            className={k.iconBtn}
+            aria-label={`Next ${unit}`}
+            onClick={(ev) => step(1, ev.detail === 0)}
+          >
             <CaretRightIcon width={16} height={16} />
           </button>
         </div>
       </div>
 
-      {mode === 'month' ? (
-        <MonthGrid events={events} month={month} todayIso={todayIso} onOpenWeek={openWeek} {...cards} />
-      ) : (
-        <WeekBoard events={events} monday={monday} todayIso={todayIso} {...cards} />
-      )}
+      <div ref={gridRef} data-testid="events-calendar-period">
+        {mode === 'month' ? (
+          <MonthGrid events={events} month={month} todayIso={todayIso} onOpenWeek={openWeek} {...cards} />
+        ) : (
+          <WeekBoard events={events} monday={monday} todayIso={todayIso} {...cards} />
+        )}
+      </div>
     </div>
   );
 }

@@ -32,8 +32,9 @@ export interface MockPerson {
    The photo follows the first name (a "Lucas" never wears a woman's face), and the index
    steps through that set by first and last name (i * 7 + j * 3), so people near each other in
    the list or the People card mosaic never share a face. */
-const WOMEN = [2, 4, 6, 14, 17, 23, 26, 27, 43, 44, 48, 51, 52, 53, 58, 59];
-const MEN = [1, 7, 9, 13, 14, 18, 20, 24, 29, 30, 33, 37, 46, 49, 52, 56];
+/* 2026-12-16: men/52, women/51 and women/58 were the same files as 18, 48 and 23, so a face repeated. */
+const WOMEN = [2, 4, 6, 14, 17, 23, 26, 27, 43, 44, 48, 65, 52, 53, 79, 59];
+const MEN = [1, 7, 9, 13, 14, 18, 20, 24, 29, 30, 33, 37, 46, 49, 11, 56];
 const FEMALE_FIRST = new Set(['Nadia', 'Olga', 'Priya', 'Hana', 'Ines', 'Amara']);
 export const personPhoto = (index: number, female: boolean) => {
   const set = female ? WOMEN : MEN;

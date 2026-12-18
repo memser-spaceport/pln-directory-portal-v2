@@ -2,21 +2,22 @@
 
 import useUpdateQueryParams from '../../../hooks/useUpdateQueryParams';
 import { useRouter } from 'next/navigation';
-import { Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import useClickedOutside from '../../../hooks/useClickedOutside';
 import { getAnalyticsUserInfo, getFilterCount, getQuery, triggerLoader } from '@/utils/common.utils';
 import Toggle from '@/components/ui/toogle';
 import { Autocomplete } from '@/components/ui/autocomplete';
 import { searchTeamsByName } from '@/services/teams.service';
-import { DEFAULT_PROJECT_TAGS, EVENTS, PAGE_ROUTES } from '@/utils/constants';
+import { DEFAULT_PROJECT_TAGS, EVENTS, PAGE_ROUTES, URL_QUERY_VALUE_SEPARATOR } from '@/utils/constants';
 import { ProjectFocusAreaFilter } from '@/components/page/projects/ProjectFocusAreaFilter';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useProjectAnalytics } from '@/analytics/project.analytics';
 import TagContainer from '@/components/ui/tag-container';
 import { FiltersSearch } from '@/components/page/projects/FiltersSearch';
 import { FiltersSidePanel } from '@/components/common/filters/FiltersSidePanel';
-import { requestListUrl } from '@/services/filters/listUrlRequest';
+import { requestListUrl, useRequestedSearchParams } from '@/services/filters/listUrlRequest';
+import { IFocusArea } from '@/types/shared.types';
 import s from './project-filter.module.scss';
 
 /** What the filter sheet's own footer does with the panel inside it (LAB-3653 review). */
@@ -33,8 +34,10 @@ const ProjectFilter = (props: any) => {
   const actionsRef: Ref<ProjectFilterActions> | undefined = props?.actionsRef;
   //props
   const userInfo = props?.userInfo;
-  const searchParams = props?.searchParams;
-  const focusAreas = props?.focusAreas;
+  const serverSearchParams = props?.searchParams;
+  // The URL of the pick still loading, if any: ticks show it, and the next pick builds on it (LAB-3651).
+  const searchParams = useRequestedSearchParams(PAGE_ROUTES.PROJECTS, serverSearchParams);
+  const focusAreas = useRequestedFocusAreas(props?.focusAreas, searchParams, serverSearchParams);
   //variables
   const { updateQueryParams } = useUpdateQueryParams();
   const query = getQuery(searchParams);
@@ -195,7 +198,8 @@ const ProjectFilter = (props: any) => {
 
   useEffect(() => {
     setSearchText(selectedTeam?.label);
-  }, [router, searchParams]);
+    // The server's params, not the requested ones: the team's label comes with the server's render.
+  }, [router, serverSearchParams]);
 
   useImperativeHandle(actionsRef, () => ({ clearAll: onClearAllClicked, showResults: onShowClickHandler }));
 
@@ -268,5 +272,24 @@ const ProjectFilter = (props: any) => {
     </FiltersSidePanel>
   );
 };
+
+/**
+ * The focus areas to show ticked: the server picks them from its URL, so while a pick loads they are picked the same way
+ * from the requested URL (LAB-3651).
+ */
+function useRequestedFocusAreas(
+  focusAreas: { rawData: IFocusArea[]; selectedFocusAreas: IFocusArea[] } | undefined,
+  searchParams: any,
+  serverSearchParams: any,
+) {
+  const requested: string | undefined = searchParams?.focusAreas;
+  const isRequested = searchParams !== serverSearchParams;
+
+  return useMemo(() => {
+    if (!focusAreas || !isRequested) return focusAreas;
+    const titles = requested ? requested.split(URL_QUERY_VALUE_SEPARATOR) : [];
+    return { ...focusAreas, selectedFocusAreas: focusAreas.rawData.filter((area) => titles.includes(area.title)) };
+  }, [focusAreas, isRequested, requested]);
+}
 
 export default ProjectFilter;

@@ -1,6 +1,6 @@
 import React, { PropsWithChildren } from 'react';
 
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 
 import s from './HighlightsBar.module.scss';
 import { clsx } from 'clsx';
@@ -16,14 +16,16 @@ interface Props extends PropsWithChildren {
 }
 
 export const HighlightsBar = ({ children, variant = 'primary' }: Props) => {
+  const reduceMotion = useReducedMotion();
+
   return (
     <AnimatePresence>
       <motion.div
-        initial="hidden"
+        initial={reduceMotion ? false : 'hidden'}
         animate="visible"
         exit="exit"
         variants={fade}
-        transition={{ duration: 0.3 }}
+        transition={{ duration: reduceMotion ? 0 : 0.3 }}
         className={clsx(s.root, {
           [s.secondary]: variant === 'secondary',
           [s.plaa]: variant === 'plaa',
@@ -31,11 +33,11 @@ export const HighlightsBar = ({ children, variant = 'primary' }: Props) => {
       >
         <motion.div
           transition={{
-            delay: 0.5,
-            duration: 0.5,
+            delay: reduceMotion ? 0 : 0.5,
+            duration: reduceMotion ? 0 : 0.5,
           }}
           className={s.wrapper}
-          initial={{ opacity: 0 }}
+          initial={reduceMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
         >
           {children}

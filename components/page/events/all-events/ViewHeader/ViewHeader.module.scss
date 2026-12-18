@@ -1,0 +1,120 @@
+// What the view header adds to the city header's styles (AllEventsPage.module.scss). Values from the prototype's
+// EventsPageRedesignPrototype.module.scss (events-page-redesign, 2026-12-14).
+
+/* Name and Follow (or Save as calendar) on one line; Follow wraps under a long name. */
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+/* "+N" in a view's title: a flex row of pieces, so the tooltip's own wrapper never breaks a line of text. */
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+
+.moreNames {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--foreground-neutral-secondary, #455468);
+  background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+  cursor: default;
+
+  &:focus-visible {
+    color: var(--foreground-neutral-primary, #0a0c11);
+    background: var(--transparent-dark-8, rgba(14, 15, 17, 0.08));
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: var(--foreground-neutral-primary, #0a0c11);
+      background: var(--transparent-dark-8, rgba(14, 15, 17, 0.08));
+    }
+  }
+}
+
+.moreNamesTip {
+  padding: 4px;
+}
+
+.save.save {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* A focus area's header: what the area covers, under its name. */
+.description {
+  max-width: 640px;
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.pageLink {
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+  text-decoration: none;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+/* A combination already saved: where it lives, in place of Save as calendar. */
+.savedAs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-secondary, #455468);
+  text-decoration: none;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: var(--foreground-brand-primary, #1b4dff);
+    }
+  }
+}
+
+/* "Save as calendar" after the chips' "Clear all": the prototype's .saveCalendar (EventsPageRedesignPrototype.module.scss). */
+.chipsSave {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+  cursor: pointer;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}

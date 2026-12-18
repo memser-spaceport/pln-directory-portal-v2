@@ -7,11 +7,13 @@ import {
   YEAR_PARAM,
   YEAR_RECENT,
   readPastYear,
+  readViewParam,
 } from '@/services/events/all-events.filters';
 
 export function pastLinkParams(address: URLSearchParams, pastItems: AllEventsItem[]): URLSearchParams | null {
   const uid = address.get('event');
-  const linked = uid && address.get('view') !== 'calendar' ? pastItems.find((item) => item.uid === uid) : undefined;
+  const linked =
+    uid && readViewParam(address.get('view')) !== 'calendar' ? pastItems.find((item) => item.uid === uid) : undefined;
 
   if (!linked) {
     return null;

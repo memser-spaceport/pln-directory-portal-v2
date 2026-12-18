@@ -1,6 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
+import type { ReactNode } from 'react';
 
 import { CloseIcon } from '@/components/icons';
 import { FilterSearchInput } from '@/components/common/filters/FilterSearchInput';
@@ -11,11 +12,14 @@ import { GenericFilterToggle } from '@/components/common/filters/GenericFilterTo
 import { createFilterGetter } from '@/services/teams/utils/createFilterGetter';
 import { decodeFilterValues, encodeFilterValues } from '@/services/filters';
 import {
+  appliedChips,
   countAppliedFilters,
   FACET_KEYS,
+  goingFilterLabel,
   facetLabel,
   facetOptions,
   readFilters,
+  type Chip,
   type FacetKey,
 } from '@/services/events/all-events.filters';
 import { useAllEventsFilterStore } from '@/services/events/all-events-filters.store';
@@ -142,40 +146,6 @@ export function AllEventsFilterRail({
   );
 }
 
-interface Chip {
-  key: string;
-  /** The one value a chip removes from a multi-value filter; undefined removes the whole param. */
-  value?: string;
-  label: string;
-}
-
-/** "Events I'm going to", and on Past "Events I went to" (P14): the same filter, `?going=`, in the tense of the tab. */
-export const goingFilterLabel = (past: boolean) => (past ? 'Events I went to' : "Events I'm going to");
-
-/**
- * Every applied filter as a chip. The city is left out when the city header already says it. `focus: false` and
- * `city: false` leave those out too: on the page their pill rows show them (LAB-3540 section 1, LAB-3576); the Embed
- * dialog's scope keeps them.
- */
-export function appliedChips(
-  params: URLSearchParams,
-  scopedCity: string | null,
-  past = false,
-  { focus = true, city = true }: { focus?: boolean; city?: boolean } = {},
-): Chip[] {
-  const f = readFilters(params);
-  const chips: Chip[] = [];
-  if (f.search) chips.push({ key: 'search', label: `“${f.search}”` });
-  if (f.going) chips.push({ key: 'going', label: goingFilterLabel(past) });
-  if (f.featured) chips.push({ key: 'featured', label: 'Featured events' });
-  FACET_KEYS.forEach((key) => {
-    if (key === 'city' && (scopedCity || !city)) return;
-    if (key === 'focus' && !focus) return;
-    f[key].forEach((value) => chips.push({ key, value, label: facetLabel(key, value) }));
-  });
-  return chips;
-}
-
 /**
  * While the rail is closed, applied filters show as removable chips, so filtering is never invisible. Focus area and
  * City show as their pills instead (LAB-3540, LAB-3576), in every view.
@@ -185,6 +155,7 @@ export function AppliedChips({
   railOpen,
   past = false,
   onClear,
+  extra,
 }: {
   /** The page's state, as the page itself has it. */
   params: URLSearchParams;
@@ -192,6 +163,8 @@ export function AppliedChips({
   /** On Past, "Events I went to" (P14). */
   past?: boolean;
   onClear: () => void;
+  /** After "Clear all": "Save as calendar" (LAB-3666). */
+  extra?: ReactNode;
 }) {
   const { setParam } = useAllEventsFilterStore();
   const chips = appliedChips(params, null, past, { focus: false, city: false });
@@ -220,6 +193,7 @@ export function AppliedChips({
       <button type="button" className={s.clear} onClick={onClear}>
         Clear all
       </button>
+      {extra}
     </div>
   );
 }

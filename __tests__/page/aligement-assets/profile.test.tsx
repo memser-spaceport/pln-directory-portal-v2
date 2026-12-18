@@ -79,9 +79,18 @@ describe('Profile', () => {
     mockUseProfileData.mockReturnValue(ONBOARDED_DATA);
     render(<Profile />);
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Snapshot history' }));
+    const balance = screen.getByRole('tab', { name: 'Balance History', selected: true });
+    const snapshots = screen.getByRole('tab', { name: 'Snapshot history' });
+    expect(balance.querySelector('[aria-hidden="true"]')).toBeInTheDocument();
+
+    snapshots.focus();
+    fireEvent.click(snapshots);
 
     expect(screen.getByTestId('snapshot-history-tab')).toBeInTheDocument();
     expect(screen.queryByTestId('contribution-profile-tab')).not.toBeInTheDocument();
+    expect(snapshots).toHaveFocus();
+    expect(snapshots).toHaveAttribute('aria-selected', 'true');
+    expect(snapshots.querySelector('[aria-hidden="true"]')).toBeInTheDocument();
+    expect(balance.querySelector('[aria-hidden="true"]')).not.toBeInTheDocument();
   });
 });

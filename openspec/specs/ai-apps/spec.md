@@ -107,6 +107,10 @@ The AI Apps grid and the app page SHALL show the manage menu when the app payloa
 - **THEN** Manage access is available
 - **AND** Delete app is not shown
 
+### Requirement: Deployment logs use the shared environment switch
+
+The logs modal SHALL use `PillSwitch` for Production and Preview. Preview SHALL remain hidden when the existing app payload does not allow it.
+
 ### Requirement: Manage access edits the production audience
 
 The Deployment settings and Manage access environment rows SHALL use the shared `PillSwitch`. They SHALL keep their existing disabled states and environment callbacks.

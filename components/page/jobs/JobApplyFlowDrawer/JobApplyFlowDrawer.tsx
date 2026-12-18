@@ -488,6 +488,13 @@ export function JobApplyFlowDrawer(props: JobApplyFlowDrawerProps) {
     return true;
   };
 
+  /**
+   * LAB-3694: a submission in review (or a job that is rejected, hidden or closed) opens in this drawer for the people
+   * who manage it, but nobody can apply to it. No rail and no Apply; the footer says why.
+   */
+  const listingStatus = target.role.listing?.status;
+  const notOpen = !!listingStatus && listingStatus !== 'LIVE';
+
   /** Drawn only for someone whose press sends from this board and who does not
    *  already follow the team — a ticked-and-disabled box reporting a state you
    *  already have is a mark for the resting state. */
@@ -814,6 +821,15 @@ export function JobApplyFlowDrawer(props: JobApplyFlowDrawerProps) {
               Applied
             </button>
           ),
+        };
+      }
+      if (notOpen) {
+        return {
+          hint:
+            listingStatus === 'IN_REVIEW'
+              ? 'This job is in review. People can apply once a Directory Admin approves it.'
+              : 'This job is not open for applications.',
+          action: null,
         };
       }
       if (applyGoesExternal) {
@@ -1193,7 +1209,7 @@ export function JobApplyFlowDrawer(props: JobApplyFlowDrawerProps) {
               employer. There is no third stop to draw, so a rail promising one
               would be the flow lying about itself in the one state where the
               person has least reason to trust it. */}
-              {!applyGoesExternal && (
+              {!applyGoesExternal && !notOpen && (
                 <div className={d.stepBand}>
                   <ApplyFlowSteps steps={steps} onSelect={(id) => goTo(id as ApplyFlowStepId)} />
                 </div>

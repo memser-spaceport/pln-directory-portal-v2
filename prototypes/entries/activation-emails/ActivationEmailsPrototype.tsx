@@ -62,6 +62,7 @@ export default function ActivationEmailsPrototype() {
       </header>
 
       <Tabs
+        label="Email to preview"
         variant="primary"
         tabs={[{ name: TAB_NAMES.contact }, { name: TAB_NAMES.member }]}
         activeTab={TAB_NAMES[email]}

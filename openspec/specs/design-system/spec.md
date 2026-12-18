@@ -74,6 +74,16 @@ Page skeletons built from `components/common/skeleton` (`Bone`, `Sweep`, `skelet
 - **WHEN** a members, teams or projects skeleton shows
 - **THEN** its bones show with no moving band
 
+### Requirement: The legacy view tabs slide their underline
+
+`components/ui/tabs/Tabs` SHALL render its row with `PillSwitch` (LAB-3481). The active tab's 2px underline SHALL be the pill, drawn as a line, so it slides to the tab pressed. The row SHALL be a group of toggle buttons with an accessible name: "Teams to show" on Teams, "Asks to show" on a team's asks and "Applicants to show" on a team's applicants. The tabs SHALL keep their names, counts, end adornments, the error colour on the active tab, the primary and secondary looks and the content after the row. Every press SHALL call the caller, the active tab's too.
+
+#### Scenario: Switching to Following on Teams
+
+- **WHEN** the member presses Following in "Teams to show"
+- **THEN** the underline slides from All to Following
+- **AND** Following is pressed and All is not
+
 ### Requirement: A label swap keeps the control's width
 
 The labels SHALL share one grid cell in `common/TextSwap` (LAB-3481). The control SHALL reserve the width of its longest label. The next label SHALL slide up in 220ms. The previous label SHALL slide down in 220ms. With reduced motion the labels SHALL fade. Only the active label SHALL be visible to assistive technology.

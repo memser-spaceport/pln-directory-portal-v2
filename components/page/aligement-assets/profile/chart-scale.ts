@@ -12,3 +12,8 @@ export function pickLabelIndices(length: number, maxLabels: number): Set<number>
   }
   return indices;
 }
+
+export function formatCompactCount(value: number): string {
+  if (Math.abs(value) < 1000) return value.toLocaleString();
+  return `${(value / 1000).toFixed(1)}K`;
+}

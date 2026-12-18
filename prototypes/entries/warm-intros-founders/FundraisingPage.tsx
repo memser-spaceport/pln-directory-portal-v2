@@ -69,6 +69,7 @@ export function FundraisingPage({
       <div className={s.card}>
         <div className={s.tabs}>
           <Tabs
+            label="Fundraising view"
             variant="secondary"
             tabs={[
               { name: 'Investors', count: rows.length },

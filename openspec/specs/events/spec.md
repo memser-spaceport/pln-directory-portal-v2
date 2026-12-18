@@ -1917,6 +1917,8 @@ While editing, a draft SHALL offer "Save as draft" and "Submit"; any other event
 
 The page SHALL have a search "Search by event name" that applies on Enter and matches the name ignoring case, with a control that clears it, and a switch "Upcoming" (default) / "Past". An event SHALL be upcoming when its end is not in the past. Changing the switch SHALL clear the search.
 
+The switch SHALL use `PillSwitch` (LAB-3481). The pill SHALL slide to the selected period. With reduced motion on, the pill SHALL move at once.
+
 #### Scenario: Past events
 
 - **GIVEN** an event that ended last month

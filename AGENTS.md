@@ -32,6 +32,7 @@ Treat this repository as a **Next.js frontend monolith** using the App Router.
   - `components/common/`: shared building blocks (`Badge`, `Button`, `Modal`, `Tabs`, ...)
   - `components/form/`: form-specific building blocks
   - `components/icons/`: icon components
+  - Use `common/ArrowMorph` on links that leave the page, not on buttons that open content on the same page (LAB-3481).
 - `services/`
   - Primary business/data access layer (`*.service.ts`)
   - Domain folders with hooks/types/store where needed

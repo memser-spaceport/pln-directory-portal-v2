@@ -446,6 +446,11 @@ $band-inset-phone: 24px;
   &:hover {
     text-decoration: underline;
   }
+
+  /* LAB-3481: the flex gap is the space before the chevron morph. */
+  > [data-arrow-morph] {
+    margin-left: 0;
+  }
 }
 
 .newsPreviewList {
@@ -1640,12 +1645,9 @@ $band-inset-phone: 24px;
   line-height: 20px;
   text-decoration: none;
 
-  svg {
-    transition: transform 0.15s ease;
-  }
-
-  &:hover svg {
-    transform: translateX(2px);
+  /* LAB-3481: the chevron morph replaces the 2px nudge. The flex gap is the space before it. */
+  > [data-arrow-morph] {
+    margin-left: 0;
   }
 }
 

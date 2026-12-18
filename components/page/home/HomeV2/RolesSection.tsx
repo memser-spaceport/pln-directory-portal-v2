@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import { ArrowMorph, arrowMorphHost } from '@/components/common/ArrowMorph';
 import { useHomeAnalytics } from '@/analytics/home.analytics';
 import type { IHomeRole } from '@/types/home.types';
 import { getTeamLogoFallback } from '@/components/page/home/TeamNews/utils/getTeamLogoFallback';
@@ -89,10 +90,11 @@ export function RolesSection({
 
       <Link
         href={JOBS_HREF}
-        className={clsx(jobsCss.expander, s.viewAllExpander)}
+        className={clsx(jobsCss.expander, s.viewAllExpander, arrowMorphHost)}
         onClick={() => analytics.onSeeAllClicked({ section: 'roles' })}
       >
         See all {total} jobs
+        <ArrowMorph />
       </Link>
     </section>
   );

@@ -70,6 +70,17 @@ describe('page skeletons (LAB-3658)', () => {
     expect(tiles(grid, 'member-grid')[0]).not.toHaveClass('signedIn');
   });
 
+  // LAB-3668 gave the bar's bones optional widths for Event contributors; Members keeps Filters, "Sort by:" and its menu.
+  it('Members phone filter bar: Filters, "Sort by:" and the sort menu at their widths', async () => {
+    const { container } = render((await MembersLoading()) as ReactElement);
+    const bar = container.querySelector('[data-skeleton="mobile-filter-bar"]') as HTMLElement;
+    expect(Array.from(bar.querySelectorAll<HTMLElement>('.bone')).map((bone) => bone.style.width)).toEqual([
+      '74px',
+      '50px',
+      '81px',
+    ]);
+  });
+
   it('Members first load signed in: the taller tiles of cards with a location row', async () => {
     mockCookies.isLoggedIn = true;
     const { container } = render((await MembersLoading()) as ReactElement);

@@ -2225,23 +2225,37 @@ describe('motion', () => {
     jest.restoreAllMocks();
   });
 
-  it('fades the events in when a filter, the tab or the year changes; not for a view, an event or the Map', () => {
+  it('fades the events in when a filter, the tab or the year changes; not for an event or on the Map', () => {
+    const FILTER_FADE = [[{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' }];
     renderPage();
     expect(animationsOn('main')).toEqual([]);
     act(() => useAllEventsFilterStore.getState().setParam('search', 'Event'));
-    expect(animationsOn('main')).toEqual([[[{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' }]]);
-    // An opened event and a view switch leave the events as they are.
+    expect(animationsOn('main')).toEqual([FILTER_FADE]);
+    // An opened event leaves the events as they are.
     act(() => useAllEventsFilterStore.getState().setParam('event', 'dec'));
-    fireEvent.click(screen.getByRole('tab', { name: 'Calendar' }));
-    fireEvent.click(screen.getByRole('tab', { name: 'List' }));
     expect(animationsOn('main')).toHaveLength(1);
     fireEvent.click(pastTab());
-    expect(animationsOn('main')).toHaveLength(2);
+    expect(animationsOn('main')).toEqual([FILTER_FADE, FILTER_FADE]);
     act(() => useAllEventsFilterStore.getState().setParam('year', '2029'));
     expect(animationsOn('main')).toHaveLength(3);
     // The Map's pins change without a fade.
     fireEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    const onMap = animationsOn('main').length;
     act(() => useAllEventsFilterStore.getState().setParam('search', 'Paris'));
+    expect(animationsOn('main')).toHaveLength(onMap);
+  });
+
+  it('LAB-3649: fades the new view in over 150ms on a List / Calendar / Map switch, the Map too', () => {
+    const VIEW_FADE = [[{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' }];
+    renderPage();
+    fireEvent.click(screen.getByRole('tab', { name: 'Calendar' }));
+    expect(animationsOn('main')).toEqual([VIEW_FADE]);
+    fireEvent.click(screen.getByRole('tab', { name: 'Map' }));
+    expect(animationsOn('main')).toEqual([VIEW_FADE, VIEW_FADE]);
+    fireEvent.click(screen.getByRole('tab', { name: 'List' }));
+    expect(animationsOn('main')).toEqual([VIEW_FADE, VIEW_FADE, VIEW_FADE]);
+    // The view on show pressed again is no switch.
+    fireEvent.click(screen.getByRole('tab', { name: 'List' }));
     expect(animationsOn('main')).toHaveLength(3);
   });
 
@@ -2281,6 +2295,8 @@ describe('motion', () => {
     renderPage();
     fireEvent.click(filtersDoor());
     act(() => useAllEventsFilterStore.getState().setParam('search', 'Event'));
+    // LAB-3649: nor a view switch.
+    fireEvent.click(screen.getByRole('tab', { name: 'Calendar' }));
     expect(animate).not.toHaveBeenCalled();
   });
 });

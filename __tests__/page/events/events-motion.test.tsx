@@ -227,9 +227,76 @@ describe('the All Events view switch', () => {
         {page()}
       </>,
     );
+    // The toolbar's When underline (LAB-3649) and view pill, and the contributors' People | Teams.
     const ids = pills().map((pill) => motionOf(pill).layoutId);
-    expect(ids).toHaveLength(2);
-    expect(new Set(ids).size).toBe(2);
+    expect(ids).toHaveLength(3);
+    expect(new Set(ids).size).toBe(3);
+  });
+});
+
+/* LAB-3649: Live & upcoming | Past's underline is one 2px line that slides to the tab pressed (PillSwitch's pill, drawn
+   as the line tabs' underline), 200ms ease-in-out; under reduced motion it jumps. */
+describe('the When underline', () => {
+  const toolbar = (over: Partial<React.ComponentProps<typeof EventsToolbar>> = {}) => (
+    <EventsToolbar
+      count={3}
+      when="upcoming"
+      pastCount={null}
+      onWhenChange={() => undefined}
+      moreFilterCount={0}
+      railOpen={false}
+      onToggleRail={() => undefined}
+      views={['list', 'calendar', 'map']}
+      view="list"
+      onViewChange={() => undefined}
+      {...over}
+    />
+  );
+  const when = () => screen.getByRole('tablist', { name: 'When' });
+  const whenTab = (name: RegExp) => within(when()).getByRole('tab', { name });
+
+  it('keeps its tabs, their badges and the badge room, with one line in the selected tab', () => {
+    const onWhenChange = jest.fn();
+    const { rerender } = render(toolbar({ onWhenChange }));
+    expect(when().className).toContain('whenSwitch');
+    expect(
+      within(when())
+        .getAllByRole('tab')
+        .map((tab) => [tab.textContent, tab.getAttribute('aria-selected'), tab.className.includes('scopeBtnActive')]),
+    ).toEqual([
+      ['Live & upcoming 3', 'true', true],
+      ['Past ', 'false', false],
+    ]);
+    // Past holds its badge's room until its count comes.
+    expect(whenTab(/Past/).querySelector('.scopeSlot')).not.toBeNull();
+    expect(pills(when())).toHaveLength(1);
+    expect(pills(when())[0]).toHaveClass('scopeLine');
+    expect(whenTab(/Live/)).toContainElement(pills(when())[0] as HTMLElement);
+    expect(motionOf(pills(when())[0])).toEqual({
+      layoutId: expect.stringMatching(/^pill-switch-/),
+      transition: { duration: 0.2, ease: 'easeInOut' },
+    });
+
+    fireEvent.click(whenTab(/Past/));
+    expect(onWhenChange).toHaveBeenCalledWith('past');
+    rerender(toolbar({ onWhenChange, when: 'past', pastCount: 12 }));
+    expect(whenTab(/Past/)).toHaveAttribute('aria-selected', 'true');
+    expect(whenTab(/Past/).textContent).toBe('Past 12');
+    expect(pills(when())).toHaveLength(1);
+    expect(whenTab(/Past/)).toContainElement(pills(when())[0] as HTMLElement);
+  });
+
+  it('jumps under reduced motion', () => {
+    mockReduce.mockReturnValue(true);
+    render(toolbar());
+    expect(motionOf(pills(when())[0]).transition).toEqual({ duration: 0 });
+  });
+
+  it('has its own line, apart from the view switch’s pill', () => {
+    render(toolbar());
+    const [line] = pills(when());
+    const [viewPill] = pills(screen.getByRole('tablist', { name: 'View' }));
+    expect(motionOf(line).layoutId).not.toBe(motionOf(viewPill).layoutId);
   });
 });
 

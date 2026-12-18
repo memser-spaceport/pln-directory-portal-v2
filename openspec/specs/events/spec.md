@@ -2190,7 +2190,11 @@ The share tip is desktop-only. Filters in the address on landing SHALL NOT show 
 
 ### Requirement: Motion
 
-From 1024px, opening the filter rail SHALL slide it in from the left in 200ms while the page's content glides over to its new place in the same time, and closing it SHALL glide the content back in 150ms, with no slide for the rail. A change of filters (a pill, the rail, a chip, "Clear all", the search), of the Live & upcoming | Past tab or of the year SHALL fade the events in over 160ms in List and Calendar; a view switch, an opened event and the Map SHALL NOT fade. Both SHALL move only by transform and opacity, a new change SHALL start from where the last one is, and for a visitor who asks for reduced motion nothing SHALL move.
+From 1024px, opening the filter rail SHALL slide it in from the left in 200ms while the page's content glides over to its new place in the same time, and closing it SHALL glide the content back in 150ms, with no slide for the rail. A change of filters (a pill, the rail, a chip, "Clear all", the search), of the Live & upcoming | Past tab or of the year SHALL fade the events in over 160ms in List and Calendar; an opened event and a filter change on the Map SHALL NOT fade. The visitor's switch of view (List, Calendar, Map) SHALL fade the new view in over 150ms (LAB-3649); the address changing under the page (opening it, Back, Forward) SHALL NOT.
+
+LAB-3649: Live & upcoming | Past's 2px underline SHALL be one line that slides to the tab pressed in 200ms, ease-in-out, with each tab keeping its size and Past its badge's room. After the Calendar's previous or next arrow is pressed with a pointer, the month or week SHALL fade in and slide 12px in from the side it lies on, over 180ms ease-out; an arrow pressed with Enter or Space, Today, a picked month, a tab and Week | Month SHALL show it in place. Week | Month SHALL change only their background and colour, in 150ms, and turn white on hover only for a mouse. A List card SHALL shrink to 99% while pressed, in 100ms. A Map pin SHALL grow on hover only for a mouse. Who hosts' profile arrow SHALL move 2px up and right on hover, in 150ms, only for a mouse.
+
+All of it SHALL move only by transform and opacity, a new change SHALL start from where the last one is, search typing, the filter checkboxes and the keyboard SHALL stay instant, and for a visitor who asks for reduced motion nothing SHALL move, opacity included. Under reduced motion no colour, background or shadow on the page or in the event drawer SHALL fade either, and a hover or a press SHALL move nothing: a List card SHALL not shrink, a Map pin SHALL not grow, and Who hosts' arrow SHALL stay still.
 
 #### Scenario: Opening the rail
 
@@ -2208,6 +2212,47 @@ From 1024px, opening the filter rail SHALL slide it in from the left in 200ms wh
 - **GIVEN** the visitor's system asks for reduced motion
 - **WHEN** they open the rail or pick a filter
 - **THEN** the rail and the events appear in place at once
+
+#### Scenario: Switching to Map
+
+- **GIVEN** a visitor on `/events/all` in List
+- **WHEN** they press Map
+- **THEN** the map fades in over 150ms
+
+#### Scenario: Calendar arrows
+
+- **GIVEN** a visitor on the Calendar in Month
+- **WHEN** they click the next arrow
+- **THEN** the next month fades in, sliding in from the right
+- **WHEN** they focus the previous arrow and press Enter
+- **THEN** the month before shows in place at once
+
+### Requirement: Event drawer motion
+
+The event drawer SHALL slide in over 250ms and out over 200ms, the page's dim under it fading on the same timing, on ease-out-quint (`cubic-bezier(0.23, 1, 0.32, 1)`) (LAB-3649). Every host of the event drawer, Home included, SHALL keep the drawer on the page while it leaves, letting a click through to the page, and then remove it. The same event opened again while its drawer is leaving SHALL open a new drawer, recorded as a new open and on the step it was asked to open on.
+
+Every other drawer SHALL keep 300ms ease-out both ways, and its dim SHALL keep catching clicks until it has gone. In every drawer only the dim SHALL fade: the panel SHALL keep full opacity while it slides (a full-screen drawer still fades). For a visitor who asks for reduced motion every drawer SHALL be there at once and gone at once.
+
+Previous / next pressed with a pointer SHALL keep the panel and the toolbar still and fade the content under them in, sliding 8px in from the side of travel, over 120ms; pressed with Enter or Space, the step SHALL be instant. A drawer opened again SHALL slide in afresh, whatever the last one stepped to. When the member says "Yes, I'm going" in the drawer, the check SHALL pop in from 80% with its opacity over 150ms; an event already marked going SHALL show it still. All of it SHALL move only by transform and opacity, and nothing SHALL move under reduced motion.
+
+The drawer SHALL take no scroll lock on the page, and SHALL move no focus on opening, stepping or closing: focus stays on what opened it, and a step or close that removes the focused button leaves focus on the page.
+
+#### Scenario: Next event
+
+- **GIVEN** the drawer open on an All Events card
+- **WHEN** the member clicks the next arrow
+- **THEN** the next event slides in from the right under a still toolbar
+
+#### Scenario: Close
+
+- **WHEN** the member closes the drawer
+- **THEN** it slides out over 200ms with its panel opaque, a click on the page meanwhile reaches the page, and then the drawer is gone
+
+#### Scenario: Opened again while it leaves
+
+- **GIVEN** the member has just closed the drawer on an event
+- **WHEN** they open the same event before the drawer has gone
+- **THEN** a new drawer opens on it, and the open is recorded again
 
 ### Requirement: The sliding pill of the view switches
 
@@ -2268,6 +2313,13 @@ A chip SHALL scale in from 95% and fade in over 150ms and fade out over 120ms wh
 - **GIVEN** the contributors API fails
 - **WHEN** a visitor opens `/events/contributors`
 - **THEN** the app's error state shows
+
+#### Scenario: While the list loads
+
+- **GIVEN** the contributors list is slow to arrive
+- **WHEN** a visitor opens `/events/contributors`, by a link or by its address
+- **THEN** the page's own frame shows at once: the filter rail's shape on the left from 1024px, Back, "Event contributors" and its lede in the content column, the People | Teams switch (from 1024px) or the phone filter bar (below), the result line and card-shaped tiles (people's or teams', as the address's tab), each where the page puts it, so nothing moves when the list lands (LAB-3668)
+- **AND** the tiles' shimmer stops for a visitor who asks for reduced motion
 
 ### Requirement: Event contributors filters
 

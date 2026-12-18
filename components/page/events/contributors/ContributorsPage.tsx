@@ -33,6 +33,7 @@ import ep from '@/components/page/events/all-events/AllEventsPage.module.scss';
 import mine from '@/components/page/events/my-submissions/MySubmissionsPage.module.scss';
 
 import { ContributorCard } from './ContributorCard';
+import { CONTRIBUTORS_LEDE, CONTRIBUTORS_TITLE } from './contributors-copy';
 import { ContributorsRail } from './ContributorsRail';
 import s from './ContributorsPage.module.scss';
 
@@ -146,10 +147,8 @@ export function ContributorsPage({
     <div className={s.content}>
       <BackButton to={EVENTS_LIST_PATH} forceTo className={mine.back} />
       <header className={s.header}>
-        <h1 className={mine.title}>Event contributors</h1>
-        <p className={s.lede}>
-          Teams and people who hosted, spoke at or sponsored an event. Open a profile to see what else they do.
-        </p>
+        <h1 className={mine.title}>{CONTRIBUTORS_TITLE}</h1>
+        <p className={s.lede}>{CONTRIBUTORS_LEDE}</p>
       </header>
 
       {/* People | Teams: the events page's segmented switch, with counts. Below 1024px it moves into the filter bar's

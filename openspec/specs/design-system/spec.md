@@ -38,7 +38,7 @@ A copy item in a Share menu SHALL show the menu's green tick and "Link copied" f
 
 ### Requirement: Tab rows slide one indicator
 
-A tab row SHALL use the shared `common/Tabs` (LAB-3481), or `ui/PillSwitch` on Events (LAB-3648). One indicator SHALL slide to the selected tab in 200ms. With reduced motion it SHALL move at once. AI Apps feedback Received | Given and Agent session Overview | Chat SHALL use named tab lists. Only the selected tab SHALL be in the Tab order. The arrow keys SHALL move focus. Enter, Space or a click SHALL select.
+A tab row SHALL be the shared `common/Tabs` (LAB-3481), or `ui/PillSwitch` on Events (LAB-3648). One indicator SHALL slide to the selected tab in 200ms. With reduced motion it SHALL move at once. A tab row SHALL NOT swap a border or a background on the selected tab. The row SHALL be a named tab list. Only the selected tab SHALL be in the Tab order; the arrow keys SHALL move focus, and Enter, Space or a click SHALL select. These rows use it: AI Apps feedback Received | Given, Agent session Overview | Chat, and the settings step tabs (member settings, manage members, manage teams).
 
 #### Scenario: Selecting Given
 
@@ -46,6 +46,12 @@ A tab row SHALL use the shared `common/Tabs` (LAB-3481), or `ui/PillSwitch` on E
 - **WHEN** the member clicks Given
 - **THEN** the line slides from Received to Given, and the page opens Given
 - **AND** with reduced motion on, the line moves at once
+
+#### Scenario: A settings step with an error
+
+- **GIVEN** a settings step with a field error
+- **WHEN** the step tabs show
+- **THEN** the step name is red, and the line under it is red when it is selected
 
 ### Requirement: The page does not shift sideways when its scrollbar comes and goes
 

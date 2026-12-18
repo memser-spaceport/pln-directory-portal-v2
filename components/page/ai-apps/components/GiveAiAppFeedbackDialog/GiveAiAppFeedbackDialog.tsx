@@ -22,6 +22,7 @@ import { Modal } from '@/components/common/Modal/Modal';
 import { Button } from '@/components/common/Button/Button';
 import { ConfirmDialog } from '@/components/page/demo-day/FounderPendingView/components/ConfirmDialog';
 import { FormEditor } from '@/components/form/FormEditor';
+import { PillSwitch } from '@/components/ui/PillSwitch';
 import type { NoteImageEdit, NoteImageRemoval } from '@/components/ui/RichTextEditor/RichTextEditorClient';
 import { FormSelect } from '@/components/form/FormSelect/FormSelect';
 import { CloseIcon, CommentIcon, PencilSimpleLineIcon } from '@/components/icons';
@@ -1751,20 +1752,20 @@ export function GiveAiAppFeedbackDialog({
                       <p className={s.fieldLabel} id={noteLabelId}>
                         Your feedback
                       </p>
-                      <div className={s.noteViews} role="tablist" aria-label="Show the note as">
-                        {(['rich', 'markdown'] as const).map((view) => (
-                          <button
-                            key={view}
-                            type="button"
-                            role="tab"
-                            aria-selected={noteView === view}
-                            className={clsx(s.noteView, noteView === view && s.noteViewActive)}
-                            onClick={() => switchNoteView(view)}
-                          >
-                            {view === 'rich' ? 'Rich' : 'Markdown'}
-                          </button>
-                        ))}
-                      </div>
+                      <PillSwitch<NoteView>
+                        kind="tabs"
+                        label="Show the note as"
+                        options={[
+                          { value: 'rich', label: 'Rich' },
+                          { value: 'markdown', label: 'Markdown' },
+                        ]}
+                        value={noteView}
+                        onChange={switchNoteView}
+                        className={s.noteViews}
+                        optionClassName={s.noteView}
+                        activeOptionClassName={s.noteViewActive}
+                        pillClassName={s.noteViewPill}
+                      />
                     </div>
                     {noteView === 'rich' ? (
                       <FormEditor

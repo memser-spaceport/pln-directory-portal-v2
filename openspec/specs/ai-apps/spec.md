@@ -112,3 +112,7 @@ On the Production tab, Manage access SHALL show policies, permissions, and named
 - **WHEN** a manager saves the audience section
 - **THEN** the request body has policy codes, permission codes, and member uids
 - **AND** the private-list save is a separate request
+
+### Requirement: Shared view switches on the app page and feedback form
+
+The app page SHALL use `PillSwitch` for Production and Preview (LAB-3481). The feedback form SHALL use `PillSwitch` for Rich and Markdown. Each switch SHALL use the shared slide and move at once with reduced motion. The switch SHALL NOT change access to Preview or the feedback draft.

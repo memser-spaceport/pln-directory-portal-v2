@@ -1274,10 +1274,18 @@
     border-radius: 50%;
     border: 1px solid var(--background-base-white, #ffffff);
     background: var(--background-neutral-subtle, #f1f5f9);
+    object-fit: cover;
 
     & + img {
       margin-left: -5px;
     }
+  }
+
+  /* A team's logo (LAB-3684): a rounded square on white, as "Hosted by" in the drawer, so the mark is not cropped. */
+  img.hostLogo {
+    border-radius: 4px;
+    object-fit: contain;
+    background: var(--background-base-white, #ffffff);
   }
 }
 

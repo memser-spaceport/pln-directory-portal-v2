@@ -115,6 +115,20 @@ jest.mock('@/components/page/events/contributors/EventContributorsSection', () =
   EventContributorsSection: () => <div data-testid="event-contributors" />,
 }));
 jest.mock('@/services/events/hooks/usePastEvents', () => ({ usePastEvents: () => ({ data: [] }) }));
+// The lede's browser fallback (LAB-3654): the tiles' summary query, read only when the server's counts are missing.
+const summaryQuery: { enabled: boolean[]; data?: { teams: { total: number }; people: { total: number } } } = {
+  enabled: [],
+};
+jest.mock('@/services/events/hooks/useContributorsSummary', () => ({
+  useContributorsSummary: ({ enabled = true }: { enabled?: boolean } = {}) => {
+    summaryQuery.enabled.push(enabled);
+    return { data: enabled ? summaryQuery.data : undefined };
+  },
+}));
+beforeEach(() => {
+  summaryQuery.enabled = [];
+  summaryQuery.data = undefined;
+});
 jest.mock('@/services/events/hooks/useMyPastEventUids', () => ({ useMyPastEventUids: () => ({ data: [] }) }));
 jest.mock('@tanstack/react-query', () => ({
   ...jest.requireActual('@tanstack/react-query'),
@@ -311,6 +325,40 @@ describe('header and List', () => {
       expect(teams).toHaveAttribute('href', '/events/contributors?tab=teams');
       expect(arrowIn(teams)).not.toBeNull();
       expect(within(lede(second.container)).getAllByRole('link')).toHaveLength(1);
+    });
+
+    describe('when the server had no counts in time', () => {
+      it("fills the links in from the tiles' query once it answers", () => {
+        summaryQuery.data = { teams: { total: 4 }, people: { total: 9 } };
+        const { container } = renderPage({ contributors: null });
+        expect(lede(container)).toHaveTextContent(
+          /^Meetups, conferences and office hours, run by 4 teams and 9 people$/,
+        );
+        expect(within(lede(container)).getByRole('link', { name: '9 people' })).toHaveAttribute(
+          'href',
+          '/events/contributors',
+        );
+        expect(summaryQuery.enabled).toContain(true);
+      });
+
+      it('keeps the short sentence while the query has not answered', () => {
+        const { container } = renderPage({ contributors: null });
+        expect(lede(container)).toHaveTextContent(/^Meetups, conferences and office hours\.$/);
+        expect(summaryQuery.enabled).toContain(true);
+      });
+
+      it('asks for nothing when the server had the counts', () => {
+        summaryQuery.data = { teams: { total: 4 }, people: { total: 9 } };
+        const { container } = renderPage({ contributors: { teams: 67, people: 130 } });
+        expect(lede(container)).toHaveTextContent(/run by 67 teams and 130 people$/);
+        expect(summaryQuery.enabled).not.toContain(true);
+      });
+
+      it('asks for nothing in the embed', () => {
+        summaryQuery.data = { teams: { total: 4 }, people: { total: 9 } };
+        renderPage({ embed: true, contributors: undefined });
+        expect(summaryQuery.enabled).not.toContain(true);
+      });
     });
 
     it.each([

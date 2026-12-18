@@ -2473,7 +2473,7 @@ With event calendars on, the applied filter chips (shown for a host, topic or an
 
 The header's description SHALL read "Meetups, conferences and office hours, run by N teams and N people", with a forward arrow after the last link (LAB-3654). N SHALL be the Event contributors totals that the List's tiles show. "N teams" SHALL open `/events/contributors?tab=teams` and "N people" SHALL open `/events/contributors`. A count of 1 SHALL read "1 team" or "1 person". It SHALL be the same for signed-in and signed-out visitors.
 
-A count of 0 SHALL drop its link, and the arrow SHALL follow the link that is left. When the counts did not load, or both are 0, the description SHALL be "Meetups, conferences and office hours." with no links. The counts SHALL be read on the server with the page's events; the page SHALL wait at most 1 second for them, and a failed or slower read SHALL NOT hold or break the page.
+A count of 0 SHALL drop its link, and the arrow SHALL follow the link that is left. When the counts did not load, or both are 0, the description SHALL be "Meetups, conferences and office hours." with no links. The counts SHALL be read on the server with the page's events; the page SHALL wait at most 1 second for them, and a failed or slower read SHALL NOT hold or break the page. When the server had no counts in time, the browser SHALL fill the links in from the same read the Event contributors tiles make, so the two always agree; until it answers, or when it fails too, the description SHALL be the short sentence.
 
 #### Scenario: Both counts
 

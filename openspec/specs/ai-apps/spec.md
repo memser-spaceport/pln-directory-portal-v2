@@ -103,6 +103,10 @@ The AI Apps grid and the app page SHALL show the manage menu when the app payloa
 - **THEN** Manage access is available
 - **AND** Delete app is not shown
 
+### Requirement: Deployment logs use the shared environment switch
+
+The logs modal SHALL use `PillSwitch` for Production and Preview. Preview SHALL remain hidden when the existing app payload does not allow it.
+
 ### Requirement: Manage access edits the production audience
 
 On the Production tab, Manage access SHALL show policies, permissions, and named members, with its own Save. That Save SHALL send only those three lists. Preview SHALL NOT show that section. The App admins section SHALL show only when `canDelete` is true. App admin search SHALL use the same member search as the private list.

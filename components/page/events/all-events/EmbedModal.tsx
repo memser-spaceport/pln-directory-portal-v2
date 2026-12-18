@@ -19,7 +19,7 @@ import s from './EmbedModal.module.scss';
 export const COPIED_MS = 2000;
 
 /**
- * "List view · Lisbon", "Month calendar · All live & upcoming events", "Map view · All past events": what the embed
+ * "List view · Lisbon", "Month schedule · All live & upcoming events", "Map view · All past events": what the embed
  * shows, under the dialog's title.
  */
 export function embedScopeLine(
@@ -30,7 +30,7 @@ export function embedScopeLine(
 ): string {
   const viewName =
     view === 'calendar'
-      ? `${calMode === 'month' ? 'Month' : 'Week'} calendar`
+      ? `${calMode === 'month' ? 'Month' : 'Week'} schedule`
       : view === 'map'
         ? 'Map view'
         : 'List view';

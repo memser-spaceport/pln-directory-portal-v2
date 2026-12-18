@@ -172,8 +172,8 @@ function renderPage(url: string, over: Partial<AllEventsPageProps> = {}) {
     />,
   );
 }
-const MONTH = '/events/all?view=calendar&cal=month';
-const WEEK = '/events/all?view=calendar&cal=week';
+const MONTH = '/events/all?view=schedule&cal=month';
+const WEEK = '/events/all?view=schedule&cal=week';
 
 const tab = (name: RegExp) => within(screen.getByRole('tablist', { name: 'When' })).getByRole('tab', { name });
 const liveTab = () => tab(/^Live & upcoming/);
@@ -255,7 +255,7 @@ describe('the tabs follow the calendar', () => {
 // LAB-3660: Week | Month is PillSwitch, as the toolbar's List | Calendar: the white under the selected mode is one pill
 // that slides. jsdom applies no SCSS, so the row's look and alignment are checked in the browser.
 describe('the Week | Month switch', () => {
-  const modes = () => screen.getByRole('tablist', { name: 'Calendar mode' });
+  const modes = () => screen.getByRole('tablist', { name: 'Schedule mode' });
   const modeTab = (name: string) => within(modes()).getByRole('tab', { name });
   const pills = () => modes().querySelectorAll('[class*="modePill"]');
   const state = () =>
@@ -438,7 +438,7 @@ describe('?month=', () => {
     expect(month()).toBe('2030-10');
     expect(push).not.toHaveBeenCalled();
     // Other parameters stay as they were.
-    expect(new URLSearchParams(window.location.search).get('view')).toBe('calendar');
+    expect(new URLSearchParams(window.location.search).get('view')).toBe('schedule');
     push.mockRestore();
   });
 
@@ -472,7 +472,7 @@ describe('?month=', () => {
     'is never in the Embed link: an embed opens on today (%s, after a move)',
     async (url) => {
       renderPage(url);
-      if (url.includes('view=calendar')) press('Next month');
+      if (url.includes('view=schedule')) press('Next month');
       settle();
       // LAB-3540: Embed is in the Share menu.
       fireEvent.click(screen.getByRole('button', { name: 'Share' }));
@@ -483,23 +483,23 @@ describe('?month=', () => {
   );
 
   it('opens the embed on that month, and its link to the page keeps the month on show', () => {
-    renderPage('/events/embed?view=calendar&cal=month&month=2031-01', { embed: true });
+    renderPage('/events/embed?view=schedule&cal=month&month=2031-01', { embed: true });
     expect(label()).toBe('January 2031');
     expect(card('jan')).not.toBeNull();
     const foot = () => screen.getByRole('link', { name: /All events on PL Directory/ });
-    expect(foot()).toHaveAttribute('href', '/events/all?view=calendar&cal=month&month=2031-01');
+    expect(foot()).toHaveAttribute('href', '/events/all?view=schedule&cal=month&month=2031-01');
     press('Next month');
     settle();
-    expect(foot()).toHaveAttribute('href', '/events/all?view=calendar&cal=month&month=2031-02');
+    expect(foot()).toHaveAttribute('href', '/events/all?view=schedule&cal=month&month=2031-02');
   });
 
   it('an embed with no month links to the page with none, until its calendar moves', () => {
-    renderPage('/events/embed?view=calendar&cal=month', { embed: true });
+    renderPage('/events/embed?view=schedule&cal=month', { embed: true });
     const foot = () => screen.getByRole('link', { name: /All events on PL Directory/ });
-    expect(foot()).toHaveAttribute('href', '/events/all?view=calendar&cal=month');
+    expect(foot()).toHaveAttribute('href', '/events/all?view=schedule&cal=month');
     press('Previous month');
     settle();
-    expect(foot()).toHaveAttribute('href', '/events/all?view=calendar&cal=month&month=2030-10');
+    expect(foot()).toHaveAttribute('href', '/events/all?view=schedule&cal=month&month=2030-10');
   });
 });
 
@@ -555,8 +555,8 @@ describe('Back and Forward', () => {
     settle();
     // The new Week entry is pushed with December, then gets this week's month; the Month entry keeps December.
     expect(writes).toEqual([
-      'push /events/all?view=calendar&cal=week&month=2030-12',
-      'replace /events/all?view=calendar&cal=week&month=2030-11',
+      'push /events/all?view=schedule&cal=week&month=2030-12',
+      'replace /events/all?view=schedule&cal=week&month=2030-11',
     ]);
     push.mockRestore();
     replace.mockRestore();
@@ -652,7 +652,7 @@ describe('a city chosen after a move', () => {
     expect(month()).toBeNull();
     const address = new URLSearchParams(window.location.search);
     expect(address.has('city')).toBe(false);
-    expect(address.get('view')).toBe('calendar');
+    expect(address.get('view')).toBe('schedule');
   });
 
   it('another filter keeps the month', () => {

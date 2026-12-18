@@ -690,7 +690,7 @@ From 1200px, the List's Live & upcoming tab SHALL show a compact "Near you" card
 
 ### Requirement: A chosen city has a header
 
-A city is picked with a location pill, in the City filter or with "All <city> events" (LAB-3540 removed the Browse by city tiles; LAB-3576 added the pills). In List, a picked city SHALL have a header above the list (LAB-3540 section 5): the city's generated art with its three-letter code, "← All cities", the city's name, its event count ("3 live & upcoming events", LAB-3425), its date range and, when every event in the list shares one UTC offset, "Times in <city> time (UTC+1)" (none when the offsets differ; LAB-3418 design decision P13). Every view SHALL show only that city's events. Calendar and Map SHALL show no city header (LAB-3375): a picked city SHALL show there as its location pill, on (LAB-3576; no longer a chip). The word "Gatherings" SHALL NOT appear on the page.
+A city is picked with a location pill, in the City filter or with "All <city> events" (LAB-3540 removed the Browse by city tiles; LAB-3576 added the pills). In List, a picked city SHALL have a header above the list (LAB-3540 section 5): the city's generated art with its three-letter code, "← All cities", the city's name, its event count ("3 live & upcoming events", LAB-3425), its date range and, when every event in the list shares one UTC offset, "Times in <city> time (UTC+1)" (none when the offsets differ; LAB-3418 design decision P13). Every view SHALL show only that city's events. Calendar and Map SHALL show no city header (LAB-3375): a picked city SHALL show there as its location pill, on (LAB-3576; no longer a chip). The word "Gatherings" SHALL NOT appear on the page. With event calendars on (LAB-3666, see "A view of focus areas and cities has a header"), the city header SHALL show only while the city is the one focus area or city picked, and SHALL have Follow beside the city's name.
 
 #### Scenario: Choosing a city
 
@@ -705,9 +705,15 @@ A city is picked with a location pill, in the City filter or with "All <city> ev
 - **WHEN** the visitor presses "← All cities"
 - **THEN** every city's events show again, the City filter is cleared and "All locations" is on
 
+#### Scenario: Following the city from its header
+
+- **GIVEN** a build with `NEXT_PUBLIC_SHOW_EVENT_CALENDARS=true` and a signed-in member
+- **WHEN** they pick Berlin alone and press "Follow" beside its name
+- **THEN** the button reads "Following" and a toast says "You're following Berlin."
+
 ### Requirement: The toolbar and filters
 
-A toolbar, right under the page header (Polina's design, 2026-11-20; LAB-3374), SHALL show what the view shows, a Filters button, the view switch List · Calendar · Map, offering only the views this build has (no switch while there is one), and Share (see below). In every view it SHALL start with the tabs Live & upcoming | Past, each with the number of its events that match (LAB-3418, see below; in Calendar too since LAB-3460, where the tab follows the calendar). The Live & upcoming | Past tabs SHALL be the design system's line tabs (LAB-3576): they pick which events show, so they no longer wear the view switch's look. The view switch and Week | Month in the Calendar SHALL look like the design system's enclosed tabs (LAB-3425): a grey track of short tabs with 4px between them, the active one white. The view switch's tabs SHALL be 24px tall in a 32px track, so the toolbar has one control height with its 32px buttons (LAB-3576); Week | Month's SHALL stay 26px in a 34px track. The view switch's track SHALL be darker than the page's grey; Week | Month SHALL keep the design system's track colour, on the white calendar card. All of them SHALL be tab lists to assistive technology, each tab SHALL be reachable with the keyboard and SHALL show its focus, and no tab's label SHALL wrap. The toolbar SHALL stay in view under the navbar with the pill rows, as one sticky block (see "The sticky head and the pill rows"). From 1024px it SHALL end with "Submit an event" for a signed-in member (see "The page header"). The filter rail SHALL be closed when the page loads, on every screen size (LAB-3576; this reverses LAB-3540 section 0.3). The toolbar's filter button SHALL read "More filters"; it SHALL open the rail and close it again, and its badge SHALL count the applied filters other than Focus area and City, which the pill rows show (no badge at 0). The rail SHALL have a control that closes it and "Clear All". While the rail is closed, each applied filter but Focus area and City SHALL show as a removable chip under the toolbar; the pill rows show those two (LAB-3540, LAB-3576). The filters SHALL be, in this order (LAB-3540 section 0.4): search (event name, host, city, focus area name or topic), Focus area (the four focus areas in the events portal's order, by name; the address keeps the code, `focus=FA4`; the events portal's links, which events.os.pl.xyz redirects here, carry `focusArea=FA4` instead: `/events/all` SHALL answer such an address with a redirect to itself, the codes merged into `focus` and every other param, the UTM params included, kept), Host (any of the event's hosts), City, Topic (every other tag; LAB-3404), Mode (In person, Online, Hybrid; LAB-3370), Access type (RSVP, Paid, Invite only; the address keeps `access=Free` for RSVP, so links and embeds made before LAB-3407 still work), and last Show: "Events I'm going to" (signed-in members only) and "Featured events" (LAB-3339). Topic and Host SHALL have a search box. A Topic or Host list with more than 5 values SHALL have "Show all (N)" and "Show less". On Live & upcoming both SHALL start with every value; on Past, Host SHALL start with 5 values and Topic with every value (LAB-3552). A tab switch SHALL start the Host list again as that tab starts it and SHALL keep the picked hosts. A picked value SHALL stay in the list when it collapses. Values within one filter SHALL match any (OR); different filters SHALL all apply (AND). A filter list with fewer than 2 values in the loaded events SHALL NOT show, unless it is applied; so Access type, Focus area, Topic and Host stay hidden while the events carry no details. "Featured events" SHALL NOT show when no event of the tab on show is featured, unless it is applied; it counts as one filter, shows a chip and goes into an Embed link. Filters and the view SHALL be kept in the page address, so a copied link reopens the same view and filters, and switching view SHALL keep the filters. On phones and tablets (below 1024px) the filters SHALL open as a bottom sheet from the Filters bar's button, whose count follows the same rule as "More filters".
+A toolbar, right under the page header (Polina's design, 2026-11-20; LAB-3374), SHALL show what the view shows, a Filters button, the view switch List · Schedule · Map (Schedule was Calendar until LAB-3665; see "The Schedule view's name and address"), offering only the views this build has (no switch while there is one), and Share (see below). In every view it SHALL start with the tabs Live & upcoming | Past, each with the number of its events that match (LAB-3418, see below; in Calendar too since LAB-3460, where the tab follows the calendar). The Live & upcoming | Past tabs SHALL be the design system's line tabs (LAB-3576): they pick which events show, so they no longer wear the view switch's look. The view switch and Week | Month in the Calendar SHALL look like the design system's enclosed tabs (LAB-3425): a grey track of short tabs with 4px between them, the active one white. The view switch's tabs SHALL be 24px tall in a 32px track, so the toolbar has one control height with its 32px buttons (LAB-3576); Week | Month's SHALL stay 26px in a 34px track. The view switch's track SHALL be darker than the page's grey; Week | Month SHALL keep the design system's track colour, on the white calendar card. All of them SHALL be tab lists to assistive technology, each tab SHALL be reachable with the keyboard and SHALL show its focus, and no tab's label SHALL wrap. The toolbar SHALL stay in view under the navbar with the pill rows, as one sticky block (see "The sticky head and the pill rows"). From 1024px it SHALL end with "Submit an event" for a signed-in member (see "The page header"). The filter rail SHALL be closed when the page loads, on every screen size (LAB-3576; this reverses LAB-3540 section 0.3). The toolbar's filter button SHALL read "More filters"; it SHALL open the rail and close it again, and its badge SHALL count the applied filters other than Focus area and City, which the pill rows show (no badge at 0). The rail SHALL have a control that closes it and "Clear All". While the rail is closed, each applied filter but Focus area and City SHALL show as a removable chip under the toolbar; the pill rows show those two (LAB-3540, LAB-3576). The filters SHALL be, in this order (LAB-3540 section 0.4): search (event name, host, city, focus area name or topic), Focus area (the four focus areas in the events portal's order, by name; the address keeps the code, `focus=FA4`; the events portal's links, which events.os.pl.xyz redirects here, carry `focusArea=FA4` instead: `/events/all` SHALL answer such an address with a redirect to itself, the codes merged into `focus` and every other param, the UTM params included, kept), Host (any of the event's hosts), City, Topic (every other tag; LAB-3404), Mode (In person, Online, Hybrid; LAB-3370), Access type (RSVP, Paid, Invite only; the address keeps `access=Free` for RSVP, so links and embeds made before LAB-3407 still work), and last Show: "Events I'm going to" (signed-in members only) and "Featured events" (LAB-3339). Topic and Host SHALL have a search box. A Topic or Host list with more than 5 values SHALL have "Show all (N)" and "Show less". On Live & upcoming both SHALL start with every value; on Past, Host SHALL start with 5 values and Topic with every value (LAB-3552). A tab switch SHALL start the Host list again as that tab starts it and SHALL keep the picked hosts. A picked value SHALL stay in the list when it collapses. Values within one filter SHALL match any (OR); different filters SHALL all apply (AND). A filter list with fewer than 2 values in the loaded events SHALL NOT show, unless it is applied; so Access type, Focus area, Topic and Host stay hidden while the events carry no details. "Featured events" SHALL NOT show when no event of the tab on show is featured, unless it is applied; it counts as one filter, shows a chip and goes into an Embed link. Filters and the view SHALL be kept in the page address, so a copied link reopens the same view and filters, and switching view SHALL keep the filters. On phones and tablets (below 1024px) the filters SHALL open as a bottom sheet from the Filters bar's button, whose count follows the same rule as "More filters".
 
 #### Scenario: The rail starts open on desktop
 
@@ -865,7 +871,7 @@ A List card SHALL show each of the event's focus areas as a tag with its colour 
 
 ### Requirement: Share copies a link to the view
 
-After the view switch, from 1024px, the toolbar SHALL show "Share", styled like the Filters button (LAB-3540 section 0.2). A press SHALL open the menu "Share this view" with "Copy link" and "Embed on a website". Between the title and the items (Polina's design, LAB-3569) a line in grey text SHALL say what the link opens, with the view and the first filter in dark text: "Opens the List view." with no filter, "Opens the List view, filtered to Economies & Governance." with one, and with more "Opens the List view, filtered to Economies & Governance" and a grey "+N" badge counting the other filters, with no period. The view SHALL be the one on show ("List view", "Calendar view", "Map view"); the filters SHALL be every applied filter, in the applied-filter chips' order and words, focus area and city included. The first filter and its badge SHALL wrap to the next line together. The badge SHALL read "and N more filters" ("and 1 more filter") to a screen reader, and the line SHALL describe the menu. "Copy link" SHALL copy `<origin>/events/all` with the same `view`, `cal`, `when`, `year` and filters as the Embed link, and the calendar's `month` in Calendar, and `going=true` when "Events I'm going to" is on; it SHALL NOT carry the open event. Only a signed-in member can turn on "Events I'm going to". A signed-out visitor who opens a link with `going=true` SHALL see no event ("No live or upcoming events match"), with the "Events I'm going to" chip to remove, as before LAB-3540. After sign-in, the same link SHALL show their own events. It SHALL read "Link copied" for 2 seconds and keep the menu open. Signed-out visitors SHALL get the same link. "Embed on a website" SHALL close the menu and open the Embed dialog. When the dialog closes, focus SHALL go back to Share. Escape and a press outside SHALL close the menu. Copy link records no analytics event.
+After the view switch, from 1024px, the toolbar SHALL show "Share", styled like the Filters button (LAB-3540 section 0.2). A press SHALL open the menu "Share this view" with "Copy link" and "Embed on a website". Between the title and the items (Polina's design, LAB-3569) a line in grey text SHALL say what the link opens, with the view and the first filter in dark text: "Opens the List view." with no filter, "Opens the List view, filtered to Economies & Governance." with one, and with more "Opens the List view, filtered to Economies & Governance" and a grey "+N" badge counting the other filters, with no period. The view SHALL be the one on show ("List view", "Schedule view", "Map view"); the filters SHALL be every applied filter, in the applied-filter chips' order and words, focus area and city included. The first filter and its badge SHALL wrap to the next line together. The badge SHALL read "and N more filters" ("and 1 more filter") to a screen reader, and the line SHALL describe the menu. "Copy link" SHALL copy `<origin>/events/all` with the same `view`, `cal`, `when`, `year` and filters as the Embed link, and the calendar's `month` in Calendar, and `going=true` when "Events I'm going to" is on; it SHALL NOT carry the open event. Only a signed-in member can turn on "Events I'm going to". A signed-out visitor who opens a link with `going=true` SHALL see no event ("No live or upcoming events match"), with the "Events I'm going to" chip to remove, as before LAB-3540. After sign-in, the same link SHALL show their own events. It SHALL read "Link copied" for 2 seconds and keep the menu open. Signed-out visitors SHALL get the same link. "Embed on a website" SHALL close the menu and open the Embed dialog. When the dialog closes, focus SHALL go back to Share. Escape and a press outside SHALL close the menu. Copy link records no analytics event.
 
 #### Scenario: What the link opens
 
@@ -873,11 +879,11 @@ After the view switch, from 1024px, the toolbar SHALL show "Share", styled like 
 - **WHEN** the visitor presses Share
 - **THEN** the menu says "Opens the List view, filtered to Economies & Governance" with a "+2" badge, under "Share this view"
 
-#### Scenario: Copy a filtered Calendar
+#### Scenario: Copy a filtered Schedule
 
-- **GIVEN** the Month calendar on January 2031 with `focus=FA3` and an open event
+- **GIVEN** the Month schedule on January 2031 with `focus=FA3` and an open event
 - **WHEN** the visitor presses Share and then Copy link
-- **THEN** the clipboard has `<origin>/events/all?view=calendar&cal=month&focus=FA3&month=2031-01`
+- **THEN** the clipboard has `<origin>/events/all?view=schedule&cal=month&focus=FA3&month=2031-01`
 - **AND** the item reads "Link copied"
 
 ### Requirement: Live & upcoming and Past
@@ -1054,7 +1060,7 @@ When past events span more than one year, Past SHALL show a dropdown right after
 
 ### Requirement: The List view
 
-The List view SHALL be the default. On Live & upcoming it SHALL group events by start day, soonest first. Each day SHALL have a date label (for example "Dec 3 / Thursday"), at the size of a card's time line, that stays in view while its events scroll. From 1200px the side column SHALL be 320px wide, 24px from the cards, which SHALL take the rest (LAB-3576); below 1200px there is no side calendar and the cards SHALL fill the width (LAB-3425). The side calendar SHALL show one month, Monday first, with "‹ ›" to step months, today marked, and each day of the list as a button. A press on a day SHALL scroll the list to it. The day at the top of the list SHALL be marked as current, and the month SHALL follow the list as it scrolls. Under the month it SHALL say "N days with events this month". It SHALL stay in view under the sticky head, scrolling on its own when its cards are taller than the screen, with the side column's cards under it, in this order: "You're going" (or "You went"), Near you, "Who hosts" (LAB-3576), and SHALL NOT show in the embed. Below 1200px "You're going" and Near you SHALL sit above the list instead, and "Who hosts" SHALL NOT show; a link with `?event=<uid>` SHALL still scroll to the event's card in the list, not to its row in those cards. The loading state SHALL have the same width, and its dates SHALL be as tall as the list's, on phones too. Each card SHALL show: the start time in the event's time zone with its UTC offset, and "Day n of m" for a multi-day event, where n SHALL always be from 1 to m, also when the viewer's day is already past the event's last day; the title; its focus area tags; the host when known; the place ("Online" for an online event, the city with "also online" for a hybrid one); the going count with up to 3 faces when the event shows attendance; and the picture, or the generated cover. Its photos (the picture, the hosts' and the faces) SHALL load only near the screen, in room kept for them, as they SHALL on Week cards and the map's lists (LAB-3418). On phones the date SHALL sit above its cards.
+The List view SHALL be the default. On Live & upcoming it SHALL group events by start day, soonest first. Each day SHALL have a date label (for example "Dec 3 / Thursday"), at the size of a card's time line, that stays in view while its events scroll. From 1200px the side column SHALL be 320px wide, 24px from the cards, which SHALL take the rest (LAB-3576); below 1200px there is no side calendar and the cards SHALL fill the width (LAB-3425). The side calendar SHALL show one month, Monday first, with "‹ ›" to step months, today marked, and each day of the list as a button. A press on a day SHALL scroll the list to it. The day at the top of the list SHALL be marked as current, and the month SHALL follow the list as it scrolls. Under the month it SHALL say "N days with events this month". It SHALL stay in view under the sticky head, scrolling on its own when its cards are taller than the screen, with the side column's cards under it, in this order: "You're going" (or "You went"), "Your calendars" (with event calendars on, LAB-3666), Near you, "Who hosts" (LAB-3576), and SHALL NOT show in the embed. Below 1200px "You're going", "Your calendars" and Near you SHALL sit above the list instead, and "Who hosts" SHALL NOT show; a link with `?event=<uid>` SHALL still scroll to the event's card in the list, not to its row in those cards. The loading state SHALL have the same width, and its dates SHALL be as tall as the list's, on phones too. Each card SHALL show: the start time in the event's time zone with its UTC offset, and "Day n of m" for a multi-day event, where n SHALL always be from 1 to m, also when the viewer's day is already past the event's last day; the title; its focus area tags; the host when known; the place ("Online" for an online event, the city with "also online" for a hybrid one); the going count with up to 3 faces when the event shows attendance; and the picture, or the generated cover. Its photos (the picture, the hosts' and the faces) SHALL load only near the screen, in room kept for them, as they SHALL on Week cards and the map's lists (LAB-3418). On phones the date SHALL sit above its cards.
 
 #### Scenario: Multi-day event
 
@@ -1139,7 +1145,7 @@ Beside Today and the previous / next controls, a pill with the month on show ("N
 
 - **GIVEN** the Calendar moved to December 2030
 - **WHEN** the visitor presses Embed
-- **THEN** the link is `/events/embed?view=calendar&cal=month`, with no `month`
+- **THEN** the link is `/events/embed?view=schedule&cal=month`, with no `month`
 
 #### Scenario: A link to a month
 
@@ -1190,6 +1196,25 @@ Beside Today and the previous / next controls, a pill with the month on show ("N
 - **GIVEN** today is Friday November 20 and the next matching event is on December 3
 - **WHEN** the visitor opens the Calendar view
 - **THEN** it shows November (or the week of November 16), with November 16–19 greyed
+
+### Requirement: The Schedule view's name and address
+
+The Calendar view SHALL be named Schedule (LAB-3665): in the view switch, the phone view picker, the Share summary ("Schedule view"), the Embed dialog ("Week schedule", "Month schedule") and the Week | Month tab list ("Schedule mode"). Elsewhere in this spec, "Calendar" and "the calendar" name this view. It is not behind a flag. Its key in the code and its analytics value stay `calendar`.
+
+Every address the page writes for it SHALL say `view=schedule`: a press on Schedule, Copy link, the Embed link and code, and the embed's "All events on PL Directory" link. `view=calendar`, its value until then, SHALL open Schedule too, on the page and in the embed, and `when=past` SHALL mean nothing with it, in the server's HTML too. A link with `view=calendar` SHALL keep its address until the visitor changes the view.
+
+#### Scenario: An old link
+
+- **GIVEN** an iframe on `/events/embed?view=calendar&cal=month`, made before LAB-3665
+- **WHEN** it loads
+- **THEN** it shows the Month schedule, `events-embed-viewed` has `view` = `calendar`
+- **AND** its "All events on PL Directory" link goes to `/events/all?view=schedule&cal=month`
+
+#### Scenario: Switch to Schedule
+
+- **GIVEN** a visitor on the List
+- **WHEN** they press Schedule, in the view switch or the phone view picker
+- **THEN** the address has `view=schedule` and `events-view-changed` has `view` = `calendar`
 
 ### Requirement: The Map view
 
@@ -1277,7 +1302,7 @@ The drawer's previous and next SHALL step through the events the page shows unde
 
 The dialog SHALL show:
 
-- under the title, what the embed shows: "List view", "Week calendar", "Month calendar" or "Map view", then each applied filter's chip label (the search text in curly quotes), joined by " · ", or with none "All live & upcoming events" (LAB-3425), on Past "All past events" (LAB-3418);
+- under the title, what the embed shows: "List view", "Week schedule", "Month schedule" or "Map view" (LAB-3665), then each applied filter's chip label (the search text in curly quotes), joined by " · ", or with none "All live & upcoming events" (LAB-3425), on Past "All past events" (LAB-3418);
 - a live preview: `/events/embed` with that query, 320px high, loaded only while the dialog is open;
 - "Embed code": one line, `<iframe src="<link>" width="100%" height="640" style="border: 1px solid #e2e8f0; border-radius: 12px;" title="<title>" allow="clipboard-write" loading="lazy"></iframe>`, whose title is "Protocol Labs events: " and the filter labels joined by " · ", or "Protocol Labs events" with none; `&`, `"` and `<` escaped; with the line "New events that match appear on their own. Change height to fit your page.";
 - the checkbox "Open event details on LabOS", unticked whenever the dialog opens, with the line "In a new tab. Otherwise they open inside the embed." (LAB-3636) Ticked, the preview, the code and the copied link SHALL end with `details=labos` (LAB-3392);
@@ -1285,11 +1310,11 @@ The dialog SHALL show:
 
 Escape, Close and the backdrop SHALL close the dialog, focus SHALL go back to the Embed button, and the page SHALL keep its view and filters.
 
-#### Scenario: Embed the month calendar of Lisbon
+#### Scenario: Embed the month schedule of Lisbon
 
-- **GIVEN** a visitor on `/events/all?view=calendar&cal=month&city=Lisbon`
+- **GIVEN** a visitor on `/events/all?view=schedule&cal=month&city=Lisbon`
 - **WHEN** they press Embed
-- **THEN** the dialog reads "Month calendar · Lisbon" and previews `/events/embed?view=calendar&cal=month&city=Lisbon`
+- **THEN** the dialog reads "Month schedule · Lisbon" and previews `/events/embed?view=schedule&cal=month&city=Lisbon`
 - **AND** its code has that link and `title="Protocol Labs events: Lisbon"`
 
 #### Scenario: Embed a year of past events
@@ -1348,13 +1373,13 @@ On the All Events page, an event the signed-in viewer is going to SHALL carry on
 The page SHALL record these PostHog events:
 
 - `event-drawer-opened` with `source` = `all-events` when the drawer opens from the page, and `embed` when it opens inside `/events/embed` (LAB-3392);
-- `events-view-changed` with `view` (`list`, `calendar` or `map`) and, for the calendar, `mode` (`week` or `month`);
+- `events-view-changed` with `view` (`list`, `calendar` or `map`) and, for the calendar, `mode` (`week` or `month`). In this and every other All Events event, `calendar` is the Schedule view: the value stays after its rename (LAB-3665), so the PostHog series stay one;
 - `events-when-changed` with `when` (`upcoming` or `past`) and `view`, when the visitor switches tabs (LAB-3418);
 - `events-year-changed` with `year` (`2025` or `all`) and `view`, when the visitor picks a year or "All years" on Past (LAB-3418), presses "Show all N past events" (`all`) or "Show all events" in Past's empty state (`all`, unless the year was already `all`). Picking "Most recent" (LAB-3540) SHALL record nothing: it has no approved value;
 - `events-filters-applied` with the filter `key` (any of the page's filters: `search`, `focus`, `host`, `city`, `topic`, `mode`, `access`, `going` or `featured`) and its `values`, for every filter change whichever control made it (the rail, a chip, a focus area or location pill, a Who hosts row, "Clear all"), once that filter has been still for 300ms; "Clear all" records each filter it empties, with no values;
 - `events-city-selected` with `city` and `from` (`tile`, `filter`, `near-you` or `pill`), in addition, whenever a single city is chosen; `pill` when a location pill makes it the only city (LAB-3576).
 - `events-past-unfolded` with `count` (the past events it shows), when the bar above the List unfolds the recent past on Live & upcoming (LAB-3576); folding records nothing;
-- `events-side-card-clicked` with `card` (`going` or `hosts`) and `action` (`event`, `profile`, `host` or `contributors`), when a row or link of "You're going" / "You went" or "Who hosts" is pressed (LAB-3576); a host row also records the Host filter change as `events-filters-applied` with `key` = `host`;
+- `events-side-card-clicked` with `card` (`going`, `hosts` or `calendars`) and `action` (`event`, `profile`, `host` or `contributors`; for `calendars`: `browse`, `create`, `calendar`, `focus-area` or `city`), when a row or link of "You're going" / "You went", "Who hosts" or "Your calendars" (LAB-3666) is pressed (LAB-3576); a host row also records the Host filter change as `events-filters-applied` with `key` = `host`;
 - `events-location-dialog-opened` with `from` (`add`, `change` or `no-events`), when a Near you row opens the "Your location" dialog, and `events-location-saved` with the same `from` when a location is saved there (LAB-3394);
 - `events-embed-link-copied` with `view`, `filters_count` (the applied values the link carries) and `details` (`embed`, or `labos` when ticked, LAB-3392), when Copy link in the Embed dialog copies the link (LAB-3352, LAB-3365);
 - `events-embed-code-copied` with `view`, `filters_count` and `details`, when Copy code copies the iframe code (LAB-3365);
@@ -2256,7 +2281,7 @@ The drawer SHALL take no scroll lock on the page, and SHALL move no focus on ope
 
 ### Requirement: The sliding pill of the view switches
 
-The white of the selected tab in All Events' view switch (List · Calendar · Map), in the Calendar's Week | Month (LAB-3660) and in the Event contributors' People | Teams switch SHALL be one pill that slides to the tab pressed, on a 0.25s spring with no bounce, moving only by transform (LAB-3648). Each switch SHALL keep its own pill, its roles, names, labels, sizes and colours. For a visitor who asks for reduced motion the pill SHALL jump.
+The white of the selected tab in All Events' view switch (List · Schedule · Map), in the Calendar's Week | Month (LAB-3660) and in the Event contributors' People | Teams switch SHALL be one pill that slides to the tab pressed, on a 0.25s spring with no bounce, moving only by transform (LAB-3648). Each switch SHALL keep its own pill, its roles, names, labels, sizes and colours. For a visitor who asks for reduced motion the pill SHALL jump.
 
 #### Scenario: Switch to Calendar
 
@@ -2383,6 +2408,66 @@ The contributors page and tiles SHALL record `events-contributors-tab-changed` w
 
 - **WHEN** the visitor ticks Europe on People
 - **THEN** `events-contributors-filter-applied` is recorded with `key` = `region`, `count` = 1 and `tab` = `people`
+
+### Requirement: A view of focus areas and cities has a header
+
+With event calendars on (LAB-3666), the List SHALL show a header above the list whenever focus areas or cities are picked, except one city alone (it keeps the city header). Its back button ("← All focus areas", "← All cities", or "← All events" for both) SHALL clear focus areas and cities and keep the other filters. Its title SHALL be the first focus area, "+N" for the others, then "in" and the cities alike, "+N" showing the rest in a tooltip. With the flag off, no such header SHALL show.
+
+#### Scenario: A combination
+
+- **GIVEN** `/events/all?focus=FA3|FA1&city=Lisbon|Berlin` with calendars on
+- **WHEN** the page loads
+- **THEN** the title reads "AI & Robotics +1 in Lisbon +1", with "Save as calendar" and no "Follow"
+
+### Requirement: One focus area's header
+
+The view header for one focus area SHALL also show the area's cover, what it covers, and "Open <area>'s page" (to `/events/calendars/focus-areas/<slug>`). Every view header's meta line SHALL be as on the city header: the count and the date span.
+
+#### Scenario: One focus area
+
+- **GIVEN** `/events/all?focus=FA3` with calendars on
+- **WHEN** the page loads
+- **THEN** the header reads "AI & Robotics" with "Follow", its description, "2 live & upcoming events" and "Open AI & Robotics's page"
+
+### Requirement: Follow and Save as calendar on the headers
+
+With event calendars on, a header for one focus area or one city SHALL have "Follow". A header for two or more SHALL have "Save as calendar", or "Saved as <name>", a link to the calendar's page, when a calendar the member made has the same focus areas and cities (order and case ignored) and no hosts or topics. Signed out, "Follow" and "Save as calendar" SHALL open the sign-in prompt. The behaviour of Follow and of the calendar modal is in the event-calendars spec.
+
+#### Scenario: Already saved
+
+- **GIVEN** the member made a calendar of Digital Human Rights and AI & Robotics, nothing else
+- **WHEN** they open `/events/all?focus=FA1|FA3`
+- **THEN** the header shows "Saved as <name>", linking to `/events/calendars/<uid>`
+
+### Requirement: Your calendars on the page
+
+With event calendars on, the List SHALL show a "Your calendars" card on both tabs, after "You're going", in the side column from 1200px and above the list below. It SHALL NOT show in the embed. It SHALL list the calendars the member made (newest first, a lock on a Private one), then the focus areas, the cities and other members' calendars they follow, each with its number of live and upcoming events ("1 event", "3 events"), counted as All Events counts them.
+
+#### Scenario: Rows in order
+
+- **GIVEN** a member who made a Private calendar and follows Neurotech and Berlin
+- **WHEN** they open `/events/all`
+- **THEN** "Your calendars" lists the calendar with a lock, then Neurotech, then Berlin, each with its count
+
+### Requirement: Your calendars rows and links
+
+In "Your calendars", a calendar or focus area row SHALL open its page; a city row SHALL set the City filter to that city alone, marked while it is the only city picked. "Browse" SHALL lead to `/events/calendars`, and "Create a calendar" SHALL open the calendar modal. With nothing made or followed, signed out, or when the list fails to load, the card SHALL say "Follow a focus area or a city, or create your own calendar."; signed out, "Create a calendar" SHALL open the sign-in prompt.
+
+#### Scenario: Signed out
+
+- **WHEN** a visitor opens `/events/all` signed out
+- **THEN** "Your calendars" shows the empty line, "Browse" and "Create a calendar", and "Create a calendar" opens the sign-in prompt
+- **AND** the page does not call the calendars API
+
+### Requirement: Save as calendar beside the chips
+
+With event calendars on, the applied filter chips (shown for a host, topic or any filter but focus area and city) SHALL end with "Save as calendar" after "Clear all" when a focus area, city, host or topic is applied. It SHALL open the calendar modal with those four filters picked (signed out: the sign-in prompt). It SHALL NOT show for filters a calendar cannot keep (search, mode, access, going, featured) alone. Focus areas and cities alone show no chips: their view header has "Save as calendar".
+
+#### Scenario: Saving a host's events
+
+- **GIVEN** `/events/all?host=PL%20Venture`
+- **WHEN** the member presses "Save as calendar" beside "Clear all"
+- **THEN** the calendar modal opens with PL Venture on
 
 ### Requirement: The header says who runs the events
 

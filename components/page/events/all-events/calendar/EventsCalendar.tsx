@@ -248,10 +248,10 @@ export function EventsCalendar({
   return (
     <div className={k.frame} data-testid="events-calendar">
       <div className={k.bar}>
-        {/* The white under Week or Month is one pill that slides (PillSwitch, LAB-3660), as the toolbar's List | Calendar. */}
+        {/* The white under Week or Month is one pill that slides (PillSwitch, LAB-3660), as the toolbar's List | Schedule. */}
         <PillSwitch
           kind="tabs"
-          label="Calendar mode"
+          label="Schedule mode"
           options={MODE_OPTIONS}
           value={mode}
           onChange={switchMode}

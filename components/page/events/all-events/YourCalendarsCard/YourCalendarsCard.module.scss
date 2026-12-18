@@ -1,0 +1,77 @@
+// What "Your calendars" adds to the side cards' styles (NearYouCard, SideCards). Values from the prototype's
+// SidePlaces.module.scss (events-page-redesign, 2026-12-14).
+
+/* A row: its kind's mark, the name, a lock for a Private calendar, the count. */
+.row.row {
+  gap: 10px;
+}
+
+/* Each row leads with its kind's mark, the pill's colour dot for a focus area and the location pin for a city, in a
+   16px box so the names line up. */
+.marks {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 16px;
+  height: 16px;
+  color: var(--foreground-neutral-secondary, #455468);
+
+  svg {
+    margin: 0;
+  }
+}
+
+/* A calendar with no focus area (hosts only) gets a neutral dot. */
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+/* A calendar's name can be long: it wraps instead of cutting off. */
+.name.name {
+  flex: 1;
+  white-space: normal;
+}
+
+.lock {
+  flex: none;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+/* The city the page is filtered to right now: three classes outrank the side card's .row:hover, so hover keeps it. */
+.rowActive.rowActive.rowActive {
+  background: var(--background-brand-soft-surface, #f2f5ff);
+}
+
+/* Always at the card's foot, so creating a calendar is findable with nothing followed. */
+.create {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+  cursor: pointer;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}

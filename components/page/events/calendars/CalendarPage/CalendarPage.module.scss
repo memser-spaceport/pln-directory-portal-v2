@@ -1,0 +1,46 @@
+@use 'styles/media';
+
+// A calendar's own page (LAB-3667): the prototype's calendar page shell (events-page-redesign, 2026-12-14).
+
+// The When tabs on their own hairline above the list (the prototype's `.calTabs`). Below 640px the tabs fill the row in
+// halves and All Events' When switch draws the hairline itself.
+.tabs {
+  display: flex;
+  align-items: flex-end;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+
+  @include media.mobile-only {
+    border-bottom: none;
+  }
+}
+
+.art {
+  width: 100%;
+  height: 100%;
+}
+
+// All Events shows Share from 1024px only; a calendar's page has nothing else to share it with, so at every width.
+.share.share {
+  display: inline-flex;
+}
+
+// "See all events" under an empty calendar: a text link, as the side cards' "See all contributors" (NearYouCard `.link`).
+.seeAll {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+  text-decoration: none;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+}

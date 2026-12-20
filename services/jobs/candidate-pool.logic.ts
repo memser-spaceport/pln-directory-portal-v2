@@ -24,6 +24,75 @@ export const POOL_SORT_OPTIONS = [
   { value: 'newest', label: 'Newest' },
 ] as const;
 
+export const CANDIDATE_POOL_EMAIL_UTM_SOURCE = 'job_candidates_announcement_email';
+export const CANDIDATE_POOL_EMAIL_UTM_MEDIUM = 'email';
+export const CANDIDATE_POOL_MODAL_UTM_SOURCE = 'job_candidates_announcement_modal';
+export const CANDIDATE_POOL_MODAL_UTM_MEDIUM = 'modal';
+export const CANDIDATE_POOL_UTM_PARAMS = [
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_term',
+  'utm_content',
+] as const;
+
+export type CandidatePoolArrivalSource = 'email' | 'modal' | 'organic';
+export type CandidatePoolLandingOutcome = 'allowed' | 'sign_in_required' | 'access_denied';
+
+export type CandidatePoolArrival = {
+  source: CandidatePoolArrivalSource;
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
+  utm_term: string | null;
+  utm_content: string | null;
+};
+
+type SearchParamsLike = { get(name: string): string | null };
+
+function readUtmValue(params: SearchParamsLike, key: (typeof CANDIDATE_POOL_UTM_PARAMS)[number]): string | null {
+  const value = params.get(key)?.trim();
+  return value ? value : null;
+}
+
+export function readCandidatePoolArrival(params: SearchParamsLike): CandidatePoolArrival {
+  const utm_source = readUtmValue(params, 'utm_source');
+  const utm_medium = readUtmValue(params, 'utm_medium');
+  const source: CandidatePoolArrivalSource =
+    utm_source === CANDIDATE_POOL_EMAIL_UTM_SOURCE || utm_medium === CANDIDATE_POOL_EMAIL_UTM_MEDIUM
+      ? 'email'
+      : utm_source === CANDIDATE_POOL_MODAL_UTM_SOURCE || utm_medium === CANDIDATE_POOL_MODAL_UTM_MEDIUM
+        ? 'modal'
+        : 'organic';
+
+  return {
+    source,
+    utm_source,
+    utm_medium,
+    utm_campaign: readUtmValue(params, 'utm_campaign'),
+    utm_term: readUtmValue(params, 'utm_term'),
+    utm_content: readUtmValue(params, 'utm_content'),
+  };
+}
+
+export function stripCandidatePoolUtmParams() {
+  if (typeof window === 'undefined') return;
+  try {
+    const url = new URL(window.location.href);
+    let changed = false;
+    for (const key of CANDIDATE_POOL_UTM_PARAMS) {
+      if (!url.searchParams.has(key)) continue;
+      url.searchParams.delete(key);
+      changed = true;
+    }
+    if (!changed) return;
+    const search = url.searchParams.toString();
+    window.history.replaceState(null, '', `${url.pathname}${search ? `?${search}` : ''}${url.hash}`);
+  } catch {
+    // A URL we cannot rewrite is not worth failing the page over.
+  }
+}
+
 /** Words a role title is about. A filter, not a score. */
 export function roleKeywords(title: string): string[] {
   return title
@@ -74,7 +143,9 @@ export function poolFilterCount(params: URLSearchParams): number {
 }
 
 function byComplete(a: CandidatePoolItem, b: CandidatePoolItem): number {
-  return b.completenessScore - a.completenessScore || b.joinedAt.localeCompare(a.joinedAt) || b.uid.localeCompare(a.uid);
+  return (
+    b.completenessScore - a.completenessScore || b.joinedAt.localeCompare(a.joinedAt) || b.uid.localeCompare(a.uid)
+  );
 }
 
 function byNewest(a: CandidatePoolItem, b: CandidatePoolItem): number {
@@ -86,10 +157,12 @@ export function filterPool(candidates: CandidatePoolItem[], query: PoolQuery): C
   const matched = candidates.filter((item) => {
     const haystack = candidateHaystack(item);
     if (term && !haystack.includes(term)) return false;
-    if (query.statuses.length && (!item.jobSearchStatus || !query.statuses.includes(item.jobSearchStatus))) return false;
+    if (query.statuses.length && (!item.jobSearchStatus || !query.statuses.includes(item.jobSearchStatus)))
+      return false;
     if (query.countries.length && (!item.country || !query.countries.includes(item.country))) return false;
     if (query.skills.length && !query.skills.some((skill) => item.skills.includes(skill))) return false;
-    if (query.roles.length && !query.roles.some((role) => matchesRoleKeywords(haystack, roleKeywords(role)))) return false;
+    if (query.roles.length && !query.roles.some((role) => matchesRoleKeywords(haystack, roleKeywords(role))))
+      return false;
     return true;
   });
   return [...matched].sort(query.sort === 'newest' ? byNewest : byComplete);

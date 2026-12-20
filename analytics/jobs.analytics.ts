@@ -2,6 +2,7 @@ import { JOBS_ANALYTICS } from '@/utils/constants';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { usePostHog } from 'posthog-js/react';
 import type { BoardViewerState } from '@/services/jobs/job-board-viewer';
+import type { CandidatePoolArrival, CandidatePoolLandingOutcome } from '@/services/jobs/candidate-pool.logic';
 
 type FilterStateParam = Record<string, unknown>;
 
@@ -87,6 +88,14 @@ export const useJobsAnalytics = () => {
     } catch (err) {
       console.error(err);
     }
+  };
+
+  const captureCandidatesEvent = (eventName: string, eventParams: Record<string, unknown> = {}) => {
+    if ((postHog as { __loaded?: boolean } | undefined)?.__loaded === false) {
+      void import('@/providers/analytics-provider').then(() => captureEvent(eventName, eventParams));
+      return;
+    }
+    captureEvent(eventName, eventParams);
   };
 
   const onJobsPageViewed = (args: { result_count: number; filter_state: FilterStateParam }) => {
@@ -621,8 +630,12 @@ export const useJobsAnalytics = () => {
     captureEvent(JOBS_ANALYTICS.ON_JOB_SUBMIT_FORM_SUBMITTED, { ...args });
   };
 
-  const onJobCandidatesPoolViewed = (args: { candidate_count: number }) => {
-    captureEvent(JOBS_ANALYTICS.ON_JOB_CANDIDATES_POOL_VIEWED, { ...args });
+  const onJobCandidatesPoolLanded = (args: CandidatePoolArrival & { outcome: CandidatePoolLandingOutcome }) => {
+    captureCandidatesEvent(JOBS_ANALYTICS.ON_JOB_CANDIDATES_POOL_LANDED, { ...args });
+  };
+
+  const onJobCandidatesPoolViewed = (args: CandidatePoolArrival & { candidate_count: number }) => {
+    captureCandidatesEvent(JOBS_ANALYTICS.ON_JOB_CANDIDATES_POOL_VIEWED, { ...args });
   };
 
   const onJobCandidatesPoolProfileOpened = (args: { member_uid: string }) => {
@@ -710,6 +723,7 @@ export const useJobsAnalytics = () => {
     onJobsSavedFilterApplied,
     onJobSubmitFormOpened,
     onJobSubmitFormSubmitted,
+    onJobCandidatesPoolLanded,
     onJobCandidatesPoolViewed,
     onJobCandidatesPoolProfileOpened,
     onJobCandidatesPoolCvOpened,

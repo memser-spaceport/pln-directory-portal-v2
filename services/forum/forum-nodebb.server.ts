@@ -13,7 +13,7 @@ import {
 import type { IUserInfo } from '@/types/shared.types';
 import { decodeToken } from '@/utils/auth.utils';
 import { getParsedValue } from '@/utils/common.utils';
-import { setSessionCookies } from '@/utils/sessionResponse';
+import { isSameOriginRequest, setSessionCookies } from '@/utils/sessionResponse';
 
 type Session = {
   authToken: string;
@@ -157,6 +157,8 @@ export async function proxyForumRequest(request: NextRequest, segments: string[]
   }
 
   const write = request.method !== 'GET' && request.method !== 'HEAD';
+  // Cookie-authenticated writes must come from this host's own pages (a same-site sibling origin is not enough).
+  if (write && !isSameOriginRequest(request)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   let session = readSession(await cookies());
   const signedIn = Boolean(session.authToken || session.refreshToken);
   if (write && !signedIn) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

@@ -76,7 +76,16 @@ export function isSameOriginRequest(req: NextRequest): boolean {
   const origin = req.headers.get('origin');
   if (!origin) return false;
   try {
-    return new URL(origin).host === publicRequestLocation(req).host;
+    const originUrl = new URL(origin);
+    if (originUrl.protocol !== 'https:' && originUrl.protocol !== 'http:') {
+      return false;
+    }
+    const location = publicRequestLocation(req);
+    if (location.protocol === 'https:' && originUrl.protocol !== 'https:') {
+      return false;
+    }
+    const expectedHost = new URL(`${originUrl.protocol}//${location.host}`).host;
+    return originUrl.host === expectedHost;
   } catch {
     return false;
   }

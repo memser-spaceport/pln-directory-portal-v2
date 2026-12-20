@@ -1,5 +1,12 @@
 import type { CandidatePoolItem } from '@/schema/candidate-pool';
-import { filterPool, readPoolQuery, roleKeywords } from '@/services/jobs/candidate-pool.logic';
+import { buildLoginTarget } from '@/components/core/login/utils/loginRedirect';
+import {
+  filterPool,
+  readCandidatePoolArrival,
+  readPoolQuery,
+  roleKeywords,
+  stripCandidatePoolUtmParams,
+} from '@/services/jobs/candidate-pool.logic';
 import { clearCandidatePoolFilters, useCandidatePoolFilterStore } from '@/services/jobs/candidatePoolStore';
 
 function person(overrides: Partial<CandidatePoolItem> & Pick<CandidatePoolItem, 'uid' | 'name'>): CandidatePoolItem {
@@ -59,11 +66,9 @@ describe('candidate pool filters', () => {
       'newer',
       'older',
     ]);
-    expect(filterPool([older, newer, full], readPoolQuery(new URLSearchParams('sort=newest'))).map((item) => item.uid)).toEqual([
-      'newer',
-      'older',
-      'full',
-    ]);
+    expect(
+      filterPool([older, newer, full], readPoolQuery(new URLSearchParams('sort=newest'))).map((item) => item.uid),
+    ).toEqual(['newer', 'older', 'full']);
   });
 
   it('matches a search against the name and the CV text', () => {
@@ -77,5 +82,89 @@ describe('candidate pool filters', () => {
     useCandidatePoolFilterStore.getState().setAllParams(new URLSearchParams('q=rust&sort=newest&open=ada'));
     clearCandidatePoolFilters();
     expect(useCandidatePoolFilterStore.getState().params.toString()).toBe('sort=newest&open=ada');
+  });
+});
+
+describe('candidate pool arrival', () => {
+  const emptyUtms = {
+    utm_source: null,
+    utm_medium: null,
+    utm_campaign: null,
+    utm_term: null,
+    utm_content: null,
+  };
+
+  it('reads the announcement email source and landing UTM values', () => {
+    expect(
+      readCandidatePoolArrival(
+        new URLSearchParams(
+          'utm_source=job_candidates_announcement_email&utm_medium=email&utm_campaign=c1&utm_term=t1&utm_content=cta',
+        ),
+      ),
+    ).toEqual({
+      source: 'email',
+      utm_source: 'job_candidates_announcement_email',
+      utm_medium: 'email',
+      utm_campaign: 'c1',
+      utm_term: 't1',
+      utm_content: 'cta',
+    });
+  });
+
+  it('reads the modal source and landing UTM values', () => {
+    expect(
+      readCandidatePoolArrival(new URLSearchParams('utm_source=job_candidates_announcement_modal&utm_medium=modal')),
+    ).toEqual({
+      source: 'modal',
+      utm_source: 'job_candidates_announcement_modal',
+      utm_medium: 'modal',
+      utm_campaign: null,
+      utm_term: null,
+      utm_content: null,
+    });
+  });
+
+  it('treats utm_medium email or modal as that source', () => {
+    expect(readCandidatePoolArrival(new URLSearchParams('utm_medium=email')).source).toBe('email');
+    expect(readCandidatePoolArrival(new URLSearchParams('utm_medium=modal')).source).toBe('modal');
+  });
+
+  it('treats a missing or empty UTM set as organic', () => {
+    expect(readCandidatePoolArrival(new URLSearchParams())).toEqual({ source: 'organic', ...emptyUtms });
+    expect(readCandidatePoolArrival(new URLSearchParams('utm_source=%20&utm_medium='))).toEqual({
+      source: 'organic',
+      ...emptyUtms,
+    });
+  });
+
+  it('strips only UTM params and keeps the other query fields and hash', () => {
+    window.history.replaceState(
+      {},
+      '',
+      '/jobs/candidates?q=rust&utm_source=job_candidates_announcement_email&utm_medium=email&open=ada#top',
+    );
+    stripCandidatePoolUtmParams();
+    expect(window.location.pathname).toBe('/jobs/candidates');
+    expect(window.location.search).toBe('?q=rust&open=ada');
+    expect(window.location.hash).toBe('#top');
+  });
+
+  it('does not rewrite the URL when no UTM params are present', () => {
+    window.history.replaceState({}, '', '/jobs/candidates?q=rust');
+    const href = window.location.href;
+    stripCandidatePoolUtmParams();
+    expect(window.location.href).toBe(href);
+  });
+
+  it('keeps candidate pool UTM params on the sign-in redirect', () => {
+    expect(
+      buildLoginTarget({
+        pathname: '/jobs/candidates',
+        search: '?utm_source=job_candidates_announcement_email&utm_medium=email',
+      }),
+    ).toEqual({
+      href: '/jobs/candidates?utm_source=job_candidates_announcement_email&utm_medium=email#login',
+      scroll: false,
+    });
   });
 });

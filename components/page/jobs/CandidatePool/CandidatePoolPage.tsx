@@ -1,13 +1,20 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 import { useJobsAnalytics } from '@/analytics/jobs.analytics';
 import DashboardPagesLayout from '@/components/core/dashboard-pages-layout/DashboardPagesLayout';
 import { FilterStoreUrlSync } from '@/components/common/filters/FilterStoreUrlSync/FilterStoreUrlSync';
 import { useLoginRedirect } from '@/components/core/login/utils/loginRedirect';
-import { filterPool, readPoolQuery } from '@/services/jobs/candidate-pool.logic';
+import { isPrivyOAuthReturn } from '@/components/core/login/utils/privyOAuthReturn';
+import {
+  filterPool,
+  readCandidatePoolArrival,
+  readPoolQuery,
+  stripCandidatePoolUtmParams,
+  type CandidatePoolArrival,
+} from '@/services/jobs/candidate-pool.logic';
 import { CandidatePoolHttpError } from '@/services/jobs/candidate-pool.service';
 import { useCandidatePoolFilterStore } from '@/services/jobs/candidatePoolStore';
 import { useCandidatePool, useCandidatePoolAccess } from '@/services/jobs/hooks/useCandidatePool';
@@ -22,23 +29,37 @@ import { CandidateProfileView } from './CandidateProfileView';
 export function CandidatePoolPage() {
   const router = useRouter();
   const loginRedirect = useLoginRedirect();
+  const searchParams = useSearchParams();
   const { authToken } = getCookiesFromClient();
   const access = useCandidatePoolAccess();
   const canAccess = Boolean(access.data?.canAccess);
   const pool = useCandidatePool(canAccess);
+  const analytics = useJobsAnalytics();
+  const [arrival] = useState(() => readCandidatePoolArrival(searchParams));
+  const landed = useRef(false);
+
+  const emitLanded = useEffectEvent((outcome: 'sign_in_required' | 'access_denied') => {
+    if (landed.current) return;
+    landed.current = true;
+    analytics.onJobCandidatesPoolLanded({ ...arrival, outcome });
+  });
 
   useEffect(() => {
     if (!authToken) {
+      if (isPrivyOAuthReturn()) return;
+      emitLanded('sign_in_required');
       loginRedirect({ replace: true });
       return;
     }
     if (access.isError || (access.isSuccess && !access.data.canAccess)) {
+      emitLanded('access_denied');
       router.replace(PAGE_ROUTES.JOBS);
     }
   }, [authToken, access.isError, access.isSuccess, access.data, loginRedirect, router]);
 
   useEffect(() => {
     if (pool.error instanceof CandidatePoolHttpError && (pool.error.status === 401 || pool.error.status === 403)) {
+      emitLanded('access_denied');
       router.replace(PAGE_ROUTES.JOBS);
     }
   }, [pool.error, router]);
@@ -47,12 +68,12 @@ export function CandidatePoolPage() {
 
   return (
     <FilterStoreUrlSync store={useCandidatePoolFilterStore} strategy="history" debounceTime={300}>
-      <PoolBody data={pool.data} />
+      <PoolBody data={pool.data} arrival={arrival} />
     </FilterStoreUrlSync>
   );
 }
 
-function PoolBody({ data }: { data: CandidatePoolResponse }) {
+function PoolBody({ data, arrival }: { data: CandidatePoolResponse; arrival: CandidatePoolArrival }) {
   const params = useCandidatePoolFilterStore((state) => state.params);
   const setParam = useCandidatePoolFilterStore((state) => state.setParam);
   const query = readPoolQuery(params);
@@ -62,11 +83,17 @@ function PoolBody({ data }: { data: CandidatePoolResponse }) {
   const analytics = useJobsAnalytics();
   const viewed = useRef(false);
 
+  const recordView = useEffectEvent(() => {
+    analytics.onJobCandidatesPoolLanded({ ...arrival, outcome: 'allowed' });
+    analytics.onJobCandidatesPoolViewed({ candidate_count: data.candidates.length, ...arrival });
+    stripCandidatePoolUtmParams();
+  });
+
   useEffect(() => {
     if (viewed.current) return;
     viewed.current = true;
-    analytics.onJobCandidatesPoolViewed({ candidate_count: data.candidates.length });
-  }, [analytics, data.candidates.length]);
+    recordView();
+  }, [arrival, data.candidates.length]);
 
   const onOpen = (uid: string) => {
     setParam('open', uid);
@@ -74,7 +101,9 @@ function PoolBody({ data }: { data: CandidatePoolResponse }) {
   };
 
   if (open) {
-    return <CandidateProfileView shown={shown} candidate={open} onOpen={onOpen} onBack={() => setParam('open', undefined)} />;
+    return (
+      <CandidateProfileView shown={shown} candidate={open} onOpen={onOpen} onBack={() => setParam('open', undefined)} />
+    );
   }
 
   return (

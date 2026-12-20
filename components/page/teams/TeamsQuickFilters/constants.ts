@@ -9,7 +9,7 @@ export const PILL_LABELS: Record<QuickFilterKey, string> = {
   all: 'All',
   startups: 'Startups',
   funds: 'Investment funds',
-  research: 'Research teams',
+  research: 'R&D focused',
   recent: 'New this month',
 };
 
@@ -46,7 +46,7 @@ export const PILL_PARAMS: PillParamsByKey = {
 export const COLLECTION_HEADINGS: Record<CollectionKey, SummaryHeading> = {
   startups: { title: 'Startups', description: 'Teams at Pre-seed to Series E, or Venture Investment teams' },
   funds: { title: 'Investment funds', description: 'Teams with an investment fund profile' },
-  research: { title: 'Research teams', description: 'Teams tagged DeSci or BCI' },
+  research: { title: 'R&D focused', description: 'Teams tagged DeSci or BCI' },
 };
 
 export const COLLECTION_ORDER: CollectionKey[] = ['startups', 'funds', 'research'];

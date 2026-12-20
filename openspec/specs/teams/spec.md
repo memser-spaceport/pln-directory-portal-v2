@@ -121,29 +121,29 @@ The Teams list SHALL have one search field, named "Search teams" with the placeh
 
 ### Requirement: Teams quick-filter pills
 
-A row of pills SHALL sit under the toolbar: All, Startups, Investment funds, Research teams, New this month. One pill at most is pressed. Each pill except All SHALL show its count: the `total` of `/v1/teams-search` for that pill's params, in the page's sort, with the viewer's token only when signed in. Each pill SHALL set existing list params:
+A row of pills SHALL sit under the toolbar: All, Startups, Investment funds, R&D focused, New this month. One pill at most is pressed. Each pill except All SHALL show its count: the `total` of `/v1/teams-search` for that pill's params, in the page's sort, with the viewer's token only when signed in. Each pill SHALL set existing list params:
 
 | Pill             | Params                                                                          |
 | ---------------- | ------------------------------------------------------------------------------- |
 | All              | none of the pill params                                                         |
 | Startups         | `startups=true` (Pre-seed through Series E, or membership source Venture Investment) |
 | Investment funds | `isFund=true`                                                                      |
-| Research teams   | `tags=DeSci\|BCI`                                                                  |
+| R&D focused      | `tags=DeSci\|BCI`                                                                  |
 | New this month   | `isRecent=true` (teams created in the last 30 days)                             |
 
-Choosing a pill SHALL first clear every pill param — `fundingStage`, `startups`, `isFund`, `investmentFocus`, `minTypicalCheckSize`, `maxTypicalCheckSize`, `tags`, `isRecent` — then set its own. `startups=true` keeps a team at Pre-seed, Seed, Series A, Series B, Series C, Series D or Series E, or a team whose membership source is Venture Investment, and the list's visibility rules still leave out an inactive or hidden team. A funding-stage choice in the rail stays the stages only and does not press Startups. Frontier Tech alone does not qualify a team for Research teams. Investment focus and check size are cleared because the rail applies them to funds only. `searchBy`, sort, the Following tab and the other rail filters SHALL stay. Pressing the pressed pill SHALL return to All. A pill is pressed when the set pill params are exactly its own (`fundingStage` and `tags` compared as sets, in any order); All is pressed when none is set; when some are set but match no pill, no pill is pressed. The pills and cards SHALL not show until the page's filters have been read from the URL. On the Following tab there are no pills, cards or header. New this month SHALL show only when its count is 2 or more, and SHALL stay hidden while its count is unknown (loading or failed), so it never flashes in and out. Hidden or unapproved teams do not count, because the count is the list total. With it hidden, an `isRecent=true` link still filters the list, but no pill is pressed and no header shows, as for params that match no pill.
+Choosing a pill SHALL first clear every pill param — `fundingStage`, `startups`, `isFund`, `investmentFocus`, `minTypicalCheckSize`, `maxTypicalCheckSize`, `tags`, `isRecent` — then set its own. `startups=true` keeps a team at Pre-seed, Seed, Series A, Series B, Series C, Series D or Series E, or a team whose membership source is Venture Investment, and the list's visibility rules still leave out an inactive or hidden team. A funding-stage choice in the rail stays the stages only and does not press Startups. Frontier Tech alone does not qualify a team for R&D focused. Investment focus and check size are cleared because the rail applies them to funds only. `searchBy`, sort, the Following tab and the other rail filters SHALL stay. Pressing the pressed pill SHALL return to All. A pill is pressed when the set pill params are exactly its own (`fundingStage` and `tags` compared as sets, in any order); All is pressed when none is set; when some are set but match no pill, no pill is pressed. The pills and cards SHALL not show until the page's filters have been read from the URL. On the Following tab there are no pills, cards or header. New this month SHALL show only when its count is 2 or more, and SHALL stay hidden while its count is unknown (loading or failed), so it never flashes in and out. Hidden or unapproved teams do not count, because the count is the list total. With it hidden, an `isRecent=true` link still filters the list, but no pill is pressed and no header shows, as for params that match no pill.
 
 #### Scenario: Switching pills
 
 - **GIVEN** `/teams?isFund=true&minTypicalCheckSize=10&searchBy=lab` with Investment funds pressed
-- **WHEN** the viewer presses Research teams
+- **WHEN** the viewer presses R&D focused
 - **THEN** the URL has `searchBy=lab&tags=DeSci|BCI` and no `isFund` or check size
 
 #### Scenario: Rail tags in another order
 
 - **GIVEN** the viewer checks BCI and DeSci in the rail's Tags
 - **WHEN** the pills render
-- **THEN** Research teams is pressed
+- **THEN** R&D focused is pressed
 
 #### Scenario: Few new teams
 
@@ -159,7 +159,7 @@ Choosing a pill SHALL first clear every pill param — `fundingStage`, `startups
 
 ### Requirement: Teams collection cards at rest
 
-When no list filter and no search is set (sort, page, the Following tab and URL params the list does not track do not count), the page SHALL show three cards above the list: Startups, Investment funds and Research teams, with the same cover, panel, count and "See all" as the Members cards. The card SHALL NOT show a subtitle. Each card SHALL list the first 3 teams from `/v1/teams-search` with the pill's params, `limit=3` and the page's sort, each with its logo (or the default team logo), name and its first two industry tags joined with " · ", linking to `/teams/<uid>`. "See all" and a press anywhere on the card outside a team link SHALL apply that card's pill. While a card's preview has not arrived, placeholders SHALL hold the count and the three rows, each row a rounded square and two lines in the row's own size. If the preview fails, the count and the rows SHALL stay empty; the title and See all stay. An "All teams N" heading (N = the list total) SHALL sit between the cards and the list, at rest only. Any filter, search or pill SHALL hide the cards. The team grid SHALL fill the content width so its edges line up with the pills and cards.
+When no list filter and no search is set (sort, page, the Following tab and URL params the list does not track do not count), the page SHALL show three cards above the list: Startups, Investment funds and R&D focused, with the same cover, panel, count and "See all" as the Members cards. The card SHALL NOT show a subtitle. Each card SHALL list the first 3 teams from `/v1/teams-search` with the pill's params, `limit=3` and the page's sort, each with its logo (or the default team logo), name and its first two industry tags joined with " · ", linking to `/teams/<uid>`. "See all" and a press anywhere on the card outside a team link SHALL apply that card's pill. While a card's preview has not arrived, placeholders SHALL hold the count and the three rows, each row a rounded square and two lines in the row's own size. If the preview fails, the count and the rows SHALL stay empty; the title and See all stay. An "All teams N" heading (N = the list total) SHALL sit between the cards and the list, at rest only. Any filter, search or pill SHALL hide the cards. The team grid SHALL fill the content width so its edges line up with the pills and cards.
 
 #### Scenario: See all
 
@@ -199,7 +199,7 @@ A search or pill with no match SHALL show the existing empty result under the se
 
 #### Scenario: No match
 
-- **GIVEN** the Research teams pill is pressed
+- **GIVEN** the R&D focused pill is pressed
 - **WHEN** the viewer searches for a name no research team has
 - **THEN** the pills stay and the list shows the empty result
 

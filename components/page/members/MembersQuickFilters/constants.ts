@@ -40,7 +40,7 @@ export const COLLECTION_HEADINGS: Record<CollectionKey, SummaryHeading> = {
   investors: { title: 'Investors', description: 'Members with an investor profile' },
   researchers: {
     title: 'Researchers',
-    description: 'Researchers, scientists, professors, and members of research teams',
+    description: 'People with a current researcher, scientist, or professor role',
   },
 };
 

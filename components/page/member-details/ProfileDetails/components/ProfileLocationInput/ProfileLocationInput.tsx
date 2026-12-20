@@ -22,7 +22,9 @@ interface Props {
 export const ProfileLocationInput = ({ member }: Props) => {
   const { setValue, watch } = useFormContext<TEditProfileForm>();
   const { country, city, state } = watch();
-  const hasPlaaAccess = member.rbac.effectivePermissions.some(({ code }) => PLAA_PERMISSIONS.includes(code));
+  const hasPlaaAccess = Boolean(
+    member.rbac?.effectivePermissions?.some(({ code }) => PLAA_PERMISSIONS.includes(code)),
+  );
 
   return (
     <div className={s.root}>

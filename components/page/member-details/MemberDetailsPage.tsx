@@ -219,7 +219,11 @@ const MemberDetails = ({ memberId, serverMember, serverMemberEvents }: MemberDet
       isJobAspirant: jobAspirant,
     });
     const isInvestorOnly =
-      isNewInvestor || member.rbac.policies?.every((p: { role: string }) => p.role.toLowerCase() === 'investor');
+      isNewInvestor ||
+      Boolean(
+        member.rbac?.policies?.length &&
+          member.rbac.policies.every((p: { role: string }) => p.role.toLowerCase() === 'investor'),
+      );
     /* Signed in, and nothing else. Who may actually see a CV is `assertCanView`'s
        answer, which arrives with the query. */
     const showCvSection = isLoggedIn;

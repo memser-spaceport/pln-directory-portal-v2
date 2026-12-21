@@ -35,6 +35,11 @@
     padding-inline: 12px;
     /* Under a rail longer than the profile. The profile keeps its 40px: 24px here and 16px of its own. */
     padding-bottom: 24px;
+    /* The team name shows whole in the narrower header: up to two lines, the badges under it when they do not fit
+       beside it. A word breaks only when it is wider than the header; without that it pushes the buttons off the card. */
+    --team-name-lines: 2;
+    --team-name-break: anywhere;
+    --team-badges-wrap: wrap;
 
     .mainCol {
       flex-shrink: 1;

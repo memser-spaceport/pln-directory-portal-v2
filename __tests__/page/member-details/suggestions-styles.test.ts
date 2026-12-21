@@ -79,6 +79,21 @@ describe('nothing sticks out of the narrowed column', () => {
   });
 });
 
+it('the team name beside the rail takes two lines, with the badges under it when they do not fit', () => {
+  const header = css('components/page/team-details/TeamDetails/TeamDetails.module.scss');
+  const layout = css('app/teams/[id]/TeamProfileLayout.module.scss');
+
+  // Without suggestions nothing sets the variables: one line, as before.
+  expect(header).toMatch(/(^|})\.teamName{[^}]*-webkit-line-clamp:var\(--team-name-lines, ?1\)/);
+  expect(header).toMatch(/(^|})\.teamName{[^}]*overflow-wrap:var\(--team-name-break, ?normal\)/);
+  expect(header).toMatch(
+    /@media[^{]*min-width: ?640px[^{]*{\.nameAndActions{flex-wrap:var\(--team-badges-wrap, ?nowrap\);gap:6px 8px}/,
+  );
+  for (const variable of ['--team-name-lines: ?2', '--team-name-break: ?anywhere', '--team-badges-wrap: ?wrap']) {
+    expect(layout).toMatch(new RegExp(`${FROM_960}\\.withSuggestions{[^}]*${variable}[;}]`));
+  }
+});
+
 it('the member card has 16px around it in the rail, except under the Back button and at the end', () => {
   const page = css('app/members/[id]/page.module.scss');
 
@@ -89,7 +104,7 @@ it('the member card has 16px around it in the rail, except under the Back button
 it('a team rail taller than the profile ends 24px above the end of the page', () => {
   const layout = css('app/teams/[id]/TeamProfileLayout.module.scss');
 
-  expect(layout).toMatch(new RegExp(`${FROM_960}\\.withSuggestions{padding-inline:12px;padding-bottom:24px}`));
+  expect(layout).toMatch(new RegExp(`${FROM_960}\\.withSuggestions{padding-inline:12px;padding-bottom:24px[;}]`));
   // 40px under the profile, as without suggestions.
   expect(layout).toMatch(new RegExp(`${FROM_960}\\.withSuggestions \\.mainCol{[^}]*padding-bottom:16px}`));
 });

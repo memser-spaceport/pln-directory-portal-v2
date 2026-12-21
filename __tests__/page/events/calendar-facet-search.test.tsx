@@ -932,6 +932,15 @@ describe('a double tap on a row', () => {
     expect(screen.getByRole('radio', { name: /Anyone with the link/ })).toBeChecked();
   });
 
+  it('a second tap straight on the "Anyone with the link" input still saves Private', async () => {
+    await pickNewYork();
+    name('NYC');
+    tap(screen.getByRole('radio', { name: /Anyone with the link/ }));
+    // jsdom leaves no radio checked after a cancelled click (a browser restores Private), so read the state: saved.
+    await save();
+    expect(api.createEventCalendar.mock.calls[0][0]).toMatchObject({ visibility: 'PRIVATE' });
+  });
+
   it('works again at the same spot after 500 ms', async () => {
     await pickNewYork();
     await wait(500);

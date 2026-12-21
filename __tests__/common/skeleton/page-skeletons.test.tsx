@@ -34,9 +34,6 @@ jest.mock('@/components/page/teams/TeamList/components/TeamsMobileFilters', () =
 jest.mock('@/components/page/teams/TeamsScopeTabs', () => ({ TeamsScopeTabs: () => null }));
 jest.mock('@/components/page/teams/TeamsSearch', () => ({ TeamsSearch: () => null }));
 jest.mock('@/components/page/teams/TeamsQuickFilters', () => ({ TeamsQuickFilters: () => null }));
-jest.mock('@/components/page/DirectoryCollections/hooks/useCanSeeDirectoryCollections', () => ({
-  useCanSeeDirectoryCollections: () => false,
-}));
 jest.mock('@/analytics/teams.analytics', () => ({ useTeamAnalytics: () => new Proxy({}, { get: () => jest.fn() }) }));
 
 // LAB-3658: one page-shaped skeleton per page, in the three places it shows: the route's loading.tsx, the slow filter

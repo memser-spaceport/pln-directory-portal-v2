@@ -7,7 +7,6 @@ import { IUserInfo } from '@/types/shared.types';
 import { PAGE_ROUTES, VIEW_TYPE_OPTIONS } from '@/utils/constants';
 import { getAnalyticsTeamInfo, getAnalyticsUserInfo, triggerLoader } from '@/utils/common.utils';
 import { useTeamAnalytics } from '@/analytics/teams.analytics';
-import { useCanSeeDirectoryCollections } from '@/components/page/DirectoryCollections/hooks/useCanSeeDirectoryCollections';
 import InfiniteScroll from 'react-infinite-scroll-component';
 
 import { TeamAddCard } from './components/TeamAddCard';
@@ -65,7 +64,6 @@ export function TeamList(props: TeamListProps) {
   } = props;
 
   const analytics = useTeamAnalytics();
-  const canSeeCollections = useCanSeeDirectoryCollections();
   const isFollowingOnly = searchParams.followingOnly === 'true';
   const isFollowingList = props.isFollowingList ?? isFollowingOnly;
 
@@ -92,7 +90,7 @@ export function TeamList(props: TeamListProps) {
       </div>
       <TeamsSearch className={s.mobileSearch} />
       <TeamsMobileFilters userInfo={userInfo} searchParams={searchParams} filterValues={filterValues} />
-      {canSeeCollections && !isFollowingOnly && <TeamsQuickFilters totalTeams={totalTeams} />}
+      {!isFollowingOnly && <TeamsQuickFilters totalTeams={totalTeams} />}
       {/* The cards and the empty state dim while a filter change loads, and a skeleton stands in when it is slow
           (LAB-3653); the search, the sheet and the pills above stay usable. The skeleton is the page's one (LAB-3658). */}
       <FilterResults skeleton={<TeamsResultsSkeleton />}>

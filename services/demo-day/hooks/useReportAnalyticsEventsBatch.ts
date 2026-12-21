@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { customFetch } from '@/utils/fetch-wrapper';
-import { TrackEventDto } from './useReportAnalyticsEvent';
+import { resolveOptionalAnalyticsAuthHeader, TrackEventDto } from './useReportAnalyticsEvent';
 
 /**
  * DTO for tracking multiple analytics events in batch
@@ -15,6 +15,7 @@ export interface AnalyticsEventsBatchData extends BatchTrackDto {}
 
 async function reportAnalyticsEventsBatch(data: BatchTrackDto): Promise<boolean> {
   const url = `${process.env.DIRECTORY_API_URL}/analytics/batch`;
+  const authHeader = await resolveOptionalAnalyticsAuthHeader();
 
   const response = await customFetch(
     url,
@@ -22,10 +23,11 @@ async function reportAnalyticsEventsBatch(data: BatchTrackDto): Promise<boolean>
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        ...authHeader,
       },
       body: JSON.stringify(data),
     },
-    false, // Analytics events typically don't require authentication
+    false, // Optional auth: attach token when signed in without triggering guest sign-out
   );
 
   if (!response?.ok) {

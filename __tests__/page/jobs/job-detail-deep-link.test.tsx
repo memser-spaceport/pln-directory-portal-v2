@@ -1,8 +1,20 @@
-import { renderHook, act } from '@testing-library/react';
+import { renderHook, act, waitFor } from '@testing-library/react';
 
 const mockFetchJobByUid = jest.fn();
 jest.mock('@/services/jobs/jobs.service', () => ({
   fetchJobByUid: (...args: unknown[]) => mockFetchJobByUid(...args),
+}));
+
+const mockFetchSubmissions = jest.fn();
+jest.mock('@/services/jobs/job-submissions', () => ({
+  ...jest.requireActual('@/services/jobs/job-submissions'),
+  fetchSubmissions: (...args: unknown[]) => mockFetchSubmissions(...args),
+}));
+
+let mockSearch = '';
+jest.mock('next/navigation', () => ({
+  ...jest.requireActual('next/navigation'),
+  useSearchParams: () => new URLSearchParams(mockSearch),
 }));
 
 import { useJobDetailDeepLink } from '@/components/page/jobs/hooks/useJobDetailDeepLink';
@@ -27,15 +39,20 @@ const search = () => new URL(window.location.href).search;
 
 const setUrl = (url: string) => window.history.replaceState({}, '', url);
 
-const render = (enabled: boolean, flow: Flow = IDLE) =>
-  renderHook(({ f }: { f: Flow }) => useJobDetailDeepLink({ enabled, groups: [], isLoading: false, flow: f }), {
-    initialProps: { f: flow },
-  });
+const render = (enabled: boolean, flow: Flow = IDLE, isLoggedIn = true) =>
+  renderHook(
+    ({ f }: { f: Flow }) => useJobDetailDeepLink({ enabled, isLoggedIn, groups: [], isLoading: false, flow: f }),
+    {
+      initialProps: { f: flow },
+    },
+  );
 
 beforeEach(() => {
   openDetail.mockClear();
   closeFlow.mockClear();
-  mockFetchJobByUid.mockClear();
+  mockFetchJobByUid.mockReset();
+  mockFetchSubmissions.mockReset();
+  mockSearch = '';
   setUrl('/teams/team-1');
 });
 
@@ -115,5 +132,62 @@ describe('useJobDetailDeepLink when enabled', () => {
 
     expect(result.current).not.toBe(IDLE);
     expect(result.current.state).toBe(IDLE.state);
+  });
+});
+
+describe('LAB-3698: a link to a job the board has not loaded', () => {
+  const inReview = {
+    uid: 'sub-1',
+    submissionUid: 'sub-1',
+    jobOpeningUid: null,
+    teamUid: 'team-1',
+    teamName: 'Acme',
+    title: 'Engineer',
+    status: 'IN_REVIEW',
+    roleCategory: 'Engineering',
+    location: ['Lisbon'],
+  };
+
+  const openLink = (uid: string) => {
+    mockSearch = `job=${uid}`;
+    setUrl(`/jobs?job=${uid}`);
+  };
+
+  it('opens a job in review for a viewer who can read it, and keeps the param', async () => {
+    openLink('sub-1');
+    mockFetchJobByUid.mockResolvedValue(null);
+    mockFetchSubmissions.mockResolvedValue([inReview]);
+    render(true);
+
+    await waitFor(() => expect(openDetail).toHaveBeenCalled());
+    expect(openDetail.mock.calls[0][0]).toMatchObject({
+      teamName: 'Acme',
+      role: { uid: 'sub-1', listing: { status: 'IN_REVIEW' } },
+    });
+    expect(mockFetchSubmissions).toHaveBeenCalledWith({ status: 'IN_REVIEW' });
+    expect(search()).toBe('?job=sub-1');
+  });
+
+  it('drops the param when the job is in no list the viewer can read', async () => {
+    openLink('sub-2');
+    mockFetchJobByUid.mockResolvedValue(null);
+    mockFetchSubmissions.mockResolvedValue([inReview]);
+    render(true);
+
+    await waitFor(() => expect(search()).toBe(''));
+    expect(openDetail).not.toHaveBeenCalled();
+  });
+
+  it('asks for no private rows when signed out, or when the job is live', async () => {
+    openLink('sub-1');
+    mockFetchJobByUid.mockResolvedValue(null);
+    render(true, IDLE, false);
+    await waitFor(() => expect(search()).toBe(''));
+
+    openLink('role-1');
+    mockFetchJobByUid.mockResolvedValue({ team, roles: [role], totalRoles: 1 });
+    render(true);
+    await waitFor(() => expect(openDetail).toHaveBeenCalled());
+    expect(mockFetchSubmissions).not.toHaveBeenCalled();
   });
 });

@@ -26,12 +26,12 @@ The Members list SHALL have one search field, named "Search members", next to "M
 
 A row of pills SHALL sit under the toolbar: All, Founders, Investors, Researchers, New this month. The page SHALL NOT show a PL Staff pill or card. One pill at most is pressed. Each pill except All SHALL show its count: the `total` of `/v1/members-search` for that pill's params, with the viewer's token. Each pill SHALL set these params:
 
-| Pill           | Params                                          |
-| -------------- | ----------------------------------------------- |
-| All            | none of the pill params                         |
-| Founders       | `collection=founders`                           |
-| Investors      | `collection=investors`                          |
-| Researchers    | `collection=researchers`                        |
+| Pill           | Params                                                                                |
+| -------------- | ------------------------------------------------------------------------------------- |
+| All            | none of the pill params                                                               |
+| Founders       | `collection=founders`                                                                 |
+| Investors      | `collection=investors`                                                                |
+| Researchers    | `collection=researchers`                                                              |
 | New this month | `isRecent=true` (approved members created in the last 30 days, without Job Aspirants) |
 
 The API owns who is in each `collection`. Researchers match only members with a current `researcher`, `scientist` or `professor` role, leaving out roles that describe market or marketing research, current Protocol Labs staff, and members whose only match is a team tag (including DeSci, BCI or Frontier Tech). An old `collection=plStaff` link still filters the list and presses no pill. PL Staff members stay in All. Founders and Investors still leave them out. Choosing a pill SHALL first clear every pill param — `collection`, `roles`, `isInvestor`, `investorType`, `minTypicalCheckSize`, `maxTypicalCheckSize`, `investmentFocus`, `isRecent` — then set its own. The investor details and `roles` are cleared because a rail filter of those kinds must not stay on under a group. `search`, sort, view type and the other rail filters SHALL stay, except a filter the new pill's rail does not offer (see "Filters that fit each collection"), which SHALL be removed. Pressing the pressed pill SHALL return to All. A Founders, Investors or Researchers pill and its card SHALL not show when that group's count is 0. They SHALL stay shown while the count is unknown. The pressed pill SHALL follow the params: a pill is pressed when the pill params are exactly its own; All is pressed when none is set; when some are set but match no pill, no pill is pressed. A rail Roles filter SHALL press no pill. The pills and cards SHALL not show until the page's filters have been read from the URL, so they never show a state the list does not have. New this month SHALL show only when its count is 2 or more (as on Teams), and SHALL stay hidden while its count is unknown (loading or failed), so it never flashes in and out. With it hidden, an `isRecent=true` link still filters the list, but no pill is pressed and no header shows, as for params that match no pill.
@@ -63,13 +63,13 @@ The API owns who is in each `collection`. Researchers match only members with a 
 #### Scenario: Empty group
 
 - **GIVEN** `collection=researchers` matches no listed member
-- **WHEN** an admin opens `/members`
+- **WHEN** a viewer opens `/members`
 - **THEN** the Researchers pill and card do not show, and the other groups that have members do
 
 #### Scenario: Few new members
 
 - **GIVEN** fewer than 2 members joined in the last 30 days
-- **WHEN** an admin opens `/members?isRecent=true`
+- **WHEN** a viewer opens `/members?isRecent=true`
 - **THEN** the list shows those members, the New this month pill does not show, no pill is pressed and no header shows
 
 #### Scenario: Clear All
@@ -82,11 +82,11 @@ The API owns who is in each `collection`. Researchers match only members with a 
 
 The filter rail (desktop and the mobile filter sheet) SHALL offer only the filters of the chosen collection (LAB-3630), in this order:
 
-| Collection | Filters |
-| --- | --- |
-| Founders (`collection=founders`) | Topics, Office Hours, Show PortCo founders |
-| Investors (`collection=investors`) | Investment Focus, Investor type, Typical Check Size |
-| Researchers (`collection=researchers`) | Team focus area, Topics |
+| Collection                                            | Filters                                                                       |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Founders (`collection=founders`)                      | Topics, Office Hours, Show PortCo founders                                    |
+| Investors (`collection=investors`)                    | Investment Focus, Investor type, Typical Check Size                           |
+| Researchers (`collection=researchers`)                | Team focus area, Topics                                                       |
 | All, New this month, an old `collection=plStaff` link | Office Hours, Topics, Roles, Portfolio, Investors (with "Show all Investors") |
 
 Topics matches skills, experience and Office Hours interests. Office Hours and Show PortCo founders keep their access rules: a viewer without that access does not see them. Investors SHALL NOT offer "Show all Investors". Researchers SHALL NOT offer funding or investor filters. With Founders, Investors or Researchers chosen, the rail SHALL start with "Filters for <collection>", so the viewer can tell which collection the filters affect. A link whose filters the collection's rail does not offer (e.g. `?collection=investors&topics=AI`) SHALL open without them: the URL is replaced, with no new history entry, so no hidden filter narrows the list.
@@ -161,15 +161,15 @@ The Impact order (`sort=impact:desc`, LAB-3573) was withdrawn after stakeholder 
 - **WHEN** the viewer chooses Default
 - **THEN** the `sort` param is removed and the list returns to Default order
 
-### Requirement: Members collections are for directory admins
+### Requirement: Members collections are for every viewer
 
-The pills, the collection cards, the "All members N" heading and the collection header SHALL show only to viewers with the `directory.admin.full` permission (`currentUser.rbac.effectivePermissions`), in every environment, while the groups roll out. Other viewers SHALL see the sort. They SHALL see no search field, pills, cards, "All members" heading or collection header, and no pill count, card preview or stats request SHALL be made for them. An `isRecent=true` link SHALL still filter the list for every viewer.
+The pills, the collection cards, the "All members N" heading and the collection header SHALL show to every viewer of `/members`, signed in or not. Search SHALL stay under "Search sits by the page title": a viewer without `directory.admin.full` SHALL see no search field.
 
 #### Scenario: Viewer without admin access
 
 - **GIVEN** a signed-in viewer without `directory.admin.full`
 - **WHEN** they open `/members`
-- **THEN** no search field, pills, cards, "All members" heading or collection header show, and no preview or stats request is sent
+- **THEN** the pills and collection cards show, and no search field shows
 
 ### Requirement: Loader while the list loads
 
@@ -177,13 +177,13 @@ From the moment the viewer changes a pill, a collection card, a rail filter, the
 
 #### Scenario: Pill pressed
 
-- **GIVEN** an admin on `/members` with the unfiltered list
+- **GIVEN** a viewer on `/members` with the unfiltered list
 - **WHEN** they press Investors, the URL is written 700ms later, and the investors list arrives within 400ms of that
 - **THEN** the Investors pill is pressed at once, the old cards dim until the list arrives, then the investors fade in with their header, and no skeleton shows
 
 #### Scenario: Header waits for the list
 
-- **GIVEN** an admin on `/members` with the Founders list and its header
+- **GIVEN** a viewer on `/members` with the Founders list and its header
 - **WHEN** they press Investors
 - **THEN** the "Founders" header stays over the dimmed founders until the investors list arrives, and then the "Investors" header shows with it
 

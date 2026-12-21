@@ -23,7 +23,7 @@ interface Props {
 }
 
 export function TeamProjects(props: Props) {
-  const { team, projects = [] } = props;
+  const { team, projects = [], isLoggedIn } = props;
 
   const { currentUser } = useCurrentUserStore();
 
@@ -31,6 +31,12 @@ export function TeamProjects(props: Props) {
   const [projectToEdit, setProjectToEdit] = useState<IFormatedTeamProject>();
 
   if (isEmpty(projects) && team?.isFund && !isTeamLeaderOrAdmin(currentUser, team?.id)) {
+    return null;
+  }
+
+  /* Signed out, an empty section was only "Add projects associated with this team." for someone who cannot add any,
+     the same on every such team (LAB-3609). `isLoggedIn` is the server's answer, so the server HTML agrees. */
+  if (isEmpty(projects) && !isLoggedIn) {
     return null;
   }
 

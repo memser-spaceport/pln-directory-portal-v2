@@ -48,7 +48,7 @@ The server HTML of a member profile SHALL contain only what a signed-out visitor
 
 ### Requirement: Contact details follow the member's visibility switch
 
-An approved signed-in member SHALL see another member's email, LinkedIn, Telegram, GitHub, Discord, X, Bluesky, and GitHub projects when that member's visibility switch is on. A contact flag that was never saved SHALL count as on. When the switch is off, those values SHALL be omitted for other members. Signed-out visitors SHALL keep the blurred panel, and those values SHALL stay out of the public HTML. A Job Aspirant SHALL get no contact section on someone else's profile. Office hours SHALL stay outside this switch.
+An approved signed-in member SHALL see another member's email, LinkedIn, Telegram, GitHub, Discord, X, Bluesky, and GitHub projects when that member's visibility switch is on. A contact flag that was never saved SHALL count as on. When the switch is off, those values SHALL be omitted for other members. Signed-out visitors SHALL get a login prompt in place of the panel, and those values SHALL stay out of the public HTML. A Job Aspirant SHALL get no contact section on someone else's profile. Office hours SHALL stay outside this switch.
 
 #### Scenario: Switch on, including flags that were never saved
 
@@ -61,6 +61,56 @@ An approved signed-in member SHALL see another member's email, LinkedIn, Telegra
 - **GIVEN** a member whose contact flags are false
 - **WHEN** an approved signed-in member opens that profile
 - **THEN** the email, LinkedIn, Telegram, GitHub, Discord, X, Bluesky, and GitHub projects are omitted
+
+### Requirement: One short login prompt on a signed-out member profile
+
+A signed-out visitor on a member profile SHALL see one login prompt, in one short line, where the contact panel is for signed-in viewers: "Login to see <name>'s full profile." The page SHALL have no Contact Details heading, no blurred contact teaser and no "Login for access" button, in the server HTML or after it loads. Signed-in viewers SHALL see the contact panel as before, with no login prompt.
+
+#### Scenario: Signed-out visitor
+
+- **GIVEN** a member named Ada Lovelace
+- **WHEN** a client without cookies requests `/members/<uid>`
+- **THEN** the HTML contains "Login to see Ada Lovelace's full profile." once
+- **AND** it contains neither "limited profile", "Contact Details" nor "Login for access"
+
+#### Scenario: Signed-in member who is not approved
+
+- **GIVEN** a signed-in member whose status is not `APPROVED`
+- **WHEN** they open another member's profile
+- **THEN** they see the Contact Details panel with the blurred teaser, as before, and no login prompt
+
+### Requirement: No empty Projects section for a signed-out visitor on a team
+
+On a team with no projects, a signed-out visitor SHALL get no Projects section, in the server HTML or after it loads, so no "Add projects associated with this team." prompt. A team with projects SHALL keep the section for every viewer. Signed-in viewers SHALL see the empty section as before, with its prompt, and a team lead or directory admin with Add New.
+
+#### Scenario: Signed-out visitor, team with no projects
+
+- **GIVEN** a team with no projects
+- **WHEN** a client without cookies requests `/teams/<uid>`
+- **THEN** the HTML has no Projects heading and no "Add projects associated with this team."
+
+#### Scenario: Signed-in member, team with no projects
+
+- **GIVEN** a team with no projects
+- **WHEN** a signed-in member opens it
+- **THEN** they see the Projects section with "Add projects associated with this team.", as before
+
+### Requirement: Each team member once in the team page HTML
+
+A team page SHALL have each member's card and link once in its HTML, for every viewer. The Members section shows the first three members. Until "Show All Members" is first pressed, its closed dialog SHALL hold only the other members, with no title or search. Once pressed, the dialog SHALL show every member with its title and search, as before.
+
+#### Scenario: Team with nine members, fetched without JavaScript
+
+- **GIVEN** a team with nine members
+- **WHEN** a client without cookies requests `/teams/<uid>`
+- **THEN** the HTML links to each of the nine members once
+- **AND** "Members (9)" is in it once
+
+#### Scenario: Visitor opens the full list
+
+- **GIVEN** a team with nine members
+- **WHEN** a visitor presses "Show All Members"
+- **THEN** the dialog shows "Members (9)", the search and all nine members
 
 ### Requirement: An unknown profile answers "not found"
 

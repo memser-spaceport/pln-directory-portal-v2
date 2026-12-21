@@ -1,7 +1,7 @@
 'use client';
 
 import isEmpty from 'lodash/isEmpty';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { IMember } from '@/types/members.types';
@@ -49,11 +49,16 @@ export function TeamMembersView(props: Props) {
   const analytics = useTeamAnalytics();
   const router = useRouter();
   const allMembersRef = useRef<HTMLDialogElement>(null);
+  /* The closed dialog is in the server HTML as well, so with the full list in it the members the section shows were in
+     the page twice (LAB-3609). Until it is first opened it holds only the rest, so each member, and each link to them,
+     is in the HTML once. */
+  const [allMembersOpened, setAllMembersOpened] = useState(false);
 
   // LAB-3398 R7: team leads and admins see Add New and Invite team member in the Members section.
   const hasEditAccess = isTeamLeaderOrAdmin(userInfo, team?.id);
 
   const onSeeAllClickHandler = () => {
+    setAllMembersOpened(true);
     allMembersRef?.current?.showModal();
     analytics.onTeamDetailSeeAllMemberClicked(getAnalyticsTeamInfo(team), getAnalyticsUserInfo(userInfo));
   };
@@ -118,7 +123,9 @@ export function TeamMembersView(props: Props) {
 
       <Modal modalRef={allMembersRef} onClose={onCloseModal}>
         <AllMembers
-          members={members}
+          key={allMembersOpened ? 'all' : 'rest'}
+          members={allMembersOpened ? members : members.slice(MEMBERS_TO_SHOW)}
+          listOnly={!allMembersOpened}
           teamId={teamId || ''}
           hasEditAccess={hasEditAccess}
           onCardClick={onMemberClickHandler}

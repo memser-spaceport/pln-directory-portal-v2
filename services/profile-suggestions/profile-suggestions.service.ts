@@ -14,8 +14,19 @@ export interface SuggestedItem {
 
 const MAX_ITEMS = 3;
 
-/** The page waits for this read, so a slow answer costs the card, not the profile. */
-export const SUGGESTIONS_TIMEOUT_MS = 1500;
+/** How long a page may wait for suggestions once everything else it reads is there. */
+export const SUGGESTIONS_EXTRA_WAIT_MS = 1500;
+
+/** The longest the request may run, however slow the page's other reads are. */
+export const SUGGESTIONS_MAX_WAIT_MS = 8000;
+
+/** A suggestions request that runs beside the page's other reads. */
+export interface SuggestionsRead {
+  /** Call when the other reads are done: the list, or an empty one after the extra wait. Never rejects. */
+  take: () => Promise<SuggestedItem[]>;
+  /** Ends the request when nobody will read it. No effect once the list is taken. */
+  drop: () => void;
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -35,12 +46,12 @@ function toItem(value: unknown): SuggestedItem | null {
  * the card. On the team page a throw would turn the whole profile into the error page. Never cached either, so one
  * failure can't hide the card from later visitors.
  */
-async function getSuggestions(path: 'members' | 'teams', uid: string): Promise<SuggestedItem[]> {
+async function fetchSuggestions(path: 'members' | 'teams', uid: string, signal: AbortSignal): Promise<SuggestedItem[]> {
   try {
     const response = await fetch(`${process.env.DIRECTORY_API_URL}/v1/${path}/${encodeURIComponent(uid)}/suggestions`, {
       method: 'GET',
       cache: 'no-store',
-      signal: AbortSignal.timeout(SUGGESTIONS_TIMEOUT_MS),
+      signal,
     });
     if (!response.ok) return [];
     const json: unknown = await response.json();
@@ -54,6 +65,32 @@ async function getSuggestions(path: 'members' | 'teams', uid: string): Promise<S
   }
 }
 
-export const getMemberSuggestions = (memberUid: string) => getSuggestions('members', memberUid);
+/**
+ * Starts the read without waiting for it. When the servers are busy the page's other reads are slow too, so the
+ * suggestions may use that time; a limit from the start of the page cost half the profiles their card in a crawl.
+ */
+function startSuggestions(path: 'members' | 'teams', uid: string): SuggestionsRead {
+  const controller = new AbortController();
+  /* `setImmediate` lets the server read its sockets once more before it gives up. After a long render of other pages
+     the timer is the first thing to run, ahead of an answer that arrived in the meantime. */
+  const stopAfter = (ms: number) => setTimeout(() => setImmediate(() => controller.abort()), ms);
 
-export const getTeamSuggestions = (teamUid: string) => getSuggestions('teams', teamUid);
+  const maxWait = stopAfter(SUGGESTIONS_MAX_WAIT_MS);
+  const list = fetchSuggestions(path, uid, controller.signal).finally(() => clearTimeout(maxWait));
+
+  return {
+    take: async () => {
+      const extraWait = stopAfter(SUGGESTIONS_EXTRA_WAIT_MS);
+      try {
+        return await list;
+      } finally {
+        clearTimeout(extraWait);
+      }
+    },
+    drop: () => controller.abort(),
+  };
+}
+
+export const startMemberSuggestions = (memberUid: string) => startSuggestions('members', memberUid);
+
+export const startTeamSuggestions = (teamUid: string) => startSuggestions('teams', teamUid);

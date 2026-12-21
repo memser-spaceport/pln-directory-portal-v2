@@ -23,7 +23,11 @@ import SelectedFocusAreas from '@/components/core/selected-focus-area';
 import TeamIrlContributions from '@/components/page/team-details/team-irl-contributions';
 import { TeamProfileEvents } from '@/components/page/team-details/TeamEventsSection';
 import { getTeamEventsPublic, type TeamEvents } from '@/services/events/profile-events.service';
-import { getTeamSuggestions, type SuggestedItem } from '@/services/profile-suggestions/profile-suggestions.service';
+import {
+  startTeamSuggestions,
+  type SuggestedItem,
+  type SuggestionsRead,
+} from '@/services/profile-suggestions/profile-suggestions.service';
 import { SHOW_EVENT_DRAWER } from '@/utils/event-drawer';
 import { BackButton } from '@/components/ui/BackButton';
 import React from 'react';
@@ -287,7 +291,7 @@ async function getPageData(teamId: string) {
   let followers: ITeamFollowersResponse | null = null;
   let openRoles: IJobTeamGroup | null = null;
   let teamEvents: TeamEvents | null = null;
-  let suggestedTeams: SuggestedItem[] = [];
+  let suggestions: SuggestionsRead | undefined;
 
   try {
     if (AIRTABLE_REGEX.test(teamId)) {
@@ -300,6 +304,9 @@ async function getPageData(teamId: string) {
       return { redirectTeamUid, team, members, hasProjectsEditAccess, teamProjectList, userInfo };
     }
 
+    // "Teams you might like" (LAB-3731), without a token. Read beside everything below and taken last.
+    suggestions = startTeamSuggestions(teamId);
+
     const [
       teamResponse,
       teamMembersResponse,
@@ -308,7 +315,6 @@ async function getPageData(teamId: string) {
       followersResponse,
       jobsResponse,
       teamEventsResponse,
-      suggestedTeamsResponse,
     ] = await Promise.all([
       getTeam(
         teamId,
@@ -342,8 +348,6 @@ async function getPageData(teamId: string) {
       // The Events section's past events, without a token (LAB-3219, design D5). Resolves `null` on any failure
       // rather than throwing, for the same reason as the jobs read above.
       SHOW_EVENT_DRAWER ? getTeamEventsPublic(teamId) : Promise.resolve(null),
-      // "Teams you might like" (LAB-3731), without a token. An empty list on any failure or after 1.5 s, never a throw.
-      getTeamSuggestions(teamId),
     ]);
     // The API answers a team with 403 only when it is hidden (`L0`) from this viewer: "Team is inactive" when logged
     // out, "Requestor does not have permission…" when logged in but neither the team's lead nor an admin. Either way
@@ -357,7 +361,6 @@ async function getPageData(teamId: string) {
     followers = followersResponse;
     openRoles = selectTeamOpenRoles(jobsResponse, teamId);
     teamEvents = teamEventsResponse;
-    suggestedTeams = suggestedTeamsResponse;
 
     if (isLoggedIn) {
       const allTeams = await getAllTeams(
@@ -421,6 +424,8 @@ async function getPageData(teamId: string) {
     if (hasProjectsEditAccess) {
       team.logoUid = team.logoUid;
     }
+    // Only the wait beyond the reads above is limited; an empty list on any failure, never a throw.
+    const suggestedTeams = await suggestions.take();
     return {
       team,
       members,
@@ -441,6 +446,9 @@ async function getPageData(teamId: string) {
     // A thrown lookup is a failure, not a missing team: it keeps the error page and its 200 (LAB-2922).
     isError = true;
     return { isError, team, isLoggedIn };
+  } finally {
+    // An error or a missing team returned above without the suggestions: end their request.
+    suggestions?.drop();
   }
 }
 

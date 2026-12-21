@@ -597,13 +597,25 @@ A member profile SHALL show "Profiles you might like" and a team profile "Teams 
 
 ### Requirement: No suggestions, no card
 
-With an empty list, the profile SHALL render as it does without the card: no title, no empty box, and no right column opened for it. An error, an answer of another shape, or no answer within 1.5 seconds SHALL count as an empty list, and SHALL NOT be cached.
+With an empty list, the profile SHALL render as it does without the card: no title, no empty box, and no right column opened for it. An error, an answer of another shape, or no answer in time SHALL count as an empty list, and SHALL NOT be cached. The page SHALL ask for the list beside its other server reads and stop waiting 1.5 seconds after the last of them, and 8 seconds after the start at the latest; it SHALL then end the request. A signed-in viewer's member page has no other server read, so it waits 1.5 seconds. When the profile itself cannot be read on the server, the page SHALL NOT wait for the list.
 
 #### Scenario: The suggestions API is down
 
 - **GIVEN** `GET /v1/teams/:uid/suggestions` fails or hangs
 - **WHEN** a visitor opens the team profile
 - **THEN** the profile renders without the card, not the error page
+
+#### Scenario: Busy servers
+
+- **GIVEN** a crawler loads many profiles at once, a profile's other reads take 3 seconds and its suggestions 4 seconds
+- **WHEN** the page renders for a signed-out visitor
+- **THEN** the HTML has the card with its links, 1 second later than without it
+
+#### Scenario: Only the suggestions are slow
+
+- **GIVEN** a profile's other reads take 0.2 seconds and the suggestions never answer
+- **WHEN** the page renders for a signed-out visitor
+- **THEN** it is ready after about 1.7 seconds, without the card
 
 ### Requirement: Where the suggestions card sits
 

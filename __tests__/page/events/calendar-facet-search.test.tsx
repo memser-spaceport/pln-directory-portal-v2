@@ -901,3 +901,82 @@ describe('room for the phone keyboard', () => {
     expect(content().className).toContain('searched');
   });
 });
+
+describe('a double tap on a row', () => {
+  const tap = (el: Element, at = { x: 100, y: 200 }, detail = 1) =>
+    fireEvent.click(el, { detail, clientX: at.x, clientY: at.y });
+  /** Picks New York with a tap, and leaves the list closed under the finger. */
+  async function pickNewYork() {
+    create();
+    await flush();
+    await search('Cities', 'new y');
+    tap(option(/New York/));
+  }
+
+  it('does not press the pill that lies under the row at the same spot', async () => {
+    await pickNewYork();
+    expect(pills('Cities')).toEqual(['+New York', 'Paris', 'Berlin', 'Lisbon']);
+    tap(pill('Cities', 'Lisbon'));
+    expect(pills('Cities')).toEqual(['+New York', 'Paris', 'Berlin', 'Lisbon']);
+    tap(pill('Cities', 'New York'));
+    expect(pills('Cities')).toEqual(['+New York', 'Paris', 'Berlin', 'Lisbon']);
+  });
+
+  it('guards the whole modal: the "Who can see it" option under the list too', async () => {
+    await pickNewYork();
+    // A finger lands on the label's text; the click on the label is what is ignored, so it never reaches the radio.
+    tap(screen.getByText('Anyone with the link'));
+    expect(screen.getByRole('radio', { name: /Private/ })).toBeChecked();
+    await wait(500);
+    tap(screen.getByText('Anyone with the link'));
+    expect(screen.getByRole('radio', { name: /Anyone with the link/ })).toBeChecked();
+  });
+
+  it('works again at the same spot after 500 ms', async () => {
+    await pickNewYork();
+    await wait(500);
+    tap(pill('Cities', 'Lisbon'));
+    expect(pills('Cities')).toEqual(['+New York', 'Paris', 'Berlin', '+Lisbon']);
+  });
+
+  it('guards for 500 ms from the pick, not from the ignored click', async () => {
+    await pickNewYork();
+    await wait(300);
+    tap(pill('Cities', 'Lisbon'));
+    expect(pills('Cities')).not.toContain('+Lisbon');
+    await wait(200);
+    tap(pill('Cities', 'Lisbon'));
+    expect(pills('Cities')).toContain('+Lisbon');
+  });
+
+  it('lets a quick tap 60 px away land', async () => {
+    await pickNewYork();
+    tap(pill('Cities', 'Lisbon'), { x: 100, y: 260 });
+    expect(pills('Cities')).toContain('+Lisbon');
+  });
+
+  it('never meets or sets the guard with a click of detail 0 (a key or a script)', async () => {
+    await pickNewYork();
+    tap(pill('Cities', 'Lisbon'), { x: 100, y: 200 }, 0);
+    expect(pills('Cities')).toContain('+Lisbon');
+  });
+
+  it('is not set by a pick with detail 0', async () => {
+    create();
+    await flush();
+    await search('Cities', 'new y');
+    tap(option(/New York/), { x: 100, y: 200 }, 0);
+    tap(pill('Cities', 'Lisbon'));
+    expect(pills('Cities')).toContain('+Lisbon');
+  });
+
+  it('is not set by an Enter pick', async () => {
+    create();
+    await flush();
+    await search('Cities', 'new y');
+    fireEvent.keyDown(field('Cities'), { key: 'Enter' });
+    expect(pills('Cities')[0]).toBe('+New York');
+    tap(pill('Cities', 'Lisbon'));
+    expect(pills('Cities')).toContain('+Lisbon');
+  });
+});

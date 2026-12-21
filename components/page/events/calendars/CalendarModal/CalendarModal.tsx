@@ -1,7 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useEventCalendarsAnalytics, filterCounts } from '@/analytics/event-calendars.analytics';
@@ -47,6 +47,13 @@ import s from './CalendarModal.module.scss';
 
 /** How many hosts show before "All N hosts" (the prototype's six busiest). */
 const HOSTS_SHOWN = 6;
+/**
+ * A double tap on a search row also presses what lies under it, because the first tap closes the list. A click this
+ * soon (ms) and this close (px) to a click that picked a row is that second tap. Not `event.detail`: iOS may send 1
+ * for both.
+ */
+const DOUBLE_TAP_MS = 500;
+const DOUBLE_TAP_PX = 24;
 
 /** What the API said, when it says something a person can act on (a 400's one line); else our own line. */
 function errorLine(error: unknown, fallback: string) {
@@ -98,6 +105,8 @@ export function CalendarModal({
   const [found, setFound] = useState<Record<SearchFacet, string[]>>({ city: [], host: [] });
   const [searched, setSearched] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
+  /** The click that last picked a search row: when and where. Set once per pick, never extended. */
+  const lastPick = useRef<{ at: number; x: number; y: number } | null>(null);
 
   // A press on the backdrop clears a search's text before its click arrives, and the click would then close the modal.
   // So the press notes whether a search was open, and the one close that follows it is skipped: the next press closes.
@@ -159,6 +168,18 @@ export function CalendarModal({
     if (includesIgnoringCase(filters[key], value)) return;
     toggle(key, value);
     setFound((f) => ({ ...f, [key]: uniqueIgnoringCase([value, ...f[key]]) }));
+  };
+
+  const ignoreSecondTap = (event: MouseEvent) => {
+    const last = lastPick.current;
+    if (!last || event.detail === 0) return;
+    if (
+      Date.now() - last.at < DOUBLE_TAP_MS &&
+      Math.hypot(event.clientX - last.x, event.clientY - last.y) <= DOUBLE_TAP_PX
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
   };
 
   const count = calendarUpcoming(items, filters, todayIso).count;
@@ -265,7 +286,11 @@ export function CalendarModal({
         picked={filters[key]}
         text={search[key]}
         onTextChange={(text) => setSearch((current) => ({ ...current, [key]: text }))}
-        onPick={(name) => pickFound(key, name)}
+        onPick={(name, click) => {
+          // Detail 0 is a key or a script, not a finger.
+          if (click && click.detail > 0) lastPick.current = { at: Date.now(), x: click.clientX, y: click.clientY };
+          pickFound(key, name);
+        }}
         scroller={scroller}
       />
       <div className={s.underSearch}>
@@ -302,6 +327,7 @@ export function CalendarModal({
           <div
             ref={scroller}
             className={clsx(m.content, s.content, searched && s.searched)}
+            onClickCapture={ignoreSecondTap}
             onFocus={(event) => {
               if ((event.target as HTMLElement).dataset.facetSearch) setSearched(true);
             }}

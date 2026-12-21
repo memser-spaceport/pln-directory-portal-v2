@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import {
   type FocusEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type RefObject,
   useEffect,
   useId,
@@ -63,8 +64,11 @@ interface Props {
   picked: string[];
   text: string;
   onTextChange: (text: string) => void;
-  /** A row was picked, by its name. Text that is not picked never leaves this component. */
-  onPick: (name: string) => void;
+  /**
+   * A row was picked, by its name. Text that is not picked never leaves this component. A pick by a click passes the
+   * click, so the modal can guard what lies under it; Enter passes none.
+   */
+  onPick: (name: string, click?: MouseEvent) => void;
   /** What scrolls around the field: it moves so the whole dropdown shows. */
   scroller: RefObject<HTMLElement | null>;
 }
@@ -149,10 +153,10 @@ export function CalendarFacetSearch({ facet, id, items, picked, text, onTextChan
     if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) clear();
   };
 
-  const pick = (name: string) => {
+  const pick = (name: string, click?: MouseEvent) => {
     clear();
     if (!includesIgnoringCase(picked, name)) setAdded(`${name} added`);
-    onPick(name);
+    onPick(name, click);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -289,7 +293,7 @@ export function CalendarFacetSearch({ facet, id, items, picked, text, onTextChan
                     data-active={index === activeIndex || undefined}
                     // A real move only: a key that scrolls a row under a resting pointer must keep its own row lit.
                     onMouseMove={() => setActive(row.key)}
-                    onClick={() => pick(row.name)}
+                    onClick={(event) => pick(row.name, event)}
                   >
                     {row.picture ? (
                       <>

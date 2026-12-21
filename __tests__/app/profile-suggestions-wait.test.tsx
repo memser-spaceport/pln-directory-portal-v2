@@ -72,9 +72,11 @@ function suggested(node: ReactNode): string[] {
 }
 
 type Page = (props: unknown) => Promise<ReactNode>;
-const STEP = 50;
+const STEP = 10;
+/** The reads fail at 300 ms; giving up on the suggestions may take a turn of the event loop, which is one step here. */
+const NO_WAIT = 300 + STEP;
 
-/** Runs the page to its end and says when it was ready, on the fake clock, to the nearest 50 ms. */
+/** Runs the page to its end and says when it was ready, on the fake clock, to the nearest 10 ms. */
 async function open(Page: Page, id = 'uid-1') {
   let end: { page?: ReactNode; error?: unknown } | undefined;
   void Page({ params: Promise.resolve({ id }), searchParams: Promise.resolve({}) }).then(
@@ -189,7 +191,10 @@ describe.each<[string, Page, Record<string, unknown>, Others]>([
     othersAfter(300, value);
     suggestionsAfter(NEVER);
 
-    expect(await open(Page)).toMatchObject({ ms: 300, card: [], finished: true });
+    const { ms, card, finished } = await open(Page);
+
+    expect({ card, finished }).toEqual({ card: [], finished: true });
+    expect(ms).toBeLessThanOrEqual(NO_WAIT);
     expect(suggestionsSignal?.aborted).toBe(true);
   });
 });
@@ -221,6 +226,32 @@ describe('the team page', () => {
 
     expect(mockGetTeamUid).toHaveBeenCalled();
     expect(mockFetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('the member page, signed out, when the server cannot read the member: the browser loads the profile', () => {
+  beforeEach(() => {
+    mockCookies = SIGNED_OUT;
+    othersOf(mockGetMember, member)(300, { error: { status: 500 } });
+  });
+
+  it('suggestions that are already there are kept for it', async () => {
+    suggestionsAfter(10);
+
+    expect(await open(MemberPage as Page)).toMatchObject({ ms: 300, card: ['x'] });
+  });
+
+  it.each([
+    ['hang', NEVER],
+    ['come a moment later', 400],
+  ])('suggestions that %s are not waited for', async (_how, answerAt) => {
+    suggestionsAfter(answerAt);
+
+    const { ms, card, finished } = await open(MemberPage as Page);
+
+    expect({ card, finished }).toEqual({ card: [], finished: true });
+    expect(ms).toBeLessThanOrEqual(NO_WAIT);
+    expect(suggestionsSignal?.aborted).toBe(true);
   });
 });
 

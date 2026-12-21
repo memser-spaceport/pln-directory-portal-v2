@@ -61,8 +61,9 @@ export default async function MemberPage({ params }: PageProps) {
     ]);
     serverMember = 'error' in result || !result.data?.formattedData ? undefined : result;
     serverMemberEvents = events;
-    // Last, so only the wait beyond the reads above is limited (LAB-3731). Not worth a wait without the profile.
-    if (serverMember) suggestedMembers = await suggestions.take();
+    // Last, so only the wait beyond the reads above is limited (LAB-3731). Without the profile there is no wait, but a
+    // list that is already there is kept: the browser may still load the profile.
+    suggestedMembers = await (serverMember ? suggestions.take() : suggestions.take(0));
   } finally {
     suggestions.drop();
   }

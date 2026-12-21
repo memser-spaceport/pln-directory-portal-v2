@@ -22,8 +22,11 @@ export const SUGGESTIONS_MAX_WAIT_MS = 8000;
 
 /** A suggestions request that runs beside the page's other reads. */
 export interface SuggestionsRead {
-  /** Call when the other reads are done: the list, or an empty one after the extra wait. Never rejects. */
-  take: () => Promise<SuggestedItem[]>;
+  /**
+   * Call when the other reads are done: the list, or an empty one after the extra wait. Never rejects.
+   * `take(0)` gives the list only if it is already there.
+   */
+  take: (extraWaitMs?: number) => Promise<SuggestedItem[]>;
   /** Ends the request when nobody will read it. No effect once the list is taken. */
   drop: () => void;
 }
@@ -72,15 +75,16 @@ async function fetchSuggestions(path: 'members' | 'teams', uid: string, signal: 
 function startSuggestions(path: 'members' | 'teams', uid: string): SuggestionsRead {
   const controller = new AbortController();
   /* `setImmediate` lets the server read its sockets once more before it gives up. After a long render of other pages
-     the timer is the first thing to run, ahead of an answer that arrived in the meantime. */
+     the timer is the first thing to run, ahead of an answer that arrived in the meantime.
+     It does not help a compressed answer, which is unpacked on another thread; the API sends none today. */
   const stopAfter = (ms: number) => setTimeout(() => setImmediate(() => controller.abort()), ms);
 
   const maxWait = stopAfter(SUGGESTIONS_MAX_WAIT_MS);
   const list = fetchSuggestions(path, uid, controller.signal).finally(() => clearTimeout(maxWait));
 
   return {
-    take: async () => {
-      const extraWait = stopAfter(SUGGESTIONS_EXTRA_WAIT_MS);
+    take: async (extraWaitMs = SUGGESTIONS_EXTRA_WAIT_MS) => {
+      const extraWait = stopAfter(extraWaitMs);
       try {
         return await list;
       } finally {

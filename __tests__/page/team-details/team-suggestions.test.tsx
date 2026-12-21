@@ -71,9 +71,6 @@ function find(node: ReactNode, type: unknown): ReactElement<any> | undefined {
   return node.type === type ? (node as ReactElement<any>) : find(node.props.children, type);
 }
 
-// jsdom's AbortSignal has no `timeout`; the timeout itself is tested in the service's suite.
-AbortSignal.timeout ??= () => new AbortController().signal;
-
 const mockFetch = jest.fn();
 const loadPage = async () =>
   (await (TeamPage as (p: unknown) => Promise<ReactNode>)({

@@ -25,7 +25,7 @@ const mockFetch = jest.fn();
 
 const mockGetMemberSuggestions = jest.fn();
 jest.mock('@/services/profile-suggestions/profile-suggestions.service', () => ({
-  getMemberSuggestions: (...args: unknown[]) => mockGetMemberSuggestions(...args),
+  startMemberSuggestions: (...args: unknown[]) => ({ take: () => mockGetMemberSuggestions(...args), drop: () => {} }),
 }));
 
 import type { ReactElement } from 'react';

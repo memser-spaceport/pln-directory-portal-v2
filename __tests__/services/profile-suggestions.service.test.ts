@@ -2,13 +2,18 @@
  * @jest-environment node
  */
 /** LAB-3731: the suggestions read never throws. The team page turns any throw into its error page. */
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import {
-  getMemberSuggestions,
-  getTeamSuggestions,
-  SUGGESTIONS_TIMEOUT_MS,
+  startMemberSuggestions,
+  startTeamSuggestions,
+  SUGGESTIONS_EXTRA_WAIT_MS,
 } from '@/services/profile-suggestions/profile-suggestions.service';
 
+const realFetch = global.fetch;
 const mockFetch = jest.fn();
+const getMemberSuggestions = (uid: string) => startMemberSuggestions(uid).take();
+const getTeamSuggestions = (uid: string) => startTeamSuggestions(uid).take();
 const item = (uid: string) => ({ uid, name: `Name ${uid}`, image: `https://img/${uid}.png`, subtitle: 'CTO · Acme' });
 const answer = (body: unknown, ok = true) => mockFetch.mockResolvedValue({ ok, json: async () => body });
 
@@ -58,18 +63,68 @@ it.each([
   await expect(getTeamSuggestions('t1')).resolves.toEqual([]);
 });
 
-it('gives up on a hanging API after the timeout', async () => {
-  // As the real fetch does: pending until the signal aborts it.
-  mockFetch.mockImplementation(
-    (_url: string, init: RequestInit) =>
-      new Promise((_resolve, reject) => {
-        init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
-      }),
-  );
-  const start = Date.now();
+describe('the limits', () => {
+  const HANGS = (_url: string, init: RequestInit) =>
+    // As the real fetch does: pending until the signal aborts it.
+    new Promise((_resolve, reject) => {
+      init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+    });
 
-  await expect(getTeamSuggestions('t1')).resolves.toEqual([]);
+  it('drop ends the request, and the list nobody took does not reject', async () => {
+    mockFetch.mockImplementation(HANGS);
 
-  expect(SUGGESTIONS_TIMEOUT_MS).toBe(1500);
-  expect(Date.now() - start).toBeLessThan(3000);
+    const read = startTeamSuggestions('t1');
+    read.drop();
+
+    expect(mockFetch.mock.calls[0][1].signal.aborted).toBe(true);
+    await expect(read.take()).resolves.toEqual([]);
+  });
+
+  it('a hanging request nobody takes ends by itself after 8 s', async () => {
+    jest.useFakeTimers();
+    try {
+      mockFetch.mockImplementation(HANGS);
+      startTeamSuggestions('t1');
+      const { signal } = mockFetch.mock.calls[0][1];
+
+      await jest.advanceTimersByTimeAsync(7999);
+      expect(signal.aborted).toBe(false);
+      await jest.advanceTimersByTimeAsync(2);
+      expect(signal.aborted).toBe(true);
+      expect(jest.getTimerCount()).toBe(0);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  /* A server busy rendering other pages: the answer is on the socket well within the limit, but the event loop is
+     blocked until after it. The timer runs first then, so without another look at the sockets the answer is lost. */
+  it('takes an answer that arrived in time while the server was too busy to read it', async () => {
+    let start = 0;
+    const api = createServer((_request, response) => {
+      setTimeout(
+        () =>
+          setImmediate(() =>
+            response.end(JSON.stringify({ items: [item('a')] }), () => {
+              while (Date.now() < start + SUGGESTIONS_EXTRA_WAIT_MS + 100);
+            }),
+          ),
+        300,
+      );
+    });
+    await new Promise<void>((resolve) => api.listen(0, '127.0.0.1', resolve));
+    const { port } = api.address() as AddressInfo;
+    mockFetch.mockImplementation((_url: string, init: RequestInit) => realFetch(`http://127.0.0.1:${port}/`, init));
+    try {
+      const read = startTeamSuggestions('t1');
+      start = Date.now();
+
+      expect(await read.take()).toEqual([item('a')]);
+      // The case really happened: the answer was read only after the limit.
+      expect(Date.now() - start).toBeGreaterThan(SUGGESTIONS_EXTRA_WAIT_MS);
+    } finally {
+      api.closeAllConnections();
+      api.close();
+    }
+  });
 });

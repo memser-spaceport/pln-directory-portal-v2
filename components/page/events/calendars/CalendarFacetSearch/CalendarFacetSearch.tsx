@@ -139,8 +139,9 @@ export function CalendarFacetSearch({ facet, id, items, picked, text, onTextChan
   // Escape, or a press outside, clears the text: left there, it would look like a saved value.
   useDismiss(box, text !== '', () => {
     // Clear and "Try again" go with the text: the focus they had goes to the field, not to the page.
+    // preventScroll: a press on a pill must not scroll the field into view, or the pill moves from under the click.
     if (document.activeElement !== input.current && box.current?.contains(document.activeElement))
-      input.current?.focus();
+      input.current?.focus({ preventScroll: true });
     clear();
   });
   const onBlur = (event: FocusEvent<HTMLDivElement>) => {

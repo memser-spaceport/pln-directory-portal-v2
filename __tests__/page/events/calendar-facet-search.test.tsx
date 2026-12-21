@@ -408,6 +408,18 @@ describe('keys and pointer', () => {
     expect(field('Cities')).toHaveValue('');
   });
 
+  it('a press outside moves the focus from "Clear search" to the field without scrolling the page', async () => {
+    create();
+    await flush();
+    await search('Cities', 'ber');
+    act(() => screen.getByRole('button', { name: 'Clear search' }).focus());
+    const focus = jest.spyOn(field('Cities'), 'focus');
+    fireEvent.mouseDown(screen.getByRole('heading', { name: 'Create a calendar' }));
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(field('Cities')).toHaveValue('');
+    expect(field('Cities')).toHaveFocus();
+  });
+
   it('"Clear search" clears the text and keeps the focus in the field', async () => {
     create();
     await flush();

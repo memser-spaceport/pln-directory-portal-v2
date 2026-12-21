@@ -1,0 +1,155 @@
+@use 'styles/media';
+
+// What the announcement adds to Demo Day's `ReferCompanyModal.module.scss`
+// card: a picture band edge to edge on top, so the card drops its own padding
+// and each part pads itself.
+
+// The overlay centres the card and scrolls. A card taller than the screen would
+// otherwise hang above the top, out of reach (the X first). `auto` keeps it
+// centred when it fits and pins it to the top when it does not. Not in the
+// shared `Modal`: other dialogs position their own container.
+.frame {
+  margin: auto;
+}
+
+.card.card {
+  max-width: 480px;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  // The card takes focus when it opens and shows no ring itself. The buttons
+  // show theirs below: `button { outline: none }` in globals.scss removes the
+  // browser's, so without it no button has a visible focus.
+  outline: none;
+
+  @include media.mobile-only {
+    max-width: none;
+  }
+}
+
+// Sits on the picture band, so it takes a white disc instead of the grey one.
+.close.close {
+  z-index: 1;
+  background: var(--background-neutral-primary, #fff);
+
+  // Beats `.closeButton:hover` of the shared chrome, which `background` above
+  // would otherwise override. The grey of the neutral button's hover.
+  &:hover {
+    background: #eef0f3;
+  }
+}
+
+.close.close:focus-visible,
+.action.action:focus-visible {
+  outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+  outline-offset: 2px;
+}
+
+/* A peek at the pool: three rows on the brand tint, the last cut off by a
+   fade, so it reads as "and more" without a number in the picture. */
+.preview {
+  position: relative;
+  height: 196px;
+  padding: 24px 40px 0;
+  background: var(--background-brand-soft-surface, #f2f5ff);
+  overflow: hidden;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 56px;
+    background: linear-gradient(to bottom, transparent, var(--background-brand-soft-surface, #f2f5ff));
+  }
+
+  @include media.mobile-only {
+    padding: 20px 20px 0;
+  }
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--background-neutral-primary, #fff);
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm, 0px 1px 2px 0px rgba(14, 15, 17, 0.06), 0px 1px 3px 0px rgba(14, 15, 17, 0.12));
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.name {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.meta {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cv {
+  flex-shrink: 0;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 24px 0;
+
+  @include media.mobile-only {
+    padding: 20px 20px 0;
+  }
+}
+
+.badge {
+  margin-bottom: 4px;
+}
+
+.actions.actions {
+  margin-top: 0;
+  padding: 24px;
+
+  @include media.mobile-only {
+    padding: 20px;
+  }
+}
+
+// Doubled to beat the Button's own `min-width`. "Browse candidates" stays on
+// one line down to 320px; from 366px up both buttons are the same width.
+.action.action {
+  flex: 1;
+  min-width: max-content;
+}

@@ -1,5 +1,6 @@
 import type { CandidatePoolItem } from '@/schema/candidate-pool';
 import { decodeFilterValues } from '@/services/filters/decodeFilterValues';
+import { PAGE_ROUTES } from '@/utils/constants';
 
 const GENERIC_ROLE_WORDS = new Set([
   'senior',
@@ -28,6 +29,7 @@ export const CANDIDATE_POOL_EMAIL_UTM_SOURCE = 'job_candidates_announcement_emai
 export const CANDIDATE_POOL_EMAIL_UTM_MEDIUM = 'email';
 export const CANDIDATE_POOL_MODAL_UTM_SOURCE = 'job_candidates_announcement_modal';
 export const CANDIDATE_POOL_MODAL_UTM_MEDIUM = 'modal';
+export const CANDIDATES_ANNOUNCEMENT_LINK = `${PAGE_ROUTES.JOB_CANDIDATES}?utm_source=${CANDIDATE_POOL_MODAL_UTM_SOURCE}&utm_medium=${CANDIDATE_POOL_MODAL_UTM_MEDIUM}`;
 export const CANDIDATE_POOL_UTM_PARAMS = [
   'utm_source',
   'utm_medium',

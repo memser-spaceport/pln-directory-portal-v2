@@ -8,6 +8,7 @@ import { MemberSignalViewTracker } from '@/components/core/MemberSignalViewTrack
 import { MemberProfileViewRecorder } from '@/components/page/member-details/MemberProfileViewRecorder';
 import { MemberAgentFromLink } from '@/components/page/member-details/MemberAgentFromLink';
 import { getMemberEventsPublic } from '@/services/events/profile-events.service';
+import { getMemberSuggestions } from '@/services/profile-suggestions/profile-suggestions.service';
 import { SHOW_EVENT_DRAWER } from '@/utils/event-drawer';
 
 /** The image behind the signed-out contact-details panel; `ContactDetails.module.scss` paints it. */
@@ -30,12 +31,14 @@ export default async function MemberPage({ params }: PageProps) {
   const { isLoggedIn } = await getCookiesFromHeaders();
 
   if (isLoggedIn) {
+    // The one thing a signed-in viewer gets from the server: the same public list as everyone (LAB-3731).
+    const suggestedMembers = await getMemberSuggestions(id);
     return (
       <>
         <MemberSignalViewTracker entityType="member" entityId={id} />
         <MemberProfileViewRecorder profileUid={id} />
         <MemberAgentFromLink profileUid={id} />
-        <MemberDetailsPage memberId={id} />
+        <MemberDetailsPage memberId={id} suggestedMembers={suggestedMembers} />
       </>
     );
   }
@@ -47,9 +50,10 @@ export default async function MemberPage({ params }: PageProps) {
 
   /* The Events section's past events, fetched without a token so the HTML carries no upcoming plans (LAB-3217,
      design D5). Behind the event drawer flag, like the section. */
-  const [result, serverMemberEvents] = await Promise.all([
+  const [result, serverMemberEvents, suggestedMembers] = await Promise.all([
     getMember(id, { with: 'image,skills,location,teamMemberRoles.team' }, false, undefined, true, true),
     SHOW_EVENT_DRAWER ? getMemberEventsPublic(id) : Promise.resolve(undefined),
+    getMemberSuggestions(id),
   ]);
   const serverMember: ServerMemberResult | undefined =
     'error' in result || !result.data?.formattedData ? undefined : result;
@@ -60,7 +64,12 @@ export default async function MemberPage({ params }: PageProps) {
     <>
       {serverMember && <JsonLdScript data={buildMemberJsonLd(serverMember.data.formattedData)} />}
       <MemberProfileViewRecorder profileUid={id} />
-      <MemberDetailsPage memberId={id} serverMember={serverMember} serverMemberEvents={serverMemberEvents} />
+      <MemberDetailsPage
+        memberId={id}
+        serverMember={serverMember}
+        serverMemberEvents={serverMemberEvents}
+        suggestedMembers={suggestedMembers}
+      />
     </>
   );
 }

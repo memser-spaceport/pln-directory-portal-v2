@@ -10,7 +10,9 @@ export type FollowAnalyticsSource =
   | 'job-apply'
   | 'job-interest'
   // The digest reading page's team headers (LAB-3287).
-  | 'digest';
+  | 'digest'
+  // "Teams you might like" on a team's profile (LAB-3731).
+  | 'profile-suggestions';
 
 export const useFollowAnalytics = () => {
   const postHogProps = usePostHog();

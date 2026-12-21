@@ -16,7 +16,7 @@ import { useRoleSavedJob } from '@/services/jobs/hooks/savedJobs/useRoleSavedJob
 import type { IJobRole, IJobTeam } from '@/types/jobs.types';
 import type { JobDetailTarget } from '@/components/page/jobs/hooks/useJobApplyFlow';
 import { canSeeOriginalPosting } from '@/services/jobs/job-board-viewer';
-import { jobOpeningPath } from '@/services/jobs/job-detail-link';
+import { jobBoardPath, jobOpeningPath } from '@/services/jobs/job-detail-link';
 import { formatPay, formatRelativeDays, getRoleListedDate, isNew, roleSeniorityLabel } from '@/utils/jobs.utils';
 
 import { jobApplyQueryParams } from './constants';
@@ -264,6 +264,9 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
     uses_team_refer_email: Boolean(team?.jobReferEmail?.trim()),
   };
 
+  // LAB-3698: a submission in review has no job page yet; its title opens the board's drawer instead.
+  const hasJobPage = !role.listing || !!role.listing.jobOpeningUid;
+
   function onRefer() {
     const authRequired = !currentUser;
     analytics.onJobReferClicked({ ...referBase, auth_required: authRequired });
@@ -297,7 +300,7 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
           ) : viewJob ? (
             <a
               className={`${s.title} ${s.titleLink}`}
-              href={jobOpeningPath(role.uid)}
+              href={hasJobPage ? jobOpeningPath(role.uid) : jobBoardPath(role.uid)}
               onClick={(event) => interceptUnmodifiedClick(event, viewJob)}
             >
               {roleTitle}
@@ -306,7 +309,7 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
             <a className={`${s.title} ${s.titleLink}`} {...linkProps}>
               {roleTitle}
             </a>
-          ) : role.listing && !role.listing.jobOpeningUid ? (
+          ) : !hasJobPage ? (
             <span className={s.title}>{roleTitle}</span>
           ) : (
             <a className={`${s.title} ${s.titleLink}`} href={jobOpeningPath(role.uid)}>

@@ -31,6 +31,14 @@ export function jobOpeningPath(jobUid: string): string {
   return `/jobs/openings/${encodeURIComponent(jobUid)}`;
 }
 
+/**
+ * LAB-3698: the board with a role's drawer open (`/jobs?job=<uid>`). A role with no job page yet (a submission in
+ * review) links here, because `/jobs/openings/<uid>` exists only once the job is approved.
+ */
+export function jobBoardPath(jobUid: string): string {
+  return `/jobs?${JOB_DETAIL_PARAM}=${encodeURIComponent(jobUid)}`;
+}
+
 /** Canonical public URL for a role — the crawlable job page. */
 export function jobDetailPath(jobUid: string): string {
   return jobOpeningPath(jobUid);

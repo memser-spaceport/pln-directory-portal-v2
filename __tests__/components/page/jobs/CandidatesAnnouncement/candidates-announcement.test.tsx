@@ -349,7 +349,7 @@ describe('with other dialogs', () => {
 
   it.each([
     ['Drawer', (open: boolean) => <Drawer isOpen={open} onClose={() => {}} />],
-    ['MobileDrawer', (open: boolean) => <MobileDrawer isOpen={open} onClose={() => {}} children={null} />],
+    ['MobileDrawer', (open: boolean) => <MobileDrawer isOpen={open} onClose={() => {}}>{null}</MobileDrawer>],
   ])('waits for the shared %s', async (_, drawer) => {
     const other = render(drawer(true));
     await show();

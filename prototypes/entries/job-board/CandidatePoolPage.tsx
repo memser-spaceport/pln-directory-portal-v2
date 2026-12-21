@@ -226,7 +226,7 @@ export function CandidatePoolFilters({
         <SearchInput
           value={params.get('q') ?? ''}
           onChange={(value: string) => setParam('q', value.trim() || undefined)}
-          placeholder="Search by name, skill or CV"
+          placeholder="Search by name, skill, or role"
         />
       </FilterSection>
       {roles.length > 0 && (

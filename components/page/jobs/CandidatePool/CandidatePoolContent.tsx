@@ -103,7 +103,7 @@ export function CandidatePoolContent({
         <p className={s.context}>
           <InfoIcon />
           <span>
-            Candidates from outside the PL network. Each applied to a role on this board and is happy to hear from
+            Job seekers from outside the PL network. Each person created a job profile and is open to hearing from
             network teams.
           </span>
         </p>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import clsx from 'clsx';
 import { useReducedMotion } from 'framer-motion';
 
@@ -31,13 +31,17 @@ export function CandidatesAnnouncementModal({
   const card = useRef<HTMLDivElement | null>(null);
   const returnTo = useRef<Element | null>(null);
 
+  // A layout effect, because `Modal` makes the page inert in a later one, and the browser then drops the focus to the
+  // body. The body is never the place to go back to: strict mode runs this again after that drop.
+  useLayoutEffect(() => {
+    if (isOpen && document.activeElement !== document.body) returnTo.current = document.activeElement;
+  }, [isOpen]);
+
   // The dialog opens by itself, so focus goes to the card and not to a button: a member who is typing must not press
   // one by accident. `Modal` renders its content one pass after it mounts, so the card takes focus when it attaches.
   const focusOnAttach = useCallback((node: HTMLDivElement | null) => {
     card.current = node;
-    if (!node || node.contains(document.activeElement)) return;
-    returnTo.current = document.activeElement;
-    node.focus({ preventScroll: true });
+    node?.focus({ preventScroll: true });
   }, []);
 
   // On close, back to where it was. `Modal` is a child, so its own cleanup has already ended the page's `inert`. Another

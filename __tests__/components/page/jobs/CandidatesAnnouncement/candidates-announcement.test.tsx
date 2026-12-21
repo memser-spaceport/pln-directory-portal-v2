@@ -349,7 +349,14 @@ describe('with other dialogs', () => {
 
   it.each([
     ['Drawer', (open: boolean) => <Drawer isOpen={open} onClose={() => {}} />],
-    ['MobileDrawer', (open: boolean) => <MobileDrawer isOpen={open} onClose={() => {}}>{null}</MobileDrawer>],
+    [
+      'MobileDrawer',
+      (open: boolean) => (
+        <MobileDrawer isOpen={open} onClose={() => {}}>
+          {null}
+        </MobileDrawer>
+      ),
+    ],
   ])('waits for the shared %s', async (_, drawer) => {
     const other = render(drawer(true));
     await show();
@@ -406,6 +413,32 @@ describe('with other dialogs', () => {
 });
 
 describe('focus', () => {
+  // jsdom ignores `inert`. In a browser, an element that turns inert loses focus to the body, and takes none.
+  const nativeFocus = HTMLElement.prototype.focus;
+  beforeEach(() => {
+    const inert = new WeakSet<HTMLElement>();
+    Object.defineProperty(HTMLElement.prototype, 'inert', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return inert.has(this);
+      },
+      set(this: HTMLElement, value: boolean) {
+        if (!value) return void inert.delete(this);
+        inert.add(this);
+        if (this.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+      },
+    });
+    HTMLElement.prototype.focus = function (options) {
+      let el: HTMLElement | null = this;
+      while (el && !inert.has(el)) el = el.parentElement;
+      if (!el) nativeFocus.call(this, options);
+    };
+  });
+  afterEach(() => {
+    delete (HTMLElement.prototype as Partial<HTMLElement>).inert;
+    HTMLElement.prototype.focus = nativeFocus;
+  });
+
   const pageButton = () => {
     const el = document.createElement('button');
     el.setAttribute('data-test-layer', '');
@@ -420,12 +453,8 @@ describe('focus', () => {
     expect(dialog()!.contains(document.activeElement)).toBe(true);
     expect(document.activeElement!.tagName).toBe('DIV');
     expect(before.inert).toBe(true);
-    // jsdom focuses an inert element, a browser does not: the page must be live again by then.
-    let inertAtFocus: boolean | undefined;
-    before.addEventListener('focus', () => (inertAtFocus = before.inert));
     fireEvent.click(button('Not now'));
     await settle();
-    expect(inertAtFocus).toBe(false);
     expect(before).toHaveFocus();
   });
 

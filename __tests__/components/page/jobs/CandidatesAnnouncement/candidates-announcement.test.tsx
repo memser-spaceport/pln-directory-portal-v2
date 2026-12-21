@@ -122,10 +122,10 @@ describe('who sees the Candidates announcement', () => {
     expect(flagWrites()).toHaveLength(0);
   });
 
-  it('has the copy of the prototype', async () => {
+  it('has the LAB-3738 copy', async () => {
     await show();
     expect(dialog()!.querySelector('p')!.textContent).toBe(
-      'The Job Board has a new Candidates page. It lists people from outside the network who are looking for work and open to hearing from portfolio teams. You can filter by your open roles, read their CVs and reach out with one message.',
+      'The Job Board has a new Candidates page. It lists job seekers from outside the PL network. Each person created a job profile and is open to hearing from network teams. You can filter by your open roles, read their CVs and reach out with one message.',
     );
     const rows = Array.from(dialog()!.querySelectorAll('li')).map((row) => row.textContent);
     expect(rows).toEqual([

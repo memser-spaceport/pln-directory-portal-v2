@@ -106,9 +106,9 @@ export function CandidatesAnnouncementModal({
             Find candidates for your roles
           </h2>
           <p className={rc.desc}>
-            The Job Board has a new Candidates page. It lists people from outside the network who are looking for work
-            and open to hearing from portfolio teams. You can filter by your open roles, read their CVs and reach out
-            with one message.
+            The Job Board has a new Candidates page. It lists job seekers from outside the PL network. Each person
+            created a job profile and is open to hearing from network teams. You can filter by your open roles, read
+            their CVs and reach out with one message.
           </p>
         </div>
 

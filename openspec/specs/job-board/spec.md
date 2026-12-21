@@ -1019,6 +1019,15 @@ The modal SHALL wait while another dialog or drawer is open, or while the addres
 - **WHEN** the page loads
 - **THEN** the modal shows
 
+### Requirement: Candidates launch modal copy
+
+The Candidates launch modal paragraph SHALL read: "The Job Board has a new Candidates page. It lists job seekers from outside the PL network. Each person created a job profile and is open to hearing from network teams. You can filter by your open roles, read their CVs and reach out with one message."
+
+#### Scenario: The modal shows
+
+- **GIVEN** the Candidates launch modal is open
+- **THEN** its paragraph reads exactly as above
+
 ### Requirement: Candidates launch modal placement
 
 The modal SHALL NOT show in the events embed, on the sign-in page for other apps, on pages without the site chrome, or on a full-page AI app (`/apps/<app>` with "hide top navigation"), where the site header is left out too. Focus SHALL move into the modal when it opens, on no button, and back when it closes. With reduced motion, the modal SHALL open and close with no animation.

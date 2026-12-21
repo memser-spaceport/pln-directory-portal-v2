@@ -17,6 +17,11 @@ export const PostLoginRedirectHandler = ({ isLoggedIn }: { isLoggedIn: boolean }
       return;
     }
 
+    // Same-site paths only: reject values like "-evil.com" or "/evil.com" that become "//evil.com".
+    if (!/^[A-Za-z0-9]/.test(returnTo)) {
+      return;
+    }
+
     const params = new URLSearchParams(searchParams.toString());
     params.delete('returnTo');
 

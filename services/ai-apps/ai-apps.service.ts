@@ -1057,7 +1057,7 @@ export type ConnectStatus = 'pending' | 'approved' | 'denied' | 'expired';
 
 export interface ConnectSession {
   sessionId: string;
-  userCode: string;
+  userCode?: string;
   clientName: string | null;
   status: ConnectStatus;
   expiresAt: string;
@@ -1078,16 +1078,37 @@ export async function fetchConnectSession(sessionId: string): Promise<ConnectSes
   return response.json();
 }
 
-/** Approve a connect session (mints the agent's deploy token). Requires login + ai_apps.write. */
-export async function approveConnectSession(sessionId: string): Promise<{ status: ConnectStatus } | null> {
+export type ApproveConnectResult =
+  | { status: ConnectStatus }
+  | { status: 'invalidCode'; message: string };
+
+/** Approve a connect session (mints the agent's deploy token). Requires login + ai_apps.write + agent's userCode. */
+export async function approveConnectSession(
+  sessionId: string,
+  userCode: string,
+): Promise<ApproveConnectResult | null> {
   const response = await customFetch(
     `${AI_APPS_API_URL}/connect/${encodeURIComponent(sessionId)}/approve`,
-    { method: 'POST', headers: { 'Content-Type': 'application/json' } },
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userCode }),
+    },
     true,
   );
 
   if (!response) {
     return null;
+  }
+  if (response.status === 400) {
+    const body = await response.json().catch(() => null);
+    return {
+      status: 'invalidCode',
+      message:
+        typeof body?.message === 'string' && body.message.trim()
+          ? body.message
+          : 'The code does not match the one your agent showed.',
+    };
   }
   // 403 (no permission / no member) still returns a body we can surface as denied.
   if (response.status === 403) {

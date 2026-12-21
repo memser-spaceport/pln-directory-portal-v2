@@ -539,7 +539,7 @@ export function DeploymentSettingsModal({ app, onClose, onDeployingChange }: Pro
           </div>
           <div className={s.keyRevealBody}>
             <p className={s.intro}>This key won&apos;t be shown again after you close this.</p>
-            <p className={s.keyOnce}>{createdToken}</p>
+            <p className={`${s.keyOnce} ph-no-capture`}>{createdToken}</p>
           </div>
           <div className={s.footer}>
             <Button style="border" variant="neutral" size="s" onClick={() => setCreatedToken(null)}>

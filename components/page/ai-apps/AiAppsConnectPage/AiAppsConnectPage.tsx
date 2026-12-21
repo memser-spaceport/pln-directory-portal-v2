@@ -27,6 +27,8 @@ export function AiAppsConnectPage() {
   const [session, setSession] = useState<ConnectSession | null>(null);
   const [view, setView] = useState<View>(() => (sessionId ? 'loading' : 'invalid'));
   const [isApproving, setIsApproving] = useState(false);
+  const [enteredCode, setEnteredCode] = useState('');
+  const [codeError, setCodeError] = useState<string | null>(null);
   const trackedViewRef = useRef<string | null>(null);
 
   // Only `?session=` changed (client-side navigation keeps this component mounted): drop the old
@@ -38,6 +40,8 @@ export function AiAppsConnectPage() {
     setSession(null);
     setView(sessionId ? 'loading' : 'invalid');
     setIsApproving(false);
+    setEnteredCode('');
+    setCodeError(null);
   }
   const currentSessionIdRef = useRef(sessionId);
   useEffect(() => {
@@ -84,11 +88,21 @@ export function AiAppsConnectPage() {
   }, [router, analytics, sessionId, session?.clientName]);
 
   const onApprove = useCallback(async () => {
+    const trimmedCode = enteredCode.trim();
+    if (!trimmedCode) {
+      setCodeError('Enter the confirmation code shown by your agent.');
+      return;
+    }
     setIsApproving(true);
-    const result = await approveConnectSession(sessionId);
+    setCodeError(null);
+    const result = await approveConnectSession(sessionId, trimmedCode);
     // The URL moved to another session while this approval was in flight: its result is not this page's.
     if (currentSessionIdRef.current !== sessionId) return;
     setIsApproving(false);
+    if (result?.status === 'invalidCode') {
+      setCodeError(result.message);
+      return;
+    }
     const nextView = result?.status ?? 'error';
     setView(nextView);
     if (nextView === 'approved') {
@@ -98,9 +112,8 @@ export function AiAppsConnectPage() {
     } else if (nextView === 'error') {
       analytics.onConnectError({ sessionId });
     }
-  }, [sessionId, session?.clientName, analytics]);
+  }, [enteredCode, sessionId, session?.clientName, analytics]);
 
-  const code = session?.userCode;
   const client = session?.clientName;
 
   return (
@@ -122,11 +135,6 @@ export function AiAppsConnectPage() {
               Sign in to LabOS to authorize {client ? <strong>{client}</strong> : 'your agent'} to deploy AI Apps on
               your behalf.
             </p>
-            {code && (
-              <p className={s.codeNote}>
-                Your agent shows this code: <span className={s.code}>{code}</span>
-              </p>
-            )}
             <Button size="m" onClick={onSignIn}>
               Sign in to continue
             </Button>
@@ -139,16 +147,44 @@ export function AiAppsConnectPage() {
               {client ? <strong>{client}</strong> : 'Your agent'} is requesting permission to deploy AI Apps on your
               behalf. This grants a deploy credential that expires in about an hour.
             </p>
-            {code && (
-              <p className={s.codeNote}>
-                Confirm this matches the code shown by your agent: <span className={s.code}>{code}</span>
-              </p>
-            )}
-            <div className={s.actions}>
-              <Button size="m" onClick={onApprove} disabled={isApproving}>
-                {isApproving ? 'Approving…' : 'Approve'}
-              </Button>
-            </div>
+            <form
+              className={s.codeField}
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!isApproving && enteredCode.trim()) {
+                  void onApprove();
+                }
+              }}
+            >
+              <label htmlFor="ai-apps-connect-code" className={s.codeLabel}>
+                Enter the confirmation code shown by your agent
+              </label>
+              <input
+                id="ai-apps-connect-code"
+                type="text"
+                className={s.codeInput}
+                value={enteredCode}
+                onChange={(e) => {
+                  setEnteredCode(e.target.value);
+                  if (codeError) setCodeError(null);
+                }}
+                placeholder="ABCD-EFGH"
+                maxLength={20}
+                autoComplete="off"
+                spellCheck={false}
+                disabled={isApproving}
+              />
+              {codeError && (
+                <p role="alert" className={s.codeError}>
+                  {codeError}
+                </p>
+              )}
+              <div className={s.actions}>
+                <Button type="submit" size="m" disabled={isApproving || !enteredCode.trim()}>
+                  {isApproving ? 'Approving…' : 'Approve'}
+                </Button>
+              </div>
+            </form>
           </>
         )}
 

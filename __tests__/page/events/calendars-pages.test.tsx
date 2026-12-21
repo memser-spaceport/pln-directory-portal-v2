@@ -54,6 +54,9 @@ jest.mock('@/analytics/event-calendars.analytics', () => ({
 }));
 jest.mock('@/hooks/useOneTimeCallout', () => ({ useOneTimeCallout: () => ({ open: false, dismiss: jest.fn() }) }));
 jest.mock('@/services/events/hooks/useMyUpcomingEventUids', () => ({ useMyUpcomingEventUids: () => ({ data: [] }) }));
+jest.mock('@/services/events/hooks/useEventSubmission', () => ({
+  useHostSuggestions: () => ({ data: undefined, isError: false }),
+}));
 const past = { items: [] as AllEventsItem[] };
 jest.mock('@/services/events/hooks/usePastEvents', () => ({
   usePastEvents: () => ({ data: past.items, isError: false, isFetching: false, refetch: jest.fn() }),
@@ -90,6 +93,7 @@ const mutation = (fn: jest.Mock) => ({
   isPending: false,
 });
 jest.mock('@/services/events/hooks/useEventCalendars', () => ({
+  useEventFacets: () => ({ data: undefined, isError: false }),
   useMyEventCalendars: (enabled = true) => ({ data: enabled ? api.mine : undefined }),
   useEventCalendar: () => ({ data: api.calendar }),
   useFollowCalendarTarget: () => mutation(api.follow),

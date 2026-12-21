@@ -7,6 +7,33 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
+
+  @include mobile-only {
+    // iOS zooms in on a text field under 16px. Two classes and the element outrank Input's own `!important`.
+    input,
+    textarea {
+      font-size: 16px !important;
+    }
+
+    // Room to scroll the hosts' search clear of the phone keyboard (LAB-3713), while a search has the focus or a text.
+    // It goes a moment later than it comes: a tap on a pill takes the focus, and the pill must not move from under it.
+    transition: padding-bottom 0s linear 0.3s;
+
+    &:has([data-facet-search]:focus),
+    &:has([data-facet-search]:not(:placeholder-shown)) {
+      padding-bottom: 264px;
+      transition: none;
+    }
+  }
+}
+
+// The pills under a search: 8px, the group's 6px gap and these 2.
+.underSearch {
+  margin-top: 2px;
+}
+
+.empty {
+  margin: 0;
 }
 
 .optional {
@@ -67,6 +94,18 @@
   @media (hover: hover) and (pointer: fine) {
     &:hover {
       border-color: var(--foreground-brand-primary, #1b4dff);
+    }
+  }
+}
+
+// 20 values picked: the others wait until one goes.
+.pillBlocked.pillBlocked {
+  opacity: 0.5;
+  cursor: default;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      border-color: var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
     }
   }
 }

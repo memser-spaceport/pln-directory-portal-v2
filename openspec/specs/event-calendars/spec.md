@@ -55,7 +55,11 @@ While a calendar write (create, edit, delete, follow, unfollow) is in flight, th
 
 ### Requirement: Create a calendar
 
-The calendar modal SHALL follow the prototype's CreateCalendarModal (events-page-redesign): "Create a calendar", "Pick what it shows.", a required name, an optional description, focus area, city and host pills (the six busiest hosts, then "All N hosts"), topic pills only when it opens with topics, and "Who can see it": Private (the default), Members, Anyone with the link. The footer SHALL say "N upcoming events match" (counted as above) or "Pick at least one filter". "Create calendar" SHALL stay disabled until there is a name and a filter. It SHALL open empty from "Create a calendar", or with the page's focus areas, cities, hosts and topics from "Save as calendar". Created, it SHALL close, toast "You're following <name>." and show in "Your calendars" without a reload. A 400 SHALL show the API's one line in the modal, which stays open; any other failure SHALL show "Could not save the calendar. Try again."
+The calendar modal SHALL follow the prototype's CreateCalendarModal (events-page-redesign): "Create a calendar", "Pick what it shows.", a required name, an optional description, focus area, city and host pills (every city with a live or upcoming event and the six busiest hosts, then "All N hosts"), a search above the city and the host pills (see "Search any city or host"), topic pills only when it opens with topics, and "Who can see it": Private (the default), Members, Anyone with the link. The footer SHALL say "N upcoming events match" (counted as above), "No upcoming events match yet" when the filters match none, or "Pick at least one filter". "Create calendar" SHALL stay disabled until there is a name and a filter; a calendar that matches no upcoming event SHALL be saved like any other.
+
+City and host pills SHALL be in this order: values picked from the search (newest first), the calendar's own saved values, then the busiest. A press SHALL NOT move a pill, and a value from the search or the saved calendar SHALL stay listed once unpicked, until the modal closes. A group with no pills SHALL say "No cities with upcoming events yet. Search for any city that has had one." or "No hosts with upcoming events yet. Search for a past host, or any member or team."
+
+It SHALL open empty from "Create a calendar", or with the page's focus areas, cities, hosts and topics from "Save as calendar". Created, it SHALL close, toast "You're following <name>." and show in "Your calendars" without a reload. A 400 SHALL show the API's one line in the modal, which stays open; any other failure SHALL show "Could not save the calendar. Try again."
 
 #### Scenario: Name and filter needed
 
@@ -63,9 +67,55 @@ The calendar modal SHALL follow the prototype's CreateCalendarModal (events-page
 - **WHEN** the member types a name and picks no filter
 - **THEN** "Create calendar" is disabled and the footer says "Pick at least one filter"
 
+#### Scenario: Nothing upcoming
+
+- **GIVEN** a city with only past events
+- **WHEN** the member picks it, types a name and presses "Create calendar"
+- **THEN** the footer said "No upcoming events match yet" and the calendar is saved
+
+### Requirement: Search any city or host
+
+The calendar modal's Cities and Hosts SHALL each have a search field above the pills (LAB-3713), "Search cities" and "Search hosts, members or teams". Its dropdown SHALL be open exactly while the field has text; the pills SHALL stay as they are. The search SHALL find:
+
+- cities and hosts of any visible event, past ones too (`GET /v1/irl/events/facets`, asked once while the modal is open and the member is signed in, kept 5 minutes), and of the live and upcoming events the page has; a city SHALL show as All Events shows it ("new york" is "New York"), and a stored value that is no city there SHALL be left out;
+- for hosts, also directory members and teams (as "Host name suggestions" on Submit Event: from 2 characters, after a 300 ms pause, only the answer for the text in the field).
+
+A pick SHALL come from the list only: typed text SHALL never be saved, and SHALL be cleared by a pick, a press outside, or focus leaving the field. A pick SHALL save the name alone. One name, trimmed and ignoring case, SHALL be one row; a name over 120 characters SHALL be left out.
+
+Rows SHALL be ranked: the same name, a name that starts with the text, a word that starts with it, then any that holds it; ties by upcoming events, all events, then A to Z. Accents SHALL be ignored when searching. Hosts of events SHALL come first (at most 8), then the directory's other members and teams (at most 8). A row SHALL say "N upcoming", or "N past events" with none upcoming; a host in the directory also "Team", the member's team or "Member", or "N profiles" when several share the name. A picked value SHALL have a check, and picking it again SHALL NOT remove it.
+
+The first row SHALL be highlighted; Up and Down SHALL wrap, Enter SHALL pick the highlighted row and do nothing without rows, and Escape SHALL clear the text and only then, on a second press, close the modal. The modal SHALL scroll so the whole dropdown shows.
+
+While a lookup runs the dropdown SHALL say so under the rows it has; when one fails it SHALL say which, with "Try again", and the modal SHALL work as without it. "No results" SHALL show only when every lookup has answered.
+
+A list SHALL hold at most 20 cities and 20 hosts. At 20 the field SHALL be read-only, unpicked pills SHALL do nothing, and a line SHALL say "A calendar can have up to 20 cities. Remove one to add another." (or hosts).
+
+#### Scenario: A city with only past events
+
+- **GIVEN** New York has had events and has none coming
+- **WHEN** a member types "new y" in "Search cities" and presses Enter
+- **THEN** New York is the first city pill, picked, and the calendar can be saved
+
+#### Scenario: A team that never hosted
+
+- **GIVEN** a directory team with no events
+- **WHEN** a member searches its name in Hosts and picks it
+- **THEN** it is a picked host pill, and the calendar is saved with its name
+
+#### Scenario: Typed, not picked
+
+- **WHEN** a member types "Atlantis" in "Search cities" and presses "Create calendar"
+- **THEN** the calendar is saved without it
+
+#### Scenario: The list of past cities fails
+
+- **GIVEN** the facets endpoint answers an error
+- **WHEN** a member types "ber"
+- **THEN** the cities with upcoming events that match show, then "Could not load past cities." and "Try again"
+
 ### Requirement: Edit and delete a calendar
 
-The owner SHALL be able to edit a calendar in the same modal, titled "Edit calendar" with "Save changes", which SHALL stay disabled until something changed and SHALL send only what changed (an emptied description is cleared). Saved, it SHALL toast "Saved <name>.". The edit modal SHALL have "Delete calendar", which SHALL ask "Delete <name>?" / "People who follow it lose it from their calendars." with Cancel and Delete; Escape SHALL close that question only. Deleted, the calendar SHALL leave "Your calendars", and a toast SHALL say "Deleted <name>.".
+The owner SHALL be able to edit a calendar in the same modal, search included, titled "Edit calendar" with "Save changes", which SHALL stay disabled until something changed and SHALL send only what changed (an emptied description is cleared). Saved, it SHALL toast "Saved <name>.". The edit modal SHALL have "Delete calendar", which SHALL ask "Delete <name>?" / "People who follow it lose it from their calendars." with Cancel and Delete; Escape SHALL close that question only. Deleted, the calendar SHALL leave "Your calendars", and a toast SHALL say "Deleted <name>.".
 
 #### Scenario: Delete asks first
 

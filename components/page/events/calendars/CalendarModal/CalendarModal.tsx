@@ -1,7 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useEventCalendarsAnalytics, filterCounts } from '@/analytics/event-calendars.analytics';
@@ -12,8 +12,15 @@ import { ConfirmDialog } from '@/components/core/ConfirmDialog';
 import { toast } from '@/components/core/ToastContainer';
 import { CloseIcon } from '@/components/icons';
 import m from '@/components/page/deals/SubmitDealModal/SubmitDealModal.module.scss';
+import { CalendarFacetSearch } from '@/components/page/events/calendars/CalendarFacetSearch/CalendarFacetSearch';
 import { facetOptions } from '@/services/events/all-events.filters';
 import type { AllEventsItem } from '@/services/events/all-events.types';
+import {
+  CALENDAR_VALUES_MAX,
+  includesIgnoringCase,
+  type SearchFacet,
+  uniqueIgnoringCase,
+} from '@/services/events/calendar-facet-search';
 import { useCalendarModalStore, type CalendarModalState } from '@/services/events/calendar-modal.store';
 import {
   calendarUpcoming,
@@ -41,20 +48,6 @@ import s from './CalendarModal.module.scss';
 /** How many hosts show before "All N hosts" (the prototype's six busiest). */
 const HOSTS_SHOWN = 6;
 
-/** Values once each, ignoring case; the first spelling wins (the calendar's own, then the page's). */
-function uniqueIgnoringCase(values: string[]) {
-  const seen = new Set<string>();
-  return values.filter((v) => {
-    const key = v.trim().toLowerCase();
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
-
-const includesIgnoringCase = (values: string[], value: string) =>
-  values.some((v) => v.toLowerCase() === value.toLowerCase());
-
 /** What the API said, when it says something a person can act on (a 400's one line); else our own line. */
 function errorLine(error: unknown, fallback: string) {
   return error instanceof CalendarApiError && error.status === 400 && error.apiMessage ? error.apiMessage : fallback;
@@ -64,7 +57,8 @@ function errorLine(error: unknown, fallback: string) {
  * Create or edit a calendar (LAB-3666), the prototype's CreateCalendarModal (events-page-redesign, 2026-12-14) on the
  * gantry modal shell (Modal + SubmitDealModal.module.scss, as EmbedModal): a name, an optional description, focus area,
  * city and host pills (topics only when it opens with some), who can see it, and a live count of the live and upcoming
- * events it matches, counted by All Events' own filter. Editing adds "Delete calendar", behind a confirm dialog.
+ * events it matches, counted by All Events' own filter. Cities and hosts also have a search (LAB-3713) for any that has
+ * had an event, and any member or team. Editing adds "Delete calendar", behind a confirm dialog.
  */
 export function CalendarModal({
   state,
@@ -97,6 +91,12 @@ export function CalendarModal({
   const [showAllHosts, setShowAllHosts] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  // Text in a search is never part of the calendar: only a pick is.
+  const [search, setSearch] = useState<Record<SearchFacet, string>>({ city: '', host: '' });
+  const searching = search.city !== '' || search.host !== '';
+  /** Values picked from a search, newest first: they lead their pills, and stay listed once unpicked. */
+  const [found, setFound] = useState<Record<SearchFacet, string[]>>({ city: [], host: [] });
+  const scroller = useRef<HTMLDivElement>(null);
 
   const analytics = useEventCalendarsAnalytics();
   const create = useCreateEventCalendar();
@@ -105,13 +105,13 @@ export function CalendarModal({
 
   const allHosts = useMemo(() => facetOptions(items, 'host').map((o) => o.value), [items]);
   const allCities = useMemo(() => facetOptions(items, 'city').map((o) => o.value), [items]);
-  // The calendar's own hosts stay listed once unpicked, as its cities do.
+  // Search picks, the calendar's own values (listed once unpicked, too), then the busiest. A press moves no pill.
   const hostOptions = uniqueIgnoringCase([
+    ...found.host,
     ...start.filters.host,
-    ...filters.host,
     ...(showAllHosts ? allHosts : allHosts.slice(0, HOSTS_SHOWN)),
   ]);
-  const cityOptions = uniqueIgnoringCase([...start.filters.city, ...filters.city, ...allCities]);
+  const cityOptions = uniqueIgnoringCase([...found.city, ...start.filters.city, ...allCities]);
   const topicOptions = start.filters.topic;
 
   const toggle = (key: keyof CalendarFilters, value: string) => {
@@ -119,12 +119,22 @@ export function CalendarModal({
     setFilters((f) => ({
       ...f,
       [key]: includesIgnoringCase(f[key], value)
-        ? f[key].filter((v) => v.toLowerCase() !== value.toLowerCase())
+        ? f[key].filter((v) => !includesIgnoringCase([v], value))
         : [...f[key], value],
     }));
   };
+  const pickFound = (key: SearchFacet, value: string) => {
+    if (includesIgnoringCase(filters[key], value)) return;
+    toggle(key, value);
+    setFound((f) => ({ ...f, [key]: uniqueIgnoringCase([value, ...f[key]]) }));
+  };
 
   const count = calendarUpcoming(items, filters, todayIso).count;
+  const footerNote = !hasAnyFilter(filters)
+    ? 'Pick at least one filter'
+    : count === 0
+      ? 'No upcoming events match yet'
+      : `${count} upcoming ${count === 1 ? 'event matches' : 'events match'}`;
   const trimmed = { name: name.trim(), description: description.trim() };
   // Edit sends only what changed: the API refuses an empty change.
   const changes: UpdateEventCalendarBody = {};
@@ -189,13 +199,18 @@ export function CalendarModal({
     <div className={s.pills}>
       {values.map((v) => {
         const on = includesIgnoringCase(filters[key], v);
+        // The API refuses a longer list; the line under the search says so.
+        const blocked = !on && (key === 'city' || key === 'host') && filters[key].length >= CALENDAR_VALUES_MAX;
         return (
           <button
             key={v}
             type="button"
             aria-pressed={on}
-            className={clsx(s.pill, on && s.pillOn)}
-            onClick={() => toggle(key, v)}
+            aria-disabled={blocked || undefined}
+            className={clsx(s.pill, on && s.pillOn, blocked && s.pillBlocked)}
+            onClick={() => {
+              if (!blocked) toggle(key, v);
+            }}
           >
             {dot && <span className={s.dot} style={{ background: dot(v) }} aria-hidden />}
             {label(v)}
@@ -204,7 +219,27 @@ export function CalendarModal({
       })}
     </div>
   );
-  const same = (v: string) => v;
+  /** Cities and Hosts: the label, the search, then the pills, or what to do without any. */
+  const searchGroup = (key: SearchFacet, label: string, values: string[], empty: string) => (
+    <>
+      <label htmlFor={`calendar-${key}-search`} className={m.fieldLabel}>
+        {label}
+      </label>
+      <CalendarFacetSearch
+        facet={key}
+        id={`calendar-${key}-search`}
+        items={items}
+        picked={filters[key]}
+        text={search[key]}
+        onTextChange={(text) => setSearch((current) => ({ ...current, [key]: text }))}
+        onPick={(name) => pickFound(key, name)}
+        scroller={scroller}
+      />
+      <div className={s.underSearch}>
+        {values.length > 0 ? pills(key, values, (v) => v) : <p className={clsx(m.helperText, s.empty)}>{empty}</p>}
+      </div>
+    </>
+  );
 
   return (
     <>
@@ -214,8 +249,9 @@ export function CalendarModal({
         ariaLabelledBy="calendar-modal-title"
         lockScroll
         inertBackground
-        // The confirm dialog takes Escape while it is open; the modal's own handler would run first.
-        closeOnEscape={!confirming}
+        // The confirm dialog takes Escape while it is open, and a search with text clears on it; the modal's own handler
+        // would run first.
+        closeOnEscape={!confirming && !searching}
       >
         <div className={clsx(m.root, s.root)} data-testid="calendar-modal">
           <div className={m.header}>
@@ -230,7 +266,7 @@ export function CalendarModal({
             </button>
           </div>
 
-          <div className={clsx(m.content, s.content)}>
+          <div ref={scroller} className={clsx(m.content, s.content)}>
             <div className={m.fieldGroup}>
               <label htmlFor="calendar-name" className={m.fieldLabel}>
                 Name<span className={m.required}>*</span>
@@ -275,14 +311,22 @@ export function CalendarModal({
             </div>
 
             <div className={m.fieldGroup} role="group" aria-label="Cities">
-              <span className={m.fieldLabel}>Cities</span>
-              {pills('city', cityOptions, same)}
+              {searchGroup(
+                'city',
+                'Cities',
+                cityOptions,
+                'No cities with upcoming events yet. Search for any city that has had one.',
+              )}
             </div>
 
             <div className={m.fieldGroup} role="group" aria-label="Hosts">
-              <span className={m.fieldLabel}>Hosts</span>
-              {pills('host', hostOptions, same)}
-              {!showAllHosts && allHosts.length > hostOptions.length && (
+              {searchGroup(
+                'host',
+                'Hosts',
+                hostOptions,
+                'No hosts with upcoming events yet. Search for a past host, or any member or team.',
+              )}
+              {!showAllHosts && !allHosts.every((host) => includesIgnoringCase(hostOptions, host)) && (
                 <button type="button" className={s.more} onClick={() => setShowAllHosts(true)}>
                   All {allHosts.length} hosts
                 </button>
@@ -330,9 +374,7 @@ export function CalendarModal({
 
           <div className={clsx(m.footer, s.footer)}>
             <span className={m.footerNote} aria-live="polite">
-              {hasAnyFilter(filters)
-                ? `${count} upcoming ${count === 1 ? 'event matches' : 'events match'}`
-                : 'Pick at least one filter'}
+              {footerNote}
             </span>
             <div className={clsx(m.footerActions, s.footerActions)}>
               {editing && (

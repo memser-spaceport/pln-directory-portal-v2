@@ -24,6 +24,12 @@ export const CandidatePoolAccessResponseSchema = z.object({
 });
 export type CandidatePoolAccessResponse = z.infer<typeof CandidatePoolAccessResponseSchema>;
 
+/** Whether the signed-in member should see the Candidates launch modal (LAB-3729). */
+export const CandidatesAnnouncementResponseSchema = z.object({
+  show: z.boolean(),
+});
+export type CandidatesAnnouncementResponse = z.infer<typeof CandidatesAnnouncementResponseSchema>;
+
 export const CandidatePoolItemSchema = z.object({
   uid: z.string(),
   name: z.string(),

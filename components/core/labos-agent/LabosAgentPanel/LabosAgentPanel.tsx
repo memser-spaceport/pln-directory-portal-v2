@@ -383,6 +383,7 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
         panelRef.current = el;
         if (overModal) keepInteractive(el);
       }}
+      data-dialog-layer
       className={clsx(s.panel, overModal && s.overModal)}
       aria-label="Agent"
     >

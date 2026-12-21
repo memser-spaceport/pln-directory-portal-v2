@@ -39,6 +39,7 @@ import {
   RatingContainer,
   GlobalFeedback,
   LabosAgentRoot,
+  CandidatesAnnouncement,
 } from './ClientDynamics';
 import { ScrollTopOnNavigation } from '@/components/core/ScrollTopOnNavigation';
 
@@ -134,6 +135,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <RatingContainer userInfo={userInfo} isLoggedIn={isLoggedIn} authToken={authToken} />
                 </EmbedChromeGate>
                 <MemberRegisterDialog />
+                <EmbedChromeGate>
+                  <AppChromeGate>
+                    <SignInPageGate>
+                      <CandidatesAnnouncement />
+                    </SignInPageGate>
+                  </AppChromeGate>
+                </EmbedChromeGate>
                 {/* <OnboardingFlowTrigger isLoggedIn={isLoggedIn} userInfo={userInfo} /> */}
                 <LoginFlowTrigger isLoggedIn={isLoggedIn} userInfo={userInfo} />
                 <PostLoginRedirectHandler isLoggedIn={isLoggedIn} />

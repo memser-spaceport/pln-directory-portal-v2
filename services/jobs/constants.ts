@@ -34,6 +34,8 @@ export enum JobsQueryKey {
   CandidatePoolAccess = 'candidate-pool-access',
   /** Job Aspirants in the candidate pool, plus the viewer's lead teams. */
   CandidatePool = 'candidate-pool',
+  /** Whether the signed-in member is still to see the Candidates launch modal. */
+  CandidatesAnnouncement = 'candidates-announcement',
 }
 
 /**

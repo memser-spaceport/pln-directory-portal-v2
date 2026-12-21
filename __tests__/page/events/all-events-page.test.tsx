@@ -284,9 +284,7 @@ describe('header and List', () => {
 
     it('reads "run by N teams and N people" with each count a link to its tab, the arrow on the last', () => {
       const { container } = renderPage({ contributors: { teams: 67, people: 130 } });
-      expect(lede(container)).toHaveTextContent(
-        /^Meetups, conferences and workshops, run by 67 teams and 130 people$/,
-      );
+      expect(lede(container)).toHaveTextContent(/^Meetups, conferences and workshops, run by 67 teams and 130 people$/);
       const teams = within(lede(container)).getByRole('link', { name: '67 teams' });
       const people = within(lede(container)).getByRole('link', { name: '130 people' });
       expect(teams).toHaveAttribute('href', '/events/contributors?tab=teams');
@@ -331,9 +329,7 @@ describe('header and List', () => {
       it("fills the links in from the tiles' query once it answers", () => {
         summaryQuery.data = { teams: { total: 4 }, people: { total: 9 } };
         const { container } = renderPage({ contributors: null });
-        expect(lede(container)).toHaveTextContent(
-          /^Meetups, conferences and workshops, run by 4 teams and 9 people$/,
-        );
+        expect(lede(container)).toHaveTextContent(/^Meetups, conferences and workshops, run by 4 teams and 9 people$/);
         expect(within(lede(container)).getByRole('link', { name: '9 people' })).toHaveAttribute(
           'href',
           '/events/contributors',
@@ -377,9 +373,7 @@ describe('header and List', () => {
         submitInApp: true,
         contributors: { teams: 67, people: 130 },
       });
-      expect(lede(container)).toHaveTextContent(
-        /^Meetups, conferences and workshops, run by 67 teams and 130 people$/,
-      );
+      expect(lede(container)).toHaveTextContent(/^Meetups, conferences and workshops, run by 67 teams and 130 people$/);
       const header = container.querySelector('header') as HTMLElement;
       expect(within(header).getByRole('link', { name: 'My Submissions' })).toHaveAttribute('href', '/events/mine');
       expect(within(header).getAllByRole('link')).toHaveLength(3);

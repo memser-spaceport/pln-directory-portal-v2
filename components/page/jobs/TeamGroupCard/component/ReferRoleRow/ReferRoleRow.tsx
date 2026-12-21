@@ -6,7 +6,8 @@ import isEmpty from 'lodash/isEmpty';
 import { useToggle } from 'react-use';
 
 import { Badge } from '@/components/common/Badge';
-import { Button } from '@/components/common/Button';
+import { ArrowMorph, arrowMorphHost } from '@/components/common/ArrowMorph';
+import { Button, buttonClassName } from '@/components/common/Button';
 import { CheckIcon } from '@/components/icons';
 import { useJobsAnalytics, type JobSurface } from '@/analytics/jobs.analytics';
 import { useRoleApplication } from '@/services/jobs/hooks/useJobApplications';
@@ -15,7 +16,7 @@ import { useRoleSavedJob } from '@/services/jobs/hooks/savedJobs/useRoleSavedJob
 import type { IJobRole, IJobTeam } from '@/types/jobs.types';
 import type { JobDetailTarget } from '@/components/page/jobs/hooks/useJobApplyFlow';
 import { canSeeOriginalPosting } from '@/services/jobs/job-board-viewer';
-import { jobOpeningPath } from '@/services/jobs/job-detail-link';
+import { jobBoardPath, jobOpeningPath } from '@/services/jobs/job-detail-link';
 import { formatPay, formatRelativeDays, getRoleListedDate, isNew, roleSeniorityLabel } from '@/utils/jobs.utils';
 
 import { jobApplyQueryParams } from './constants';
@@ -61,6 +62,12 @@ export interface RowApplyProps {
    * step 1 of the flow. A surface that omits it keeps the direct Apply.
    */
   onViewJob?: (target: { role: IJobRole; teamId: string; teamName: string; team: IJobTeam }) => void;
+  /**
+   * True when View job leaves for the job page in a new tab (the Home feed) rather than opening a drawer here.
+   * Then View job and the title are real links to `/jobs/openings/<uid>` with `target="_blank"`, `onViewJob` only
+   * records the click, and View job carries the static chevron (LAB-3481): it is for links that leave the page.
+   */
+  viewJobLeavesPage?: boolean;
 }
 
 /**
@@ -126,9 +133,13 @@ function statusBadgeVariant(status: JobSubmissionViewStatus): 'warning' | 'defau
   return status === 'IN_REVIEW' ? 'warning' : 'default';
 }
 
-/** Left-click stays in-place (drawer / feed new-tab). Modified clicks follow the href. */
+function isModifiedClick(event: MouseEvent<HTMLAnchorElement>) {
+  return event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+}
+
+/** Left-click stays in-place (the drawer). Modified clicks follow the href. */
 function interceptUnmodifiedClick(event: MouseEvent<HTMLAnchorElement>, onOpen: () => void) {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (isModifiedClick(event)) return;
   event.preventDefault();
   onOpen();
 }
@@ -253,6 +264,9 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
     uses_team_refer_email: Boolean(team?.jobReferEmail?.trim()),
   };
 
+  // LAB-3698: a submission in review has no job page yet; its title opens the board's drawer instead.
+  const hasJobPage = !role.listing || !!role.listing.jobOpeningUid;
+
   function onRefer() {
     const authRequired = !currentUser;
     analytics.onJobReferClicked({ ...referBase, auth_required: authRequired });
@@ -272,10 +286,21 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
               An unmodified click still opens the in-app reading of the job, so the
               title and View job stay one door. Surfaces without that reading keep
               the outbound apply link. */}
-          {viewJob ? (
+          {viewJob && apply?.viewJobLeavesPage ? (
+            /* The job page in a new tab: the link opens it; an unmodified click also records it, as before. */
             <a
               className={`${s.title} ${s.titleLink}`}
               href={jobOpeningPath(role.uid)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(event) => !isModifiedClick(event) && viewJob()}
+            >
+              {roleTitle}
+            </a>
+          ) : viewJob ? (
+            <a
+              className={`${s.title} ${s.titleLink}`}
+              href={hasJobPage ? jobOpeningPath(role.uid) : jobBoardPath(role.uid)}
               onClick={(event) => interceptUnmodifiedClick(event, viewJob)}
             >
               {roleTitle}
@@ -284,7 +309,7 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
             <a className={`${s.title} ${s.titleLink}`} {...linkProps}>
               {roleTitle}
             </a>
-          ) : role.listing && !role.listing.jobOpeningUid ? (
+          ) : !hasJobPage ? (
             <span className={s.title}>{roleTitle}</span>
           ) : (
             <a className={`${s.title} ${s.titleLink}`} href={jobOpeningPath(role.uid)}>
@@ -399,39 +424,58 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
               control, where the offer it replaces is. */}
           {/* The owner menu does not replace this button. */}
           {viewJob
-            ? !hideViewJob && (
+            ? !hideViewJob &&
+              (apply?.viewJobLeavesPage ? (
+                /* A real link (LAB-3481), so new tab, copy link and modifier clicks are the browser's own. The drawer
+                   case below stays a button: it opens no page. */
+                <a
+                  className={buttonClassName({
+                    size: 's',
+                    style: 'fill',
+                    variant: 'primary',
+                    className: clsx(ap.applyButton, arrowMorphHost),
+                  })}
+                  href={jobOpeningPath(role.uid)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={viewJob}
+                >
+                  View job
+                  <ArrowMorph />
+                </a>
+              ) : (
                 <Button size="s" style="fill" variant="primary" className={ap.applyButton} onClick={viewJob}>
                   View job
                 </Button>
-              )
+              ))
             : !showOwnerMenu &&
               inAppApply &&
-                (applied ? (
-                  /* Same slot, same geometry: a row you've applied to must not
+              (applied ? (
+                /* Same slot, same geometry: a row you've applied to must not
                resize the list around it. `disabled` is the honest semantics —
                there is nothing left to press. */
-                  <button
-                    type="button"
-                    disabled
-                    className={clsx(btn.root, btn.small, btn.border, btn.neutral, ap.applyButton, ap.appliedButton)}
-                  >
-                    <CheckIcon width={12} height={12} aria-hidden="true" />
-                    Applied
-                  </button>
-                ) : (
-                  /* A real <button>, not the anchor: the press no longer leaves the
+                <button
+                  type="button"
+                  disabled
+                  className={clsx(btn.root, btn.small, btn.border, btn.neutral, ap.applyButton, ap.appliedButton)}
+                >
+                  <CheckIcon width={12} height={12} aria-hidden="true" />
+                  Applied
+                </button>
+              ) : (
+                /* A real <button>, not the anchor: the press no longer leaves the
                page. It hands off to the flow, which runs the sign-in gate, the
                profile check and the cover letter in place. */
-                  <Button
-                    size="s"
-                    style="fill"
-                    variant="primary"
-                    className={ap.applyButton}
-                    onClick={() => apply!.onApply({ role, teamId, teamName, team: team! })}
-                  >
-                    Apply
-                  </Button>
-                ))}
+                <Button
+                  size="s"
+                  style="fill"
+                  variant="primary"
+                  className={ap.applyButton}
+                  onClick={() => apply!.onApply({ role, teamId, teamName, team: team! })}
+                >
+                  Apply
+                </Button>
+              ))}
         </div>
       </div>
 

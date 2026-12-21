@@ -1,7 +1,8 @@
 'use client';
 
-import clsx from 'clsx';
 import type { FormEvent } from 'react';
+
+import { PillSwitch } from '@/components/ui/PillSwitch';
 
 import type { SubmissionsPeriod } from './mySubmissions';
 import s from './MySubmissionsToolbar.module.scss';
@@ -54,19 +55,17 @@ export function MySubmissionsToolbar(props: Props) {
           </button>
         )}
       </form>
-      <div role="group" aria-label="Events to show" className={s.switch}>
-        {PERIODS.map(({ value, label }) => (
-          <button
-            key={value}
-            type="button"
-            className={clsx(s.option, period === value && s.optionActive)}
-            aria-pressed={period === value}
-            onClick={() => onPeriodChange(value)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <PillSwitch
+        kind="toggle"
+        label="Events to show"
+        options={PERIODS}
+        value={period}
+        onChange={onPeriodChange}
+        className={s.switch}
+        optionClassName={s.option}
+        activeOptionClassName={s.optionActive}
+        pillClassName={s.periodPill}
+      />
     </div>
   );
 }

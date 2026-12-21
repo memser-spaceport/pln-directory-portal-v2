@@ -2,7 +2,7 @@
 import path from 'path';
 import * as sass from 'sass';
 
-/* LAB-3481: jsdom applies no stylesheet, so these read the compiled rules of the chevron morph. */
+/* LAB-3481: jsdom applies no stylesheet, so these read the compiled rules of the static chevron. */
 const root = process.cwd();
 const css = sass.compile(path.join(root, 'components/common/ArrowMorph/ArrowMorph.module.scss'), {
   loadPaths: [root],
@@ -10,25 +10,19 @@ const css = sass.compile(path.join(root, 'components/common/ArrowMorph/ArrowMorp
 const rule = (selector: string) =>
   new RegExp(`(?:^|\\n)\\s*${selector.replace(/[.()]/g, '\\$&')} \\{([^}]*)\\}`).exec(css)?.[1] ?? '';
 
-it('rests as a chevron: no shaft, the head 3px left', () => {
-  expect(rule('.shaft')).toContain('transform: scaleX(0);');
-  expect(rule('.shaft')).toContain('transform-origin: right center;');
-  expect(rule('.head')).toContain('transform: translateX(-3px);');
+it('draws the chevron with the link colour', () => {
+  expect(rule('.root path')).toContain('stroke: currentColor;');
+  expect(rule('.root path')).toContain('stroke-width: 1.5;');
 });
 
-it('becomes an arrow on hover and on keyboard focus, in 190ms', () => {
-  expect(css).toMatch(/\.host:hover \.shaft,\s*\.host:focus-visible \.shaft \{\s*transform: scaleX\(1\);/);
-  expect(css).toMatch(/\.host:hover \.head,\s*\.host:focus-visible \.head \{\s*transform: translateX\(0\);/);
-  expect(rule('.root path')).toContain('transition: transform 190ms ease-out;');
-  expect(rule('.root path')).toContain('transform-box: fill-box;');
+it('does not change on hover or keyboard focus', () => {
+  expect(css).not.toMatch(/transition|transform|@keyframes|animation/);
+  // No rule reaches into the chevron from the link's hover or focus.
+  expect(css).not.toMatch(/\.host:(hover|focus-visible) [^{]/);
 });
 
 it('replaces the underline', () => {
   expect(css).toMatch(
     /\.host\.host\.host,\s*\.host\.host\.host:hover,\s*\.host\.host\.host:focus-visible \{\s*text-decoration: none;/,
   );
-});
-
-it('changes at once with reduced motion', () => {
-  expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.root path \{\s*transition: none;/);
 });

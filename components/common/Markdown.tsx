@@ -55,6 +55,8 @@ export const Markdown: FC<MarkdownProps> = ({ children, className = '', sourceRe
             h3: { props: { style: { marginTop: '10px', marginBottom: '10px', fontSize: '18px' } } },
             h4: { props: { style: { marginTop: '8px', marginBottom: '8px', fontSize: '16px' } } },
             ...huskyCodeOverrides,
+            // Model/member-supplied images would fire a request to an attacker URL; render none.
+            img: { component: () => null },
             table: { props: { style: { borderCollapse: 'collapse', width: '100%', marginBottom: '16px' } } },
             thead: { props: { style: { backgroundColor: '#f5f5f5' } } },
             th: { props: { style: { border: '1px solid #ddd', padding: '8px', textAlign: 'left' } } },

@@ -1,5 +1,4 @@
-import { clsx } from 'clsx';
-import { motion } from 'framer-motion';
+import { Tabs } from '@/components/common/Tabs';
 
 import type { FeedbackTab } from '../../types';
 
@@ -11,27 +10,20 @@ interface Props {
   readonly onTabClick: (tab: string) => void;
 }
 
+/**
+ * Received | Given on the AI Apps feedback page. It is the shared `common/Tabs` row (LAB-3481): one indicator slides
+ * to the selected tab and moves at once with reduced motion. The arrow keys move focus; Enter, Space or a click
+ * selects, so focus alone never changes the page.
+ */
 export function FeedbackTabs({ tabs, activeTab, onTabClick }: Props) {
   return (
-    <div className={s.tabs}>
-      {tabs.map((tab) => (
-        <button
-          key={tab.name}
-          type="button"
-          className={clsx(s.tab, { [s.tabActive]: tab.name === activeTab })}
-          onClick={() => onTabClick(tab.name)}
-        >
-          {tab.name}
-          <span className={s.tabCount}>{tab.count}</span>
-          {tab.name === activeTab && (
-            <motion.span
-              layoutId="aiAppFeedbackActiveTab"
-              className={s.activeIndicator}
-              transition={{ type: 'spring', stiffness: 500, damping: 40 }}
-            />
-          )}
-        </button>
-      ))}
-    </div>
+    <Tabs
+      ariaLabel="Feedback"
+      activateOnFocus={false}
+      value={activeTab}
+      onValueChange={onTabClick}
+      classes={{ root: s.tabs, tab: s.tab, indicator: s.activeIndicator, badge: s.tabCount }}
+      tabs={tabs.map((tab) => ({ value: tab.name, label: tab.name, badge: <>{tab.count}</> }))}
+    />
   );
 }

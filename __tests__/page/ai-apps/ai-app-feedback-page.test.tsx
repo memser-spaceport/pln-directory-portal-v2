@@ -147,9 +147,9 @@ describe('AiAppFeedbackPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Feedback' })).toBeInTheDocument();
     expect(screen.getByText(/Feedback others gave on the apps you build/)).toBeInTheDocument();
-    const received = screen.getByRole('button', { name: 'Received 3' });
-    expect(received.querySelector('[class*="activeIndicator"]')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Given 1' })).toBeInTheDocument();
+    expect(screen.getByRole('tablist', { name: 'Feedback' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Received 3' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Given 1' })).toHaveAttribute('aria-selected', 'false');
   });
 
   it('the Given tab opens the feedback the viewer gave', () => {
@@ -158,7 +158,7 @@ describe('AiAppFeedbackPage', () => {
     mockUseAiAppFeedbackList.mockReturnValue({ feedback: FEEDBACK, isLoading: false, isError: false });
 
     render(<AiAppFeedbackPage />);
-    fireEvent.click(screen.getByRole('button', { name: /^Given/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /^Given/ }));
 
     expect(push).toHaveBeenCalledWith('/pl-infra/ai-apps/feedback/mine');
   });

@@ -53,6 +53,8 @@ export function RolesSection({
         {roles.map((job, index) => {
           // The posting itself, with the Home feed's UTM medium; a role without one opens the board.
           const href = jobApplyHref(job.applyUrl, 'home-feed');
+          // Cut with "…" when it doesn't fit (LAB-3693); the full line on hover.
+          const meta = job.location ? `${job.teamName} · ${job.location}` : job.teamName;
           return (
             <li key={job.uid} className={clsx(s.roleRow, s.jobRow)}>
               {job.teamLogoUrl ? (
@@ -73,9 +75,8 @@ export function RolesSection({
                 >
                   {job.title}
                 </a>
-                <span className={s.roleLocation}>
-                  {job.teamName}
-                  {job.location ? ` · ${job.location}` : ''}
+                <span className={s.roleLocation} title={meta}>
+                  {meta}
                 </span>
               </span>
               <span className={s.roleArrow} aria-hidden>

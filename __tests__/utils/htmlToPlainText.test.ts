@@ -18,6 +18,14 @@ describe('htmlToPlainText (LAB-3299)', () => {
     expect(capped.endsWith('…')).toBe(true);
   });
 
+  it('LAB-3699: drops what a script or a style holds, which a page never shows', () => {
+    expect(
+      htmlToPlainText('<script>alert(3)</script><b>bold</b> <a href="javascript:alert(4)">click</a> QA test'),
+    ).toBe('bold click QA test');
+    expect(htmlToPlainText('<style>p { color: red }</style><p>Hi</p>')).toBe('Hi');
+    expect(htmlToPlainText('<p>Hi</p><script>never closed')).toBe('Hi');
+  });
+
   it('gives an empty string for no value', () => {
     expect(htmlToPlainText(null)).toBe('');
     expect(htmlToPlainText(undefined)).toBe('');

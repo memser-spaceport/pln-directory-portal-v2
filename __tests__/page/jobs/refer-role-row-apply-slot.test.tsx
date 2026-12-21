@@ -356,3 +356,40 @@ describe('ReferRoleRow for a viewer who came here to apply', () => {
     expect(screen.getByLabelText(/Open the .* posting/)).toBeInTheDocument();
   });
 });
+
+/* LAB-3698: a submission in review has no job page yet, so its title opens the board's drawer. */
+describe('ReferRoleRow title link of a job in review', () => {
+  const listing = (status: 'IN_REVIEW' | 'LIVE') => ({
+    status,
+    submissionUid: 'sub-1',
+    jobOpeningUid: status === 'LIVE' ? 'job-1' : null,
+    canEdit: true,
+    canDecide: true,
+    canSetInactive: false,
+  });
+
+  const renderListed = (status: 'IN_REVIEW' | 'LIVE') =>
+    render(
+      <ReferRoleRow
+        role={{ ...role(null), listing: listing(status) }}
+        teamId="team-1"
+        teamName="Acme"
+        team={TEAM}
+        currentUser={MEMBER}
+        source="job-board"
+        apply={{ onApply: jest.fn(), memberUid: 'm1', onViewJob: jest.fn() }}
+      />,
+    );
+
+  it('links an in-review title to the board drawer, not to a job page that does not exist', () => {
+    renderListed('IN_REVIEW');
+
+    expect(screen.getByRole('link', { name: 'Community Manager' })).toHaveAttribute('href', '/jobs?job=role-1');
+  });
+
+  it('links an approved title to its job page', () => {
+    renderListed('LIVE');
+
+    expect(screen.getByRole('link', { name: 'Community Manager' })).toHaveAttribute('href', '/jobs/openings/role-1');
+  });
+});

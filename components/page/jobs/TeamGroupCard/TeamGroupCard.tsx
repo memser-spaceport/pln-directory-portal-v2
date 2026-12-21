@@ -107,8 +107,7 @@ function TeamGroupCardImpl({
     canReview || managesTeam
       ? groupRoles
       : groupRoles.filter((role) => !role.listing || role.listing.status === 'LIVE');
-  const reviewTabs =
-    canReview && showReviewTabs && allRoles.some((role) => role.listing?.status === 'IN_REVIEW');
+  const reviewTabs = canReview && showReviewTabs && allRoles.some((role) => role.listing?.status === 'IN_REVIEW');
   const showInReview = reviewTabs && reviewTab === ROLE_REVIEW_TAB_IN_REVIEW;
   /* LAB-3603 R12: the open In review tab reads this team's rows with `status=IN_REVIEW` and `teamUid`, filtered
      by the API before the page. Until it ends, the tab shows the rows the board already has. */
@@ -247,11 +246,14 @@ function TeamGroupCardImpl({
           order and away from screen readers; expanding renders the real rows above. */}
       {collapsedRoles.length > 0 && (
         <ul hidden data-testid="collapsed-role-links">
-          {collapsedRoles.map((role) => (
-            <li key={role.uid}>
-              <a href={jobOpeningPath(role.uid)}>{role.roleTitle}</a>
-            </li>
-          ))}
+          {/* LAB-3698: a submission in review has no job page to link to. */}
+          {collapsedRoles
+            .filter((role) => !role.listing || role.listing.jobOpeningUid)
+            .map((role) => (
+              <li key={role.uid}>
+                <a href={jobOpeningPath(role.uid)}>{role.roleTitle}</a>
+              </li>
+            ))}
         </ul>
       )}
 

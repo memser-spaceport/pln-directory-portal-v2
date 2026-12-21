@@ -1244,6 +1244,13 @@ $band-inset-phone: 24px;
   white-space: nowrap;
 }
 
+/* LAB-3693: the team and location line under a title is cut like the title. A long location ("Greater Melbourne
+   Area, Greater Sydney Area") ran past the rail card's edge. */
+.jobText > .roleLocation {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 // newsfeed-v0/FeedActions.module.scss: the Views / Likes / Comments meta items on a story row.
 
 // Copied 1:1 from the production forum LikesButton.module.scss

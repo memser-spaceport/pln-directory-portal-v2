@@ -100,7 +100,10 @@ a.notOnboardedBtn {
 }
 
 .tabActive {
-  background: rgba(27, 77, 255, 0.1);
   color: #1b4dff;
   font-weight: 600;
+}
+
+.tabPill {
+  background: rgba(27, 77, 255, 0.1);
 }

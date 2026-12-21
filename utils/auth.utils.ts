@@ -4,8 +4,8 @@ import { getUserCredentialsInfo } from './fetch-wrapper';
 import { IUserInfo } from '@/types/shared.types';
 
 export const generateOAuth2State = () => {
-  const state = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-  return state;
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 };
 
 export const decodeToken = (token: string): any => {

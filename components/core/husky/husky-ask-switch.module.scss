@@ -1,0 +1,51 @@
+.track {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  background: #fff;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: #000;
+  font-size: 12px;
+  font-weight: 400;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+}
+
+.active {
+  color: #156ff7;
+  font-weight: 500;
+}
+
+.track .indicator {
+  inset: auto 0 0;
+  height: 2px;
+  border-radius: 0;
+  background: #156ff7;
+}
+
+@media (min-width: 1024px) {
+  .track {
+    gap: 16px;
+    justify-content: flex-start;
+  }
+
+  .option {
+    padding: 0 16px;
+  }
+}

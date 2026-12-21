@@ -1,9 +1,10 @@
 'use client';
 
 import { useHuskyAnalytics } from '@/analytics/husky.analytics';
-import BarTabs from '@/components/ui/bar-tabs';
+import { PillSwitch } from '@/components/ui/PillSwitch';
 import { useState } from 'react';
 import HuskyAskPrompts from './husky-ask-prompts';
+import s from './husky-ask-switch.module.scss';
 
 function HuskyAsk(props: any) {
   const onPromptClicked = props.onPromptClicked;
@@ -61,10 +62,28 @@ function HuskyAsk(props: any) {
           events today. You may not get appropriate responses if anything beyond this scope is requested.
         </p>
         <div className="huskyask__st__tab">
-          <BarTabs
-            activeItem={suggestionTopicSelected}
-            onTabSelected={(v) => onTabSelectionChanged(v)}
-            items={suggestionTopics}
+          <PillSwitch
+            kind="tabs"
+            label="Prompt topics"
+            value={suggestionTopicSelected}
+            onChange={onTabSelectionChanged}
+            options={suggestionTopics.map((topic) => ({
+              value: topic.key,
+              label: (
+                <>
+                  <img
+                    className={s.icon}
+                    alt=""
+                    src={topic.key === suggestionTopicSelected ? topic.activeIcon : topic.inActiveIcon}
+                  />
+                  <span>{topic.name}</span>
+                </>
+              ),
+            }))}
+            className={s.track}
+            optionClassName={s.option}
+            activeOptionClassName={s.active}
+            pillClassName={s.indicator}
           />
         </div>
         <HuskyAskPrompts suggestionTopicSelected={suggestionTopicSelected} onPromptItemClicked={onPromptItemClicked} />

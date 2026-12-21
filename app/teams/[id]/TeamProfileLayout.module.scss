@@ -27,3 +27,16 @@
     padding-bottom: 40px;
   }
 }
+
+/* Suggestions open the rail for every visitor, and both columns only fit from 1264px. Below that the main column gives
+   up the difference; without this it keeps 900px and its left side runs off the screen. */
+.withSuggestions {
+  @include media.tablet-landscape {
+    padding-inline: 12px;
+
+    .mainCol {
+      flex-shrink: 1;
+      min-width: 0;
+    }
+  }
+}

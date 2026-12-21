@@ -61,6 +61,40 @@
   }
 }
 
+/* Suggestions open the rail for every visitor, and both columns only fit from 1304px. Below that the main column gives
+   up the difference; without this it keeps 900px and its left side runs off the screen. */
+.withSuggestions .content {
+  @include media.tablet-landscape {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+}
+
+/* The rail's cards bring their own spacing or none: 16px around this one, as between the prototype's rail cards. The
+   first child is the hidden Back button. */
+.suggestionsRail {
+  &:nth-child(n + 3) {
+    margin-top: 16px;
+  }
+
+  &:not(:last-child) {
+    margin-bottom: 16px;
+  }
+}
+
+/* The rail is hidden below tablet-landscape, so its suggestions card is repeated at the end of the column there. */
+.suggestionsMobile {
+  display: flex;
+  flex-direction: column;
+  /* The page column shrinks to fit its content, so without this a long name, which doesn't wrap, makes the whole page
+     wider than the phone. */
+  contain: inline-size;
+
+  @include media.tablet-landscape {
+    display: none;
+  }
+}
+
 .memberDetail__container {
   display: flex;
   flex-direction: column;

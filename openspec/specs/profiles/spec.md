@@ -578,3 +578,59 @@ The page SHALL send `member-viewers-page-viewed` once per load (`memberUid`, `vi
 
 - **WHEN** a member opens `/members/<other uid>?agent=profile`
 - **THEN** the agent does not open
+
+### Requirement: Profiles and teams a visitor might like
+
+A member profile SHALL show "Profiles you might like" and a team profile "Teams you might like" (LAB-3731): up to three rows, in the order `GET /v1/members/:uid/suggestions` or `GET /v1/teams/:uid/suggestions` gives them. The page SHALL read the list on the server without a token, so signed-in and signed-out visitors see the same rows and the links are in the first HTML response. A row SHALL have an image, the name, and a subtitle of at most two lines, left out when it is empty. The name SHALL be a link to `/members/<uid>` or `/teams/<uid>` that opens in the same tab. A member's image is round, with the default avatar when there is none; a team without a logo SHALL show its initials.
+
+#### Scenario: Suggestions without JavaScript
+
+- **GIVEN** a team with three suggested teams
+- **WHEN** a client without cookies requests `/teams/<uid>` and reads the HTML without running scripts
+- **THEN** the HTML has a link to each of the three teams under "Teams you might like"
+
+#### Scenario: Signed-in viewer
+
+- **GIVEN** a member with three suggested members
+- **WHEN** a signed-in member opens that profile
+- **THEN** they see the same three rows as a signed-out visitor
+
+### Requirement: No suggestions, no card
+
+With an empty list, the profile SHALL render as it does without the card: no title, no empty box, and no right column opened for it. An error, an answer of another shape, or no answer within 1.5 seconds SHALL count as an empty list, and SHALL NOT be cached.
+
+#### Scenario: The suggestions API is down
+
+- **GIVEN** `GET /v1/teams/:uid/suggestions` fails or hangs
+- **WHEN** a visitor opens the team profile
+- **THEN** the profile renders without the card, not the error page
+
+### Requirement: Where the suggestions card sits
+
+From 960px, the card SHALL be in the right column: on a member profile after Relationship and the team news card and before "Book with other"; on a team profile under the news panel. A profile with suggestions SHALL have the right column also when nothing else is in it, signed out included. While both columns do not fit at full width, the main column SHALL narrow so that both stay on screen. On a team profile the card keeps its height in the sticky column and the news list scrolls in what is left. Below 960px, the card SHALL be the last block of a member profile, after Repositories, and stand under the news panel on a team profile. The width SHALL be decided by CSS alone, so the card does not move after the page loads. While a member edits one section, the card at the end of the column SHALL step back with the other sections.
+
+#### Scenario: Signed-out visitor, team without news
+
+- **GIVEN** a team with no news and three suggested teams
+- **WHEN** a signed-out visitor opens the team profile at 1440px
+- **THEN** the right column shows only "Teams you might like"
+
+#### Scenario: A 1024px screen
+
+- **WHEN** a visitor opens a member profile with suggestions at 1024px
+- **THEN** the whole profile column and the whole card are on screen
+
+### Requirement: Follow on a suggested team
+
+A suggested team's row SHALL have a Follow button; a suggested member's SHALL NOT. Signed out, Follow SHALL open sign-in and follow nothing. Signed in, it SHALL follow the team at once and read "Following", disabled: this card has no unfollow. If the follow is not saved, the button SHALL go back to "Follow". A team the member already follows, also one followed elsewhere a moment ago, SHALL read "Following". The change of label SHALL NOT move anything. A follow is recorded as on other surfaces, with the source `profile-suggestions`.
+
+#### Scenario: Already followed
+
+- **GIVEN** a signed-in member who follows Storacha
+- **WHEN** they open a team profile that suggests Storacha
+- **THEN** its row reads "Following"
+
+#### Scenario: Signed out
+
+- **WHEN** a signed-out visitor presses Follow on a suggested team
+- **THEN** sign-in opens and the team is not followed

@@ -65,6 +65,16 @@
   }
 }
 
+/* Under the news panel, the one part of the capped rail that doesn't scroll or shrink: the news list gives up the
+   height instead. */
+.suggestedCard {
+  flex-shrink: 0;
+}
+
+.newsPanel + .suggestedCard {
+  margin-top: 16px;
+}
+
 .newsList {
   display: flex;
   flex-direction: column;

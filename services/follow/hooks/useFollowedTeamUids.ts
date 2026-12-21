@@ -33,7 +33,14 @@ async function fetchFollowedTeamUids(): Promise<string[]> {
   return uids;
 }
 
-export function useFollowedTeamUids({ memberUid, enabled }: MemberScopedOptions): {
+export function useFollowedTeamUids({
+  memberUid,
+  enabled,
+  refetchOnMount,
+}: MemberScopedOptions & {
+  /** Ask again on mount although the set never goes stale: for a surface that shows follows made elsewhere. */
+  refetchOnMount?: 'always';
+}): {
   followedTeamUids: Set<string>;
   isSettled: boolean;
 } {
@@ -42,6 +49,7 @@ export function useFollowedTeamUids({ memberUid, enabled }: MemberScopedOptions)
     queryFn: fetchFollowedTeamUids,
     enabled: enabled && !!memberUid,
     staleTime: Infinity,
+    refetchOnMount,
   });
 
   return {

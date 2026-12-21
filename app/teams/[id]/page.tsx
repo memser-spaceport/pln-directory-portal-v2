@@ -23,9 +23,11 @@ import SelectedFocusAreas from '@/components/core/selected-focus-area';
 import TeamIrlContributions from '@/components/page/team-details/team-irl-contributions';
 import { TeamProfileEvents } from '@/components/page/team-details/TeamEventsSection';
 import { getTeamEventsPublic, type TeamEvents } from '@/services/events/profile-events.service';
+import { getTeamSuggestions, type SuggestedItem } from '@/services/profile-suggestions/profile-suggestions.service';
 import { SHOW_EVENT_DRAWER } from '@/utils/event-drawer';
 import { BackButton } from '@/components/ui/BackButton';
 import React from 'react';
+import clsx from 'clsx';
 import { TeamInvestorDetails } from '@/components/page/team-details/TeamInvestorDetails';
 import { TeamMembershipSource, TeamCommunitiesSection } from '@/components/page/team-details/TeamsTagsListSection';
 import { isAdminUser } from '@/utils/user/isAdminUser';
@@ -91,6 +93,7 @@ async function Page(props: {
     followers,
     openRoles,
     teamEvents,
+    suggestedTeams = [],
   } = await getPageData(teamId);
 
   if (redirectTeamUid) {
@@ -213,7 +216,8 @@ async function Page(props: {
     </UnsavedEditsPageGuard>
   );
 
-  if (showNewsRail) {
+  // Suggestions open the rail on their own; `TeamNewsRail` then draws only their card.
+  if (showNewsRail || suggestedTeams.length > 0) {
     const railData: ITeamNewsByTeamResponse = teamNews ?? {
       teamUid: teamId,
       teamName: team.name ?? 'This team',
@@ -224,7 +228,7 @@ async function Page(props: {
     };
 
     return (
-      <div className={layoutStyles.layout}>
+      <div className={clsx(layoutStyles.layout, suggestedTeams.length > 0 && layoutStyles.withSuggestions)}>
         <div className={`${styles?.teamDetail} ${layoutStyles.mainCol}`}>{teamDetailContent}</div>
         <TeamNewsRail
           teamUid={teamId}
@@ -235,6 +239,7 @@ async function Page(props: {
           teamStatus={team.status}
           memberUid={userInfo?.uid}
           openPostOnLoad={openPostOnLoad}
+          suggestedTeams={suggestedTeams}
         />
       </div>
     );
@@ -282,6 +287,7 @@ async function getPageData(teamId: string) {
   let followers: ITeamFollowersResponse | null = null;
   let openRoles: IJobTeamGroup | null = null;
   let teamEvents: TeamEvents | null = null;
+  let suggestedTeams: SuggestedItem[] = [];
 
   try {
     if (AIRTABLE_REGEX.test(teamId)) {
@@ -302,6 +308,7 @@ async function getPageData(teamId: string) {
       followersResponse,
       jobsResponse,
       teamEventsResponse,
+      suggestedTeamsResponse,
     ] = await Promise.all([
       getTeam(
         teamId,
@@ -335,6 +342,8 @@ async function getPageData(teamId: string) {
       // The Events section's past events, without a token (LAB-3219, design D5). Resolves `null` on any failure
       // rather than throwing, for the same reason as the jobs read above.
       SHOW_EVENT_DRAWER ? getTeamEventsPublic(teamId) : Promise.resolve(null),
+      // "Teams you might like" (LAB-3731), without a token. An empty list on any failure or after 1.5 s, never a throw.
+      getTeamSuggestions(teamId),
     ]);
     // The API answers a team with 403 only when it is hidden (`L0`) from this viewer: "Team is inactive" when logged
     // out, "Requestor does not have permission…" when logged in but neither the team's lead nor an admin. Either way
@@ -348,6 +357,7 @@ async function getPageData(teamId: string) {
     followers = followersResponse;
     openRoles = selectTeamOpenRoles(jobsResponse, teamId);
     teamEvents = teamEventsResponse;
+    suggestedTeams = suggestedTeamsResponse;
 
     if (isLoggedIn) {
       const allTeams = await getAllTeams(
@@ -424,6 +434,7 @@ async function getPageData(teamId: string) {
       followers,
       openRoles,
       teamEvents,
+      suggestedTeams,
     };
   } catch (error: any) {
     console.error(error);

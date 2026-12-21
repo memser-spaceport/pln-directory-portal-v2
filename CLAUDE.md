@@ -28,7 +28,7 @@ Uses Next.js App Router with route groups. The homepage is the root page (`/`, `
 - `/members/[id]`, `/teams/[id]`, `/projects/[id]` — detail pages
 - `/settings`, `/notifications`, `/sign-up`, `/ai-search` (AI Search; old `/husky` URLs redirect) — utility pages
 - `/demoday`, `/alignment-asset`, `/changelog` — feature pages
-- `/api/` — Next.js API routes (ai-apps, contact-support, design-canvas, forum, jobs, members-search, og, plaa, revalidate, spotlight, teams)
+- `/api/` — Next.js API routes (ai-apps, auth, contact-support, design-canvas, events, forum, jobs, members-search, og, plaa, revalidate, spotlight, teams)
 
 Route groups use parenthesized folders (e.g., `members/(members-page)/@content`, `@filters`) for parallel routes and layout composition.
 

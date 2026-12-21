@@ -57,7 +57,25 @@ const DIALOG_PARAMS = [
   'agent',
   'itemId',
   'showmodal',
+  // Settings -> MCP connections: `?request=` and `?connection=` open the permissions drawer (McpConnectionsPage).
+  'request',
+  'connection',
 ];
 
-export const addressOpensDialog = (params: { has(name: string): boolean } | null) =>
-  DIALOG_PARAMS.some((name) => params?.has(name));
+/**
+ * Params that open a dialog only with one value. The name alone is used for something else on other pages: IRL keeps
+ * its `topics` filter in the address, and `edit=profile` opens a form, not a dialog.
+ */
+const DIALOG_PARAM_VALUES: Record<string, string> = {
+  // The applicants page opens Edit criteria (TeamApplicantsView, EDIT_CRITERIA_PARAM).
+  edit: 'criteria',
+  // The digest page opens its topics picker and its post composer (DigestPage).
+  topics: 'open',
+  postnews: 'open',
+  // The AI app page opens its Deployment settings (AiAppDetailPage).
+  settings: 'deployment',
+};
+
+export const addressOpensDialog = (params: { has(name: string): boolean; get(name: string): string | null } | null) =>
+  DIALOG_PARAMS.some((name) => params?.has(name)) ||
+  Object.entries(DIALOG_PARAM_VALUES).some(([name, value]) => params?.get(name) === value);

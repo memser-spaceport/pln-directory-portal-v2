@@ -178,6 +178,27 @@ describe('who sees the Candidates announcement', () => {
   });
 });
 
+describe('one answer per member', () => {
+  it('asks again when another member signs in to the same page', async () => {
+    const view = await show();
+    expect(dialog()).toBeInTheDocument();
+    expect(announcementReads()).toHaveLength(1);
+
+    // The second member is outside the audience. The first member's cached answer must not be handed to them.
+    announcementReply = { body: { show: false } };
+    act(() => {
+      Cookies.set('authToken', '"token-2"');
+      useCurrentUserStore.setState({ currentUser: { uid: 'lead-2' } as never, isHydrated: true });
+    });
+    view.again();
+    await settle();
+
+    expect(announcementReads()).toHaveLength(2);
+    expect(announcementReads()[1][1].headers.Authorization).toBe('Bearer token-2');
+    await waitFor(() => expect(dialog()).toBeNull());
+  });
+});
+
 describe('when the read fails', () => {
   it.each<[string, Reply]>([
     ['401', { status: 401, body: {} }],
@@ -202,6 +223,22 @@ describe('when the read fails', () => {
     expect(Cookies.get('authToken')).toBe('"token-1"');
     expect(toast.error).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
+    jest.restoreAllMocks();
+  });
+
+  it('asks again on the next page load, after the member leaves the site and comes back', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    announcementReply = { status: 500, body: {} };
+    const first = await show();
+    expect(announcementReads()).toHaveLength(1);
+    expect(dialog()).toBeNull();
+    first.unmount();
+
+    // A new page load has a new query cache.
+    announcementReply = { body: { show: true } };
+    await show();
+    expect(announcementReads()).toHaveLength(2);
+    expect(dialog()).toBeInTheDocument();
     jest.restoreAllMocks();
   });
 
@@ -383,16 +420,42 @@ describe('with other dialogs', () => {
     expect(dialog()).toBeInTheDocument();
   });
 
-  it.each(['news=n1', 'post=p1', 'event=e1', 'job=j1', 'dialog=giveFeedback', 'submit=open', 'agent=profile'])(
-    'waits while the address (?%s) is about to open a dialog',
+  it.each([
+    'news=n1',
+    'post=p1',
+    'event=e1',
+    'job=j1',
+    'dialog=giveFeedback',
+    'submit=open',
+    'agent=profile',
+    'itemId=g1',
+    'applyTo=r1',
+    'interestIn=t1',
+    // Edit criteria on the applicants page, the digest's topics and post composer.
+    'edit=criteria',
+    'topics=open',
+    'postnews=open',
+    // The AI app's Deployment settings, and the MCP connections drawer.
+    'settings=deployment',
+    'request=a1',
+    'connection=c1',
+  ])('waits while the address (?%s) is about to open a dialog', async (search) => {
+    mockSearch = search;
+    const view = await show();
+    expect(announcementReads()).toHaveLength(1);
+    expect(dialog()).toBeNull();
+    mockSearch = 'utm_source=x';
+    view.again();
+    await settle();
+    expect(dialog()).toBeInTheDocument();
+  });
+
+  // The same names do other work on other pages: a filter, a form that is not a dialog.
+  it.each(['topics=ai', 'edit=profile', 'settings=profile', 'postnews=closed'])(
+    'does not wait for ?%s, which opens no dialog',
     async (search) => {
       mockSearch = search;
-      const view = await show();
-      expect(announcementReads()).toHaveLength(1);
-      expect(dialog()).toBeNull();
-      mockSearch = 'utm_source=x';
-      view.again();
-      await settle();
+      await show();
       expect(dialog()).toBeInTheDocument();
     },
   );
@@ -465,6 +528,38 @@ describe('focus', () => {
     fireEvent.click(button('Close'));
     await settle();
     expect(before).toHaveFocus();
+  });
+
+  it('goes back to the page after it stepped aside and came back', async () => {
+    const before = pageButton();
+    await show();
+    const other = document.createElement('div');
+    other.setAttribute('data-test-layer', '');
+    other.setAttribute('role', 'dialog');
+    other.innerHTML = '<button>Inside</button>';
+    await act(async () => {
+      document.body.appendChild(other);
+      other.querySelector('button')!.focus();
+    });
+    await waitFor(() => expect(dialog()).toBeNull());
+
+    // The member is somewhere else on the page when the other dialog closes and the modal comes back.
+    const elsewhere = document.createElement('button');
+    elsewhere.setAttribute('data-test-layer', '');
+    document.body.appendChild(elsewhere);
+    act(() => {
+      other.remove();
+      elsewhere.focus();
+    });
+    await settle();
+    expect(dialog()).toBeInTheDocument();
+    expect(dialog()!.contains(document.activeElement)).toBe(true);
+
+    // Back to where the member was when it returned, not where it first opened and not the card itself.
+    fireEvent.click(button('Not now'));
+    await settle();
+    expect(elsewhere).toHaveFocus();
+    expect(before).not.toHaveFocus();
   });
 
   it('stays in another dialog that made it step aside', async () => {

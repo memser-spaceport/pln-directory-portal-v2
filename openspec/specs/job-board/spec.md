@@ -945,7 +945,7 @@ The app SHALL show the Candidates launch modal once to a signed-in member whose 
 
 ### Requirement: Candidates launch modal read failure
 
-When the announcement endpoint fails, or does not answer in 5 seconds, the app SHALL show no modal and no toast, SHALL NOT sign the member out or reload the page, and SHALL ask again only on the next page load.
+When the announcement endpoint fails, or does not answer in 5 seconds, the app SHALL show no modal and no toast, SHALL NOT sign the member out or reload the page, and SHALL ask again only on the next page load: after the member leaves the site and comes back, not on a move between pages inside the app.
 
 #### Scenario: The endpoint answers an error
 
@@ -953,6 +953,12 @@ When the announcement endpoint fails, or does not answer in 5 seconds, the app S
 - **WHEN** the endpoint answers 401, 404 or 500
 - **THEN** the page stays as it is, with no modal and no toast
 - **AND** the member stays signed in
+
+#### Scenario: Leaving and coming back
+
+- **GIVEN** the read failed on this page load
+- **WHEN** the member leaves the site and opens a Directory page again, and the endpoint now answers `{ "show": true }`
+- **THEN** the app asks again and the modal shows
 
 ### Requirement: Candidates launch modal counts as seen
 
@@ -991,7 +997,7 @@ Not now, the ✕, Escape and a click on the backdrop SHALL close the modal and s
 
 ### Requirement: Candidates launch modal and other dialogs
 
-The modal SHALL wait while another dialog or drawer is open, or while the address holds a link that opens one, and SHALL show after it closes. If another dialog opens over it, the modal SHALL step aside without counting as seen, and SHALL return after that dialog closes. The page SHALL scroll again once every dialog is closed, in any order.
+The modal SHALL wait while another dialog or drawer is open, or while the address holds a link that opens one, and SHALL show after it closes. The links it waits for are `?news`, `?post`, `?event`, `?job`, `?applyTo`, `?interestIn`, `?submit`, `?dialog`, `?agent`, `?itemId`, `?showmodal`, the MCP connections drawer (`?request`, `?connection`), and these with one value: `?edit=criteria` (Edit criteria), `?topics=open` and `?postnews=open` (the digest page), `?settings=deployment` (an AI app's Deployment settings). Other values of `edit`, `topics` and `settings` open no dialog and do not make it wait. If another dialog opens over it, the modal SHALL step aside without counting as seen, and SHALL return after that dialog closes. The page SHALL scroll again once every dialog is closed, in any order.
 
 #### Scenario: A shared news story
 
@@ -1000,9 +1006,22 @@ The modal SHALL wait while another dialog or drawer is open, or while the addres
 - **THEN** the modal does not show over it
 - **AND** the modal shows after the member closes the story
 
+#### Scenario: A link to Edit criteria
+
+- **GIVEN** a member in the audience opens `/teams/<id>/applicants?edit=criteria`
+- **WHEN** the page loads
+- **THEN** the modal does not show over Edit criteria
+- **AND** it shows after the member closes it
+
+#### Scenario: A filter that is not a dialog
+
+- **GIVEN** a member in the audience opens a page with `?topics=ai`
+- **WHEN** the page loads
+- **THEN** the modal shows
+
 ### Requirement: Candidates launch modal placement
 
-The modal SHALL NOT show in the events embed, on the sign-in page for other apps, or on pages without the site chrome. Focus SHALL move into the modal when it opens, on no button, and back when it closes. With reduced motion, the modal SHALL open and close with no animation.
+The modal SHALL NOT show in the events embed, on the sign-in page for other apps, on pages without the site chrome, or on a full-page AI app (`/apps/<app>` with "hide top navigation"), where the site header is left out too. Focus SHALL move into the modal when it opens, on no button, and back when it closes. With reduced motion, the modal SHALL open and close with no animation.
 
 #### Scenario: A member is typing
 
@@ -1010,3 +1029,9 @@ The modal SHALL NOT show in the events embed, on the sign-in page for other apps
 - **WHEN** the member presses Enter or Space
 - **THEN** no button of the modal is pressed
 - **AND** focus returns to the field after the modal closes
+
+#### Scenario: A full-page AI app
+
+- **GIVEN** a member in the audience opens an AI app that hides the top navigation
+- **WHEN** the app shows
+- **THEN** the modal does not show

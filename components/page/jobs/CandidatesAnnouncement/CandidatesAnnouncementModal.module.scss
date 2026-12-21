@@ -4,12 +4,22 @@
 // card: a picture band edge to edge on top, so the card drops its own padding
 // and each part pads itself.
 
+// The overlay centres the card and scrolls. A card taller than the screen would
+// otherwise hang above the top, out of reach (the X first). `auto` keeps it
+// centred when it fits and pins it to the top when it does not. Not in the
+// shared `Modal`: other dialogs position their own container.
+.frame {
+  margin: auto;
+}
+
 .card.card {
   max-width: 480px;
   padding: 0;
   gap: 0;
   overflow: hidden;
-  // The card takes focus when it opens; only its buttons show a ring.
+  // The card takes focus when it opens and shows no ring itself. The buttons
+  // show theirs below: `button { outline: none }` in globals.scss removes the
+  // browser's, so without it no button has a visible focus.
   outline: none;
 
   @include media.mobile-only {
@@ -21,6 +31,18 @@
 .close.close {
   z-index: 1;
   background: var(--background-neutral-primary, #fff);
+
+  // Beats `.closeButton:hover` of the shared chrome, which `background` above
+  // would otherwise override. The grey of the neutral button's hover.
+  &:hover {
+    background: #eef0f3;
+  }
+}
+
+.close.close:focus-visible,
+.action.action:focus-visible {
+  outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+  outline-offset: 2px;
 }
 
 /* A peek at the pool: three rows on the brand tint, the last cut off by a
@@ -125,6 +147,9 @@
   }
 }
 
-.action {
+// Doubled to beat the Button's own `min-width`. "Browse candidates" stays on
+// one line down to 320px; from 366px up both buttons are the same width.
+.action.action {
   flex: 1;
+  min-width: max-content;
 }

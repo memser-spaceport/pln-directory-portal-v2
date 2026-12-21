@@ -11,6 +11,9 @@ import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 /** Matches the `transition` on the overlay and container below. */
 const EXIT_ANIMATION_MS = 200;
 
+/** How many open modals hold each background element inert. */
+const inertHolds = new WeakMap<HTMLElement, number>();
+
 interface ModalProps {
   isOpen: boolean;
   onClose?: () => void;
@@ -103,12 +106,19 @@ export const Modal: React.FC<ModalProps> = (props) => {
     const flipped: HTMLElement[] = [];
     for (const el of Array.from(document.body.children)) {
       if (!(el instanceof HTMLElement)) continue;
-      if (el === overlay || el.contains(overlay) || el.inert) continue;
+      if (el === overlay || el.contains(overlay)) continue;
+      const holds = inertHolds.get(el) ?? 0;
+      if (el.inert && holds === 0) continue;
+      inertHolds.set(el, holds + 1);
       el.inert = true;
       flipped.push(el);
     }
     return () => {
-      for (const el of flipped) el.inert = false;
+      for (const el of flipped) {
+        const holds = (inertHolds.get(el) ?? 1) - 1;
+        inertHolds.set(el, holds);
+        if (holds === 0) el.inert = false;
+      }
     };
   }, [isOpen, inertBackground]);
 

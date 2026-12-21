@@ -12,7 +12,7 @@ import { useContributorsSummary } from '@/services/events/hooks/useContributorsS
 
 import s from './AllEventsPage.module.scss';
 
-const LEDE = 'Meetups, conferences and office hours';
+const LEDE = 'Meetups, conferences and workshops';
 
 /** The lede's two links, in sentence order: each opens its tab of the Event contributors page (People is its default). */
 const CONTRIBUTOR_LINKS: { tab: ContributorsTab; href: string; one: string; many: string }[] = [
@@ -27,7 +27,7 @@ const CONTRIBUTOR_LINKS: { tab: ContributorsTab; href: string; one: string; many
  *
  * The description says who runs the events (LAB-3654, the prototype's lede of 2026-12-14): "run by N teams and N people"
  * with each count a link to the Event contributors page, the arrow on the last one. A count of 0 drops its part; with
- * no counts (failed, or both 0) the sentence ends after "office hours".
+ * no counts (failed, or both 0) the sentence ends after "workshops".
  *
  * The server waits at most 1 second for the counts (LAB-3654); the contributors API can take longer while the cache is
  * cold, after a deploy or an event change. Then the header reads the tiles' own query in the browser and the links come

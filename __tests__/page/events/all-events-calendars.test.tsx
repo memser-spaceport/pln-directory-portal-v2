@@ -92,7 +92,11 @@ const mutation = (fn: jest.Mock) => ({
   mutateAsync: (vars: unknown) => Promise.resolve(fn(vars)),
   isPending: false,
 });
+jest.mock('@/services/events/hooks/useEventSubmission', () => ({
+  useHostSuggestions: () => ({ data: undefined, isError: false }),
+}));
 jest.mock('@/services/events/hooks/useEventCalendars', () => ({
+  useEventFacets: () => ({ data: undefined, isError: false }),
   useMyEventCalendars: (enabled = true) => {
     api.mineEnabled.push(enabled);
     return {

@@ -1,0 +1,124 @@
+/*
+ * The calendar modal's city and host search (LAB-3713): what the dropdown and its rows add to the event form's
+ * (`.list` and `.option` in VenueField.module.scss, pictures and text in HostNameField.module.scss).
+ */
+
+.icon {
+  flex: none;
+  color: #64748b;
+}
+
+.clear {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-right: -4px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: #64748b;
+  cursor: pointer;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--background-neutral-subtle, #f1f5f9);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 1px;
+  }
+}
+
+/* 20 values picked: the field stays, read-only. */
+.full {
+  opacity: 0.6;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+/* Two lines of text beside the picture; a city's row keeps the form's 40px, 44px on phones. */
+.hostRow.hostRow {
+  min-height: 52px;
+}
+
+.main {
+  flex: 1;
+}
+
+.count {
+  flex: none;
+}
+
+.check {
+  flex: none;
+  color: var(--foreground-brand-primary, #1b4dff);
+}
+
+.status {
+  padding: 8px 10px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/*
+ * A lookup has failed: "Try again" stays at the bottom of the dropdown, in sight when the rows fill it (LAB-3713).
+ * The list keeps the lit row clear of the block (61px: its height).
+ */
+.listFailed {
+  scroll-padding-bottom: 61px;
+}
+
+.statusFailed {
+  position: sticky;
+  bottom: -4px;
+  margin: 0 -4px -4px;
+  padding: 8px 14px 12px;
+  background: var(--background-base-white, #ffffff);
+  border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+}
+
+/* The modal's "All N hosts" (`.more`), under the line. */
+.retry {
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+  cursor: pointer;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 1px;
+    border-radius: 4px;
+  }
+}

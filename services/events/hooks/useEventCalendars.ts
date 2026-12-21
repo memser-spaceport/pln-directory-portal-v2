@@ -9,6 +9,7 @@ import {
   deleteEventCalendar,
   followCalendarTarget,
   getEventCalendar,
+  getEventFacets,
   getMyEventCalendars,
   unfollowCalendarTarget,
   updateEventCalendar,
@@ -64,6 +65,21 @@ export function useEventCalendar(uid: string | null) {
     queryFn: () => getEventCalendar(uid as string, { signedIn: !!viewerUid }),
     enabled: !!uid,
     retry: false,
+  });
+}
+
+/**
+ * Every known city and host, for the calendar modal's search (LAB-3713). Only the open modal asks; off signed out, so
+ * the token fetch never runs.
+ */
+export function useEventFacets() {
+  const viewerUid = useViewerUid();
+  return useQuery({
+    queryKey: [EventsQueryKeys.EVENT_FACETS],
+    queryFn: getEventFacets,
+    enabled: !!viewerUid,
+    staleTime: 5 * 60_000,
+    retry: retryCalendarsOnce,
   });
 }
 

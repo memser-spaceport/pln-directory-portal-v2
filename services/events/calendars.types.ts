@@ -46,6 +46,19 @@ export interface MyEventCalendars {
   };
 }
 
+/** A city or host name and how many visible events have it, past and upcoming. */
+export interface EventFacet {
+  name: string;
+  count: number;
+}
+
+/** `GET /v1/irl/events/facets` (LAB-3712): every city and host of a visible event, the most events first. */
+export interface EventFacets {
+  /** As stored ("new york"): `toDisplayCity` gives the name All Events shows. */
+  cities: EventFacet[];
+  hosts: EventFacet[];
+}
+
 /** `POST /v1/irl/calendars`. */
 export interface CreateEventCalendarBody {
   name: string;

@@ -35,6 +35,7 @@ const mutation = (fn: jest.Mock) => ({
   isPending: api.pending,
 });
 jest.mock('@/services/events/hooks/useEventCalendars', () => ({
+  useEventFacets: () => ({ data: undefined, isError: false }),
   useCreateEventCalendar: () => mutation(api.create),
   useUpdateEventCalendar: () => mutation(api.update),
   useDeleteEventCalendar: () => mutation(api.remove),

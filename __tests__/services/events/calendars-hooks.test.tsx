@@ -9,6 +9,7 @@ import {
   myCalendarsKey,
   useCreateEventCalendar,
   useDeleteEventCalendar,
+  useEventFacets,
   useFollowCalendarTarget,
   useMyEventCalendars,
   useUnfollowCalendarTarget,
@@ -22,6 +23,7 @@ jest.unmock('@tanstack/react-query');
 jest.mock('@/services/events/calendars.service', () => ({
   ...jest.requireActual('@/services/events/calendars.service'),
   getMyEventCalendars: jest.fn(),
+  getEventFacets: jest.fn(),
   createEventCalendar: jest.fn(),
   updateEventCalendar: jest.fn(),
   deleteEventCalendar: jest.fn(),
@@ -104,6 +106,44 @@ describe('useMyEventCalendars', () => {
     const { result } = renderHook(() => useMyEventCalendars(true), { wrapper });
     await waitFor(() => expect(result.current.data).toEqual(MINE));
     expect(api.getMyEventCalendars).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useEventFacets (LAB-3713)', () => {
+  const FACETS = { cities: [{ name: 'Lisbon', count: 2 }], hosts: [] };
+  const real = () => new QueryClient({ defaultOptions: { queries: { retryDelay: 1 } } });
+
+  it('asks for nothing signed out', () => {
+    useCurrentUserStore.setState({ currentUser: null });
+    renderHook(() => useEventFacets(), { wrapper });
+    expect(api.getEventFacets).not.toHaveBeenCalled();
+  });
+
+  it('asks once for both fields, and not again when the modal opens within 5 minutes', async () => {
+    client = real();
+    api.getEventFacets.mockResolvedValue(FACETS);
+    const both = renderHook(() => [useEventFacets(), useEventFacets()], { wrapper });
+    await waitFor(() => expect(both.result.current.map((q) => q.data)).toEqual([FACETS, FACETS]));
+    both.unmount();
+    const now = jest.spyOn(Date, 'now');
+    now.mockReturnValue(Date.now() + 4 * 60_000);
+    renderHook(() => useEventFacets(), { wrapper }).unmount();
+    expect(api.getEventFacets).toHaveBeenCalledTimes(1);
+    now.mockReturnValue(Date.now() + 2 * 60_000);
+    renderHook(() => useEventFacets(), { wrapper });
+    now.mockRestore();
+    expect(api.getEventFacets).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['a 404 (an older backend)', 1, 404],
+    ['a 500', 2, 500],
+  ])('after %s: %i call(s) in all, then the error', async (_name, calls, status) => {
+    client = real();
+    api.getEventFacets.mockRejectedValue(new service.CalendarApiError(status, null));
+    const { result } = renderHook(() => useEventFacets(), { wrapper });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(api.getEventFacets).toHaveBeenCalledTimes(calls);
   });
 });
 

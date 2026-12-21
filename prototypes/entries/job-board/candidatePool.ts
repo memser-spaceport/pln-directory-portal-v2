@@ -141,7 +141,7 @@ export const CANDIDATE_POOL: PoolCandidate[] = [
     title: 'Senior Backend Engineer',
     company: 'N26',
     location: 'Berlin, Germany',
-    img: 47,
+    img: 23,
     status: 'actively-looking',
     applied: [0, 6],
     applications: 3,

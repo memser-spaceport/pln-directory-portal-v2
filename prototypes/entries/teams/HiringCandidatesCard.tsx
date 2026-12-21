@@ -6,7 +6,6 @@ import clsx from 'clsx';
 // The job board's compact strip (standup 2026-12-14), so the two doors into the
 // candidate pool look like one object.
 import strip from '../job-board/SignInBanner.module.scss';
-import { CANDIDATE_POOL } from '../job-board/candidatePool';
 import s from './TeamsPrototype.module.scss';
 
 /**
@@ -17,11 +16,11 @@ import s from './TeamsPrototype.module.scss';
  * are so nobody mistakes them for network members.
  */
 export function HiringCandidatesCard() {
-  const count = CANDIDATE_POOL.length;
+  // No head count (2026-12-18): the pool's size isn't the point and goes stale.
   return (
     <section className={clsx(strip.card, strip.strip, s.hiringCard)}>
       <div className={strip.stripText}>
-        <p className={strip.stripTitle}>Hiring? {count} people outside the network are looking for work.</p>
+        <p className={strip.stripTitle}>Hiring? People outside the network are looking for work.</p>
         <p className={strip.stripSub}>They chose to be seen by PL network teams. Browse their profiles and CVs.</p>
       </div>
       <div className={strip.stripActions}>

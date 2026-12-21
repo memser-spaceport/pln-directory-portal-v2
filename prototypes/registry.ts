@@ -1,8 +1,18 @@
+import { archivedLoader } from './components/ArchivedNotice/archivedLoader';
 import type { PrototypeEntry, PrototypeGroup } from './types';
+
+/*
+ * Archiving: an entry not in work gets `archivedOn: 'YYYY-MM-DD'`. It moves to the
+ * Archived section of /prototypes; opening it on the dev server restarts a 30-day
+ * clock (prototypes/archive-opens.json). `node prototypes/scripts/archive-cleanup.mjs`
+ * lists the ones past the clock; `--apply` deletes them. Back in work: delete the
+ * `archivedOn` line.
+ */
 
 export const prototypeRegistry: PrototypeEntry[] = [
   {
     key: 'linkedin-verify-live',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'LinkedIn verification (live production component)',
@@ -50,6 +60,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'gantry-priority-support',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 1,
     title: 'Gantry priority support',
@@ -59,6 +70,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'gantry-impact-rating',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 1,
     title: 'Gantry — impact rating',
@@ -69,6 +81,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'gantry-saved-draft-item',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Gantry saved draft item',
@@ -78,6 +91,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'founder-db',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 1,
     title: 'Founder DB — ranking improvements',
@@ -88,6 +102,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'warm-intros-filter-update',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Warm intros update',
@@ -128,6 +143,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'warm-intros-columns',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Warm intros — connection columns',
@@ -138,6 +154,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'warm-path-states',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Warm path — states reference',
@@ -148,6 +165,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'warm-intros-v2',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 2,
     title: 'Warm intros v2 — mocked clone',
@@ -158,6 +176,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'warm-intros-role-colors',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 3,
     title: 'Warm intros — role-coloured nodes',
@@ -168,6 +187,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'warm-intros-founders',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'Warm intros for founders',
@@ -178,6 +198,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'members',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Members — listing page',
@@ -198,6 +219,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'member-profile-visibility',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'Member profile — who can see what',
@@ -218,6 +240,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'member-profile-edit',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Member profile — editing a section',
@@ -228,6 +251,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'status-bar-states',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Status bar — every state',
@@ -238,6 +262,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'person-city-calendar',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'Person city calendar',
@@ -248,6 +273,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'demoday-tag-placements',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'Demo Day tag — placement options',
@@ -258,6 +284,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'team-locations',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Team locations — primary and remove',
@@ -268,6 +295,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'onboarding',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 1,
     title: 'New member profile — first fill',
@@ -278,6 +306,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'member-ask-ai',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 3,
     title: 'Member profile — Ask AI as questions under the bio',
@@ -288,6 +317,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'member-follow',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 3,
     title: 'Member profile — Follow',
@@ -358,6 +388,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'job-board-profile-step',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 2,
     title: 'Job board — simplified profile step',
@@ -368,6 +399,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'job-board-apply-steps',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 3,
     title: 'Job board — apply in five steps',
@@ -378,6 +410,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'saving',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 1,
     title: 'Saving — jobs and news',
@@ -388,6 +421,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'for-you-levers',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'For You — explaining the levers',
@@ -408,6 +442,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'email-preferences',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Email Preferences — digest split',
@@ -418,6 +453,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'digest-topics',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 2,
     title: 'News preferences',
@@ -428,6 +464,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'settings-contact-details',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Settings — Email & accounts',
@@ -438,6 +475,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'demoday-past-teams',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Demo Day — past participating teams',
@@ -448,6 +486,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'ai-apps',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'AI Apps',
@@ -458,6 +497,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'ai-apps-comments',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'AI Apps — comments on elements',
@@ -468,6 +508,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'ai-apps-feedback-comments',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 2,
     title: 'AI Apps — production feedback + comments',
@@ -478,6 +519,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'ai-apps-feedback-polish',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 2,
     title: 'AI Apps — feedback popover polish',
@@ -488,6 +530,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'ai-apps-feedback-drawer',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 3,
     title: 'AI Apps — feedback drawer',
@@ -498,6 +541,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'agent-session-chat',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Agent session — chat & detail',
@@ -508,6 +552,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'ai-apps-feedback',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'AI Apps — feedback',
@@ -518,6 +563,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'ai-apps-secrets',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'AI Apps — stored secrets & re-deploy',
@@ -528,6 +574,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'input-interactions',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 1,
     title: 'Input interactions — autosave & dismissal',
@@ -538,6 +585,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'auth-copy-audit',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 1,
     title: 'Auth copy audit — “Log in” → “Sign in”',
@@ -548,6 +596,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'help-feedback-menu',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Help & feedback menu',
@@ -568,6 +617,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'labos-feedback-button',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Give feedback — on every LabOS page',
@@ -638,6 +688,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'pl-digest-redesign',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'PL Network Digest: issue page redesign (news-app front)',
@@ -688,6 +739,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'profile-agent-actions',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'Profiles — requests through the Agent',
@@ -698,6 +750,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'digest-more-like-this',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'Digest — More / Less like this landing',
@@ -708,6 +761,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'for-you-starter-topics',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'For You — starter topics on first visit',
@@ -778,6 +832,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'home-post-news',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'Home — Post news for team leads (LAB-3316)',
@@ -799,6 +854,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'top-bars-inventory',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Top bars above the navbar — inventory',
@@ -819,6 +875,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'app-update-toast',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'App updates — the refresh toast',
@@ -839,6 +896,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'kudos-edit',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Kudos — edit states',
@@ -849,6 +907,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'plaa-top-banner-carousel',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Top banner carousel (Buyback + Snapshot)',
@@ -859,6 +918,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'pl-spotlight-table',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'PL Spotlight — back-office participants table',
@@ -869,6 +929,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'spv-spotlight',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 1,
     title: 'SPV Spotlight — investor page',
@@ -879,6 +940,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'spv-spotlight-gated',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 2,
     title: 'SPV Spotlight — token-gated',
@@ -889,6 +951,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'explore-pl-network',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Explore PL Network — editorial',
@@ -899,6 +962,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'explore-pl-network-visual',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'Explore PL Network — visual',
@@ -909,6 +973,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'explore-pl-network-sections',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 2,
     title: 'Explore PL Network — section nav',
@@ -927,6 +992,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'lab-3038-design-the-long-tag-list-on-ne',
+    archivedOn: '2026-12-18',
     title: 'News preferences: long tag list',
     description:
       'News preferences with 44 tags and "Show more" / "Show less". A switch shows two limits: the first 8 tags of each theme, or the first 20 tags of the whole list. Picked tags always show, and a search shows every match. LAB-3038.',
@@ -945,7 +1011,10 @@ export const prototypeRegistry: PrototypeEntry[] = [
 ];
 
 export function getPrototypeEntry(key: string): PrototypeEntry | undefined {
-  return prototypeRegistry.find((entry) => entry.key === key);
+  const entry = prototypeRegistry.find((item) => item.key === key);
+  if (!entry?.archivedOn) return entry;
+  // Archived: record the open (dev server) and show the archive notice above the prototype.
+  return { ...entry, load: archivedLoader({ ...entry, archivedOn: entry.archivedOn }) };
 }
 
 export function getPrototypeKeys(): string[] {

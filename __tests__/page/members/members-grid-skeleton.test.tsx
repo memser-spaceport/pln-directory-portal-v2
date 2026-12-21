@@ -12,6 +12,7 @@ jest.mock('@/components/page/members/member-grid-view', () => () => null);
 jest.mock('@/components/page/members/member-list-view', () => () => null);
 jest.mock('@/components/core/empty-result', () => () => null);
 jest.mock('@/analytics/members.analytics', () => ({ useMemberAnalytics: () => ({}) }));
+jest.mock('@/components/page/members/MembersQuickFilters', () => ({ MembersQuickFilters: () => null }));
 const mockNextPage = { isFetchingNextPage: false };
 jest.mock('@/services/members/hooks/useInfiniteMembersList', () => ({
   useInfiniteMembersList: () => ({

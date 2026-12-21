@@ -11,9 +11,6 @@ jest.mock('@/analytics/members.analytics', () => ({ useMemberAnalytics: () => ({
 jest.mock('@/services/members/hooks/useInfiniteMembersList', () => ({
   useInfiniteMembersList: () => ({ data: [], hasNextPage: false, fetchNextPage: jest.fn() }),
 }));
-jest.mock('@/components/page/DirectoryCollections/hooks/useCanSeeDirectoryCollections', () => ({
-  useCanSeeDirectoryCollections: () => true,
-}));
 // Echoes the props the list hands down.
 jest.mock('@/components/page/members/MembersQuickFilters', () => ({
   MembersQuickFilters: (props: {

@@ -123,13 +123,13 @@ The Teams list SHALL have one search field, named "Search teams" with the placeh
 
 A row of pills SHALL sit under the toolbar: All, Startups, Investment funds, R&D focused, New this month. One pill at most is pressed. Each pill except All SHALL show its count: the `total` of `/v1/teams-search` for that pill's params, in the page's sort, with the viewer's token only when signed in. Each pill SHALL set existing list params:
 
-| Pill             | Params                                                                          |
-| ---------------- | ------------------------------------------------------------------------------- |
-| All              | none of the pill params                                                         |
+| Pill             | Params                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------ |
+| All              | none of the pill params                                                              |
 | Startups         | `startups=true` (Pre-seed through Series E, or membership source Venture Investment) |
-| Investment funds | `isFund=true`                                                                      |
-| R&D focused      | `tags=DeSci\|BCI`                                                                  |
-| New this month   | `isRecent=true` (teams created in the last 30 days)                             |
+| Investment funds | `isFund=true`                                                                        |
+| R&D focused      | `tags=DeSci\|BCI`                                                                    |
+| New this month   | `isRecent=true` (teams created in the last 30 days)                                  |
 
 Choosing a pill SHALL first clear every pill param — `fundingStage`, `startups`, `isFund`, `investmentFocus`, `minTypicalCheckSize`, `maxTypicalCheckSize`, `tags`, `isRecent` — then set its own. `startups=true` keeps a team at Pre-seed, Seed, Series A, Series B, Series C, Series D or Series E, or a team whose membership source is Venture Investment, and the list's visibility rules still leave out an inactive or hidden team. A funding-stage choice in the rail stays the stages only and does not press Startups. Frontier Tech alone does not qualify a team for R&D focused. Investment focus and check size are cleared because the rail applies them to funds only. `searchBy`, sort, the Following tab and the other rail filters SHALL stay. Pressing the pressed pill SHALL return to All. A pill is pressed when the set pill params are exactly its own (`fundingStage` and `tags` compared as sets, in any order); All is pressed when none is set; when some are set but match no pill, no pill is pressed. The pills and cards SHALL not show until the page's filters have been read from the URL. On the Following tab there are no pills, cards or header. New this month SHALL show only when its count is 2 or more, and SHALL stay hidden while its count is unknown (loading or failed), so it never flashes in and out. Hidden or unapproved teams do not count, because the count is the list total. With it hidden, an `isRecent=true` link still filters the list, but no pill is pressed and no header shows, as for params that match no pill.
 
@@ -148,7 +148,7 @@ Choosing a pill SHALL first clear every pill param — `fundingStage`, `startups
 #### Scenario: Few new teams
 
 - **GIVEN** fewer than 2 teams joined in the last 30 days
-- **WHEN** an admin opens `/teams?isRecent=true`
+- **WHEN** a viewer opens `/teams?isRecent=true`
 - **THEN** the list shows those teams, the New this month pill does not show, no pill is pressed and no header shows
 
 #### Scenario: Clear All
@@ -183,15 +183,15 @@ When a pill other than All is pressed, the page SHALL show that collection's hea
 - **WHEN** they press Investment funds and then search for "capital"
 - **THEN** the header reads "Investment funds" and the funds' totals, unchanged by the search
 
-### Requirement: Teams collections are for directory admins
+### Requirement: Teams collections are for every viewer
 
-The pills, the collection cards, the "All teams N" heading and the collection header SHALL show only to viewers with the `directory.admin.full` permission (`currentUser.rbac.effectivePermissions`), in every environment, while the groups roll out. Other viewers SHALL see the sort. They SHALL see no search field, pills, cards, "All teams" heading or collection header, and no pill count, card preview or stats request SHALL be made for them. An `isRecent=true` link SHALL still filter the list for every viewer.
+The pills, the collection cards, the "All teams N" heading and the collection header SHALL show to every viewer of `/teams`, signed in or not, except on the Following tab. Search SHALL stay under "Teams search sits by the page title": a viewer without `directory.admin.full` SHALL see no search field.
 
 #### Scenario: Viewer without admin access
 
 - **GIVEN** a signed-in viewer without `directory.admin.full`
 - **WHEN** they open `/teams`
-- **THEN** no search field, pills, cards, "All teams" heading or collection header show, and no preview or stats request is sent
+- **THEN** the pills and collection cards show, and no search field shows
 
 ### Requirement: Teams empty result under the pills
 

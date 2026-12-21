@@ -31,9 +31,7 @@ jest.mock('@/components/page/teams/TeamsToolbar', () => ({ TeamsToolbar: () => <
 jest.mock('@/components/page/team-details/TeamNews', () => ({ TeamNewsModal: () => null }));
 jest.mock('@/components/core/ToastContainer', () => ({ toast: { error: jest.fn() } }));
 jest.mock('@/components/page/teams/TeamsSearch', () => ({ TeamsSearch: () => null }));
-jest.mock('@/components/page/DirectoryCollections/hooks/useCanSeeDirectoryCollections', () => ({
-  useCanSeeDirectoryCollections: () => false,
-}));
+jest.mock('@/components/page/teams/TeamsQuickFilters', () => ({ TeamsQuickFilters: () => null }));
 jest.mock('@/analytics/teams.analytics', () => ({
   useTeamAnalytics: () => new Proxy({}, { get: () => jest.fn() }),
 }));

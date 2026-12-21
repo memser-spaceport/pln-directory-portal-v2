@@ -14,7 +14,6 @@ import { useIsClient } from '@/hooks/useIsClient';
 import { MembersMobileFilters } from '@/components/page/members/MembersFilter/MembersMobileFilters';
 import EmptyResult from '@/components/core/empty-result';
 import { MembersInvitePrompt } from '@/components/page/members/MembersInvitePrompt';
-import { useCanSeeDirectoryCollections } from '@/components/page/DirectoryCollections/hooks/useCanSeeDirectoryCollections';
 import { MembersListResults } from '@/components/page/members/MembersContentLoader';
 
 import MemberGridView from '../member-grid-view';
@@ -41,7 +40,6 @@ const MemberInfiniteList = (props: any) => {
   const totalItems = props?.totalItems;
   const isUserLoggedIn = props?.isUserLoggedIn;
   const analytics = useMemberAnalytics();
-  const canSeeCollections = useCanSeeDirectoryCollections();
   const isClient = useIsClient();
   const viewType = searchParams['viewType'] || VIEW_TYPE_OPTIONS.GRID;
   // The total is the at-rest count only once the URL has caught up with a return to All (700 ms debounce).
@@ -85,13 +83,11 @@ const MemberInfiniteList = (props: any) => {
       ) : (
         <MembersMobileFilterBarSkeleton />
       )}
-      {canSeeCollections && (
-        <MembersQuickFilters
-          totalMembers={isListAtRest ? totalItems : undefined}
-          isListAtRest={isListAtRest}
-          listSearchParams={searchParams}
-        />
-      )}
+      <MembersQuickFilters
+        totalMembers={isListAtRest ? totalItems : undefined}
+        isListAtRest={isListAtRest}
+        listSearchParams={searchParams}
+      />
       {/* The page's one skeleton (LAB-3658): on a slow filter change, and below the cards while the next page loads. */}
       <MembersListResults skeleton={<MembersResultsSkeleton view={viewType} isUserLoggedIn={isUserLoggedIn} />}>
         {members?.length === 0 && <EmptyResult />}

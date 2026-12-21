@@ -4,12 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { ITeam, ITeamsSearchParams } from '@/types/teams.types';
 import { TeamList } from '@/components/page/teams/TeamList';
 
-let mockCanSeeCollections = true;
-
 jest.mock('@/analytics/teams.analytics', () => ({ useTeamAnalytics: () => ({}) }));
-jest.mock('@/components/page/DirectoryCollections/hooks/useCanSeeDirectoryCollections', () => ({
-  useCanSeeDirectoryCollections: () => mockCanSeeCollections,
-}));
 jest.mock('@/components/page/teams/TeamsQuickFilters', () => ({
   TeamsQuickFilters: ({ totalTeams }: { totalTeams: number }) => <div>Quick filters for {totalTeams}</div>,
 }));
@@ -34,10 +29,6 @@ const renderList = (input: { teams: ITeam[]; searchParams?: Partial<ITeamsSearch
   );
 
 describe('TeamList collections', () => {
-  beforeEach(() => {
-    mockCanSeeCollections = true;
-  });
-
   it('shows the quick filters above the grid', () => {
     renderList({ teams: TEAMS });
 
@@ -51,14 +42,6 @@ describe('TeamList collections', () => {
 
     expect(screen.getByText('Quick filters for 0')).toBeInTheDocument();
     expect(screen.getByText('Nothing found')).toBeInTheDocument();
-  });
-
-  it('has no quick filters for a viewer without directory admin access', () => {
-    mockCanSeeCollections = false;
-    renderList({ teams: TEAMS });
-
-    expect(screen.queryByText(/Quick filters/)).not.toBeInTheDocument();
-    expect(screen.getByText('Spark')).toBeInTheDocument();
   });
 
   it('has no quick filters on the Following tab', () => {

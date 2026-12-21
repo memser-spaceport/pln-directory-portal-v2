@@ -42,4 +42,9 @@
       padding-bottom: 16px;
     }
   }
+
+  /* The admin's four header buttons stand two by two, so the tags beside them keep their width. */
+  @media (min-width: 960px) and (max-width: 1199.98px) {
+    --team-actions-max: 280px;
+  }
 }

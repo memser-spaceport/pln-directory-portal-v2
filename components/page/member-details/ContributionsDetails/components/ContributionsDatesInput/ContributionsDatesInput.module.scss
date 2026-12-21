@@ -21,5 +21,10 @@
     > :not(:last-child) {
       flex: 1 1 288px;
     }
+
+    /* "Present" belongs to End Date: alone on its line it stays on the right. */
+    > :last-child {
+      margin-left: auto;
+    }
   }
 }

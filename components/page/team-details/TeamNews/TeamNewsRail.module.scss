@@ -18,11 +18,15 @@
 }
 
 /* The news panel with the suggestions card under it, in a low window: under the cap the news list would get less than
-   one story, and none at 570px. Without it the column is longer than the window, and its end shows at the end of the
-   page. */
+   one story, and none at 570px. So the cap goes to the panel: 48px as on the rail plus the 64px spacer. The panel stands
+   as it does without suggestions, its links on screen, and the card shows at the end of the page. */
 .newsOverCard {
   @media (min-width: 960px) and (max-height: 719.98px) {
     max-height: none;
+
+    .newsPanel {
+      max-height: calc(100dvh - 112px);
+    }
   }
 }
 

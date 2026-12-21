@@ -51,9 +51,9 @@
   gap: 12px;
 
   /* All four buttons fit in 60% of a 900px column. In one narrowed by the rail they wrap, or "Delete" leaves the
-     card. */
+     card; the page layout sets the variable there. */
   @include media.tablet-landscape {
-    max-width: 60%;
+    max-width: var(--team-actions-max, 60%);
   }
 }
 

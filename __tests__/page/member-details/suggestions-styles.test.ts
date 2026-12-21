@@ -63,13 +63,19 @@ describe('nothing sticks out of the narrowed column', () => {
     expect(row).toMatch(new RegExp(`${FROM_960}\\.body{flex-direction:row;flex-wrap:wrap}`));
     // Two 140px selects and their 8px gap: in the 900px column both dates and the switch stay on one line.
     expect(row).toMatch(new RegExp(`${FROM_960}\\.body>:not\\(:last-child\\){flex:1 1 288px}`));
+    // "Present" belongs to End Date: alone on its line it stays on the right, not under Start Date.
+    expect(row).toMatch(new RegExp(`${FROM_960}\\.body>:last-child{margin-left:auto}`));
   });
 
   it('the buttons in the team header wrap', () => {
     const header = css('components/page/team-details/TeamDetails/TeamDetails.module.scss');
 
-    expect(header).toMatch(new RegExp(`${FROM_960}\\.headerActionSlot{max-width:60%}`));
+    expect(header).toMatch(new RegExp(`${FROM_960}\\.headerActionSlot{max-width:var\\(--team-actions-max, ?60%\\)}`));
     expect(header).toMatch(new RegExp(`${FROM_960}\\.actions{flex-wrap:wrap;justify-content:flex-end}`));
+    // Two rows of two for a directory admin, only beside the rail.
+    expect(css('app/teams/[id]/TeamProfileLayout.module.scss')).toMatch(
+      /@media ?\(min-width: ?960px\) ?and \(max-width: ?1199\.98px\){\.withSuggestions{--team-actions-max: ?280px}}/,
+    );
   });
 });
 
@@ -88,12 +94,13 @@ it('a team rail taller than the profile ends 24px above the end of the page', ()
   expect(layout).toMatch(new RegExp(`${FROM_960}\\.withSuggestions \\.mainCol{[^}]*padding-bottom:16px}`));
 });
 
-it('news over suggestions in a window under 720px high: the team rail is not capped', () => {
+it('news over suggestions in a window under 720px high: the news panel is capped, the team rail is not', () => {
   const rail = css('components/page/team-details/TeamNews/TeamNewsRail.module.scss');
 
   expect(rail).toMatch(/@media[^{]*min-width: ?960px[^{]*{[^@]*\.rail{[^}]*max-height:calc\(100dvh - 48px\)/);
+  // The panel's cap is the rail's, less the 64px spacer: its links stay on screen, as without suggestions.
   expect(rail).toMatch(
-    /@media[^{]*min-width: ?960px\) ?and \(max-height: ?719\.98px\){\.newsOverCard{max-height:none}}/,
+    /@media[^{]*min-width: ?960px\) ?and \(max-height: ?719\.98px\){\.newsOverCard{max-height:none}\.newsOverCard \.newsPanel{max-height:calc\(100dvh - 112px\)}}/,
   );
   // Same weight as the cap, so it has to come later.
   expect(rail.indexOf('.newsOverCard{')).toBeGreaterThan(rail.indexOf('max-height:calc(100dvh - 48px)'));

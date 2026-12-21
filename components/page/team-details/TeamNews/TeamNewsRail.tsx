@@ -190,13 +190,15 @@ export function TeamNewsRail({
 
   const showPanel = hasNews || canPostNow;
 
-  if (!showPanel && suggestedTeams.length === 0) {
+  const hasSuggestions = suggestedTeams.length > 0;
+
+  if (!showPanel && !hasSuggestions) {
     return null;
   }
 
   return (
     <>
-      <aside className={s.rail}>
+      <aside className={clsx(s.rail, showPanel && hasSuggestions && s.newsOverCard)}>
         <div className={s.railSpacer} aria-hidden="true" />
         {showPanel && (
           <div

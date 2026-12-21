@@ -19,7 +19,8 @@ it('the phone copy shows below 960px and the rail copy from 960px, by CSS alone'
 
 it('the description is clamped to two lines and wins over the shared three', () => {
   expect(css('components/common/profile/SuggestedRail/SuggestedRail.module.scss')).toContain(
-    '.twoLines.twoLines{-webkit-line-clamp:2}',
+    // `anywhere`: a long word without spaces wraps and ends with the ellipsis, instead of being cut at the edge.
+    '.twoLines.twoLines{-webkit-line-clamp:2;overflow-wrap:anywhere}',
   );
 });
 
@@ -30,11 +31,70 @@ it('in the capped team rail the card keeps its height and the news list gives it
   expect(rail).toContain('.newsPanel+.suggestedCard{margin-top:16px}');
 });
 
-it('with suggestions both columns stay on screen at 1024px: the main column gives up width', () => {
-  expect(css('app/members/[id]/page.module.scss')).toMatch(
-    /@media[^{]*min-width: ?960px[^{]*{[^@]*\.withSuggestions \.content{flex-shrink:1;min-width:0}/,
+const FROM_960 = String.raw`@media[^{]*min-width: ?960px[^{]*{[^@]*`;
+
+describe('with suggestions both columns stay on screen from 960px: the main column gives up width', () => {
+  it('member page, also for an owner and a member with office hours, whose profile has a fixed 900px', () => {
+    const page = css('app/members/[id]/page.module.scss');
+
+    expect(page).toMatch(/\.memberDetail__container\.centered{width:900px}/);
+    expect(page).toMatch(new RegExp(`${FROM_960}\\.withSuggestions \\.content{flex-shrink:1;min-width:0}`));
+    expect(page).toMatch(
+      new RegExp(`${FROM_960}\\.withSuggestions \\.memberDetail__container\\.centered{max-width:100%}`),
+    );
+  });
+
+  it('team page, whose profile has a fixed 900px too, with 12px at the sides', () => {
+    const layout = css('app/teams/[id]/TeamProfileLayout.module.scss');
+
+    expect(layout).toMatch(new RegExp(`${FROM_960}\\.withSuggestions{padding-inline:12px[;}]`));
+    expect(layout).toMatch(new RegExp(`${FROM_960}\\.withSuggestions \\.mainCol{flex-shrink:1;min-width:0[;}]`));
+    expect(css('app/teams/[id]/page.module.css')).toMatch(/\.teamDetail__container{width:900px;max-width:100%}/);
+  });
+});
+
+describe('nothing sticks out of the narrowed column', () => {
+  it.each([
+    'ExperienceDetails/components/ExperienceDatesInput',
+    'ContributionsDetails/components/ContributionsDatesInput',
+  ])('the dates row of a form wraps: %s', (dir) => {
+    const row = css(`components/page/member-details/${dir}/${dir.split('/').pop()}.module.scss`);
+
+    expect(row).toMatch(new RegExp(`${FROM_960}\\.body{flex-direction:row;flex-wrap:wrap}`));
+    // Two 140px selects and their 8px gap: in the 900px column both dates and the switch stay on one line.
+    expect(row).toMatch(new RegExp(`${FROM_960}\\.body>:not\\(:last-child\\){flex:1 1 288px}`));
+  });
+
+  it('the buttons in the team header wrap', () => {
+    const header = css('components/page/team-details/TeamDetails/TeamDetails.module.scss');
+
+    expect(header).toMatch(new RegExp(`${FROM_960}\\.headerActionSlot{max-width:60%}`));
+    expect(header).toMatch(new RegExp(`${FROM_960}\\.actions{flex-wrap:wrap;justify-content:flex-end}`));
+  });
+});
+
+it('the member card has 16px around it in the rail, except under the Back button and at the end', () => {
+  const page = css('app/members/[id]/page.module.scss');
+
+  expect(page).toContain('.suggestionsRail:nth-child(n+3){margin-top:16px}');
+  expect(page).toContain('.suggestionsRail:not(:last-child){margin-bottom:16px}');
+});
+
+it('a team rail taller than the profile ends 24px above the end of the page', () => {
+  const layout = css('app/teams/[id]/TeamProfileLayout.module.scss');
+
+  expect(layout).toMatch(new RegExp(`${FROM_960}\\.withSuggestions{padding-inline:12px;padding-bottom:24px}`));
+  // 40px under the profile, as without suggestions.
+  expect(layout).toMatch(new RegExp(`${FROM_960}\\.withSuggestions \\.mainCol{[^}]*padding-bottom:16px}`));
+});
+
+it('news over suggestions in a window under 720px high: the team rail is not capped', () => {
+  const rail = css('components/page/team-details/TeamNews/TeamNewsRail.module.scss');
+
+  expect(rail).toMatch(/@media[^{]*min-width: ?960px[^{]*{[^@]*\.rail{[^}]*max-height:calc\(100dvh - 48px\)/);
+  expect(rail).toMatch(
+    /@media[^{]*min-width: ?960px\) ?and \(max-height: ?719\.98px\){\.newsOverCard{max-height:none}}/,
   );
-  expect(css('app/teams/[id]/TeamProfileLayout.module.scss')).toMatch(
-    /@media[^{]*min-width: ?960px[^{]*{[^@]*\.withSuggestions \.mainCol{flex-shrink:1;min-width:0}/,
-  );
+  // Same weight as the cap, so it has to come later.
+  expect(rail.indexOf('.newsOverCard{')).toBeGreaterThan(rail.indexOf('max-height:calc(100dvh - 48px)'));
 });

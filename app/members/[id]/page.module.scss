@@ -70,6 +70,14 @@
   }
 }
 
+/* An owner's profile, and one with office hours, are a fixed 900px: they narrow with the column, or they cover the
+   card. */
+.withSuggestions .memberDetail__container.centered {
+  @include media.tablet-landscape {
+    max-width: 100%;
+  }
+}
+
 /* The rail's cards bring their own spacing or none: 16px around this one, as between the prototype's rail cards. The
    first child is the hidden Back button. */
 .suggestionsRail {

@@ -607,7 +607,7 @@ With an empty list, the profile SHALL render as it does without the card: no tit
 
 ### Requirement: Where the suggestions card sits
 
-From 960px, the card SHALL be in the right column: on a member profile after Relationship and the team news card and before "Book with other"; on a team profile under the news panel. A profile with suggestions SHALL have the right column also when nothing else is in it, signed out included. While both columns do not fit at full width, the main column SHALL narrow so that both stay on screen. On a team profile the card keeps its height in the sticky column and the news list scrolls in what is left. Below 960px, the card SHALL be the last block of a member profile, after Repositories, and stand under the news panel on a team profile. The width SHALL be decided by CSS alone, so the card does not move after the page loads. While a member edits one section, the card at the end of the column SHALL step back with the other sections.
+From 960px, the card SHALL be in the right column: on a member profile after Relationship and the team news card and before "Book with other"; on a team profile under the news panel. A profile with suggestions SHALL have the right column also when nothing else is in it, signed out included. While both columns do not fit at full width, the main column SHALL narrow so that both stay on screen. On a team profile the card keeps its height in the sticky column and the news list scrolls in what is left. In a window less than 720px high that would leave the news list less than one story, so with the card under the news panel the column SHALL take its full height there: the news list does not scroll, and the end of the column shows at the end of the page, with 24px under it. Below 960px, the card SHALL be the last block of a member profile, after Repositories, and stand under the news panel on a team profile. The width SHALL be decided by CSS alone, so the card does not move after the page loads. While a member edits one section, the card at the end of the column SHALL step back with the other sections.
 
 #### Scenario: Signed-out visitor, team without news
 
@@ -617,18 +617,30 @@ From 960px, the card SHALL be in the right column: on a member profile after Rel
 
 #### Scenario: A 1024px screen
 
-- **WHEN** a visitor opens a member profile with suggestions at 1024px
-- **THEN** the whole profile column and the whole card are on screen
+- **WHEN** a visitor opens a member profile with suggestions at 1024px, or a member opens their own, or a signed-in viewer opens one with office hours
+- **THEN** the whole profile column and the whole card are on screen, and neither covers the other, also while a section is being edited
+
+#### Scenario: A low window
+
+- **GIVEN** a team with three news stories and three suggested teams
+- **WHEN** a visitor opens the team profile in a window 1280px wide and 600px high
+- **THEN** the news panel shows all three stories without its own scrolling, and the last suggested team is reached by scrolling the page to its end
 
 ### Requirement: Follow on a suggested team
 
-A suggested team's row SHALL have a Follow button; a suggested member's SHALL NOT. Signed out, Follow SHALL open sign-in and follow nothing. Signed in, it SHALL follow the team at once and read "Following", disabled: this card has no unfollow. If the follow is not saved, the button SHALL go back to "Follow". A team the member already follows, also one followed elsewhere a moment ago, SHALL read "Following". The change of label SHALL NOT move anything. A follow is recorded as on other surfaces, with the source `profile-suggestions`.
+A suggested team's row SHALL have a Follow button; a suggested member's SHALL NOT. Signed out, Follow SHALL open sign-in and follow nothing. Signed in, it SHALL follow the team at once and read "Following", disabled: this card has no unfollow. If the follow is not saved, the button SHALL go back to "Follow". A team the member already follows, also one followed elsewhere a moment ago, SHALL read "Following". The card asks for the member's follows each time it appears and shares the answer with Home and the job drawer: a failed answer SHALL NOT remove a follow already known, and a follow made while the answer is on its way SHALL stay. The change of label SHALL NOT move anything. A follow is recorded as on other surfaces, with the source `profile-suggestions`.
 
 #### Scenario: Already followed
 
 - **GIVEN** a signed-in member who follows Storacha
 - **WHEN** they open a team profile that suggests Storacha
 - **THEN** its row reads "Following"
+
+#### Scenario: The follows cannot be read again
+
+- **GIVEN** a signed-in member whose row for Storacha reads "Following"
+- **WHEN** they open another team profile that suggests Storacha and `GET /v1/members/me/following/teams` fails
+- **THEN** the row still reads "Following"
 
 #### Scenario: Signed out
 

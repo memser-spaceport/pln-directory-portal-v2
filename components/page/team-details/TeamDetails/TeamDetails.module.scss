@@ -49,6 +49,12 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 12px;
+
+  /* All four buttons fit in 60% of a 900px column. In one narrowed by the rail they wrap, or "Delete" leaves the
+     card. */
+  @include media.tablet-landscape {
+    max-width: 60%;
+  }
 }
 
 .nameAndActions {
@@ -198,6 +204,11 @@
   display: flex;
   gap: 12px;
   align-items: center;
+
+  @include media.tablet-landscape {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
 }
 
 .headerActionSlot .actions:not(.adminCorner) {

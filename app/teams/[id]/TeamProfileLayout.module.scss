@@ -33,10 +33,13 @@
 .withSuggestions {
   @include media.tablet-landscape {
     padding-inline: 12px;
+    /* Under a rail longer than the profile. The profile keeps its 40px: 24px here and 16px of its own. */
+    padding-bottom: 24px;
 
     .mainCol {
       flex-shrink: 1;
       min-width: 0;
+      padding-bottom: 16px;
     }
   }
 }

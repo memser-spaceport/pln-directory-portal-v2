@@ -4,13 +4,15 @@
  */
 import '@testing-library/jest-dom';
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 
 jest.mock('@/components/page/events/EventDrawer', () => ({ EventDrawer: () => null, eventGoingToastText: () => '' }));
 jest.mock('@/components/core/ToastContainer', () => ({ toast: { success: jest.fn() } }));
 // Pulls in `next/server` (no `Request` in jsdom).
 jest.mock('@/components/page/team-details/TeamDetails', () => ({ TeamDetails: () => null }));
-jest.mock('@/components/page/team-details/TeamNews/TeamNewsModal', () => ({ TeamNewsModal: () => null }));
+jest.mock('@/components/page/team-details/TeamNews/TeamNewsModal', () => ({
+  TeamNewsModal: () => <div data-testid="archive" />,
+}));
 
 let mockCookies: Record<string, unknown>;
 jest.mock('@/utils/next-helpers', () => ({ getCookiesFromHeaders: async () => mockCookies }));
@@ -103,6 +105,9 @@ it('signed out and no news: the rail opens with only the suggestions card', asyn
   expect(screen.getByRole('region', { name: 'Teams you might like' })).toBeInTheDocument();
   expect(hrefs()).toEqual(['/teams/x', '/teams/y']);
   expect(container.querySelector('.newsPanel')).toBeNull();
+  // The archive opens from the panel's button only; without a panel it is not mounted.
+  expect(screen.queryByTestId('archive')).not.toBeInTheDocument();
+  expect(container.querySelector('.rail')).not.toHaveClass('newsOverCard');
 });
 
 it('with news: the card sits in the same rail, directly under the news panel', async () => {
@@ -113,6 +118,29 @@ it('with news: the card sits in the same rail, directly under the news panel', a
   const card = container.querySelector('.rail > .suggestedCard');
   expect(card).toHaveAccessibleName('Teams you might like');
   expect(card?.previousElementSibling).toHaveClass('newsPanel');
+  expect(screen.getByTestId('archive')).toBeInTheDocument();
+  // Lifts the rail's height cap in a low window.
+  expect(container.querySelector('.rail')).toHaveClass('newsOverCard');
+});
+
+it('posting rights that arrive after the first render bring the news panel in above the card, which stays', async () => {
+  mockCookies = SIGNED_IN;
+  useCurrentUserStore.setState({ currentUser: { uid: 'viewer' } as never });
+  const { container } = render(find(await loadPage(), TeamNewsRail)!);
+  const card = screen.getByRole('region', { name: 'Teams you might like' });
+  expect(container.querySelector('.newsPanel')).toBeNull();
+
+  // The login cookie had no roles; the API copy of the user says directory admin.
+  const admin = {
+    uid: 'viewer',
+    rbac: { status: 'APPROVED', effectivePermissions: [{ code: 'directory.admin.full' }] },
+  };
+  act(() => useCurrentUserStore.setState({ currentUser: admin as never, isEnrichedByApi: true }));
+
+  expect(card.previousElementSibling).toHaveClass('newsPanel');
+  expect(screen.getByRole('region', { name: 'Teams you might like' })).toBe(card);
+  expect(container.querySelector('.rail')).toHaveClass('newsOverCard');
+  expect(screen.getByTestId('archive')).toBeInTheDocument();
 });
 
 it('signed in, no news and nothing to post: the news panel is absent, the card stays', async () => {
@@ -129,7 +157,10 @@ it('with news and no suggestions: the layout as before', async () => {
   mockNews = NEWS;
   mockFetch.mockResolvedValue({ ok: true, json: async () => ({ items: [] }) });
 
-  expect((await loadPage()).props.className).toBe('layout');
+  const page = await loadPage();
+  expect(page.props.className).toBe('layout');
+  const { container } = render(find(page, TeamNewsRail)!);
+  expect(container.querySelector('.rail')).not.toHaveClass('newsOverCard');
 });
 
 describe('an empty list', () => {

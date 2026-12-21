@@ -4,6 +4,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { EVENTS_EMBED_PATH } from '@/services/events/all-events.filters';
 import { SIGN_IN_PAGE_PATH } from '@/utils/sign-in-callback';
 
 /**
@@ -91,6 +92,10 @@ describe('the Candidates launch modal in the root layout', () => {
   it('is left out of a full-page AI app (hide top navigation), as the header is', async () => {
     mockApps = [{ uid: 'app-1', path: 'full-page', hideTopNav: true }];
     expect(await mounted('/apps/full-page')).toBe(false);
+  });
+
+  it('is left out of the events embed, which other sites frame', async () => {
+    expect(await mounted(EVENTS_EMBED_PATH)).toBe(false);
   });
 
   it('stays on an AI app that keeps the top navigation', async () => {

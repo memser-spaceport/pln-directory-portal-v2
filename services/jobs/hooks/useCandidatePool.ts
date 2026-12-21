@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { JobsQueryKey } from '@/services/jobs/constants';
 import {
@@ -27,10 +27,14 @@ export function useCandidatePoolAccess() {
  * does not open in the middle of the member's work.
  */
 export function useCandidatesAnnouncement(uid: string | undefined, enabled: boolean) {
+  const queryClient = useQueryClient();
+  const queryKey = [JobsQueryKey.CandidatesAnnouncement, uid];
+  // A failed read is not repeated when `enabled` goes off and on again, e.g. on a page with no site chrome and back.
+  const failed = queryClient.getQueryState(queryKey)?.status === 'error';
   return useQuery({
-    queryKey: [JobsQueryKey.CandidatesAnnouncement, uid],
+    queryKey,
     queryFn: fetchCandidatesAnnouncement,
-    enabled: Boolean(uid) && enabled,
+    enabled: Boolean(uid) && enabled && !failed,
     staleTime: Infinity,
     gcTime: Infinity,
     retry: false,

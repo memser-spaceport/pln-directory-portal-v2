@@ -431,10 +431,8 @@ describe('with other dialogs', () => {
     'itemId=g1',
     'applyTo=r1',
     'interestIn=t1',
-    // Edit criteria on the applicants page, the digest's topics and post composer.
+    // Edit criteria on the applicants page.
     'edit=criteria',
-    'topics=open',
-    'postnews=open',
     // The AI app's Deployment settings, and the MCP connections drawer.
     'settings=deployment',
     'request=a1',
@@ -451,7 +449,7 @@ describe('with other dialogs', () => {
   });
 
   // The same names do other work on other pages: a filter, a form that is not a dialog.
-  it.each(['topics=ai', 'edit=profile', 'settings=profile', 'postnews=closed'])(
+  it.each(['topics=ai', 'edit=profile', 'settings=profile'])(
     'does not wait for ?%s, which opens no dialog',
     async (search) => {
       mockSearch = search;

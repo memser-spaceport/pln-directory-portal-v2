@@ -63,15 +63,13 @@ const DIALOG_PARAMS = [
 ];
 
 /**
- * Params that open a dialog only with one value. The name alone is used for something else on other pages: IRL keeps
- * its `topics` filter in the address, and `edit=profile` opens a form, not a dialog.
+ * Params that open a dialog only with one value. The name alone is used for something else on other pages: `edit=profile`
+ * opens a form, not a dialog, and IRL keeps its `topics` filter in the address (the digest page's own `topics` and
+ * `postnews` params are taken off the address before its dialog opens, so they need no entry here).
  */
 const DIALOG_PARAM_VALUES: Record<string, string> = {
   // The applicants page opens Edit criteria (TeamApplicantsView, EDIT_CRITERIA_PARAM).
   edit: 'criteria',
-  // The digest page opens its topics picker and its post composer (DigestPage).
-  topics: 'open',
-  postnews: 'open',
   // The AI app page opens its Deployment settings (AiAppDetailPage).
   settings: 'deployment',
 };

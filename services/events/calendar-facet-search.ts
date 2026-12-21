@@ -11,7 +11,8 @@ import type { HostSuggestion } from './event-submission.types';
  * The city and host search of the calendar modal (LAB-3713): which rows a text finds, in what order, and what each says.
  * Cities and hosts come from the modal's own live and upcoming events and from every visible event the API lists, past
  * ones too (LAB-3712); hosts also from the directory's members and teams (LAB-3655). A calendar keeps a name only, and
- * All Events matches it trimmed and ignoring case, so one name is one row whatever its source.
+ * All Events matches it ignoring case (it lower-cases and does not trim, so a pick is trimmed before it is saved), so one
+ * name is one row whatever its source.
  */
 
 /** The API refuses more values than this in one list, and longer ones. */

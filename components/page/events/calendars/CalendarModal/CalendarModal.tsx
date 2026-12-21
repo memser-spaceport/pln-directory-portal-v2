@@ -1,7 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useEventCalendarsAnalytics, filterCounts } from '@/analytics/event-calendars.analytics';
@@ -96,7 +96,39 @@ export function CalendarModal({
   const searching = search.city !== '' || search.host !== '';
   /** Values picked from a search, newest first: they lead their pills, and stay listed once unpicked. */
   const [found, setFound] = useState<Record<SearchFacet, string[]>>({ city: [], host: [] });
+  const [searched, setSearched] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
+
+  // A press on the backdrop clears a search's text before its click arrives, and the click would then close the modal.
+  // So the press notes whether a search was open, and the one close that follows it is skipped: the next press closes.
+  const pressedInSearch = useRef(false);
+  useEffect(() => {
+    const press = () => {
+      pressedInSearch.current = searching;
+    };
+    document.addEventListener('mousedown', press, true);
+    return () => document.removeEventListener('mousedown', press, true);
+  }, [searching]);
+  useEffect(() => {
+    // It never outlives its press: after the click (after Modal's own, which is lower in the tree), and on any key,
+    // seen on `window` before Modal's Escape handler on `document`.
+    const forget = () => {
+      pressedInSearch.current = false;
+    };
+    document.addEventListener('click', forget);
+    window.addEventListener('keydown', forget, true);
+    return () => {
+      document.removeEventListener('click', forget);
+      window.removeEventListener('keydown', forget, true);
+    };
+  }, []);
+  const closeFromModal = () => {
+    if (pressedInSearch.current) {
+      pressedInSearch.current = false;
+      return;
+    }
+    onClose();
+  };
 
   const analytics = useEventCalendarsAnalytics();
   const create = useCreateEventCalendar();
@@ -200,7 +232,8 @@ export function CalendarModal({
       {values.map((v) => {
         const on = includesIgnoringCase(filters[key], v);
         // The API refuses a longer list; the line under the search says so.
-        const blocked = !on && (key === 'city' || key === 'host') && filters[key].length >= CALENDAR_VALUES_MAX;
+        const blocked =
+          !on && (key === 'city' || key === 'host') && uniqueIgnoringCase(filters[key]).length >= CALENDAR_VALUES_MAX;
         return (
           <button
             key={v}
@@ -245,7 +278,7 @@ export function CalendarModal({
     <>
       <Modal
         isOpen
-        onClose={onClose}
+        onClose={closeFromModal}
         ariaLabelledBy="calendar-modal-title"
         lockScroll
         inertBackground
@@ -266,7 +299,13 @@ export function CalendarModal({
             </button>
           </div>
 
-          <div ref={scroller} className={clsx(m.content, s.content)}>
+          <div
+            ref={scroller}
+            className={clsx(m.content, s.content, searched && s.searched)}
+            onFocus={(event) => {
+              if ((event.target as HTMLElement).dataset.facetSearch) setSearched(true);
+            }}
+          >
             <div className={m.fieldGroup}>
               <label htmlFor="calendar-name" className={m.fieldLabel}>
                 Name<span className={m.required}>*</span>

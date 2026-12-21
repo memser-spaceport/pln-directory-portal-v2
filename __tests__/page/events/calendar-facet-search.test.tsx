@@ -1,7 +1,7 @@
 import React from 'react';
 import '@testing-library/jest-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 import { CalendarModal } from '@/components/page/events/calendars/CalendarModal/CalendarModal';
 import { useCurrentUserStore } from '@/services/auth/store';
@@ -219,6 +219,18 @@ describe('picking', () => {
     expect(api.createEventCalendar.mock.calls[0][0].filters).toEqual({ ...NONE, host: ['Quiet Team'] });
   });
 
+  it('a suggestion with spaces around its name is saved trimmed, as All Events matches it', async () => {
+    directory.mockResolvedValue([{ ...NEVER_HOSTED, name: ' Quiet Team ' }]);
+    create();
+    await flush();
+    name();
+    await search('Hosts', 'quiet');
+    fireEvent.click(option(/Quiet Team/));
+    expect(pills('Hosts')[0]).toBe('+Quiet Team');
+    await save();
+    expect(api.createEventCalendar.mock.calls[0][0].filters).toEqual({ ...NONE, host: ['Quiet Team'] });
+  });
+
   it('picks go first, newest first, and one that is unpressed stays listed', async () => {
     create();
     await flush();
@@ -320,6 +332,37 @@ describe('keys and pointer', () => {
     await search('Cities', 'ber');
     fireEvent.keyDown(field('Cities'), { key: 'Enter', isComposing: true });
     expect(field('Cities')).toHaveValue('ber');
+  });
+
+  it('Safari confirms a composed word with Enter as keyCode 229 and isComposing false: it picks nothing', async () => {
+    create();
+    await flush();
+    await search('Cities', 'ber');
+    fireEvent.keyDown(field('Cities'), { key: 'Enter', keyCode: 229, isComposing: false });
+    expect(field('Cities')).toHaveValue('ber');
+    expect(pills('Cities')).toEqual(['Paris', 'Berlin', 'Lisbon']);
+  });
+
+  it('Escape with only spaces in the field clears them first, and only then closes the modal', async () => {
+    create();
+    await flush();
+    act(() => field('Cities').focus());
+    fireEvent.change(field('Cities'), { target: { value: '   ' } });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(field('Cities')).toHaveValue('');
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('Escape from "Clear search" leaves the focus in the field, not on the page', async () => {
+    create();
+    await flush();
+    await search('Cities', 'ber');
+    act(() => screen.getByRole('button', { name: 'Clear search' }).focus());
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(field('Cities')).toHaveValue('');
+    expect(field('Cities')).toHaveFocus();
   });
 
   it.each(['Cities', 'Hosts'] as const)(
@@ -507,6 +550,21 @@ describe('the lookups', () => {
     expect(api.getEventFacets).toHaveBeenCalledTimes(1);
   });
 
+  it('only while a lookup has failed, "Try again" sticks to the bottom of a list that scrolls clear of it', async () => {
+    directory.mockRejectedValueOnce(new Error('offline')).mockResolvedValue([]);
+    create();
+    await flush();
+    await search('Hosts', 'an');
+    const retryBlock = screen.getByRole('button', { name: 'Try again' }).parentElement as HTMLElement;
+    const popup = retryBlock.parentElement as HTMLElement;
+    expect(retryBlock.className).toContain('statusFailed');
+    expect(popup.className).toContain('listFailed');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await flush();
+    expect(retryBlock.className).not.toContain('statusFailed');
+    expect(popup.className).not.toContain('listFailed');
+  });
+
   it('both failed: one line, and "Try again" asks both', async () => {
     api.getEventFacets.mockRejectedValueOnce(new calendars.CalendarApiError(404, null));
     directory.mockRejectedValueOnce(new Error('offline'));
@@ -548,6 +606,49 @@ describe('20 values', () => {
     expect(field('Cities')).not.toHaveAttribute('readonly');
     fireEvent.click(pill('Cities', 'Paris'));
     expect(pill('Cities', 'Paris')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it.each([
+    [20, 'Remove one to add another.'],
+    [21, 'Remove 2 to add another.'],
+    [22, 'Remove 3 to add another.'],
+  ])('a calendar that opens with %i values says how many to remove', async (total, line) => {
+    create({ city: Array.from({ length: total }, (_, i) => `City ${i}`) });
+    await flush();
+    expect(screen.getByText(`A calendar can have up to 20 cities. ${line}`)).toBeInTheDocument();
+  });
+
+  it('counts a value once however it is spelled: 19 and a repeat leave room, 22 with 2 repeats say one', async () => {
+    create({ city: [...cities, 'CITY 0'] });
+    await flush();
+    expect(field('Cities')).not.toHaveAttribute('readonly');
+    expect(screen.queryByText(/^A calendar can have up to/)).toBeNull();
+    expect(pill('Cities', 'Paris')).not.toHaveAttribute('aria-disabled');
+    cleanup();
+    create({ city: [...cities, 'City 19', 'city 5', 'CITY 6'] });
+    await flush();
+    expect(screen.getByText('A calendar can have up to 20 cities. Remove one to add another.')).toBeInTheDocument();
+    expect(pill('Cities', 'Paris')).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('blocks the pills of cities and hosts only: topics and focus areas stay free at any count', async () => {
+    create({
+      city: Array.from({ length: 20 }, (_, i) => `City ${i}`),
+      topic: Array.from({ length: 21 }, (_, i) => `topic${i}`),
+    });
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: '#topic0' }));
+    // 20 topics are on, and the 21st is not blocked.
+    expect(screen.getByRole('button', { name: '#topic0' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: '#topic0' })).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(screen.getByRole('button', { name: '#topic0' }));
+    expect(screen.getByRole('button', { name: '#topic0' })).toHaveAttribute('aria-pressed', 'true');
+    const focus = within(screen.getByRole('group', { name: 'Focus areas' })).getAllByRole('button')[0];
+    expect(focus).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(focus);
+    expect(focus).toHaveAttribute('aria-pressed', 'true');
+    // The cities have theirs.
+    expect(pill('Cities', 'Paris')).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('says hosts for hosts', async () => {
@@ -650,5 +751,141 @@ describe('the dropdown near the edge of the modal', () => {
     viewport.dispatchEvent(new Event('resize'));
     // 818 - 380 would hide the label: 500 - 8 - 100.
     expect(scrollBy.mock.calls[1]).toEqual([{ top: 392, behavior: 'instant' }]);
+  });
+  it("adds the visual viewport's offsetTop to where the visible part ends", async () => {
+    const viewport = Object.assign(new EventTarget(), { offsetTop: 0, height: 900 });
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport });
+    const scrollBy = await openHosts();
+    viewport.height = 500;
+    viewport.offsetTop = 60;
+    viewport.dispatchEvent(new Event('resize'));
+    // 818 - (60 + 500): the keyboard's top, with the page scrolled 60px under the viewport.
+    expect(scrollBy.mock.calls[1]).toEqual([{ top: 258, behavior: 'instant' }]);
+  });
+
+  it('removes its resize listener and disconnects its observer when the dropdown closes, and on unmount', async () => {
+    const viewport = Object.assign(new EventTarget(), { offsetTop: 0, height: 900 });
+    const add = jest.spyOn(viewport, 'addEventListener');
+    const remove = jest.spyOn(viewport, 'removeEventListener');
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport });
+    const disconnect = jest.fn();
+    (window as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
+      observe() {}
+      disconnect = disconnect;
+    };
+    await openHosts();
+    expect(add.mock.calls.map(([type]) => type)).toEqual(['resize']);
+    expect(remove).not.toHaveBeenCalled();
+    fireEvent.change(field('Hosts'), { target: { value: '' } });
+    expect(remove.mock.calls).toEqual([['resize', add.mock.calls[0][1]]]);
+    expect(disconnect).toHaveBeenCalledTimes(1);
+
+    await search('Hosts', 'h');
+    expect(add).toHaveBeenCalledTimes(2);
+    cleanup();
+    expect(remove).toHaveBeenCalledTimes(2);
+    expect(disconnect).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('a press on the backdrop', () => {
+  const backdrop = () => document.querySelector('[data-modal]') as HTMLElement;
+  /** A real press: down, up, click. */
+  const press = (target: HTMLElement) => {
+    fireEvent.mouseDown(target);
+    fireEvent.mouseUp(target);
+    fireEvent.click(target);
+  };
+
+  it('with text in a search only clears it; the next press closes the modal', async () => {
+    create();
+    await flush();
+    await search('Cities', 'ber');
+    press(backdrop());
+    expect(field('Cities')).toHaveValue('');
+    expect(onClose).not.toHaveBeenCalled();
+    press(backdrop());
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('with no text closes at once', async () => {
+    create();
+    await flush();
+    press(backdrop());
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('with only spaces in a search clears them and keeps the modal, too', async () => {
+    create();
+    await flush();
+    act(() => field('Hosts').focus());
+    fireEvent.change(field('Hosts'), { target: { value: '  ' } });
+    press(backdrop());
+    expect(field('Hosts')).toHaveValue('');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('holds back one close only: a click on the backdrop after it closes at once', async () => {
+    create();
+    await flush();
+    await search('Cities', 'ber');
+    press(backdrop());
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(backdrop());
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not remembered after a press on a pill: Escape closes the modal', async () => {
+    create();
+    await flush();
+    await search('Cities', 'ber');
+    fireEvent.mouseDown(pill('Cities', 'Paris'));
+    expect(field('Cities')).toHaveValue('');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['Close', 'Cancel'])('does not hold back "%s", which closes at once with text open', async (label) => {
+    create();
+    await flush();
+    await search('Cities', 'ber');
+    press(screen.getByRole('button', { name: label }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts its listeners away when the modal goes', async () => {
+    const doc = jest.spyOn(document, 'removeEventListener');
+    const win = jest.spyOn(window, 'removeEventListener');
+    const view = create();
+    await flush();
+    doc.mockClear();
+    win.mockClear();
+    view.unmount();
+    expect(doc.mock.calls.map(([type, , capture]) => `${type}${capture ? ' (capture)' : ''}`)).toEqual(
+      expect.arrayContaining(['mousedown (capture)', 'click']),
+    );
+    expect(win.mock.calls.map(([type, , capture]) => `${type}${capture ? ' (capture)' : ''}`)).toContain(
+      'keydown (capture)',
+    );
+    doc.mockRestore();
+    win.mockRestore();
+  });
+});
+
+describe('room for the phone keyboard', () => {
+  const content = () => screen.getByTestId('calendar-modal').querySelector('[class*="content"]') as HTMLElement;
+
+  it('is added at the first focus in a search and stays until the modal closes', async () => {
+    create();
+    await flush();
+    expect(content().className).not.toContain('searched');
+    act(() => screen.getByLabelText(/^Name/).focus());
+    expect(content().className).not.toContain('searched');
+    await search('Hosts', 'h');
+    expect(content().className).toContain('searched');
+    fireEvent.change(field('Hosts'), { target: { value: '' } });
+    act(() => pill('Hosts', 'H1').focus());
+    fireEvent.click(pill('Hosts', 'H2'));
+    expect(content().className).toContain('searched');
   });
 });

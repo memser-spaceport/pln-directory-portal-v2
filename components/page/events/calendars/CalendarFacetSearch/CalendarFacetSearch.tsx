@@ -30,6 +30,7 @@ import {
   type LookupState,
   type SearchFacet,
   searchStatus,
+  uniqueIgnoringCase,
 } from '@/services/events/calendar-facet-search';
 import { HOST_QUERY_MIN_LENGTH, hostQueryLength } from '@/services/events/event-submission.service';
 import { useEventFacets } from '@/services/events/hooks/useEventCalendars';
@@ -85,7 +86,10 @@ export function CalendarFacetSearch({ facet, id, items, picked, text, onTextChan
 
   const wanted = text.trim();
   const open = wanted !== '';
-  const full = picked.length >= CALENDAR_VALUES_MAX;
+  const count = uniqueIgnoringCase(picked).length;
+  const full = count >= CALENDAR_VALUES_MAX;
+  // A calendar that opens over the limit needs more than one gone.
+  const excess = count - CALENDAR_VALUES_MAX + 1;
   // The lit row by its key, so rows that join above or below never move it; null: the first one.
   const [active, setActive] = useState<string | null>(null);
   const [added, setAdded] = useState('');
@@ -133,7 +137,12 @@ export function CalendarFacetSearch({ facet, id, items, picked, text, onTextChan
   };
   const clear = () => type('');
   // Escape, or a press outside, clears the text: left there, it would look like a saved value.
-  useDismiss(box, text !== '', clear);
+  useDismiss(box, text !== '', () => {
+    // Clear and "Try again" go with the text: the focus they had goes to the field, not to the page.
+    if (document.activeElement !== input.current && box.current?.contains(document.activeElement))
+      input.current?.focus();
+    clear();
+  });
   const onBlur = (event: FocusEvent<HTMLDivElement>) => {
     // No related target: the phone keyboard's "Done", or another window. The list stays.
     if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) clear();
@@ -147,7 +156,7 @@ export function CalendarFacetSearch({ facet, id, items, picked, text, onTextChan
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     // Enter and the arrows belong to the input method while it composes (Japanese, Chinese).
-    if (event.nativeEvent.isComposing) return;
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (event.key === 'Enter') {
       event.preventDefault();
       if (activeIndex >= 0) pick(rows[activeIndex].name);
@@ -233,7 +242,7 @@ export function CalendarFacetSearch({ facet, id, items, picked, text, onTextChan
           aria-activedescendant={expanded ? optionId(activeIndex) : undefined}
           aria-describedby={full ? capId : undefined}
           autoComplete="off"
-          // The modal's phone padding (CalendarModal.module.scss) shows while this has the focus or a text.
+          // The first focus here gives the modal its phone padding (CalendarModal.tsx, .searched).
           data-facet-search={facet}
           placeholder={copy.placeholder}
           // Not `disabled`, which would drop the focus after the pick that fills the list.
@@ -244,7 +253,7 @@ export function CalendarFacetSearch({ facet, id, items, picked, text, onTextChan
         />
         <div
           ref={popup}
-          className={clsx(v.list, h.list)}
+          className={clsx(v.list, h.list, retry && s.listFailed)}
           hidden={!open}
           // Chrome puts a box that scrolls in the Tab order.
           tabIndex={-1}
@@ -305,7 +314,7 @@ export function CalendarFacetSearch({ facet, id, items, picked, text, onTextChan
                 );
               })}
           </ul>
-          <div className={clsx(status && s.status)}>
+          <div className={clsx(status && s.status, retry && s.statusFailed)}>
             <div role="status">
               {status?.line}
               {status?.hint && <span className={s.hint}>{status.hint}</span>}
@@ -332,7 +341,8 @@ export function CalendarFacetSearch({ facet, id, items, picked, text, onTextChan
       </div>
       {full && (
         <span id={capId} role="status" className={m.helperText}>
-          A calendar can have up to {CALENDAR_VALUES_MAX} {copy.plural}. Remove one to add another.
+          A calendar can have up to {CALENDAR_VALUES_MAX} {copy.plural}. Remove {excess === 1 ? 'one' : excess} to add
+          another.
         </span>
       )}
     </>

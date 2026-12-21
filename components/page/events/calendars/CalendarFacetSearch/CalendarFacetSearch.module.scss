@@ -82,6 +82,23 @@
   line-height: 16px;
 }
 
+/*
+ * A lookup has failed: "Try again" stays at the bottom of the dropdown, in sight when the rows fill it (LAB-3713).
+ * The list keeps the lit row clear of the block (61px: its height).
+ */
+.listFailed {
+  scroll-padding-bottom: 61px;
+}
+
+.statusFailed {
+  position: sticky;
+  bottom: -4px;
+  margin: 0 -4px -4px;
+  padding: 8px 14px 12px;
+  background: var(--background-base-white, #ffffff);
+  border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+}
+
 /* The modal's "All N hosts" (`.more`), under the line. */
 .retry {
   padding: 0;

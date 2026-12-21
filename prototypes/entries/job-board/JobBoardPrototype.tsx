@@ -254,6 +254,7 @@ import {
   visibleSuggestedForRole,
 } from './boardCandidates';
 import { SubmitJobModal, type SubmittedJob } from './SubmitJobModal';
+import { CandidatesAnnouncementModal } from './CandidatesAnnouncementModal';
 import {
   canManageTeam,
   canSubmitJobs,
@@ -705,6 +706,14 @@ export default function JobBoardPrototype() {
   const [submitTeamUid, setSubmitTeamUid] = useState<string | undefined>(undefined);
   /** The candidate pool (`CandidatePoolPage`) is open in the board's place. */
   const [poolOpen, setPoolOpen] = useState(false);
+  /** The lead has met the Candidates announcement (`CandidatesAnnouncementModal`):
+   *  closed it any way, or opened Candidates. Never shown again after that. In
+   *  production this is stored per member; here it lasts until a reload, so a
+   *  reviewer can see it again. */
+  const [poolAnnounced, setPoolAnnounced] = useState(false);
+  useEffect(() => {
+    if (poolOpen) setPoolAnnounced(true);
+  }, [poolOpen]);
   // The browser's Back and Forward move between the board and `?view=candidates`.
   useEffect(() => {
     const sync = () => setPoolOpen(new URLSearchParams(window.location.search).get('view') === 'candidates');
@@ -2324,6 +2333,25 @@ export default function JobBoardPrototype() {
           canvasFilled={canvasPin?.submitJobFilled}
         />
       )}
+
+      {/* The Candidates page announcement: once, for a team lead on the board
+          (the people who can open the pool and who get the launch email). Not
+          over another dialog, not on the pool itself, not in a canvas pin. */}
+      <CandidatesAnnouncementModal
+        isOpen={
+          (viewer === 'team-lead' || viewer === 'team-lead-candidates') &&
+          !poolAnnounced &&
+          !poolOpen &&
+          !candidatesView &&
+          !submitOpen &&
+          !canvasPin
+        }
+        onClose={() => setPoolAnnounced(true)}
+        onBrowse={() => {
+          setPoolAnnounced(true);
+          showPool(true);
+        }}
+      />
 
       {/* (`OpenRoleModal` was mounted here — the open role's form as a dialog
           over the board. It is the flow drawer's interest route now; see

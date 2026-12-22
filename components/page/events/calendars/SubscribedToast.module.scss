@@ -1,0 +1,26 @@
+/* The toast with Show: the prototype's FollowToast (follow-shared, 2026-12-21). */
+.withAction {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.action {
+  flex: none;
+  align-self: center;
+  margin: -4px -6px -4px 4px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--foreground-success-primary, #0a9952);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--border-success-subtle, rgba(10, 153, 82, 0.24));
+  }
+}

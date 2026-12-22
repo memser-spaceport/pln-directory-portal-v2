@@ -1,0 +1,186 @@
+/* The motion of a new subscription (LAB-3705), the prototype's SidePlaces.module.scss (events-page-redesign,
+   2026-12-21), same timings, easings and distances. Doubled classes outrank the host's own background and border whatever order the stylesheets load in. */
+
+/* ---------- A card that lists Your calendars ---------- */
+
+/* The whole card lights up in the soft brand with a brand edge and fades back. */
+.cardPulse {
+  animation: cardHighlight 2400ms ease-out;
+}
+
+/* The new row grows in as a white strip on that tint. */
+.rowNew {
+  overflow: hidden;
+  // `backwards`, not `both`: holding max-height after the grow would clip a wrapped name.
+  animation: rowGrow 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+
+  > * {
+    animation: rowLift 2400ms ease-out;
+  }
+}
+
+/* While the chip flies, its row opens to make room with nothing in it. */
+.rowIncoming {
+  overflow: hidden;
+  animation: rowGrow 480ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards;
+
+  > * {
+    visibility: hidden;
+  }
+}
+
+/* After a flight the row is already open: it only glows. */
+.rowLanded > * {
+  animation: rowLift 2400ms ease-out;
+}
+
+.bellRing {
+  transform-origin: 50% 2px;
+  animation: bellRing 900ms ease-in-out 200ms;
+}
+
+/* ---------- The Calendars page, where each calendar is a card of its own ---------- */
+
+/* No card holds the list, so the new calendar's own card takes the highlight. */
+.cellNew {
+  overflow: hidden;
+  animation:
+    rowGrow 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards,
+    cardHighlight 2400ms ease-out;
+}
+
+.cellLanded {
+  animation: cardHighlight 2400ms ease-out;
+}
+
+@keyframes cardHighlight {
+  0%,
+  45% {
+    border-color: var(--border-brand-subtle, #aebfff);
+    background: var(--background-brand-soft-surface, #f2f5ff);
+  }
+  100% {
+    border-color: var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+    background: var(--background-base-white, #ffffff);
+  }
+}
+
+@keyframes rowGrow {
+  from {
+    max-height: 0;
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    max-height: 64px;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* White on the card's tint while it lasts, so the new row is the one that stands out. */
+@keyframes rowLift {
+  0%,
+  45% {
+    background: var(--background-base-white, #ffffff);
+    box-shadow:
+      0 1px 2px var(--transparent-dark-4, rgba(14, 15, 17, 0.04)),
+      0 0 0 1px var(--border-brand-subtle, #aebfff);
+  }
+  100% {
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+@keyframes bellRing {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(16deg);
+  }
+  30% {
+    transform: rotate(-14deg);
+  }
+  45% {
+    transform: rotate(10deg);
+  }
+  60% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}
+
+/* ---------- The flying chip: the row's mark and name on a white card with the brand edge ---------- */
+
+.flyChip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 280px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-brand-subtle, #aebfff);
+  border-radius: 8px;
+  background: var(--background-base-white, #ffffff);
+  box-shadow: 0 8px 24px rgba(14, 15, 17, 0.16);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform, opacity;
+
+  > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.flyMark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.flyDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardPulse,
+  .rowNew,
+  .rowNew > *,
+  .rowLanded > *,
+  .rowIncoming,
+  .bellRing,
+  .cellNew,
+  .cellLanded {
+    animation: none;
+  }
+
+  /* Still mark what changed, without motion: the tint holds while the subscription is new. */
+  .cardPulse.cardPulse,
+  .cellNew.cellNew,
+  .cellLanded.cellLanded {
+    border-color: var(--border-brand-subtle, #aebfff);
+    background: var(--background-brand-soft-surface, #f2f5ff);
+  }
+
+  .rowNew.rowNew > * {
+    background: var(--background-base-white, #ffffff);
+  }
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import clsx from 'clsx';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 
@@ -30,6 +31,7 @@ import { EVENTS_LIST_PATH } from '@/utils/constants';
 import { CalendarMark, FocusArt, formatNextDay } from '../calendarArt';
 import { CityTile } from '../CityTile/CityTile';
 import { CalendarFollowButton } from '../FollowButton/CalendarFollowButton';
+import { followKey, useYourCalendarsMotion } from '../subscribeMotion/subscribeMotion';
 import s from './CalendarsPage.module.scss';
 
 const noopSubscribe = () => () => {};
@@ -100,6 +102,8 @@ export function CalendarsPage({
   const items = useMemo(() => (result.ok ? result.items : []), [result]);
   const upcoming = (f: CalendarFilters) => calendarUpcoming(items, f, todayIso);
 
+  const motion = useYourCalendarsMotion();
+
   const viewed = useRef(false);
   useEffect(() => {
     if (viewed.current) return;
@@ -129,8 +133,16 @@ export function CalendarsPage({
     count ? `${count} upcoming${nextDay ? ` · next ${formatNextDay(nextDay)}` : ''}` : 'Nothing upcoming yet';
 
   /** A compact cell (Luma's city grid): mark, name over meta, an action. */
-  const cell = (key: string, href: string, name: string, mark: ReactNode, meta: ReactNode, action: ReactNode) => (
-    <li key={key} className={s.cell}>
+  const cell = (
+    key: string,
+    href: string,
+    name: string,
+    mark: ReactNode,
+    meta: ReactNode,
+    action: ReactNode,
+    motionProps?: ReturnType<typeof motion.cellProps>,
+  ) => (
+    <li key={key} {...motionProps} className={clsx(s.cell, motionProps?.className)}>
       <Link href={href} className={s.cellLink} title={name}>
         <span className={s.mark} aria-hidden>
           {mark}
@@ -166,7 +178,7 @@ export function CalendarsPage({
         </header>
 
         {/* Always shown, so Create a calendar is always one press away. */}
-        <section className={s.section} aria-labelledby="cal-yours">
+        <section className={s.section} aria-labelledby="cal-yours" {...motion.cardProps}>
           <div className={s.headingRow}>
             <h2 id="cal-yours" className={s.heading}>
               Your calendars {yoursCount > 0 && <span className={s.headingCount}>{yoursCount}</span>}
@@ -197,6 +209,7 @@ export function CalendarsPage({
                     · {countText(upcoming(c.filters).count)}
                   </>,
                   null,
+                  motion.cellProps(followKey({ type: 'EVENT_CALENDAR', value: c.uid })),
                 ),
               )}
               {followedCalendars.map((c) =>
@@ -207,6 +220,7 @@ export function CalendarsPage({
                   <CalendarMark seed={c.uid} filters={c.filters} className={s.art} />,
                   countText(upcoming(c.filters).count),
                   following(c),
+                  motion.cellProps(followKey({ type: 'EVENT_CALENDAR', value: c.uid })),
                 ),
               )}
               {followedAreas.map((code) =>
@@ -224,6 +238,7 @@ export function CalendarsPage({
                     secondary
                     source="calendars-page"
                   />,
+                  motion.cellProps(followKey({ type: 'FOCUS_AREA', value: code })),
                 ),
               )}
               {followedCities.map((city) =>
@@ -241,6 +256,7 @@ export function CalendarsPage({
                     secondary
                     source="calendars-page"
                   />,
+                  motion.cellProps(followKey({ type: 'CITY', value: city })),
                 ),
               )}
             </ul>

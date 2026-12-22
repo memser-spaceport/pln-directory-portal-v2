@@ -44,6 +44,8 @@ import {
   useUpdateEventCalendar,
 } from '@/services/events/hooks/useEventCalendars';
 
+import { toastSubscribed } from '../SubscribedToast';
+import { launchSubscribeMotion, pressBox, showInYourCalendars } from '../subscribeMotion/subscribeMotion';
 import s from './CalendarModal.module.scss';
 
 /** How many hosts show before "All N hosts" (the prototype's six busiest). */
@@ -201,8 +203,10 @@ export function CalendarModal({
   const ready =
     trimmed.name.length > 0 && hasAnyFilter(filters) && !pending && (!editing || Object.keys(changes).length > 0);
 
-  const submit = () => {
+  const submit = (event: MouseEvent<HTMLElement>) => {
     if (!ready) return;
+    // Read now: the button is gone by the time the API answers.
+    const from = pressBox(event);
     setError(null);
     const onError = (e: unknown) => setError(errorLine(e, 'Could not save the calendar. Try again.'));
     if (editing) {
@@ -232,12 +236,10 @@ export function CalendarModal({
             visibility: made.visibility,
             ...filterCounts(made.filters),
           });
-          toast.success(
-            <>
-              You&apos;re subscribed to <strong>{made.name}</strong>.
-            </>,
-          );
+          const target = { type: 'EVENT_CALENDAR', value: made.uid } as const;
+          toastSubscribed(made.name, showInYourCalendars(target));
           onClose();
+          launchSubscribeMotion({ from, target, label: made.name, filters: made.filters });
         },
         onError,
       },

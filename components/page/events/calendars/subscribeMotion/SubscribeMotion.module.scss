@@ -1,8 +1,6 @@
 /* The motion of a new subscription (LAB-3705), the prototype's SidePlaces.module.scss (events-page-redesign,
    2026-12-21), same timings, easings and distances. Doubled classes outrank the host's own background and border whatever order the stylesheets load in. */
 
-/* ---------- A card that lists Your calendars ---------- */
-
 /* The whole card lights up in the soft brand with a brand edge and fades back. */
 .cardPulse {
   animation: cardHighlight 2400ms ease-out;
@@ -37,20 +35,6 @@
 .bellRing {
   transform-origin: 50% 2px;
   animation: bellRing 900ms ease-in-out 200ms;
-}
-
-/* ---------- The Calendars page, where each calendar is a card of its own ---------- */
-
-/* No card holds the list, so the new calendar's own card takes the highlight. */
-.cellNew {
-  overflow: hidden;
-  animation:
-    rowGrow 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards,
-    cardHighlight 2400ms ease-out;
-}
-
-.cellLanded {
-  animation: cardHighlight 2400ms ease-out;
 }
 
 @keyframes cardHighlight {
@@ -166,16 +150,12 @@
   .rowNew > *,
   .rowLanded > *,
   .rowIncoming,
-  .bellRing,
-  .cellNew,
-  .cellLanded {
+  .bellRing {
     animation: none;
   }
 
   /* Still mark what changed, without motion: the tint holds while the subscription is new. */
-  .cardPulse.cardPulse,
-  .cellNew.cellNew,
-  .cellLanded.cellLanded {
+  .cardPulse.cardPulse {
     border-color: var(--border-brand-subtle, #aebfff);
     background: var(--background-brand-soft-surface, #f2f5ff);
   }

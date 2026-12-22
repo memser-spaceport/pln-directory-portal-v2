@@ -6,7 +6,7 @@
 
 ## What Changes
 
-- A new subscription flies from the pressed button into "Your calendars" and lights it up, as in Polina's prototype.
+- A new subscription flies from the pressed button into "Your calendars" and lights it up, on All Events only, as in Polina's prototype.
 - The toast has "Show", which scrolls there and plays the highlight again.
 - No text changes; reduced motion gets the same result with nothing moving.
 
@@ -18,4 +18,4 @@
 
 ## Impact
 
-- `components/page/events/calendars/` (`subscribeMotion/`, `SubscribedToast`, `useCalendarFollow`, `CalendarModal`, `CalendarsPage`) and `components/page/events/all-events/YourCalendarsCard`.
+- `components/page/events/calendars/` (`subscribeMotion/`, `SubscribedToast`, `useCalendarFollow`, `CalendarModal`) and `components/page/events/all-events/YourCalendarsCard`.

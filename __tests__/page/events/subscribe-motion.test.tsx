@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { toast as toastify } from 'react-toastify';
 
 import { YourCalendarsCard } from '@/components/page/events/all-events/YourCalendarsCard/YourCalendarsCard';
+import { CalendarModalHost } from '@/components/page/events/calendars/CalendarModal/CalendarModal';
 import { CalendarsPage } from '@/components/page/events/calendars/CalendarsPage/CalendarsPage';
 import { CalendarFollowButton } from '@/components/page/events/calendars/FollowButton/CalendarFollowButton';
 import {
@@ -121,23 +122,37 @@ afterEach(() => {
   delete (HTMLElement.prototype as { offsetParent?: unknown }).offsetParent;
 });
 
-async function openCalendars() {
-  render(
-    <QueryClientProvider client={client}>
-      <CalendarsPage
-        result={{ ok: true, items: [allEventsItem({ uid: 'b', city: 'Berlin', focusAreas: ['FA4'] })] }}
-        signedIn
-        memberCity={null}
-        serverTodayIso="2026-12-17"
-      />
-    </QueryClientProvider>,
-  );
+const ITEMS = [allEventsItem({ uid: 'b', city: 'Berlin', focusAreas: ['FA4'] })];
+const renderPage = async (page: React.ReactElement) => {
+  render(<QueryClientProvider client={client}>{page}</QueryClientProvider>);
   await waitFor(() => expect(client.isFetching()).toBe(0));
+};
+/** All Events in small: a Subscribe, the modal, and the card twice, one copy hidden by the breakpoint. */
+function openAllEvents() {
+  const copy = (
+    <YourCalendarsCard signedIn liveItems={ITEMS} todayIso="2026-12-17" cities={[]} onPickCity={jest.fn()} />
+  );
+  return renderPage(
+    <>
+      <div hidden>{copy}</div>
+      <div data-testid="side">{copy}</div>
+      <CalendarFollowButton target={{ type: 'FOCUS_AREA', value: 'FA4' }} name="Neurotech" signedIn />
+      <CalendarModalHost items={ITEMS} todayIso="2026-12-17" />
+    </>,
+  );
 }
-const card = () => within(screen.getAllByTestId('focus-area-card').find((c) => c.textContent?.includes('Neurotech'))!);
 const press = (detail = 1) =>
-  fireEvent.click(card().getByRole('button', { name: 'Subscribe to Neurotech' }), { detail });
-const row = () => document.querySelector<HTMLElement>('[data-follow-key="focus:FA4"]');
+  fireEvent.click(screen.getByRole('button', { name: 'Subscribe to Neurotech' }), { detail });
+const side = () => screen.getByTestId('side');
+const card = () => side().firstElementChild as HTMLElement;
+const row = (key = 'focus:FA4') => side().querySelector<HTMLElement>(`[data-follow-key="${key}"]`);
+async function createNeuro(opener: HTMLElement) {
+  fireEvent.click(opener);
+  fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Neuro' } });
+  const areas = within(screen.getByRole('group', { name: 'Focus areas' }));
+  fireEvent.click(areas.getByRole('button', { name: 'Neurotech' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Create calendar' }), { detail: 1 });
+}
 const chip = () => document.querySelector<HTMLElement>('[data-fly-chip]');
 const frames = (n = 3) =>
   act(async () => {
@@ -147,13 +162,14 @@ const land = () => act(async () => flights[flights.length - 1].onfinish?.());
 /** The last toast, on the page, as the container would show it. */
 const showToast = () => render(<div data-testid="toast">{toast.success.mock.lastCall[0]}</div>);
 
-describe('the Calendars page', () => {
+describe('All Events', () => {
   it('flies a chip from the pressed button to the open row, which then lights up', async () => {
-    await openCalendars();
+    await openAllEvents();
     press();
     await frames();
 
     expect(row()).toHaveClass('rowIncoming');
+    expect(card()).not.toHaveClass('cardPulse');
     expect(chip()).toHaveTextContent('Neurotech');
     expect(chip()).toHaveAttribute('aria-hidden', 'true');
     expect(chip()!.querySelectorAll('.flyDot')).toHaveLength(1);
@@ -172,29 +188,33 @@ describe('the Calendars page', () => {
     expect(chip()).toBeNull();
     expect(row()).not.toHaveClass('rowIncoming');
     // Already open: it only glows.
-    expect(row()).toHaveClass('cellLanded');
-    expect(row()).not.toHaveClass('cellNew');
-    await waitFor(() => expect(row()).not.toHaveClass('cellLanded'), { timeout: 3000 });
+    expect(row()).toHaveClass('rowLanded');
+    expect(row()).not.toHaveClass('rowNew');
+    expect(card()).toHaveClass('card', 'cardPulse');
+    expect(card().querySelector('h2 svg')).toHaveClass('titleGlyph', 'bellRing');
+    await waitFor(() => expect(card()).not.toHaveClass('cardPulse'), { timeout: 3000 });
+    expect(row()).not.toHaveAttribute('class');
+    expect(card().querySelector('h2 svg')).not.toHaveClass('bellRing');
   });
 
   it('with the row off screen the chip fades at the edge, and the row grows in', async () => {
     rowTop = -500;
-    await openCalendars();
+    await openAllEvents();
     press();
     await frames();
     const keyframes = animate.mock.calls[0][0];
     expect(keyframes[4]).toEqual({ transform: 'translate(40px, -16px) scale(1)', opacity: 0, offset: 1 });
     await land();
-    expect(row()).toHaveClass('cellNew');
+    expect(row()).toHaveClass('rowNew');
   });
 
   it('a keyboard press lands in place: no chip, the row grows in', async () => {
-    await openCalendars();
+    await openAllEvents();
     press(0);
     await frames();
     expect(animate).not.toHaveBeenCalled();
     expect(chip()).toBeNull();
-    expect(row()).toHaveClass('cellNew');
+    expect(row()).toHaveClass('rowNew');
   });
 
   it('a refused subscribe takes the chip away and marks nothing', async () => {
@@ -202,7 +222,7 @@ describe('the Calendars page', () => {
     api.followCalendarTarget.mockImplementation(
       () => new Promise((_, reject) => (refuse = () => reject(new Error('down')))),
     );
-    await openCalendars();
+    await openAllEvents();
     press();
     await frames();
     expect(chip()).not.toBeNull();
@@ -211,128 +231,109 @@ describe('the Calendars page', () => {
     expect(chip()).toBeNull();
     await land();
     expect(row()).toBeNull();
-    expect(document.querySelector('.cellLanded, .cellNew, .rowIncoming')).toBeNull();
+    expect(document.querySelector('.rowLanded, .rowNew, .rowIncoming, .cardPulse')).toBeNull();
   });
 
   it('the toast’s Show scrolls to Your calendars, then plays the highlight again', async () => {
-    await openCalendars();
+    await openAllEvents();
     press();
     await frames();
     await land();
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
     showToast();
     expect(screen.getByTestId('toast').querySelector('span')?.textContent).toBe("You're subscribed to Neurotech.");
-    await waitFor(() => expect(row()).not.toHaveClass('cellLanded'), { timeout: 3000 });
+    await waitFor(() => expect(row()).not.toHaveClass('rowLanded'), { timeout: 3000 });
 
     const dismiss = jest.spyOn(toastify, 'dismiss');
     const scroll = jest.spyOn(Element.prototype, 'scrollIntoView');
     fireEvent.click(screen.getByRole('button', { name: 'Show' }));
     expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
-    expect(scroll.mock.contexts[0]).toBe(document.querySelector('[data-your-calendars]'));
+    expect(scroll.mock.contexts[0]).toBe(card());
     expect(dismiss).toHaveBeenCalledWith(toast.success.mock.lastCall[1].toastId);
     // Not before the scroll has landed.
     await act(async () => new Promise((r) => setTimeout(r, 250)));
-    expect(row()).not.toHaveClass('cellNew');
-    await waitFor(() => expect(row()).toHaveClass('cellNew'));
+    expect(row()).not.toHaveClass('rowNew');
+    await waitFor(() => expect(row()).toHaveClass('rowNew'));
   });
 
   it('a new calendar flies from "Create calendar" once it is made, with its dot and pin', async () => {
-    await openCalendars();
-    fireEvent.click(screen.getByRole('button', { name: 'Create a calendar' }));
-    fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Neuro' } });
-    const areas = within(screen.getByRole('group', { name: 'Focus areas' }));
-    fireEvent.click(areas.getByRole('button', { name: 'Neurotech' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create calendar' }), { detail: 1 });
+    await openAllEvents();
+    await createNeuro(within(side()).getByRole('button', { name: 'Create a calendar' }));
     await waitFor(() => expect(chip()).toHaveTextContent('Neuro'));
     expect(animate.mock.calls[0][0][0].transform).toBe('translate(650px, 416px) scale(0.9)');
     expect(chip()!.querySelectorAll('.flyDot')).toHaveLength(1);
     expect(chip()!.querySelectorAll('svg')).toHaveLength(1);
     await land();
-    expect(document.querySelector(`[data-follow-key="cal:${made.uid}"]`)).toHaveClass('cellLanded');
+    expect(row(`cal:${made.uid}`)).toHaveClass('rowLanded');
     showToast();
     expect(screen.getByRole('button', { name: 'Show' })).toBeInTheDocument();
   });
 
-  it('a page with no Your calendars has no chip and no Show', async () => {
-    render(
-      <QueryClientProvider client={client}>
-        <CalendarFollowButton target={{ type: 'FOCUS_AREA', value: 'FA4' }} name="Neurotech" signedIn />
-      </QueryClientProvider>,
-    );
-    await waitFor(() => expect(client.isFetching()).toBe(0));
-    fireEvent.click(screen.getByRole('button', { name: 'Subscribe to Neurotech' }), { detail: 1 });
-    await waitFor(() => expect(toast.success).toHaveBeenCalled());
-    await frames();
-    expect(animate).not.toHaveBeenCalled();
-    showToast();
-    expect(screen.queryByRole('button', { name: 'Show' })).toBeNull();
-  });
-});
-
-describe('All Events’ Your calendars card', () => {
-  /** The card twice, as All Events renders it: one copy hidden by the breakpoint. */
-  async function openCards() {
-    const card = <YourCalendarsCard signedIn liveItems={[]} todayIso="2026-12-17" cities={[]} onPickCity={jest.fn()} />;
-    render(
-      <QueryClientProvider client={client}>
-        <div hidden>{card}</div>
-        <div data-testid="side">{card}</div>
-        <CalendarFollowButton target={{ type: 'FOCUS_AREA', value: 'FA4' }} name="Neurotech" signedIn />
-      </QueryClientProvider>,
-    );
-    await waitFor(() => expect(client.isFetching()).toBe(0));
-    return {
-      card: screen.getByTestId('side').firstElementChild as HTMLElement,
-      row: () => screen.getByTestId('side').querySelector('[data-follow-key="focus:FA4"]'),
-    };
-  }
-  const subscribe = (detail = 1) =>
-    fireEvent.click(screen.getByRole('button', { name: 'Subscribe to Neurotech' }), { detail });
-
-  it('the chip lands in the visible copy: the card lights up, the row lifts and the bell rings, then all rest', async () => {
-    const { card, row } = await openCards();
-    subscribe();
-    await frames();
-    expect(row()).toHaveClass('rowIncoming');
-    expect(card).not.toHaveClass('cardPulse');
-    await land();
-    expect(card).toHaveClass('card', 'cardPulse');
-    expect(row()).toHaveClass('rowLanded');
-    expect(card.querySelector('h2 svg')).toHaveClass('titleGlyph', 'bellRing');
-
-    await waitFor(() => expect(card).not.toHaveClass('cardPulse'), { timeout: 3000 });
-    expect(row()).not.toHaveAttribute('class');
-    expect(card.querySelector('h2 svg')).not.toHaveClass('bellRing');
-  });
-
   it('Show pressed while the first highlight plays starts it over, the row growing in', async () => {
-    const { card, row } = await openCards();
-    subscribe();
+    await openAllEvents();
+    press();
     await frames();
     await land();
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
     showToast();
-    const scroll = jest.spyOn(Element.prototype, 'scrollIntoView');
     fireEvent.click(screen.getByRole('button', { name: 'Show' }));
-    expect(scroll.mock.contexts[0]).toBe(card);
     await waitFor(() => expect(row()).toHaveClass('rowNew'));
   });
 
   it('a second press takes it back: no chip, nothing marked', async () => {
-    const { card } = await openCards();
-    subscribe();
+    await openAllEvents();
+    press();
     await frames();
     expect(chip()).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Subscribed to Neurotech' }), { detail: 1 });
     expect(chip()).toBeNull();
     await land();
-    expect(card).not.toHaveClass('cardPulse');
+    expect(card()).not.toHaveClass('cardPulse');
+  });
+});
+
+/* The prototype's Calendars page and a calendar's own page have no motion and no Show. */
+describe('pages without the card', () => {
+  /** Lets a flight start if one would, then checks that none did and the toast is the plain sentence. */
+  async function expectStill(name: string) {
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+    await frames();
+    expect(animate).not.toHaveBeenCalled();
+    expect(chip()).toBeNull();
+    expect(document.querySelector('.rowIncoming, .rowNew, .rowLanded, .cardPulse, .bellRing')).toBeNull();
+    showToast();
+    expect(screen.getByTestId('toast').textContent).toBe(`You're subscribed to ${name}.`);
+    expect(screen.queryByRole('button', { name: 'Show' })).toBeNull();
+  }
+  const openCalendarsPage = () =>
+    renderPage(
+      <CalendarsPage result={{ ok: true, items: ITEMS }} signedIn memberCity={null} serverTodayIso="2026-12-17" />,
+    );
+
+  it('the Calendars page: a subscription joins its list with nothing moving', async () => {
+    await openCalendarsPage();
+    press();
+    await expectStill('Neurotech');
+    expect(within(screen.getByTestId('your-calendars')).getByText('Neurotech')).toBeInTheDocument();
+  });
+
+  it('the Calendars page: so does a new calendar', async () => {
+    await openCalendarsPage();
+    await createNeuro(screen.getByRole('button', { name: 'Create a calendar' }));
+    await expectStill('Neuro');
+    expect(within(screen.getByTestId('your-calendars')).getByText('Neuro')).toBeInTheDocument();
+  });
+
+  it('a calendar’s own page: Subscribe alone', async () => {
+    await renderPage(<CalendarFollowButton target={{ type: 'FOCUS_AREA', value: 'FA4' }} name="Neurotech" signedIn />);
+    press();
+    await expectStill('Neurotech');
   });
 });
 
 describe('the motion holds nothing up', () => {
   it('the API is called at the press and the toast shows while the chip is in the air', async () => {
-    await openCalendars();
+    await openAllEvents();
     press();
     await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
     expect(api.followCalendarTarget).toHaveBeenCalledTimes(1);
@@ -343,16 +344,16 @@ describe('the motion holds nothing up', () => {
   it('a flight the browser fails to start still subscribes, toasts and shows the row', async () => {
     // No Web Animations API.
     delete (Element.prototype as { animate?: unknown }).animate;
-    await openCalendars();
+    await openAllEvents();
     press();
     await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
     await frames();
     expect(chip()).toBeNull();
-    expect(row()).toHaveClass('cellNew');
+    expect(row()).toHaveClass('rowNew');
   });
 
   it('a flight that never ends lets the row show anyway', async () => {
-    await openCalendars();
+    await openAllEvents();
     press();
     await frames();
     expect(row()).toHaveClass('rowIncoming');
@@ -364,12 +365,12 @@ describe('the motion holds nothing up', () => {
 describe('reduced motion', () => {
   it('no chip and no smooth scroll; the row is marked at once', async () => {
     reduced = true;
-    await openCalendars();
+    await openAllEvents();
     press();
     await frames();
     expect(animate).not.toHaveBeenCalled();
     expect(chip()).toBeNull();
-    expect(row()).toHaveClass('cellNew');
+    expect(row()).toHaveClass('rowNew');
     expect(row()).not.toHaveClass('rowIncoming');
 
     await waitFor(() => expect(toast.success).toHaveBeenCalled());

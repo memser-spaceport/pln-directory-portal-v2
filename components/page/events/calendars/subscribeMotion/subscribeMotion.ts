@@ -17,7 +17,8 @@ import s from './SubscribeMotion.module.scss';
  * so they meet in this store.
  *
  * A list of Your calendars takes part by spreading `useYourCalendarsMotion()`'s props: `cardProps` on the element that
- * holds it and `rowProps(key)` on each `<li>` (or `cellProps(key)`, where each calendar is a card of its own).
+ * holds it and `rowProps(key)` on each `<li>`. Only All Events' card does:
+ * the prototype's Calendars page has no motion.
  */
 
 /** How long a subscription counts as new: the highlight's 2400ms and a little. */
@@ -116,7 +117,7 @@ export function launchSubscribeMotion({
   if (!landed) flights.set(key, cancel);
 }
 
-/** The toast's Show, or undefined where the page shows no Your calendars: scrolls to it and lights the row up again. */
+/** The toast's Show, or undefined on a page without the card: scrolls to it and lights the row up again. */
 export function showInYourCalendars(target: CalendarFollowTarget): (() => void) | undefined {
   if (!findYourCalendars()) return undefined;
   const key = followKey(target);
@@ -134,15 +135,6 @@ export function showInYourCalendars(target: CalendarFollowTarget): (() => void) 
 /** What a list of Your calendars spreads on its elements to take part. */
 export function useYourCalendarsMotion() {
   const { incoming, justAdded } = useSubscribeMotionStore();
-  const props = (key: string, grown: string, landed: string) => ({
-    'data-follow-key': key,
-    className:
-      clsx(
-        incoming === key && s.rowIncoming,
-        // After a flight the row is already open: it only glows, it doesn't grow again.
-        justAdded?.key === key && (justAdded.landed ? landed : grown),
-      ) || undefined,
-  });
   return {
     /** The element that holds the list: where the chip flies and Show scrolls. */
     cardProps: { 'data-your-calendars': true },
@@ -150,7 +142,14 @@ export function useYourCalendarsMotion() {
     cardClassName: justAdded ? s.cardPulse : undefined,
     /** On the card's bell. */
     bellClassName: justAdded ? s.bellRing : undefined,
-    rowProps: (key: string) => props(key, s.rowNew, s.rowLanded),
-    cellProps: (key: string) => props(key, s.cellNew, s.cellLanded),
+    rowProps: (key: string) => ({
+      'data-follow-key': key,
+      className:
+        clsx(
+          incoming === key && s.rowIncoming,
+          // After a flight the row is already open: it only glows, it doesn't grow again.
+          justAdded?.key === key && (justAdded.landed ? s.rowLanded : s.rowNew),
+        ) || undefined,
+    }),
   };
 }

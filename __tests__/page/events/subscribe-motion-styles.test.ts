@@ -28,8 +28,6 @@ const ANIMATED: [string, string][] = [
   ['.rowIncoming', `rowGrow 480ms ${GROW} 120ms backwards`],
   ['.rowLanded > *', 'rowLift 2400ms ease-out'],
   ['.bellRing', 'bellRing 900ms ease-in-out 200ms'],
-  ['.cellNew', `rowGrow 420ms ${GROW} backwards, cardHighlight 2400ms ease-out`],
-  ['.cellLanded', 'cardHighlight 2400ms ease-out'],
 ];
 
 it.each(ANIMATED)('%s plays %s', (selector, animation) => {
@@ -46,7 +44,5 @@ it('reduced motion stops every one, and holds a still tint on what is new', () =
     .split(',')
     .map((x) => x.trim());
   expect(stopped).toEqual(expect.arrayContaining(ANIMATED.map(([selector]) => selector)));
-  expect(reduced).toMatch(
-    /\.cardPulse\.cardPulse,\s*\.cellNew\.cellNew,\s*\.cellLanded\.cellLanded \{\s*border-color: [^;]*#aebfff\);\s*background: [^;]*#f2f5ff\);/,
-  );
+  expect(reduced).toMatch(/\.cardPulse\.cardPulse \{\s*border-color: [^;]*#aebfff\);\s*background: [^;]*#f2f5ff\);/);
 });

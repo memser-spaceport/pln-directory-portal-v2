@@ -7,7 +7,7 @@ import s from './SubscribedToast.module.scss';
 let shown = 0;
 
 /**
- * Toasts "You're subscribed to <name>.", with Show where the page has Your calendars (LAB-3705), as the prototype's
+ * Toasts "You're subscribed to <name>.", with Show on All Events (LAB-3705), as the prototype's
  * FollowToast. Show closes the toast.
  */
 export function toastSubscribed(name: string, onShow?: () => void) {

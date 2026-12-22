@@ -11,6 +11,10 @@ export const CandidatePoolOpenRoleSchema = z.object({
 });
 export type CandidatePoolOpenRole = z.infer<typeof CandidatePoolOpenRoleSchema>;
 
+/**
+ * A team whose open roles the viewer can filter by. Despite the name, the viewer may not lead it: a founder or
+ * recruiting title on the team also counts (LAB-3743). The API keeps the old field name, `leadTeams`.
+ */
 export const CandidatePoolLeadTeamSchema = z.object({
   uid: z.string(),
   name: z.string(),
@@ -23,6 +27,12 @@ export const CandidatePoolAccessResponseSchema = z.object({
   leadTeams: z.array(CandidatePoolLeadTeamSchema),
 });
 export type CandidatePoolAccessResponse = z.infer<typeof CandidatePoolAccessResponseSchema>;
+
+/** Whether the signed-in member should see the Candidates launch modal (LAB-3729). */
+export const CandidatesAnnouncementResponseSchema = z.object({
+  show: z.boolean(),
+});
+export type CandidatesAnnouncementResponse = z.infer<typeof CandidatesAnnouncementResponseSchema>;
 
 export const CandidatePoolItemSchema = z.object({
   uid: z.string(),

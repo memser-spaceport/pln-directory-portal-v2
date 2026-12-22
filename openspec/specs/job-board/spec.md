@@ -861,7 +861,9 @@ The View job button SHALL stay on the row when the owner menu is shown, on the J
 
 ### Requirement: Candidate pool
 
-A Directory Admin, or a current team lead of a PL Portfolio team, SHALL open the candidate pool at `/jobs/candidates`. Any other visitor SHALL leave the page without seeing pool data. A signed-out visitor SHALL go to sign-in. An ineligible signed-in member SHALL go to `/jobs`.
+A Directory Admin, or an approved member with the lead mark, or a founder or recruiting title, in a current role on a live PL Portfolio team SHALL open the candidate pool at `/jobs/candidates`. A recruiting title contains "recruit", "hiring" or "talent". A Job Aspirant SHALL NOT open the pool, also with the lead mark. A role on a deleted team SHALL NOT open it. A Directory Admin SHALL keep access in each of these cases.
+
+Any other visitor SHALL leave the page without seeing pool data. A signed-out visitor SHALL go to sign-in. An ineligible signed-in member SHALL go to `/jobs`.
 
 The Job Board nav item SHALL be a menu of Jobs and Candidates for a viewer who can open the pool, on desktop and on the mobile bar. Every other viewer SHALL keep a plain Job Board link. A PL Infra member who can open the pool SHALL find Jobs and Candidates in More.
 
@@ -871,7 +873,7 @@ Each row SHALL show the photo, name, job search status, role, company, years, lo
 
 CV SHALL open the stored file for people who have one, and SHALL step through those people. Reach out SHALL send one message, of 1 to 1000 characters, and SHALL confirm with a toast. Opening a person SHALL show their member profile, job search status, and CV in place, and SHALL step through the current list. That profile SHALL NOT show Request an intro.
 
-The announcement email link SHALL be `/jobs/candidates?utm_source=job_candidates_announcement_email&utm_medium=email`. The Job Board modal link, when that modal exists, SHALL be `/jobs/candidates?utm_source=job_candidates_announcement_modal&utm_medium=modal`. Optional `utm_campaign`, `utm_term`, and `utm_content` MAY also appear on those links.
+The announcement email link SHALL be `/jobs/candidates?utm_source=job_candidates_announcement_email&utm_medium=email`. The launch modal link SHALL be `/jobs/candidates?utm_source=job_candidates_announcement_modal&utm_medium=modal`. Optional `utm_campaign`, `utm_term`, and `utm_content` MAY also appear on those links.
 
 Every landing on `/jobs/candidates` SHALL send `job-candidates-pool-landed` once, with `outcome` `allowed`, `sign_in_required`, or `access_denied`, plus `source` and the landing UTM values (`utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`; each `null` when absent). `source` SHALL be `email` when `utm_source` is `job_candidates_announcement_email` or `utm_medium` is `email`, `modal` when `utm_source` is `job_candidates_announcement_modal` or `utm_medium` is `modal`, and `organic` otherwise. A signed-out visitor SHALL send `sign_in_required` before the sign-in gate. A signed-in member who cannot open the pool SHALL send `access_denied` before the app sends them to `/jobs`. An eligible viewer SHALL send `allowed` when the pool shows.
 
@@ -884,9 +886,30 @@ Every landing on `/jobs/candidates` SHALL send `job-candidates-pool-landed` once
 - **THEN** the page lists eligible Job Aspirants
 - **AND** the Job Board menu shows Jobs and Candidates
 
+#### Scenario: A recruiter without the lead mark opens the pool
+
+- **GIVEN** a member with the title "Head of Talent" on a live PL Portfolio team, who is not a team lead and not a Job Aspirant
+- **WHEN** the member opens `/jobs/candidates`
+- **THEN** the page lists eligible Job Aspirants
+- **AND** the rail offers the open roles of that team
+- **AND** the Job Board menu shows Jobs and Candidates
+
+#### Scenario: A lead who cannot open the pool
+
+- **GIVEN** a team lead of a PL Portfolio team who is a Job Aspirant, or whose only PL Portfolio team is deleted, and who is not a Directory Admin
+- **WHEN** the member opens `/jobs/candidates`
+- **THEN** the app sends the member to `/jobs`
+- **AND** the Job Board nav item is a plain link
+
+#### Scenario: A Directory Admin who is a Job Aspirant
+
+- **GIVEN** a Directory Admin who is a Job Aspirant
+- **WHEN** the admin opens `/jobs/candidates`
+- **THEN** the page lists eligible Job Aspirants
+
 #### Scenario: A member who cannot open the pool
 
-- **GIVEN** a signed-in member who is not a Directory Admin and not a current PL Portfolio team lead
+- **GIVEN** a signed-in member for whom the backend answers `canAccess` `false`
 - **WHEN** the member opens `/jobs/candidates`
 - **THEN** the app sends the member to `/jobs`
 - **AND** the page does not render pool rows
@@ -911,3 +934,157 @@ Every landing on `/jobs/candidates` SHALL send `job-candidates-pool-landed` once
 - **GIVEN** an eligible lead who already opened the pool from the announcement email
 - **WHEN** the lead opens `/jobs/candidates` again in the same visit
 - **THEN** `job-candidates-pool-viewed` carries `source` `organic` and `null` UTM values
+
+### Requirement: Candidate pool access answer
+
+The backend decides who can open the candidate pool. The app SHALL use only `canAccess` from `GET /v1/candidate-pool/access`, and SHALL NOT check the lead mark or the title itself. `leadTeams` in the response holds the teams whose open roles the viewer can filter by, also when the viewer qualifies by title.
+
+#### Scenario: Access without a lead mark
+
+- **GIVEN** a member with no lead mark for whom the backend answers `canAccess` `true`
+- **WHEN** the member opens `/jobs/candidates`
+- **THEN** the pool shows
+
+### Requirement: Candidates launch modal audience
+
+The app SHALL show the Candidates launch modal once to a signed-in member whose `candidates_announcement` UI flag is not set and for whom `GET /v1/candidate-pool/announcement` answers `{ "show": true }`. The app SHALL send that request only while the flag is not set. It SHALL never send it, or show the modal, for a signed-out visitor.
+
+#### Scenario: A member in the audience
+
+- **GIVEN** a signed-in member in the launch audience who has not seen the modal
+- **WHEN** the member opens a Directory page
+- **THEN** the modal "Find candidates for your roles" shows
+
+#### Scenario: Seen on another device
+
+- **GIVEN** a member whose `candidates_announcement` flag is set
+- **WHEN** the member opens a Directory page on any device
+- **THEN** the modal does not show
+- **AND** the app does not ask the announcement endpoint
+
+#### Scenario: Outside the audience
+
+- **GIVEN** a signed-in member for whom the endpoint answers `{ "show": false }`
+- **WHEN** the member opens a Directory page
+- **THEN** the modal does not show
+- **AND** the app does not set the flag
+
+#### Scenario: Signed out
+
+- **GIVEN** a signed-out visitor
+- **WHEN** the visitor opens a Directory page
+- **THEN** the modal does not show
+- **AND** the app does not ask the announcement endpoint
+
+### Requirement: Candidates launch modal members
+
+The backend decides the launch audience. It SHALL be the approved members with the lead mark, or a founder or recruiting title, in a current role on a live PL Portfolio team. A Job Aspirant SHALL NOT be in it. A Directory Admin SHALL be in it only with such a role.
+
+#### Scenario: A Directory Admin without such a role
+
+- **GIVEN** a Directory Admin with no role on a PL Portfolio team
+- **WHEN** the admin opens a Directory page
+- **THEN** the modal does not show
+- **AND** the admin can still open `/jobs/candidates`
+
+### Requirement: Candidates launch modal read failure
+
+When the announcement endpoint fails, or does not answer in 5 seconds, the app SHALL show no modal and no toast, SHALL NOT sign the member out or reload the page, and SHALL ask again only on the next page load: after the member leaves the site and comes back, not on a move between pages inside the app.
+
+#### Scenario: The endpoint answers an error
+
+- **GIVEN** a signed-in member who has not seen the modal
+- **WHEN** the endpoint answers 401, 404 or 500
+- **THEN** the page stays as it is, with no modal and no toast
+- **AND** the member stays signed in
+
+#### Scenario: Leaving and coming back
+
+- **GIVEN** the read failed on this page load
+- **WHEN** the member leaves the site and opens a Directory page again, and the endpoint now answers `{ "show": true }`
+- **THEN** the app asks again and the modal shows
+
+### Requirement: Candidates launch modal counts as seen
+
+Not now, the ✕, Escape and a click on the backdrop SHALL close the modal and set `candidates_announcement` once through `PATCH /v1/members/:uid/ui-flags`. Browse candidates SHALL do the same and open `/jobs/candidates?utm_source=job_candidates_announcement_modal&utm_medium=modal`. The modal SHALL NOT count as seen until the member closes it, and SHALL stay open on a client navigation.
+
+#### Scenario: Not now
+
+- **GIVEN** the modal is open
+- **WHEN** the member presses Not now
+- **THEN** the modal closes and the flag is saved
+- **AND** the modal never shows again to this member
+
+#### Scenario: Browse candidates
+
+- **GIVEN** the modal is open
+- **WHEN** the member presses Browse candidates
+- **THEN** the flag is saved
+- **AND** the app opens `/jobs/candidates` with the modal's UTM params
+
+#### Scenario: A double click
+
+- **GIVEN** the modal is open
+- **WHEN** the member double-clicks a button
+- **THEN** the app saves the flag once and navigates at most once
+
+### Requirement: Candidates launch modal on the Candidates page
+
+`/jobs/candidates` SHALL NOT show the modal. When a member in the launch audience opens that page by any way, the app SHALL set `candidates_announcement` once. It SHALL NOT set the flag for a member outside the audience.
+
+#### Scenario: Arrival from the email
+
+- **GIVEN** a member in the audience who has not seen the modal
+- **WHEN** the member opens `/jobs/candidates` from the announcement email
+- **THEN** the modal does not show there
+- **AND** the flag is saved, so it does not show later
+
+### Requirement: Candidates launch modal and other dialogs
+
+The modal SHALL wait while another dialog or drawer is open, or while the address holds a link that opens one, and SHALL show after it closes. The links it waits for are `?news`, `?post`, `?event`, `?job`, `?applyTo`, `?interestIn`, `?submit`, `?dialog`, `?agent`, `?itemId`, `?showmodal`, the MCP connections drawer (`?request`, `?connection`), and these with one value: `?edit=criteria` (Edit criteria), `?settings=deployment` (an AI app's Deployment settings). Other values of `edit`, `topics` and `settings` open no dialog and do not make it wait. If another dialog opens over it, the modal SHALL step aside without counting as seen, and SHALL return after that dialog closes. The page SHALL scroll again once every dialog is closed, in any order.
+
+#### Scenario: A shared news story
+
+- **GIVEN** a member in the audience opens a link to a news story
+- **WHEN** the story opens
+- **THEN** the modal does not show over it
+- **AND** the modal shows after the member closes the story
+
+#### Scenario: A link to Edit criteria
+
+- **GIVEN** a member in the audience opens `/teams/<id>/applicants?edit=criteria`
+- **WHEN** the page loads
+- **THEN** the modal does not show over Edit criteria
+- **AND** it shows after the member closes it
+
+#### Scenario: A filter that is not a dialog
+
+- **GIVEN** a member in the audience opens a page with `?topics=ai`
+- **WHEN** the page loads
+- **THEN** the modal shows
+
+### Requirement: Candidates launch modal copy
+
+The Candidates launch modal paragraph SHALL read: "The Job Board has a new Candidates page. It lists job seekers from outside the PL network. Each person created a job profile and is open to hearing from network teams. You can filter by your open roles, read their CVs and reach out with one message."
+
+#### Scenario: The modal shows
+
+- **GIVEN** the Candidates launch modal is open
+- **THEN** its paragraph reads exactly as above
+
+### Requirement: Candidates launch modal placement
+
+The modal SHALL NOT show in the events embed, on the sign-in page for other apps, on pages without the site chrome, or on a full-page AI app (`/apps/<app>` with "hide top navigation"), where the site header is left out too. Focus SHALL move into the modal when it opens, on no button, and back when it closes. With reduced motion, the modal SHALL open and close with no animation.
+
+#### Scenario: A member is typing
+
+- **GIVEN** a member in the audience types in a field when the modal opens
+- **WHEN** the member presses Enter or Space
+- **THEN** no button of the modal is pressed
+- **AND** focus returns to the field after the modal closes
+
+#### Scenario: A full-page AI app
+
+- **GIVEN** a member in the audience opens an AI app that hides the top navigation
+- **WHEN** the app shows
+- **THEN** the modal does not show

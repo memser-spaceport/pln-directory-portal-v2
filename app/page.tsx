@@ -442,7 +442,7 @@ const getPageData = async (deepLinkedNewsUid?: string) => {
       deepLinkedNewsResponse,
     ] = await Promise.all([
       getFocusAreas('Team', {}),
-      getFocusAreas('Project', {}),
+      getFocusAreas('Project', { status: 'ACTIVE' }),
       getFeaturedData(authToken, isLoggedIn, isAdminUser(userInfo)),
       getDiscoverData(),
       getTeamNewsGroupedByFocusArea({}, authToken),

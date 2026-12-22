@@ -2,7 +2,7 @@
 
 ## Purpose
 
-How the projects directory listing at `/projects` loads (its page skeleton and a filter change), lays out Grid and List, and shows its filters on phones and tablets.
+How the projects directory listing at `/projects` loads (its page skeleton and a filter change), which projects it lists by status, lays out Grid and List, and shows its filters on phones and tablets.
 
 ## Requirements
 
@@ -89,3 +89,35 @@ Each time the list shows, on load, on coming back to `/projects` (Back included)
 - **GIVEN** a visitor on `/projects` with more than one page of projects
 - **WHEN** they scroll to the bottom of the list
 - **THEN** the browser fetches page 2 once and its projects show below the first page
+
+### Requirement: Active projects by default
+
+`/projects` SHALL list only active projects, for every viewer. The total, the tag options and the focus-area counts SHALL cover the same projects as the list, on the first page and on every page loaded on scroll (LAB-3709).
+
+#### Scenario: Default view
+
+- **GIVEN** one active and one inactive project
+- **WHEN** a signed-out visitor opens `/projects`
+- **THEN** only the active project is listed, and the total is 1
+
+### Requirement: Inactive projects view
+
+The filter panel SHALL have an "Inactive projects only" toggle under "New Projects", for every viewer. On, the page SHALL list only inactive projects and the URL SHALL have `status=inactive`. It SHALL work together with the search, the sort and every other filter, count as one applied filter on the panel and the toolbar, and be reset by the panel's clear. Any other `status` in the URL SHALL show the active projects, with the toggle off (LAB-3709).
+
+#### Scenario: Turn the view on
+
+- **GIVEN** a visitor on `/projects?tags=AI`
+- **WHEN** they turn on "Inactive projects only"
+- **THEN** the URL has `tags=AI` and `status=inactive`, only inactive projects with that tag are listed, and two filters are counted
+
+#### Scenario: Open a shared link and scroll
+
+- **GIVEN** more than one page of inactive projects
+- **WHEN** a visitor opens `/projects?status=inactive` and scrolls to the bottom
+- **THEN** the next page also has only inactive projects
+
+#### Scenario: Clear
+
+- **GIVEN** a visitor on `/projects?status=inactive`
+- **WHEN** they clear the filters
+- **THEN** the active projects are listed and the toggle is off

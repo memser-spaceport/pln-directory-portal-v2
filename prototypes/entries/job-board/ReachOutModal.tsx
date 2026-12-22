@@ -28,30 +28,43 @@ const MESSAGE_MAX = 1000;
  */
 export function ReachOutModal({
   candidate,
+  initialMessage = '',
   onClose,
   onSend,
 }: {
   candidate: PoolCandidate | null;
+  /** The agent's draft ("Use in Reach out"), filled in for the lead to edit. Nothing sends until Send. */
+  initialMessage?: string;
   onClose: () => void;
   onSend: (candidate: PoolCandidate, message: string) => void;
 }) {
   return (
     <Modal isOpen={!!candidate} onClose={onClose} closeOnBackdropClick={false} lockScroll>
-      {candidate && <ReachOutForm key={candidate.id} candidate={candidate} onClose={onClose} onSend={onSend} />}
+      {candidate && (
+        <ReachOutForm
+          key={`${candidate.id}-${initialMessage}`}
+          candidate={candidate}
+          initialMessage={initialMessage}
+          onClose={onClose}
+          onSend={onSend}
+        />
+      )}
     </Modal>
   );
 }
 
 function ReachOutForm({
   candidate,
+  initialMessage,
   onClose,
   onSend,
 }: {
   candidate: PoolCandidate;
+  initialMessage: string;
   onClose: () => void;
   onSend: (candidate: PoolCandidate, message: string) => void;
 }) {
-  const methods = useForm<{ message: string }>({ defaultValues: { message: '' } });
+  const methods = useForm<{ message: string }>({ defaultValues: { message: initialMessage } });
   const { handleSubmit, reset, control } = methods;
   const message = useWatch({ control, name: 'message' }) ?? '';
   const first = candidate.name.split(' ')[0];

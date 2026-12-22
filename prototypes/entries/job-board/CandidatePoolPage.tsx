@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
 
 import { formatRelativeDays, workplaceTypeDisplayLabel } from '@/utils/jobs.utils';
@@ -37,6 +37,9 @@ import { EnvelopeIcon } from '../team-profile/icons';
 import { AppliedFilterChips, type AppliedChip } from './AppliedFilterChips';
 import { CandidateCvModal } from './CandidateCvModal';
 import { ReachOutModal } from './ReachOutModal';
+import { AiBrief, CvSummarySection } from './CvSummary';
+import { openPoolAgent, useAgentReachOut } from './poolAgent';
+import { AgentMark } from '../agent/AgentMark';
 import page from '../team-profile/TeamCandidatesPage.module.scss';
 import board from './JobBoardPrototype.module.scss';
 
@@ -93,7 +96,7 @@ const countryOf = (location: string) => location.split(',').pop()!.trim();
 
 const decode = (raw: string | null) => (raw ? raw.split(URL_QUERY_VALUE_SEPARATOR).filter(Boolean) : []);
 
-const COUNTED_PARAMS = ['q', 'role', 'skill', 'status', 'workplace', 'country'];
+const COUNTED_PARAMS = ['q', 'role', 'cv', 'skill', 'status', 'workplace', 'country'];
 
 /* The board's own Workplace type values and labels, so a recruiter filters
    people with the words the Jobs rail uses for roles. */
@@ -119,6 +122,18 @@ const getSkills = createFilterGetter(
       count: CANDIDATE_POOL.filter((c) => c.skills.includes(value)).length,
     }))
     .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value)),
+);
+
+/* CV (2026-12-21 standup, Anuj: "profiles with CV versus profiles without CV"; LAB-3740 names it a separate
+   Goal): two values, so a lead can go straight to people with a CV to read. */
+const CV_LABELS: Record<string, string> = { with: 'With CV', without: 'No CV' };
+const getCv = createFilterGetter(
+  (['with', 'without'] as const).map((value) => ({
+    value,
+    disabled: false,
+    count: CANDIDATE_POOL.filter((c) => (value === 'with' ? !!c.cv : !c.cv)).length,
+  })),
+  { formatLabel: (item) => CV_LABELS[item.value] },
 );
 
 const getStatuses = createFilterGetter(
@@ -150,6 +165,7 @@ export function useCandidatePool() {
   const countryKey = params.get('country');
   const workplaceKey = params.get('workplace');
   const skillKey = params.get('skill');
+  const cvKey = params.get('cv');
   const withRelocation = params.get('relocate') === 'true';
 
   const shown = useMemo(() => {
@@ -158,6 +174,7 @@ export function useCandidatePool() {
     const workplaces = decode(workplaceKey);
     const skills = decode(skillKey);
     const roles = decode(roleKey);
+    const cvs = decode(cvKey);
     return sortPool(CANDIDATE_POOL, sort).filter(
       (c) =>
         (!statuses.length || statuses.includes(c.jobSearchStatus)) &&
@@ -165,10 +182,11 @@ export function useCandidatePool() {
         (!countries.length || countries.includes(countryOf(c.location)) || (withRelocation && c.openToRelocation)) &&
         (!workplaces.length || workplaces.some((w) => c.workplaces.includes(w as WorkplacePref))) &&
         (!skills.length || skills.some((sk) => c.skills.includes(sk))) &&
+        (!cvs.length || cvs.includes(c.cv ? 'with' : 'without')) &&
         (!term || matchPool(c, term) !== false) &&
         (!roles.length || roles.some((r) => matchesRoleKeywords(c, roleKeywords(r)))),
     );
-  }, [sort, term, statusKey, countryKey, workplaceKey, skillKey, withRelocation, roleKey]);
+  }, [sort, term, statusKey, countryKey, workplaceKey, skillKey, cvKey, withRelocation, roleKey]);
 
   const openId = params.get('open');
   const position = shown.findIndex((c) => c.id === openId);
@@ -243,6 +261,15 @@ export function CandidatePoolFilters({
           />
         </FilterSection>
       )}
+      <FilterSection title="CV">
+        <GenericCheckboxList
+          paramKey="cv"
+          placeholder="Search..."
+          filterStore={useCandidatePoolStore}
+          useGetDataHook={getCv}
+          hideSearch
+        />
+      </FilterSection>
       <FilterSection title="Skills">
         <GenericCheckboxList
           paramKey="skill"
@@ -382,9 +409,9 @@ function CandidateRow({
           {c.title} · {c.team}
           {facts && <span className={s.facts}> · {facts}</span>}
         </p>
-        <p className={s.lookingFor}>
-          <span className={s.lookingForLabel}>Looking for</span> {c.lookingFor}
-        </p>
+        {/* LAB-3740: key skills and experience. No "Looking for" line on the row (2026-12-22, Polina): the
+            summary is what a lead scans for; what they want stays in the profile's Job search section. */}
+        <AiBrief candidate={c} />
         {workLine(c) && <p className={s.workLine}>{workLine(c)}</p>}
         <div className={s.skills}>
           {topSkills.map((sk) => (
@@ -440,10 +467,12 @@ export function CandidatePoolList() {
       ? jobSearchStatusDisplayLabel(v as PoolCandidate['jobSearchStatus'])
       : key === 'workplace'
         ? workplaceTypeDisplayLabel(v)
+        : key === 'cv'
+          ? CV_LABELS[v] ?? v
         : key === 'role'
           ? `Fits ${v}`
           : v;
-  for (const key of ['role', 'skill', 'status', 'workplace', 'country'] as const) {
+  for (const key of ['role', 'cv', 'skill', 'status', 'workplace', 'country'] as const) {
     const values = decode(params.get(key));
     for (const v of values) {
       chips.push({
@@ -515,6 +544,11 @@ export function CandidatePoolList() {
         onOpen={setCvId}
         onClose={() => setCvId(null)}
         onReachOut={(c) => setReachOut(c)}
+        onAskAgent={(c) => {
+          setCvId(null);
+          openProfile(c.id);
+          openPoolAgent(c.id);
+        }}
       />
       <ReachOutModal
         candidate={reachOut}
@@ -553,6 +587,20 @@ const DocIcon = () => (
 export function CandidateProfilePage() {
   const { shown, open, position, setOpen } = useCandidatePool();
   const [reachOut, setReachOut] = useState<PoolCandidate | null>(null);
+  /** The agent's drafted message, when Reach out was opened from it. */
+  const [draft, setDraft] = useState('');
+  const [cvId, setCvId] = useState<string | null>(null);
+  useAgentReachOut(
+    useCallback(
+      ({ id, message }: { id: string; message: string }) => {
+        const c = shown.find((x) => x.id === id);
+        if (!c) return;
+        setDraft(message);
+        setReachOut(c);
+      },
+      [shown],
+    ),
+  );
   const [sentTo, setSentTo] = useState<string | null>(null);
   useEffect(() => {
     if (!sentTo) return;
@@ -600,10 +648,17 @@ export function CandidateProfilePage() {
             </span>
           </div>
           <div className={page.paneActions}>
+            <button type="button" className={clsx(btn.root, btn.small, btn.link, btn.primary, s.askAgent)} onClick={() => openPoolAgent(open.id)}>
+              <AgentMark size={16} />
+              Ask the agent
+            </button>
             <button
               type="button"
               className={clsx(btn.root, btn.small, btn.fill, btn.primary, fb.glossy, page.actionLink)}
-              onClick={() => setReachOut(open)}
+              onClick={() => {
+                setDraft('');
+                setReachOut(open);
+              }}
             >
               <EnvelopeIcon size={14} />
               Reach out
@@ -614,6 +669,7 @@ export function CandidateProfilePage() {
           key={open.id}
           candidate={open}
           application={
+            <>
             <DetailsSection>
               <DetailsSectionHeader title="Job search">
                 <span className={clsx(row.relative, rowTone.relativeTone)}>
@@ -629,15 +685,36 @@ export function CandidateProfilePage() {
                 </p>
               </DetailsSectionGreyContentContainer>
             </DetailsSection>
+            <CvSummarySection candidate={open} onOpenCv={open.cv ? () => setCvId(open.id) : undefined} />
+            </>
           }
         />
       </div>
       <ReachOutModal
         candidate={reachOut}
+        initialMessage={draft}
         onClose={() => setReachOut(null)}
         onSend={(c) => {
           setReachOut(null);
           setSentTo(c.name.split(' ')[0]);
+        }}
+      />
+      <CandidateCvModal
+        people={shown.filter((c) => c.cv)}
+        openId={cvId}
+        onOpen={(id) => {
+          setCvId(id);
+          setOpen(id);
+        }}
+        onClose={() => setCvId(null)}
+        onReachOut={(c) => {
+          setCvId(null);
+          setDraft('');
+          setReachOut(c);
+        }}
+        onAskAgent={(c) => {
+          setCvId(null);
+          openPoolAgent(c.id);
         }}
       />
       {sentTo && <FollowToast>Message sent to {sentTo}.</FollowToast>}

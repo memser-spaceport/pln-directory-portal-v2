@@ -1,0 +1,152 @@
+@use 'styles/media';
+
+/* Group sessions inside the profile's Meet card (see GroupSessions.tsx).
+   The rows sit on the option's grey inset, so they are white rows with the
+   card hairline, like the profile's event tiles on grey. */
+
+.sessions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.session {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 8px;
+  background: var(--background-base-white, #ffffff);
+
+  @include media.mobile-only {
+    flex-wrap: wrap;
+  }
+}
+
+/* The date tile is transparent on Home's white rail; give it a ground. */
+.dateTile.dateTile {
+  background: var(--background-base-white, #ffffff);
+}
+
+.sessionText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sessionTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.liveBadge {
+  flex-shrink: 0;
+}
+
+.sessionMeta {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.sessionNote {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.sessionPress {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+
+  @include media.mobile-only {
+    width: 100%;
+
+    > button {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+}
+
+
+
+.receipt {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-success-primary, #0a9952);
+  white-space: nowrap;
+}
+
+.past {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pastList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pastRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pastDate {
+  flex-shrink: 0;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.pastTopic {
+  min-width: 0;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.pastLink {
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* Editor: two short fields on one row, stacked on a phone. */
+.fieldPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+
+  @include media.mobile-only {
+    grid-template-columns: 1fr;
+  }
+}

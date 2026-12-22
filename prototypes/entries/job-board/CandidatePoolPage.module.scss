@@ -283,3 +283,27 @@
     margin-bottom: 16px;
   }
 }
+
+/* "Ask the agent" (2026-12-21): the AI door as a text action, the header
+   lineage Ask AI already uses, so Reach out stays the one filled press. The
+   DS button is inline-block and ignores `gap`, so the row is made here. */
+.askAgent.askAgent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  // 16px before Reach out (2026-12-22): the pane's 8px gap made the two read as one control.
+  margin-right: 8px;
+}
+
+/* The CV viewer's right end: the agent door, then Reach out. */
+.cvBarActions {
+  display: flex;
+  align-items: center;
+  gap: 8px; // + .askAgent's 8px margin = 16px, as in the profile pane
+}
+
+/* The AI summary above the CV page. It must not shrink: the page under it is
+   the part that scrolls inside the capped viewer. */
+.cvSummary {
+  flex-shrink: 0;
+}

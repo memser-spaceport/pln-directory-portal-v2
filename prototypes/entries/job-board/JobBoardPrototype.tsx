@@ -255,6 +255,7 @@ import {
 } from './boardCandidates';
 import { SubmitJobModal, type SubmittedJob } from './SubmitJobModal';
 import { CandidatesAnnouncementModal } from './CandidatesAnnouncementModal';
+import { PoolAgentHost } from './poolAgent';
 import {
   canManageTeam,
   canSubmitJobs,
@@ -2165,6 +2166,8 @@ export default function JobBoardPrototype() {
     <>
       {nav}
       {reviewControls}
+      {/* The agent on the Candidates pages (2026-12-21): "Ask the agent" on a candidate opens it there. */}
+      {poolTab && <PoolAgentHost open={pool.open} />}
       {poolTab && pool.open ? (
         <CandidateProfilePage />
       ) : candidatesGroup && candidatesView ? (

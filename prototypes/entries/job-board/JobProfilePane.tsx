@@ -135,6 +135,7 @@ import { SkillsTagsInput } from './SkillsTagsInput';
     wording of the wait changes, it changes in both. */
 import { PendingApprovalSteps } from './PendingApprovalSteps';
 import { VIEWER_EMAIL, VIEWER_NAME } from './profile/viewerIdentity';
+import { CandidatesVisibilityNotice } from './CandidatesVisibilityNotice';
 import { MOCK_PROJECTS, mockRepositories } from './profile/profileMocks';
 
 // SHARED (prototypes/entries/profile-shared/, no registry entry — like
@@ -909,6 +910,18 @@ export function JobProfilePane(props: JobProfilePaneProps) {
           )
         )}
       </div>
+
+      {/* LAB-3748: a Job Aspirant learns, before the sections, that founders browse this profile on
+          Candidates, with a preview of their row. See CandidatesVisibilityNotice. */}
+      {jobAspirant && (
+        <CandidatesVisibilityNotice
+          name={VIEWER_NAME}
+          role={draft.role}
+          location={draft.location}
+          skills={draft.skills}
+          hasCv={!!draft.cv}
+        />
+      )}
 
       {/* 1. The header card: name, current role, location. `ProfileDetails` is a
                plain div that swaps itself for `EditProfileForm` in place, so this

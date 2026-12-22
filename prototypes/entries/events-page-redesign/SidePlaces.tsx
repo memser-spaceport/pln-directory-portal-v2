@@ -67,6 +67,8 @@ export function SidePlaces({
   following,
   activeFollow,
   onPickFollow,
+  justAdded = null,
+  incoming = null,
   browseHref,
   onCreate,
   hosts,
@@ -87,6 +89,10 @@ export function SidePlaces({
   /** The follow the page is filtered to right now (`focus:AI & Robotics`, `city:Berlin`). */
   activeFollow: string | null;
   onPickFollow: (view: { focus: string[]; city: string[] }) => void;
+  /** The calendar just followed or made (its `key`), and a nonce that replays the animation (the toast's Show). */
+  justAdded?: { key: string; n: number; landed?: boolean } | null;
+  /** A row the follow chip is flying to (followFlight.ts): it opens to make room, content hidden. */
+  incoming?: string | null;
   /** The Calendars page, the list of what you can follow. */
   browseHref: string;
   /** Opens Create a calendar. */
@@ -124,10 +130,17 @@ export function SidePlaces({
         </section>
       )}
 
-      <section className={s.card} aria-labelledby="side-following">
+      {/* 2026-12-21, "not obvious what happens when you follow, especially on mobile": the whole card
+          lights up in brand and fades back, the new row grows in (white on the tint), and the bell rings. The nonce in the key replays it when the toast's Show scrolls here. */}
+      <section
+        key={justAdded ? `pulse-${justAdded.n}` : 'card'}
+        className={clsx(s.card, justAdded && s.cardPulse)}
+        aria-labelledby="side-following"
+        data-your-calendars
+      >
         <div className={s.titleRow}>
           <h2 id="side-following" className={clsx(s.title, s.titleIcon)}>
-            <BellGlyph />
+            <BellGlyph ring={!!justAdded} />
             {/* "Your calendars" (2026-12-14 standup: the view became Schedule, so follows are calendars). */}
             Your calendars
           </h2>
@@ -137,11 +150,12 @@ export function SidePlaces({
         </div>
         {following.length === 0 && (
           /* Empty (2026-12-17): one line, as the card's other empties; Browse and Create a calendar are its doors. */
-          <p className={s.empty}>No calendars yet. Follow one to hear when a new event matches.</p>
+          <p className={s.empty}>No calendars yet. Subscribe to one to get notified about its new events and changes.</p>
         )}
         <ul className={s.rows}>
           {following.map((f) => {
             const active = activeFollow === f.key;
+            const isNew = justAdded?.key === f.key;
             const body = (
               <>
                 {/* A view's marks: each area's dot, then the pin when it has cities; a lock for a private one. */}
@@ -161,7 +175,15 @@ export function SidePlaces({
             );
             const label = `${f.fullLabel}, ${f.count} ${f.count === 1 ? 'event' : 'events'}`;
             return (
-              <li key={f.key}>
+              <li
+                key={f.key}
+                data-follow-key={f.key}
+                className={clsx(
+                  incoming === f.key && s.rowIncoming,
+                  // After a flight the row is already open: it only glows, it doesn't grow again.
+                  isNew && (justAdded?.landed ? s.rowLanded : s.rowNew),
+                )}
+              >
                 {f.href ? (
                   <Link href={f.href} className={clsx(s.row, s.hostRow)} title={f.fullLabel} aria-label={label}>
                     {body}
@@ -311,10 +333,19 @@ function PinIcon() {
   );
 }
 
-/** Following's bell, drawn to the pair's rules (14px box, 1.5 stroke, heading ink). */
-function BellGlyph() {
+/** Following's bell, drawn to the pair's rules (14px box, 1.5 stroke, heading ink). It rings on a new
+ *  follow. (A bookmark was tried on 2026-12-21 and reverted the same day: the bell stays, the
+ *  Follow buttons keep their plus.) */
+function BellGlyph({ ring = false }: { ring?: boolean }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden className={s.titleGlyph}>
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden
+      className={clsx(s.titleGlyph, ring && s.bellRing)}
+    >
       <path d="M4 11.5V7.5a4 4 0 1 1 8 0v4l1 1H3l1-1Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
       <path d="M6.5 14h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>

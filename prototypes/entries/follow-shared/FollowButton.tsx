@@ -31,6 +31,11 @@ interface Props {
   glossy?: boolean;
   /** Marks the button as a menu trigger for assistive tech. */
   menuExpanded?: boolean;
+  /**
+   * The word on the button. "subscribe" (LAB-3705, Events calendars): Subscribe with a bell, Subscribed with a
+   * check, because what it promises is notifications. Default "follow".
+   */
+  verb?: 'follow' | 'subscribe';
 }
 
 /**
@@ -52,7 +57,11 @@ export function FollowButton({
   secondary,
   glossy,
   menuExpanded,
+  verb = 'follow',
 }: Props) {
+  const sub = verb === 'subscribe';
+  const word = following ? (sub ? 'Subscribed' : 'Following') : sub ? 'Subscribe' : 'Follow';
+  const label = sub ? (following ? `Subscribed to ${name}` : `Subscribe to ${name}`) : `${word} ${name}`;
   // link = pure DS grey text-link button; tertiary = the custom compact text
   // button; secondary = DS blue outlined; else solid primary.
   const btnStyle = tertiary || link ? 'link' : secondary || following ? 'border' : 'fill';
@@ -74,10 +83,10 @@ export function FollowButton({
         onClick={onClick}
         aria-haspopup={following && caret ? 'menu' : undefined}
         aria-expanded={following && caret ? menuExpanded : undefined}
-        aria-label={following ? `Following ${name}` : `Follow ${name}`}
+        aria-label={label}
       >
-        {following ? <CheckGlyph className={s.icon} /> : bell ? <PlusGlyph /> : null}
-        <span>{following ? 'Following' : 'Follow'}</span>
+        {following ? <CheckGlyph className={s.icon} /> : sub ? <BellGlyph /> : bell ? <PlusGlyph /> : null}
+        <span>{word}</span>
         {following && caret && <ChevronDownIcon className={s.caret} width={14} height={14} aria-hidden="true" />}
       </Button>
 
@@ -97,6 +106,14 @@ export function FollowButton({
 const PlusGlyph = () => (
   <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <path d="M8 3.5v9M3.5 8h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+  </svg>
+);
+
+// Bell for Subscribe: the action promises notifications (LAB-3705).
+const BellGlyph = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M4 11.5V7.5a4 4 0 1 1 8 0v4l1 1H3l1-1Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+    <path d="M6.5 14h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
   </svg>
 );
 

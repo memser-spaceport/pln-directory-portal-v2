@@ -683,7 +683,7 @@ With an empty list, the profile SHALL render as it does without the card: no tit
 
 ### Requirement: Where the suggestions card sits
 
-From 960px, the card SHALL be in the right column: on a member profile after Relationship and the team news card and before "Book with other"; on a team profile under the news panel. A profile with suggestions SHALL have the right column also when nothing else is in it, signed out included. While both columns do not fit at full width, the main column SHALL narrow so that both stay on screen, and nothing in it SHALL leave its card. Beside the card, a team's name SHALL take up to two lines, with its badges under it when they do not fit beside it; without suggestions it takes one line. On a team profile the card keeps its height in the sticky column and the news list scrolls in what is left. In a window less than 720px high that would leave the news list less than one story, so with the card under the news panel the news panel SHALL there be as high as it is without suggestions: its list scrolls, and its links "View all news" and "All network updates" stay on screen in the middle of a long page. The column is then longer than the window, and the card shows at the end of the page, with 24px under it. Below 960px, the card SHALL be the last block of a member profile, after Repositories, and stand under the news panel on a team profile. The width SHALL be decided by CSS alone, so the card does not move after the page loads. While a member edits one section, the card at the end of the column SHALL step back with the other sections.
+From 960px, the card SHALL be in the right column: on a member profile after Relationship and the team news card and before "Book with other"; on a team profile under the news panel. A profile with suggestions SHALL have the right column also when nothing else is in it, signed out included. While both columns do not fit at full width, the main column SHALL narrow so that both stay on screen, and nothing in it SHALL leave its card. Beside the card, a team's name SHALL take up to two lines, with its badges under it when they do not fit beside it; without suggestions it takes one line. On a team profile the right column is sticky under the site header (its measured height, with any bar above the navbar) and, with the card under the news panel, SHALL be no higher than the window: at the top of the page it ends 16px above the window's bottom. The card keeps its height and the news list scrolls in what is left, so both cards are whole while there is room. With two news stories or more the news panel SHALL NOT get lower than 350px, so a story and its links "View all news" and "All network updates" stay in it. When both cards do not fit then, the column SHALL scroll on its own, apart from the page (LAB-3777). At the end of the news list the wheel SHALL go on to the column, and at the end of the column to the page. The column SHALL NOT change the width of its cards when it scrolls. Below 960px, the card SHALL be the last block of a member profile, after Repositories, and stand under the news panel on a team profile. The width SHALL be decided by CSS alone, so the card does not move after the page loads. While a member edits one section, the card at the end of the column SHALL step back with the other sections.
 
 #### Scenario: Signed-out visitor, team without news
 
@@ -696,11 +696,17 @@ From 960px, the card SHALL be in the right column: on a member profile after Rel
 - **WHEN** a visitor opens a member profile with suggestions at 1024px, or a member opens their own, or a signed-in viewer opens one with office hours
 - **THEN** the whole profile column and the whole card are on screen, and neither covers the other, also while a section is being edited
 
+#### Scenario: Both cards fit
+
+- **GIVEN** a team with ten news stories and three suggested teams
+- **WHEN** a signed-in member with a bar above the navbar opens the team profile in a window 1920px wide and 867px high
+- **THEN** the whole suggestions card is on screen without scrolling, and the news list scrolls in its panel
+
 #### Scenario: A low window
 
-- **GIVEN** a team with three news stories and three suggested teams
-- **WHEN** a visitor opens the team profile in a window 1280px wide and 600px high
-- **THEN** the news panel is as high as without suggestions, with both its links on screen, and the last suggested team is reached by scrolling the page to its end
+- **GIVEN** a team with ten news stories and three suggested teams
+- **WHEN** a visitor opens the team profile in a window 1534px wide and 694px high
+- **THEN** the news panel with both its links and the top of the suggestions card are on screen, and the last suggested team is reached by scrolling the column, with the page where it was
 
 ### Requirement: Follow on a suggested team
 

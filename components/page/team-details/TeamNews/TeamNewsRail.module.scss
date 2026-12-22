@@ -10,22 +10,60 @@
     width: 340px;
     flex-shrink: 0;
     position: sticky;
-    top: 32px;
-    // Cap the sticky rail to the viewport (32px sticky top + 16px bottom gap)
-    // so the news list can scroll independently of the page.
-    max-height: calc(100dvh - 48px);
+    // 48px of the 64px spacer slide under the site header, so the first card
+    // rests 16px below it. The header's measured height: the bars above the
+    // navbar make it taller for some viewers.
+    top: calc(var(--app-header-height, 80px) - 48px);
+    // Cap the sticky rail to the viewport (16px bottom gap) so the news list
+    // can scroll independently of the page.
+    max-height: calc(100dvh - var(--app-header-height, 80px) + 32px);
   }
 }
 
-/* The news panel with the suggestions card under it, in a low window: under the cap the news list would get less than
-   one story, and none at 570px. So the cap goes to the panel: 48px as on the rail plus the 64px spacer. The panel stands
-   as it does without suggestions, its links on screen, and the card shows at the end of the page. */
+/* What stands under the spacer: the news panel, the suggestions card, or both. */
+.railBody {
+  @include media.tablet-landscape {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+}
+
+/* The news panel with the suggestions card under it (LAB-3777). The rail ends 16px above the bottom of the window
+   already at the top of the page, where it stands 48px lower than when stuck. While there is room, the news list gives
+   up the height and both cards are whole. Below that the panel keeps a story and its links, and the rail scrolls on its
+   own, with the top of the suggestions card in view. */
 .newsOverCard {
-  @media (min-width: 960px) and (max-height: 719.98px) {
-    max-height: none;
+  @include media.tablet-landscape {
+    max-height: calc(100dvh - var(--app-header-height, 80px) - 16px);
+
+    .railBody {
+      overflow: hidden auto;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 transparent;
+      /* Room for the cards' shadows, the highlight and the scrollbar. The cards have a fixed width, so a scrollbar that
+         takes space does not make them narrower. */
+      margin: -8px -12px -8px -8px;
+      padding: 8px 12px 8px 8px;
+
+      > * {
+        width: 340px;
+      }
+    }
 
     .newsPanel {
-      max-height: calc(100dvh - 112px);
+      flex-shrink: 0;
+    }
+
+    /* Only with two stories or more: one story is lower than this and would leave the panel half empty. */
+    .shrinkable {
+      flex-shrink: 1;
+      min-height: 350px;
+    }
+
+    /* At the end of the news the wheel goes on to the card, then to the page. */
+    .newsList {
+      overscroll-behavior: auto;
     }
   }
 }
@@ -78,8 +116,7 @@
   }
 }
 
-/* Under the news panel, the one part of the capped rail that doesn't scroll or shrink: the news list gives up the
-   height instead. */
+/* Under the news panel, the part of the capped rail that doesn't shrink: the news list gives up the height instead. */
 .suggestedCard {
   flex-shrink: 0;
 }

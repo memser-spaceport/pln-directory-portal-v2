@@ -191,11 +191,12 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-/** Adds the first page of the + picker as a mention chip. */
-async function addFirstPage() {
+/** Adds a page of the + picker as a mention chip. */
+const addFirstPage = () => addPage(0);
+async function addPage(index: number) {
   fireEvent.click(screen.getByRole('button', { name: 'Add context' }));
   await flush();
-  fireEvent.click(within(screen.getByRole('group', { name: 'Pages' })).getAllByRole('option')[0]);
+  fireEvent.click(within(screen.getByRole('group', { name: 'Pages' })).getAllByRole('option')[index]);
   await flush();
 }
 
@@ -612,6 +613,26 @@ describe('LAB-3749: nothing is cut', () => {
     await closeAgent();
     await openAgent();
     expect(composer()).toHaveValue('Compare again');
+  });
+
+  it('a mention 404: the text stays when the member put another chip in the place of the failed one', async () => {
+    const failed = new LabosAgentError(404, 'MEMBER_NOT_FOUND', 'Not found.');
+    failed.mentionIndex = 0;
+    chat.mockRejectedValueOnce(failed);
+    renderApp();
+    await openAgent();
+    await addPage(0);
+    await sendText('Compare with this');
+    const chip = () => screen.getByRole('button', { name: /^Remove / });
+    const before = chip().getAttribute('aria-label');
+    fireEvent.click(chip());
+    await addPage(1);
+    const after = chip().getAttribute('aria-label');
+    expect(after).not.toBe(before);
+    await closeAgent();
+    await openAgent();
+    expect(composer()).toHaveValue('Compare with this');
+    expect(chip()).toHaveAttribute('aria-label', after);
   });
 
   it('unsent text wins over the text of a failed message', async () => {

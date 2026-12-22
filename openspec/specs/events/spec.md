@@ -690,7 +690,7 @@ From 1200px, the List's Live & upcoming tab SHALL show a compact "Near you" card
 
 ### Requirement: A chosen city has a header
 
-A city is picked with a location pill, in the City filter or with "All <city> events" (LAB-3540 removed the Browse by city tiles; LAB-3576 added the pills). In List, a picked city SHALL have a header above the list (LAB-3540 section 5): the city's generated art with its three-letter code, "← All cities", the city's name, its event count ("3 live & upcoming events", LAB-3425), its date range and, when every event in the list shares one UTC offset, "Times in <city> time (UTC+1)" (none when the offsets differ; LAB-3418 design decision P13). Every view SHALL show only that city's events. Calendar and Map SHALL show no city header (LAB-3375): a picked city SHALL show there as its location pill, on (LAB-3576; no longer a chip). The word "Gatherings" SHALL NOT appear on the page. With event calendars on (LAB-3666, see "A view of focus areas and cities has a header"), the city header SHALL show only while the city is the one focus area or city picked, and SHALL have Follow beside the city's name.
+A city is picked with a location pill, in the City filter or with "All <city> events" (LAB-3540 removed the Browse by city tiles; LAB-3576 added the pills). In List, a picked city SHALL have a header above the list (LAB-3540 section 5): the city's generated art with its three-letter code, "← All cities", the city's name, its event count ("3 live & upcoming events", LAB-3425), its date range and, when every event in the list shares one UTC offset, "Times in <city> time (UTC+1)" (none when the offsets differ; LAB-3418 design decision P13). Every view SHALL show only that city's events. Calendar and Map SHALL show no city header (LAB-3375): a picked city SHALL show there as its location pill, on (LAB-3576; no longer a chip). The word "Gatherings" SHALL NOT appear on the page. With event calendars on (LAB-3666, see "A view of focus areas and cities has a header"), the city header SHALL show only while the city is the one focus area or city picked, and SHALL have Subscribe beside the city's name.
 
 #### Scenario: Choosing a city
 
@@ -705,11 +705,11 @@ A city is picked with a location pill, in the City filter or with "All <city> ev
 - **WHEN** the visitor presses "← All cities"
 - **THEN** every city's events show again, the City filter is cleared and "All locations" is on
 
-#### Scenario: Following the city from its header
+#### Scenario: Subscribing to the city from its header
 
 - **GIVEN** a build with `NEXT_PUBLIC_SHOW_EVENT_CALENDARS=true` and a signed-in member
-- **WHEN** they pick Berlin alone and press "Follow" beside its name
-- **THEN** the button reads "Following" and a toast says "You're following Berlin."
+- **WHEN** they pick Berlin alone and press "Subscribe" beside its name
+- **THEN** the button reads "Subscribed" and a toast says "You're subscribed to Berlin."
 
 ### Requirement: The toolbar and filters
 
@@ -2419,7 +2419,7 @@ With event calendars on (LAB-3666), the List SHALL show a header above the list 
 
 - **GIVEN** `/events/all?focus=FA3|FA1&city=Lisbon|Berlin` with calendars on
 - **WHEN** the page loads
-- **THEN** the title reads "AI & Robotics +1 in Lisbon +1", with "Save as calendar" and no "Follow"
+- **THEN** the title reads "AI & Robotics +1 in Lisbon +1", with "Save as calendar" and no "Subscribe"
 
 ### Requirement: One focus area's header
 
@@ -2429,11 +2429,11 @@ The view header for one focus area SHALL also show the area's cover, what it cov
 
 - **GIVEN** `/events/all?focus=FA3` with calendars on
 - **WHEN** the page loads
-- **THEN** the header reads "AI & Robotics" with "Follow", its description, "2 live & upcoming events" and "Open AI & Robotics's page"
+- **THEN** the header reads "AI & Robotics" with "Subscribe", its description, "2 live & upcoming events" and "Open AI & Robotics's page"
 
-### Requirement: Follow and Save as calendar on the headers
+### Requirement: Subscribe and Save as calendar on the headers
 
-With event calendars on, a header for one focus area or one city SHALL have "Follow". A header for two or more SHALL have "Save as calendar", or "Saved as <name>", a link to the calendar's page, when a calendar the member made has the same focus areas and cities (order and case ignored) and no hosts or topics. Signed out, "Follow" and "Save as calendar" SHALL open the sign-in prompt. The behaviour of Follow and of the calendar modal is in the event-calendars spec.
+With event calendars on, a header for one focus area or one city SHALL have "Subscribe". A header for two or more SHALL have "Save as calendar", or "Saved as <name>", a link to the calendar's page, when a calendar the member made has the same focus areas and cities (order and case ignored) and no hosts or topics. Signed out, "Subscribe" and "Save as calendar" SHALL open the sign-in prompt. The behaviour of Subscribe and of the calendar modal is in the event-calendars spec.
 
 #### Scenario: Already saved
 
@@ -2443,17 +2443,17 @@ With event calendars on, a header for one focus area or one city SHALL have "Fol
 
 ### Requirement: Your calendars on the page
 
-With event calendars on, the List SHALL show a "Your calendars" card on both tabs, after "You're going", in the side column from 1200px and above the list below. It SHALL NOT show in the embed. It SHALL list the calendars the member made (newest first, a lock on a Private one), then the focus areas, the cities and other members' calendars they follow, each with its number of live and upcoming events ("1 event", "3 events"), counted as All Events counts them.
+With event calendars on, the List SHALL show a "Your calendars" card on both tabs, after "You're going", in the side column from 1200px and above the list below. It SHALL NOT show in the embed. It SHALL list the calendars the member made (newest first, a lock on a Private one), then the focus areas, the cities and other members' calendars they subscribe to, each with its number of live and upcoming events ("1 event", "3 events"), counted as All Events counts them.
 
 #### Scenario: Rows in order
 
-- **GIVEN** a member who made a Private calendar and follows Neurotech and Berlin
+- **GIVEN** a member who made a Private calendar and subscribes to Neurotech and Berlin
 - **WHEN** they open `/events/all`
 - **THEN** "Your calendars" lists the calendar with a lock, then Neurotech, then Berlin, each with its count
 
 ### Requirement: Your calendars rows and links
 
-In "Your calendars", a calendar or focus area row SHALL open its page; a city row SHALL set the City filter to that city alone, marked while it is the only city picked. "Browse" SHALL lead to `/events/calendars`, and "Create a calendar" SHALL open the calendar modal. With nothing made or followed, signed out, or when the list fails to load, the card SHALL say "Follow a focus area or a city, or create your own calendar."; signed out, "Create a calendar" SHALL open the sign-in prompt.
+In "Your calendars", a calendar or focus area row SHALL open its page; a city row SHALL set the City filter to that city alone, marked while it is the only city picked. "Browse" SHALL lead to `/events/calendars`, and "Create a calendar" SHALL open the calendar modal. With nothing made or subscribed to, signed out, or when the list fails to load, the card SHALL say "Subscribe to a focus area or a city, or create your own calendar."; signed out, "Create a calendar" SHALL open the sign-in prompt.
 
 #### Scenario: Signed out
 

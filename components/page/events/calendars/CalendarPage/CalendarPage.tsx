@@ -39,6 +39,7 @@ import { EVENT_CALENDARS_PATH, customCalendarHref, focusAreaCalendarHref } from 
 import { useCalendarModalStore } from '@/services/events/calendar-modal.store';
 import {
   FOCUS_DESCRIPTIONS,
+  FOLLOW_LINE,
   NO_FILTERS,
   calendarEvents,
   calendarNameIsPublic,
@@ -365,6 +366,7 @@ export function CalendarPage({
             ]
               .filter(Boolean)
               .join(' · ')}
+            note={calendar?.isOwner ? undefined : FOLLOW_LINE}
             actions={actions}
           />
           {!result.ok ? (

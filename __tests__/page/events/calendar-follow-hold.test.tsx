@@ -106,7 +106,7 @@ describe('Follow holds while the follow is in flight', () => {
     api.getMyEventCalendars.mockClear();
     const labels = recordCardLabels();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Follow AI & Robotics' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribe to AI & Robotics' }));
     await waitFor(() => expect(api.followCalendarTarget).toHaveBeenCalledTimes(1));
     expect(screen.getByTestId('your-calendars')).toBeInTheDocument();
     await settleTicks();
@@ -116,7 +116,7 @@ describe('Follow holds while the follow is in flight', () => {
       focusManager.setFocused(true);
     });
     await settleTicks();
-    expect(labels.seen).toEqual(['Follow AI & Robotics', 'Following AI & Robotics']);
+    expect(labels.seen).toEqual(['Subscribe to AI & Robotics', 'Subscribed to AI & Robotics']);
     expect(api.getMyEventCalendars).not.toHaveBeenCalled();
 
     // Stored: the reload after the write still runs, and reads the follow back.
@@ -124,7 +124,7 @@ describe('Follow holds while the follow is in flight', () => {
     await act(async () => post.resolve({ type: 'FOCUS_AREA', value: 'FA3', following: true }));
     await waitFor(() => expect(api.getMyEventCalendars).toHaveBeenCalled());
     await settleTicks();
-    expect(labels.seen).toEqual(['Follow AI & Robotics', 'Following AI & Robotics']);
+    expect(labels.seen).toEqual(['Subscribe to AI & Robotics', 'Subscribed to AI & Robotics']);
     expect(client.getQueryData(myCalendarsKey('m1'))).toEqual(AFTER);
     labels.stop();
   });
@@ -137,13 +137,13 @@ describe('Follow holds while the follow is in flight', () => {
     );
     await settleTicks();
     api.getMyEventCalendars.mockClear();
-    fireEvent.click(screen.getByRole('button', { name: 'Follow AI & Robotics' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribe to AI & Robotics' }));
     await waitFor(() => expect(api.followCalendarTarget).toHaveBeenCalledTimes(1));
     await settleTicks();
     expect(api.getMyEventCalendars).not.toHaveBeenCalled();
     await act(async () => post.reject(new Error('offline')));
     await waitFor(() => expect(api.getMyEventCalendars).toHaveBeenCalled());
-    expect(await screen.findByRole('button', { name: 'Follow AI & Robotics' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Subscribe to AI & Robotics' })).toBeInTheDocument();
     expect(screen.queryByTestId('your-calendars')).toBeNull();
   });
 });

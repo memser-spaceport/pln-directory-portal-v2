@@ -7,7 +7,7 @@ import { Button } from '@/components/common/Button';
 import s from './FollowButton.module.scss';
 
 /**
- * Follow / Following for a focus area, a city or a calendar (LAB-3663), ported from the prototype's
+ * Subscribe / Subscribed (LAB-3705; "follow" in code and the API) for a focus area, a city or a calendar (LAB-3663), ported from the prototype's
  * `follow-shared/FollowButton` (the parts the calendars use). Not following: the filled primary ("make it more
  * noticeable", 2026-12-14), or outlined with `secondary`; following: a quiet neutral outline with a grey check. What a
  * press does lives in the parent.
@@ -24,10 +24,10 @@ export function FollowButton({
 }: {
   following: boolean;
   onClick: () => void;
-  /** What is followed, for the accessible name ("Follow Neurotech"). */
+  /** What is followed, for the accessible name ("Subscribe to Neurotech"). */
   name: string;
   size?: 'xs' | 's';
-  /** The plus before "Follow" (the prototype's name for it). */
+  /** The plus before "Subscribe" (the prototype's name for it). */
   bell?: boolean;
   /** Outlined instead of filled when not following (the Calendars page's lists). */
   secondary?: boolean;
@@ -42,10 +42,10 @@ export function FollowButton({
       className={clsx(s.btn, className)}
       onClick={onClick}
       disabled={disabled}
-      aria-label={following ? `Following ${name}` : `Follow ${name}`}
+      aria-label={following ? `Subscribed to ${name}` : `Subscribe to ${name}`}
     >
       {following ? <CheckGlyph /> : bell ? <PlusGlyph /> : null}
-      <span>{following ? 'Following' : 'Follow'}</span>
+      <span>{following ? 'Subscribed' : 'Subscribe'}</span>
     </Button>
   );
 }

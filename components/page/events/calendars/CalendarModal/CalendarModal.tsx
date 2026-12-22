@@ -23,6 +23,7 @@ import {
 } from '@/services/events/calendar-facet-search';
 import { useCalendarModalStore, type CalendarModalState } from '@/services/events/calendar-modal.store';
 import {
+  CALENDAR_SAVES_LINE,
   calendarUpcoming,
   FOCUS_DESCRIPTIONS,
   hasAnyFilter,
@@ -233,7 +234,7 @@ export function CalendarModal({
           });
           toast.success(
             <>
-              You&apos;re following <strong>{made.name}</strong>.
+              You&apos;re subscribed to <strong>{made.name}</strong>.
             </>,
           );
           onClose();
@@ -318,6 +319,7 @@ export function CalendarModal({
                 {editing ? 'Edit calendar' : 'Create a calendar'}
               </h2>
               <p className={m.subtitle}>Pick what it shows.</p>
+              <p className={m.subtitle}>{CALENDAR_SAVES_LINE}</p>
             </div>
             <button type="button" className={m.closeButton} onClick={onClose} aria-label="Close">
               <CloseIcon width={20} height={20} color="#0a0c11" />
@@ -530,7 +532,7 @@ export function DeleteCalendarConfirm({
     <ConfirmDialog
       isOpen
       title={`Delete ${calendar.name}?`}
-      desc="People who follow it lose it from their calendars."
+      desc="People who subscribe to it lose it from their calendars."
       confirmTitle="Delete"
       disabled={remove.isPending}
       onClose={close}

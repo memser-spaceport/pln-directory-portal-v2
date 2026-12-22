@@ -116,11 +116,22 @@ beforeEach(() => {
   useCalendarModalStore.setState({ modal: null });
 });
 
+// LAB-3714: "Your calendars" lists calendars, not events, and nothing emails about them.
+const SAVES_LINE =
+  "Saves these filters as a calendar in Your calendars. Open it to see matching events. You won't get emails about new ones.";
+
+it('Edit says what a calendar does too', () => {
+  open({ mode: 'edit', calendar: calendar({}) });
+  expect(screen.getByRole('heading', { name: 'Edit calendar' })).toBeInTheDocument();
+  expect(screen.getByText(SAVES_LINE)).toBeInTheDocument();
+});
+
 describe('create', () => {
   it('has the prototype copy, starts Private, and creates nothing without a name and a filter', () => {
     create();
     expect(screen.getByRole('heading', { name: 'Create a calendar' })).toBeInTheDocument();
     expect(dialog()).toHaveTextContent('Pick what it shows.');
+    expect(screen.getByText(SAVES_LINE)).toBeInTheDocument();
     expect(screen.getByLabelText(/^Name/)).toHaveAttribute('placeholder', 'E.g. Neurotech in Berlin');
     expect(screen.getByLabelText(/^Description/)).toHaveAttribute(
       'placeholder',
@@ -204,7 +215,7 @@ describe('create', () => {
       visibility: 'LINK',
     });
     const { container } = render(<div>{toast.success.mock.calls[0][0]}</div>);
-    expect(container.textContent).toBe("You're following Neuro.");
+    expect(container.textContent).toBe("You're subscribed to Neuro.");
     expect(analytics.onCalendarCreated).toHaveBeenCalledWith({
       source: 'chips',
       visibility: 'LINK',
@@ -301,7 +312,7 @@ describe('edit', () => {
     open({ mode: 'edit', calendar: calendar() });
     fireEvent.click(primary('Delete calendar'));
     expect(screen.getByRole('heading', { name: 'Delete Neuro in Berlin?' })).toBeInTheDocument();
-    expect(screen.getByText('People who follow it lose it from their calendars.')).toBeInTheDocument();
+    expect(screen.getByText('People who subscribe to it lose it from their calendars.')).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('heading', { name: 'Delete Neuro in Berlin?' })).toBeNull();
     expect(onClose).not.toHaveBeenCalled();

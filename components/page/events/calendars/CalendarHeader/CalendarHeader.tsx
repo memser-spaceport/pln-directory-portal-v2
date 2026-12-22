@@ -17,6 +17,7 @@ export function CalendarHeader({
   title,
   description,
   meta,
+  note,
   actions,
 }: {
   backHref: string;
@@ -28,6 +29,8 @@ export function CalendarHeader({
   description?: string | null;
   /** "Berlin · Hosted by PL · 12 live & upcoming · next Jan 14". */
   meta: ReactNode;
+  /** What Follow does, only where there is a Follow (LAB-3714). */
+  note?: string;
   /** Follow, Edit, Delete, Share. */
   actions: ReactNode;
 }) {
@@ -49,6 +52,7 @@ export function CalendarHeader({
             </h1>
             {description && <p className={s.description}>{description}</p>}
             <p className={s.meta}>{meta}</p>
+            {note && <p className={s.note}>{note}</p>}
           </div>
           <div className={s.actions}>{actions}</div>
         </div>

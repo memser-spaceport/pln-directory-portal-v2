@@ -128,7 +128,10 @@ describe('the Calendars page route', () => {
     const element = (await CalendarsRoute()) as React.ReactElement<React.ComponentProps<typeof CalendarsPage>>;
     expect(element.type).toBe(CalendarsPage);
     expect(element.props).toMatchObject({ signedIn: true, memberCity: 'Lisbon' });
-    expect(calendarsMetadata()).toMatchObject({ title: 'Calendars | Events | Protocol Labs Directory' });
+    expect(calendarsMetadata()).toMatchObject({
+      title: 'Calendars | Events | Protocol Labs Directory',
+      description: 'Subscribe to Protocol Labs network events by focus area or city, or make your own calendar.',
+    });
   });
 
   it('signed out: the page, with no profile city', async () => {

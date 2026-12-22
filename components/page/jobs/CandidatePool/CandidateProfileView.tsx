@@ -24,6 +24,8 @@ import { useReachOutToCandidate } from '@/services/jobs/hooks/useCandidatePool';
 import { useStoredCv } from '@/services/members/hooks/useStoredCv';
 import { formatRelativeDays } from '@/utils/jobs.utils';
 
+import { CandidateCvModal } from './CandidateCvModal';
+import { CvSummarySection } from './CvSummary';
 import { ReachOutModal } from './ReachOutModal';
 import s from './CandidateProfileView.module.scss';
 
@@ -42,6 +44,7 @@ export function CandidateProfileView({
   const prev = position > 0 ? shown[position - 1] : null;
   const next = position >= 0 && position < shown.length - 1 ? shown[position + 1] : null;
   const [reachOut, setReachOut] = useState(false);
+  const [cvOpen, setCvOpen] = useState(false);
   const reachOutMutation = useReachOutToCandidate();
   const analytics = useJobsAnalytics();
 
@@ -106,7 +109,29 @@ export function CandidateProfileView({
         isLoggedIn
         officeHours={false}
         requestIntro={false}
-        section={<JobSearchSection candidate={candidate} />}
+        section={
+          <>
+            <JobSearchSection candidate={candidate} />
+            <CvSummarySection
+              candidate={candidate}
+              onOpenCv={() => {
+                analytics.onJobCandidatesPoolCvOpened({ member_uid: candidate.uid });
+                setCvOpen(true);
+              }}
+            />
+          </>
+        }
+      />
+      {/* Stepping in the window steps the page under it too, so closing it shows the person last read. */}
+      <CandidateCvModal
+        people={shown.filter((item) => item.hasCv)}
+        openId={cvOpen ? candidate.uid : null}
+        onOpen={onOpen}
+        onClose={() => setCvOpen(false)}
+        onReachOut={() => {
+          setCvOpen(false);
+          setReachOut(true);
+        }}
       />
       <ReachOutModal
         candidate={reachOut ? candidate : null}

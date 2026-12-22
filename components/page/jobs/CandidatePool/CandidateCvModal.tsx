@@ -15,6 +15,7 @@ import cv from '@/components/common/profile/StoredCv/CvPreviewModal.module.scss'
 import { useStoredCv } from '@/services/members/hooks/useStoredCv';
 import type { CandidatePoolItem } from '@/schema/candidate-pool';
 
+import { CvSummaryCard } from './CvSummary';
 import pane from './CandidateProfileView.module.scss';
 import s from './CandidateCvModal.module.scss';
 
@@ -133,6 +134,7 @@ export function CandidateCvModal({
               </Button>
             </div>
           </div>
+          <CvSummaryCard candidate={candidate} />
           <div className={cv.page}>
             <div ref={readerRef} className={cv.pageInner}>
               {stored.data?.url && readerWidth > 0 ? (

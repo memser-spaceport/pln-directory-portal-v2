@@ -125,6 +125,9 @@ export function CandidatePoolContent({
             ))}
           </p>
         )}
+        {shown.some((candidate) => candidate.aiSummary) && (
+          <p className={s.aiNote}>Summaries are written by AI from CVs and bios.</p>
+        )}
         {shown.length === 0 ? (
           <div className={s.empty}>
             <span className={s.emptyTitle}>{filtered ? 'No candidates found' : 'No candidates yet'}</span>

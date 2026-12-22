@@ -103,6 +103,13 @@
   }
 }
 
+.aiNote {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
 .rows {
   display: flex;
   flex-direction: column;

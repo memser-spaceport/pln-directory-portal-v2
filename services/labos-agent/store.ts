@@ -11,6 +11,7 @@ import type {
 import { generateUUID } from '@/utils/common.utils';
 
 import { LABOS_AGENT_PANEL_CHAT_KEY } from './constants';
+import { isInPanelWindow, type LabosAgentPanelDraft, unsavedLastMessage } from './labos-agent.panel-window';
 
 /**
  * One key per page the agent reads: one per story, member, team, job and intro target, one for Home, one for no
@@ -58,6 +59,17 @@ interface LabosAgentState {
    * `null`: nothing to load.
    */
   readonly panelLoad: { readonly status: 'loading' | 'error'; readonly threadId: string } | null;
+  /** LAB-3749: the last activity of the chat the panel holds in this tab, in ms. `null`: none yet. */
+  readonly panelActiveAt: number | null;
+  /** LAB-3749: the chat stays past the 30 minutes (`holdsPanelChat`, kept up to date by `useLabosAgentPanelThread`). */
+  readonly panelHeld: boolean;
+  /**
+   * LAB-3471: the panel already looked for the member's stored chat. LAB-3749: `openAgent` sets it back to `false`
+   * when it drops a chat after 30 minutes, so the panel looks again (another tab may have an active chat).
+   */
+  readonly panelRestored: boolean;
+  /** LAB-3749: the unsent text and mention chips of the closed panel. The next open puts them back. */
+  readonly panelDraft: LabosAgentPanelDraft | null;
   /** S5-C29: the pages C1 could not read in this tab, by `contextKey`. The panel opens on them with the chip off. */
   readonly unreadablePages: Record<string, true>;
   /**
@@ -83,7 +95,8 @@ interface LabosAgentState {
   readonly actions: {
     /**
      * The one "open with context" call (LAB-3298). Opens the panel on this context. S2–S5 reuse it.
-     * LAB-3469: the panel's one chat comes back, with this context as the page it reads.
+     * LAB-3469: the panel's one chat comes back, with this context as the page it reads. LAB-3749: after 30 minutes
+     * with no activity a closed panel opens on a fresh chat (the old one is in History).
      */
     openAgent: (options?: {
       context?: LabosAgentOpenContext | null;
@@ -116,6 +129,14 @@ interface LabosAgentState {
     /** LAB-3471 / LAB-3472: the panel chat becomes this saved thread with these turns. */
     loadPanelChat: (threadId: string, turns: LabosAgentTurn[]) => void;
     setPanelLoad: (load: LabosAgentState['panelLoad']) => void;
+    /** LAB-3749: the last activity of the panel chat. */
+    setPanelActiveAt: (activeAt: number) => void;
+    /** LAB-3749: the chat must (not) stay past the 30 minutes. */
+    setPanelHeld: (panelHeld: boolean) => void;
+    /** LAB-3749: the panel looked for the member's stored chat. */
+    markPanelRestored: () => void;
+    /** LAB-3749: the panel closes with this in the composer. Dropped when `owner` is no longer the panel's member. */
+    keepPanelDraft: (owner: string | null, draft: LabosAgentPanelDraft | null) => void;
     /** The chip ✕ (`false`) and "Read this page" (`true`), LAB-3302. */
     setReadsPage: (readsPage: boolean) => void;
     /** The panel calls this after it puts `prefill` in the composer. */
@@ -136,6 +157,25 @@ interface LabosAgentState {
   };
 }
 
+/**
+ * LAB-3749: the state of a closed panel whose chat had no activity for 30 minutes, as it opens: no chat, and a new look
+ * at the stored one. `{}` when the chat stays. Unsent text stays; else the text of a last message with no saved answer.
+ */
+function dropOldPanelChat(state: LabosAgentState): Partial<LabosAgentState> {
+  const turns = state.chats[LABOS_AGENT_PANEL_CHAT_KEY]?.turns ?? [];
+  if (state.isOpen || state.panelActiveAt === null || isInPanelWindow(state.panelActiveAt)) return {};
+  if (state.panelLoad?.status === 'loading' || state.panelHeld) return {};
+  const chats = { ...state.chats };
+  delete chats[LABOS_AGENT_PANEL_CHAT_KEY];
+  return {
+    chats,
+    panelLoad: null,
+    panelActiveAt: null,
+    panelRestored: false,
+    panelDraft: state.panelDraft ?? unsavedLastMessage(turns),
+  };
+}
+
 export const useLabosAgentStore = create<LabosAgentState>((set, get) => ({
   isOpen: false,
   context: null,
@@ -144,6 +184,10 @@ export const useLabosAgentStore = create<LabosAgentState>((set, get) => ({
   chats: {},
   panelOwner: null,
   panelLoad: null,
+  panelActiveAt: null,
+  panelHeld: false,
+  panelRestored: false,
+  panelDraft: null,
   unreadablePages: {},
   prefill: null,
   sentIntroTargets: {},
@@ -156,6 +200,7 @@ export const useLabosAgentStore = create<LabosAgentState>((set, get) => ({
         // LAB-3297: a closed panel, or a new context in the open panel, starts a new dock session.
         const sameSession = state.isOpen && state.session && contextKey(state.context) === contextKey(context);
         return {
+          ...dropOldPanelChat(state),
           isOpen: true,
           context,
           readsPage,
@@ -211,6 +256,9 @@ export const useLabosAgentStore = create<LabosAgentState>((set, get) => ({
           panelOwner: uid,
           chats,
           panelLoad: null,
+          panelActiveAt: null,
+          panelRestored: false,
+          panelDraft: null,
           sentIntroTargets: {},
           unreadablePages: {},
           prefill: null,
@@ -221,6 +269,10 @@ export const useLabosAgentStore = create<LabosAgentState>((set, get) => ({
     loadPanelChat: (threadId, turns) =>
       set((state) => ({ chats: { ...state.chats, [LABOS_AGENT_PANEL_CHAT_KEY]: { threadId, turns } } })),
     setPanelLoad: (panelLoad) => set({ panelLoad }),
+    setPanelActiveAt: (panelActiveAt) => set({ panelActiveAt }),
+    setPanelHeld: (panelHeld) => set({ panelHeld }),
+    markPanelRestored: () => set({ panelRestored: true }),
+    keepPanelDraft: (owner, panelDraft) => set((state) => (state.panelOwner === owner ? { panelDraft } : {})),
     setReadsPage: (readsPage) => set({ readsPage }),
     clearPrefill: () => set({ prefill: null }),
     markIntroTargetSent: (key) => set((state) => ({ sentIntroTargets: { ...state.sentIntroTargets, [key]: true } })),

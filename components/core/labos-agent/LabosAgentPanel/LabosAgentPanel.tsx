@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import Link from 'next/link';
 import { Menu } from '@base-ui-components/react/menu';
@@ -288,6 +288,10 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
   const { canRequest: canRequestIntro } = useIntroRequestEligibility();
   const firstName = useCurrentUserStore((st) => st.currentUser?.name?.trim().split(/\s+/)[0] ?? null);
 
+  /* LAB-3749: the unsent message of the last time the panel was open. Read once: this mount owns it now. */
+  const [draft] = useState(() => useLabosAgentStore.getState().panelDraft);
+  const keepPanelDraft = useLabosAgentStore((st) => st.actions.keepPanelDraft);
+
   /* S6 @mentions and the restore of a failed message: the composer logic the AI agent chat page shares (LAB-3457). */
   const lastTurn = turns[turns.length - 1];
   const composer = useLabosAgentComposer({
@@ -300,6 +304,7 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
     pageKey: contextMentionKey(context),
     currentPageLabel: label && !readsPage ? label : null,
     onRestorePage: () => setReadsPage(true),
+    initialChips: draft?.chips,
   });
   const { chips, picker, setComposerText, clearMentions } = composer;
 
@@ -308,7 +313,26 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
   }, []);
 
   /* S3: the caller's first message goes in the composer. The member can change it before they send. */
-  const prefillKey = useRef<string | null>(null);
+  const prefillKey = useRef<string | null>(draft?.prefillKey ?? null);
+
+  /* LAB-3749: the unsent message goes back in the composer (before the prefill below), and is kept at the close. */
+  const atClose = useRef({ chips, panelOwner, lastTurn });
+  useEffect(() => {
+    atClose.current = { chips, panelOwner, lastTurn };
+  }, [chips, panelOwner, lastTurn]);
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    if (draft?.text) setComposerText(input, draft.text);
+    return () => {
+      const { chips: kept, panelOwner: owner, lastTurn: last } = atClose.current;
+      // S5-C29, S6-F17: the text of a failed message that the panel put back is in the chat too. A reopen starts empty.
+      const putBack = !!(last?.textRestored || last?.mentionsRestored) && input.value === last.message;
+      const unsent = !putBack && (!!input.value.trim() || kept.length > 0);
+      keepPanelDraft(owner, unsent ? { text: input.value, chips: kept, prefillKey: prefillKey.current } : null);
+    };
+  }, [draft, setComposerText, keepPanelDraft]);
+
   useEffect(() => {
     if (prefill === null || !inputRef.current) return;
     // A second press of "Ask the agent" for the same context keeps the text that the member already typed. LAB-3469:

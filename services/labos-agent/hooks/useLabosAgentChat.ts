@@ -44,7 +44,7 @@ import { currentIntroDraft, openCards } from '../labos-agent.open-cards';
 import { savedThreadId as savedThreadIdOf } from '../labos-agent.thread-turns';
 import { distinctSourceCount } from '../labos-agent.sources';
 import { getLabosAgentHistoryClient } from '../labos-agent.history';
-import { cancelPanelLoad, clearPanelThreadId, loadPanelThread } from '../labos-agent.panel-thread';
+import { cancelPanelLoad, clearPanelThreadId, loadPanelThread, touchPanelChat } from '../labos-agent.panel-thread';
 import { dailyLimitText, isDailyLimit } from '../labos-agent.rate-limit';
 import { getLabosAgentClient, toChatContext } from '../labos-agent.service';
 import { refreshLabosAgentHistory } from './useLabosAgentThreads';
@@ -259,6 +259,8 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
       };
       updateTurns(key, (prev) => (replaceId ? prev.map((t) => (t.id === replaceId ? turn : t)) : [...prev, turn]));
       let threadId = useLabosAgentStore.getState().chats[key].threadId;
+      // LAB-3749: a message sent starts the panel's 30 minutes again. The thread is stored once a turn is saved in it.
+      if (isPanel) touchPanelChat(savedThreadIdOf(prevTurns));
       countSession('turnCount', 1, surface);
       onMessageSent(context, {
         messageLength: message.length,
@@ -309,6 +311,8 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
         const stalled = isStalledAnswer(body.content);
         // LAB-3457: the backend saved the finished turn (stopped and failed turns are not saved).
         patch(id, { ...body, status: stalled ? 'stalled' : 'done', endedAt: Date.now(), savedIn: threadId });
+        // LAB-3471 / LAB-3749: the saved chat is the member's stored one, and its 30 minutes start again.
+        if (isPanel) touchPanelChat(threadId);
         refreshLabosAgentHistory(queryClient, threadId);
         if (stalled) onAnswerFailed(context, { turnIndex, errorType: 'timeout', status: 200 });
         else {
@@ -463,7 +467,7 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
       const chat = chats[key];
       if (chat?.threadId === threadId || (chat && savedThreadIdOf(chat.turns) === threadId)) return;
       leaveChat();
-      void loadPanelThread(threadId, uid, queryClient);
+      void loadPanelThread(threadId, uid, { queryClient });
     },
     [isPanel, key, leaveChat, queryClient],
   );

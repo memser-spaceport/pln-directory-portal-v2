@@ -491,7 +491,7 @@ The panel header SHALL have a History button (accessible name "Agent history", t
 
 ### Requirement: A reload keeps the panel chat
 
-LAB-3471. Each saved turn of the panel chat (`savedIn`) SHALL write the chat's thread id to `localStorage['labos-agent-panel-thread:<member uid>']` (try/catch; blocked storage keeps the chat for the page load only). New chat SHALL remove it. On the first open of the panel after a page load, for a member inside the gate whose panel chat is empty, the panel SHALL read that member's key only, and load the thread with T2 (`loadPanelThread`), mapped as AI Agent maps it (`toChatTurns`, `sentDrafts`); the next message SHALL go on in the same thread. While it loads the panel SHALL say "Loading your chat…". A turn that was streaming at the reload is not in the thread, so it is lost. `THREAD_NOT_FOUND` (deleted, or not the member's) SHALL remove the key and leave an empty chat with no error. Any other failure SHALL show "This chat could not be loaded." with "Try again", and keep the key. A message sent while it loads (or after the failure) SHALL win: the load's answer is dropped. A key of another member SHALL never be read, and the backend answers `THREAD_NOT_FOUND` for a thread that is not the member's.
+LAB-3471. Each saved turn of the panel chat (`savedIn`) SHALL write the chat's thread id and the time of its last activity (`{ threadId, activeAt }`, LAB-3749) to `localStorage['labos-agent-panel-thread:<member uid>']` (try/catch; blocked storage keeps the chat for the page load only). New chat SHALL remove it. On the first open of the panel after a page load, for a member inside the gate whose panel chat is empty, the panel SHALL read that member's key only, and, inside the 30 minutes (see "The panel keeps its chat for 30 minutes"), load the thread with T2 (`loadPanelThread`), mapped as AI Agent maps it (`toChatTurns`, `sentDrafts`); the next message SHALL go on in the same thread. While it loads the panel SHALL say "Loading your chat…". A turn that was streaming at the reload is not in the thread, so it is lost. `THREAD_NOT_FOUND` (deleted, or not the member's) SHALL remove the key and leave an empty chat with no error. Any other failure SHALL show "This chat could not be loaded." with "Try again", and keep the key. A message sent while it loads (or after the failure) SHALL win: the load's answer is dropped. A key of another member SHALL never be read, and the backend answers `THREAD_NOT_FOUND` for a thread that is not the member's.
 
 #### Scenario: Reload
 
@@ -503,6 +503,41 @@ LAB-3471. Each saved turn of the panel chat (`savedIn`) SHALL write the chat's t
 
 - **WHEN** T2 answers 404 `THREAD_NOT_FOUND` for the stored thread
 - **THEN** the panel starts an empty chat, with no error, and the key is removed
+
+### Requirement: The panel keeps its chat for 30 minutes
+
+LAB-3749 (Oleg, 2026-12-22: a sliding window). The panel chat SHALL stay for 30 minutes since its last activity (`LABOS_AGENT_PANEL_WINDOW_MS`). Activity is a message sent (Retry too), an answer finished, or a chat opened by the member (a Recent chats row, or Try again after a failed load). A reopen, a page change and a restore after a reload are no activity.
+
+`openAgent` SHALL check the window when a closed panel opens, with or without a reload. At 30 minutes or more the panel SHALL open on a fresh chat in a new thread. The old chat stays in History. An open panel SHALL never change: its next message goes on in the same thread. AI Agent (`/ai-search`) has its own chats and does not share this state: a message there does not start the 30 minutes of the panel again.
+
+A stored value with no time (from before LAB-3749), a broken one, or one with a time 30 minutes or more in the future SHALL count as expired, with no error. A time less than 30 minutes in the future (the clock went back) SHALL keep the chat.
+
+Nothing the member can still use SHALL be lost:
+
+- A running answer, and a card that is being saved or sent, SHALL keep the chat past 30 minutes. The end of the answer starts the window again.
+- An intro card that waits with the member's edits SHALL keep the chat in this tab, because the edits are only there. Any other waiting card SHALL not: from History an open intro card still sends (C5), and an action card expires on the server after 15 minutes. An expired chat SHALL send no `agent-action-cancelled`.
+- Unsent text and its mention chips SHALL stay through a close, in the same chat or the fresh one (`panelDraft`, in memory: a reload drops it). They SHALL go when the member changes. "Ask the agent" for another target replaces them, as in an open panel. The untouched text of a failed message that the panel put back (S5-C29, S6-F17) is not unsent text.
+- When the last message has no saved answer (failed or stopped), it is not in History, so its text and chips SHALL go to the composer of the fresh chat, unless there is unsent text.
+
+Tabs share the stored value, and the last tab with activity owns it. A tab's own chat SHALL follow the last activity in that tab. When that is over, the open SHALL look at the stored value, and load the other tab's chat when it is inside its 30 minutes. New chat SHALL stay empty on a reopen in its tab.
+
+#### Scenario: Reopen after 30 minutes in a tab left open
+
+- **GIVEN** a member whose last answer finished 30 minutes ago, with the panel closed
+- **WHEN** they open the agent
+- **THEN** the panel shows the new chat, the next message starts a new thread, and the old chat is in Recent chats
+
+#### Scenario: Unsent text
+
+- **GIVEN** a chat with "half typed" in the composer, closed 31 minutes ago
+- **WHEN** the member opens the agent
+- **THEN** the panel shows the new chat with "half typed" in the composer
+
+#### Scenario: The other tab is active
+
+- **GIVEN** a tab whose chat had its last activity 40 minutes ago, and another tab with a message 5 minutes ago
+- **WHEN** the member opens the agent in the first tab
+- **THEN** the panel loads the chat of the other tab
 
 ### Requirement: The member resizes the agent slot
 

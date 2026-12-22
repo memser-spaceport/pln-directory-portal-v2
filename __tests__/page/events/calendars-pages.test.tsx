@@ -2,13 +2,14 @@ import React from 'react';
 import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
+import { CalendarNotificationsProvider } from '@/components/page/events/calendars/CalendarNotificationsContext';
 import { CalendarPage, calendarEmbedPath } from '@/components/page/events/calendars/CalendarPage/CalendarPage';
 import { CalendarsPage, calendarCities } from '@/components/page/events/calendars/CalendarsPage/CalendarsPage';
 import { allEventsItem, namedHosts } from '@/services/events/all-events.fixtures';
 import { filterEvents, readFilters } from '@/services/events/all-events.filters';
 import type { AllEventsItem } from '@/services/events/all-events.types';
 import { useCalendarModalStore } from '@/services/events/calendar-modal.store';
-import type { EventCalendar, MyEventCalendars } from '@/services/events/calendars.types';
+import type { CalendarNotifications, EventCalendar, MyEventCalendars } from '@/services/events/calendars.types';
 
 /*
  * LAB-3667: the Calendars page (`/events/calendars`) and a calendar's own page (a focus area's, or a custom calendar's),
@@ -132,6 +133,17 @@ const pastSample = () => [
   ev('p2', 'Rights 2020', '2020-06-03', { city: 'Lisbon', focusAreas: ['FA1'] }),
 ];
 
+// The browser build of react-dom/server needs MessageChannel, which jsdom has not.
+const { renderToString } = require('react-dom/server.node');
+
+/** The backend's switch (LAB-3751), as the route provides it. Off unless a test turns it on. */
+const OFF: CalendarNotifications = { inApp: false, email: false };
+const ON: CalendarNotifications = { inApp: true, email: false };
+let notifications = OFF;
+const withSwitch = (page: React.ReactElement) => (
+  <CalendarNotificationsProvider value={notifications}>{page}</CalendarNotificationsProvider>
+);
+
 const NOTHING: MyEventCalendars = { created: [], followed: { focusAreas: [], cities: [], calendars: [] } };
 const calendar = (over: Partial<EventCalendar> = {}): EventCalendar => ({
   uid: 'AbCdEfGhIjKlMnOpQrStUv',
@@ -161,6 +173,8 @@ beforeEach(() => {
   past.items = pastSample();
   useCalendarModalStore.setState({ modal: null });
   window.history.replaceState(null, '', '/events/calendars');
+  window.localStorage.clear();
+  notifications = OFF;
 });
 
 const flush = () => act(async () => void (await Promise.resolve()));
@@ -169,19 +183,179 @@ const flush = () => act(async () => void (await Promise.resolve()));
 
 function renderCalendars(over: Partial<React.ComponentProps<typeof CalendarsPage>> = {}) {
   return render(
-    <CalendarsPage
-      result={{ ok: true, items: sample() }}
-      signedIn
-      memberCity={null}
-      serverTodayIso={SERVER_TODAY}
-      {...over}
-    />,
+    withSwitch(
+      <CalendarsPage
+        result={{ ok: true, items: sample() }}
+        signedIn
+        memberCity={null}
+        serverTodayIso={SERVER_TODAY}
+        {...over}
+      />,
+    ),
   );
 }
 
 const PAGE_LINE =
   "Subscribe to a calendar to keep it in Your calendars and open it any time. You won't get emails about new events.";
 const FOLLOW_LINE = "Subscribing keeps this calendar in Your calendars. You won't get emails about new events.";
+
+/** "Your calendars" with none: its title and text; the icon tile above them. */
+const emptyState = () => {
+  const box = screen.getByTestId('your-calendars-empty');
+  expect(box.firstElementChild?.querySelector('svg')).not.toBeNull();
+  return Array.from(box.querySelectorAll('p')).map((p) => p.textContent);
+};
+const BELL = 'M4 11.5V7.5a4 4 0 1 1 8 0v4l1 1H3l1-1Z';
+const PLUS = 'M8 3.5v9M3.5 8h9';
+const CHECK = 'M13.25 4.75 6.5 11.5 2.75 7.75';
+const iconOf = (button: HTMLElement) => button.querySelector('svg path')?.getAttribute('d');
+const intro = () => screen.queryByRole('region', { name: INTRO[0][0] });
+const toastText = () => {
+  const { container, unmount } = render(<div>{toast.success.mock.lastCall[0]}</div>);
+  const text = container.textContent;
+  unmount();
+  return text;
+};
+const INTRO = [
+  [
+    'Welcome to Calendars',
+    'A calendar is a set of events that share a focus area, a city or a host. Here is how they work.',
+  ],
+  [
+    'Subscribe to get notified',
+    'Press Subscribe on any calendar below. We’ll notify you when it adds an event, or when one of its events changes, like a new date or venue.',
+  ],
+  [
+    'Find them next to the events',
+    'Calendars you subscribe to are listed in Your calendars, beside the events list on All Events. Open one to see only its events.',
+  ],
+  [
+    'Make your own',
+    'Create a calendar from any mix of focus areas, cities and hosts. It stays private unless you share it.',
+  ],
+];
+
+describe('Calendars page, notifications on (LAB-3705)', () => {
+  beforeEach(() => {
+    notifications = ON;
+  });
+
+  it('opens with the intro in place of the line, and says what subscribing gives', () => {
+    renderCalendars();
+    expect(intro()).toBeInTheDocument();
+    // The intro says the line's sentence, so not both.
+    expect(document.querySelector('header p')).toBeNull();
+    expect(emptyState()).toEqual([
+      'No calendars yet',
+      'Subscribe to a calendar to get notified when it adds an event or an event in it changes. Find one below by focus area or city, or create your own from any mix of focus areas, cities and hosts.',
+    ]);
+    expect(document.body.textContent).not.toMatch(/email/i);
+  });
+
+  it('steps through the intro; Got it closes it, for good in this browser', () => {
+    const first = renderCalendars();
+    const card = intro() as HTMLElement;
+    const shown = () => [within(card).getByRole('heading').textContent, card.querySelector('p')?.textContent];
+    INTRO.forEach((step, i) => {
+      expect(shown()).toEqual(step);
+      expect(within(card).getByRole('button', { name: `Step ${i + 1} of 4: ${step[0]}` })).toHaveAttribute(
+        'aria-current',
+        'step',
+      );
+      if (i < 3) fireEvent.click(within(card).getByRole('button', { name: 'Next' }));
+    });
+    // A dash goes back to its step.
+    fireEvent.click(within(card).getByRole('button', { name: /^Step 2 of 4/ }));
+    expect(shown()).toEqual(INTRO[1]);
+    fireEvent.click(within(card).getByRole('button', { name: /^Step 4 of 4/ }));
+    expect(within(card).queryByRole('button', { name: 'Next' })).toBeNull();
+    fireEvent.click(within(card).getByRole('button', { name: 'Got it' }));
+
+    expect(card).not.toBeInTheDocument();
+    expect(document.querySelector('header p')?.textContent).toBe(
+      'Subscribe to a calendar to get notified about its new events and changes to existing ones. Find one below, or create your own.',
+    );
+    // The button that had the focus is gone: the title takes it.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+
+    first.unmount();
+    renderCalendars();
+    expect(intro()).toBeNull();
+    expect(document.querySelector('header p')).not.toBeNull();
+  });
+
+  it('✕ closes the intro at any step, for good', () => {
+    const first = renderCalendars();
+    fireEvent.click(screen.getByRole('button', { name: 'Close introduction' }));
+    expect(intro()).toBeNull();
+    first.unmount();
+    renderCalendars();
+    expect(intro()).toBeNull();
+  });
+
+  it('with the browser’s storage blocked the intro shows, and still closes', () => {
+    const get = jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const set = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    renderCalendars();
+    fireEvent.click(screen.getByRole('button', { name: 'Close introduction' }));
+    expect(intro()).toBeNull();
+    get.mockRestore();
+    set.mockRestore();
+  });
+
+  it('is not in the server’s HTML, so a member who closed it never sees it flash', () => {
+    const html = renderToString(
+      withSwitch(
+        <CalendarsPage
+          result={{ ok: true, items: sample() }}
+          signedIn
+          memberCity={null}
+          serverTodayIso={SERVER_TODAY}
+        />,
+      ),
+    );
+    expect(html).not.toContain('Welcome to Calendars');
+    expect(html).toContain('Subscribe to a calendar to get notified about its new events');
+  });
+
+  it('has a bell on Subscribe and the check on Subscribed, and the toast says you will be notified', async () => {
+    api.mine = { ...NOTHING, followed: { focusAreas: ['FA3'], cities: [], calendars: [] } };
+    renderCalendars();
+    const card = screen.getAllByTestId('focus-area-card')[2];
+    expect(iconOf(within(card).getByRole('button', { name: 'Subscribed to AI & Robotics' }))).toBe(CHECK);
+    const subscribe = screen.getByRole('button', { name: 'Subscribe to Neurotech' });
+    expect(iconOf(subscribe)).toBe(BELL);
+    expect(subscribe.textContent).toBe('Subscribe');
+    fireEvent.click(subscribe);
+    await flush();
+    expect(toastText()).toBe("You're subscribed to Neurotech. You'll get notified about new events and changes.");
+  });
+});
+
+describe('Calendars page, notifications off (LAB-3705)', () => {
+  it('has no intro, the plus on Subscribe, and a toast that promises nothing', async () => {
+    renderCalendars();
+    expect(intro()).toBeNull();
+    const subscribe = screen.getByRole('button', { name: 'Subscribe to Neurotech' });
+    expect(iconOf(subscribe)).toBe(PLUS);
+    fireEvent.click(subscribe);
+    await flush();
+    expect(toastText()).toBe("You're subscribed to Neurotech.");
+    expect(document.body.textContent).not.toMatch(/notif/i);
+  });
+
+  it('the email switch alone turns nothing on', () => {
+    notifications = { inApp: false, email: true };
+    renderCalendars();
+    expect(intro()).toBeNull();
+    expect(screen.getByText(PAGE_LINE)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/notif/i);
+  });
+});
 
 describe('Calendars page', () => {
   it('shows Your calendars, Focus areas and Cities in that order, with what a calendar does and no Curated', () => {
@@ -193,11 +367,11 @@ describe('Calendars page', () => {
     ]);
     expect(screen.getByRole('heading', { level: 1, name: 'Calendars' })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/Curated|tell you when a new event matches/);
-    expect(
-      screen.getByText(
-        'Nothing here yet. Subscribe to a focus area or a city below, or create your own from any mix of focus areas, cities and hosts.',
-      ),
-    ).toBeInTheDocument();
+    // LAB-3705: today's words in the prototype's empty state (icon, title, text).
+    expect(emptyState()).toEqual([
+      'Nothing here yet.',
+      'Subscribe to a focus area or a city below, or create your own from any mix of focus areas, cities and hosts.',
+    ]);
     expect(screen.getByText(PAGE_LINE)).toBeInTheDocument();
     expect(calendarAnalytics.onCalendarsPageViewed).toHaveBeenCalledTimes(1);
     expect(calendarAnalytics.onCalendarsPageViewed).toHaveBeenCalledWith({ signed_in: true });
@@ -379,15 +553,17 @@ describe('Calendars page', () => {
 
 function renderCalendar(over: Partial<React.ComponentProps<typeof CalendarPage>> = {}) {
   return render(
-    <CalendarPage
-      subject={{ type: 'focus', code: 'FA3' }}
-      result={{ ok: true, items: sample() }}
-      signedIn
-      viewerUid="m1"
-      serverNow={Date.now()}
-      serverTodayIso={SERVER_TODAY}
-      {...over}
-    />,
+    withSwitch(
+      <CalendarPage
+        subject={{ type: 'focus', code: 'FA3' }}
+        result={{ ok: true, items: sample() }}
+        signedIn
+        viewerUid="m1"
+        serverNow={Date.now()}
+        serverTodayIso={SERVER_TODAY}
+        {...over}
+      />,
+    ),
   );
 }
 
@@ -396,6 +572,28 @@ const listed = () =>
   Array.from(document.querySelectorAll('[data-event-uid]'))
     .map((el) => el.getAttribute('data-event-uid'))
     .filter((uid, i, all) => all.indexOf(uid) === i);
+
+describe('A calendar’s page, notifications on (LAB-3705)', () => {
+  const NOTIFIED_LINE = 'Subscribers get notified when this calendar adds an event or an event in it changes.';
+  beforeEach(() => {
+    notifications = ON;
+  });
+
+  it('a focus area: the note says subscribers get notified, and Subscribe has a bell', () => {
+    renderCalendar();
+    expect(within(header()).getByText(NOTIFIED_LINE)).toBeInTheDocument();
+    expect(iconOf(within(header()).getByRole('button', { name: 'Subscribe to AI & Robotics' }))).toBe(BELL);
+    expect(document.body.textContent).not.toMatch(/email/i);
+  });
+
+  it('a shared calendar has the note; the owner’s own has none', () => {
+    const { unmount } = renderCalendar({ subject: { type: 'custom', calendar: calendar({ isOwner: false }) } });
+    expect(within(header()).getByText(NOTIFIED_LINE)).toBeInTheDocument();
+    unmount();
+    renderCalendar({ subject: { type: 'custom', calendar: calendar() } });
+    expect(header().textContent).not.toMatch(/notif|email/i);
+  });
+});
 
 describe('A focus area’s page', () => {
   it('is the focus area: its kicker, name, description, count and next date, Follow and Share, no Edit', () => {

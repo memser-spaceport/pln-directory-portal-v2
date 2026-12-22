@@ -87,3 +87,11 @@ export interface CalendarFollowTarget {
 export interface CalendarFollowResult extends CalendarFollowTarget {
   following: boolean;
 }
+
+/** What the backend sends about a member's calendars (LAB-3751): `GET /v1/irl/calendar-notifications`. */
+export type CalendarNotifications = {
+  /** A notice in the directory about a new, changed or cancelled event. */
+  inApp: boolean;
+  /** The daily email. No text promises it yet. */
+  email: boolean;
+};

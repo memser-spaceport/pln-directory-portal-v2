@@ -3,6 +3,7 @@
 import type { CalendarFollowSource } from '@/analytics/event-calendars.analytics';
 import type { CalendarFollowTarget, EventCalendar } from '@/services/events/calendars.types';
 
+import { useCalendarNotifications } from '../CalendarNotificationsContext';
 import { useCalendarFollow } from '../useCalendarFollow';
 import { FollowButton } from './FollowButton';
 
@@ -27,6 +28,7 @@ export function CalendarFollowButton({
   /** Where the button is, for analytics; All Events by default. */
   source?: CalendarFollowSource;
 }) {
+  const { inApp } = useCalendarNotifications();
   const { following, toggle } = useCalendarFollow({ target, name, signedIn, calendar, source });
   return (
     <FollowButton
@@ -34,7 +36,7 @@ export function CalendarFollowButton({
       onClick={toggle}
       name={name}
       size={size}
-      bell
+      icon={inApp ? 'bell' : 'plus'}
       secondary={secondary}
       className={className}
     />

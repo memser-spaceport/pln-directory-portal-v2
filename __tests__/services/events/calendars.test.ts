@@ -9,6 +9,7 @@ import {
 } from '@/services/events/calendar-routes';
 import {
   calendarEvents,
+  calendarTexts,
   calendarUpcoming,
   FOCUS_DESCRIPTIONS,
   filtersSummary,
@@ -161,5 +162,25 @@ describe('calendar routes', () => {
   it('puts the Calendars page and a custom calendar under /events/calendars', () => {
     expect(EVENT_CALENDARS_PATH).toBe('/events/calendars');
     expect(customCalendarHref('cal 1')).toBe('/events/calendars/cal%201');
+  });
+});
+
+describe('calendarTexts (LAB-3705)', () => {
+  const all = (inApp: boolean) => {
+    const { page, empty, modal, note, toast } = calendarTexts({ inApp });
+    return { page, empty: `${empty.title} ${empty.text}`, modal: modal.join(' '), note, toast: toast ?? '' };
+  };
+
+  it('on: every text promises notices, and none speaks of email', () => {
+    Object.entries(all(true)).forEach(([where, text]) => {
+      expect([where, text]).toEqual([where, expect.stringMatching(/notified/)]);
+      expect([where, text]).toEqual([where, expect.not.stringMatching(/email/i)]);
+    });
+  });
+
+  it('off: no text promises a notice', () => {
+    Object.entries(all(false)).forEach(([where, text]) =>
+      expect([where, text]).toEqual([where, expect.not.stringMatching(/notif/i)]),
+    );
   });
 });

@@ -3,12 +3,16 @@
 import { useEventCalendarsAnalytics, type CalendarFollowSource } from '@/analytics/event-calendars.analytics';
 import { useLoginRedirect } from '@/components/core/login/utils/loginRedirect';
 import { toast } from '@/components/core/ToastContainer';
+import { calendarTexts } from '@/services/events/calendars';
 import type { CalendarFollowTarget, EventCalendar, MyEventCalendars } from '@/services/events/calendars.types';
 import {
   useFollowCalendarTarget,
   useMyEventCalendars,
   useUnfollowCalendarTarget,
 } from '@/services/events/hooks/useEventCalendars';
+
+import { useCalendarNotifications } from './CalendarNotificationsContext';
+import { SubscribedToast } from './SubscribedToast';
 
 /** Whether "mine" follows the target: a city whatever its case, a calendar by its uid. */
 export function isFollowing(mine: MyEventCalendars | undefined, target: CalendarFollowTarget): boolean {
@@ -25,8 +29,8 @@ export function isFollowing(mine: MyEventCalendars | undefined, target: Calendar
 
 /**
  * Follow and unfollow one focus area, city or shared calendar (LAB-3663). Signed out, a press opens the sign-in prompt
- * and follows nothing. A follow shows "You're subscribed to <name>." (no alert promise); a failed call puts the button back
- * and says so.
+ * and follows nothing. A follow shows "You're subscribed to <name>.", and that they will be notified while calendars
+ * notify (LAB-3705); a failed call puts the button back and says so.
  */
 export function useCalendarFollow({
   target,
@@ -46,6 +50,7 @@ export function useCalendarFollow({
 }) {
   const goToLogin = useLoginRedirect();
   const analytics = useEventCalendarsAnalytics();
+  const { toast: notice } = calendarTexts(useCalendarNotifications());
   const { data: mine } = useMyEventCalendars(signedIn);
   const follow = useFollowCalendarTarget();
   const unfollow = useUnfollowCalendarTarget();
@@ -65,12 +70,7 @@ export function useCalendarFollow({
     follow.mutate(
       { target, calendar },
       {
-        onSuccess: () =>
-          toast.success(
-            <>
-              You&apos;re subscribed to <strong>{name}</strong>.
-            </>,
-          ),
+        onSuccess: () => toast.success(<SubscribedToast name={name} notice={notice} />),
         onError,
       },
     );

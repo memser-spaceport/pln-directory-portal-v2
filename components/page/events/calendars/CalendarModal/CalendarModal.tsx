@@ -23,7 +23,7 @@ import {
 } from '@/services/events/calendar-facet-search';
 import { useCalendarModalStore, type CalendarModalState } from '@/services/events/calendar-modal.store';
 import {
-  CALENDAR_SAVES_LINE,
+  calendarTexts,
   calendarUpcoming,
   FOCUS_DESCRIPTIONS,
   hasAnyFilter,
@@ -44,6 +44,8 @@ import {
   useUpdateEventCalendar,
 } from '@/services/events/hooks/useEventCalendars';
 
+import { useCalendarNotifications } from '../CalendarNotificationsContext';
+import { SubscribedToast } from '../SubscribedToast';
 import s from './CalendarModal.module.scss';
 
 /** How many hosts show before "All N hosts" (the prototype's six busiest). */
@@ -143,6 +145,7 @@ export function CalendarModal({
   const analytics = useEventCalendarsAnalytics();
   const create = useCreateEventCalendar();
   const update = useUpdateEventCalendar();
+  const texts = calendarTexts(useCalendarNotifications());
   const pending = create.isPending || update.isPending;
 
   const allHosts = useMemo(() => facetOptions(items, 'host').map((o) => o.value), [items]);
@@ -232,11 +235,7 @@ export function CalendarModal({
             visibility: made.visibility,
             ...filterCounts(made.filters),
           });
-          toast.success(
-            <>
-              You&apos;re subscribed to <strong>{made.name}</strong>.
-            </>,
-          );
+          toast.success(<SubscribedToast name={made.name} notice={texts.toast} />);
           onClose();
         },
         onError,
@@ -318,8 +317,11 @@ export function CalendarModal({
               <h2 id="calendar-modal-title" className={m.title}>
                 {editing ? 'Edit calendar' : 'Create a calendar'}
               </h2>
-              <p className={m.subtitle}>Pick what it shows.</p>
-              <p className={m.subtitle}>{CALENDAR_SAVES_LINE}</p>
+              {texts.modal.map((line) => (
+                <p key={line} className={m.subtitle}>
+                  {line}
+                </p>
+              ))}
             </div>
             <button type="button" className={m.closeButton} onClick={onClose} aria-label="Close">
               <CloseIcon width={20} height={20} color="#0a0c11" />

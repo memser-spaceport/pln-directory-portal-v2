@@ -39,10 +39,10 @@ import { EVENT_CALENDARS_PATH, customCalendarHref, focusAreaCalendarHref } from 
 import { useCalendarModalStore } from '@/services/events/calendar-modal.store';
 import {
   FOCUS_DESCRIPTIONS,
-  FOLLOW_LINE,
   NO_FILTERS,
   calendarEvents,
   calendarNameIsPublic,
+  calendarTexts,
   calendarUpcoming,
   filtersSummary,
   visibilityLabel,
@@ -61,6 +61,7 @@ import { EVENTS_LIST_PATH } from '@/utils/constants';
 
 import { EventCover } from '@/components/page/events/EventCover/EventCover';
 import { formatNextDay } from '../calendarArt';
+import { useCalendarNotifications } from '../CalendarNotificationsContext';
 import { CalendarHeader } from '../CalendarHeader/CalendarHeader';
 import { CalendarFollowButton } from '../FollowButton/CalendarFollowButton';
 import s from './CalendarPage.module.scss';
@@ -117,6 +118,7 @@ export function CalendarPage({
   initialPast?: boolean;
 }) {
   const router = useRouter();
+  const texts = calendarTexts(useCalendarNotifications());
   const queryClient = useQueryClient();
   const analytics = useEventCalendarsAnalytics();
   const eventsAnalytics = useEventsAnalytics();
@@ -366,7 +368,7 @@ export function CalendarPage({
             ]
               .filter(Boolean)
               .join(' · ')}
-            note={calendar?.isOwner ? undefined : FOLLOW_LINE}
+            note={calendar?.isOwner ? undefined : texts.note}
             actions={actions}
           />
           {!result.ok ? (

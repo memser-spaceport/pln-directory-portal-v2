@@ -2,6 +2,7 @@ import React from 'react';
 import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
+import { CalendarNotificationsProvider } from '@/components/page/events/calendars/CalendarNotificationsContext';
 import { CalendarModal, CalendarModalHost } from '@/components/page/events/calendars/CalendarModal/CalendarModal';
 import { allEventsItem as item, namedHosts } from '@/services/events/all-events.fixtures';
 import { useCalendarModalStore, type CalendarModalState } from '@/services/events/calendar-modal.store';
@@ -97,9 +98,14 @@ const NONE: CalendarFilters = { focus: [], city: [], host: [], topic: [] };
 const onClose = jest.fn();
 const onDeleted = jest.fn();
 
+/** The backend's switch (LAB-3751); off unless a test turns it on. */
+let inApp = false;
+
 function open(state: CalendarModalState) {
   return render(
-    <CalendarModal state={state} items={ITEMS} todayIso="2030-12-01" onClose={onClose} onDeleted={onDeleted} />,
+    <CalendarNotificationsProvider value={{ inApp, email: false }}>
+      <CalendarModal state={state} items={ITEMS} todayIso="2030-12-01" onClose={onClose} onDeleted={onDeleted} />
+    </CalendarNotificationsProvider>,
   );
 }
 const create = (initial = NONE) => open({ mode: 'create', initial, source: 'chips' });
@@ -113,12 +119,43 @@ const settle = () => act(async () => {});
 beforeEach(() => {
   jest.clearAllMocks();
   api.pending = false;
+  inApp = false;
   useCalendarModalStore.setState({ modal: null });
 });
 
 // LAB-3714: "Your calendars" lists calendars, not events, and nothing emails about them.
 const SAVES_LINE =
   "Saves these filters as a calendar in Your calendars. Open it to see matching events. You won't get emails about new ones.";
+
+describe('notifications on (LAB-3705)', () => {
+  beforeEach(() => {
+    inApp = true;
+  });
+  const lines = () =>
+    Array.from(screen.getByRole('heading', { level: 2 }).parentElement?.querySelectorAll('p') ?? []).map(
+      (p) => p.textContent,
+    );
+
+  it.each([
+    ['Create a calendar', { mode: 'create', initial: NONE, source: 'chips' }],
+    ['Edit calendar', { mode: 'edit', calendar: calendar({}) }],
+  ] as [string, CalendarModalState][])('%s says the member gets notified, and nothing of emails', (title, state) => {
+    open(state);
+    expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+    expect(lines()).toEqual(['Pick what it shows. You’ll get notified about its new events and changes.']);
+    expect(dialog().textContent).not.toMatch(/email/i);
+  });
+
+  it('created, the toast says so too', async () => {
+    api.create.mockResolvedValue(calendar({ name: 'Neuro' }));
+    create({ ...NONE, focus: ['FA4'] });
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Neuro' } });
+    fireEvent.click(primary('Create calendar'));
+    await settle();
+    const { container } = render(<div>{toast.success.mock.calls[0][0]}</div>);
+    expect(container.textContent).toBe("You're subscribed to Neuro. You'll get notified about new events and changes.");
+  });
+});
 
 it('Edit says what a calendar does too', () => {
   open({ mode: 'edit', calendar: calendar({}) });

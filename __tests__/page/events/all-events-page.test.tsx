@@ -727,7 +727,7 @@ describe('the Schedule view (LAB-3665)', () => {
 
   it('shares and embeds `view=schedule` from a link that still says `view=calendar`', async () => {
     renderPage({}, '/events/all?view=calendar&cal=month&city=Lisbon');
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }));
     await act(async () => {
       fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }));
     });
@@ -837,7 +837,6 @@ describe('Near you (LAB-3540 section 0.1)', () => {
   it('shows a chosen city as its pressed location pill in Calendar, where the city header does not show (LAB-3576)', () => {
     renderPage(signedIn('Lisbon'), '/events/all?view=schedule&city=Dubai');
     expect(screen.queryByRole('heading', { name: 'Dubai' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Remove filter Dubai' })).toBeNull();
     const location = screen.getByRole('group', { name: 'Location' });
     expect(within(location).getByRole('button', { name: /^Dubai/, pressed: true })).toBeInTheDocument();
   });
@@ -944,10 +943,9 @@ describe('filters', () => {
     expect(within(rail).queryByText('Free')).toBeNull();
   });
 
-  it('a focus area shows as its pressed pill, not a chip, and the link keeps the code (LAB-3404, LAB-3540)', () => {
+  it('a focus area shows as its pressed pill, by name, and the link keeps the code (LAB-3404, LAB-3540)', () => {
     renderPage({}, '/events/all?focus=FA4');
     fireEvent.click(filtersDoor());
-    expect(screen.queryByRole('button', { name: 'Remove filter Neurotech' })).toBeNull();
     const pills = screen.getByRole('group', { name: 'Focus areas' });
     fireEvent.click(within(pills).getByRole('button', { name: /^Neurotech/, pressed: true }));
     expect(storeParams().get('focus')).toBeNull();
@@ -968,10 +966,9 @@ describe('filters', () => {
     expect(within(filtersDoor()).getByText('2')).toBeInTheDocument();
   });
 
-  it('"More filters" counts what the pill rows do not show, on the toolbar and the phone bar alike (LAB-3576)', () => {
+  it('"More filters" counts neither Focus area nor City, in the filter row and the phone bar alike (LAB-3576)', () => {
     renderPage({}, '/events/all?mode=Hybrid&city=Dubai|Lisbon&focus=FA4');
     expect(filtersDoor()).toHaveTextContent('More filters1');
-    expect(screen.queryByRole('button', { name: /^Remove filter (Dubai|Lisbon|Neurotech)/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Remove filter Hybrid' })).toBeInTheDocument();
   });
 
@@ -993,15 +990,20 @@ describe('filters', () => {
     expect(storeParams().get('city')).toBe('Dubai');
     expect(analytics.onEventsCitySelected).toHaveBeenCalledWith({ city: 'Dubai', from: 'pill' });
     expect(toolbarCount()).toBe('Live & upcoming 1');
-    // A city picked from a pill is no chip and no "More filters" count.
-    expect(screen.queryByRole('button', { name: 'Remove filter Dubai' })).toBeNull();
+    // A city picked from a pill is no "More filters" count.
     expect(within(filtersDoor()).queryByText('1')).toBeNull();
   });
 
-  it('the chips show only what the pill rows do not: ?focus=FA4&city=Lisbon&mode=Online (LAB-3576)', () => {
+  it('every applied filter is a chip; focus areas and cities from 1024px only: ?focus=FA4&city=Lisbon&mode=Online (LAB-3750)', () => {
     renderPage({}, '/events/all?focus=FA4&city=Lisbon&mode=Online');
-    const chips = screen.getAllByRole('button', { name: /^Remove filter/ }).map((b) => b.getAttribute('aria-label'));
-    expect(chips).toEqual(['Remove filter Online']);
+    const chips = screen.getAllByRole('button', { name: /^Remove filter/ });
+    // `.wideOnly` is what hides them below 1024px, where their pill rows show them.
+    expect(chips.map((b) => [b.textContent, b.classList.contains('wideOnly')])).toEqual([
+      ['Neurotech', true],
+      ['Lisbon', true],
+      ['Online', false],
+    ]);
+    expect(screen.getByRole('group', { name: 'Applied filters' })).not.toHaveClass('wideOnly');
     expect(within(filtersDoor()).getByText('1')).toBeInTheDocument();
     // The rail's City follows the pill.
     expect(within(openRail()).getByRole('checkbox', { name: /Lisbon/ })).toBeChecked();
@@ -1012,6 +1014,192 @@ describe('filters', () => {
     expect(screen.queryByTestId('events-sticky-controls')).toBeNull();
     expect(screen.queryByRole('group', { name: 'Location' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Submit an event' })).toBeNull();
+  });
+
+  describe('the one filter row (LAB-3750)', () => {
+    const row = () => screen.getByTestId('events-filter-row');
+    const picker = () => within(row()).getByRole('button', { name: /^Location:/ });
+    const option = (name: RegExp | string) => screen.getByRole('option', { name });
+    const chipRow = () => screen.queryByRole('group', { name: 'Applied filters' });
+
+    it('has the picker, the four areas with counts and More filters last, and no "All" pill', () => {
+      renderPage();
+      expect(
+        within(row())
+          .getAllByRole('button')
+          .map((b) => b.textContent),
+      ).toEqual([
+        'Anywhere',
+        'Digital Human Rights 0',
+        'Economies & Governance 0',
+        'AI & Robotics 0',
+        'Neurotech 0',
+        'More filters',
+      ]);
+      // More filters left the toolbar for this row; Share is by the title too (the toolbar's is for below 1024px).
+      const toolbar = document.querySelector('[data-events-toolbar]') as HTMLElement;
+      expect(within(toolbar).queryByRole('button', { name: /More filters/ })).toBeNull();
+      expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' })).toBeInTheDocument();
+    });
+
+    it('"Anywhere" counts every event of the tab, online ones too and whatever is filtered', () => {
+      renderPage({}, '/events/all?mode=Hybrid');
+      expect(toolbarCount()).toBe('Live & upcoming 1');
+      fireEvent.click(picker());
+      // 11 events, one of them online with no city.
+      expect(option(/^Anywhere/)).toHaveTextContent('Anywhere 11');
+      expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+        'Anywhere 11',
+        'Lisbon 4',
+        'Bangalore 1',
+        'Berlin 1',
+        'Denver 1',
+        'Dubai 1',
+        'Paris 1',
+        'Tokyo 1',
+      ]);
+    });
+
+    it("a ticked city is the City filter: the address, the pills, the chip, and the pill rows' two events", () => {
+      renderPage();
+      fireEvent.click(picker());
+      fireEvent.click(option(/^Dubai/));
+      expect(storeParams().get('city')).toBe('Dubai');
+      expect(toolbarCount()).toBe('Live & upcoming 1');
+      expect(analytics.onEventsCitySelected.mock.calls).toEqual([[{ city: 'Dubai', from: 'pill' }]]);
+      expect(screen.getByRole('button', { name: 'Remove filter Dubai' })).toBeInTheDocument();
+      // It stays open for a second one, which is no single city: no second event.
+      fireEvent.click(option(/^Paris/));
+      expect(storeParams().get('city')).toBe('Dubai|Paris');
+      expect(picker()).toHaveTextContent('Dubai +1');
+      expect(analytics.onEventsCitySelected).toHaveBeenCalledTimes(1);
+      act(() => void jest.advanceTimersByTime(300));
+      expect(analytics.onEventsFiltersApplied.mock.calls).toEqual([[{ key: 'city', values: ['Dubai', 'Paris'] }]]);
+    });
+
+    it('typing in the city search filters nothing and records nothing', () => {
+      renderPage();
+      fireEvent.click(picker());
+      fireEvent.change(screen.getByRole('combobox', { name: 'Search by your city' }), { target: { value: 'dub' } });
+      act(() => void jest.advanceTimersByTime(1000));
+      expect(storeParams().toString()).toBe('');
+      expect(toolbarCount()).toBe('Live & upcoming 11');
+      expect(analytics.onEventsFiltersApplied).not.toHaveBeenCalled();
+      expect(analytics.onEventsCitySelected).not.toHaveBeenCalled();
+    });
+
+    it('a focus area alone has its chip and "Clear all", from 1024px only, and they undo it', () => {
+      renderPage({}, '/events/all?view=schedule');
+      expect(chipRow()).toBeNull();
+      const area = within(row()).getByRole('button', { name: /^Neurotech/ });
+      fireEvent.click(area);
+      expect(storeParams().get('focus')).toBe('FA4');
+      expect(area).toHaveAttribute('aria-pressed', 'true');
+      // Below 1024px the row hides whole: the pill rows' "All" pills undo a pick there.
+      expect(chipRow()).toHaveClass('wideOnly');
+      fireEvent.click(screen.getByRole('button', { name: 'Remove filter Neurotech' }));
+      expect(storeParams().get('focus')).toBeNull();
+      expect(chipRow()).toBeNull();
+      fireEvent.click(area);
+      fireEvent.click(within(chipRow()!).getByRole('button', { name: 'Clear all' }));
+      expect(storeParams().toString()).toBe('view=schedule');
+    });
+
+    describe('Share below 1024px, in the toolbar as before', () => {
+      const toolbarShare = () =>
+        within(document.querySelector('[data-events-toolbar]') as HTMLElement).getByRole('button', { name: 'Share' });
+
+      it('is one of two, the other by the title; the stylesheet shows one', () => {
+        renderPage();
+        expect(screen.getAllByRole('button', { name: 'Share' })).toHaveLength(2);
+        expect(toolbarShare().closest('.toolbarShare')).not.toBeNull();
+        expect(toolbarShare().closest('.headerShare')).toBeNull();
+      });
+
+      it('says what the link opens, and gets the focus back from the Embed dialog it opened', () => {
+        renderPage({}, '/events/all?mode=Hybrid');
+        fireEvent.click(toolbarShare());
+        expect(screen.getByText(/^Opens the/)).toHaveTextContent('Opens the List view, filtered to Hybrid.');
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Embed on a website' }));
+        act(() => void jest.advanceTimersByTime(500));
+        expect(screen.getByRole('dialog', { name: 'Embed these events' })).toBeInTheDocument();
+        fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+        act(() => void jest.advanceTimersByTime(500));
+        expect(toolbarShare()).toHaveFocus();
+      });
+    });
+
+    describe('short of room', () => {
+      const areas = () => within(row()).getByRole('group', { name: 'Focus area' });
+      const fades = () => ['--fade-left', '--fade-right'].map((side) => areas().style.getPropertyValue(side));
+      const size = (scrollWidth: number, clientWidth: number) => {
+        Object.defineProperty(areas(), 'scrollWidth', { configurable: true, value: scrollWidth });
+        Object.defineProperty(areas(), 'clientWidth', { configurable: true, value: clientWidth });
+      };
+
+      it('the areas fade only at a side with more to show', () => {
+        renderPage();
+        expect(fades()).toEqual(['0px', '0px']);
+        size(700, 330);
+        // Opening the filter rail takes the room: no window resize tells it.
+        fireEvent.click(filtersDoor());
+        expect(fades()).toEqual(['0px', '20px']);
+        areas().scrollLeft = 100;
+        fireEvent.scroll(areas());
+        expect(fades()).toEqual(['20px', '20px']);
+        areas().scrollLeft = 370;
+        fireEvent.scroll(areas());
+        expect(fades()).toEqual(['20px', '0px']);
+        size(700, 700);
+        areas().scrollLeft = 0;
+        fireEvent(window, new Event('resize'));
+        expect(fades()).toEqual(['0px', '0px']);
+      });
+    });
+
+    it('an area the keyboard reaches scrolls into view; one a mouse presses stays under the pointer', () => {
+      renderPage();
+      const area = within(row()).getByRole('button', { name: /^Neurotech/ });
+      const real = Element.prototype.scrollIntoView;
+      const scrollIntoView = jest.fn();
+      Element.prototype.scrollIntoView = scrollIntoView;
+      const matches = jest.spyOn(area, 'matches');
+      try {
+        matches.mockReturnValue(false);
+        fireEvent.focus(area);
+        expect(scrollIntoView).not.toHaveBeenCalled();
+        matches.mockReturnValue(true);
+        fireEvent.focus(area);
+        expect(matches).toHaveBeenLastCalledWith(':focus-visible');
+        expect(scrollIntoView.mock.contexts).toEqual([area]);
+        expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+      } finally {
+        Element.prototype.scrollIntoView = real;
+      }
+    });
+
+    it('has no Share while the events failed to load', () => {
+      renderPage({ result: { ok: false } as AllEventsPageProps['result'] });
+      expect(screen.getByRole('heading', { level: 1, name: 'Events' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
+    });
+
+    it('signed out the header holds Share alone, hidden with its column below 1024px; My Submissions keeps it', () => {
+      const out = renderPage();
+      const actions = () =>
+        within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }).closest('.headerActions');
+      expect(
+        within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }).closest('.headerShare'),
+      ).not.toBeNull();
+      expect(actions()).toHaveClass('headerActionsWide');
+      out.unmount();
+      renderPage({ ...signedIn('Lisbon'), submitInApp: true });
+      expect(actions()).not.toHaveClass('headerActionsWide');
+      const mine = screen.getByRole('link', { name: 'My Submissions' });
+      expect(
+        mine.compareDocumentPosition(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' })),
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
   });
 
   it('starts with the rail closed; "More filters" opens it (LAB-3576)', () => {
@@ -1313,7 +1501,7 @@ describe('Embed dialog (LAB-3352, LAB-3365)', () => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
   });
   // Embed is in the Share menu since LAB-3540 (section 0.2).
-  const shareBtn = () => screen.getByRole('button', { name: 'Share' });
+  const shareBtn = () => within(screen.getByRole('banner')).getByRole('button', { name: 'Share' });
   const dialog = () => screen.getByRole('dialog', { name: 'Embed these events' });
   const openDialog = () => {
     fireEvent.click(shareBtn());
@@ -1326,10 +1514,9 @@ describe('Embed dialog (LAB-3352, LAB-3365)', () => {
   const press = (name: string) => act(async () => fireEvent.click(within(dialog()).getByRole('button', { name })));
   const copiedUrl = () => new URL(writeText.mock.calls[0][0]);
 
-  it('sits after the List / Calendar / Map switch (Polina, 2026-11-20), as Share', () => {
+  it('sits by the title, as Share (LAB-3750)', () => {
     renderPage();
-    const tablist = screen.getByRole('tablist', { name: 'View' });
-    expect(tablist.compareDocumentPosition(shareBtn()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('banner')).toContainElement(shareBtn());
   });
 
   it('opens the dialog instead of copying', () => {
@@ -1828,12 +2015,13 @@ describe('LAB-3540', () => {
       expect(shown()).toEqual(['both']);
     });
 
-    it('AC3: the pills sit in the sticky controls with the toolbar and the Filters bar', () => {
+    it('AC3: the pills sit in the sticky controls with the toolbar and the Filters bar; Share does not (LAB-3750)', () => {
       renderFocus();
       const controls = screen.getByTestId('events-sticky-controls');
       expect(controls).toContainElement(pills());
       expect(controls).toContainElement(screen.getByRole('tablist', { name: 'When' }));
-      expect(controls).toContainElement(screen.getByRole('button', { name: 'Share' }));
+      expect(controls).toContainElement(screen.getByTestId('events-filter-row'));
+      expect(controls).not.toContainElement(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }));
     });
   });
 
@@ -1892,7 +2080,7 @@ describe('LAB-3540', () => {
       ['signed in', signedIn('Lisbon')],
     ])('copies this view with its filters, %s, and says "Link copied"', async (_who, over) => {
       renderFocus('/events/all?view=schedule&cal=month&focus=FA3&month=2031-01&event=ai1', over);
-      fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+      fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }));
       expect(screen.getByText('Share this view')).toBeInTheDocument();
       await act(async () => {
         fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }));
@@ -1908,7 +2096,7 @@ describe('LAB-3540', () => {
     it('keeps "Events I\'m going to" for a signed-in member, which the Embed link drops', async () => {
       going.uids = ['ai1'];
       renderFocus('/events/all?going=true&focus=FA3', signedIn('Lisbon'));
-      fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+      fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }));
       await act(async () => {
         fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }));
       });
@@ -1918,7 +2106,7 @@ describe('LAB-3540', () => {
     describe('the summary under "Share this view" (LAB-3569)', () => {
       const openShare = (url: string, member?: ReturnType<typeof signedIn>) => {
         renderFocus(url, member);
-        fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+        fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }));
         return screen.getByText(/^Opens the/);
       };
       // The words in dark text: the nodes that carry the `summaryKey` class.
@@ -2015,7 +2203,9 @@ describe('the share tip', () => {
   const pill = (group: string, name: RegExp) =>
     fireEvent.click(within(screen.getByRole('group', { name: group })).getByRole('button', { name }));
   const neurotech = () => pill('Focus areas', /^Neurotech/);
-  const share = () => screen.getByRole('button', { name: 'Share' });
+  const share = () => within(screen.getByRole('banner')).getByRole('button', { name: 'Share' });
+  const toolbarShare = () =>
+    within(document.querySelector('[data-events-toolbar]') as HTMLElement).getByRole('button', { name: 'Share' });
   // Radix measures the tip's arrow with a ResizeObserver, which jsdom lacks.
   const hadResizeObserver = 'ResizeObserver' in global;
   beforeAll(() => {
@@ -2037,7 +2227,22 @@ describe('the share tip', () => {
     media.wide = wide;
     act(() => media.listeners.forEach((listener) => listener()));
   };
+  // Where Share sits (jsdom lays nothing out): by the title, under the 80px site header, until a test scrolls it away.
+  const at = { top: 150 };
+  let rect: jest.SpyInstance;
+  const scrollTo = (top: number) => {
+    at.top = top;
+    // As the page scrolls: in <body>, whose scroll events do not bubble to the window.
+    act(() => void document.body.dispatchEvent(new Event('scroll')));
+  };
   beforeEach(() => {
+    at.top = 150;
+    rect = jest
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(
+        () =>
+          ({ x: 0, y: at.top, left: 0, right: 87, width: 87, height: 32, top: at.top, bottom: at.top + 32 }) as DOMRect,
+      );
     shareTip.startsOpen = true;
     media.wide = true;
     media.listeners.clear();
@@ -2057,6 +2262,36 @@ describe('the share tip', () => {
   });
   afterEach(() => {
     window.matchMedia = realMatchMedia;
+    rect.mockRestore();
+  });
+
+  it('waits for the location menu, whose Escape does not dismiss it (LAB-3750)', () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /^Location:/ }));
+    fireEvent.click(screen.getByRole('option', { name: /^Dubai/ }));
+    expect(gotIt()).toBeNull();
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Search by your city' }), { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(mockShareTipDismiss).not.toHaveBeenCalled();
+    expect(gotIt()).toBeInTheDocument();
+  });
+
+  it('waits while Share is scrolled out of view, unseen, and shows once it is back (LAB-3750)', () => {
+    renderPage();
+    scrollTo(-600);
+    neurotech();
+    expect(gotIt()).toBeNull();
+    // Half under the site header is not on screen.
+    scrollTo(70);
+    expect(gotIt()).toBeNull();
+    scrollTo(80);
+    expect(gotIt()).toBeInTheDocument();
+    scrollTo(-600);
+    expect(gotIt()).toBeNull();
+    expect(mockShareTipDismiss).not.toHaveBeenCalled();
+    scrollTo(150);
+    fireEvent.click(gotIt()!);
+    expect(mockShareTipDismiss).toHaveBeenCalledTimes(1);
   });
 
   it('shows after the first filter is applied, pointing at Share, under its own key', () => {
@@ -2202,8 +2437,8 @@ describe('the share tip', () => {
     renderPage();
     neurotech();
     expect(gotIt()).toBeNull();
-    // Opening Share there (as the dev build's stray Share allows) writes no flag.
-    fireEvent.click(share());
+    // Opening Share there, in the toolbar, writes no flag.
+    fireEvent.click(toolbarShare());
     expect(mockShareTipDismiss).not.toHaveBeenCalled();
     fireEvent.keyDown(document.body, { key: 'Escape' });
     setWide(true);

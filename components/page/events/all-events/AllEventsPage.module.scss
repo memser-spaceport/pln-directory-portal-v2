@@ -140,9 +140,17 @@
     padding-top: 20px;
     padding-bottom: 20px;
   }
+
+  // Beside the open filter rail there is no room for the description and My Submissions with Share: the description
+  // wraps, and the two stay at the right (LAB-3750).
+  @include media.breakpoint-1024 {
+    flex-wrap: nowrap;
+  }
 }
 
 .headerText {
+  min-width: 0;
+
   @include media.mobile-only {
     display: contents;
   }
@@ -213,6 +221,35 @@
   display: flex;
   align-items: center;
   gap: 16px;
+
+  @include media.breakpoint-1024 {
+    flex: none;
+  }
+}
+
+/* Share by the title from 1024px (LAB-3750, the prototype's `.headerShare`), and in the toolbar below it, as before. Both
+   are in the page, so the server's HTML is right at every width, and one is hidden, from assistive technology too. */
+.headerShare {
+  display: contents;
+
+  @media (max-width: 1023px) {
+    display: none;
+  }
+}
+
+.toolbarShare {
+  display: contents;
+
+  @include media.breakpoint-1024 {
+    display: none;
+  }
+}
+
+/* Nothing but Share in it: no empty column beside the title below 1024px. */
+.headerActionsWide {
+  @media (max-width: 1023px) {
+    display: none;
+  }
 }
 
 .textLink {
@@ -353,13 +390,14 @@
 
 /* ---------- Toolbar ---------- */
 
-/* The sticky head (LAB-3576, the prototype of 2026-12-08): the toolbar, the Filters bar (below 1024px), the focus area
-   pills and the location pills stick under the site header as one block, so the quick filters and "Submit an event"
-   stay in reach. On the head's white, full width: a full-width ::before behind the content carries the white and, once
-   the block floats, its drop; ::after is the hairline that closes the band. Its height changes (rows wrap), so the page
-   measures it into `--events-stuck`, its resting bottom, where the date labels and the side calendar stick. From 1024px
-   `top` is the site header's height. Below it the page sets `top` (useStickyHead): the When tabs slide under the site
-   header, and while the visitor scrolls down the block slides further up so only the Filters bar stays. */
+/* The sticky head (LAB-3576, the prototype of 2026-12-08): the toolbar and the filter row (LAB-3750; below 1024px the
+   Filters bar, the focus area pills and the location pills instead) stick under the site header as one block, so the
+   quick filters and "Submit an event" stay in reach. On the head's white, full width: a full-width ::before behind
+   the content carries the white and, once the block floats, its drop; ::after is the hairline that closes the band.
+   Its height changes (rows wrap), so the page measures it into `--events-stuck`, its resting bottom, where the date
+   labels and the side calendar stick. From 1024px `top` is the site header's height. Below it the page sets `top`
+   (useStickyHead): the When tabs slide under the site header, and while the visitor scrolls down the block slides
+   further up so only the Filters bar stays. */
 .controls {
   position: sticky;
   top: var(--app-header-height, 80px);
@@ -422,7 +460,7 @@
   box-shadow: 0 10px 12px -10px rgba(14, 15, 17, 0.16);
 }
 
-// The When tabs, Past's year and, from 1024px, More filters, the view switch, Share and Submit: the top row of
+// The When tabs, Past's year and, from 1024px, the view switch and Submit: the top row of
 // `.controls`. The tabs sit on its bottom hairline (their underline replaces it under the active tab); the controls
 // on the right ride 8px above it. Phones: the tabs carry their own hairline.
 .toolbar {
@@ -443,7 +481,7 @@
 
 /* The When switch and Past's year: as tall as the switch, and wide enough for the switch with a year beside it, so the
    bar is the same on every tab and in every view (LAB-3418; Calendar has the switch too since LAB-3460). On phones it fills
-   the row, with a second one under it for the year and Embed. */
+   the row, with a second one under it for the year and Share. */
 .toolbarStart {
   display: flex;
   align-items: flex-end;
@@ -460,7 +498,7 @@
   }
 }
 
-/* From 1024px: More filters, the view switch, Share and "Submit an event", 8px above the hairline. */
+/* From 1024px: the view switch and "Submit an event", 8px above the hairline. Below it: Share. */
 .toolbarActions {
   display: flex;
   align-items: center;
@@ -498,8 +536,7 @@
 
 .toolbarEnd {
   /* Under 1024px the MobileFilterWrapper bar carries both Filters and View. No padding of its own: `.toolbarActions`
-     around it keeps all its controls 8px above the hairline, so More filters and the views line up with Share and
-     "Submit an event". */
+     around it keeps all its controls 8px above the hairline, so the views line up with "Submit an event". */
   display: none;
   align-items: center;
   gap: 8px;
@@ -762,7 +799,8 @@
   }
 }
 
-/* The focus area pills, then the location pills 8px under them: one block of quick filters. */
+/* Below 1024px: the focus area pills, then the location pills 8px under them, one block of quick filters. From 1024px
+   the one filter row (FilterRow, LAB-3750) takes their place. */
 .pillRows {
   display: flex;
   flex-direction: column;
@@ -770,6 +808,10 @@
 
   @media (max-width: 1023px) {
     margin-top: 12px;
+  }
+
+  @include media.breakpoint-1024 {
+    display: none;
   }
 
   // A 44px hit area round each pill on touch screens (the prototype's review fix 2): the rows step apart so the areas
@@ -818,6 +860,14 @@
 
   &:hover .chipX {
     color: currentColor;
+  }
+}
+
+/* A focus area's or city's chip, and the row while it has no other (LAB-3750): from 1024px only, as the pill rows show
+   both below it. Doubled: it beats `.chip` and `.chips`. */
+.wideOnly.wideOnly {
+  @media (max-width: 1023px) {
+    display: none;
   }
 }
 

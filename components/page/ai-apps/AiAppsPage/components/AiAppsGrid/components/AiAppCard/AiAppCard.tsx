@@ -12,9 +12,11 @@ import {
   aiAppStatusLabel,
   aiAppTarget,
   deployFailureKind,
+  getAiAppOwners,
   hasPrd,
   isPrivateAiApp,
 } from '@/services/ai-apps/ai-apps.service';
+import { AvatarGroup } from '@/components/core/UpdatesPanel/NotificationItem/components/AttendeesRow/components/AvatarGroup/AvatarGroup';
 import { formatAiAppDate, formatCount } from '@/utils/ai-apps.utils';
 import { DetailsItem } from '@/components/core/UpdatesPanel/NotificationItem/components/NotificationFooter/components/DetailsItem';
 import nf from '@/components/core/UpdatesPanel/NotificationItem/components/NotificationFooter/NotificationFooter.module.scss';
@@ -48,9 +50,11 @@ export function AiAppCard(props: Props) {
   const { app, onSelect, canManage, onEdit, onAccess, onDeployment, onDelete, onLogs, onViewDetails } = props;
   const analytics = useAiAppsAnalytics();
 
-  const handleAuthorClick = (e: MouseEvent) => {
+  const owners = getAiAppOwners(app);
+
+  const handleAuthorClick = (e: MouseEvent, owner: { uid: string; name: string }) => {
     if (onSelect) e.stopPropagation();
-    analytics.onAuthorClicked(app.uid, app.member.uid, app.member.name);
+    analytics.onAuthorClicked(app.uid, owner.uid, owner.name);
   };
 
   const handleCardClick = () => {
@@ -147,25 +151,69 @@ export function AiAppCard(props: Props) {
       {metricsRow}
       <div className={s.footer}>
         <div className={s.author}>
-          <img
-            className={s.avatar}
-            src={app.member.image || getDefaultAvatar(app.member.name)}
-            alt=""
-            width={20}
-            height={20}
-          />
+          {owners.length > 1 ? (
+            <AvatarGroup
+              attendees={owners.map((owner) => ({ uid: owner.uid, picture: owner.image ?? undefined }))}
+              classes={{ root: s.avatarGroup }}
+            />
+          ) : (
+            <img
+              className={s.avatar}
+              src={(owners[0] ?? app.member).image || getDefaultAvatar((owners[0] ?? app.member).name)}
+              alt=""
+              width={20}
+              height={20}
+            />
+          )}
           <div className={s.authorText}>
             <p className={s.authorLine}>
               <span className={s.creatorTitle}>by</span>{' '}
-              <Link
-                href={`/members/${app.member.uid}`}
-                className={s.creatorLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={handleAuthorClick}
-              >
-                {app.member.name}
-              </Link>
+              {owners.length <= 1 ? (
+                <Link
+                  href={`/members/${(owners[0] ?? app.member).uid}`}
+                  className={s.creatorLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => handleAuthorClick(e, owners[0] ?? app.member)}
+                >
+                  {(owners[0] ?? app.member).name}
+                </Link>
+              ) : owners.length === 2 ? (
+                <>
+                  <Link
+                    href={`/members/${owners[0].uid}`}
+                    className={s.creatorLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => handleAuthorClick(e, owners[0])}
+                  >
+                    {owners[0].name}
+                  </Link>
+                  {' and '}
+                  <Link
+                    href={`/members/${owners[1].uid}`}
+                    className={s.creatorLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => handleAuthorClick(e, owners[1])}
+                  >
+                    {owners[1].name}
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href={`/members/${owners[0].uid}`}
+                    className={s.creatorLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => handleAuthorClick(e, owners[0])}
+                  >
+                    {owners[0].name}
+                  </Link>
+                  {` +${owners.length - 1}`}
+                </>
+              )}
             </p>
             <p className={s.deployed}>Last updated {formatAiAppDate(app.updatedAt)}</p>
           </div>

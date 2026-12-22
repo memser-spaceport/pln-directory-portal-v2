@@ -15,6 +15,8 @@ import {
   aiAppTarget,
   checkAiAppLive,
   deployFailureKind,
+  formatAiAppOwnerNames,
+  getAiAppOwners,
   hasPrd,
   isPrivateAiApp,
   recordAiAppView,
@@ -582,8 +584,8 @@ export function AiAppDetailPage(props: Props) {
           ) : (
             <p className={s.setupInfo}>
               {deployFailed
-                ? `The last deploy of this app failed. Only ${app.member?.name ?? 'its creator'} or an admin can retry it.`
-                : `This app is not deployed yet. Only ${app.member?.name ?? 'its creator'} can provide the required values and deploy it.`}
+                ? `The last deploy of this app failed. Only ${formatAiAppOwnerNames(getAiAppOwners(app))} or an admin can retry it.`
+                : `This app is not deployed yet. Only ${formatAiAppOwnerNames(getAiAppOwners(app))} can provide the required values and deploy it.`}
             </p>
           )}
         </div>

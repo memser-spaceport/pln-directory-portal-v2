@@ -5,6 +5,8 @@ import type {
   CalendarFollowTarget,
   CreateEventCalendarBody,
   EventCalendar,
+  EventFacet,
+  EventFacets,
   MyEventCalendars,
   UpdateEventCalendarBody,
 } from './calendars.types';
@@ -63,6 +65,29 @@ export function getMyEventCalendars(): Promise<MyEventCalendars> {
 /** One calendar. 404: unknown, or Private and not yours; 401: Members and signed out. */
 export function getEventCalendar(uid: string, { signedIn }: { signedIn: boolean }): Promise<EventCalendar> {
   return send<EventCalendar>(`${base()}/calendars/${encodeURIComponent(uid)}`, { method: 'GET' }, signedIn);
+}
+
+/** One list of the facets answer: names with a count; anything else in it is dropped. Null when it is not a list. */
+function toFacets(value: unknown): EventFacet[] | null {
+  if (!Array.isArray(value)) return null;
+  return value.flatMap((entry) => {
+    const { name, count } = (entry ?? {}) as Record<string, unknown>;
+    return typeof name === 'string' && name.trim() && typeof count === 'number' ? [{ name: name.trim(), count }] : [];
+  });
+}
+
+/**
+ * Every city and host of a visible event, past ones too (LAB-3712). Needs a signed-in member. A backend without the
+ * endpoint reads "facets" as an event's uid and answers 404; an answer without both lists is a failure too.
+ */
+export async function getEventFacets(): Promise<EventFacets> {
+  const body = await send<Partial<Record<keyof EventFacets, unknown>> | null>(`${base()}/events/facets`, {
+    method: 'GET',
+  });
+  const cities = toFacets(body?.cities);
+  const hosts = toFacets(body?.hosts);
+  if (!cities || !hosts) throw new CalendarApiError(200, null);
+  return { cities, hosts };
 }
 
 export function createEventCalendar(body: CreateEventCalendarBody): Promise<EventCalendar> {

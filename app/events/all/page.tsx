@@ -22,7 +22,7 @@ const LEDE_COUNTS_WAIT_MS = 1000;
 /**
  * The lede's "run by N teams and N people" (LAB-3654): the tiles' cached copy, public, so the same for everyone. It only
  * decorates the header, so a slow, hung or failing read never holds the page: after LEDE_COUNTS_WAIT_MS, or on any
- * error, the page gets null and the sentence ends after "office hours". The cached read is not cancelled: it keeps
+ * error, the page gets null and the sentence ends after "workshops". The cached read is not cancelled: it keeps
  * running and still fills the `unstable_cache` entry, so the next request has the counts at once.
  */
 function readLedeCounts(): Promise<ContributorCounts | null> {

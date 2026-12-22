@@ -4,6 +4,7 @@ import {
   deleteEventCalendar,
   followCalendarTarget,
   getEventCalendar,
+  getEventFacets,
   getMyEventCalendars,
   unfollowCalendarTarget,
   updateEventCalendar,
@@ -54,6 +55,34 @@ describe('calendars service', () => {
     await getEventCalendar('c1', { signedIn: true });
     expect(call(0)).toMatchObject({ url: '/v1/irl/calendars/c%2F1', method: 'GET', withToken: false });
     expect(call(1)).toMatchObject({ url: '/v1/irl/calendars/c1', method: 'GET', withToken: true });
+  });
+
+  describe('the cities and hosts for the calendar modal (LAB-3713)', () => {
+    it('reads them with the token, and drops what is not a name with a count', async () => {
+      respond({
+        cities: [{ name: ' lisbon ', count: 4 }, { name: '', count: 1 }, { name: 'Oslo' }, null, 'Rome'],
+        hosts: [{ name: 'Annex Labs', count: 1, extra: true }],
+      });
+      await expect(getEventFacets()).resolves.toEqual({
+        cities: [{ name: 'lisbon', count: 4 }],
+        hosts: [{ name: 'Annex Labs', count: 1 }],
+      });
+      expect(call()).toMatchObject({ url: '/v1/irl/events/facets', method: 'GET', withToken: true });
+    });
+
+    it('fails on a backend without the endpoint, which answers 404', async () => {
+      respond({ message: 'Event not found' }, { ok: false, status: 404 });
+      await expect(getEventFacets()).rejects.toMatchObject({ status: 404 });
+    });
+
+    it.each([
+      ['an event', { uid: 'facets', name: 'An event' }],
+      ['one list', { cities: [] }],
+      ['no body', null],
+    ])('fails on an answer of another shape: %s', async (_name, body) => {
+      respond(body);
+      await expect(getEventFacets()).rejects.toBeInstanceOf(CalendarApiError);
+    });
   });
 
   it('creates with POST and a JSON body and content type', async () => {

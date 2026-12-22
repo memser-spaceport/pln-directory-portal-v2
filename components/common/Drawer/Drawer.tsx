@@ -119,6 +119,7 @@ export function Drawer(props: PropsWithChildren<DrawerProps>) {
         // The overlay holds the page's dim and the panel side by side: only the dim fades, so the panel is never
         // see-through while it slides (LAB-3649).
         <motion.div
+          data-dialog-layer
           className={s.overlay}
           onClick={handleOverlayClick}
           exit={passThroughOnExit ? { pointerEvents: 'none', transition: exit } : undefined}

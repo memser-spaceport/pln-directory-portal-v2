@@ -73,7 +73,7 @@ export function knownValues(facet: SearchFacet, items: AllEventsItem[], listed: 
 }
 
 /** Lower case without accents, so "sao" finds "São Paulo". For finding only: a saved name is matched as it is. */
-const fold = (text: string) => text.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+export const fold = (text: string) => text.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 
 /** How well a name matches: 0 the same, 1 starts with the text, 2 a word starts with it, 3 holds it; null: no match. */
 function matchRank(name: string, text: string): number | null {

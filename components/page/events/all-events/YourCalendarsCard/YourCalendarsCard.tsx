@@ -7,6 +7,7 @@ import { useId, type ReactNode } from 'react';
 import { useEventCalendarsAnalytics } from '@/analytics/event-calendars.analytics';
 import { useLoginRedirect } from '@/components/core/login/utils/loginRedirect';
 import { LockIcon } from '@/components/icons';
+import { useYourCalendarsMotion } from '@/components/page/events/calendars/subscribeMotion/subscribeMotion';
 import type { AllEventsItem } from '@/services/events/all-events.types';
 import { useCalendarModalStore } from '@/services/events/calendar-modal.store';
 import { customCalendarHref, EVENT_CALENDARS_PATH, focusAreaCalendarHref } from '@/services/events/calendar-routes';
@@ -45,10 +46,17 @@ function calendarMarks(f: CalendarFilters) {
   );
 }
 
-/** Following's bell, drawn to the side cards' pair rules (14px box, 1.5 stroke, heading ink). */
-function BellGlyph() {
+/** Following's bell, drawn to the side cards' pair rules (14px box, 1.5 stroke, heading ink). It rings on a new one. */
+function BellGlyph({ className }: { className?: string }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden className={side.titleGlyph}>
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden
+      className={clsx(side.titleGlyph, className)}
+    >
       <path d="M4 11.5V7.5a4 4 0 1 1 8 0v4l1 1H3l1-1Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
       <path d="M6.5 14h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
@@ -59,7 +67,7 @@ function BellGlyph() {
  * "Your calendars" (LAB-3666), the prototype's SidePlaces card (events-page-redesign, 2026-12-14): the calendars the
  * member made (a lock on a Private one), then the focus areas, cities and shared calendars they follow, each with how many
  * live and upcoming events it has, counted by All Events' own filter. A calendar or a focus area opens its page; a city
- * filters this page to it. "Browse" opens the Calendars page; "Create a calendar" is always there (signed out, it asks
+ * filters this page to it. A new subscription flies in and lights the card up (LAB-3705). "Browse" opens the Calendars page; "Create a calendar" is always there (signed out, it asks
  * to sign in).
  */
 export function YourCalendarsCard({
@@ -82,6 +90,7 @@ export function YourCalendarsCard({
   const goToLogin = useLoginRedirect();
   const analytics = useEventCalendarsAnalytics();
   const openCreate = useCalendarModalStore((state) => state.openCreate);
+  const motion = useYourCalendarsMotion();
   const { data: mine, isError } = useMyEventCalendars(signedIn);
 
   const count = (f: CalendarFilters) => calendarUpcoming(liveItems, f, todayIso).count;
@@ -130,10 +139,15 @@ export function YourCalendarsCard({
   };
 
   return (
-    <section className={card.card} aria-labelledby={id} data-side-card>
+    <section
+      {...motion.cardProps}
+      className={clsx(card.card, motion.cardClassName)}
+      aria-labelledby={id}
+      data-side-card
+    >
       <div className={card.head}>
         <h2 id={id} className={clsx(card.title, side.titleIcon)}>
-          <BellGlyph />
+          <BellGlyph className={motion.bellClassName} />
           Your calendars
         </h2>
         <Link
@@ -162,7 +176,7 @@ export function YourCalendarsCard({
             const label = `${row.label}${row.locked ? ', private' : ''}, ${events}`;
             const active = row.kind === 'city' && row.label.toLowerCase() === activeCity;
             return (
-              <li key={row.key}>
+              <li key={row.key} {...motion.rowProps(row.key)}>
                 {row.href ? (
                   <Link
                     href={row.href}

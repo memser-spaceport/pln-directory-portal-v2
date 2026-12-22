@@ -1,6 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
+import type { MouseEvent } from 'react';
 
 import { Button } from '@/components/common/Button';
 
@@ -23,7 +24,7 @@ export function FollowButton({
   className,
 }: {
   following: boolean;
-  onClick: () => void;
+  onClick: (event: MouseEvent<HTMLElement>) => void;
   /** What is followed, for the accessible name ("Subscribe to Neurotech"). */
   name: string;
   size?: 'xs' | 's';

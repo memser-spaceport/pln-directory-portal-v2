@@ -531,6 +531,18 @@ describe('"Save as calendar" beside the chips, and the modal on the page', () =>
     expect(within(modal).getByRole('button', { name: 'PL Venture' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('is not there with focus areas and cities alone, whose view header has it (LAB-3750)', () => {
+    renderPage('/events/all?focus=FA4&city=Lisbon');
+    expect(
+      within(chips() as HTMLElement)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Neurotech', 'Lisbon', 'Clear all']);
+    // Any other chip brings it back, as before.
+    act(() => useAllEventsFilterStore.getState().setParam('mode', 'Online'));
+    expect(within(chips() as HTMLElement).getByRole('button', { name: 'Save as calendar' })).toBeInTheDocument();
+  });
+
   it('is not there for filters a calendar cannot keep, nor with the flag off', () => {
     renderPage('/events/all?mode=Virtual');
     expect(chips()).not.toBeNull();

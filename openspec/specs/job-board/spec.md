@@ -962,21 +962,21 @@ A profile address with no UTM values that shows the profile SHALL send neither `
 
 ### Requirement: Candidate pool CV filter
 
-The rail SHALL have a "CV" section with the options "Has CV" and "No CV", on desktop and in the mobile filter sheet. "Has CV" SHALL keep the people who have a stored CV, and "No CV" the people who do not. With both options picked, or neither, the filter SHALL keep everybody. It SHALL combine with search, the other filters and the sort.
+The rail SHALL have a "CV" section with the options "With CV" and "No CV", on desktop and in the mobile filter sheet. The section SHALL come after the open roles and before Skills. "With CV" SHALL keep the people who have a stored CV, and "No CV" the people who do not. With both options picked, or neither, the filter SHALL keep everybody. It SHALL combine with search, the other filters and the sort.
 
 Each option SHALL show how many people in the whole pool it covers, as the other sections do. The `cv` query field SHALL hold the picked options (`yes`, `no`, or both), so a reload or a shared link keeps them. Each picked option SHALL show as an applied filter that removes it, and Clear all SHALL clear them. The number of candidates in the heading, the list and the empty state SHALL follow the filter.
 
 #### Scenario: Only people with a CV
 
 - **GIVEN** an eligible viewer on `/jobs/candidates`
-- **WHEN** the viewer picks "Has CV"
+- **WHEN** the viewer picks "With CV"
 - **THEN** the list and its count show only the people who have a CV
 - **AND** the address has `cv=yes`
-- **AND** the applied filters show "Has CV"
+- **AND** the applied filters show "With CV"
 
 #### Scenario: Both options
 
-- **WHEN** the viewer picks "Has CV" and "No CV"
+- **WHEN** the viewer picks "With CV" and "No CV"
 - **THEN** the list shows everybody the other filters keep
 
 #### Scenario: Nobody matches
@@ -994,6 +994,55 @@ The backend decides who can open the candidate pool. The app SHALL use only `can
 - **GIVEN** a member with no lead mark for whom the backend answers `canAccess` `true`
 - **WHEN** the member opens `/jobs/candidates`
 - **THEN** the pool shows
+
+### Requirement: Candidates visibility notice in the profile step
+
+The profile step of the job board (step 2 of the apply flow, and the profile drawer the board's banner opens) SHALL show the notice "Founders can find you on Candidates" to a Job Aspirant whom the Candidates page lists. It SHALL stand under the step intro and above the first section, with the same structure at every width.
+
+The page lists a member who has the `job_aspirant` policy, is not rejected, and whose job search status is not "Not looking". A Job Aspirant awaiting approval is listed. Everybody else SHALL see the profile step without the notice.
+
+#### Scenario: Job Aspirant awaiting approval
+
+- **GIVEN** a Job Aspirant whose account is not approved yet
+- **WHEN** the profile step opens
+- **THEN** the notice is the first card, above the profile header card
+
+#### Scenario: Not a Job Aspirant
+
+- **GIVEN** a member without the `job_aspirant` policy
+- **WHEN** the profile step opens
+- **THEN** the notice does not show
+
+#### Scenario: Not listed
+
+- **GIVEN** a Job Aspirant who is rejected, or whose job search status is "Not looking"
+- **WHEN** the profile step opens
+- **THEN** the notice does not show
+
+### Requirement: Candidates visibility notice content
+
+The notice SHALL say that eligible founders and hiring leads of PL network teams browse job seekers on the Candidates page and reach out directly. Under it, the notice SHALL preview the member's own row from their saved profile: photo or first letter, name, role and location, up to three skills with a count of the rest, and "CV" or "No CV". Nothing in the preview SHALL be clickable.
+
+One line SHALL name what is missing: the CV, the skills, or both. With both present, the line SHALL NOT show. While the stored CV is not known, the notice SHALL say nothing about a CV. The notice SHALL NOT mention an AI summary, and SHALL NOT offer an opt-out link.
+
+#### Scenario: No CV and no skills
+
+- **GIVEN** a listed Job Aspirant with no stored CV and no skills
+- **THEN** the preview shows "No CV"
+- **AND** the line reads "Add your CV and skills below: founders filter by skills and read your CV."
+
+#### Scenario: Only the CV is missing
+
+- **THEN** the line reads "Add your CV below: founders can read it from your row."
+
+#### Scenario: Only skills are missing
+
+- **THEN** the line reads "Add your skills below: founders filter by skills."
+
+#### Scenario: Nothing is missing
+
+- **GIVEN** a listed Job Aspirant with a stored CV and skills
+- **THEN** the preview shows "CV" and the notice has no line under it
 
 ### Requirement: Candidates launch modal audience
 

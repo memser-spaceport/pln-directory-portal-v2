@@ -168,9 +168,6 @@ describe('the All Events view switch', () => {
       when="upcoming"
       pastCount={1}
       onWhenChange={() => undefined}
-      moreFilterCount={0}
-      railOpen={false}
-      onToggleRail={() => undefined}
       views={['list', 'calendar', 'map']}
       view="list"
       onViewChange={() => undefined}
@@ -244,9 +241,6 @@ describe('the When underline', () => {
       when="upcoming"
       pastCount={null}
       onWhenChange={() => undefined}
-      moreFilterCount={0}
-      railOpen={false}
-      onToggleRail={() => undefined}
       views={['list', 'calendar', 'map']}
       view="list"
       onViewChange={() => undefined}

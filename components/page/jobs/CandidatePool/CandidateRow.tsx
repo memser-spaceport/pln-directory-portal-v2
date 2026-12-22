@@ -15,12 +15,13 @@ const yearsLabel = (years: number | null) => (years === null ? null : `${years} 
 
 export function CandidateRow({
   candidate,
-  onOpen,
+  profileHref,
   onCv,
   onReachOut,
 }: {
   candidate: CandidatePoolItem;
-  onOpen: () => void;
+  /** Opens in a new tab, so the list keeps its place. */
+  profileHref: string;
   onCv: (() => void) | null;
   onReachOut: () => void;
 }) {
@@ -31,7 +32,10 @@ export function CandidateRow({
   const initial = candidate.name.trim().charAt(0).toUpperCase();
 
   return (
-    <article className={clsx(dd.profileCard, s.row)} onClick={onOpen}>
+    <article
+      className={clsx(dd.profileCard, s.row)}
+      onClick={() => window.open(profileHref, '_blank', 'noopener,noreferrer')}
+    >
       {candidate.imageUrl ? (
         <img className={s.photo} src={candidate.imageUrl} alt="" width={56} height={56} />
       ) : (
@@ -41,16 +45,15 @@ export function CandidateRow({
       )}
       <div className={s.rowMain}>
         <div className={s.rowHead}>
-          <button
-            type="button"
+          <a
+            href={profileHref}
+            target="_blank"
+            rel="noopener noreferrer"
             className={s.name}
-            onClick={(event) => {
-              event.stopPropagation();
-              onOpen();
-            }}
+            onClick={(event) => event.stopPropagation()}
           >
             {candidate.name}
-          </button>
+          </a>
           {candidate.jobSearchStatus && (
             <span className={clsx(s.statusPill, candidate.jobSearchStatus === 'actively-looking' && s.statusActive)}>
               {jobSearchStatusDisplayLabel(candidate.jobSearchStatus)}

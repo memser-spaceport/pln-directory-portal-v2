@@ -95,6 +95,26 @@ export function stripCandidatePoolUtmParams() {
   }
 }
 
+/** True when the visitor came on a tagged link (the announcement email, the launch modal). */
+export function hasUtmValues(arrival: CandidatePoolArrival): boolean {
+  return CANDIDATE_POOL_UTM_PARAMS.some((key) => arrival[key] !== null);
+}
+
+/**
+ * The address of one person's profile, over the same filters, search and sort, so that previous and next walk the same
+ * list. Only the pool's own params are copied: the filter store also holds the UTM params of the landing URL, and
+ * those would make the profile tab a second arrival from the email.
+ */
+export function candidateProfileHref(params: URLSearchParams, uid: string): string {
+  const next = new URLSearchParams();
+  for (const key of [...POOL_FILTER_PARAMS, 'sort']) {
+    const value = params.get(key);
+    if (value) next.set(key, value);
+  }
+  next.set('open', uid);
+  return `${PAGE_ROUTES.JOB_CANDIDATES}?${next.toString()}`;
+}
+
 /** Words a role title is about. A filter, not a score. */
 export function roleKeywords(title: string): string[] {
   return title

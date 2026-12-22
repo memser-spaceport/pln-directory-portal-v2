@@ -10,6 +10,7 @@ import { useLoginRedirect } from '@/components/core/login/utils/loginRedirect';
 import { isPrivyOAuthReturn } from '@/components/core/login/utils/privyOAuthReturn';
 import {
   filterPool,
+  hasUtmValues,
   readCandidatePoolArrival,
   readPoolQuery,
   stripCandidatePoolUtmParams,
@@ -51,7 +52,8 @@ export function CandidatePoolPage() {
       loginRedirect({ replace: true });
       return;
     }
-    if (access.isError || (access.isSuccess && !access.data.canAccess)) {
+    // A failed refetch keeps the last answer. It must not take the list away when the viewer comes back to this tab.
+    if ((access.isError && !access.data) || (access.isSuccess && !access.data.canAccess)) {
       emitLanded('access_denied');
       router.replace(PAGE_ROUTES.JOBS);
     }
@@ -84,6 +86,8 @@ function PoolBody({ data, arrival }: { data: CandidatePoolResponse; arrival: Can
   const viewed = useRef(false);
 
   const recordView = useEffectEvent(() => {
+    // A profile link opens in its own tab, so it is not an arrival on the list. The profile records its own event.
+    if (open && !hasUtmValues(arrival)) return;
     analytics.onJobCandidatesPoolLanded({ ...arrival, outcome: 'allowed' });
     analytics.onJobCandidatesPoolViewed({ candidate_count: data.candidates.length, ...arrival });
     stripCandidatePoolUtmParams();
@@ -95,21 +99,21 @@ function PoolBody({ data, arrival }: { data: CandidatePoolResponse; arrival: Can
     recordView();
   }, [arrival, data.candidates.length]);
 
-  const onOpen = (uid: string) => {
+  const onStep = (uid: string) => {
     setParam('open', uid);
     window.scrollTo(0, 0);
   };
 
   if (open) {
     return (
-      <CandidateProfileView shown={shown} candidate={open} onOpen={onOpen} onBack={() => setParam('open', undefined)} />
+      <CandidateProfileView shown={shown} candidate={open} onOpen={onStep} onBack={() => setParam('open', undefined)} />
     );
   }
 
   return (
     <DashboardPagesLayout
       filters={<CandidatePoolFilters candidates={data.candidates} leadTeams={data.leadTeams} />}
-      content={<CandidatePoolContent candidates={data.candidates} leadTeams={data.leadTeams} onOpen={onOpen} />}
+      content={<CandidatePoolContent candidates={data.candidates} leadTeams={data.leadTeams} />}
     />
   );
 }

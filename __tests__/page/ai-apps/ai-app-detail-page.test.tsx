@@ -883,6 +883,20 @@ describe('AiAppDetailPage', () => {
       expect(screen.queryByText('App not found.')).not.toBeInTheDocument();
     });
 
+    it('names every owner when a non-manager cannot deploy', () => {
+      renderApp(
+        buildUndeployedApp({
+          canManage: false,
+          owners: [
+            { uid: 'member-1', name: 'Ada', image: null },
+            { uid: 'member-2', name: 'Remi', image: null },
+          ],
+        }),
+      );
+
+      expect(screen.getByText(/This app is not deployed yet\. Only Ada and Remi can provide/)).toBeInTheDocument();
+    });
+
     it('shows both statuses when Production and Preview are never-deployed drafts', () => {
       renderApp(
         buildUndeployedApp({

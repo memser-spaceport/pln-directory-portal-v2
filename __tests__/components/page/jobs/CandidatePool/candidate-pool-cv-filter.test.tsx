@@ -152,6 +152,15 @@ describe('candidate pool CV filter', () => {
     expect(names()).toEqual(['Ada', 'Bob', 'Cleo']);
   });
 
+  it('marks the "Sort by:" text of the mobile bar, so a phone can hide it', () => {
+    open();
+    expect(
+      list()
+        .getAllByText('Sort by:')
+        .map((label) => label.className),
+    ).toEqual(['sortByLabel mobileSortLabel', 'sortByLabel']);
+  });
+
   it('filters from the mobile sheet and counts on its button', async () => {
     open();
     await act(async () => {

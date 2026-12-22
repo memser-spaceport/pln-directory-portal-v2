@@ -12,8 +12,10 @@ import {
   AiApp,
   AiAppAccessMode,
   AiAppAccessCandidate,
+  AiAppOwnerView,
   AiAppTargetEnvironment,
   aiAppTarget,
+  getAiAppOwners,
 } from '@/services/ai-apps/ai-apps.service';
 import { useAiAppAccess } from '@/services/ai-apps/hooks/useAiAppAccess';
 import { useSaveAiAppAccess } from '@/services/ai-apps/hooks/useSaveAiAppAccess';
@@ -21,6 +23,7 @@ import { useSaveAiAppAccess } from '@/services/ai-apps/hooks/useSaveAiAppAccess'
 import { EnvironmentSwitch } from '../EnvironmentSwitch/EnvironmentSwitch';
 import { AiAppMemberSearch } from './components/AiAppMemberSearch';
 import { AppAdminsSection } from './components/AppAdminsSection';
+import { OwnersSection } from './components/OwnersSection';
 import { ProductionAudienceSection } from './components/ProductionAudienceSection';
 import { TestingUsersSection } from './components/TestingUsersSection';
 import { GlobeIcon, LockIcon } from './icons';
@@ -87,6 +90,8 @@ export function ManageAccessModal({ app, onClose, onRedeploy }: Props) {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isAudienceMenuOpen, setIsAudienceMenuOpen] = useState(false);
   const [isRevealOpen, setIsRevealOpen] = useState(false);
+  const [owners, setOwners] = useState<AiAppOwnerView[]>(() => getAiAppOwners(app));
+  const [adminsEpoch, setAdminsEpoch] = useState(0);
   // `ai-apps-testing-users-opened` fires once per modal open, however often the tab is switched.
   const testingUsersTracked = useRef(false);
 
@@ -227,17 +232,19 @@ export function ManageAccessModal({ app, onClose, onRedeploy }: Props) {
               onDropdownChange={setIsSearchOpen}
             />
             <ul className={s.people}>
-              <li className={s.person}>
-                <img
-                  className={s.avatar}
-                  src={app.member.image || getDefaultAvatar(app.member.name)}
-                  alt=""
-                  width={32}
-                  height={32}
-                />
-                <span className={s.personName}>{app.member.name}</span>
-                <span className={s.ownerTag}>Owner</span>
-              </li>
+              {owners.map((owner) => (
+                <li key={owner.uid} className={s.person}>
+                  <img
+                    className={s.avatar}
+                    src={owner.image || getDefaultAvatar(owner.name)}
+                    alt=""
+                    width={32}
+                    height={32}
+                  />
+                  <span className={s.personName}>{owner.name}</span>
+                  <span className={s.ownerTag}>Owner</span>
+                </li>
+              ))}
               {members.map((member) => (
                 <li key={member.uid} className={s.person}>
                   <img
@@ -326,7 +333,20 @@ export function ManageAccessModal({ app, onClose, onRedeploy }: Props) {
           {environment === 'prod' && (
             <ProductionAudienceSection appUid={app.uid} onMenuChange={setIsAudienceMenuOpen} />
           )}
-          {app.canDelete === true && <AppAdminsSection appUid={app.uid} />}
+          {app.canDelete === true && (
+            <>
+              <OwnersSection
+                appUid={app.uid}
+                owners={owners}
+                onOwnersChange={(next) => {
+                  setOwners(next);
+                  setAdminsEpoch((value) => value + 1);
+                }}
+                onSelfRemoved={onClose}
+              />
+              <AppAdminsSection key={adminsEpoch} appUid={app.uid} ownerUids={owners.map((owner) => owner.uid)} />
+            </>
+          )}
         </div>
 
         <div className={s.footer}>

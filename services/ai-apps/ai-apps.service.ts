@@ -106,6 +106,8 @@ export interface AiApp {
     /** Profile photo URL; null when the member has no photo (UI falls back to a generated avatar). */
     image: string | null;
   };
+  /** All owners, primary first. Absent on older API versions — use `getAiAppOwners`. */
+  owners?: Array<{ uid: string; name: string; image: string | null }>;
   /** All-time Directory iframe loads. Absent on older API versions — treat as 0. */
   viewCount?: number;
   /** Distinct signed-in members who loaded the iframe in the last 7 days. */
@@ -722,7 +724,10 @@ export interface AiAppAudienceOptions {
   permissions: Array<{ code: string; description: string | null }>;
 }
 
-async function parseJsonResult<T>(response: Response | undefined, fallback: string): Promise<{ data: T | null; error: string | null }> {
+async function parseJsonResult<T>(
+  response: Response | undefined,
+  fallback: string,
+): Promise<{ data: T | null; error: string | null }> {
   if (!response) return { data: null, error: fallback };
   if (!response.ok) {
     let message = fallback;
@@ -762,6 +767,40 @@ export async function removeAiAppAdmin(uid: string, memberUid: string) {
     true,
   );
   return parseJsonResult<{ admins: AiAppAdminView[] }>(response, 'Could not remove that admin.');
+}
+
+export type AiAppOwnerView = { uid: string; name: string; image: string | null };
+
+/** Owners from the API, or the primary owner when an older API omits `owners`. */
+export function getAiAppOwners(app: Pick<AiApp, 'member' | 'owners'>): AiAppOwnerView[] {
+  if (app.owners?.length) return app.owners;
+  return app.member ? [app.member] : [];
+}
+
+export function formatAiAppOwnerNames(owners: Array<{ name: string }>): string {
+  const names = owners.map((owner) => owner.name).filter(Boolean);
+  if (names.length === 0) return 'its creator';
+  if (names.length === 1) return names[0];
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
+}
+
+export async function addAiAppOwner(uid: string, memberUid: string) {
+  const response = await customFetch(
+    `${AI_APPS_API_URL}/${encodeURIComponent(uid)}/owners`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ memberUid }) },
+    true,
+  );
+  return parseJsonResult<{ owners: AiAppOwnerView[] }>(response, 'Could not add that owner.');
+}
+
+export async function removeAiAppOwner(uid: string, memberUid: string) {
+  const response = await customFetch(
+    `${AI_APPS_API_URL}/${encodeURIComponent(uid)}/owners/${encodeURIComponent(memberUid)}`,
+    { method: 'DELETE' },
+    true,
+  );
+  return parseJsonResult<{ owners: AiAppOwnerView[] }>(response, 'Could not remove that owner.');
 }
 
 export async function fetchAiAppAudience(uid: string) {
@@ -1078,15 +1117,10 @@ export async function fetchConnectSession(sessionId: string): Promise<ConnectSes
   return response.json();
 }
 
-export type ApproveConnectResult =
-  | { status: ConnectStatus }
-  | { status: 'invalidCode'; message: string };
+export type ApproveConnectResult = { status: ConnectStatus } | { status: 'invalidCode'; message: string };
 
 /** Approve a connect session (mints the agent's deploy token). Requires login + ai_apps.write + agent's userCode. */
-export async function approveConnectSession(
-  sessionId: string,
-  userCode: string,
-): Promise<ApproveConnectResult | null> {
+export async function approveConnectSession(sessionId: string, userCode: string): Promise<ApproveConnectResult | null> {
   const response = await customFetch(
     `${AI_APPS_API_URL}/connect/${encodeURIComponent(sessionId)}/approve`,
     {

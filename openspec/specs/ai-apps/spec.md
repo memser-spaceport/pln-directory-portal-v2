@@ -115,7 +115,22 @@ The logs modal SHALL use `PillSwitch` for Production and Preview. Preview SHALL 
 
 The Deployment settings and Manage access environment rows SHALL use the shared `PillSwitch`. They SHALL keep their existing disabled states and environment callbacks.
 
-On the Production tab, Manage access SHALL show policies, permissions, and named members, with its own Save. That Save SHALL send only those three lists. Preview SHALL NOT show that section. The App admins section SHALL show only when `canDelete` is true. App admin search SHALL use the same member search as the private list.
+On the Production tab, Manage access SHALL show policies, permissions, and named members, with its own Save. That Save SHALL send only those three lists. Preview SHALL NOT show that section. The Owners section and the App admins section SHALL show only when `canDelete` is true. App admin search SHALL use the same member search as the private list.
+
+### Requirement: The UI shows every owner of an app
+
+The AI Apps card SHALL show every owner. One owner SHALL keep the current "by" line. Two owners SHALL read "by" and both names, joined with "and". Three or more owners SHALL read "by" the first name and a "+N" count. Each visible name SHALL link to that member's profile. Multiple owners SHALL use overlapping pictures. The private list in Manage access SHALL tag every owner as Owner. The Owners section SHALL hide the remove control when only one owner remains. An owner who removes themselves SHALL confirm, then the modal SHALL close. Search, the creator filter, and the latest-own-app helper SHALL match any owner. When the API omits `owners`, the UI SHALL treat `member` as the only owner. The app page SHALL name every owner in the messages that say who can retry or deploy.
+
+#### Scenario: A card with two owners
+
+- **GIVEN** an app whose payload lists two owners
+- **WHEN** a member views the AI Apps grid
+- **THEN** the card shows both names joined with "and"
+
+#### Scenario: An older API omits owners
+
+- **WHEN** the app payload has `member` and no `owners`
+- **THEN** the card shows that one member as the owner
 
 #### Scenario: Production audience save
 

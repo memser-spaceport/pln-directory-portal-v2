@@ -1,7 +1,7 @@
 import { decodeFilterValues } from '@/services/filters/decodeFilterValues';
 
 import type { AiAppsSortValue } from '../constants';
-import type { AiApp } from '../ai-apps.service';
+import { getAiAppOwners, type AiApp } from '../ai-apps.service';
 
 import { AI_APPS_CREATED_BY_PARAM, AI_APPS_SEARCH_PARAM, AI_APPS_SORT, AI_APPS_TAGS_PARAM } from '../constants';
 
@@ -11,7 +11,9 @@ function matchesSearch(app: AiApp, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
 
-  return [app.name, app.description, app.member?.name].some((field) => !!field && field.toLowerCase().includes(q));
+  return [app.name, app.description, ...getAiAppOwners(app).map((owner) => owner.name)].some(
+    (field) => !!field && field.toLowerCase().includes(q),
+  );
 }
 
 function timestamp(value: string | null | undefined): number {
@@ -40,7 +42,7 @@ export function filterAndSortAiApps(apps: AiApp[], params: URLSearchParams): AiA
   const tags = decodeFilterValues(params.get(AI_APPS_TAGS_PARAM));
 
   const rows = apps.filter((app) => {
-    if (creators.length && !creators.includes(app.member?.name)) {
+    if (creators.length && !getAiAppOwners(app).some((owner) => creators.includes(owner.name))) {
       return false;
     }
     if (tags.length && !(app.tags ?? []).some((tag) => tags.includes(tag))) {

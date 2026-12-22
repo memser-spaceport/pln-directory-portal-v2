@@ -23,6 +23,11 @@ jest.mock('@/utils/event-drawer', () => ({
 }));
 const mockFetch = jest.fn();
 
+const mockGetMemberSuggestions = jest.fn();
+jest.mock('@/services/profile-suggestions/profile-suggestions.service', () => ({
+  startMemberSuggestions: (...args: unknown[]) => ({ take: () => mockGetMemberSuggestions(...args), drop: () => {} }),
+}));
+
 import type { ReactElement } from 'react';
 import MemberPage from '@/app/members/[id]/page';
 import MemberDetailsPage from '@/components/page/member-details/MemberDetailsPage';
@@ -44,6 +49,8 @@ const MEMBER = { data: { formattedData: { name: 'Ada' } } };
 beforeEach(() => {
   mockGetMember.mockReset();
   mockFetch.mockReset();
+  mockGetMemberSuggestions.mockReset();
+  mockGetMemberSuggestions.mockResolvedValue([]);
   global.fetch = mockFetch;
   mockIsLoggedIn = false;
   flag.on = false;
@@ -54,7 +61,7 @@ it('passes the public member to a signed-out visitor', async () => {
 
   const page = await MemberPage(props);
 
-  expect(detailsProps(page)).toEqual({ memberId: 'member-1', serverMember: MEMBER });
+  expect(detailsProps(page)).toEqual({ memberId: 'member-1', serverMember: MEMBER, suggestedMembers: [] });
   // LAB-3090: the same public member as structured data.
   expect(jsonLd(page)?.props.data['@graph'][1]).toMatchObject({ '@type': 'Person', name: 'Ada' });
 });
@@ -65,7 +72,7 @@ it('passes no public member to a signed-in viewer', async () => {
   const page = await MemberPage(props);
 
   expect(mockGetMember).not.toHaveBeenCalled();
-  expect(detailsProps(page)).toEqual({ memberId: 'member-1' });
+  expect(detailsProps(page)).toEqual({ memberId: 'member-1', suggestedMembers: [] });
   expect(jsonLd(page)).toBeUndefined();
 });
 
@@ -74,7 +81,7 @@ it('carries no structured data when the public member could not be loaded', asyn
 
   const page = await MemberPage(props);
 
-  expect(detailsProps(page)).toEqual({ memberId: 'member-1', serverMember: undefined });
+  expect(detailsProps(page)).toEqual({ memberId: 'member-1', serverMember: undefined, suggestedMembers: [] });
   expect(jsonLd(page)).toBeUndefined();
 });
 
@@ -138,7 +145,7 @@ describe('the Events section’s past events (LAB-3217, design D5)', () => {
     const page = await MemberPage(props);
 
     expect(mockFetch).not.toHaveBeenCalled();
-    expect(detailsProps(page)).toEqual({ memberId: 'member-1' });
+    expect(detailsProps(page)).toEqual({ memberId: 'member-1', suggestedMembers: [] });
   });
 
   it('passes nothing when the request fails, and the profile still renders', async () => {
@@ -148,6 +155,24 @@ describe('the Events section’s past events (LAB-3217, design D5)', () => {
 
     const page = await MemberPage(props);
 
-    expect(detailsProps(page)).toEqual({ memberId: 'member-1', serverMember: MEMBER, serverMemberEvents: null });
+    expect(detailsProps(page)).toMatchObject({ memberId: 'member-1', serverMember: MEMBER, serverMemberEvents: null });
+  });
+});
+
+describe('"Profiles you might like" (LAB-3731)', () => {
+  const SUGGESTED = [{ uid: 'member-2', name: 'Bo', image: null, subtitle: 'CTO · Acme' }];
+
+  it.each([
+    ['signed-out visitor', false],
+    ['signed-in viewer', true],
+  ])('a %s gets the list from the server', async (_who, isLoggedIn) => {
+    mockIsLoggedIn = isLoggedIn;
+    mockGetMember.mockResolvedValue(MEMBER);
+    mockGetMemberSuggestions.mockResolvedValue(SUGGESTED);
+
+    const page = await MemberPage(props);
+
+    expect(mockGetMemberSuggestions.mock.calls).toEqual([['member-1']]);
+    expect(detailsProps(page).suggestedMembers).toEqual(SUGGESTED);
   });
 });

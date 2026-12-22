@@ -24,6 +24,7 @@ import { InvestorProfileDetails } from '@/components/page/member-details/Investo
 import { BackButton } from '@/components/ui/BackButton';
 import React, { useEffect } from 'react';
 import { BookWithOther } from '@/components/page/member-details/BookWithOther';
+import { SuggestedRail } from '@/components/common/profile/SuggestedRail';
 import { getMemberListForQuery } from '@/app/actions/members.actions';
 import qs from 'qs';
 import clsx from 'clsx';
@@ -61,6 +62,7 @@ import {
   useMemberProfileEvents,
 } from '@/components/page/member-details/MemberEventsSection';
 import type { MemberEvents } from '@/services/events/profile-events.service';
+import type { SuggestedItem } from '@/services/profile-suggestions/profile-suggestions.service';
 import { SHOW_EVENT_DRAWER } from '@/utils/event-drawer';
 import { OwnProfileContext } from '@/components/common/profile/SectionVisibility/OwnProfileContext';
 import { MEMBER_SECTION_VISIBILITY } from '@/components/page/member-details/constants/sectionVisibility';
@@ -74,9 +76,18 @@ interface MemberDetailsPageProps {
   serverMember?: ServerMemberResult;
   /** The member's past events as a signed-out visitor sees them, from the server (LAB-3217, design D5). */
   serverMemberEvents?: MemberEvents | null;
+  /** "Profiles you might like", from the server for every viewer (LAB-3731). Empty hides the card. */
+  suggestedMembers?: SuggestedItem[];
 }
 
-const MemberDetails = ({ memberId, serverMember, serverMemberEvents }: MemberDetailsPageProps) => {
+const NO_SUGGESTIONS: SuggestedItem[] = [];
+
+const MemberDetails = ({
+  memberId,
+  serverMember,
+  serverMemberEvents,
+  suggestedMembers = NO_SUGGESTIONS,
+}: MemberDetailsPageProps) => {
   const searchParams = useSearchParams();
   const goToLogin = useLoginRedirect();
 
@@ -156,7 +167,9 @@ const MemberDetails = ({ memberId, serverMember, serverMemberEvents }: MemberDet
      is built from claims the lock itself. See `SectionEditLock`. */
   const sectionEditLock = useSectionEditLockRegistry();
   const { visible: showTeamNews } = useMemberTeamNewsCard({ member, isLoggedIn, userInfo });
-  const showSidebar = showOtherConnectOptions || hasAffinityContent || (showTeamNews && !isBelowTabletLandscape);
+  const hasSuggestions = suggestedMembers.length > 0;
+  const showSidebar =
+    showOtherConnectOptions || hasAffinityContent || (showTeamNews && !isBelowTabletLandscape) || hasSuggestions;
   const status = member?.rbac?.status;
   const isNewInvestor = status === 'PENDING' && isOwner && isDemodaySignUpSource(member?.signUpSource);
 
@@ -386,6 +399,13 @@ const MemberDetails = ({ memberId, serverMember, serverMemberEvents }: MemberDet
             <RepositoriesDetails userInfo={userInfo} member={member} isLoggedIn={isLoggedIn} />
           </ProfileSection>
         )}
+        {/* The phone copy of the rail's card. Both copies are in the server HTML and CSS shows one of them, so neither
+            width shifts after hydration. */}
+        {hasSuggestions && (
+          <ProfileSection name="Profiles you might like" className={styles.suggestionsMobile}>
+            <SuggestedRail kind="member" items={suggestedMembers} />
+          </ProfileSection>
+        )}
       </>
     );
   }
@@ -406,6 +426,7 @@ const MemberDetails = ({ memberId, serverMember, serverMemberEvents }: MemberDet
           <div
             className={clsx(styles.container, {
               [styles.singleColumn]: !showSidebar,
+              [styles.withSuggestions]: hasSuggestions,
             })}
           >
             <div className={styles.content}>
@@ -427,6 +448,7 @@ const MemberDetails = ({ memberId, serverMember, serverMemberEvents }: MemberDet
                 {!isBelowTabletLandscape && (
                   <TeamNewsDetails member={member} isLoggedIn={isLoggedIn} userInfo={userInfo} />
                 )}
+                <SuggestedRail kind="member" items={suggestedMembers} className={styles.suggestionsRail} />
                 {showOtherConnectOptions && <BookWithOther count={availableToConnectCount} member={member} />}
               </div>
             )}

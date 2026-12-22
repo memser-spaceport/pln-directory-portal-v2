@@ -67,6 +67,8 @@
 
   .teamDetail__container {
     width: 900px;
+    /* For a main column narrowed by the rail. */
+    max-width: 100%;
   }
 
   .teamDetail__breadcrumb {

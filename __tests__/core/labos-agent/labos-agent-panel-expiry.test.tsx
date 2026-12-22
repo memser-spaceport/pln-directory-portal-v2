@@ -593,8 +593,7 @@ describe('LAB-3749: nothing is cut', () => {
   });
 
   it('a mention 404: the text and chips the panel put back go at the close, but stay when the member removed one', async () => {
-    const failed = new LabosAgentError(404, 'MEMBER_NOT_FOUND', 'Not found.');
-    failed.mentionIndex = 0;
+    const failed = new LabosAgentError(404, 'MEMBER_NOT_FOUND', 'Not found.', undefined, undefined, 0);
     chat.mockRejectedValue(failed);
     renderApp();
     await openAgent();
@@ -616,8 +615,7 @@ describe('LAB-3749: nothing is cut', () => {
   });
 
   it('a mention 404: the text stays when the member put another chip in the place of the failed one', async () => {
-    const failed = new LabosAgentError(404, 'MEMBER_NOT_FOUND', 'Not found.');
-    failed.mentionIndex = 0;
+    const failed = new LabosAgentError(404, 'MEMBER_NOT_FOUND', 'Not found.', undefined, undefined, 0);
     chat.mockRejectedValueOnce(failed);
     renderApp();
     await openAgent();

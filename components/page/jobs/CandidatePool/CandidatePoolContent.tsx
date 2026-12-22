@@ -12,6 +12,7 @@ import { jobSearchStatusDisplayLabel } from '@/services/jobs/job-board-viewer';
 import {
   POOL_FILTER_PARAMS,
   POOL_SORT_OPTIONS,
+  candidateProfileHref,
   cvFilterLabel,
   filterPool,
   readPoolQuery,
@@ -32,11 +33,9 @@ import s from './CandidatePoolContent.module.scss';
 export function CandidatePoolContent({
   candidates,
   leadTeams,
-  onOpen,
 }: {
   candidates: CandidatePoolItem[];
   leadTeams: CandidatePoolLeadTeam[];
-  onOpen: (uid: string) => void;
 }) {
   const params = useCandidatePoolFilterStore((state) => state.params);
   const setParam = useCandidatePoolFilterStore((state) => state.setParam);
@@ -145,7 +144,7 @@ export function CandidatePoolContent({
               <CandidateRow
                 key={candidate.uid}
                 candidate={candidate}
-                onOpen={() => onOpen(candidate.uid)}
+                profileHref={candidateProfileHref(params, candidate.uid)}
                 onCv={
                   candidate.hasCv
                     ? () => {

@@ -44,7 +44,7 @@ import { currentIntroDraft, openCards } from '../labos-agent.open-cards';
 import { savedThreadId as savedThreadIdOf } from '../labos-agent.thread-turns';
 import { distinctSourceCount } from '../labos-agent.sources';
 import { getLabosAgentHistoryClient } from '../labos-agent.history';
-import { cancelPanelLoad, clearPanelThreadId, loadPanelThread } from '../labos-agent.panel-thread';
+import { cancelPanelLoad, clearPanelThreadId, loadPanelThread, touchPanelChat } from '../labos-agent.panel-thread';
 import { dailyLimitText, isDailyLimit } from '../labos-agent.rate-limit';
 import { getLabosAgentClient, toChatContext } from '../labos-agent.service';
 import { refreshLabosAgentHistory } from './useLabosAgentThreads';
@@ -259,6 +259,8 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
       };
       updateTurns(key, (prev) => (replaceId ? prev.map((t) => (t.id === replaceId ? turn : t)) : [...prev, turn]));
       let threadId = useLabosAgentStore.getState().chats[key].threadId;
+      // LAB-3749: a message sent starts the panel's 30 minutes again. The thread is stored once a turn is saved in it.
+      if (isPanel) touchPanelChat(savedThreadIdOf(prevTurns));
       countSession('turnCount', 1, surface);
       onMessageSent(context, {
         messageLength: message.length,
@@ -309,6 +311,8 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
         const stalled = isStalledAnswer(body.content);
         // LAB-3457: the backend saved the finished turn (stopped and failed turns are not saved).
         patch(id, { ...body, status: stalled ? 'stalled' : 'done', endedAt: Date.now(), savedIn: threadId });
+        // LAB-3471 / LAB-3749: the saved chat is the member's stored one, and its 30 minutes start again.
+        if (isPanel) touchPanelChat(threadId);
         refreshLabosAgentHistory(queryClient, threadId);
         if (stalled) onAnswerFailed(context, { turnIndex, errorType: 'timeout', status: 200 });
         else {
@@ -447,13 +451,16 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
     leaveChat();
     if (!isPanel) return;
     cancelPanelLoad();
+    // LAB-3749: the empty chat has no activity, so a reopen keeps it, whatever the other tab stored.
+    useLabosAgentStore.getState().actions.setPanelActiveAt(null);
     const uid = useCurrentUserStore.getState().currentUser?.uid;
     if (uid) clearPanelThreadId(uid);
   }, [leaveChat, isPanel]);
 
   /**
    * LAB-3472: a Recent chats row. The panel leaves its chat (as New chat does) and loads the saved thread as its one
-   * chat, the same way a reload restores it (`loadPanelThread`). The open thread itself does nothing.
+   * chat, the same way a reload restores it (`loadPanelThread`). The row of the open thread
+   * loads nothing; it only counts as activity (LAB-3749).
    */
   const openThread = useCallback(
     (threadId: string) => {
@@ -461,9 +468,12 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
       const uid = useCurrentUserStore.getState().currentUser?.uid;
       if (!isPanel || !uid || panelOwner !== uid) return;
       const chat = chats[key];
-      if (chat?.threadId === threadId || (chat && savedThreadIdOf(chat.turns) === threadId)) return;
+      if (chat?.threadId === threadId || (chat && savedThreadIdOf(chat.turns) === threadId)) {
+        touchPanelChat(threadId);
+        return;
+      }
       leaveChat();
-      void loadPanelThread(threadId, uid, queryClient);
+      void loadPanelThread(threadId, uid, { queryClient });
     },
     [isPanel, key, leaveChat, queryClient],
   );

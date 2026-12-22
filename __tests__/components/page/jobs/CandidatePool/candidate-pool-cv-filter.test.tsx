@@ -71,7 +71,7 @@ function open(search = '') {
 
 const rail = () => within(screen.getByTestId('rail'));
 const list = () => within(screen.getByRole('main'));
-const names = () => ['Ada', 'Bob', 'Cleo'].filter((name) => list().queryByRole('button', { name }) !== null);
+const names = () => ['Ada', 'Bob', 'Cleo'].filter((name) => list().queryByRole('link', { name }) !== null);
 const heading = () => list().getAllByRole('heading', { level: 1 })[1];
 
 beforeEach(() => {

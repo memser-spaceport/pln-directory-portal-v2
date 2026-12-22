@@ -475,7 +475,7 @@ describe('?month=', () => {
       if (url.includes('view=schedule')) press('Next month');
       settle();
       // LAB-3540: Embed is in the Share menu.
-      fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+      fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }));
       fireEvent.click(screen.getByRole('menuitem', { name: 'Embed on a website' }));
       await act(async () => void jest.advanceTimersByTime(500));
       expect(screen.getByRole('dialog').querySelector('iframe')?.getAttribute('src')).not.toContain('month=');

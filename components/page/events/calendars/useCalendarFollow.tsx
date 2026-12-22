@@ -1,5 +1,7 @@
 'use client';
 
+import type { MouseEvent } from 'react';
+
 import { useEventCalendarsAnalytics, type CalendarFollowSource } from '@/analytics/event-calendars.analytics';
 import { useLoginRedirect } from '@/components/core/login/utils/loginRedirect';
 import { toast } from '@/components/core/ToastContainer';
@@ -9,6 +11,15 @@ import {
   useMyEventCalendars,
   useUnfollowCalendarTarget,
 } from '@/services/events/hooks/useEventCalendars';
+
+import { toastSubscribed } from './SubscribedToast';
+import {
+  cancelSubscribeMotion,
+  followKey,
+  launchSubscribeMotion,
+  pressBox,
+  showInYourCalendars,
+} from './subscribeMotion/subscribeMotion';
 
 /** Whether "mine" follows the target: a city whatever its case, a calendar by its uid. */
 export function isFollowing(mine: MyEventCalendars | undefined, target: CalendarFollowTarget): boolean {
@@ -25,8 +36,8 @@ export function isFollowing(mine: MyEventCalendars | undefined, target: Calendar
 
 /**
  * Follow and unfollow one focus area, city or shared calendar (LAB-3663). Signed out, a press opens the sign-in prompt
- * and follows nothing. A follow shows "You're subscribed to <name>." (no alert promise); a failed call puts the button back
- * and says so.
+ * and follows nothing. A follow shows "You're subscribed to <name>." (no alert promise) and flies into Your calendars
+ * (LAB-3705); a failed call puts the button back and says so.
  */
 export function useCalendarFollow({
   target,
@@ -51,13 +62,17 @@ export function useCalendarFollow({
   const unfollow = useUnfollowCalendarTarget();
   const following = isFollowing(mine, target) || (target.type === 'EVENT_CALENDAR' && !mine && !!calendar?.isFollowed);
 
-  const toggle = () => {
+  const toggle = (event: MouseEvent<HTMLElement>) => {
     if (!signedIn) {
       goToLogin();
       return;
     }
-    const onError = () => toast.error('Could not update your calendars. Try again.');
+    const onError = () => {
+      cancelSubscribeMotion(followKey(target));
+      toast.error('Could not update your calendars. Try again.');
+    };
     if (following) {
+      cancelSubscribeMotion(followKey(target));
       unfollow.mutate({ target }, { onError });
       analytics.onCalendarUnfollowed({ type: target.type, source });
       return;
@@ -65,16 +80,13 @@ export function useCalendarFollow({
     follow.mutate(
       { target, calendar },
       {
-        onSuccess: () =>
-          toast.success(
-            <>
-              You&apos;re subscribed to <strong>{name}</strong>.
-            </>,
-          ),
+        onSuccess: () => toastSubscribed(name, showInYourCalendars(target)),
         onError,
       },
     );
     analytics.onCalendarFollowed({ type: target.type, source });
+    // Last: the row joins the list at the press, and the call and the toast wait for no motion.
+    launchSubscribeMotion({ from: pressBox(event), target, label: name, filters: calendar?.filters });
   };
 
   return { following, toggle };

@@ -1,0 +1,47 @@
+/*
+ * The shared container (components/core/ToastContainer) is at least 430px wide, so on a phone its toasts run off the
+ * right edge. This one fits: the screen less the container's 16px margins, and a name with no spaces wraps. Three
+ * classes, to win over the container's own `max-width: 100%`.
+ */
+.toast.toast.toast {
+  max-width: calc(100vw - 32px);
+  overflow-wrap: anywhere;
+
+  // Where the container starts at the screen's left edge; centred in its 430px, the toast would still hang off.
+  @media only screen and (max-width: 480px) {
+    align-self: flex-start;
+  }
+}
+
+/* The toast with Show: the prototype's FollowToast (follow-shared, 2026-12-21). */
+.withAction {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.action {
+  flex: none;
+  align-self: center;
+  margin: -4px -6px -4px 4px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--foreground-success-primary, #0a9952);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--border-success-subtle, rgba(10, 153, 82, 0.24));
+  }
+
+  // The app takes every button's outline off (globals.scss).
+  &:focus-visible {
+    outline: 2px solid var(--foreground-success-primary, #0a9952);
+    outline-offset: -2px;
+  }
+}

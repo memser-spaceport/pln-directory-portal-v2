@@ -6,6 +6,7 @@ import { POOL_SORT_OPTIONS, poolFilterCount, type CandidatePoolSort } from '@/se
 import { clearCandidatePoolFilters, useCandidatePoolFilterStore } from '@/services/jobs/candidatePoolStore';
 
 import { CandidatePoolFilters } from './CandidatePoolFilters';
+import s from './CandidatePoolContent.module.scss';
 
 export function CandidatePoolMobileFilters({
   candidates,
@@ -24,6 +25,7 @@ export function CandidatePoolMobileFilters({
       currentSort={sort}
       sortOptions={POOL_SORT_OPTIONS}
       sortByLabel="Sort by:"
+      sortByLabelClassName={s.mobileSortLabel}
       onSortChange={(value) => setParam('sort', value === 'complete' ? undefined : (value as CandidatePoolSort))}
       onClearFilters={clearCandidatePoolFilters}
       renderFilter={(onClose) => (

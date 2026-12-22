@@ -182,6 +182,20 @@ describe('filterAndSortAiApps', () => {
     expect(uids(filterAndSortAiApps(all, params({ createdBy: 'Nina Chen' })))).toEqual(['gamma', 'beta']);
   });
 
+  it('matches a co-owner in search and the creator facet', () => {
+    const shared = app({
+      uid: 'shared',
+      name: 'Shared',
+      member: { uid: 'm-1', name: 'Ada Lovelace', image: null },
+      owners: [
+        { uid: 'm-1', name: 'Ada Lovelace', image: null },
+        { uid: 'm-3', name: 'Remi Rousselet', image: null },
+      ],
+    });
+    expect(uids(filterAndSortAiApps([shared], params({ search: 'remi' })))).toEqual(['shared']);
+    expect(uids(filterAndSortAiApps([shared], params({ createdBy: 'Remi Rousselet' })))).toEqual(['shared']);
+  });
+
   it('ORs multiple creators rather than intersecting them', () => {
     const result = filterAndSortAiApps(all, params({ createdBy: 'Nina Chen|Ada Lovelace' }));
     expect(uids(result)).toEqual(['alpha', 'gamma', 'beta']);

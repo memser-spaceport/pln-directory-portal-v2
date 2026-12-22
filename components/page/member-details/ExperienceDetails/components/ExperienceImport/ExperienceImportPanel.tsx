@@ -80,10 +80,8 @@ interface ExperienceImportPanelProps {
   /**
    * What the person is told before handing over a document.
    *
-   * A prop because the honest sentence is not the same on every surface. The job
-   * board sharpens it to the promise its own reader is wondering about — "it
-   * isn't sent with your applications" — because there the file could plausibly
-   * be forwarded to a hiring team and nowhere else can it.
+   * A prop because the honest sentence is not the same on every surface. Every
+   * mount passes `cvUploadNote`, which says who can open the file.
    *
    * **The default used to say "The file itself is not kept", and that is false.**
    * `member-cv-imports.service` uploads the document to S3 and keeps the bucket
@@ -177,7 +175,7 @@ export function ExperienceImportPanel({
   onAddManually,
   onCancelRead,
   initialFile,
-  privacyNote = 'We read the file to fill in your profile. It is never shown on your profile or sent to anyone.',
+  privacyNote = 'We read the file to fill in your profile. The teams you apply to can open it.',
 }: ExperienceImportPanelProps) {
   const [file, setFile] = useState<File | null>(null);
   const [status, setStatus] = useState<Status>('idle');

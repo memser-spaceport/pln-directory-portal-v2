@@ -180,7 +180,9 @@ export const canShowJobInterest = (args: {
 /**
  * Where someone is in their search.
  *
- * **Private.** Rendered on the member's OWN profile and nowhere else: the API
+ * **Private, except on Candidates.** Founders and hiring leads see a listed Job
+ * Aspirant's status there (`isListedOnCandidates` in `candidatesVisibility.ts`). Otherwise it is rendered on
+ * the member's OWN profile and nowhere else: the API
  * omits the field for every other viewer, and the two surfaces that show it —
  * `JobSearchStatusDetails` on /members/[id] and the job-board profile drawer —
  * both gate on the viewer being the member. Never on anyone else's view of that

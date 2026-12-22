@@ -183,6 +183,22 @@ describe('the apply flow’s account step', () => {
       expect(screen.queryByText('Required to continue.')).not.toBeInTheDocument();
     });
 
+    it('says who sees the status: Candidates, or only you for a PL team member (LAB-3776)', () => {
+      renderStep();
+      expect(screen.getByText('Shown on Candidates')).toBeInTheDocument();
+      expect(screen.queryByText('Only visible to you')).not.toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Used to decide whether to show your profile to founders and hiring leads on the Candidates page.',
+        ),
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('checkbox', { name: /I work at a PL network startup/i }));
+      expect(screen.getByText('Used to decide whether we suggest you to hiring teams by email.')).toBeInTheDocument();
+      expect(screen.getByText('Only visible to you')).toBeInTheDocument();
+      expect(screen.queryByText('Shown on Candidates')).not.toBeInTheDocument();
+    });
+
     /* The strip is standing state; this appears only once someone has pressed.
        Without it the button reads as dead, because the control that would
        otherwise take focus is a deliberately invisible radio. */

@@ -6,7 +6,18 @@ import { JOB_SEARCH_STATUS_OPTIONS, type JobSearchStatus } from '@/services/jobs
 
 import s from './JobSearchStatusInput.module.scss';
 
+/** "Not looking" takes a Job Aspirant off the Candidates page. */
+const JOB_ASPIRANT_PURPOSE =
+  'Used to decide whether to show your profile to founders and hiring leads on the Candidates page.';
+/** Candidates never lists anyone else, but "Not looking" keeps them out of the weekly suggested-candidates email. */
+const MEMBER_PURPOSE = 'Used to decide whether we suggest you to hiring teams by email.';
+
 interface JobSearchStatusInputProps {
+  /**
+   * Whether the person answering is a Job Aspirant. Not whether Candidates lists them right now: the line must not
+   * change under someone who picks "Not looking".
+   */
+  isJobAspirant: boolean;
   value: JobSearchStatus | null;
   onChange: (next: JobSearchStatus) => void;
   /**
@@ -46,6 +57,7 @@ interface JobSearchStatusInputProps {
  * other.
  */
 export function JobSearchStatusInput({
+  isJobAspirant,
   value,
   onChange,
   name = 'job-search-status',
@@ -57,19 +69,9 @@ export function JobSearchStatusInput({
 
   return (
     <div className={s.statusRoot}>
-      {/* The pill carries the audience; this line carries the purpose — and the
-          one exclusion that purpose implies but does not state.
-
-          **The second clause is what decides whether the field gets an honest
-          answer.** "Surfaced to founders who are hiring" is, read by someone
-          currently employed, a sentence that includes their own founder — and
-          the cost of that reading is not a worse answer, it is a false one or
-          none at all. A promise the reader has to infer from an omission is not
-          a promise, so the exclusion is said in the same breath as the purpose,
-          in one sentence. */}
-      <p className={s.statusPrivacyNote}>
-        Used to decide whether to surface your profile to founders who are hiring — never to your current team.
-      </p>
+      {/* The pill carries the audience; this line carries the purpose. It makes no promise about the reader's
+          current team: the Candidates page has no such check (LAB-3776). */}
+      <p className={s.statusPrivacyNote}>{isJobAspirant ? JOB_ASPIRANT_PURPOSE : MEMBER_PURPOSE}</p>
 
       <div className={s.statusOptions} role="radiogroup" aria-label="Job search status">
         {options.map((option) => (

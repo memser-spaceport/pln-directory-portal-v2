@@ -10,6 +10,7 @@ import {
   formatParsedDates,
   useCvImport,
 } from '@/components/page/member-details/ExperienceDetails/components/ExperienceImport';
+import { cvUploadNote } from '@/components/page/member-details/constants/sectionVisibility';
 import { useMemberAnalytics } from '@/analytics/members.analytics';
 import { useMobileNavVisibility } from '@/hooks/useMobileNavVisibility';
 import { IMember } from '@/types/members.types';
@@ -146,7 +147,7 @@ export function CvFirstCard({ member, initialFile, onHandOff }: CvFirstCardProps
           <p className={d.cvFirstNote}>We will autofill applicable fields.</p>
           <ExperienceImportPanel
             initialFile={initialFile}
-            privacyNote="We read the file to fill in your experience. It isn't sent with your applications."
+            privacyNote={cvUploadNote(member)}
             onParse={parseAndReport}
             onAbort={abort}
             onParsed={(result) => {

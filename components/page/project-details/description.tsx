@@ -1,6 +1,6 @@
 'use client';
 
-import { updateProject } from '@/services/projects.service';
+import { updateProjectText } from '@/services/projects.service';
 import { getAnalyticsUserInfo, getParsedValue, triggerLoader } from '@/utils/common.utils';
 import Image from 'next/image';
 import { useState } from 'react';
@@ -92,7 +92,7 @@ const Description = (props: IDescription) => {
       if (!authToken) {
         return;
       }
-      const res = await updateProject(project?.id, { ...project, description: description }, authToken);
+      const res = await updateProjectText(project?.id, { description: description.trim() }, authToken);
       if (res.status === 200 || res.status === 201) {
         setDescription(description);
         setDesc(getContent(description));
@@ -102,6 +102,8 @@ const Description = (props: IDescription) => {
           ...project,
           description: description,
         });
+      } else {
+        throw new Error('The description was not saved');
       }
     } catch (er) {
       triggerLoader(false);

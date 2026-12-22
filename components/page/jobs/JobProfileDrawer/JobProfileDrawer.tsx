@@ -15,6 +15,7 @@ import {
 import { DetailsSection } from '@/components/common/profile/DetailsSection/DetailsSection';
 import { DetailsSectionHeader } from '@/components/common/profile/DetailsSection/components/DetailsSectionHeader';
 import { DataIncomplete } from '@/components/page/member-details/DataIncomplete/DataIncomplete';
+import { memberSectionVisibility } from '@/components/page/member-details/constants/sectionVisibility';
 import { ProfileDetails } from '@/components/page/member-details/ProfileDetails';
 import { ExperienceDetails } from '@/components/page/member-details/ExperienceDetails';
 import { ContributionsDetails } from '@/components/page/member-details/ContributionsDetails';
@@ -39,7 +40,7 @@ import {
 
 import { VisibilityPill } from '@/components/common/VisibilityPill';
 import { CandidatesVisibilityNotice } from './CandidatesVisibilityNotice';
-import { isListedOnCandidates } from './candidatesVisibility';
+import { hasJobAspirantPolicy, isListedOnCandidates } from './candidatesVisibility';
 import { CvFirstCard } from './CvFirstCard';
 import { pickCvImportHost } from './cvImportHost';
 import { StoredCvSection } from '@/components/common/profile/StoredCv/StoredCvSection';
@@ -380,7 +381,7 @@ export function JobProfilePane(props: JobProfilePaneProps) {
                     </>
                   }
                 >
-                  <VisibilityPill />
+                  <VisibilityPill label={memberSectionVisibility(member).jobSearchStatus.label} />
                 </DetailsSectionHeader>
                 {/* Not disabled while saving, deliberately. The write is
                     optimistic now, so the dot has already moved and the only
@@ -390,6 +391,7 @@ export function JobProfilePane(props: JobProfilePaneProps) {
                     last — which is the answer they picked last, so the race has
                     the right winner. */}
                 <JobSearchStatusInput
+                  isJobAspirant={hasJobAspirantPolicy(member)}
                   value={jobSearchStatus}
                   /* Two options, per the design — "Not looking" is not an answer
                    this step is asking for, and someone reading a job is by

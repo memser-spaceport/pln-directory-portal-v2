@@ -18,7 +18,21 @@ const GENERIC_ROLE_WORDS = new Set([
 
 export type CandidatePoolSort = 'complete' | 'newest';
 
-export const POOL_FILTER_PARAMS = ['q', 'role', 'skill', 'status', 'country'] as const;
+export const POOL_FILTER_PARAMS = ['q', 'role', 'skill', 'status', 'cv', 'country'] as const;
+
+export const POOL_CV_OPTIONS = [
+  { value: 'yes', label: 'Has CV' },
+  { value: 'no', label: 'No CV' },
+] as const;
+
+export function cvFilterLabel(value: string): string {
+  return POOL_CV_OPTIONS.find((option) => option.value === value)?.label ?? value;
+}
+
+/** The CV option a person falls under. */
+export function candidateCvValue(item: CandidatePoolItem): (typeof POOL_CV_OPTIONS)[number]['value'] {
+  return item.hasCv ? 'yes' : 'no';
+}
 
 export const POOL_SORT_OPTIONS = [
   { value: 'complete', label: 'Most complete profile' },
@@ -121,6 +135,7 @@ export interface PoolQuery {
   roles: string[];
   skills: string[];
   statuses: string[];
+  cv: string[];
   countries: string[];
   sort: CandidatePoolSort;
 }
@@ -135,6 +150,7 @@ export function readPoolQuery(params: URLSearchParams): PoolQuery {
     roles: decode(params, 'role'),
     skills: decode(params, 'skill'),
     statuses: decode(params, 'status'),
+    cv: decode(params, 'cv'),
     countries: decode(params, 'country'),
     sort: params.get('sort') === 'newest' ? 'newest' : 'complete',
   };
@@ -161,6 +177,7 @@ export function filterPool(candidates: CandidatePoolItem[], query: PoolQuery): C
     if (term && !haystack.includes(term)) return false;
     if (query.statuses.length && (!item.jobSearchStatus || !query.statuses.includes(item.jobSearchStatus)))
       return false;
+    if (query.cv.length && !query.cv.includes(candidateCvValue(item))) return false;
     if (query.countries.length && (!item.country || !query.countries.includes(item.country))) return false;
     if (query.skills.length && !query.skills.some((skill) => item.skills.includes(skill))) return false;
     if (query.roles.length && !query.roles.some((role) => matchesRoleKeywords(haystack, roleKeywords(role))))

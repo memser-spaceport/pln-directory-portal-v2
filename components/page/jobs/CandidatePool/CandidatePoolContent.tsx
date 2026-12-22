@@ -12,6 +12,7 @@ import { jobSearchStatusDisplayLabel } from '@/services/jobs/job-board-viewer';
 import {
   POOL_FILTER_PARAMS,
   POOL_SORT_OPTIONS,
+  cvFilterLabel,
   filterPool,
   readPoolQuery,
   roleKeywords,
@@ -53,7 +54,13 @@ export function CandidatePoolContent({
     const values = decodeFilterValues(params.get(key));
     for (const value of values) {
       const label =
-        key === 'status' ? jobSearchStatusDisplayLabel(value) : key === 'role' ? `Fits ${value}` : value;
+        key === 'status'
+          ? jobSearchStatusDisplayLabel(value)
+          : key === 'cv'
+            ? cvFilterLabel(value)
+            : key === 'role'
+              ? `Fits ${value}`
+              : value;
       chips.push({
         id: `${key}:${value}`,
         label,

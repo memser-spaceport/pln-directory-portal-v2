@@ -1,7 +1,9 @@
 import type { CandidatePoolItem } from '@/schema/candidate-pool';
 import { buildLoginTarget } from '@/components/core/login/utils/loginRedirect';
 import {
+  cvFilterLabel,
   filterPool,
+  poolFilterCount,
   readCandidatePoolArrival,
   readPoolQuery,
   roleKeywords,
@@ -82,6 +84,58 @@ describe('candidate pool filters', () => {
     useCandidatePoolFilterStore.getState().setAllParams(new URLSearchParams('q=rust&sort=newest&open=ada'));
     clearCandidatePoolFilters();
     expect(useCandidatePoolFilterStore.getState().params.toString()).toBe('sort=newest&open=ada');
+  });
+});
+
+describe('candidate pool CV filter', () => {
+  const ada = person({ uid: 'ada', name: 'Ada', hasCv: true, skills: ['Rust'], joinedAt: '2026-01-01T00:00:00.000Z' });
+  const bob = person({ uid: 'bob', name: 'Bob', hasCv: false, skills: ['Rust'], completenessScore: 1 });
+  const cleo = person({
+    uid: 'cleo',
+    name: 'Cleo',
+    hasCv: true,
+    skills: ['Rust'],
+    searchText: 'storage',
+    joinedAt: '2026-03-01T00:00:00.000Z',
+  });
+  const dan = person({
+    uid: 'dan',
+    name: 'Dan',
+    hasCv: true,
+    skills: ['Go'],
+    completenessScore: 0.9,
+    searchText: 'storage',
+  });
+  const uids = (search: string) =>
+    filterPool([ada, bob, cleo, dan], readPoolQuery(new URLSearchParams(search))).map((item) => item.uid);
+
+  it('keeps the people who have a CV, or the people who do not', () => {
+    expect(uids('cv=yes')).toEqual(['dan', 'cleo', 'ada']);
+    expect(uids('cv=no')).toEqual(['bob']);
+  });
+
+  it('keeps everybody when both options or neither is picked', () => {
+    expect(uids('')).toEqual(['bob', 'dan', 'cleo', 'ada']);
+    expect(uids('cv=yes|no')).toEqual(uids(''));
+    expect(uids('cv=no|yes')).toEqual(uids(''));
+  });
+
+  it('combines with a search, another filter and the sort', () => {
+    expect(uids('cv=yes&skill=Rust&sort=newest')).toEqual(['cleo', 'ada']);
+    expect(uids('cv=yes&skill=Rust&q=storage')).toEqual(['cleo']);
+    expect(uids('cv=no&q=storage')).toEqual([]);
+  });
+
+  it('counts as one applied filter and clears with the rail', () => {
+    expect(poolFilterCount(new URLSearchParams('cv=yes|no&sort=newest'))).toBe(1);
+    useCandidatePoolFilterStore.getState().setAllParams(new URLSearchParams('cv=yes&sort=newest'));
+    clearCandidatePoolFilters();
+    expect(useCandidatePoolFilterStore.getState().params.toString()).toBe('sort=newest');
+  });
+
+  it('names the options', () => {
+    expect(cvFilterLabel('yes')).toBe('Has CV');
+    expect(cvFilterLabel('no')).toBe('No CV');
   });
 });
 

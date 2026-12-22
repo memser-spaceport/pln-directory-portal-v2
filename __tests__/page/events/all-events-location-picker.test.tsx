@@ -17,12 +17,13 @@ const CITIES = [
 ];
 
 const onChange = jest.fn();
-function Page({ start = [] }: { start?: string[] }) {
+function Page({ start = [], total = 20 }: { start?: string[]; total?: number | null }) {
   const [selected, setSelected] = useState(start);
   return (
     <LocationPicker
-      options={CITIES}
-      total={20}
+      options={total === null ? [] : CITIES}
+      total={total}
+      onOpenChange={() => undefined}
       selected={selected}
       onChange={(next) => {
         onChange(next);
@@ -72,6 +73,16 @@ describe('the pill', () => {
     expect(trigger()).toHaveAccessibleName(name);
     expect(trigger().classList.contains('picked')).toBe(start.length > 0);
   });
+});
+
+it('a very long city is cut in the pill, not in its title and accessible name', () => {
+  const long = 'Llanfairpwllgwyngyll'.repeat(5);
+  render(<Page start={[long, 'Berlin']} />);
+  // `.city` has the ellipsis; the "+1" is outside it, so it always shows.
+  expect(trigger().querySelector('.city')?.textContent).toBe(long);
+  expect(trigger().textContent).toBe(`${long} +1`);
+  expect(trigger()).toHaveAttribute('title', `${long}, Berlin`);
+  expect(trigger()).toHaveAccessibleName(`Location: ${long}, Berlin`);
 });
 
 describe('the cities', () => {
@@ -163,7 +174,31 @@ describe('"Search by your city"', () => {
   });
 });
 
+describe('before the events are in', () => {
+  it('shows no count and does not say there are no events', () => {
+    render(<Page start={['Lisbon']} total={null} />);
+    fireEvent.click(trigger());
+    expect(rows().map((row) => row?.trim())).toEqual(['Anywhere', 'Lisbon']);
+    type('Berlin');
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+});
+
 describe('the keyboard', () => {
+  it('shows which row it is on, ticked or not: a tick alone lights nothing', () => {
+    openMenu(['Lisbon']);
+    const litRows = () => screen.getAllByRole('option').filter((row) => row.classList.contains('optionLit'));
+    expect(litRows()).toEqual([]);
+    // The shared menu's grey ground for a picked row is the lit row's.
+    expect(option(/^Lisbon/)).not.toHaveClass('optionActive');
+    key('ArrowDown');
+    key('ArrowDown');
+    expect(litRows()).toEqual([option(/^Lisbon/)]);
+    expect(option(/^Lisbon/)).toHaveAttribute('aria-selected', 'true');
+    key('ArrowDown');
+    expect(litRows()).toEqual([option(/^Berlin/)]);
+  });
+
   it('Escape in the field closes the menu', () => {
     openMenu();
     type('ber');

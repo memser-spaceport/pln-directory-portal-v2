@@ -727,7 +727,7 @@ describe('the Schedule view (LAB-3665)', () => {
 
   it('shares and embeds `view=schedule` from a link that still says `view=calendar`', async () => {
     renderPage({}, '/events/all?view=calendar&cal=month&city=Lisbon');
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }));
     await act(async () => {
       fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }));
     });
@@ -1036,9 +1036,9 @@ describe('filters', () => {
         'Neurotech 0',
         'More filters',
       ]);
-      // More filters left the toolbar for this row, and Share the toolbar for the header.
+      // More filters left the toolbar for this row; Share is by the title too (the toolbar's is for below 1024px).
       const toolbar = document.querySelector('[data-events-toolbar]') as HTMLElement;
-      expect(within(toolbar).queryByRole('button', { name: /More filters|Share/ })).toBeNull();
+      expect(within(toolbar).queryByRole('button', { name: /More filters/ })).toBeNull();
       expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' })).toBeInTheDocument();
     });
 
@@ -1105,6 +1105,79 @@ describe('filters', () => {
       expect(storeParams().toString()).toBe('view=schedule');
     });
 
+    describe('Share below 1024px, in the toolbar as before', () => {
+      const toolbarShare = () =>
+        within(document.querySelector('[data-events-toolbar]') as HTMLElement).getByRole('button', { name: 'Share' });
+
+      it('is one of two, the other by the title; the stylesheet shows one', () => {
+        renderPage();
+        expect(screen.getAllByRole('button', { name: 'Share' })).toHaveLength(2);
+        expect(toolbarShare().closest('.toolbarShare')).not.toBeNull();
+        expect(toolbarShare().closest('.headerShare')).toBeNull();
+      });
+
+      it('says what the link opens, and gets the focus back from the Embed dialog it opened', () => {
+        renderPage({}, '/events/all?mode=Hybrid');
+        fireEvent.click(toolbarShare());
+        expect(screen.getByText(/^Opens the/)).toHaveTextContent('Opens the List view, filtered to Hybrid.');
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Embed on a website' }));
+        act(() => void jest.advanceTimersByTime(500));
+        expect(screen.getByRole('dialog', { name: 'Embed these events' })).toBeInTheDocument();
+        fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+        act(() => void jest.advanceTimersByTime(500));
+        expect(toolbarShare()).toHaveFocus();
+      });
+    });
+
+    describe('short of room', () => {
+      const areas = () => within(row()).getByRole('group', { name: 'Focus area' });
+      const fades = () => ['--fade-left', '--fade-right'].map((side) => areas().style.getPropertyValue(side));
+      const size = (scrollWidth: number, clientWidth: number) => {
+        Object.defineProperty(areas(), 'scrollWidth', { configurable: true, value: scrollWidth });
+        Object.defineProperty(areas(), 'clientWidth', { configurable: true, value: clientWidth });
+      };
+
+      it('the areas fade only at a side with more to show', () => {
+        renderPage();
+        expect(fades()).toEqual(['0px', '0px']);
+        size(700, 330);
+        // Opening the filter rail takes the room: no window resize tells it.
+        fireEvent.click(filtersDoor());
+        expect(fades()).toEqual(['0px', '20px']);
+        areas().scrollLeft = 100;
+        fireEvent.scroll(areas());
+        expect(fades()).toEqual(['20px', '20px']);
+        areas().scrollLeft = 370;
+        fireEvent.scroll(areas());
+        expect(fades()).toEqual(['20px', '0px']);
+        size(700, 700);
+        areas().scrollLeft = 0;
+        fireEvent(window, new Event('resize'));
+        expect(fades()).toEqual(['0px', '0px']);
+      });
+    });
+
+    it('an area the keyboard reaches scrolls into view; one a mouse presses stays under the pointer', () => {
+      renderPage();
+      const area = within(row()).getByRole('button', { name: /^Neurotech/ });
+      const real = Element.prototype.scrollIntoView;
+      const scrollIntoView = jest.fn();
+      Element.prototype.scrollIntoView = scrollIntoView;
+      const matches = jest.spyOn(area, 'matches');
+      try {
+        matches.mockReturnValue(false);
+        fireEvent.focus(area);
+        expect(scrollIntoView).not.toHaveBeenCalled();
+        matches.mockReturnValue(true);
+        fireEvent.focus(area);
+        expect(matches).toHaveBeenLastCalledWith(':focus-visible');
+        expect(scrollIntoView.mock.contexts).toEqual([area]);
+        expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+      } finally {
+        Element.prototype.scrollIntoView = real;
+      }
+    });
+
     it('has no Share while the events failed to load', () => {
       renderPage({ result: { ok: false } as AllEventsPageProps['result'] });
       expect(screen.getByRole('heading', { level: 1, name: 'Events' })).toBeInTheDocument();
@@ -1113,16 +1186,19 @@ describe('filters', () => {
 
     it('signed out the header holds Share alone, hidden with its column below 1024px; My Submissions keeps it', () => {
       const out = renderPage();
-      const actions = () => screen.getByRole('button', { name: 'Share' }).closest('.headerActions');
-      expect(screen.getByRole('button', { name: 'Share' }).closest('.headerShare')).not.toBeNull();
+      const actions = () =>
+        within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }).closest('.headerActions');
+      expect(
+        within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }).closest('.headerShare'),
+      ).not.toBeNull();
       expect(actions()).toHaveClass('headerActionsWide');
       out.unmount();
       renderPage({ ...signedIn('Lisbon'), submitInApp: true });
       expect(actions()).not.toHaveClass('headerActionsWide');
       const mine = screen.getByRole('link', { name: 'My Submissions' });
-      expect(mine.compareDocumentPosition(screen.getByRole('button', { name: 'Share' }))).toBe(
-        Node.DOCUMENT_POSITION_FOLLOWING,
-      );
+      expect(
+        mine.compareDocumentPosition(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' })),
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
   });
 
@@ -1425,7 +1501,7 @@ describe('Embed dialog (LAB-3352, LAB-3365)', () => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
   });
   // Embed is in the Share menu since LAB-3540 (section 0.2).
-  const shareBtn = () => screen.getByRole('button', { name: 'Share' });
+  const shareBtn = () => within(screen.getByRole('banner')).getByRole('button', { name: 'Share' });
   const dialog = () => screen.getByRole('dialog', { name: 'Embed these events' });
   const openDialog = () => {
     fireEvent.click(shareBtn());
@@ -1945,7 +2021,7 @@ describe('LAB-3540', () => {
       expect(controls).toContainElement(pills());
       expect(controls).toContainElement(screen.getByRole('tablist', { name: 'When' }));
       expect(controls).toContainElement(screen.getByTestId('events-filter-row'));
-      expect(controls).not.toContainElement(screen.getByRole('button', { name: 'Share' }));
+      expect(controls).not.toContainElement(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }));
     });
   });
 
@@ -2004,7 +2080,7 @@ describe('LAB-3540', () => {
       ['signed in', signedIn('Lisbon')],
     ])('copies this view with its filters, %s, and says "Link copied"', async (_who, over) => {
       renderFocus('/events/all?view=schedule&cal=month&focus=FA3&month=2031-01&event=ai1', over);
-      fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+      fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }));
       expect(screen.getByText('Share this view')).toBeInTheDocument();
       await act(async () => {
         fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }));
@@ -2020,7 +2096,7 @@ describe('LAB-3540', () => {
     it('keeps "Events I\'m going to" for a signed-in member, which the Embed link drops', async () => {
       going.uids = ['ai1'];
       renderFocus('/events/all?going=true&focus=FA3', signedIn('Lisbon'));
-      fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+      fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }));
       await act(async () => {
         fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }));
       });
@@ -2030,7 +2106,7 @@ describe('LAB-3540', () => {
     describe('the summary under "Share this view" (LAB-3569)', () => {
       const openShare = (url: string, member?: ReturnType<typeof signedIn>) => {
         renderFocus(url, member);
-        fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+        fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }));
         return screen.getByText(/^Opens the/);
       };
       // The words in dark text: the nodes that carry the `summaryKey` class.
@@ -2127,7 +2203,9 @@ describe('the share tip', () => {
   const pill = (group: string, name: RegExp) =>
     fireEvent.click(within(screen.getByRole('group', { name: group })).getByRole('button', { name }));
   const neurotech = () => pill('Focus areas', /^Neurotech/);
-  const share = () => screen.getByRole('button', { name: 'Share' });
+  const share = () => within(screen.getByRole('banner')).getByRole('button', { name: 'Share' });
+  const toolbarShare = () =>
+    within(document.querySelector('[data-events-toolbar]') as HTMLElement).getByRole('button', { name: 'Share' });
   // Radix measures the tip's arrow with a ResizeObserver, which jsdom lacks.
   const hadResizeObserver = 'ResizeObserver' in global;
   beforeAll(() => {
@@ -2185,6 +2263,17 @@ describe('the share tip', () => {
   afterEach(() => {
     window.matchMedia = realMatchMedia;
     rect.mockRestore();
+  });
+
+  it('waits for the location menu, whose Escape does not dismiss it (LAB-3750)', () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /^Location:/ }));
+    fireEvent.click(screen.getByRole('option', { name: /^Dubai/ }));
+    expect(gotIt()).toBeNull();
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Search by your city' }), { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(mockShareTipDismiss).not.toHaveBeenCalled();
+    expect(gotIt()).toBeInTheDocument();
   });
 
   it('waits while Share is scrolled out of view, unseen, and shows once it is back (LAB-3750)', () => {
@@ -2348,8 +2437,8 @@ describe('the share tip', () => {
     renderPage();
     neurotech();
     expect(gotIt()).toBeNull();
-    // Opening Share there (as the dev build's stray Share allows) writes no flag.
-    fireEvent.click(share());
+    // Opening Share there, in the toolbar, writes no flag.
+    fireEvent.click(toolbarShare());
     expect(mockShareTipDismiss).not.toHaveBeenCalled();
     fireEvent.keyDown(document.body, { key: 'Escape' });
     setWide(true);

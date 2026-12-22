@@ -297,9 +297,11 @@ describe('the When switch', () => {
   it('the toolbar’s other controls stay on both tabs', () => {
     renderPage();
     const controls = () =>
-      [filtersDoor(), screen.getByRole('tablist', { name: 'View' }), screen.getByRole('button', { name: 'Share' })].map(
-        (el) => el.isConnected,
-      );
+      [
+        filtersDoor(),
+        screen.getByRole('tablist', { name: 'View' }),
+        within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }),
+      ].map((el) => el.isConnected);
     expect(controls()).toEqual([true, true, true]);
     fireEvent.click(pastTab());
     expect(controls()).toEqual([true, true, true]);
@@ -581,6 +583,39 @@ describe('loading past events', () => {
     fireEvent.click(pastTab());
     expect(screen.getByLabelText('Loading events')).toBeInTheDocument();
     expect(yearPicker()).toBeNull();
+  });
+
+  describe('the location picker on Past (LAB-3750)', () => {
+    const openCities = () => {
+      fireEvent.click(screen.getByRole('button', { name: /^Location:/ }));
+      return screen.getAllByRole('option').map((row) => row.textContent?.trim());
+    };
+    const search = (value: string) =>
+      fireEvent.change(screen.getByRole('combobox', { name: 'Search by your city' }), { target: { value } });
+
+    it('"Anywhere" counts every past event, whatever is filtered', () => {
+      renderPage({}, `${PAST}&mode=Hybrid`);
+      expect(openCities()[0]).toBe(`Anywhere ${past().length}`);
+      search('Atlantis');
+      expect(screen.getByText('No events in Atlantis yet')).toBeInTheDocument();
+    });
+
+    it.each([
+      ['while they load', { isFetching: true }],
+      ['when they fail', { isError: true }],
+    ])('%s it counts nothing and does not say a city has no events', (_when, state) => {
+      pastEvents.state = query(state);
+      renderPage({}, `${PAST}&city=Lisbon`);
+      expect(openCities()).toEqual(['Anywhere', 'Lisbon']);
+      search('Atlantis');
+      expect(screen.queryByText(/^No events in/)).toBeNull();
+    });
+
+    it('Live & upcoming keeps its counts meanwhile', () => {
+      pastEvents.state = query({ isError: true });
+      renderPage();
+      expect(openCities()[0]).toBe('Anywhere 3');
+    });
   });
 
   it('the count takes its own room, not the one that was kept', () => {
@@ -1211,7 +1246,7 @@ describe('Calendar', () => {
 describe('Embed', () => {
   const scope = async () => {
     // LAB-3540: Embed is in the Share menu.
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Embed on a website' }));
     await act(async () => void jest.advanceTimersByTime(500));
     const dialog = screen.getByRole('dialog');
@@ -1426,7 +1461,7 @@ describe('the year', () => {
   it('the embed link carries it, and the embed shows that year', async () => {
     const page = renderPage({}, '/events/all?when=past&year=2029');
     // LAB-3540: Embed is in the Share menu.
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Embed on a website' }));
     await act(async () => void jest.advanceTimersByTime(500));
     expect(screen.getByRole('dialog').querySelector('iframe')).toHaveAttribute(

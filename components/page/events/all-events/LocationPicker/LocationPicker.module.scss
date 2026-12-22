@@ -33,6 +33,19 @@
   }
 }
 
+// `pre` keeps the space before "+N", a flex item of its own.
+.label {
+  display: inline-flex;
+  white-space: pre;
+}
+
+// A long name ends in an ellipsis, so More filters stays in reach; the title and the accessible name have it whole.
+.city {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 // The field stays at the top; the rows under it scroll.
 .menu.menu {
   display: flex;
@@ -62,7 +75,14 @@
   overflow-wrap: anywhere;
 }
 
-.optionLit.optionLit {
+// A ticked row: its box says so. No ground of its own, which would hide that the keyboard is on it.
+.optionOn {
+  font-weight: 500;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+// The row under the pointer or the keyboard, ticked or not. Three deep, over the shared menu's `:hover`.
+.option.option.optionLit {
   background: var(--background-neutral-subtle, #f1f5f9);
 }
 

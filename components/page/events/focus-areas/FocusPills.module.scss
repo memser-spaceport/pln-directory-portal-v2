@@ -104,6 +104,15 @@
   overflow-x: auto;
   scrollbar-width: none;
 
+  // Home's Quick Actions edge fade: useScrollEdges sets the two widths, 0 on a side with nothing more.
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--fade-left, 0px),
+    black calc(100% - var(--fade-right, 0px)),
+    transparent 100%
+  );
+
   &::-webkit-scrollbar {
     display: none;
   }
@@ -115,6 +124,8 @@
   padding: 0 12px;
   border: 1px solid transparent;
   color: var(--foreground-neutral-primary, #0a0c11);
+  // Scrolled to by the keyboard (FocusPills), it clears the edge fade.
+  scroll-margin-inline: 24px;
 
   &:hover {
     border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));

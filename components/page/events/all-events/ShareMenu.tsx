@@ -22,8 +22,8 @@ import s from './ShareMenu.module.scss';
 export const SHARE_TIP_KEY = 'events_share_tip';
 export const SHARE_TIP_TEXT = 'Share these events with the filters you picked.';
 export const SHARE_TIP_DISMISS = 'Got it';
-/** Where Share shows (`.trigger`, `media.breakpoint-1024`): the tip is desktop-only. */
-const SHARE_SHOWN_QUERY = '(min-width: 1024px)';
+/** Where Share sits by the title: the tip is desktop-only. */
+const TIP_QUERY = '(min-width: 1024px)';
 
 /**
  * The menu's summary of what the link opens (Polina's design, LAB-3569): the view and the first applied filter, in dark
@@ -73,14 +73,14 @@ function LinkIcon() {
 }
 
 /**
- * "Share" by the page's title (LAB-3750; before, after the view switch, LAB-3540 section 0.2): one bordered control, as Filters, that opens "Share this view",
- * a line on what the link opens ("Opens the List view, filtered to …"), "Copy link" and "Embed on a website". On Base
+ * "Share" (LAB-3540 section 0.2), by the page's title from 1024px (LAB-3750) and in the toolbar below it: one bordered
+ * control, as Filters, that opens "Share this view", a line on what the link opens ("Opens the List view, filtered to …"), "Copy link" and "Embed on a website". On Base
  * UI's Menu, as the Home news share menu (`NewsShareMenu`), with the jobs ReferMenu's popover look. A press outside or
  * Escape closes it. "Copy link" uses the shared copy hook: it reads "Link copied" for 2 s and keeps the menu open.
  * "Embed on a website" closes it and opens the Embed dialog.
  *
  * The share tip points at Share once per visitor, the header Help callout's look and behaviour: while the page wants it
- * (`tipWanted`), the screen is 1024px or wider (where Share shows) and the visitor has not dismissed it. "Got it", Escape
+ * (`tipWanted`), the screen is 1024px or wider and the visitor has not dismissed it. "Got it", Escape
  * or opening the menu dismiss it for good; a press elsewhere leaves it. A narrower screen, or Share scrolled out of view
  * (LAB-3750), only hides it.
  */
@@ -103,7 +103,7 @@ export function ShareMenu({
   viewLabel: string;
   /** Every applied filter in the chips' order and words; the summary names the first and counts the rest. */
   filterLabels: string[];
-  /** Share's own extra class: a calendar's page shows it at every width (LAB-3667); All Events from 1024px only. */
+  /** Share's own extra class (a calendar's page, LAB-3667). */
   triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -112,7 +112,7 @@ export function ShareMenu({
   const copyLabel = copyStateLabel(state, 'Copy link', 'Link copied');
   const { open: tipUnseen, dismiss: dismissTipFlag } = useOneTimeCallout(SHARE_TIP_KEY);
   // Live: a resize or rotation below 1024px hides it without marking it seen, and back above it shows again.
-  const wide = useMedia(SHARE_SHOWN_QUERY, false);
+  const wide = useMedia(TIP_QUERY, false);
   // By the title since LAB-3750, Share scrolls away: the tip waits until Share is on screen, and is not marked seen.
   const anchorRef = useRef<HTMLSpanElement>(null);
   const tipReady = tipWanted && wide && tipUnseen;

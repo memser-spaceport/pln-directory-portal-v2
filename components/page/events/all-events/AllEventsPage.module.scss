@@ -140,9 +140,17 @@
     padding-top: 20px;
     padding-bottom: 20px;
   }
+
+  // Beside the open filter rail there is no room for the description and My Submissions with Share: the description
+  // wraps, and the two stay at the right (LAB-3750).
+  @include media.breakpoint-1024 {
+    flex-wrap: nowrap;
+  }
 }
 
 .headerText {
+  min-width: 0;
+
   @include media.mobile-only {
     display: contents;
   }
@@ -213,15 +221,26 @@
   display: flex;
   align-items: center;
   gap: 16px;
+
+  @include media.breakpoint-1024 {
+    flex: none;
+  }
 }
 
-/* Share by the title (LAB-3750, the prototype's `.headerShare`), from 1024px only, like the toolbar it left. The
-   wrapper hides it: ShareMenu's own rule can lose to the Filters button's `display`, and a calendar's page shows Share
-   at every width. */
+/* Share by the title from 1024px (LAB-3750, the prototype's `.headerShare`), and in the toolbar below it, as before. Both
+   are in the page, so the server's HTML is right at every width, and one is hidden, from assistive technology too. */
 .headerShare {
   display: contents;
 
   @media (max-width: 1023px) {
+    display: none;
+  }
+}
+
+.toolbarShare {
+  display: contents;
+
+  @include media.breakpoint-1024 {
     display: none;
   }
 }
@@ -462,7 +481,7 @@
 
 /* The When switch and Past's year: as tall as the switch, and wide enough for the switch with a year beside it, so the
    bar is the same on every tab and in every view (LAB-3418; Calendar has the switch too since LAB-3460). On phones it fills
-   the row, with a second one under it for the year. */
+   the row, with a second one under it for the year and Share. */
 .toolbarStart {
   display: flex;
   align-items: flex-end;
@@ -479,7 +498,7 @@
   }
 }
 
-/* From 1024px: the view switch and "Submit an event", 8px above the hairline. */
+/* From 1024px: the view switch and "Submit an event", 8px above the hairline. Below it: Share. */
 .toolbarActions {
   display: flex;
   align-items: center;

@@ -1,12 +1,23 @@
 'use client';
 
 import clsx from 'clsx';
-import type { CSSProperties } from 'react';
+import { useRef, type CSSProperties, type FocusEvent } from 'react';
 
 import { FOCUS_AREA_CODES, FOCUS_AREA_COLORS, focusAreaName } from '@/services/events/focus-areas';
 
 import { FocusDot } from './FocusDot';
 import s from './FocusPills.module.scss';
+import { useScrollEdges } from './useScrollEdges';
+
+/**
+ * Chrome leaves a partly cut pill where it is when the keyboard reaches it. Not for a mouse press: the pill would move
+ * from under the pointer and the click would be lost.
+ */
+const revealFocused = ({ target }: FocusEvent<HTMLElement>) => {
+  if (target.matches(':focus-visible')) {
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+  }
+};
 
 /**
  * The focus area pills under the All Events toolbar (LAB-3540 section 1): "All focus areas", then all four areas,
@@ -16,6 +27,7 @@ import s from './FocusPills.module.scss';
  *
  * `bar` (LAB-3750, Polina's calm bar): the four areas inside the one filter row from 1024px. No "All focus areas" there,
  * as nothing picked already means all and "Clear all" undoes a pick, and a picked area wears a tint of its own colour.
+ * Short of room it scrolls sideways, and fades at the side that has more.
  */
 export function FocusPills({
   counts,
@@ -36,8 +48,19 @@ export function FocusPills({
         ? selected.filter((c) => c !== code)
         : FOCUS_AREA_CODES.filter((c) => c === code || selected.includes(c)),
     );
+  const rowRef = useRef<HTMLDivElement>(null);
+  const edges = useScrollEdges(rowRef, bar);
+  const fades = { '--fade-left': edges.left ? '20px' : '0px', '--fade-right': edges.right ? '20px' : '0px' };
   return (
-    <div className={bar ? s.barAreas : s.row} role="group" aria-label={bar ? 'Focus area' : 'Focus areas'}>
+    <div
+      ref={rowRef}
+      className={bar ? s.barAreas : s.row}
+      style={bar ? (fades as CSSProperties) : undefined}
+      onScroll={bar ? edges.onScroll : undefined}
+      onFocus={bar ? revealFocused : undefined}
+      role="group"
+      aria-label={bar ? 'Focus area' : 'Focus areas'}
+    >
       {!bar && (
         <button
           type="button"

@@ -20,6 +20,7 @@ export function FilterRow({
   locationTotal,
   cities,
   onCitiesChange,
+  onLocationOpenChange,
   focusCounts,
   focus,
   onFocusChange,
@@ -29,11 +30,12 @@ export function FilterRow({
 }: {
   /** The tab's cities, busiest first. */
   locationOptions: LocationOption[];
-  /** Every event of the tab before filters, online ones too: what "Anywhere" shows. */
-  locationTotal: number;
+  /** Every event of the tab before filters, online ones too: what "Anywhere" shows; null until they are in. */
+  locationTotal: number | null;
   /** The cities in `?city=`. */
   cities: string[];
   onCitiesChange: (cities: string[]) => void;
+  onLocationOpenChange: (open: boolean) => void;
   focusCounts: Map<string, number>;
   /** The codes in `?focus=`. */
   focus: string[];
@@ -45,7 +47,13 @@ export function FilterRow({
 }) {
   return (
     <div className={s.row} data-testid="events-filter-row">
-      <LocationPicker options={locationOptions} total={locationTotal} selected={cities} onChange={onCitiesChange} />
+      <LocationPicker
+        options={locationOptions}
+        total={locationTotal}
+        selected={cities}
+        onChange={onCitiesChange}
+        onOpenChange={onLocationOpenChange}
+      />
       <span className={s.divider} aria-hidden />
       <FocusPills bar counts={focusCounts} selected={focus} onChange={onFocusChange} />
       <button

@@ -4,7 +4,16 @@ import clsx from 'clsx';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type RefObject,
+} from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { useEventsAnalytics, type EmbedDetails } from '@/analytics/events.analytics';
@@ -320,12 +329,15 @@ export function AllEventsPage({
     analyticsRef.current = analytics;
   });
   const filterTimers = useRef(new Map<FilterParam, number>());
-  // The header's Share: the Embed dialog gives focus back to it, and the share tip points at it.
+  // Share by the title, and below 1024px in the toolbar. The Embed dialog gives focus back to the one that opened it.
   const shareRef = useRef<HTMLButtonElement>(null);
+  const toolbarShareRef = useRef<HTMLButtonElement>(null);
+  const embedOpener = useRef<HTMLButtonElement | null>(null);
   // The share tip: armed by the first filter the visitor applies on this page (from none to one or more), never by a
   // link that lands with filters. `ShareMenu` shows it once per visitor, and only from 1024px (a live media query), so
   // a first filter on a narrow screen shows it once the screen is wide. No filter left disarms it, so Back or Forward to filters never brings it back: only the visitor's next filter does.
   const [shareTipArmed, setShareTipArmed] = useState(false);
+  const [locationMenuOpen, setLocationMenuOpen] = useState(false);
   if (shareTipArmed && filterCount === 0) setShareTipArmed(false);
   const filterCountRef = useRef(filterCount);
   useEffect(() => {
@@ -452,13 +464,15 @@ export function AllEventsPage({
     () => (view === 'calendar' && calPast ? pastItems : railEvents),
     [view, calPast, pastItems, railEvents],
   );
+  // Past events come after the page: until then the location picker has nothing to count (nor does the Past tab).
+  const focusEventsIn = pastQuery.data !== undefined || !(past || (view === 'calendar' && calPast));
   // The pills count the same events as the rail's Focus area options.
   const focusCounts = useMemo(
     () => new Map(facetOptions(focusEvents, 'focus').map((option) => [option.value, option.count])),
     [focusEvents],
   );
-  // The location pills and picker (LAB-3576, LAB-3750): the cities of the same events as the focus area pills, without online events, busiest
-  // first (the rail's City order).
+  // The location pills and picker (LAB-3576, LAB-3750): the cities of the same events as the focus area pills, without
+  // online events, busiest first (the rail's City order).
   const locationOptions = useMemo(
     () =>
       facetOptions(
@@ -708,11 +722,15 @@ export function AllEventsPage({
   // The dialog opens from a Share menu item, which leaves with the menu: focus goes back to Share on close. This runs
   // after the dialog's own return of focus.
   const embedWasOpen = useRef(false);
+  const openEmbedFrom = (from: RefObject<HTMLButtonElement | null>) => () => {
+    embedOpener.current = from.current;
+    setEmbedOpen(true);
+  };
   useEffect(() => {
     if (embedOpen) embedWasOpen.current = true;
     else if (embedWasOpen.current) {
       embedWasOpen.current = false;
-      shareRef.current?.focus();
+      embedOpener.current?.focus();
     }
   }, [embedOpen]);
   const embedParams = new URLSearchParams(params);
@@ -742,8 +760,9 @@ export function AllEventsPage({
   // The Share menu's summary (LAB-3569): the view, and every applied filter in the chips' own words, as the share
   // banner had them.
   const shareFilterLabels = appliedChips(params, null, past).map((chip) => chip.label);
-  // The share tip waits while something covers the page: the drawer or a dialog. Armed implies a filter is applied.
-  const shareTipWanted = shareTipArmed && !openUid && !embedOpen && !locationFrom;
+  // The share tip waits while something covers the page (the drawer or a dialog), and for the location picker's menu,
+  // whose Escape would dismiss it too. Armed implies a filter is applied.
+  const shareTipWanted = shareTipArmed && !openUid && !embedOpen && !locationFrom && !locationMenuOpen;
   const onEmbedCopied = (what: 'link' | 'code', details: EmbedDetails) => {
     const props = { view, filters_count: countAppliedFilters(new URLSearchParams(embedLinkQuery)), details };
     if (what === 'code') analytics.onEventsEmbedCodeCopied(props);
@@ -954,6 +973,7 @@ export function AllEventsPage({
       </div>
     ) : null;
 
+  const shareMenu = { getLink: shareLink, viewLabel: `${VIEW_LABEL[view]} view`, filterLabels: shareFilterLabels };
   const content = (
     <div className={s.page}>
       <div className={s.container} ref={containerRef}>
@@ -963,12 +983,10 @@ export function AllEventsPage({
           share={
             result.ok ? (
               <ShareMenu
-                getLink={shareLink}
-                onEmbed={() => setEmbedOpen(true)}
+                {...shareMenu}
+                onEmbed={openEmbedFrom(shareRef)}
                 triggerRef={shareRef}
                 tipWanted={shareTipWanted}
-                viewLabel={`${VIEW_LABEL[view]} view`}
-                filterLabels={shareFilterLabels}
               />
             ) : undefined
           }
@@ -997,6 +1015,9 @@ export function AllEventsPage({
                 views={AVAILABLE_VIEWS}
                 view={view}
                 onViewChange={setView}
+                share={
+                  <ShareMenu {...shareMenu} onEmbed={openEmbedFrom(toolbarShareRef)} triggerRef={toolbarShareRef} />
+                }
                 submit={submitLink(s.toolbarSubmit)}
               />
 
@@ -1029,9 +1050,10 @@ export function AllEventsPage({
 
               <FilterRow
                 locationOptions={locationOptions}
-                locationTotal={focusEvents.length}
+                locationTotal={focusEventsIn ? focusEvents.length : null}
                 cities={filters.city}
                 onCitiesChange={setCities}
+                onLocationOpenChange={setLocationMenuOpen}
                 focusCounts={focusCounts}
                 focus={filters.focus}
                 onFocusChange={setFocus}

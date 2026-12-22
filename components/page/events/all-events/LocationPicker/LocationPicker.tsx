@@ -21,31 +21,41 @@ export function LocationPicker({
   total,
   selected,
   onChange,
+  onOpenChange,
 }: {
   /** The tab's cities, busiest first. */
   options: LocationOption[];
-  /** Every event of the tab before filters. */
-  total: number;
+  /** Every event of the tab before filters; null until they are in. */
+  total: number | null;
   /** The cities in `?city=`. */
   selected: string[];
   onChange: (cities: string[]) => void;
+  onOpenChange: (open: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const changeOpen = (next: boolean) => {
+    setOpen(next);
+    onOpenChange(next);
+  };
   const cities = withPickedCities(options, selected);
   // In the list's own spelling, not the address's.
   const picked = selected.map(
     (city) => cities.find((option) => option.value.toLowerCase() === city.toLowerCase())?.value ?? city,
   );
-  const label = !picked.length ? 'Anywhere' : picked.length === 1 ? picked[0] : `${picked[0]} +${picked.length - 1}`;
+  const names = picked.join(', ');
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Root open={open} onOpenChange={changeOpen}>
       <Popover.Trigger
         className={clsx(pills.pill, pills.barPill, s.trigger, picked.length > 0 && s.picked)}
-        aria-label={picked.length ? `Location: ${picked.join(', ')}` : 'Location: anywhere'}
+        aria-label={picked.length ? `Location: ${names}` : 'Location: anywhere'}
+        title={names || undefined}
       >
         <PinIcon className={s.pin} />
-        {label}
+        <span className={s.label}>
+          {picked.length ? <span className={s.city}>{picked[0]}</span> : 'Anywhere'}
+          {picked.length > 1 && ` +${picked.length - 1}`}
+        </span>
         <svg className={s.caret} width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
           <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -59,7 +69,7 @@ export function LocationPicker({
               total={total}
               selected={selected}
               onChange={onChange}
-              onClose={() => setOpen(false)}
+              onClose={() => changeOpen(false)}
             />
           </Popover.Popup>
         </Popover.Positioner>

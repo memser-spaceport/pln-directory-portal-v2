@@ -28,6 +28,7 @@ export function EventsToolbar({
   views,
   view,
   onViewChange,
+  share,
   submit,
 }: {
   ref?: Ref<HTMLDivElement>;
@@ -42,6 +43,8 @@ export function EventsToolbar({
   views: AllEventsView[];
   view: AllEventsView;
   onViewChange: (view: AllEventsView) => void;
+  /** The Share menu, below 1024px only: from there it is by the title (LAB-3750). */
+  share?: ReactNode;
   /** "Submit an event", last, for a signed-in member. */
   submit?: ReactNode;
 }) {
@@ -75,6 +78,7 @@ export function EventsToolbar({
             />
           )}
         </div>
+        {share && <div className={s.toolbarShare}>{share}</div>}
         {submit}
       </div>
     </div>

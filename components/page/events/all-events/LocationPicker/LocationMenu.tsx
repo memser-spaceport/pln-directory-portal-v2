@@ -31,7 +31,8 @@ export function LocationMenu({
 }: {
   /** The tab's cities, busiest first, then the picked ones it has no event in. */
   cities: LocationOption[];
-  total: number;
+  /** Every event of the tab before filters; null until they are in, and then no count shows. */
+  total: number | null;
   selected: string[];
   onChange: (cities: string[]) => void;
   onClose: () => void;
@@ -91,7 +92,7 @@ export function LocationMenu({
     id: rowId(index),
     role: 'option',
     'aria-selected': on,
-    className: clsx(menu.option, s.option, on && menu.optionActive, index === activeIndex && s.optionLit),
+    className: clsx(menu.option, s.option, on && s.optionOn, index === activeIndex && s.optionLit),
     onClick: () => press(rows[index]),
     onMouseMove: () => setActive(rows[index]),
   });
@@ -150,7 +151,7 @@ export function LocationMenu({
           <span className={s.check} aria-hidden>
             {!selected.length && <CheckMark />}
           </span>
-          Anywhere <span className={s.count}>{total}</span>
+          Anywhere {total !== null && <span className={s.count}>{total}</span>}
         </div>
         <div className={s.separator} aria-hidden />
         {shown.map(({ value, count }, i) => {
@@ -160,12 +161,14 @@ export function LocationMenu({
               <span className={clsx(s.check, s.box, on && s.boxOn)} aria-hidden>
                 {on && <CheckMark />}
               </span>
-              {value} <span className={s.count}>{count}</span>
+              {value} {total !== null && <span className={s.count}>{count}</span>}
             </div>
           );
         })}
       </div>
-      <div role="status">{text && !shown.length && <p className={s.none}>No events in {text} yet</p>}</div>
+      <div role="status">
+        {total !== null && text && !shown.length && <p className={s.none}>No events in {text} yet</p>}
+      </div>
     </>
   );
 }

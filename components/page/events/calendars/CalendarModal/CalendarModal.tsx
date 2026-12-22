@@ -234,7 +234,7 @@ export function CalendarModal({
           });
           toast.success(
             <>
-              You&apos;re following <strong>{made.name}</strong>.
+              You&apos;re subscribed to <strong>{made.name}</strong>.
             </>,
           );
           onClose();
@@ -532,7 +532,7 @@ export function DeleteCalendarConfirm({
     <ConfirmDialog
       isOpen
       title={`Delete ${calendar.name}?`}
-      desc="People who follow it lose it from their calendars."
+      desc="People who subscribe to it lose it from their calendars."
       confirmTitle="Delete"
       disabled={remove.isPending}
       onClose={close}

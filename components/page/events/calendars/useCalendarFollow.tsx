@@ -25,7 +25,7 @@ export function isFollowing(mine: MyEventCalendars | undefined, target: Calendar
 
 /**
  * Follow and unfollow one focus area, city or shared calendar (LAB-3663). Signed out, a press opens the sign-in prompt
- * and follows nothing. A follow shows "You're following <name>." (no alert promise); a failed call puts the button back
+ * and follows nothing. A follow shows "You're subscribed to <name>." (no alert promise); a failed call puts the button back
  * and says so.
  */
 export function useCalendarFollow({
@@ -68,7 +68,7 @@ export function useCalendarFollow({
         onSuccess: () =>
           toast.success(
             <>
-              You&apos;re following <strong>{name}</strong>.
+              You&apos;re subscribed to <strong>{name}</strong>.
             </>,
           ),
         onError,

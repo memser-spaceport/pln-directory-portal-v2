@@ -178,8 +178,8 @@ export function CalendarsPage({
           </div>
           {yoursCount === 0 ? (
             <p className={s.empty}>
-              Nothing here yet. Follow a focus area or a city below, or create your own from any mix of focus areas,
-              cities and hosts.
+              Nothing here yet. Subscribe to a focus area or a city below, or create your own from any mix of focus
+              areas, cities and hosts.
             </p>
           ) : (
             <ul className={s.grid} data-testid="your-calendars">

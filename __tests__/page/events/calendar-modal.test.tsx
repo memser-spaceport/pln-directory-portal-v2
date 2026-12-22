@@ -215,7 +215,7 @@ describe('create', () => {
       visibility: 'LINK',
     });
     const { container } = render(<div>{toast.success.mock.calls[0][0]}</div>);
-    expect(container.textContent).toBe("You're following Neuro.");
+    expect(container.textContent).toBe("You're subscribed to Neuro.");
     expect(analytics.onCalendarCreated).toHaveBeenCalledWith({
       source: 'chips',
       visibility: 'LINK',
@@ -312,7 +312,7 @@ describe('edit', () => {
     open({ mode: 'edit', calendar: calendar() });
     fireEvent.click(primary('Delete calendar'));
     expect(screen.getByRole('heading', { name: 'Delete Neuro in Berlin?' })).toBeInTheDocument();
-    expect(screen.getByText('People who follow it lose it from their calendars.')).toBeInTheDocument();
+    expect(screen.getByText('People who subscribe to it lose it from their calendars.')).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('heading', { name: 'Delete Neuro in Berlin?' })).toBeNull();
     expect(onClose).not.toHaveBeenCalled();

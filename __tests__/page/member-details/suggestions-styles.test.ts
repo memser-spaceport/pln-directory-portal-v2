@@ -124,9 +124,11 @@ describe('the team rail in a window lower than its cards (LAB-3777)', () => {
   it('news over suggestions: scrolls on its own at every height, from 960px only', () => {
     expect(rail).toMatch(
       new RegExp(
-        `${FROM_960}\\.newsOverCard{max-height:calc\\(100dvh - var\\(--app-header-height, ?80px\\) - 16px\\)}\\.newsOverCard \\.railBody{overflow:hidden auto[;}]`,
+        `${FROM_960}\\.newsOverCard{max-height:calc\\(100dvh - var\\(--app-header-height, ?80px\\) \\+ 24px\\)}\\.newsOverCard \\.railBody{overflow:hidden auto[;}]`,
       ),
     );
+    // The same 40px more in the cap and in the padding: the cards fit as before, and no gap opens under a stuck column.
+    expect(rail).toMatch(/\.newsOverCard \.railBody{[^}]*padding:8px 12px 48px 8px;scroll-padding-bottom:48px}/);
     // Same weight as the rail's own cap, so it has to come later.
     expect(rail.indexOf('.newsOverCard{')).toBeGreaterThan(rail.indexOf('+ 32px)'));
     // No height at which the cap is lifted: that put the card at the end of the page.

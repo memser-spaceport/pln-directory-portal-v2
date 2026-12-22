@@ -242,6 +242,17 @@ describe('the view header', () => {
     expect(screen.queryByRole('button', { name: /Save as calendar/ })).toBeNull();
   });
 
+  // LAB-3714: the line of a calendar's page would push the event list down here.
+  it('one focus area or one city: Follow without the line about emails', () => {
+    renderPage('/events/all?focus=FA3');
+    expect(within(viewHeader() as HTMLElement).getByRole('button', { name: 'Follow AI & Robotics' })).toBeVisible();
+    expect(viewHeader()).not.toHaveTextContent(/emails|keeps? this calendar/i);
+    document.body.innerHTML = '';
+    renderPage('/events/all?city=Berlin');
+    expect(within(cityHeader() as HTMLElement).getByRole('button', { name: 'Follow Berlin' })).toBeVisible();
+    expect(cityHeader()).not.toHaveTextContent(/emails|keeps? this calendar/i);
+  });
+
   it('a combination: the first name, +N with the rest, and Save as calendar instead of Follow', () => {
     renderPage('/events/all?focus=FA3|FA1&city=Lisbon|Berlin');
     const header = viewHeader() as HTMLElement;

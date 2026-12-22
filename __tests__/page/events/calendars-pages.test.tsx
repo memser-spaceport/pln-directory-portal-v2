@@ -179,8 +179,12 @@ function renderCalendars(over: Partial<React.ComponentProps<typeof CalendarsPage
   );
 }
 
+const PAGE_LINE =
+  "Follow a calendar to keep it in Your calendars and open it any time. You won't get emails about new events.";
+const FOLLOW_LINE = "Following keeps this calendar in Your calendars. You won't get emails about new events.";
+
 describe('Calendars page', () => {
-  it('shows Your calendars, Focus areas and Cities in that order, with no lede and no Curated', () => {
+  it('shows Your calendars, Focus areas and Cities in that order, with what a calendar does and no Curated', () => {
     renderCalendars();
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'Your calendars ',
@@ -194,6 +198,7 @@ describe('Calendars page', () => {
         'Nothing here yet. Follow a focus area or a city below, or create your own from any mix of focus areas, cities and hosts.',
       ),
     ).toBeInTheDocument();
+    expect(screen.getByText(PAGE_LINE)).toBeInTheDocument();
     expect(calendarAnalytics.onCalendarsPageViewed).toHaveBeenCalledTimes(1);
     expect(calendarAnalytics.onCalendarsPageViewed).toHaveBeenCalledWith({ signed_in: true });
   });
@@ -357,6 +362,7 @@ describe('Calendars page', () => {
     api.mine = undefined;
     renderCalendars({ signedIn: false, memberCity: undefined });
     expect(screen.getAllByTestId('focus-area-card')).toHaveLength(4);
+    expect(screen.getByText(PAGE_LINE)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Follow Neurotech' }));
     fireEvent.click(screen.getByRole('button', { name: 'Follow Berlin' }));
     fireEvent.click(screen.getByRole('button', { name: 'Create a calendar' }));
@@ -399,6 +405,7 @@ describe('A focus area’s page', () => {
     expect(head).toHaveTextContent('2 live & upcoming · next Dec 3');
     expect(within(head).getByRole('link', { name: 'All events' })).toHaveAttribute('href', '/events/all');
     expect(within(head).getByRole('button', { name: 'Follow AI & Robotics' })).toBeInTheDocument();
+    expect(within(head).getByText(FOLLOW_LINE)).toBeInTheDocument();
     expect(within(head).getByRole('button', { name: 'Share' })).toBeInTheDocument();
     expect(within(head).queryByRole('button', { name: 'Edit' })).toBeNull();
     expect(calendarAnalytics.onCalendarViewed).toHaveBeenCalledWith({
@@ -491,6 +498,7 @@ describe('A focus area’s page', () => {
   it('signed out, Follow asks to sign in and follows nothing', async () => {
     api.mine = undefined;
     renderCalendar({ signedIn: false, viewerUid: null });
+    expect(screen.getByText(FOLLOW_LINE)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Follow AI & Robotics' }));
     await flush();
     expect(goToLogin).toHaveBeenCalledTimes(1);
@@ -515,6 +523,7 @@ describe('A custom calendar’s page', () => {
     expect(within(head).getByRole('button', { name: 'Edit' })).toBeInTheDocument();
     expect(within(head).getByRole('button', { name: 'Delete' })).toBeInTheDocument();
     expect(within(head).queryByRole('button', { name: /Follow/ })).toBeNull();
+    expect(head).not.toHaveTextContent('emails');
     expect(listed()).toEqual(['a2']);
     expect(calendarAnalytics.onCalendarViewed).toHaveBeenCalledTimes(1);
     expect(calendarAnalytics.onCalendarViewed).toHaveBeenCalledWith({
@@ -605,6 +614,7 @@ describe('A custom calendar’s page', () => {
     renderCalendar({ subject: { type: 'custom', calendar: shared } });
     const head = header();
     expect(head).toHaveTextContent('Shared calendar · by Ada');
+    expect(within(head).getByText(FOLLOW_LINE)).toBeInTheDocument();
     expect(within(head).queryByRole('button', { name: 'Edit' })).toBeNull();
     expect(within(head).queryByRole('button', { name: 'Delete' })).toBeNull();
     fireEvent.click(within(head).getByRole('button', { name: 'Follow Lisbon AI' }));
@@ -634,6 +644,8 @@ describe('A custom calendar’s page', () => {
       subject: { type: 'custom', calendar: calendar({ isOwner: false, owner: null, visibility: 'LINK' }) },
     });
     expect(header()).toHaveTextContent(/^All events\s*Shared calendarLisbon AI/);
+    // The line stays, and stays true, once followed.
+    expect(screen.getByText(FOLLOW_LINE)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Following Lisbon AI' }));
     await flush();
     expect(api.unfollow).toHaveBeenCalledWith({ target: { type: 'EVENT_CALENDAR', value: 'AbCdEfGhIjKlMnOpQrStUv' } });

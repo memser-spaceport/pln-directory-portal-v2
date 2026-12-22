@@ -110,6 +110,15 @@
   color: var(--foreground-neutral-secondary, #455468);
 }
 
+/* What Follow does (LAB-3714): the meta line's size, lighter; balanced, so no word is left alone. */
+.note {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+  text-wrap: balance;
+}
+
 .actions {
   display: flex;
   align-items: center;

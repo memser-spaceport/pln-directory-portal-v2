@@ -116,11 +116,22 @@ beforeEach(() => {
   useCalendarModalStore.setState({ modal: null });
 });
 
+// LAB-3714: "Your calendars" lists calendars, not events, and nothing emails about them.
+const SAVES_LINE =
+  "Saves these filters as a calendar in Your calendars. Open it to see matching events. You won't get emails about new ones.";
+
+it('Edit says what a calendar does too', () => {
+  open({ mode: 'edit', calendar: calendar({}) });
+  expect(screen.getByRole('heading', { name: 'Edit calendar' })).toBeInTheDocument();
+  expect(screen.getByText(SAVES_LINE)).toBeInTheDocument();
+});
+
 describe('create', () => {
   it('has the prototype copy, starts Private, and creates nothing without a name and a filter', () => {
     create();
     expect(screen.getByRole('heading', { name: 'Create a calendar' })).toBeInTheDocument();
     expect(dialog()).toHaveTextContent('Pick what it shows.');
+    expect(screen.getByText(SAVES_LINE)).toBeInTheDocument();
     expect(screen.getByLabelText(/^Name/)).toHaveAttribute('placeholder', 'E.g. Neurotech in Berlin');
     expect(screen.getByLabelText(/^Description/)).toHaveAttribute(
       'placeholder',

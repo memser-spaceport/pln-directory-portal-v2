@@ -23,6 +23,7 @@ import {
 } from '@/services/events/calendar-facet-search';
 import { useCalendarModalStore, type CalendarModalState } from '@/services/events/calendar-modal.store';
 import {
+  CALENDAR_SAVES_LINE,
   calendarUpcoming,
   FOCUS_DESCRIPTIONS,
   hasAnyFilter,
@@ -318,6 +319,7 @@ export function CalendarModal({
                 {editing ? 'Edit calendar' : 'Create a calendar'}
               </h2>
               <p className={m.subtitle}>Pick what it shows.</p>
+              <p className={m.subtitle}>{CALENDAR_SAVES_LINE}</p>
             </div>
             <button type="button" className={m.closeButton} onClick={onClose} aria-label="Close">
               <CloseIcon width={20} height={20} color="#0a0c11" />

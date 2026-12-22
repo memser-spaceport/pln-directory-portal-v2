@@ -21,6 +21,17 @@ export const FOCUS_DESCRIPTIONS: Record<string, string> = {
   FA4: 'Brain-computer interfaces, NeuroAI and neural recording: research and companies working on how we understand and connect to the brain.',
 };
 
+/*
+ * What a calendar gives a member, before they make or follow one (LAB-3714). "Your calendars" lists calendars, not their
+ * events, so the lines say "open it". The backend sends no email or push for a calendar.
+ */
+export const CALENDAR_SAVES_LINE =
+  "Saves these filters as a calendar in Your calendars. Open it to see matching events. You won't get emails about new ones.";
+export const CALENDARS_PAGE_LINE =
+  "Follow a calendar to keep it in Your calendars and open it any time. You won't get emails about new events.";
+/** Where there is a Follow button: true before and after the press. */
+export const FOLLOW_LINE = "Following keeps this calendar in Your calendars. You won't get emails about new events.";
+
 export const VISIBILITY_OPTIONS: { value: CalendarVisibility; label: string; hint: string }[] = [
   { value: 'PRIVATE', label: 'Private', hint: 'Only you' },
   { value: 'MEMBERS', label: 'Members', hint: 'Anyone signed in to the directory' },

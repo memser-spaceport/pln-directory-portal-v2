@@ -14,7 +14,13 @@ import { cityKeyOf, localIso } from '@/services/events/all-events.filters';
 import type { AllEventsItem, AllEventsResult } from '@/services/events/all-events.types';
 import { customCalendarHref, focusAreaCalendarHref } from '@/services/events/calendar-routes';
 import { useCalendarModalStore } from '@/services/events/calendar-modal.store';
-import { FOCUS_DESCRIPTIONS, NO_FILTERS, calendarUpcoming, visibilityLabel } from '@/services/events/calendars';
+import {
+  CALENDARS_PAGE_LINE,
+  FOCUS_DESCRIPTIONS,
+  NO_FILTERS,
+  calendarUpcoming,
+  visibilityLabel,
+} from '@/services/events/calendars';
 import type { CalendarFilters, EventCalendar } from '@/services/events/calendars.types';
 import { FOCUS_AREA_CODES, focusAreaName } from '@/services/events/focus-areas';
 import { useMyEventCalendars } from '@/services/events/hooks/useEventCalendars';
@@ -156,6 +162,7 @@ export function CalendarsPage({
         <BackButton to={EVENTS_LIST_PATH} forceTo className={page.back} />
         <header className={s.header}>
           <h1 className={page.title}>Calendars</h1>
+          <p className={s.lede}>{CALENDARS_PAGE_LINE}</p>
         </header>
 
         {/* Always shown, so Create a calendar is always one press away. */}

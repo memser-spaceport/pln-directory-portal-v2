@@ -39,6 +39,8 @@ The calendars pages SHALL be `/events/calendars`, `/events/calendars/focus-areas
 
 A signed-in member SHALL be able to follow a focus area, a city or another member's shared calendar with "Follow" (a bell and plus), which reads "Following" (a grey tick) while they follow it; a second press unfollows. The change SHALL show at once and SHALL be undone, with the toast "Could not update your calendars. Try again.", when the API refuses it. A follow SHALL toast "You're following <name>." A city SHALL count as followed whatever its case, and "Your calendars" SHALL show the spelling the API stored. Signed out, "Follow" SHALL open the sign-in prompt.
 
+A calendar SHALL send no email and no push about new events, and no text SHALL promise one. What a member gets SHALL be said before they act (LAB-3714, LAB-3705): on the Calendars page, in the calendar modal, and in the header card of a calendar's page that has Follow. All Events' focus area and city headers SHALL NOT carry the line, since it would push the event list down. "Your calendars" lists calendars, not their events, so no text SHALL say the events show there.
+
 While a calendar write (create, edit, delete, follow, unfollow) is in flight, the member's calendars and follows SHALL NOT be reloaded, so a button never shows the state from before the press; they SHALL be reloaded once the write settles.
 
 #### Scenario: Follow on the Calendars page holds
@@ -55,7 +57,7 @@ While a calendar write (create, edit, delete, follow, unfollow) is in flight, th
 
 ### Requirement: Create a calendar
 
-The calendar modal SHALL follow the prototype's CreateCalendarModal (events-page-redesign): "Create a calendar", "Pick what it shows.", a required name, an optional description, focus area, city and host pills (every city with a live or upcoming event and the six busiest hosts, then "All N hosts"), a search above the city and the host pills (see "Search any city or host"), topic pills only when it opens with topics, and "Who can see it": Private (the default), Members, Anyone with the link. The footer SHALL say "N upcoming events match" (counted as above), "No upcoming events match yet" when the filters match none, or "Pick at least one filter". "Create calendar" SHALL stay disabled until there is a name and a filter; a calendar that matches no upcoming event SHALL be saved like any other.
+The calendar modal SHALL follow the prototype's CreateCalendarModal (events-page-redesign): "Create a calendar", "Pick what it shows." and under it "Saves these filters as a calendar in Your calendars. Open it to see matching events. You won't get emails about new ones.", a required name, an optional description, focus area, city and host pills (every city with a live or upcoming event and the six busiest hosts, then "All N hosts"), a search above the city and the host pills (see "Search any city or host"), topic pills only when it opens with topics, and "Who can see it": Private (the default), Members, Anyone with the link. The footer SHALL say "N upcoming events match" (counted as above), "No upcoming events match yet" when the filters match none, or "Pick at least one filter". "Create calendar" SHALL stay disabled until there is a name and a filter; a calendar that matches no upcoming event SHALL be saved like any other.
 
 A pill SHALL hold a long name by wrapping it inside the pill (at least 28px high, never wider than its row, corners 14px), and a short one SHALL keep its size.
 
@@ -117,7 +119,7 @@ A list SHALL hold at most 20 cities and 20 hosts. At 20 the field SHALL be read-
 
 ### Requirement: Edit and delete a calendar
 
-The owner SHALL be able to edit a calendar in the same modal, search included, titled "Edit calendar" with "Save changes", which SHALL stay disabled until something changed and SHALL send only what changed (an emptied description is cleared). Saved, it SHALL toast "Saved <name>.". The edit modal SHALL have "Delete calendar", which SHALL ask "Delete <name>?" / "People who follow it lose it from their calendars." with Cancel and Delete; Escape SHALL close that question only. Deleted, the calendar SHALL leave "Your calendars", and a toast SHALL say "Deleted <name>.".
+The owner SHALL be able to edit a calendar in the same modal, search included, titled "Edit calendar", with the same two lines under the title and "Save changes", which SHALL stay disabled until something changed and SHALL send only what changed (an emptied description is cleared). Saved, it SHALL toast "Saved <name>.". The edit modal SHALL have "Delete calendar", which SHALL ask "Delete <name>?" / "People who follow it lose it from their calendars." with Cancel and Delete; Escape SHALL close that question only. Deleted, the calendar SHALL leave "Your calendars", and a toast SHALL say "Deleted <name>.".
 
 #### Scenario: Delete asks first
 
@@ -145,7 +147,7 @@ With `NEXT_PUBLIC_SHOW_EVENT_CALENDARS` off, `/events/calendars`, `/events/calen
 
 ### Requirement: The Calendars page
 
-`/events/calendars` SHALL follow the prototype's BrowseFollows (events-page-redesign) without its lede and Curated: "Back" to All Events, the title "Calendars", then "Your calendars", "Focus areas" and "Cities". Signed out, the page SHALL show the same sections, and Follow and "Create a calendar" SHALL open the sign-in prompt.
+`/events/calendars` SHALL follow the prototype's BrowseFollows (events-page-redesign) without Curated: "Back" to All Events, the title "Calendars", under it "Follow a calendar to keep it in Your calendars and open it any time. You won't get emails about new events.", then "Your calendars", "Focus areas" and "Cities". Signed out, the page SHALL show the same line and sections, and Follow and "Create a calendar" SHALL open the sign-in prompt.
 
 #### Scenario: Signed out
 
@@ -205,7 +207,12 @@ When a calendar's page has no events on a tab, it SHALL say "No upcoming events 
 
 ### Requirement: Calendar page kickers and actions
 
-The kicker SHALL be "Focus area"; "Your calendar · <Private|Members|Anyone with the link>" for the owner, with a lock for Private; or "Shared calendar", plus " · by <owner>" when the API names one. A focus area and another member's shared calendar SHALL have Follow. The owner SHALL have Edit (the calendar modal) and Delete, which asks "Delete <name>?" first, then toasts "Deleted <name>." and opens the Calendars page.
+The kicker SHALL be "Focus area"; "Your calendar · <Private|Members|Anyone with the link>" for the owner, with a lock for Private; or "Shared calendar", plus " · by <owner>" when the API names one. A focus area and another member's shared calendar SHALL have Follow, and under the meta line "Following keeps this calendar in Your calendars. You won't get emails about new events.", signed out and once followed too. The owner's page SHALL have neither. The owner SHALL have Edit (the calendar modal) and Delete, which asks "Delete <name>?" first, then toasts "Deleted <name>." and opens the Calendars page.
+
+#### Scenario: What Follow does
+
+- **WHEN** a signed-out visitor opens Neurotech's page
+- **THEN** the header card says "Following keeps this calendar in Your calendars. You won't get emails about new events."
 
 #### Scenario: The owner deletes
 

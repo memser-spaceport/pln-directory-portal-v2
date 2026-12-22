@@ -2,7 +2,7 @@
 
 ## Why
 
-[LAB-3743](https://linear.app/protocollabs/issue/LAB-3743) (part of Goal [LAB-3725](https://linear.app/protocollabs/issue/LAB-3725)): the Candidates page and its launch announcement now also go to members with a founder or recruiting title on a live PL Portfolio team, not only to team leads.
+[LAB-3743](https://linear.app/protocollabs/issue/LAB-3743) (part of Goal [LAB-3725](https://linear.app/protocollabs/issue/LAB-3725)): the Candidates page and its launch announcement now also go to members with a founder or recruiting title on a live PL Portfolio team, not only to team leads. A Job Aspirant, and a lead whose only PL Portfolio team is deleted, can no longer open the page; a Directory Admin always can.
 
 ## What Changes
 

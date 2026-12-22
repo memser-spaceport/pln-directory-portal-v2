@@ -27,7 +27,7 @@ The backend decides the launch audience. It SHALL be the members with the lead m
 
 ### Requirement: Candidate pool
 
-A Directory Admin, a current team lead of a PL Portfolio team, or a member with a founder or recruiting title in a current role on a live PL Portfolio team SHALL open the candidate pool at `/jobs/candidates`. A recruiting title contains "recruit", "hiring" or "talent". A Job Aspirant SHALL NOT get the pool through a title.
+A Directory Admin, or an approved member with the lead mark, or a founder or recruiting title, in a current role on a live PL Portfolio team SHALL open the candidate pool at `/jobs/candidates`. A recruiting title contains "recruit", "hiring" or "talent". A Job Aspirant SHALL NOT open the pool, also with the lead mark. A role on a deleted team SHALL NOT open it. A Directory Admin SHALL keep access in each of these cases.
 
 Any other visitor SHALL leave the page without seeing pool data. A signed-out visitor SHALL go to sign-in. An ineligible signed-in member SHALL go to `/jobs`.
 
@@ -59,6 +59,19 @@ Every landing on `/jobs/candidates` SHALL send `job-candidates-pool-landed` once
 - **THEN** the page lists eligible Job Aspirants
 - **AND** the rail offers the open roles of that team
 - **AND** the Job Board menu shows Jobs and Candidates
+
+#### Scenario: A lead who cannot open the pool
+
+- **GIVEN** a team lead of a PL Portfolio team who is a Job Aspirant, or whose only PL Portfolio team is deleted, and who is not a Directory Admin
+- **WHEN** the member opens `/jobs/candidates`
+- **THEN** the app sends the member to `/jobs`
+- **AND** the Job Board nav item is a plain link
+
+#### Scenario: A Directory Admin who is a Job Aspirant
+
+- **GIVEN** a Directory Admin who is a Job Aspirant
+- **WHEN** the admin opens `/jobs/candidates`
+- **THEN** the page lists eligible Job Aspirants
 
 #### Scenario: A member who cannot open the pool
 

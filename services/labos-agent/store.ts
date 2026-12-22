@@ -129,8 +129,8 @@ interface LabosAgentState {
     /** LAB-3471 / LAB-3472: the panel chat becomes this saved thread with these turns. */
     loadPanelChat: (threadId: string, turns: LabosAgentTurn[]) => void;
     setPanelLoad: (load: LabosAgentState['panelLoad']) => void;
-    /** LAB-3749: the last activity of the panel chat. */
-    setPanelActiveAt: (activeAt: number) => void;
+    /** LAB-3749: the last activity of the panel chat. `null`: an empty chat, with nothing to expire. */
+    setPanelActiveAt: (activeAt: number | null) => void;
     /** LAB-3749: the chat must (not) stay past the 30 minutes. */
     setPanelHeld: (panelHeld: boolean) => void;
     /** LAB-3749: the panel looked for the member's stored chat. */

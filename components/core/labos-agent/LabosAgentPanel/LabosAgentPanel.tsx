@@ -314,6 +314,8 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
 
   /* S3: the caller's first message goes in the composer. The member can change it before they send. */
   const prefillKey = useRef<string | null>(draft?.prefillKey ?? null);
+  /* LAB-3749: the text that the caller or a new-chat card put in the composer. */
+  const prefillText = useRef<string | null>(draft?.prefillText ?? null);
 
   /* LAB-3749: the unsent message goes back in the composer (before the prefill below), and is kept at the close. */
   const atClose = useRef({ chips, panelOwner, lastTurn });
@@ -326,10 +328,22 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
     if (draft?.text) setComposerText(input, draft.text);
     return () => {
       const { chips: kept, panelOwner: owner, lastTurn: last } = atClose.current;
-      // S5-C29, S6-F17: the text of a failed message that the panel put back is in the chat too. A reopen starts empty.
-      const putBack = !!(last?.textRestored || last?.mentionsRestored) && input.value === last.message;
-      const unsent = !putBack && (!!input.value.trim() || kept.length > 0);
-      keepPanelDraft(owner, unsent ? { text: input.value, chips: kept, prefillKey: prefillKey.current } : null);
+      const text = input.value;
+      // S5-C29, S6-F17: the text (and the chips, after a mention 404) of a failed message that the panel put back is in
+      // the chat too. With no change by the member, a reopen starts empty.
+      const putBackChips = last?.mentionsRestored ? (last.mentions ?? []) : [];
+      const putBack =
+        !!(last?.textRestored || last?.mentionsRestored) &&
+        text === last.message &&
+        kept.length === putBackChips.length &&
+        kept.every((chip, i) => chip.key === putBackChips[i].key);
+      const untouched = kept.length === 0 && (!text.trim() || text === prefillText.current);
+      keepPanelDraft(
+        owner,
+        putBack || untouched
+          ? null
+          : { text, chips: kept, prefillKey: prefillKey.current, prefillText: prefillText.current },
+      );
     };
   }, [draft, setComposerText, keepPanelDraft]);
 
@@ -344,6 +358,7 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
       clearMentions();
     } else if (!inputRef.current.value.trim()) setComposerText(inputRef.current, prefill);
     prefillKey.current = key;
+    prefillText.current = prefill;
     inputRef.current.focus();
     const end = inputRef.current.value.length;
     inputRef.current.setSelectionRange(end, end);
@@ -397,6 +412,7 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
     const input = inputRef.current;
     if (!input) return;
     setComposerText(input, text);
+    prefillText.current = text;
     input.focus();
     input.setSelectionRange(text.length, text.length);
   };

@@ -14,6 +14,8 @@ export interface LabosAgentPanelDraft {
   chips: LabosAgentMentionChip[];
   /** The `contextKey` of the prefill in the composer, so a press for the same target keeps the member's words. */
   prefillKey: string | null;
+  /** The text the app put in the composer. Unchanged and with no chips, it is not the member's unsent text. */
+  prefillText: string | null;
 }
 
 /**
@@ -27,5 +29,5 @@ export const isInPanelWindow = (activeAt: number, now = Date.now()): boolean =>
 export function unsavedLastMessage(turns: LabosAgentTurn[]): LabosAgentPanelDraft | null {
   const last = turns[turns.length - 1];
   if (!last || last.savedIn) return null;
-  return { text: last.message, chips: last.mentions ?? [], prefillKey: null };
+  return { text: last.message, chips: last.mentions ?? [], prefillKey: null, prefillText: null };
 }

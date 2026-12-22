@@ -63,7 +63,11 @@ jest.mock('@/components/page/ai-apps/components/GiveAiAppFeedbackDialog', () => 
 import { GlobalFeedback } from '@/components/core/GlobalFeedback';
 import { LabosAgentRoot } from '@/components/core/labos-agent/LabosAgentRoot/LabosAgentRoot';
 import { useCurrentUserStore } from '@/services/auth/store';
-import { labosAgentPageChatKey } from '@/services/labos-agent/constants';
+import {
+  LABOS_AGENT_PROFILE_FILL,
+  LABOS_AGENT_PROFILE_PROMPT,
+  labosAgentPageChatKey,
+} from '@/services/labos-agent/constants';
 import { useLabosAgentChat } from '@/services/labos-agent/hooks/useLabosAgentChat';
 import { LabosAgentError } from '@/services/labos-agent/labos-agent.errors';
 import { normalizeThread } from '@/services/labos-agent/labos-agent.history';
@@ -187,6 +191,14 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
+/** Adds the first page of the + picker as a mention chip. */
+async function addFirstPage() {
+  fireEvent.click(screen.getByRole('button', { name: 'Add context' }));
+  await flush();
+  fireEvent.click(within(screen.getByRole('group', { name: 'Pages' })).getAllByRole('option')[0]);
+  await flush();
+}
+
 async function openFromHistory(title: string) {
   fireEvent.click(screen.getByRole('button', { name: 'Agent history' }));
   await flush();
@@ -302,6 +314,21 @@ describe('LAB-3749: the window, in a tab left open', () => {
     expect(isFresh()).toBe(true);
     // The chat is not lost: History opens it again.
     await openFromHistory('My profile update');
+    expect(screen.getByText('Old answer')).toBeInTheDocument();
+  });
+
+  it('the History row of the open chat is activity too', async () => {
+    listThreads.mockResolvedValue(historyRow('th-b', 'My profile update'));
+    renderApp();
+    await openAgent();
+    await openFromHistory('My profile update');
+    await later(29 * MIN);
+    await openFromHistory('My profile update');
+    expect(getThread).toHaveBeenCalledTimes(1);
+    expect(stored()).toEqual({ threadId: 'th-b', activeAt: START + 29 * MIN });
+    await closeAgent();
+    await later(2 * MIN);
+    await openAgent();
     expect(screen.getByText('Old answer')).toBeInTheDocument();
   });
 });
@@ -457,7 +484,7 @@ describe('LAB-3749: nothing is cut', () => {
 
   it('a panel that closes after the member changed keeps nothing of the member before', () => {
     const { setPanelOwner, keepPanelDraft } = useLabosAgentStore.getState().actions;
-    const words = { text: 'private words', chips: [], prefillKey: null };
+    const words = { text: 'private words', chips: [], prefillKey: null, prefillText: null };
     act(() => setPanelOwner(ME));
     act(() => keepPanelDraft(ME, words));
     expect(useLabosAgentStore.getState().panelDraft).toEqual(words);
@@ -508,6 +535,85 @@ describe('LAB-3749: nothing is cut', () => {
     expect(composer()).toHaveValue('What does this team do?');
   });
 
+  it('an untouched prefill is not unsent text: it goes at the close, but stays with a chip or a change', async () => {
+    renderApp();
+    await flush();
+    const profile: LabosAgentOpenContext = { page: 'profile' };
+    const fromLink = async () => {
+      act(() => useLabosAgentStore.getState().actions.openAgent({ context: profile, prefill: 'Update my profile: ' }));
+      await flush();
+    };
+    await fromLink();
+    expect(composer()).toHaveValue('Update my profile: ');
+    await closeAgent();
+    await openAgent();
+    expect(composer()).toHaveValue('');
+    await closeAgent();
+
+    await fromLink();
+    await addFirstPage();
+    await closeAgent();
+    await openAgent();
+    expect(composer()).toHaveValue('Update my profile: ');
+    // The chip goes: only the prefill is left, so this close drops it.
+    fireEvent.click(screen.getByRole('button', { name: /^Remove / }));
+    await closeAgent();
+    await openAgent();
+    expect(composer()).toHaveValue('');
+    await closeAgent();
+
+    await fromLink();
+    type('Update my profile: I moved to Berlin');
+    await closeAgent();
+    await openAgent();
+    expect(composer()).toHaveValue('Update my profile: I moved to Berlin');
+  });
+
+  it('the untouched text of the "Update my profile" card is not unsent text', async () => {
+    renderApp();
+    await openAgent();
+    fireEvent.click(screen.getByRole('button', { name: LABOS_AGENT_PROFILE_PROMPT }));
+    expect(composer()).toHaveValue(LABOS_AGENT_PROFILE_FILL);
+    await closeAgent();
+    await openAgent();
+    expect(composer()).toHaveValue('');
+  });
+
+  it('the text a page 404 put back stays when the member added a chip to it', async () => {
+    chat.mockRejectedValueOnce(new LabosAgentError(404, 'TEAM_NOT_FOUND', 'Not found.'));
+    renderApp();
+    await openAgent();
+    await sendText('What does this team do?');
+    await addFirstPage();
+    await closeAgent();
+    await openAgent();
+    expect(composer()).toHaveValue('What does this team do?');
+    expect(screen.getByRole('button', { name: /^Remove / })).toBeInTheDocument();
+  });
+
+  it('a mention 404: the text and chips the panel put back go at the close, but stay when the member removed one', async () => {
+    const failed = new LabosAgentError(404, 'MEMBER_NOT_FOUND', 'Not found.');
+    failed.mentionIndex = 0;
+    chat.mockRejectedValue(failed);
+    renderApp();
+    await openAgent();
+    await addFirstPage();
+    await sendText('Compare with this');
+    expect(composer()).toHaveValue('Compare with this');
+    expect(screen.getByRole('button', { name: /^Remove / })).toBeInTheDocument();
+    await closeAgent();
+    await openAgent();
+    expect(composer()).toHaveValue('');
+    expect(screen.queryByRole('button', { name: /^Remove / })).not.toBeInTheDocument();
+
+    await addFirstPage();
+    await sendText('Compare again');
+    fireEvent.click(screen.getByRole('button', { name: /^Remove / }));
+    await closeAgent();
+    await openAgent();
+    expect(composer()).toHaveValue('Compare again');
+  });
+
   it('unsent text wins over the text of a failed message', async () => {
     chat.mockRejectedValueOnce(new LabosAgentError(503, 'UNKNOWN', 'Down'));
     renderApp();
@@ -524,10 +630,7 @@ describe('LAB-3749: nothing is cut', () => {
     renderApp();
     await openAgent();
     type('Compare with');
-    fireEvent.click(screen.getByRole('button', { name: 'Add context' }));
-    await flush();
-    fireEvent.click(within(screen.getByRole('group', { name: 'Pages' })).getAllByRole('option')[0]);
-    await flush();
+    await addFirstPage();
     await closeAgent();
     await later(31 * MIN);
     await openAgent();
@@ -636,6 +739,45 @@ describe('LAB-3749: two tabs (one localStorage)', () => {
     await openAgent();
     expect(isFresh()).toBe(true);
     expect(getThread).not.toHaveBeenCalled();
+  });
+
+  it('New chat stays empty on a reopen, also when the chat before it was 40 minutes old', async () => {
+    renderApp();
+    await openAgent();
+    await sendText('First question');
+    await later(40 * MIN);
+    fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+    await closeAgent();
+    store('th-other-tab', START + 40 * MIN);
+    await openAgent();
+    expect(isFresh()).toBe(true);
+    expect(getThread).not.toHaveBeenCalled();
+  });
+
+  it('a restore does not write over what the other tab stored while it loaded', async () => {
+    const load = deferred<ReturnType<typeof savedThread>>();
+    getThread.mockReturnValue(load.promise);
+    store('th-saved', START - 10 * MIN);
+    renderApp();
+    await openAgent();
+    store('th-other-tab', START);
+    await act(async () => load.resolve(savedThread('th-saved')));
+    expect(screen.getByText('Old answer')).toBeInTheDocument();
+    expect(stored()).toEqual({ threadId: 'th-other-tab', activeAt: START });
+  });
+
+  it('the next member in the same tab gets their own stored chat back', async () => {
+    store('th-mine', START);
+    store('th-second', START, 'me-2');
+    getThread.mockImplementation(async (id: string) => savedThread(id, `Answer of ${id}`));
+    renderApp();
+    await openAgent();
+    expect(screen.getByText('Answer of th-mine')).toBeInTheDocument();
+    signIn('me-2');
+    await flush();
+    await openAgent();
+    expect(screen.getByText('Answer of th-second')).toBeInTheDocument();
+    expect(screen.queryByText('Answer of th-mine')).not.toBeInTheDocument();
   });
 });
 

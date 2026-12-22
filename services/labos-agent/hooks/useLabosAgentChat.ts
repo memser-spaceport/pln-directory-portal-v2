@@ -451,13 +451,16 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
     leaveChat();
     if (!isPanel) return;
     cancelPanelLoad();
+    // LAB-3749: the empty chat has no activity, so a reopen keeps it, whatever the other tab stored.
+    useLabosAgentStore.getState().actions.setPanelActiveAt(null);
     const uid = useCurrentUserStore.getState().currentUser?.uid;
     if (uid) clearPanelThreadId(uid);
   }, [leaveChat, isPanel]);
 
   /**
    * LAB-3472: a Recent chats row. The panel leaves its chat (as New chat does) and loads the saved thread as its one
-   * chat, the same way a reload restores it (`loadPanelThread`). The open thread itself does nothing.
+   * chat, the same way a reload restores it (`loadPanelThread`). The row of the open thread
+   * loads nothing; it only counts as activity (LAB-3749).
    */
   const openThread = useCallback(
     (threadId: string) => {
@@ -465,7 +468,10 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
       const uid = useCurrentUserStore.getState().currentUser?.uid;
       if (!isPanel || !uid || panelOwner !== uid) return;
       const chat = chats[key];
-      if (chat?.threadId === threadId || (chat && savedThreadIdOf(chat.turns) === threadId)) return;
+      if (chat?.threadId === threadId || (chat && savedThreadIdOf(chat.turns) === threadId)) {
+        touchPanelChat(threadId);
+        return;
+      }
       leaveChat();
       void loadPanelThread(threadId, uid, { queryClient });
     },

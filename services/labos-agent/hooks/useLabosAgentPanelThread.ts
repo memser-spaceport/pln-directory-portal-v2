@@ -51,6 +51,6 @@ export function useLabosAgentPanelThread(enabled: boolean) {
     // A chat of this page load (or a load in flight) stays as it is.
     if ((chats[LABOS_AGENT_PANEL_CHAT_KEY]?.turns.length ?? 0) > 0 || panelLoad) return;
     const stored = readPanelThread(uid);
-    if (stored) void loadPanelThread(stored.threadId, uid, { queryClient, activeAt: stored.activeAt });
+    if (stored) void loadPanelThread(stored.threadId, uid, { queryClient, restoredAt: stored.activeAt });
   }, [enabled, isOpen, uid, owner, restored, markPanelRestored, queryClient]);
 }

@@ -93,17 +93,19 @@ export function cancelPanelLoad(): void {
  * changed, a newer load started, or the member sent a message meanwhile (their new chat wins). `THREAD_NOT_FOUND`
  * (deleted, or not the member's) forgets the stored id and leaves an empty chat. Any other failure shows "This chat
  * could not be loaded." with Try again (`panelLoad.status === 'error'`).
- * LAB-3749: `activeAt` is the chat's last activity. A restore passes the stored time, so it does not start the 30
- * minutes again; a chat the member opens (a History row, Try again) counts from now.
+ * LAB-3749: a restore passes `restoredAt`, the stored time of the last activity. It does not start the 30 minutes again
+ * and writes nothing: another tab may have stored a newer chat meanwhile. A chat the member opens (a History row, Try
+ * again) counts from now and becomes the stored one.
  */
 export async function loadPanelThread(
   threadId: string,
   uid: string,
-  { queryClient, activeAt = Date.now() }: { queryClient?: QueryClient; activeAt?: number } = {},
+  { queryClient, restoredAt }: { queryClient?: QueryClient; restoredAt?: number } = {},
 ): Promise<void> {
   loadToken += 1;
   const token = loadToken;
   const { actions } = useLabosAgentStore.getState();
+  const activeAt = restoredAt ?? Date.now();
   actions.setPanelActiveAt(activeAt);
   actions.setPanelLoad({ status: 'loading', threadId });
   const current = () => token === loadToken && useLabosAgentStore.getState().panelOwner === uid;
@@ -117,7 +119,7 @@ export async function loadPanelThread(
     }
     sentDrafts(thread).forEach((d) => actions.markIntroTargetSent(draftTargetKey(d)));
     actions.loadPanelChat(thread.threadId, toChatTurns(thread));
-    writePanelThread(uid, { threadId: thread.threadId, activeAt });
+    if (restoredAt === undefined) writePanelThread(uid, { threadId: thread.threadId, activeAt });
     actions.setPanelLoad(null);
   } catch (error) {
     if (!current()) return;

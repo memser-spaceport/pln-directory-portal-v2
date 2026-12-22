@@ -1,7 +1,7 @@
 'use client';
 
 import { useProjectAnalytics } from '@/analytics/project.analytics';
-import { updateProject } from '@/services/projects.service';
+import { updateProjectText } from '@/services/projects.service';
 import { IUserInfo } from '@/types/shared.types';
 import { getAnalyticsUserInfo, triggerLoader } from '@/utils/common.utils';
 import { PROJECT_README_DEFAULT } from '@/utils/constants';
@@ -118,9 +118,9 @@ export const AdditionalDetails = (props: IAdditionalDetails) => {
     triggerLoader(true);
     analytics.onProjectDetailReadMeEditSaveBtnClicked(getAnalyticsUserInfo(userInfo), project?.id);
     try {
-      const res = await updateProject(
+      const res = await updateProjectText(
         project?.id,
-        { ...project, readMe: text === PROJECT_README_DEFAULT ? '' : text },
+        { readMe: text === PROJECT_README_DEFAULT ? '' : text },
         authToken,
       );
       if (res.status === 200 || res.status === 201) {
@@ -128,6 +128,8 @@ export const AdditionalDetails = (props: IAdditionalDetails) => {
         triggerLoader(false);
         toast.success('Additional Details updated successfully.');
         analytics.onProjectDetailReadMeEditSuccess(getAnalyticsUserInfo(userInfo), project?.id);
+      } else {
+        throw new Error('The README was not saved');
       }
     } catch (er) {
       triggerLoader(false);

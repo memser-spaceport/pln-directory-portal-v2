@@ -235,6 +235,18 @@
   .body {
     padding: 0;
   }
+
+  /* The longest step's height, so Next does not move under the finger. */
+  .copy {
+    min-height: 98px;
+  }
+}
+
+/* One more line of text on the narrowest phones. */
+@media (max-width: 389px) {
+  .copy {
+    min-height: 120px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

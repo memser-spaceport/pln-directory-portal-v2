@@ -27,6 +27,7 @@ import {
   calendarUpcoming,
   FOCUS_DESCRIPTIONS,
   hasAnyFilter,
+  MODAL_PICK_LINE,
   sameFilters,
   VISIBILITY_OPTIONS,
 } from '@/services/events/calendars';
@@ -41,6 +42,7 @@ import { FOCUS_AREA_CODES, FOCUS_AREA_COLORS, focusAreaName } from '@/services/e
 import {
   useCreateEventCalendar,
   useDeleteEventCalendar,
+  useMyEventCalendars,
   useUpdateEventCalendar,
 } from '@/services/events/hooks/useEventCalendars';
 
@@ -146,7 +148,12 @@ export function CalendarModal({
   const analytics = useEventCalendarsAnalytics();
   const create = useCreateEventCalendar();
   const update = useUpdateEventCalendar();
-  const texts = calendarTexts(useCalendarNotifications());
+  const notifications = useCalendarNotifications();
+  const texts = calendarTexts(notifications);
+  // Read from the list: the object the modal opened with can be from before the owner turned notices off (LAB-3751).
+  const { data: mine } = useMyEventCalendars();
+  const own = editing ? (mine?.created.find((c) => c.uid === editing.uid) ?? editing) : null;
+  const modalLines = notifications.inApp && own && !own.isFollowed ? [MODAL_PICK_LINE] : texts.modal;
   const pending = create.isPending || update.isPending;
 
   const allHosts = useMemo(() => facetOptions(items, 'host').map((o) => o.value), [items]);
@@ -322,7 +329,7 @@ export function CalendarModal({
               <h2 id="calendar-modal-title" className={m.title}>
                 {editing ? 'Edit calendar' : 'Create a calendar'}
               </h2>
-              {texts.modal.map((line) => (
+              {modalLines.map((line) => (
                 <p key={line} className={m.subtitle}>
                   {line}
                 </p>

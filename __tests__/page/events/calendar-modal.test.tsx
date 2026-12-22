@@ -35,7 +35,10 @@ const mutation = (fn: jest.Mock) => ({
   },
   isPending: api.pending,
 });
+/** The member's calendars as the list has them now; undefined until it has loaded. */
+let mine: { created: EventCalendar[] } | undefined;
 jest.mock('@/services/events/hooks/useEventCalendars', () => ({
+  useMyEventCalendars: () => ({ data: mine }),
   useEventFacets: () => ({ data: undefined, isError: false }),
   useCreateEventCalendar: () => mutation(api.create),
   useUpdateEventCalendar: () => mutation(api.update),
@@ -120,6 +123,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   api.pending = false;
   inApp = false;
+  mine = undefined;
   useCalendarModalStore.setState({ modal: null });
 });
 
@@ -138,12 +142,28 @@ describe('notifications on (LAB-3705)', () => {
 
   it.each([
     ['Create a calendar', { mode: 'create', initial: NONE, source: 'chips' }],
-    ['Edit calendar', { mode: 'edit', calendar: calendar({}) }],
+    ['Edit calendar', { mode: 'edit', calendar: calendar({ isFollowed: true }) }],
   ] as [string, CalendarModalState][])('%s says the member gets notified, and nothing of emails', (title, state) => {
     open(state);
     expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
     expect(lines()).toEqual(['Pick what it shows. You’ll get notified about its new events and changes.']);
     expect(dialog().textContent).not.toMatch(/email/i);
+  });
+
+  // The list is newer than the object the modal opened with: the owner can press Subscribed, then Edit.
+  it.each([
+    ['the list', { created: [calendar({ isFollowed: false })] }, true],
+    ['the calendar itself, with no list yet', undefined, false],
+  ])('Edit promises no notices once the owner turned them off, going by %s', (_by, list, opened) => {
+    mine = list;
+    open({ mode: 'edit', calendar: calendar({ isFollowed: opened }) });
+    expect(lines()).toEqual(['Pick what it shows.']);
+  });
+
+  it('Edit promises them again once the list says they are back on', () => {
+    mine = { created: [calendar({ isFollowed: true })] };
+    open({ mode: 'edit', calendar: calendar({ isFollowed: false }) });
+    expect(lines()).toEqual(['Pick what it shows. You’ll get notified about its new events and changes.']);
   });
 
   it('created, the toast says so too', async () => {

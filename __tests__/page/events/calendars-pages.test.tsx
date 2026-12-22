@@ -379,7 +379,7 @@ describe('Calendars page', () => {
     expect(document.body.textContent).not.toMatch(/Curated|tell you when a new event matches/);
     // LAB-3705: today's words in the prototype's empty state (icon, title, text).
     expect(emptyState()).toEqual([
-      'Nothing here yet.',
+      'Nothing here yet',
       'Subscribe to a focus area or a city below, or create your own from any mix of focus areas, cities and hosts.',
     ]);
     expect(screen.getByText(PAGE_LINE)).toBeInTheDocument();

@@ -37,18 +37,21 @@ export type CalendarTexts = {
   toast: string | null;
 };
 
+/** The calendar modal's first line. Alone under Edit for an owner who turned the calendar's notices off. */
+export const MODAL_PICK_LINE = 'Pick what it shows.';
+
 /*
  * "Your calendars" lists calendars, not their events, so the lines say "open it" (LAB-3714).
  */
 const NOT_NOTIFIED: CalendarTexts = {
   page: "Subscribe to a calendar to keep it in Your calendars and open it any time. You won't get emails about new events.",
   empty: {
-    title: 'Nothing here yet.',
+    title: 'Nothing here yet',
     text: 'Subscribe to a focus area or a city below, or create your own from any mix of focus areas, cities and hosts.',
   },
   card: 'Subscribe to a focus area or a city, or create your own calendar.',
   modal: [
-    'Pick what it shows.',
+    MODAL_PICK_LINE,
     "Saves these filters as a calendar in Your calendars. Open it to see matching events. You won't get emails about new ones.",
   ],
   note: "Subscribing keeps this calendar in Your calendars. You won't get emails about new events.",

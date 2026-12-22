@@ -81,7 +81,10 @@ const mockPool = {
 
 const LIST = new URLSearchParams({
   q: 'protocol',
+  role: encodeFilterValues(['Protocol Engineer']),
   skill: encodeFilterValues(['Rust, C++']),
+  status: encodeFilterValues(['actively-looking']),
+  country: encodeFilterValues(['Germany']),
   sort: 'newest',
 }).toString();
 const UTM = 'utm_source=job_candidates_announcement_email&utm_medium=email';
@@ -127,6 +130,16 @@ describe('opening a person from the list', () => {
     const href = screen.getByRole('link', { name: 'Ada Lovelace' }).getAttribute('href');
     expect(openSpy).toHaveBeenCalledTimes(1);
     expect(openSpy).toHaveBeenCalledWith(href, '_blank', 'noopener,noreferrer');
+  });
+
+  it('opens no tab when the row is pressed while text is selected', () => {
+    visit(LIST);
+    window.getSelection()!.selectAllChildren(within(row('Ada Lovelace')).getByText(/Engineer · Lab/));
+    fireEvent.click(row('Ada Lovelace'));
+    expect(openSpy).not.toHaveBeenCalled();
+    window.getSelection()!.removeAllRanges();
+    fireEvent.click(row('Ada Lovelace'));
+    expect(openSpy).toHaveBeenCalledTimes(1);
   });
 
   it('leaves the name to the browser, so a press does not open two tabs', () => {
@@ -177,6 +190,21 @@ describe('opening a person from the list', () => {
     rerender(<CandidatePoolPage />);
     expect(replace).not.toHaveBeenCalled();
     expect(screen.getAllByRole('article')).toHaveLength(2);
+  });
+});
+
+describe('a viewer the pool does not let in', () => {
+  it.each([
+    ['the first access check fails', undefined],
+    ['the last answer was no and the refetch fails', { canAccess: false, leadTeams: [] }],
+  ])('goes to the job board when %s', (_name, data) => {
+    access.current = { data, isError: true, isSuccess: false };
+    visit(LIST);
+    expect(replace).toHaveBeenCalledWith('/jobs');
+    expect(analytics.onJobCandidatesPoolLanded).toHaveBeenCalledWith(
+      expect.objectContaining({ outcome: 'access_denied' }),
+    );
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
   });
 });
 

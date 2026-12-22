@@ -53,11 +53,11 @@ export function CandidatePoolPage() {
       return;
     }
     // A failed refetch keeps the last answer. It must not take the list away when the viewer comes back to this tab.
-    if ((access.isError && !access.data) || (access.isSuccess && !access.data.canAccess)) {
+    if (access.data ? !access.data.canAccess : access.isError) {
       emitLanded('access_denied');
       router.replace(PAGE_ROUTES.JOBS);
     }
-  }, [authToken, access.isError, access.isSuccess, access.data, loginRedirect, router]);
+  }, [authToken, access.isError, access.data, loginRedirect, router]);
 
   useEffect(() => {
     if (pool.error instanceof CandidatePoolHttpError && (pool.error.status === 401 || pool.error.status === 403)) {

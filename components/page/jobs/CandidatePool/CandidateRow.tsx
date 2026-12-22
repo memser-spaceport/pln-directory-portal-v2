@@ -34,7 +34,11 @@ export function CandidateRow({
   return (
     <article
       className={clsx(dd.profileCard, s.row)}
-      onClick={() => window.open(profileHref, '_blank', 'noopener,noreferrer')}
+      onClick={() => {
+        // A drag that selects text to copy ends in a click. It must not open a tab.
+        if (window.getSelection()?.toString()) return;
+        window.open(profileHref, '_blank', 'noopener,noreferrer');
+      }}
     >
       {candidate.imageUrl ? (
         <img className={s.photo} src={candidate.imageUrl} alt="" width={56} height={56} />

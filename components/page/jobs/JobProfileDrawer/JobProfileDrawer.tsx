@@ -39,6 +39,8 @@ import {
 } from '@/components/common/profile/SectionEditLock';
 
 import { VisibilityPill } from '@/components/common/VisibilityPill';
+import { CandidatesVisibilityNotice } from './CandidatesVisibilityNotice';
+import { isListedOnCandidates } from './candidatesVisibility';
 import { CvFirstCard } from './CvFirstCard';
 import { pickCvImportHost } from './cvImportHost';
 import { StoredCvSection } from '@/components/common/profile/StoredCv/StoredCvSection';
@@ -233,6 +235,11 @@ export function JobProfilePane(props: JobProfilePaneProps) {
 
       {member && (
         <>
+          {/* Before the sections it is about, and only for people the Candidates page lists (LAB-3747). */}
+          {isListedOnCandidates(member) && (
+            <CandidatesVisibilityNotice member={member} hasCv={storedCv === undefined ? undefined : !!storedCv} />
+          )}
+
           {/* 1. The header card — the first required answer (current role)
                    lives in its editor. While the role is missing the card wears
                    the required treatment: the strip names the consequence, the

@@ -130,10 +130,20 @@ const entry = {
   description: '',
 };
 
-const renderSection = (opts: { surface?: CvImportSurface; entries?: unknown[] }) => {
+const renderSection = (opts: {
+  surface?: CvImportSurface;
+  entries?: unknown[];
+  member?: IMember;
+  viewer?: Record<string, unknown>;
+}) => {
   mockExperiences.mockReturnValue({ data: opts.entries ?? [], isLoading: false });
   return render(
-    <ExperienceDetails member={member} userInfo={userInfo as never} isLoggedIn cvImportSurface={opts.surface} />,
+    <ExperienceDetails
+      member={opts.member ?? member}
+      userInfo={{ ...userInfo, ...opts.viewer } as never}
+      isLoggedIn
+      cvImportSurface={opts.surface}
+    />,
   );
 };
 
@@ -171,6 +181,49 @@ describe('CV import inside the Experience section', () => {
     expect(screen.queryByRole('button', { name: /upload your cv/i })).not.toBeInTheDocument();
     // Nothing to update yet.
     expect(screen.queryByRole('button', { name: /update from cv/i })).not.toBeInTheDocument();
+  });
+
+  /* LAB-3776: the note is about the reader's own file, on both of this section's mounts. */
+  describe('the line under the drop area', () => {
+    const FOR_ASPIRANT =
+      'We read the file to fill in your experience. Founders and hiring leads can open it on the Candidates page. The teams you apply to can open it too.';
+    const FOR_OTHERS = 'We read the file to fill in your experience. The teams you apply to can open it.';
+    const aspirant = {
+      ...member,
+      rbac: { status: 'PENDING', policies: [{ code: 'job_aspirant' }] },
+    } as unknown as IMember;
+
+    it.each([
+      ['a Job Aspirant', { member: aspirant }, FOR_ASPIRANT],
+      ['another member', {}, FOR_OTHERS],
+      [
+        'an admin on a Job Aspirant’s profile',
+        {
+          member: aspirant,
+          viewer: { uid: 'admin-1', rbac: { effectivePermissions: [{ code: 'directory.admin.full' }] } },
+        },
+        FOR_OTHERS,
+      ],
+    ])('is true for %s in "Update from CV"', async (_name, opts, shown) => {
+      renderSection({ surface: 'full', entries: [entry], ...opts });
+
+      const tooBig = new File(['x'], 'cv.pdf', { type: 'application/pdf' });
+      Object.defineProperty(tooBig, 'size', { value: 6 * 1024 * 1024 });
+      fireEvent.change(document.querySelector('input[accept=".pdf"]') as HTMLInputElement, {
+        target: { files: [tooBig] },
+      });
+
+      expect(await screen.findByText(shown)).toBeInTheDocument();
+    });
+
+    it.each([
+      ['a Job Aspirant', { member: aspirant }, FOR_ASPIRANT],
+      ['another member', {}, FOR_OTHERS],
+    ])('is true for %s in the empty row', (_name, opts, shown) => {
+      renderSection({ surface: 'full', entries: [], ...opts });
+
+      expect(screen.getByText(shown)).toBeInTheDocument();
+    });
   });
 
   it('moves the offer to the header once there is a history to refresh', () => {

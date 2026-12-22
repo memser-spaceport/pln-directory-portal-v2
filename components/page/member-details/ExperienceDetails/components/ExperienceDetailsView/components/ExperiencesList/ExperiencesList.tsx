@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { cvUploadNote } from '@/components/page/member-details/constants/sectionVisibility';
 import { IMember } from '@/types/members.types';
 import { IUserInfo } from '@/types/shared.types';
 import { FormattedMemberExperience, useMemberExperience } from '@/services/members/hooks/useMemberExperience';
@@ -22,7 +23,7 @@ interface Props {
 }
 
 export const ExperiencesList = (props: Props) => {
-  const { data, isEditable, onEdit, isLoading, cvImport } = props;
+  const { data, isEditable, onEdit, isLoading, member, userInfo, cvImport } = props;
 
   return (
     <div className={s.root}>
@@ -86,7 +87,7 @@ export const ExperiencesList = (props: Props) => {
              member profile the CV section holds one of its own, and this row
              falls back to the plain sentence below — see `hostsEmptyRow`. */
           <ExperienceImportPanel
-            privacyNote="We read the file to fill in your experience. It isn't sent with your applications."
+            privacyNote={cvUploadNote(userInfo?.uid === member.id ? member : null)}
             onParse={cvImport.onParse}
             onAbort={cvImport.onAbort}
             onParsed={cvImport.onParsed}

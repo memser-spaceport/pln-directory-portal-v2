@@ -342,3 +342,29 @@ describe('the profile step’s job search options', () => {
     expect(screen.getAllByRole('radio')).toHaveLength(3);
   });
 });
+
+/* LAB-3776: the Candidates page shows a listed Job Aspirant's status to founders. */
+describe('the pill beside the job search status', () => {
+  const ASPIRANT = {
+    ...COMPLETE,
+    name: 'Ada Example',
+    rbac: { status: 'PENDING', policies: [{ code: 'job_aspirant' }] },
+  };
+
+  it('says "Shown on Candidates" to a Job Aspirant', () => {
+    renderDrawer(ASPIRANT);
+
+    expect(screen.getByText('Shown on Candidates')).toBeInTheDocument();
+    expect(screen.queryByText('Only visible to you')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['another member', COMPLETE],
+    ['a Job Aspirant who is not looking', { ...ASPIRANT, jobSearchStatus: 'not-looking' }],
+  ])('stays "Only visible to you" for %s', (_name, viewer) => {
+    renderDrawer(viewer);
+
+    expect(screen.getByText('Only visible to you')).toBeInTheDocument();
+    expect(screen.queryByText('Shown on Candidates')).not.toBeInTheDocument();
+  });
+});

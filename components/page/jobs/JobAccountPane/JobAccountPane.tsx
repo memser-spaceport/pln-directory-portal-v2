@@ -5,10 +5,13 @@ import clsx from 'clsx';
 import { DetailsSection } from '@/components/common/profile/DetailsSection/DetailsSection';
 import { DetailsSectionHeader } from '@/components/common/profile/DetailsSection/components/DetailsSectionHeader';
 import { DataIncomplete } from '@/components/page/member-details/DataIncomplete/DataIncomplete';
-import { VisibilityPill } from '@/components/common/VisibilityPill';
 import { JobSearchStatusInput } from '@/components/page/jobs/JobSearchStatusInput/JobSearchStatusInput';
 
-import { AccountFields, useJobSearchStatus } from '@/components/page/jobs/JobSignUpModal/accountFields';
+import {
+  AccountFields,
+  SignUpStatusPill,
+  useJobSearchStatus,
+} from '@/components/page/jobs/JobSignUpModal/accountFields';
 // `FormField`'s error line, so a refused answer here reads exactly like a
 // refused answer in the card above.
 import ff from '@/components/form/FormField/FormField.module.scss';
@@ -144,7 +147,7 @@ export function JobAccountPane({ onSignIn, serverError }: JobAccountPaneProps) {
         {!status.answered && <DataIncomplete className={d.incompleteStrip}>Required to continue.</DataIncomplete>}
         <div className={clsx({ [d.missingBody]: !status.answered })}>
           <DetailsSectionHeader title="Job search status">
-            <VisibilityPill />
+            <SignUpStatusPill />
           </DetailsSectionHeader>
           <JobSearchStatusInput
             name="signup-job-search-status"

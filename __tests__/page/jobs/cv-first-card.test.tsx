@@ -89,9 +89,9 @@ const parsed = {
   ],
 };
 
-const renderCard = (onHandOff = jest.fn()) => {
+const renderCard = (onHandOff = jest.fn(), over: Record<string, unknown> = {}) => {
   mockExperiences.mockReturnValue({ data: [], isLoading: false });
-  render(<CvFirstCard member={member} onHandOff={onHandOff} />);
+  render(<CvFirstCard member={{ ...member, ...over } as IMember} onHandOff={onHandOff} />);
   return onHandOff;
 };
 
@@ -121,14 +121,25 @@ describe('the profile step’s "Upload your CV" card', () => {
   });
 
   /**
-   * The promise the job board has to make and no other surface does: the file
-   * could plausibly be forwarded to a hiring team here, so "we read it, we don't
-   * send it" is the sentence someone is actually wondering about.
+   * Applying lets the team's leads open the stored CV, and a team with an ATS
+   * gets a link to it, so the note must not say that the file isn't sent.
    */
-  it('makes the drawer’s own privacy promise, not the generic one', () => {
+  it('says that the teams you apply to can open the file', () => {
     renderCard();
 
-    expect(screen.getByText(/isn't sent with your applications/i)).toBeInTheDocument();
+    expect(
+      screen.getByText('We read the file to fill in your experience. The teams you apply to can open it.'),
+    ).toBeInTheDocument();
+  });
+
+  it('tells a Job Aspirant that founders can open the file on Candidates (LAB-3776)', () => {
+    renderCard(jest.fn(), { rbac: { status: 'PENDING', policies: [{ code: 'job_aspirant' }] } });
+
+    expect(
+      screen.getByText(
+        'We read the file to fill in your experience. Founders and hiring leads can open it on the Candidates page. The teams you apply to can open it too.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('swaps itself for the review once a document is read', async () => {

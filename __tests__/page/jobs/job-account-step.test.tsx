@@ -186,6 +186,16 @@ describe('the apply flow’s account step', () => {
     /* The strip is standing state; this appears only once someone has pressed.
        Without it the button reads as dead, because the control that would
        otherwise take focus is a deliberately invisible radio. */
+    it('says who sees the status: Candidates, or only you for a PL team member (LAB-3776)', () => {
+      renderStep();
+      expect(screen.getByText('Shown on Candidates')).toBeInTheDocument();
+      expect(screen.queryByText('Only visible to you')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('checkbox', { name: /I work at a PL network startup/i }));
+      expect(screen.getByText('Only visible to you')).toBeInTheDocument();
+      expect(screen.queryByText('Shown on Candidates')).not.toBeInTheDocument();
+    });
+
     it('says why the press did nothing when no status is chosen', async () => {
       renderStep();
       fireEvent.change(screen.getByLabelText(/Email address/), { target: { value: 'polina@protocol.ai' } });

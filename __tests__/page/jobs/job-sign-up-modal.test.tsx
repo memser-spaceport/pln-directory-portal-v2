@@ -512,7 +512,9 @@ describe('the job board sign-up modal', () => {
       expect(screen.getByText('Shown on Candidates')).toBeInTheDocument();
       expect(screen.queryByText('Only visible to you')).not.toBeInTheDocument();
       expect(
-        screen.getByText(/Used to decide whether to surface your profile to founders who are hiring/i),
+        screen.getByText(
+          'Used to decide whether to show your profile to founders and hiring leads on the Candidates page.',
+        ),
       ).toBeInTheDocument();
     });
 
@@ -521,6 +523,7 @@ describe('the job board sign-up modal', () => {
       const box = screen.getByRole('checkbox', { name: /I work at a PL network startup/i });
 
       fireEvent.click(box);
+      expect(screen.getByText('Used to decide whether we suggest you to hiring teams by email.')).toBeInTheDocument();
       expect(screen.getByText('Only visible to you')).toBeInTheDocument();
       expect(screen.queryByText('Shown on Candidates')).not.toBeInTheDocument();
 

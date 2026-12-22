@@ -3,17 +3,19 @@ import type { IMember } from '@/types/members.types';
 import { memberSkillTitles } from '@/utils/member/memberSkillTags';
 
 /**
+ * Whether this member is a Job Aspirant to the Candidates page, listed right now or not. Reads the policy itself, not
+ * `isJobAspirant`: its sign-up source fallback also matches people without the policy, and the page never lists them.
+ */
+export const hasJobAspirantPolicy = (member: Pick<IMember, 'rbac'>): boolean =>
+  Boolean(member.rbac?.policies?.some((policy) => policy.code === JOB_ASPIRANT_POLICY_CODE));
+
+/**
  * Whether the Candidates page lists this member: the frontend twin of `eligibleAspirantWhere` in the backend's
  * `candidate-pool.logic.ts`. A Job Aspirant awaiting approval IS listed; a rejected one, and one who is not looking,
  * is not.
- *
- * Reads the policy itself, not `isJobAspirant`: its sign-up source fallback also matches people without the policy,
- * and the page does not list them.
  */
 export const isListedOnCandidates = (member: Pick<IMember, 'rbac' | 'jobSearchStatus'>): boolean =>
-  Boolean(member.rbac?.policies?.some((policy) => policy.code === JOB_ASPIRANT_POLICY_CODE)) &&
-  member.rbac?.status !== 'REJECTED' &&
-  member.jobSearchStatus !== 'not-looking';
+  hasJobAspirantPolicy(member) && member.rbac?.status !== 'REJECTED' && member.jobSearchStatus !== 'not-looking';
 
 /** The parts of the member's Candidates row that the notice previews, built the way the backend builds the row. */
 export function candidateRowPreview(

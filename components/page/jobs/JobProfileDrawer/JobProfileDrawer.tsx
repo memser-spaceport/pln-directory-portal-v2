@@ -40,7 +40,7 @@ import {
 
 import { VisibilityPill } from '@/components/common/VisibilityPill';
 import { CandidatesVisibilityNotice } from './CandidatesVisibilityNotice';
-import { isListedOnCandidates } from './candidatesVisibility';
+import { hasJobAspirantPolicy, isListedOnCandidates } from './candidatesVisibility';
 import { CvFirstCard } from './CvFirstCard';
 import { pickCvImportHost } from './cvImportHost';
 import { StoredCvSection } from '@/components/common/profile/StoredCv/StoredCvSection';
@@ -391,6 +391,7 @@ export function JobProfilePane(props: JobProfilePaneProps) {
                     last — which is the answer they picked last, so the race has
                     the right winner. */}
                 <JobSearchStatusInput
+                  isJobAspirant={hasJobAspirantPolicy(member)}
                   value={jobSearchStatus}
                   /* Two options, per the design — "Not looking" is not an answer
                    this step is asking for, and someone reading a job is by

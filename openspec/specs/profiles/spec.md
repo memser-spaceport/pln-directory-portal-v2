@@ -511,6 +511,25 @@ Wherever the job search status or the CV upload carries a visibility text outsid
 - **THEN** the pill beside Job search status reads "Shown on Candidates"
 - **AND** ticking "I work at a PL network startup" changes it to "Only visible to you"
 
+### Requirement: The line under the job search status question says what the status does
+
+Under the job search status question, on the member's own profile, in the job board's profile step and in its sign-up, one line SHALL say what the answer is used for (LAB-3776). It SHALL make no promise about the member's current team, because the Candidates page has no such check.
+
+- For a Job Aspirant (the `job_aspirant` policy), whatever their status: "Used to decide whether to show your profile to founders and hiring leads on the Candidates page."
+- For everyone else: "Used to decide whether we suggest you to hiring teams by email." The Candidates page never lists them, but the weekly suggested-candidates email to team leads can name them, and leaves out members who are "Not looking".
+- In the sign-up, the first line SHALL show while no PL team is claimed, and the second with "I work at a PL network startup" ticked.
+
+#### Scenario: Job Aspirant picks "Not looking"
+
+- **GIVEN** a Job Aspirant on their own profile
+- **WHEN** they choose "Not looking"
+- **THEN** the line still says that the answer decides whether the Candidates page shows their profile
+
+#### Scenario: Another member reads the line
+
+- **GIVEN** a member without the `job_aspirant` policy
+- **THEN** the line says that the answer decides whether they are suggested to hiring teams by email
+
 ### Requirement: A signed-in or signed-out view of another member's profile is recorded
 
 When someone opens `/members/<uid>` of a member, the page SHALL send one `POST /v1/members/<uid>/views` per page load (LAB-3546, data for the M1 "Who viewed your profile" email). A signed-in member sends their token. A signed-out visitor sends no token and the first-party cookie `plVisitorId` (a random UUID, 90 days, created on first use) in the header `X-Visitor-Id` (LAB-3554); with no id, including when the browser does not keep the cookie, the browser sends nothing (LAB-3572). The call SHALL send nothing on the member's own profile, SHALL not run on profile subpages, and SHALL never block, delay, error or sign out the page. Nothing visible changes.

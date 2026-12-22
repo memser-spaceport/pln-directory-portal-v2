@@ -50,6 +50,11 @@ export interface MobileFilterWrapperProps {
   sortByLabel?: string;
 
   /**
+   * Extra class for that label, e.g. to hide it where a page's sort names are too long for a phone
+   */
+  sortByLabelClassName?: string;
+
+  /**
    * Optional callback when filter panel is closed via X button or swipe
    */
   onFilterClose?: () => void;
@@ -88,6 +93,7 @@ export function MobileFilterWrapper({
   renderFilter,
   onClearFilters,
   sortByLabel,
+  sortByLabelClassName,
   onFilterClose,
 }: MobileFilterWrapperProps) {
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
@@ -109,7 +115,7 @@ export function MobileFilterWrapper({
             {filterCount > 0 && <span>&nbsp;({filterCount})</span>}
           </button>
           <div className={s.rightSection}>
-            {sortByLabel && <span className={s.sortByLabel}>{sortByLabel}</span>}
+            {sortByLabel && <span className={clsx(s.sortByLabel, sortByLabelClassName)}>{sortByLabel}</span>}
             {/* Sort Menu using base-ui */}
             <Menu.Root modal={false}>
               <Menu.Trigger className={s.filtersButton}>

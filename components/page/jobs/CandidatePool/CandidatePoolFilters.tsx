@@ -128,6 +128,15 @@ export function CandidatePoolFilters({
           />
         </FilterSection>
       )}
+      <FilterSection title="CV">
+        <GenericCheckboxList
+          paramKey="cv"
+          placeholder="Search CV..."
+          filterStore={useCandidatePoolFilterStore}
+          useGetDataHook={getCvOptions}
+          hideSearch
+        />
+      </FilterSection>
       <FilterSection title="Skills">
         <GenericCheckboxList
           paramKey="skill"
@@ -142,15 +151,6 @@ export function CandidatePoolFilters({
           placeholder="Search status..."
           filterStore={useCandidatePoolFilterStore}
           useGetDataHook={getStatuses}
-          hideSearch
-        />
-      </FilterSection>
-      <FilterSection title="CV">
-        <GenericCheckboxList
-          paramKey="cv"
-          placeholder="Search CV..."
-          filterStore={useCandidatePoolFilterStore}
-          useGetDataHook={getCvOptions}
           hideSearch
         />
       </FilterSection>

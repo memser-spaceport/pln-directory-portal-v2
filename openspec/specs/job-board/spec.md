@@ -978,7 +978,7 @@ The app SHALL show the Candidates launch modal once to a signed-in member whose 
 
 ### Requirement: Candidates launch modal members
 
-The backend decides the launch audience. It SHALL be the members with the lead mark, or a founder or recruiting title, in a current role on a live PL Portfolio team. A Job Aspirant SHALL NOT be in it. A Directory Admin SHALL be in it only with such a role.
+The backend decides the launch audience. It SHALL be the approved members with the lead mark, or a founder or recruiting title, in a current role on a live PL Portfolio team. A Job Aspirant SHALL NOT be in it. A Directory Admin SHALL be in it only with such a role.
 
 #### Scenario: A Directory Admin without such a role
 

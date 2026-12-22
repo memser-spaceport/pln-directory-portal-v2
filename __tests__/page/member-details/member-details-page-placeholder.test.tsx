@@ -152,7 +152,7 @@ describe('who sees the status and the CV, on your own profile (LAB-3776)', () =>
       'Shown on Candidates. Founders and hiring leads of PL network teams see this on the Candidates page.',
     );
     expect(screen.getByRole('region', { name: 'Your CV' })).toHaveTextContent(
-      'Shown on Candidates. Founders and hiring leads of PL network teams can open it on the Candidates page. Leads of the teams you apply to see it too.',
+      'Shown on Candidates. Founders and hiring leads can open it on the Candidates page. The teams you apply to can open it too.',
     );
   });
 
@@ -163,7 +163,7 @@ describe('who sees the status and the CV, on your own profile (LAB-3776)', () =>
       'Only visible to you. Nobody else in the network can see your job search status.',
     );
     expect(screen.getByRole('region', { name: 'Your CV' })).toHaveTextContent(
-      'Shared when you apply. Hidden on your profile from other members. Leads of the teams you apply to can see it.',
+      'Shared when you apply. Hidden on your profile from other members. The teams you apply to can open it.',
     );
   });
 });

@@ -8,7 +8,8 @@
 
 - For a Job Aspirant whom the Candidates page lists, the two badges read "Shown on Candidates", with true explanations.
 - The job board's profile step, its sign-up and the CV upload line follow the same rule.
-- Every other member's badges and texts stay as they are.
+- The CV texts change for every other member too. The upload line said "It isn't sent with your applications", but applying lets the leads of that team open the CV, and a team with an ATS gets a link to it. Both CV texts now say "The teams you apply to can open it."
+- Every other member's badge labels and job search status text stay as they are.
 
 ## Capabilities
 

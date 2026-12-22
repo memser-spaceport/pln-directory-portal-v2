@@ -49,12 +49,12 @@ describe('a Job Aspirant the Candidates page lists', () => {
       level: 'shared',
       label: 'Shown on Candidates',
       description:
-        'Founders and hiring leads of PL network teams can open it on the Candidates page. Leads of the teams you apply to see it too.',
+        'Founders and hiring leads can open it on the Candidates page. The teams you apply to can open it too.',
     });
     expect(visibility.profile).toBe(MEMBER_SECTION_VISIBILITY.profile);
     expect(visibility.investorProfile).toBe(MEMBER_SECTION_VISIBILITY.investorProfile);
     expect(cvUploadNote(member)).toBe(
-      'We read the file to fill in your experience. Founders and hiring leads of PL network teams can open it on the Candidates page. Leads of the teams you apply to see it too.',
+      'We read the file to fill in your experience. Founders and hiring leads can open it on the Candidates page. The teams you apply to can open it too.',
     );
   });
 });
@@ -71,10 +71,10 @@ describe('everyone else', () => {
     expect(visibility.cv).toEqual({
       level: 'shared',
       label: 'Shared when you apply',
-      description: 'Hidden on your profile from other members. Leads of the teams you apply to can see it.',
+      description: 'Hidden on your profile from other members. The teams you apply to can open it.',
     });
     expect(cvUploadNote(member as Parameters<typeof cvUploadNote>[0])).toBe(
-      "We read the file to fill in your experience. It isn't sent with your applications.",
+      'We read the file to fill in your experience. The teams you apply to can open it.',
     );
   });
 });

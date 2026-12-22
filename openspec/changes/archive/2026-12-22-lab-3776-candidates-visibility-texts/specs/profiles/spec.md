@@ -16,7 +16,9 @@ On their own profile, four sections SHALL carry a badge right after the section 
 For a Job Aspirant whom the Candidates page lists, the Job search status and CV badges SHALL read "Shown on Candidates" instead, because founders and hiring leads see both there (LAB-3776). The page lists a member who has the `job_aspirant` policy, is not rejected, and whose job search status is not "Not looking". Their explanations SHALL be:
 
 - Job search status: "Founders and hiring leads of PL network teams see this on the Candidates page."
-- CV: "Founders and hiring leads of PL network teams can open it on the Candidates page. Leads of the teams you apply to see it too."
+- CV: "Founders and hiring leads can open it on the Candidates page. The teams you apply to can open it too."
+
+For every other member the CV explanation SHALL be "Hidden on your profile from other members. The teams you apply to can open it.": applying lets the leads of that team open the stored CV, and a team with an ATS gets a link to it. No text SHALL say that the CV isn't sent with an application.
 
 The Public badge SHALL match what a logged-out visitor gets: the member record they receive has the photo, name, teams, role, skills and bio, and no location.
 
@@ -51,13 +53,13 @@ Wherever the job search status or the CV upload carries a visibility text outsid
 
 - The pill beside the job search status in the job board's profile step SHALL read "Shown on Candidates" for a listed Job Aspirant, and "Only visible to you" for everyone else.
 - In the job board sign-up (the dialog and the "Your details" step), the pill SHALL read "Shown on Candidates" while no PL team is claimed, because that sign-up creates a listed Job Aspirant. With "I work at a PL network startup" ticked it SHALL read "Only visible to you".
-- The line under every CV drop area SHALL read "We read the file to fill in your experience." followed by the CV explanation above for a listed Job Aspirant on their own profile, and by "It isn't sent with your applications." for everyone else.
+- The line under every CV drop area SHALL read "We read the file to fill in your experience." followed by the CV explanation above for a listed Job Aspirant on their own profile, and by "The teams you apply to can open it." for everyone else.
 
 #### Scenario: Job Aspirant uploads a CV
 
 - **GIVEN** a listed Job Aspirant with no CV
 - **WHEN** the CV drop area shows, on their profile or in the job board's profile step
-- **THEN** the line under it says that founders and hiring leads of PL network teams can open the file on the Candidates page
+- **THEN** the line under it says that founders and hiring leads can open the file on the Candidates page
 
 #### Scenario: Visitor signs up on the job board
 

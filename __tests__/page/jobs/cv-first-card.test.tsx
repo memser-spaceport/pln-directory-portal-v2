@@ -121,14 +121,15 @@ describe('the profile step’s "Upload your CV" card', () => {
   });
 
   /**
-   * The promise the job board has to make and no other surface does: the file
-   * could plausibly be forwarded to a hiring team here, so "we read it, we don't
-   * send it" is the sentence someone is actually wondering about.
+   * Applying lets the team's leads open the stored CV, and a team with an ATS
+   * gets a link to it, so the note must not say that the file isn't sent.
    */
-  it('makes the drawer’s own privacy promise, not the generic one', () => {
+  it('says that the teams you apply to can open the file', () => {
     renderCard();
 
-    expect(screen.getByText(/isn't sent with your applications/i)).toBeInTheDocument();
+    expect(
+      screen.getByText('We read the file to fill in your experience. The teams you apply to can open it.'),
+    ).toBeInTheDocument();
   });
 
   it('tells a Job Aspirant that founders can open the file on Candidates (LAB-3776)', () => {
@@ -136,10 +137,9 @@ describe('the profile step’s "Upload your CV" card', () => {
 
     expect(
       screen.getByText(
-        'We read the file to fill in your experience. Founders and hiring leads of PL network teams can open it on the Candidates page. Leads of the teams you apply to see it too.',
+        'We read the file to fill in your experience. Founders and hiring leads can open it on the Candidates page. The teams you apply to can open it too.',
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/isn't sent with your applications/i)).not.toBeInTheDocument();
   });
 
   it('swaps itself for the review once a document is read', async () => {

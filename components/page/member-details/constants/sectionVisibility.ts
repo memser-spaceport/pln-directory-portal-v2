@@ -21,7 +21,7 @@ export const MEMBER_SECTION_VISIBILITY = {
   cv: {
     level: 'shared',
     label: 'Shared when you apply',
-    description: 'Hidden on your profile from other members. Leads of the teams you apply to can see it.',
+    description: 'Hidden on your profile from other members. The teams you apply to can open it.',
   },
 } satisfies Record<string, SectionVisibility>;
 
@@ -36,7 +36,7 @@ export const CANDIDATES_SECTION_VISIBILITY = {
     level: 'shared',
     label: 'Shown on Candidates',
     description:
-      'Founders and hiring leads of PL network teams can open it on the Candidates page. Leads of the teams you apply to see it too.',
+      'Founders and hiring leads can open it on the Candidates page. The teams you apply to can open it too.',
   },
 } satisfies Partial<Record<keyof typeof MEMBER_SECTION_VISIBILITY, SectionVisibility>>;
 
@@ -48,8 +48,12 @@ export const memberSectionVisibility = (
     ? { ...MEMBER_SECTION_VISIBILITY, ...CANDIDATES_SECTION_VISIBILITY }
     : MEMBER_SECTION_VISIBILITY;
 
-/** The line under the CV drop area. `member` is the reader's own record, or null when they edit someone else's. */
+/**
+ * The line under the CV drop area. It does not say "sent": the application email carries no CV, but applying lets the
+ * team's leads open the stored one, and a team with an ATS gets a link to it. `member` is the reader's own record, or null when they edit
+ * someone else's.
+ */
 export const cvUploadNote = (member: Parameters<typeof isListedOnCandidates>[0]): string =>
   isListedOnCandidates(member)
     ? `We read the file to fill in your experience. ${CANDIDATES_SECTION_VISIBILITY.cv.description}`
-    : "We read the file to fill in your experience. It isn't sent with your applications.";
+    : 'We read the file to fill in your experience. The teams you apply to can open it.';

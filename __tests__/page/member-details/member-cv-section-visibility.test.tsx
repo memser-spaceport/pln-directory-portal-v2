@@ -144,8 +144,8 @@ describe('the owner’s own profile', () => {
 /* LAB-3776: the drop area and the Replace panel are two mounts of one line. */
 describe('the line under the drop area', () => {
   const FOR_ASPIRANT =
-    'We read the file to fill in your experience. Founders and hiring leads of PL network teams can open it on the Candidates page. Leads of the teams you apply to see it too.';
-  const FOR_OTHERS = "We read the file to fill in your experience. It isn't sent with your applications.";
+    'We read the file to fill in your experience. Founders and hiring leads can open it on the Candidates page. The teams you apply to can open it too.';
+  const FOR_OTHERS = 'We read the file to fill in your experience. The teams you apply to can open it.';
   const aspirant = {
     ...member,
     rbac: { status: 'PENDING', policies: [{ code: 'job_aspirant' }] },

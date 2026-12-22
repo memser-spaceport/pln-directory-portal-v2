@@ -345,7 +345,11 @@ describe('the profile step’s job search options', () => {
 
 /* LAB-3776: the Candidates page shows a listed Job Aspirant's status to founders. */
 describe('the pill beside the job search status', () => {
-  const ASPIRANT = { ...COMPLETE, rbac: { status: 'PENDING', policies: [{ code: 'job_aspirant' }] } };
+  const ASPIRANT = {
+    ...COMPLETE,
+    name: 'Ada Example',
+    rbac: { status: 'PENDING', policies: [{ code: 'job_aspirant' }] },
+  };
 
   it('says "Shown on Candidates" to a Job Aspirant', () => {
     renderDrawer(ASPIRANT);

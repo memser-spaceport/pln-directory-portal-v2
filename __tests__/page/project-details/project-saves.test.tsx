@@ -3,7 +3,7 @@
  * expires the cached project before the page moves on.
  *
  * The fake API keeps the backend's PUT rules: a body with no `contributingTeams` removes them, `focusAreas` is required,
- * and a null `kpis` is refused.
+ * and a null `kpis`, `readMe` or `projectLinks` is refused.
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
@@ -87,7 +87,8 @@ beforeEach(() => {
     calls.push({ method, url, cache: init.cache, body });
     if (failNext === method) return { ok: false, status: 500, statusText: 'Server error' };
     if (method === 'PUT') {
-      if (!Array.isArray(body.focusAreas) || body.kpis === null) return { ok: false, status: 400, statusText: 'Bad' };
+      const refused = [body.kpis, body.readMe, body.projectLinks].includes(null);
+      if (!Array.isArray(body.focusAreas) || refused) return { ok: false, status: 400, statusText: 'Bad' };
       const { contributingTeams = [], contributions = [], focusAreas, ...fields } = body;
       const removed = contributions.filter((c: any) => c.isDeleted).map((c: any) => c.uid);
       api = {
@@ -151,14 +152,30 @@ describe.each(SAVES)('a %s save on the project page', (_name, field, save) => {
     expect(api).toEqual({ ...before, [field]: 'New text' });
   });
 
+  it('sends every existing contribution with its uid, so that none is added again', async () => {
+    api = { ...api, contributions: [...api.contributions, { uid: 'c2', member: { uid: 'm2', name: 'Grace' } }] };
+    await openPage();
+
+    await save('New text');
+
+    expect(calls.find((c) => c.method === 'PUT')?.body.contributions).toEqual([
+      { memberUid: 'm1', uid: 'c1' },
+      { memberUid: 'm2', uid: 'c2' },
+    ]);
+  });
+
   it('keeps the fields that are null, by leaving them out of the save', async () => {
     api = { ...api, kpis: null, projectLinks: null, contactEmail: null, logoUid: null };
     await openPage();
+    // Cleared after the load: a page with no README shows no Edit button for it.
+    api = { ...api, readMe: null };
     const before = clone(api);
 
     await save('New text');
 
     expect(api).toEqual({ ...before, [field]: 'New text' });
+    const { body } = calls.find((c) => c.method === 'PUT')!;
+    expect(Object.keys(body).filter((key) => body[key] === null)).toEqual([]);
   });
 
   it('reads the project past the browser cache and the API cache, which is keyed by URL', async () => {
@@ -171,11 +188,11 @@ describe.each(SAVES)('a %s save on the project page', (_name, field, save) => {
     expect(write.method).toBe('PUT');
   });
 
-  it('expires the cached project and team after the save', async () => {
+  it('expires the cached project after the save', async () => {
     await openPage();
     await save('New text');
 
-    expect(order).toEqual(['PUT', 'project-detail', 'team-detail']);
+    expect(order).toEqual(['PUT', 'project-detail']);
   });
 });
 
@@ -233,7 +250,7 @@ describe('the edit form', () => {
 
     await waitFor(() => expect(push).toHaveBeenCalledWith('/projects/p1'));
     expect(api.tagline).toBe('New tagline');
-    expect(order).toEqual(['PUT', 'project-detail', 'team-detail', 'push']);
+    expect(order).toEqual(['PUT', 'project-detail', 'push']);
   });
 
   it('still counts as saved when the cache cannot be expired', async () => {

@@ -1,0 +1,115 @@
+// The filter row's location picker (LAB-3750). Values from the prototype's `.locationTrigger` to `.locationSep`
+// (events-page-redesign, 2026-12-22); the pill is FocusPills', the popup SortDropdown's menu, the field the rail's.
+
+.trigger {
+  &[data-popup-open] {
+    border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  }
+}
+
+.pin {
+  flex: none;
+  color: currentColor;
+}
+
+// Picked: a light brand tint. Doubled: it beats the pill's own colours whatever the sheets' order.
+.trigger.picked.picked {
+  border-color: var(--border-brand-subtle, #aebfff);
+  background: var(--background-brand-soft-surface, #f2f5ff);
+  color: var(--foreground-brand-primary, #1b4dff);
+}
+
+.caret {
+  flex: none;
+  margin-right: -4px;
+  transition: transform 150ms ease;
+
+  [data-popup-open] > & {
+    transform: rotate(180deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+// The field stays at the top; the rows under it scroll.
+.menu.menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 240px;
+  max-width: 320px;
+  max-height: min(420px, calc(100dvh - 160px));
+  padding: 4px 0;
+  outline: none;
+}
+
+.search.search {
+  flex: none;
+  margin: 4px 8px 6px;
+}
+
+.list {
+  min-height: 0;
+  overflow-y: auto;
+  outline: none;
+}
+
+.option.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+.optionLit.optionLit {
+  background: var(--background-neutral-subtle, #f1f5f9);
+}
+
+.check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  color: var(--foreground-brand-primary, #1b4dff);
+}
+
+.box {
+  border: 1px solid var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  border-radius: 4px;
+  background: var(--background-base-white, #ffffff);
+}
+
+.box.boxOn {
+  border-color: var(--background-brand-default, #1b4dff);
+  background: var(--background-brand-default, #1b4dff);
+  color: var(--foreground-base-white, #ffffff);
+}
+
+.count {
+  flex: none;
+  margin-left: auto;
+  padding-left: 16px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.separator {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+}
+
+.none {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  overflow-wrap: anywhere;
+}

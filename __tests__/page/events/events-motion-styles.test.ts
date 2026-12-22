@@ -164,6 +164,8 @@ describe('reduced motion across the All Events page and the event drawer', () =>
     'components/page/events/all-events/calendar/Calendar.module.scss',
     'components/page/events/all-events/EmbedModal.module.scss',
     'components/page/events/all-events/LocationDialog.module.scss',
+    'components/page/events/all-events/FilterRow/FilterRow.module.scss',
+    'components/page/events/all-events/LocationPicker/LocationPicker.module.scss',
     'components/page/events/all-events/LocationPills/LocationPills.module.scss',
     'components/page/events/all-events/map/EventsMap.module.scss',
     'components/page/events/all-events/NearYouCard/NearYouCard.module.scss',

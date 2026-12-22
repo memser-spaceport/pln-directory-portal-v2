@@ -88,3 +88,48 @@
   line-height: 16px;
   opacity: 0.8;
 }
+
+/* ---------- The one filter row, from 1024px (LAB-3750, the prototype's calm bar of 2026-12-22) ---------- */
+
+// The areas take the room the location picker and More filters leave, and scroll sideways when it is short, so the row
+// never wraps. The padding, with its equal negative margin, keeps the focus rings and touch areas from being cut.
+.barAreas {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: -8px -4px;
+  padding: 8px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+// Nothing is filled at rest: production's grey pill in primary ink, with a hairline on hover. The location picker
+// wears it too.
+.barPill {
+  padding: 0 12px;
+  border: 1px solid transparent;
+  color: var(--foreground-neutral-primary, #0a0c11);
+
+  &:hover {
+    border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  }
+
+  .count {
+    font-weight: 500;
+    color: var(--foreground-neutral-secondary, #455468);
+    opacity: 1;
+  }
+}
+
+// A picked area: a light tint of its own colour, the dot's.
+.barTint,
+.barTint:hover {
+  border-color: color-mix(in srgb, var(--focus-c) 45%, transparent);
+  background: color-mix(in srgb, var(--focus-c) 12%, var(--background-base-white, #ffffff));
+}

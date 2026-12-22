@@ -79,6 +79,7 @@ import { AllEventsHeader } from './AllEventsHeader';
 import { CityHeader } from './CityHeader';
 import { EmbedModal, embedFrameTitle, embedScopeLine } from './EmbedModal';
 import { EVENTS_TOOLBAR_ATTR, EventsToolbar, VIEW_LABEL } from './EventsToolbar';
+import { FilterRow } from './FilterRow/FilterRow';
 import { ListView } from './ListView';
 import { LocationPills } from './LocationPills/LocationPills';
 import { EventsMap } from './map/EventsMap';
@@ -217,7 +218,7 @@ export function AllEventsPage({
   );
   const filters = useMemo(() => readFilters(params), [params]);
   const filterCount = countAppliedFilters(params);
-  // "More filters" counts what the rail holds beyond the two pill rows, whose pills show their own state (LAB-3576).
+  // "More filters" counts what the rail holds beyond Focus area and City, whose controls show their own state (LAB-3576).
   const moreFilterCount = countAppliedFilters(params, { quick: false });
 
   const { data: goingData } = useMyUpcomingEventUids(signedIn);
@@ -228,7 +229,7 @@ export function AllEventsPage({
   const [goingAtLoad, setGoingAtLoad] = useState<Set<string> | null>(null);
   if (goingAtLoad === null && Array.isArray(goingData)) setGoingAtLoad(new Set(goingData));
   // The desktop rail (from 1024px). Below that the aside is hidden and phones use the sheet. Closed when the page loads
-  // (LAB-3576, reversing LAB-3540 section 0.3): the pill rows are the quick filters, the rest is behind "More filters".
+  // (LAB-3576, reversing LAB-3540 section 0.3): the filter row has the quick filters, the rest is behind "More filters".
   const [railOpen, setRailOpen] = useState(false);
 
   // `view=schedule`, and the old `view=calendar`, are the Schedule view, `calendar` in the code (LAB-3665).
@@ -319,7 +320,7 @@ export function AllEventsPage({
     analyticsRef.current = analytics;
   });
   const filterTimers = useRef(new Map<FilterParam, number>());
-  // The toolbar's Share: the Embed dialog gives focus back to it, and the share tip points at it.
+  // The header's Share: the Embed dialog gives focus back to it, and the share tip points at it.
   const shareRef = useRef<HTMLButtonElement>(null);
   // The share tip: armed by the first filter the visitor applies on this page (from none to one or more), never by a
   // link that lands with filters. `ShareMenu` shows it once per visitor, and only from 1024px (a live media query), so
@@ -456,7 +457,7 @@ export function AllEventsPage({
     () => new Map(facetOptions(focusEvents, 'focus').map((option) => [option.value, option.count])),
     [focusEvents],
   );
-  // The location pills (LAB-3576): the cities of the same events as the focus area pills, without online events, busiest
+  // The location pills and picker (LAB-3576, LAB-3750): the cities of the same events as the focus area pills, without online events, busiest
   // first (the rail's City order).
   const locationOptions = useMemo(
     () =>
@@ -659,7 +660,11 @@ export function AllEventsPage({
     setParam('city', city ? encodeFilterValues([city]) : undefined);
     if (city) analytics.onEventsCitySelected({ city, from });
   };
-  /** A location pill (LAB-3576): the City filter. A pick that leaves one city is also a city chosen. */
+  const setFocus = (codes: string[]) => setParam('focus', codes.length ? encodeFilterValues(codes) : undefined);
+  /**
+   * A location pill (LAB-3576) or a city in the location picker (LAB-3750): the City filter. A pick that leaves one city
+   * is also a city chosen.
+   */
   const setCities = (cities: string[]) => {
     setParam('city', cities.length ? encodeFilterValues(cities) : undefined);
     if (cities.length === 1) analytics.onEventsCitySelected({ city: cities[0], from: 'pill' });
@@ -955,6 +960,18 @@ export function AllEventsPage({
         <AllEventsHeader
           mySubmissionsHref={submitInApp && signedIn ? EVENTS_MINE_PATH : undefined}
           contributors={contributors}
+          share={
+            result.ok ? (
+              <ShareMenu
+                getLink={shareLink}
+                onEmbed={() => setEmbedOpen(true)}
+                triggerRef={shareRef}
+                tipWanted={shareTipWanted}
+                viewLabel={`${VIEW_LABEL[view]} view`}
+                filterLabels={shareFilterLabels}
+              />
+            ) : undefined
+          }
         />
 
         {!result.ok ? (
@@ -965,8 +982,9 @@ export function AllEventsPage({
           <>
             {/* The toolbar sits right under the header (Polina, 2026-11-20): the city bands belong to List view, so a view
                 switch changes only what is under it and the switch never moves under the pointer. The sticky head
-                (LAB-3576): the toolbar, the Filters bar (below 1024px) and both pill rows stay in view as one block; below
-                1024px the pill rows sit above the Filters bar and slide away while the visitor scrolls down. */}
+                (LAB-3576): the toolbar and the filter row (LAB-3750), or below 1024px the Filters bar and both pill rows,
+                stay in view as one block; below 1024px the pill rows sit above the Filters bar and slide away while the
+                visitor scrolls down. */}
             <div className={s.controls} ref={controlsRef} data-testid="events-sticky-controls">
               <EventsToolbar
                 count={visibleLive.length}
@@ -976,22 +994,9 @@ export function AllEventsPage({
                 yearPicker={
                   past && pastQuery.data ? <YearPicker years={years} year={pastYear} onChange={setYear} /> : null
                 }
-                moreFilterCount={moreFilterCount}
-                railOpen={railOpen}
-                onToggleRail={() => toggleRail(!railOpen)}
                 views={AVAILABLE_VIEWS}
                 view={view}
                 onViewChange={setView}
-                share={
-                  <ShareMenu
-                    getLink={shareLink}
-                    onEmbed={() => setEmbedOpen(true)}
-                    triggerRef={shareRef}
-                    tipWanted={shareTipWanted}
-                    viewLabel={`${VIEW_LABEL[view]} view`}
-                    filterLabels={shareFilterLabels}
-                  />
-                }
                 submit={submitLink(s.toolbarSubmit)}
               />
 
@@ -1022,19 +1027,29 @@ export function AllEventsPage({
                 {submitLink(s.mobileSubmit)}
               </div>
 
+              <FilterRow
+                locationOptions={locationOptions}
+                locationTotal={focusEvents.length}
+                cities={filters.city}
+                onCitiesChange={setCities}
+                focusCounts={focusCounts}
+                focus={filters.focus}
+                onFocusChange={setFocus}
+                moreFilterCount={moreFilterCount}
+                railOpen={railOpen}
+                onToggleRail={() => toggleRail(!railOpen)}
+              />
+
+              {/* Below 1024px, in the filter row's place. */}
               <div className={s.pillRows}>
                 {/* The focus area pills (LAB-3540 section 1): the Focus area filter, in every view, all four (LAB-3550). */}
-                <FocusPills
-                  counts={focusCounts}
-                  selected={filters.focus}
-                  onChange={(codes) => setParam('focus', codes.length ? encodeFilterValues(codes) : undefined)}
-                />
+                <FocusPills counts={focusCounts} selected={filters.focus} onChange={setFocus} />
                 {/* The location pills (LAB-3576): the City filter. */}
                 <LocationPills options={locationOptions} selected={filters.city} onChange={setCities} />
               </div>
             </div>
 
-            {/* The applied filters the pill rows don't show, while the rail is closed (LAB-3576). */}
+            {/* The applied filters, while the rail is closed (LAB-3576, LAB-3750). */}
             <AppliedChips
               params={params}
               railOpen={railOpen}

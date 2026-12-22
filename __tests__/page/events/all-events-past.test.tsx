@@ -1695,6 +1695,7 @@ describe('a link to Past is Past from its first paint', () => {
       screen.getByRole('tab', { name: 'Map' }).getAttribute('aria-selected'),
       within(filtersDoor()).getByText('2').textContent,
       screen.getAllByRole('button', { name: /^Remove filter/ }).map((el) => el.textContent),
+      screen.getByRole('button', { name: /^Location:/ }).textContent,
       within(screen.getByRole('group', { name: 'Location' }))
         .getAllByRole('button', { pressed: true })
         .map((el) => el.textContent),
@@ -1702,8 +1703,8 @@ describe('a link to Past is Past from its first paint', () => {
     ];
     const served = drawn();
     // LAB-3540 section 0.4: Mode comes before Access type in the rail, so its chip comes first too. The city is its
-    // pressed location pill (LAB-3576), not a chip or a count.
-    expect(served).toEqual(['true', '2', ['In person', 'Paid'], ['Paris 0'], 'Live & upcoming 0']);
+    // chip and the picker's label from 1024px (LAB-3750), its pressed pill below (LAB-3576), and never a count.
+    expect(served).toEqual(['true', '2', ['Paris', 'In person', 'Paid'], 'Paris', ['Paris 0'], 'Live & upcoming 0']);
     await hydrate(url);
     expect(drawn()).toEqual(served);
   });

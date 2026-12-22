@@ -222,7 +222,8 @@ export function CalendarsPage({
                     </span>{' '}
                     · {countText(upcoming(c.filters).count)}
                   </>,
-                  null,
+                  // Its owner is told about its events, so only while there is something to turn off (LAB-3751).
+                  notifications.inApp ? following(c) : null,
                 ),
               )}
               {followedCalendars.map((c) =>

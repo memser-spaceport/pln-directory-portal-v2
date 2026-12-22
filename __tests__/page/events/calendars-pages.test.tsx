@@ -596,12 +596,29 @@ describe('A calendar’s page, notifications on (LAB-3705)', () => {
     expect(document.body.textContent).not.toMatch(/email/i);
   });
 
-  it('a shared calendar has the note; the owner’s own has none', () => {
-    const { unmount } = renderCalendar({ subject: { type: 'custom', calendar: calendar({ isOwner: false }) } });
+  it('a shared calendar has the note', () => {
+    renderCalendar({ subject: { type: 'custom', calendar: calendar({ isOwner: false }) } });
     expect(within(header()).getByText(NOTIFIED_LINE)).toBeInTheDocument();
-    unmount();
-    renderCalendar({ subject: { type: 'custom', calendar: calendar() } });
-    expect(header().textContent).not.toMatch(/notif|email/i);
+  });
+
+  it('the owner’s own has the note, and Subscribed before Edit, Delete and Share, which turns it off (LAB-3751)', async () => {
+    renderCalendar({ subject: { type: 'custom', calendar: calendar({ isFollowed: true }) } });
+    expect(within(header()).getByText(NOTIFIED_LINE)).toBeInTheDocument();
+    const buttons = within(header()).getAllByRole('button');
+    expect(buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
+      'Subscribed to Lisbon AI',
+      'Edit',
+      'Delete',
+      'Share',
+    ]);
+    fireEvent.click(buttons[0]);
+    await flush();
+    expect(api.unfollow).toHaveBeenCalledWith({ target: { type: 'EVENT_CALENDAR', value: 'AbCdEfGhIjKlMnOpQrStUv' } });
+  });
+
+  it('the owner’s own, turned off: Subscribe with the bell', () => {
+    renderCalendar({ subject: { type: 'custom', calendar: calendar({ isFollowed: false }) } });
+    expect(iconOf(within(header()).getByRole('button', { name: 'Subscribe to Lisbon AI' }))).toBe(BELL);
   });
 });
 
@@ -721,7 +738,10 @@ describe('A custom calendar’s page', () => {
     renderCalendar({
       subject: {
         type: 'custom',
-        calendar: calendar({ filters: { focus: ['FA3'], city: ['Lisbon'], host: [], topic: [] } }),
+        calendar: calendar({
+          isFollowed: true,
+          filters: { focus: ['FA3'], city: ['Lisbon'], host: [], topic: [] },
+        }),
       },
     });
     const head = header();

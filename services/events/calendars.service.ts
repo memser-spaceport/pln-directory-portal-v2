@@ -112,7 +112,7 @@ export function deleteEventCalendar(uid: string): Promise<{ uid: string; deleted
   return send(`${base()}/calendars/${encodeURIComponent(uid)}`, { method: 'DELETE' });
 }
 
-/** Following twice changes nothing; following your own calendar is a 404. */
+/** Following twice changes nothing. Your own calendar: turns its notices back on (LAB-3751). */
 export function followCalendarTarget(target: CalendarFollowTarget): Promise<CalendarFollowResult> {
   return send<CalendarFollowResult>(`${base()}/calendar-follows`, {
     method: 'POST',
@@ -121,7 +121,7 @@ export function followCalendarTarget(target: CalendarFollowTarget): Promise<Cale
   });
 }
 
-/** Unfollowing what you do not follow changes nothing (never a 404). */
+/** Unfollowing what you do not follow changes nothing (never a 404). Your own calendar: turns its notices off. */
 export function unfollowCalendarTarget(target: CalendarFollowTarget): Promise<CalendarFollowResult> {
   const query = new URLSearchParams({ type: target.type, value: target.value });
   return send<CalendarFollowResult>(`${base()}/calendar-follows?${query.toString()}`, { method: 'DELETE' });

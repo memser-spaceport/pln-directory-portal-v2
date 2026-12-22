@@ -124,4 +124,9 @@
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+
+  /* The owner's four (Subscribe, Edit, Delete, Share) are wider than a phone's card, which cuts what sticks out. */
+  @include media.mobile-only {
+    flex-wrap: wrap;
+  }
 }

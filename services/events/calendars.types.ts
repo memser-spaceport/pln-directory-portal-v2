@@ -26,7 +26,7 @@ export interface EventCalendar {
   /** Null when the directory does not show the owner (hidden or deleted). */
   owner: { uid: string; name: string; image: string | null } | null;
   isOwner: boolean;
-  /** Always false signed out and for the owner. */
+  /** False signed out. For the owner: whether they get notices about it, true until they turn them off (LAB-3751). */
   isFollowed: boolean;
   createdAt: string;
   updatedAt: string;

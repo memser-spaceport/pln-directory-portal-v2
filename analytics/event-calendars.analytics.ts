@@ -13,6 +13,9 @@ export type CalendarFilterCounts = { focus_count: number; city_count: number; ho
 /** Where a Follow / Following press was: All Events' headers, the Calendars page or a calendar's own page (LAB-3667). */
 export type CalendarFollowSource = 'all-events' | 'calendars-page' | 'calendar-page';
 
+/** `is_owner` only on the member's own calendar, where a press turns its notices on or off (LAB-3751). */
+type CalendarFollowPress = { type: CalendarFollowType; source: CalendarFollowSource; is_owner?: true };
+
 /** A calendar's own page: a focus area's, or a member's custom calendar. */
 export type CalendarPageType = 'focus' | 'custom';
 
@@ -42,9 +45,9 @@ export const useEventCalendarsAnalytics = () => {
     onCalendarEdited: (params: { visibility: CalendarVisibility } & CalendarFilterCounts) =>
       capture(ALL_EVENTS_ANALYTICS.ON_EVENTS_CALENDAR_EDITED, params),
     onCalendarDeleted: () => capture(ALL_EVENTS_ANALYTICS.ON_EVENTS_CALENDAR_DELETED, {}),
-    onCalendarFollowed: (params: { type: CalendarFollowType; source: CalendarFollowSource }) =>
+    onCalendarFollowed: (params: CalendarFollowPress) =>
       capture(ALL_EVENTS_ANALYTICS.ON_EVENTS_CALENDAR_FOLLOWED, params),
-    onCalendarUnfollowed: (params: { type: CalendarFollowType; source: CalendarFollowSource }) =>
+    onCalendarUnfollowed: (params: CalendarFollowPress) =>
       capture(ALL_EVENTS_ANALYTICS.ON_EVENTS_CALENDAR_UNFOLLOWED, params),
     /** "Save as calendar" opened the modal, from the view header or beside "Clear all". */
     onCalendarSaveOpened: (params: { from: 'header' | 'chips' }) =>

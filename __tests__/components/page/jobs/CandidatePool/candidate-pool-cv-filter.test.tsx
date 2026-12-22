@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
-import type { CandidatePoolItem } from '@/schema/candidate-pool';
+import type { CandidatePoolItem, CandidatePoolLeadTeam } from '@/schema/candidate-pool';
 import { useCandidatePoolFilterStore } from '@/services/jobs/candidatePoolStore';
 
-const pool: { candidates: CandidatePoolItem[]; leadTeams: [] } = { candidates: [], leadTeams: [] };
+const pool: { candidates: CandidatePoolItem[]; leadTeams: CandidatePoolLeadTeam[] } = { candidates: [], leadTeams: [] };
 
 jest.mock('next/dynamic', () => () => () => null);
 jest.mock('@/analytics/jobs.analytics', () => ({
@@ -76,6 +76,7 @@ const heading = () => list().getAllByRole('heading', { level: 1 })[1];
 
 beforeEach(() => {
   useCandidatePoolFilterStore.getState().setAllParams(new URLSearchParams());
+  pool.leadTeams = [];
   pool.candidates = [
     person('ada', 'Ada', { skills: ['Rust'] }),
     person('bob', 'Bob', { skills: ['Go'], hasCv: false }),
@@ -89,16 +90,16 @@ describe('candidate pool CV filter', () => {
     expect(names()).toEqual(['Ada', 'Bob', 'Cleo']);
     expect(rail().getByText('CV')).toBeInTheDocument();
 
-    fireEvent.click(rail().getByRole('checkbox', { name: 'Has CV' }));
+    fireEvent.click(rail().getByRole('checkbox', { name: 'With CV' }));
     expect(names()).toEqual(['Ada', 'Cleo']);
     expect(heading()).toHaveTextContent('Candidates (2 candidates)');
-    expect(list().getByRole('button', { name: 'Remove filter Has CV' })).toBeInTheDocument();
+    expect(list().getByRole('button', { name: 'Remove filter With CV' })).toBeInTheDocument();
     await waitFor(() => expect(window.location.search).toBe('?cv=yes'));
 
     fireEvent.click(rail().getByRole('checkbox', { name: 'No CV' }));
     expect(names()).toEqual(['Ada', 'Bob', 'Cleo']);
 
-    fireEvent.click(rail().getByRole('checkbox', { name: 'Has CV' }));
+    fireEvent.click(rail().getByRole('checkbox', { name: 'With CV' }));
     expect(names()).toEqual(['Bob']);
     await waitFor(() => expect(window.location.search).toBe('?cv=no'));
   });
@@ -106,14 +107,25 @@ describe('candidate pool CV filter', () => {
   it('counts the whole pool for each option, whatever is filtered', () => {
     open('?skill=Rust');
     const row = (name: string) => rail().getByRole('checkbox', { name }).parentElement!.parentElement!;
-    expect(row('Has CV').textContent).toBe('Has CV2');
+    expect(row('With CV').textContent).toBe('With CV2');
     expect(row('No CV').textContent).toBe('No CV1');
+  });
+
+  it('comes right after the open roles and before the skills', () => {
+    pool.leadTeams = [{ uid: 'lab', name: 'Lab', openRoles: [{ uid: 'r1', title: 'Rust Engineer' }] }];
+    open();
+    const text = screen.getByTestId('rail').textContent!;
+    const order = ["Lab's open roles", 'With CV', 'Skills', 'Job Search Status', 'Location'].map((title) =>
+      text.indexOf(title),
+    );
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
   it('reads the filter from the address', () => {
     open('?cv=no');
     expect(rail().getByRole('checkbox', { name: 'No CV' })).toBeChecked();
-    expect(rail().getByRole('checkbox', { name: 'Has CV' })).not.toBeChecked();
+    expect(rail().getByRole('checkbox', { name: 'With CV' })).not.toBeChecked();
     expect(names()).toEqual(['Bob']);
   });
 
@@ -121,9 +133,9 @@ describe('candidate pool CV filter', () => {
     open('?cv=yes&skill=Go&sort=newest');
     expect(names()).toEqual(['Cleo']);
 
-    fireEvent.click(list().getByRole('button', { name: 'Remove filter Has CV' }));
+    fireEvent.click(list().getByRole('button', { name: 'Remove filter With CV' }));
     expect(names()).toEqual(['Bob', 'Cleo']);
-    expect(rail().getByRole('checkbox', { name: 'Has CV' })).not.toBeChecked();
+    expect(rail().getByRole('checkbox', { name: 'With CV' })).not.toBeChecked();
 
     fireEvent.click(rail().getByRole('checkbox', { name: 'No CV' }));
     expect(names()).toEqual(['Bob']);

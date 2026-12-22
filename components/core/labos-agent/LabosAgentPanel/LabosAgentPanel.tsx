@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import Link from 'next/link';
 import { Menu } from '@base-ui-components/react/menu';
@@ -288,6 +288,10 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
   const { canRequest: canRequestIntro } = useIntroRequestEligibility();
   const firstName = useCurrentUserStore((st) => st.currentUser?.name?.trim().split(/\s+/)[0] ?? null);
 
+  /* LAB-3749: the unsent message of the last time the panel was open. Read once: this mount owns it now. */
+  const [draft] = useState(() => useLabosAgentStore.getState().panelDraft);
+  const keepPanelDraft = useLabosAgentStore((st) => st.actions.keepPanelDraft);
+
   /* S6 @mentions and the restore of a failed message: the composer logic the AI agent chat page shares (LAB-3457). */
   const lastTurn = turns[turns.length - 1];
   const composer = useLabosAgentComposer({
@@ -300,6 +304,7 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
     pageKey: contextMentionKey(context),
     currentPageLabel: label && !readsPage ? label : null,
     onRestorePage: () => setReadsPage(true),
+    initialChips: draft?.chips,
   });
   const { chips, picker, setComposerText, clearMentions } = composer;
 
@@ -308,7 +313,40 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
   }, []);
 
   /* S3: the caller's first message goes in the composer. The member can change it before they send. */
-  const prefillKey = useRef<string | null>(null);
+  const prefillKey = useRef<string | null>(draft?.prefillKey ?? null);
+  /* LAB-3749: the text that the caller or a new-chat card put in the composer. */
+  const prefillText = useRef<string | null>(draft?.prefillText ?? null);
+
+  /* LAB-3749: the unsent message goes back in the composer (before the prefill below), and is kept at the close. */
+  const atClose = useRef({ chips, panelOwner, lastTurn });
+  useEffect(() => {
+    atClose.current = { chips, panelOwner, lastTurn };
+  }, [chips, panelOwner, lastTurn]);
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    if (draft?.text) setComposerText(input, draft.text);
+    return () => {
+      const { chips: kept, panelOwner: owner, lastTurn: last } = atClose.current;
+      const text = input.value;
+      // S5-C29, S6-F17: the text (and the chips, after a mention 404) of a failed message that the panel put back is in
+      // the chat too. With no change by the member, a reopen starts empty.
+      const putBackChips = last?.mentionsRestored ? (last.mentions ?? []) : [];
+      const putBack =
+        !!(last?.textRestored || last?.mentionsRestored) &&
+        text === last.message &&
+        kept.length === putBackChips.length &&
+        kept.every((chip, i) => chip.key === putBackChips[i].key);
+      const untouched = kept.length === 0 && (!text.trim() || text === prefillText.current);
+      keepPanelDraft(
+        owner,
+        putBack || untouched
+          ? null
+          : { text, chips: kept, prefillKey: prefillKey.current, prefillText: prefillText.current },
+      );
+    };
+  }, [draft, setComposerText, keepPanelDraft]);
+
   useEffect(() => {
     if (prefill === null || !inputRef.current) return;
     // A second press of "Ask the agent" for the same context keeps the text that the member already typed. LAB-3469:
@@ -320,6 +358,7 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
       clearMentions();
     } else if (!inputRef.current.value.trim()) setComposerText(inputRef.current, prefill);
     prefillKey.current = key;
+    prefillText.current = prefill;
     inputRef.current.focus();
     const end = inputRef.current.value.length;
     inputRef.current.setSelectionRange(end, end);
@@ -373,6 +412,7 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
     const input = inputRef.current;
     if (!input) return;
     setComposerText(input, text);
+    prefillText.current = text;
     input.focus();
     input.setSelectionRange(text.length, text.length);
   };

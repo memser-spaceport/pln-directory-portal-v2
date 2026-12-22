@@ -143,6 +143,9 @@ export const labosAgentPageChatKey = (threadId: string) => `ai-search:${threadId
 /** LAB-3469: the store key of the panel's one chat. The chat goes with the member from page to page. */
 export const LABOS_AGENT_PANEL_CHAT_KEY = 'panel';
 
+/** LAB-3749: the panel keeps its chat for 30 minutes since the last activity (`labos-agent.panel-window.ts`). */
+export const LABOS_AGENT_PANEL_WINDOW_MS = 30 * 60 * 1000;
+
 /** LAB-3472: the Recent chats list in the panel's History menu (prototype `home-v2-agent-dock` `AgentHistoryMenu`). */
 export const LABOS_AGENT_RECENT_TEXT = {
   title: 'Recent chats',

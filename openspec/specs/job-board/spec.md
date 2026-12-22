@@ -867,7 +867,7 @@ Any other visitor SHALL leave the page without seeing pool data. A signed-out vi
 
 The Job Board nav item SHALL be a menu of Jobs and Candidates for a viewer who can open the pool, on desktop and on the mobile bar. Every other viewer SHALL keep a plain Job Board link. A PL Infra member who can open the pool SHALL find Jobs and Candidates in More.
 
-The pool SHALL list eligible Job Aspirants from `GET /v1/candidate-pool`. The default order SHALL be profile completeness, then joined date. The viewer SHALL also sort by newest. The rail SHALL offer search, the viewer's open roles, skills, job search status, and country. It SHALL NOT offer workplace type or relocation. A role filter SHALL match keywords in the profile and CV text. It SHALL NOT show a score.
+The pool SHALL list eligible Job Aspirants from `GET /v1/candidate-pool`. The default order SHALL be profile completeness, then joined date. The viewer SHALL also sort by newest. The rail SHALL offer search, the viewer's open roles, skills, job search status, CV, and country. It SHALL NOT offer workplace type or relocation. A role filter SHALL match keywords in the profile and CV text. It SHALL NOT show a score.
 
 Each row SHALL show the photo, name, job search status, role, company, years, location, up to three skills, joined date, CV or "No CV", and Reach out. The row SHALL NOT show what the person is looking for. An empty pool SHALL say "No candidates yet". A filter that matches nobody SHALL say "No candidates found" and offer to clear the filters.
 
@@ -959,6 +959,31 @@ A profile address with no UTM values that shows the profile SHALL send neither `
 - **GIVEN** an eligible lead with the list open
 - **WHEN** a later `GET /v1/candidate-pool/access` fails
 - **THEN** the list stays open
+
+### Requirement: Candidate pool CV filter
+
+The rail SHALL have a "CV" section with the options "Has CV" and "No CV", on desktop and in the mobile filter sheet. "Has CV" SHALL keep the people who have a stored CV, and "No CV" the people who do not. With both options picked, or neither, the filter SHALL keep everybody. It SHALL combine with search, the other filters and the sort.
+
+Each option SHALL show how many people in the whole pool it covers, as the other sections do. The `cv` query field SHALL hold the picked options (`yes`, `no`, or both), so a reload or a shared link keeps them. Each picked option SHALL show as an applied filter that removes it, and Clear all SHALL clear them. The number of candidates in the heading, the list and the empty state SHALL follow the filter.
+
+#### Scenario: Only people with a CV
+
+- **GIVEN** an eligible viewer on `/jobs/candidates`
+- **WHEN** the viewer picks "Has CV"
+- **THEN** the list and its count show only the people who have a CV
+- **AND** the address has `cv=yes`
+- **AND** the applied filters show "Has CV"
+
+#### Scenario: Both options
+
+- **WHEN** the viewer picks "Has CV" and "No CV"
+- **THEN** the list shows everybody the other filters keep
+
+#### Scenario: Nobody matches
+
+- **GIVEN** a search that only people with a CV match
+- **WHEN** the viewer picks "No CV"
+- **THEN** the page says "No candidates found" and offers to clear the filters
 
 ### Requirement: Candidate pool access answer
 

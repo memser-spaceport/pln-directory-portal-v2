@@ -10,6 +10,7 @@ import { CalendarsPage } from '@/components/page/events/calendars/CalendarsPage/
 import { CalendarFollowButton } from '@/components/page/events/calendars/FollowButton/CalendarFollowButton';
 import {
   cancelSubscribeMotion,
+  launchSubscribeMotion,
   useYourCalendarsMotion,
 } from '@/components/page/events/calendars/subscribeMotion/subscribeMotion';
 import { useCurrentUserStore } from '@/services/auth/store';
@@ -249,7 +250,10 @@ describe('All Events', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show' }));
     expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
     expect(scroll.mock.contexts[0]).toBe(card());
-    expect(dismiss).toHaveBeenCalledWith(toast.success.mock.lastCall[1].toastId);
+    const { toastId, className } = toast.success.mock.lastCall[1];
+    expect(dismiss).toHaveBeenCalledWith(toastId);
+    // Fits a phone (subscribe-motion-styles.test.ts).
+    expect(className).toBe('toast');
     // Not before the scroll has landed.
     await act(async () => new Promise((r) => setTimeout(r, 250)));
     expect(row()).not.toHaveClass('rowNew');
@@ -280,6 +284,71 @@ describe('All Events', () => {
     await waitFor(() => expect(row()).toHaveClass('rowNew'));
   });
 
+  it('Show on the toast of a subscription since taken back scrolls, and lights nothing up', async () => {
+    api.unfollowCalendarTarget.mockImplementation(async (target) => {
+      mine = NOTHING;
+      return { ...target, following: false } as CalendarFollowResult;
+    });
+    await openAllEvents();
+    press(0);
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    showToast();
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribed to Neurotech' }), { detail: 0 });
+    await waitFor(() => expect(row()).toBeNull());
+
+    const scroll = jest.spyOn(Element.prototype, 'scrollIntoView');
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    expect(scroll).toHaveBeenCalledTimes(1);
+    // Past the scroll's 450ms.
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 600)));
+    expect(card()).not.toHaveClass('cardPulse');
+    expect(card().querySelector('.bellRing')).toBeNull();
+  });
+
+  it('Show late in the first highlight plays a whole one: the first one’s timer does not cut it short', async () => {
+    await openAllEvents();
+    press(0);
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(row()).toHaveClass('rowNew');
+    showToast();
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 1500)));
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    // The first highlight's 2600ms are over by now, the second's are not.
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 1500)));
+    expect(row()).toHaveClass('rowNew');
+  }, 10000);
+
+  it('taken back before the chip is made: none is made later', async () => {
+    await openAllEvents();
+    press();
+    act(() => cancelSubscribeMotion('focus:FA4'));
+    await frames(4);
+    expect(chip()).toBeNull();
+    expect(animate).not.toHaveBeenCalled();
+    expect(card()).not.toHaveClass('cardPulse');
+  });
+
+  it('of two that join while a third is lit up, the last one stays lit up', async () => {
+    const cities = ['Berlin', 'Lisbon', 'Porto'];
+    function Rows() {
+      const { rowProps } = useYourCalendarsMotion();
+      return cities.map((city) => <li key={city} {...rowProps(`city:${city.toLowerCase()}`)} />);
+    }
+    const lit = () => Array.from(document.querySelectorAll<HTMLElement>('.rowNew')).map((el) => el.dataset.followKey);
+    render(<Rows />);
+    const join = (city: string) =>
+      launchSubscribeMotion({ from: null, target: { type: 'CITY', value: city }, label: city });
+    act(() => join('Berlin'));
+    expect(lit()).toEqual(['city:berlin']);
+    act(() => {
+      join('Lisbon');
+      join('Porto');
+    });
+    await frames(4);
+    expect(lit()).toEqual(['city:porto']);
+    act(() => cancelSubscribeMotion('city:porto'));
+  });
+
   it('a second press takes it back: no chip, nothing marked', async () => {
     await openAllEvents();
     press();
@@ -301,6 +370,7 @@ describe('pages without the card', () => {
     expect(animate).not.toHaveBeenCalled();
     expect(chip()).toBeNull();
     expect(document.querySelector('.rowIncoming, .rowNew, .rowLanded, .cardPulse, .bellRing')).toBeNull();
+    expect(toast.success.mock.lastCall[1]).toEqual({ className: 'toast' });
     showToast();
     expect(screen.getByTestId('toast').textContent).toBe(`You're subscribed to ${name}.`);
     expect(screen.queryByRole('button', { name: 'Show' })).toBeNull();

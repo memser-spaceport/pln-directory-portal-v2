@@ -8,7 +8,7 @@ let shown = 0;
 
 /**
  * Toasts "You're subscribed to <name>.", with Show on All Events (LAB-3705), as the prototype's
- * FollowToast. Show closes the toast.
+ * FollowToast. Show closes the toast. `s.toast` keeps it, Show and the ✕ on a phone's screen.
  */
 export function toastSubscribed(name: string, onShow?: () => void) {
   const text = (
@@ -17,7 +17,7 @@ export function toastSubscribed(name: string, onShow?: () => void) {
     </>
   );
   if (!onShow) {
-    toast.success(text);
+    toast.success(text, { className: s.toast });
     return;
   }
   shown += 1;
@@ -33,6 +33,6 @@ export function toastSubscribed(name: string, onShow?: () => void) {
         Show
       </button>
     </div>,
-    { toastId },
+    { toastId, className: s.toast },
   );
 }

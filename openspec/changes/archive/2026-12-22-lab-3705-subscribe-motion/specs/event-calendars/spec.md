@@ -6,7 +6,7 @@
 
 A new subscription, or a calendar just created, SHALL be shown joining "Your calendars" with the prototype's motion (events-page-redesign, LAB-3705) on All Events' "Your calendars" card. After a pointer press, a chip with the row's marks and name SHALL fly from the pressed button into the row, which opens empty while it flies. Landed, the card SHALL light up and fade back, its row SHALL lift and its bell SHALL ring. With the row off screen the chip SHALL fade out at the edge it is behind and the row SHALL grow in; after a keyboard press the row SHALL grow in with no chip.
 
-"Show" in the toast SHALL close it, scroll to "Your calendars" and play the highlight again. The Calendars page and a calendar's own page SHALL have neither the motion nor "Show".
+"Show" in the toast SHALL close it, scroll to "Your calendars" and play the highlight again; when the subscription has since been taken back, nothing SHALL light up. "Show" SHALL have a visible keyboard focus ring. On a phone the toast SHALL fit the screen, with "Show" and its ✕ visible, however long the name. The Calendars page and a calendar's own page SHALL have neither the motion nor "Show".
 
 The motion SHALL NOT hold up the API call or the toast, and the row's content SHALL show even if a flight never ends. When the API refuses the follow, or the member takes it back, the chip SHALL go and nothing SHALL be marked as new. With reduced motion on, nothing SHALL fly, grow, lift, ring or scroll smoothly: the row is there at once, and a still tint marks it for a moment.
 

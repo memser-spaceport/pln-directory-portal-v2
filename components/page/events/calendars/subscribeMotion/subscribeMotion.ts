@@ -117,7 +117,10 @@ export function launchSubscribeMotion({
   if (!landed) flights.set(key, cancel);
 }
 
-/** The toast's Show, or undefined on a page without the card: scrolls to it and lights the row up again. */
+/**
+ * The toast's Show, or undefined on a page without the card: scrolls to it and lights the row up again,
+ * if it is still there: the toast outlives a subscription taken back.
+ */
 export function showInYourCalendars(target: CalendarFollowTarget): (() => void) | undefined {
   if (!findYourCalendars()) return undefined;
   const key = followKey(target);
@@ -128,7 +131,13 @@ export function showInYourCalendars(target: CalendarFollowTarget): (() => void) 
     // A list taller than the window would centre on other rows.
     const goal = card.offsetHeight > window.innerHeight ? (findRow(card, key) ?? card) : card;
     goal.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
-    setTimeout(() => markAdded(key, false), reduce ? 0 : SCROLL_MS);
+    setTimeout(
+      () => {
+        const now = findYourCalendars();
+        if (now && findRow(now, key)) markAdded(key, false);
+      },
+      reduce ? 0 : SCROLL_MS,
+    );
   };
 }
 

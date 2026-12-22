@@ -134,7 +134,7 @@ describe('candidate pool CV filter', () => {
   });
 
   it('names the options', () => {
-    expect(cvFilterLabel('yes')).toBe('Has CV');
+    expect(cvFilterLabel('yes')).toBe('With CV');
     expect(cvFilterLabel('no')).toBe('No CV');
   });
 });

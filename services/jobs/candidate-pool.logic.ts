@@ -21,7 +21,7 @@ export type CandidatePoolSort = 'complete' | 'newest';
 export const POOL_FILTER_PARAMS = ['q', 'role', 'skill', 'status', 'cv', 'country'] as const;
 
 export const POOL_CV_OPTIONS = [
-  { value: 'yes', label: 'Has CV' },
+  { value: 'yes', label: 'With CV' },
   { value: 'no', label: 'No CV' },
 ] as const;
 

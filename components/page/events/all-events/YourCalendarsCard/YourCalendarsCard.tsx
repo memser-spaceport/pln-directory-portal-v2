@@ -144,7 +144,7 @@ export function YourCalendarsCard({
           Browse
         </Link>
       </div>
-      {empty && <p className={card.empty}>Follow a focus area or a city, or create your own calendar.</p>}
+      {empty && <p className={card.empty}>Subscribe to a focus area or a city, or create your own calendar.</p>}
       {rows.length > 0 && (
         <ul className={card.rows}>
           {rows.map((row) => {

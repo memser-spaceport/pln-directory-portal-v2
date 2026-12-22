@@ -19,4 +19,4 @@
 
 ## Impact
 
-- `components/page/member-details/constants/sectionVisibility.ts`, `isListedOnCandidates` in `services/jobs/job-board-viewer.ts`, and the places that show these texts. No backend change.
+- `components/page/member-details/constants/sectionVisibility.ts`, `isListedOnCandidates` in `components/page/jobs/JobProfileDrawer/candidatesVisibility.ts`, and the places that show these texts. No backend change.

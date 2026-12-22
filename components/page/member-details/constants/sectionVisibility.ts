@@ -1,5 +1,5 @@
 import type { SectionVisibility } from '@/components/common/profile/SectionVisibility/types/sectionVisibility';
-import { isListedOnCandidates } from '@/services/jobs/job-board-viewer';
+import { isListedOnCandidates } from '@/components/page/jobs/JobProfileDrawer/candidatesVisibility';
 
 export const MEMBER_SECTION_VISIBILITY = {
   profile: {
@@ -53,7 +53,7 @@ export const memberSectionVisibility = (
  * team's leads open the stored one, and a team with an ATS gets a link to it. `member` is the reader's own record, or null when they edit
  * someone else's.
  */
-export const cvUploadNote = (member: Parameters<typeof isListedOnCandidates>[0]): string =>
-  isListedOnCandidates(member)
+export const cvUploadNote = (member: Parameters<typeof isListedOnCandidates>[0] | null): string =>
+  member && isListedOnCandidates(member)
     ? `We read the file to fill in your experience. ${CANDIDATES_SECTION_VISIBILITY.cv.description}`
     : 'We read the file to fill in your experience. The teams you apply to can open it.';

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
@@ -6,6 +6,7 @@ import { CandidatePoolResponseSchema, type CandidatePoolItem } from '@/schema/ca
 import { useCandidatePoolFilterStore } from '@/services/jobs/candidatePoolStore';
 
 const onCvOpened = jest.fn();
+const onProfileOpened = jest.fn();
 
 jest.mock('next/dynamic', () => () => {
   const Pdf = () => <div>pdf</div>;
@@ -13,7 +14,7 @@ jest.mock('next/dynamic', () => () => {
 });
 jest.mock('@/analytics/jobs.analytics', () => ({
   useJobsAnalytics: () => ({
-    onJobCandidatesPoolProfileOpened: jest.fn(),
+    onJobCandidatesPoolProfileOpened: onProfileOpened,
     onJobCandidatesPoolCvOpened: onCvOpened,
     onJobCandidatesPoolReachOutSent: jest.fn(),
   }),
@@ -70,10 +71,14 @@ const dan = person('dan', 'Dan Reed', {
   aiSummary: { source: 'cv', brief: 'Designer.', points: ['Design systems.'] },
 });
 
+const HTML = '<img src="x" onerror="alert(1)"> <b>Go</b>';
+const htmlPerson = person('html', 'Html Person', { aiSummary: { source: 'cv', brief: HTML, points: [HTML] } });
+
 const row = (name: string) => screen.getByRole('link', { name }).closest('article')!;
 
 beforeEach(() => {
   onCvOpened.mockReset();
+  onProfileOpened.mockReset();
   window.scrollTo = jest.fn();
   useCandidatePoolFilterStore.getState().setAllParams(new URLSearchParams());
 });
@@ -143,6 +148,9 @@ describe('AI summary on the list', () => {
         .map((item) => item.textContent),
     ).toEqual(['Ledgers at Lab.', 'Go and gRPC.']);
     expect(card.nextElementSibling).toHaveTextContent('This CV could not be loaded.');
+    // jsdom has no layout, so this only checks that the card is inside the scroller, next to the measured box.
+    expect(card.parentElement).toHaveClass('page');
+    expect(card.nextElementSibling).toHaveClass('pageInner');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close CV' }));
     unmount();
 
@@ -150,6 +158,26 @@ describe('AI summary on the list', () => {
     fireEvent.click(within(row('Bob Stone')).getByRole('button', { name: 'CV' }));
     expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Bob Stone' })).toBeInTheDocument();
     expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+  });
+
+  it('starts the next person at the top of the CV window', () => {
+    render(<CandidatePoolContent candidates={[ada, dan]} leadTeams={[]} />);
+    fireEvent.click(within(row('Ada Lovelace')).getByRole('button', { name: 'CV' }));
+    const dialog = screen.getByRole('dialog');
+    dialog.querySelector('.page')!.scrollTop = 300;
+    const step = within(dialog)
+      .getAllByRole('button', { name: /^(Next|Previous) CV$/ })
+      .find((button) => !(button as HTMLButtonElement).disabled)!;
+    fireEvent.click(step);
+    expect(within(dialog).getByRole('heading', { name: 'Dan Reed' })).toBeInTheDocument();
+    expect(dialog.querySelector('.page')!.scrollTop).toBe(0);
+  });
+
+  it('shows HTML in the text as text, in the row and in the CV window', () => {
+    render(<CandidatePoolContent candidates={[htmlPerson]} leadTeams={[]} />);
+    expect(row('Html Person').querySelector('.brief')!.textContent).toBe(HTML);
+    fireEvent.click(within(row('Html Person')).getByRole('button', { name: 'CV' }));
+    expect(within(screen.getByRole('dialog')).getByRole('listitem').textContent).toBe(HTML);
   });
 });
 
@@ -196,6 +224,76 @@ describe('AI summary on the profile', () => {
 
     fireEvent.click(dialog.getByRole('button', { name: 'Previous CV' }));
     expect(onOpen).toHaveBeenCalledWith('cleo');
+  });
+
+  it('shows HTML in the points as text', () => {
+    render(<CandidateProfileView shown={[htmlPerson]} candidate={htmlPerson} onOpen={jest.fn()} onBack={jest.fn()} />);
+    expect(within(screen.getByTestId('profile')).getByRole('listitem').textContent).toBe(HTML);
+  });
+
+  it('has no section and no card for a CV summary without points', () => {
+    const noPoints = { ...ada, aiSummary: { ...ada.aiSummary!, points: [] } };
+    const { unmount } = open(noPoints);
+    expect(screen.getByTestId('profile')).toHaveTextContent('Job search');
+    expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+    unmount();
+
+    render(<CandidatePoolContent candidates={[noPoints]} leadTeams={[]} />);
+    fireEvent.click(within(row('Ada Lovelace')).getByRole('button', { name: 'CV' }));
+    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Ada Lovelace' })).toBeInTheDocument();
+    expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+  });
+
+  it('keeps the section without the button when the person has no CV', () => {
+    open({ ...ada, hasCv: false });
+    expect(screen.getByText(TITLE)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Read the full CV' })).not.toBeInTheDocument();
+  });
+
+  it('closes the CV window and stays on the profile', async () => {
+    open(ada);
+    fireEvent.click(screen.getByRole('button', { name: 'Read the full CV' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close CV' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByText('1 of 4')).toBeInTheDocument();
+  });
+
+  describe('job-candidates-pool-profile-opened', () => {
+    function Page({ start }: { start: string }) {
+      const [uid, setUid] = useState(start);
+      const candidate = people.find((item) => item.uid === uid)!;
+      return <CandidateProfileView shown={people} candidate={candidate} onOpen={setUid} onBack={jest.fn()} />;
+    }
+    const sent = () => onProfileOpened.mock.calls.map(([args]) => args.member_uid);
+    const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+    it('goes out for the first person and for each step on the profile, back included', () => {
+      render(<Page start="ada" />);
+      press('Next candidate');
+      press('Previous candidate');
+      expect(sent()).toEqual(['ada', 'bob', 'ada']);
+    });
+
+    it('waits while the CV window covers the profile, then goes out for the person it closes on', async () => {
+      render(<Page start="ada" />);
+      press('Read the full CV');
+      press('Next CV');
+      press('Next CV');
+      expect(sent()).toEqual(['ada']);
+      press('Close CV');
+      await waitFor(() => expect(sent()).toEqual(['ada', 'dan']));
+      expect(screen.getByText('4 of 4')).toBeInTheDocument();
+    });
+
+    it('does not repeat when the CV window closes on the person it opened on', async () => {
+      render(<Page start="ada" />);
+      press('Read the full CV');
+      press('Next CV');
+      press('Previous CV');
+      press('Close CV');
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(sent()).toEqual(['ada']);
+    });
   });
 
   it('closes the CV window for the message form', async () => {

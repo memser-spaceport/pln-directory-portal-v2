@@ -1003,15 +1003,22 @@ When a person in `GET /v1/candidate-pool` has an `aiSummary`, their row SHALL sh
 
 ### Requirement: Candidate pool AI summary of the CV
 
-For a summary with `source` `cv` that has points, the person's profile SHALL show a section "AI summary of the CV" after Job search, with the line "Key skills and experience, written by AI from the CV", the points, and a "Read the full CV" button when the person has a CV. The CV window SHALL show the same title and points above the document. A summary with `source` `profile` SHALL show on the row only.
+For a summary with `source` `cv` that has points, the person's profile SHALL show a section "AI summary of the CV" after Job search, with the line "Key skills and experience, written by AI from the CV", the points, and a "Read the full CV" button when the person has a CV. The CV window SHALL show the same title and points above the document, in the part that scrolls, so they scroll away with it. Stepping to another person SHALL start that part at the top. A summary with `source` `profile` SHALL show on the row only.
 
-"Read the full CV" SHALL open the CV window over the profile and SHALL send `job-candidates-pool-cv-opened`. Stepping in that window SHALL also step the profile under it. Reach out in that window SHALL close it and open the message form for the same person.
+"Read the full CV" SHALL open the CV window over the profile and SHALL send `job-candidates-pool-cv-opened`. Stepping in that window SHALL also step the profile under it, and SHALL NOT send `job-candidates-pool-profile-opened` while the window is open. Closing the window on another person SHALL send it once for that person. Reach out in that window SHALL close it and open the message form for the same person.
 
 #### Scenario: Read the CV from the profile
 
 - **GIVEN** the profile of a person with a summary from the CV
 - **WHEN** the viewer presses "Read the full CV"
 - **THEN** the CV window opens on that person, with the summary above the document
+
+#### Scenario: Step through CVs over the profile
+
+- **GIVEN** the CV window open over Ada's profile
+- **WHEN** the viewer steps to Bob, then to Cleo, and closes the window
+- **THEN** the page shows Cleo's profile
+- **AND** `job-candidates-pool-profile-opened` is sent for Cleo and not for Bob
 
 #### Scenario: A summary from the bio
 

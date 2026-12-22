@@ -33,7 +33,7 @@ export function CvSummarySection({ candidate, onOpenCv }: { candidate: Candidate
 
   return (
     <DetailsSection>
-      <DetailsSectionHeader title="AI summary of the CV">
+      <DetailsSectionHeader title="AI summary of the CV" className={s.header}>
         {candidate.hasCv && (
           <button type="button" className={dd.secondaryButton} onClick={onOpenCv}>
             <DocIcon /> Read the full CV

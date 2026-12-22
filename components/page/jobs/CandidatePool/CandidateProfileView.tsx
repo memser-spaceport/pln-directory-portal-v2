@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 
 import { useJobsAnalytics } from '@/analytics/jobs.analytics';
@@ -49,11 +49,18 @@ export function CandidateProfileView({
   const analytics = useJobsAnalytics();
 
   useEffect(() => {
-    analytics.onJobCandidatesPoolProfileOpened({ member_uid: candidate.uid });
     window.scrollTo(0, 0);
+  }, [candidate.uid]);
+
+  // Stepping in the CV window changes the profile under it, which nobody sees until the window closes.
+  const reportedUid = useRef<string | null>(null);
+  useEffect(() => {
+    if (cvOpen || reportedUid.current === candidate.uid) return;
+    reportedUid.current = candidate.uid;
+    analytics.onJobCandidatesPoolProfileOpened({ member_uid: candidate.uid });
     // `useJobsAnalytics` returns a new object each render. The event is once per person.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [candidate.uid]);
+  }, [candidate.uid, cvOpen]);
 
   const send = (_person: CandidatePoolItem, message: string) => {
     reachOutMutation.mutate(

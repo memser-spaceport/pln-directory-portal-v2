@@ -134,12 +134,12 @@ export function CandidateCvModal({
               </Button>
             </div>
           </div>
-          <CvSummaryCard candidate={candidate} />
-          <div className={cv.page}>
+          {/* The summary scrolls away with the document, so a phone keeps room for the CV. The key starts each person at the top. */}
+          <div key={candidate.uid} className={cv.page}>
+            <CvSummaryCard candidate={candidate} />
             <div ref={readerRef} className={cv.pageInner}>
               {stored.data?.url && readerWidth > 0 ? (
                 <CvPdfPage
-                  key={candidate.uid}
                   url={stored.data.url}
                   width={readerWidth}
                   pages="all"

@@ -533,6 +533,7 @@ export function SignUpReviewNote() {
  * required strip, where a plain label would be a second way of saying required.
  */
 export function useJobSearchStatus() {
+  const isJobAspirant = useSignsUpAsJobAspirant();
   const { control } = useFormContext<AccountFormData>();
   const {
     field,
@@ -546,7 +547,13 @@ export function useJobSearchStatus() {
     onChange: field.onChange as (next: JobSearchStatus) => void,
     error: error?.message ?? null,
     answered: isJobSearchStatus(field.value),
+    isJobAspirant,
   };
+}
+
+/** Whether the account this form creates is a Job Aspirant: it is, unless a PL team is claimed. */
+function useSignsUpAsJobAspirant(): boolean {
+  return !useWatch<AccountFormData, 'onPlTeam'>({ name: 'onPlTeam' });
 }
 
 /**
@@ -556,8 +563,8 @@ export function useJobSearchStatus() {
  * whom that page never lists.
  */
 export function SignUpStatusPill() {
-  const onPlTeam = useWatch<AccountFormData, 'onPlTeam'>({ name: 'onPlTeam' }) ?? false;
-  const { label } = (onPlTeam ? MEMBER_SECTION_VISIBILITY : CANDIDATES_SECTION_VISIBILITY).jobSearchStatus;
+  const isJobAspirant = useSignsUpAsJobAspirant();
+  const { label } = (isJobAspirant ? CANDIDATES_SECTION_VISIBILITY : MEMBER_SECTION_VISIBILITY).jobSearchStatus;
 
   return <VisibilityPill label={label} />;
 }
@@ -571,7 +578,7 @@ export function SignUpStatusPill() {
  * marking system at all.
  */
 export function JobSearchStatusField() {
-  const { value, onChange, error } = useJobSearchStatus();
+  const { value, onChange, error, isJobAspirant } = useJobSearchStatus();
 
   return (
     <div className={s.column}>
@@ -588,6 +595,7 @@ export function JobSearchStatusField() {
         <SignUpStatusPill />
       </div>
       <JobSearchStatusInput
+        isJobAspirant={isJobAspirant}
         name="signup-job-search-status"
         value={value}
         onChange={onChange}

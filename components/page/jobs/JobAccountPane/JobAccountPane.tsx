@@ -150,6 +150,7 @@ export function JobAccountPane({ onSignIn, serverError }: JobAccountPaneProps) {
             <SignUpStatusPill />
           </DetailsSectionHeader>
           <JobSearchStatusInput
+            isJobAspirant={status.isJobAspirant}
             name="signup-job-search-status"
             value={status.value}
             onChange={status.onChange}

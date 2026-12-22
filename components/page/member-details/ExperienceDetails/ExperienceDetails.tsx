@@ -13,6 +13,7 @@ import { useMobileNavVisibility } from '@/hooks/useMobileNavVisibility';
 import { DetailsSection } from '@/components/common/profile/DetailsSection';
 import { DetailsSectionHeader } from '@/components/common/profile/DetailsSection/components/DetailsSectionHeader';
 import { HeaderActionBtn } from '@/components/common/profile/DetailsSection/components/DetailsSectionHeader';
+import { cvUploadNote } from '@/components/page/member-details/constants/sectionVisibility';
 import { useMemberAnalytics } from '@/analytics/members.analytics';
 
 import { ExperienceDetailsView } from './components/ExperienceDetailsView';
@@ -215,7 +216,7 @@ export const ExperienceDetails = ({ isLoggedIn, userInfo, member, cvImportSurfac
             </DetailsSectionHeader>
             <ExperienceImportPanel
               initialFile={pickedFile}
-              privacyNote="We read the file to fill in your experience. It isn't sent with your applications."
+              privacyNote={cvUploadNote(isOwner ? member : null)}
               onParse={cvImport.onParse}
               onAbort={cvImport.onAbort}
               onParsed={cvImport.onParsed}

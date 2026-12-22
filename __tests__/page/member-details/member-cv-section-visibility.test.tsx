@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 /**
@@ -138,6 +138,39 @@ describe('the owner’s own profile', () => {
     show(true);
 
     expect(dropArea()).toBeInTheDocument();
+  });
+});
+
+/* LAB-3776: the drop area and the Replace panel are two mounts of one line. */
+describe('the line under the drop area', () => {
+  const FOR_ASPIRANT =
+    'We read the file to fill in your experience. Founders and hiring leads of PL network teams can open it on the Candidates page. Leads of the teams you apply to see it too.';
+  const FOR_OTHERS = "We read the file to fill in your experience. It isn't sent with your applications.";
+  const aspirant = {
+    ...member,
+    rbac: { status: 'PENDING', policies: [{ code: 'job_aspirant' }] },
+  } as unknown as IMember;
+
+  it.each([
+    ['a Job Aspirant', aspirant, FOR_ASPIRANT, FOR_OTHERS],
+    ['another member', member, FOR_OTHERS, FOR_ASPIRANT],
+  ])('is true for %s, with no CV and when they replace one', (_name, owner, shown, hidden) => {
+    cvQuery = { data: null };
+    const { unmount } = render(<MemberCvSection member={owner} isOwner />);
+    expect(screen.getByText(shown)).toBeInTheDocument();
+    expect(screen.queryByText(hidden)).not.toBeInTheDocument();
+    unmount();
+
+    cvQuery = { data: CV };
+    render(<MemberCvSection member={owner} isOwner />);
+    expect(screen.queryByText(shown)).not.toBeInTheDocument();
+    /* Over the size limit, so the panel keeps its resting state and its line. */
+    const tooBig = new File(['x'], 'cv.pdf', { type: 'application/pdf' });
+    Object.defineProperty(tooBig, 'size', { value: 6 * 1024 * 1024 });
+    fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: [tooBig] },
+    });
+    expect(screen.getByText(shown)).toBeInTheDocument();
   });
 });
 

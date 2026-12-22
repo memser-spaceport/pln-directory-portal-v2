@@ -459,6 +459,11 @@ On their own profile, four sections SHALL carry a badge right after the section 
 | Job search status                                                | Only visible to you                                   |
 | CV                                                               | Shared when you apply                                 |
 
+For a Job Aspirant whom the Candidates page lists, the Job search status and CV badges SHALL read "Shown on Candidates" instead, because founders and hiring leads see both there (LAB-3776). The page lists a member who has the `job_aspirant` policy, is not rejected, and whose job search status is not "Not looking". Their explanations SHALL be:
+
+- Job search status: "Founders and hiring leads of PL network teams see this on the Candidates page."
+- CV: "Founders and hiring leads of PL network teams can open it on the Candidates page. Leads of the teams you apply to see it too."
+
 The Public badge SHALL match what a logged-out visitor gets: the member record they receive has the photo, name, teams, role, skills and bio, and no location.
 
 #### Scenario: Member opens their own profile
@@ -467,10 +472,42 @@ The Public badge SHALL match what a logged-out visitor gets: the member record t
 - **WHEN** they open their own profile
 - **THEN** "Public" sits next to their name, Investor Details shows "Shared on intro", Job search status shows "Only visible to you" next to its title, Your CV shows "Shared when you apply", and no other section has a badge
 
+#### Scenario: Listed Job Aspirant opens their own profile
+
+- **GIVEN** a Job Aspirant who is not rejected and is "Actively looking"
+- **WHEN** they open their own profile
+- **THEN** Job search status and Your CV both show "Shown on Candidates"
+
+#### Scenario: Job Aspirant turns their search off
+
+- **GIVEN** a Job Aspirant on their own profile
+- **WHEN** they choose "Not looking"
+- **THEN** Job search status shows "Only visible to you" and Your CV shows "Shared when you apply"
+
 #### Scenario: Member opens someone else's profile
 
 - **WHEN** a signed-in member opens another member's profile
 - **THEN** no visibility badge is shown
+
+### Requirement: The job board and the CV upload say the same about a listed Job Aspirant
+
+Wherever the job search status or the CV upload carries a visibility text outside the member profile badges, the text SHALL follow the same rule (LAB-3776).
+
+- The pill beside the job search status in the job board's profile step SHALL read "Shown on Candidates" for a listed Job Aspirant, and "Only visible to you" for everyone else.
+- In the job board sign-up (the dialog and the "Your details" step), the pill SHALL read "Shown on Candidates" while no PL team is claimed, because that sign-up creates a listed Job Aspirant. With "I work at a PL network startup" ticked it SHALL read "Only visible to you".
+- The line under every CV drop area SHALL read "We read the file to fill in your experience." followed by the CV explanation above for a listed Job Aspirant on their own profile, and by "It isn't sent with your applications." for everyone else.
+
+#### Scenario: Job Aspirant uploads a CV
+
+- **GIVEN** a listed Job Aspirant with no CV
+- **WHEN** the CV drop area shows, on their profile or in the job board's profile step
+- **THEN** the line under it says that founders and hiring leads of PL network teams can open the file on the Candidates page
+
+#### Scenario: Visitor signs up on the job board
+
+- **WHEN** a visitor opens the job board sign-up
+- **THEN** the pill beside Job search status reads "Shown on Candidates"
+- **AND** ticking "I work at a PL network startup" changes it to "Only visible to you"
 
 ### Requirement: A signed-in or signed-out view of another member's profile is recorded
 

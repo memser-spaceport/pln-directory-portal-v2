@@ -15,6 +15,10 @@ import { JobSearchStatusInput } from '@/components/page/jobs/JobSearchStatusInpu
 // logged-out sign-up path, and `JobProfileDrawer` is loaded through
 // `dynamic({ ssr: false })` precisely so a visitor never downloads that stack.
 import { VisibilityPill } from '@/components/common/VisibilityPill';
+import {
+  CANDIDATES_SECTION_VISIBILITY,
+  MEMBER_SECTION_VISIBILITY,
+} from '@/components/page/member-details/constants/sectionVisibility';
 
 // `FormField`'s own label/error pair, for the labels and the one error this
 // group places by hand — `FormField` types `label` as a `string`, so neither a
@@ -546,6 +550,19 @@ export function useJobSearchStatus() {
 }
 
 /**
+ * Who will see the status, for the account this form creates. Without a PL team
+ * the sign-up makes a Job Aspirant, and the Candidates page lists them at once
+ * (this form does not offer "Not looking"). With one it makes a regular member,
+ * whom that page never lists.
+ */
+export function SignUpStatusPill() {
+  const onPlTeam = useWatch<AccountFormData, 'onPlTeam'>({ name: 'onPlTeam' }) ?? false;
+  const { label } = (onPlTeam ? MEMBER_SECTION_VISIBILITY : CANDIDATES_SECTION_VISIBILITY).jobSearchStatus;
+
+  return <VisibilityPill label={label} />;
+}
+
+/**
  * The status as one more labelled field — the modal's framing, where the form is
  * a flat column and every other question wears a `FormField` label.
  *
@@ -568,7 +585,7 @@ export function JobSearchStatusField() {
           stranger and a member see one promise rather than two. */}
       <div className={ff.labelWrapper}>
         <span className={`${ff.label} ${ff.required}`}>Job search status</span>
-        <VisibilityPill />
+        <SignUpStatusPill />
       </div>
       <JobSearchStatusInput
         name="signup-job-search-status"

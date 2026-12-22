@@ -504,13 +504,28 @@ describe('the job board sign-up modal', () => {
      * The apply flow's step 2 puts the same mark on the same question, so a
      * stranger and a member are shown one promise rather than two.
      */
-    it('marks the field as private, beside its label', () => {
+    it('says who sees the answer, beside its label', () => {
       renderModal();
 
-      expect(screen.getByText(/Only visible to you/i)).toBeInTheDocument();
+      /* Without a PL team this creates a Job Aspirant, whom the Candidates page
+         shows to founders with this very answer (LAB-3776). */
+      expect(screen.getByText('Shown on Candidates')).toBeInTheDocument();
+      expect(screen.queryByText('Only visible to you')).not.toBeInTheDocument();
       expect(
         screen.getByText(/Used to decide whether to surface your profile to founders who are hiring/i),
       ).toBeInTheDocument();
+    });
+
+    it('keeps the field private for a PL team member, whom Candidates never lists', () => {
+      renderModal();
+      const box = screen.getByRole('checkbox', { name: /I work at a PL network startup/i });
+
+      fireEvent.click(box);
+      expect(screen.getByText('Only visible to you')).toBeInTheDocument();
+      expect(screen.queryByText('Shown on Candidates')).not.toBeInTheDocument();
+
+      fireEvent.click(box);
+      expect(screen.getByText('Shown on Candidates')).toBeInTheDocument();
     });
 
     /* The rule arrives with the field. A required answer with nothing on screen

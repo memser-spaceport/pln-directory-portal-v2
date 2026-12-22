@@ -79,6 +79,27 @@ export const isJobAspirant = (userInfo: IUserInfo | null): boolean =>
   (userInfo?.signUpSource === JOB_BOARD_SIGN_UP_SOURCE && !userInfo?.mainTeamName);
 
 /**
+ * Whether the Candidates page (`/jobs/candidates`) lists this member, read from their own record: the frontend twin of
+ * `eligibleAspirantWhere` in the backend's `candidate-pool.logic.ts`. A Job Aspirant awaiting approval IS listed; a
+ * rejected one, and one who is "Not looking", is not.
+ *
+ * Reads the policy itself, not `isJobAspirant`: that one's sign-up source fallback also matches people without the
+ * policy, and the page does not list them.
+ */
+export const isListedOnCandidates = (
+  member:
+    | {
+        rbac?: { status?: string; policies?: { code: string }[] } | null;
+        jobSearchStatus?: string | null;
+      }
+    | null
+    | undefined,
+): boolean =>
+  Boolean(member?.rbac?.policies?.some((policy) => policy.code === JOB_ASPIRANT_POLICY_CODE)) &&
+  member?.rbac?.status !== 'REJECTED' &&
+  member?.jobSearchStatus !== 'not-looking';
+
+/**
  * Whether this viewer is offered the way out to the hiring team's own posting.
  *
  * Two people are not: someone with no account, and a **Job Aspirant** — a member
@@ -180,7 +201,9 @@ export const canShowJobInterest = (args: {
 /**
  * Where someone is in their search.
  *
- * **Private.** Rendered on the member's OWN profile and nowhere else: the API
+ * **Private, except on Candidates.** Founders and hiring leads see a listed Job
+ * Aspirant's status there (`isListedOnCandidates`). Otherwise it is rendered on
+ * the member's OWN profile and nowhere else: the API
  * omits the field for every other viewer, and the two surfaces that show it —
  * `JobSearchStatusDetails` on /members/[id] and the job-board profile drawer —
  * both gate on the viewer being the member. Never on anyone else's view of that

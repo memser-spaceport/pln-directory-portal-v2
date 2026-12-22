@@ -1,4 +1,5 @@
 import type { SectionVisibility } from '@/components/common/profile/SectionVisibility/types/sectionVisibility';
+import { isListedOnCandidates } from '@/services/jobs/job-board-viewer';
 
 export const MEMBER_SECTION_VISIBILITY = {
   profile: {
@@ -23,3 +24,32 @@ export const MEMBER_SECTION_VISIBILITY = {
     description: 'Hidden on your profile from other members. Leads of the teams you apply to can see it.',
   },
 } satisfies Record<string, SectionVisibility>;
+
+/** The two sections the Candidates page shows to founders and hiring leads, for a Job Aspirant it lists (LAB-3776). */
+export const CANDIDATES_SECTION_VISIBILITY = {
+  jobSearchStatus: {
+    level: 'shared',
+    label: 'Shown on Candidates',
+    description: 'Founders and hiring leads of PL network teams see this on the Candidates page.',
+  },
+  cv: {
+    level: 'shared',
+    label: 'Shown on Candidates',
+    description:
+      'Founders and hiring leads of PL network teams can open it on the Candidates page. Leads of the teams you apply to see it too.',
+  },
+} satisfies Partial<Record<keyof typeof MEMBER_SECTION_VISIBILITY, SectionVisibility>>;
+
+/** Who sees each section of this member's profile. */
+export const memberSectionVisibility = (
+  member: Parameters<typeof isListedOnCandidates>[0],
+): Record<keyof typeof MEMBER_SECTION_VISIBILITY, SectionVisibility> =>
+  isListedOnCandidates(member)
+    ? { ...MEMBER_SECTION_VISIBILITY, ...CANDIDATES_SECTION_VISIBILITY }
+    : MEMBER_SECTION_VISIBILITY;
+
+/** The line under the CV drop area. `member` is the reader's own record, or null when they edit someone else's. */
+export const cvUploadNote = (member: Parameters<typeof isListedOnCandidates>[0]): string =>
+  isListedOnCandidates(member)
+    ? `We read the file to fill in your experience. ${CANDIDATES_SECTION_VISIBILITY.cv.description}`
+    : "We read the file to fill in your experience. It isn't sent with your applications.";

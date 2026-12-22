@@ -15,6 +15,7 @@ import {
 import { DetailsSection } from '@/components/common/profile/DetailsSection/DetailsSection';
 import { DetailsSectionHeader } from '@/components/common/profile/DetailsSection/components/DetailsSectionHeader';
 import { DataIncomplete } from '@/components/page/member-details/DataIncomplete/DataIncomplete';
+import { memberSectionVisibility } from '@/components/page/member-details/constants/sectionVisibility';
 import { ProfileDetails } from '@/components/page/member-details/ProfileDetails';
 import { ExperienceDetails } from '@/components/page/member-details/ExperienceDetails';
 import { ContributionsDetails } from '@/components/page/member-details/ContributionsDetails';
@@ -373,7 +374,7 @@ export function JobProfilePane(props: JobProfilePaneProps) {
                     </>
                   }
                 >
-                  <VisibilityPill />
+                  <VisibilityPill label={memberSectionVisibility(member).jobSearchStatus.label} />
                 </DetailsSectionHeader>
                 {/* Not disabled while saving, deliberately. The write is
                     optimistic now, so the dot has already moved and the only

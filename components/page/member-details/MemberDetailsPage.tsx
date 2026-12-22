@@ -65,7 +65,7 @@ import type { MemberEvents } from '@/services/events/profile-events.service';
 import type { SuggestedItem } from '@/services/profile-suggestions/profile-suggestions.service';
 import { SHOW_EVENT_DRAWER } from '@/utils/event-drawer';
 import { OwnProfileContext } from '@/components/common/profile/SectionVisibility/OwnProfileContext';
-import { MEMBER_SECTION_VISIBILITY } from '@/components/page/member-details/constants/sectionVisibility';
+import { memberSectionVisibility } from '@/components/page/member-details/constants/sectionVisibility';
 
 /** The member as `getMember` returns it for a signed-out visitor, fetched by the server page (LAB-2922). */
 export type ServerMemberResult = Extract<Awaited<ReturnType<typeof getMember>>, { data: unknown }>;
@@ -225,6 +225,7 @@ const MemberDetails = ({
     }
 
     const jobAspirant = isJobAspirantMember(member);
+    const sectionVisibility = memberSectionVisibility(member);
     const showInvestorProfile = shouldShowInvestorProfile({
       isOwner,
       isAdmin,
@@ -274,7 +275,7 @@ const MemberDetails = ({
       </ProfileSection>
     ) : null;
     const cvSection = showCvSection ? (
-      <ProfileSection name={isOwner ? 'Your CV' : 'CV'} visibility={MEMBER_SECTION_VISIBILITY.cv}>
+      <ProfileSection name={isOwner ? 'Your CV' : 'CV'} visibility={sectionVisibility.cv}>
         <MemberCvSection member={member} isOwner={isOwner} />
       </ProfileSection>
     ) : null;
@@ -294,12 +295,12 @@ const MemberDetails = ({
             isNewInvestor={isNewInvestor}
           />
         </ProfileSection>
-        <ProfileSection name="Profile Details" visibility={MEMBER_SECTION_VISIBILITY.profile}>
+        <ProfileSection name="Profile Details" visibility={sectionVisibility.profile}>
           <ProfileDetails userInfo={userInfo} member={member} isLoggedIn={isLoggedIn} />
         </ProfileSection>
         {cvAfterProfile && cvSection}
         {showInvestorProfile && (
-          <ProfileSection name="Investor Profile" visibility={MEMBER_SECTION_VISIBILITY.investorProfile}>
+          <ProfileSection name="Investor Profile" visibility={sectionVisibility.investorProfile}>
             <InvestorProfileDetails
               userInfo={userInfo}
               member={member}
@@ -335,16 +336,16 @@ const MemberDetails = ({
         )}
         {/* Private to the member, so it is mounted only on their own profile —
             the API omits `jobSearchStatus` for every other viewer anyway, but
-            the pill inside promises "only visible to you" and that sentence has
-            to be true of the surface, not just of the payload. The card carries
-            the same check itself as a backstop.
+            the badge says who sees it, and that sentence has to be true of the
+            surface, not just of the payload. The card carries the same check
+            itself as a backstop.
 
             Sits directly above Experience, and deliberately OUTSIDE the
             `!isInvestorOnly` block below it: an investor-only member loses the
             Experience and Contributions sections, and their own job search
             status is not one of the things that should go with them. */}
         {isOwner && (
-          <ProfileSection name="Job Search Status" visibility={MEMBER_SECTION_VISIBILITY.jobSearchStatus}>
+          <ProfileSection name="Job Search Status" visibility={sectionVisibility.jobSearchStatus}>
             <JobSearchStatusDetails member={member} />
           </ProfileSection>
         )}

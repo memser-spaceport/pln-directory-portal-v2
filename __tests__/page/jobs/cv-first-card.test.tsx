@@ -89,9 +89,9 @@ const parsed = {
   ],
 };
 
-const renderCard = (onHandOff = jest.fn()) => {
+const renderCard = (onHandOff = jest.fn(), over: Record<string, unknown> = {}) => {
   mockExperiences.mockReturnValue({ data: [], isLoading: false });
-  render(<CvFirstCard member={member} onHandOff={onHandOff} />);
+  render(<CvFirstCard member={{ ...member, ...over } as IMember} onHandOff={onHandOff} />);
   return onHandOff;
 };
 
@@ -129,6 +129,17 @@ describe('the profile step’s "Upload your CV" card', () => {
     renderCard();
 
     expect(screen.getByText(/isn't sent with your applications/i)).toBeInTheDocument();
+  });
+
+  it('tells a Job Aspirant that founders can open the file on Candidates (LAB-3776)', () => {
+    renderCard(jest.fn(), { rbac: { status: 'PENDING', policies: [{ code: 'job_aspirant' }] } });
+
+    expect(
+      screen.getByText(
+        'We read the file to fill in your experience. Founders and hiring leads of PL network teams can open it on the Candidates page. Leads of the teams you apply to see it too.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/isn't sent with your applications/i)).not.toBeInTheDocument();
   });
 
   it('swaps itself for the review once a document is read', async () => {

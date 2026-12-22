@@ -71,7 +71,7 @@ const getFormattedProject = (project: any) => {
       formattedProject['score'] = project.score ?? null;
       formattedProject['projectFocusAreas'] = project.projectFocusAreas ?? [];
       formattedProject['osoProjectName'] = project.osoProjectName ?? null;
-      formattedProject['tags'] = project.tags ?? null;
+      formattedProject['tags'] = project.tags ?? [];
 
       const tempContributors: any = [];
       project?.contributions?.map((mem: any) => {
@@ -90,7 +90,7 @@ const getFormattedProject = (project: any) => {
       formattedProject['contributors'] = tempContributors;
 
       const tempCTeams: any = [];
-      project.contributingTeams.map((team: any) => {
+      project.contributingTeams?.map((team: any) => {
         const teamObj: any = {};
         teamObj['uid'] = team?.uid;
         teamObj['name'] = team?.name;
@@ -110,7 +110,7 @@ const getFormattedProject = (project: any) => {
       formattedProject['projectLinks'] = tempProjectlinks;
 
       const tempKpi: any = [];
-      project.kpis.forEach((kpi: any, index: any) => {
+      project.kpis?.forEach((kpi: any, index: any) => {
         const kpiObj: any = {};
         kpiObj['name'] = kpi?.key;
         kpiObj['value'] = kpi?.value;

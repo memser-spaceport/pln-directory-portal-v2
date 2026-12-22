@@ -25,8 +25,10 @@ export const FOCUS_DESCRIPTIONS: Record<string, string> = {
 export type CalendarTexts = {
   /** The Calendars page, under its title. */
   page: string;
-  /** "Your calendars" with nothing in it. */
+  /** "Your calendars" with nothing in it, on the Calendars page. */
   empty: { title: string; text: string };
+  /** The same on All Events' card: one line. */
+  card: string;
   /** The calendar modal, under its title: one paragraph each. */
   modal: string[];
   /** A calendar's page, where there is a Subscribe button: true before and after the press. */
@@ -44,6 +46,7 @@ const NOT_NOTIFIED: CalendarTexts = {
     title: 'Nothing here yet.',
     text: 'Subscribe to a focus area or a city below, or create your own from any mix of focus areas, cities and hosts.',
   },
+  card: 'Subscribe to a focus area or a city, or create your own calendar.',
   modal: [
     'Pick what it shows.',
     "Saves these filters as a calendar in Your calendars. Open it to see matching events. You won't get emails about new ones.",
@@ -59,6 +62,7 @@ const NOTIFIED: CalendarTexts = {
     title: 'No calendars yet',
     text: 'Subscribe to a calendar to get notified when it adds an event or an event in it changes. Find one below by focus area or city, or create your own from any mix of focus areas, cities and hosts.',
   },
+  card: 'No calendars yet. Subscribe to one to get notified about its new events and changes.',
   modal: ['Pick what it shows. You’ll get notified about its new events and changes.'],
   note: 'Subscribers get notified when this calendar adds an event or an event in it changes.',
   toast: "You'll get notified about new events and changes.",

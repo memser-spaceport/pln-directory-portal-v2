@@ -284,6 +284,16 @@ describe('Calendars page, notifications on (LAB-3705)', () => {
     expect(document.querySelector('header p')).not.toBeNull();
   });
 
+  it('draws the sheet and the copy anew at each step, so they play in again; the rest of the card stays', () => {
+    renderCalendars();
+    const card = intro() as HTMLElement;
+    const parts = () => ['.sheetFront', '.copy', '.sheetBack1', '[aria-live]'].map((x) => card.querySelector(x));
+    const before = parts();
+    expect(before).not.toContain(null);
+    fireEvent.click(within(card).getByRole('button', { name: 'Next' }));
+    expect(parts().map((el, i) => el === before[i])).toEqual([false, false, true, true]);
+  });
+
   it('✕ closes the intro at any step, for good', () => {
     const first = renderCalendars();
     fireEvent.click(screen.getByRole('button', { name: 'Close introduction' }));

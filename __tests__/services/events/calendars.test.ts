@@ -167,8 +167,8 @@ describe('calendar routes', () => {
 
 describe('calendarTexts (LAB-3705)', () => {
   const all = (inApp: boolean) => {
-    const { page, empty, modal, note, toast } = calendarTexts({ inApp });
-    return { page, empty: `${empty.title} ${empty.text}`, modal: modal.join(' '), note, toast: toast ?? '' };
+    const { page, empty, card, modal, note, toast } = calendarTexts({ inApp });
+    return { page, empty: `${empty.title} ${empty.text}`, card, modal: modal.join(' '), note, toast: toast ?? '' };
   };
 
   it('on: every text promises notices, and none speaks of email', () => {

@@ -111,7 +111,7 @@ export function CreateCalendarModal({
             <p className={m.subtitle}>
               {curated
                 ? 'Listed for everyone on the Calendars page.'
-                : 'Pick what it shows. We tell you when a new event matches.'}
+                : 'Pick what it shows. You’ll get notified about its new events and changes.'}
             </p>
           </div>
           <button type="button" className={m.closeButton} onClick={onClose} aria-label="Close">

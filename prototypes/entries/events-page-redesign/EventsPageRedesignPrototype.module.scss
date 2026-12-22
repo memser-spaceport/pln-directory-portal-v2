@@ -1157,33 +1157,162 @@
   margin-left: 4px;
 }
 
-/* Location (2026-12-08): the focus row's second line, 8px under it, so the two read as one block
-   of quick filters. "All locations" carries the pin, the only mark saying which row this is. */
-.locationRow.locationRow {
-  margin-top: 8px;
+/* Location (2026-12-21, was a second pill row): one pin pill, first in the focus row. Unpicked it is
+   a plain pill ("Anywhere"); picked it fills like a picked focus pill, because it is a filter on. */
+.locationTrigger.locationTrigger {
+  cursor: pointer;
 
   .pin {
     margin-top: 0;
     color: currentColor;
   }
+
+  &[data-popup-open] {
+    border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  }
 }
 
-/* "+N cities": opens the rest in place, the Clear all link's lineage (a text press after the pills). */
-.locationMore {
-  flex-shrink: 0;
-  padding: 0 4px;
-  border: none;
-  background: none;
-  font: inherit;
+// Picked: the focus pills' own pressed fill (a menu button isn't "pressed", so it's a class).
+.locationTrigger.locationTrigger.locationPicked.locationPicked {
+  border-color: var(--background-brand-default, #1b4dff);
+  background: var(--background-brand-default, #1b4dff);
+  color: var(--foreground-base-white, #ffffff);
+}
+
+.locationCaret {
+  flex: none;
+  margin-right: -4px;
+  transition: transform 150ms ease;
+
+  [data-popup-open] > & {
+    transform: rotate(180deg);
+  }
+}
+
+// The focus row's two quick filters, told apart by a hairline: place, then topic.
+.rowDivider {
+  flex: none;
+  align-self: center;
+  width: 1px;
+  height: 20px;
+  margin: 0 2px;
+  background: var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+}
+
+/* ---------- Calm bar (2026-12-22, "improve those filters using mobbin") ----------
+   One filter row: place, topic, then More filters and an icon view switch at its end. Nothing filled
+   at rest; a picked area takes a tint of its own colour (the dot's), a picked city the brand tint. */
+
+// Scoped to the calm row twice so it outranks the white head's pressed fill (.pageHeadWhite …).
+.focusRowCalm.focusRowCalm .focusPill.focusPill.focusPillTint[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--focus-c) 45%, transparent);
+  background: color-mix(in srgb, var(--focus-c) 12%, var(--background-base-white, #ffffff));
+  color: var(--foreground-neutral-primary, #0a0c11);
+
+  .focusCount {
+    color: var(--foreground-neutral-secondary, #455468);
+  }
+}
+
+.focusRowCalm.focusRowCalm .locationTrigger.locationTrigger.locationPicked.locationPicked {
+  border-color: var(--border-brand-subtle, #aebfff);
+  background: var(--background-brand-soft-surface, #f2f5ff);
+  color: var(--foreground-brand-primary, #1b4dff);
+}
+
+// More filters, pushed to the row's end at the pills' 28px height.
+.focusRowEnd {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-left: auto;
+
+  .filtersBtn {
+    height: 28px;
+  }
+
+  // Phones and tablets: MobileFilterWrapper's sheet holds both.
+  @media (max-width: 1023px) {
+    display: none;
+  }
+}
+
+// Share by the title (calm bar), desktop only like the toolbar it left.
+.headerShare {
+  display: contents;
+
+  @media (max-width: 1023px) {
+    display: none;
+  }
+}
+
+// The menu is SortDropdown's; these add a tick column, a count column and a scroll cap.
+.locationMenu {
+  min-width: 240px;
+  max-height: min(420px, calc(100dvh - 160px));
+  overflow-y: auto;
+  padding: 4px 0;
+}
+
+.locationOption.locationOption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  outline: none;
+
+  &[data-highlighted] {
+    background: var(--background-neutral-subtle, #f1f5f9);
+  }
+}
+
+.locationCheck {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--foreground-brand-primary, #1b4dff);
+}
+
+.locationBox {
+  border: 1px solid var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  border-radius: 4px;
+  background: var(--background-base-white, #ffffff);
+}
+
+.locationBoxOn.locationBoxOn {
+  border-color: var(--background-brand-default, #1b4dff);
+  background: var(--background-brand-default, #1b4dff);
+  color: var(--foreground-base-white, #ffffff);
+}
+
+.locationCount {
+  margin-left: auto;
+  padding-left: 16px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+// The rail's production search field, inset in the menu's top row.
+.locationSearch.locationSearch {
+  margin: 4px 8px 6px;
+}
+
+.locationNone {
+  margin: 0;
+  padding: 8px 12px;
   font-size: 14px;
   line-height: 20px;
-  font-weight: 500;
-  color: var(--foreground-brand-primary, #1b4dff);
-  cursor: pointer;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
 
-  &:hover {
-    text-decoration: underline;
-  }
+.locationSep {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
 }
 
 /* Name and Follow on one line: Follow is a small link right after the name (2026-12-10). */
@@ -2036,11 +2165,9 @@
 }
 
 /* 2. Touch targets: on a touch screen every pill and text press gets a 44px-tall hit area around
-   its unchanged look (an invisible ::after). The location row steps 8px further down so the two
-   rows' hit areas meet rather than overlap. */
+   its unchanged look (an invisible ::after). */
 @media (pointer: coarse) {
   .focusPill.focusPill,
-  .locationMore,
   .mobileSubmit.mobileSubmit,
   .textLink,
   .todayHide,
@@ -2057,10 +2184,6 @@
   .textLink::after,
   .todayHide::after {
     inset: -12px -8px;
-  }
-
-  .locationRow.locationRow {
-    margin-top: 16px;
   }
 }
 

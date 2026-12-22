@@ -469,3 +469,20 @@
   font-weight: 500;
   color: var(--foreground-neutral-primary, #0a0c11);
 }
+
+/* 2026-12-22 (Polina, "some subtle gradient on the background"): a soft wash across the top of the page,
+   brand blue with a hint of the focus-area violet and green, fading into the page grey by ~520px. The
+   grey stays the base, so cards keep their contrast. Fixed to the top, it scrolls away with the header. */
+.pageGlow.pageGlow {
+  background:
+    radial-gradient(60% 420px at 12% -60px, rgba(27, 77, 255, 0.1), transparent 70%),
+    radial-gradient(50% 380px at 78% -40px, rgba(124, 92, 255, 0.08), transparent 70%),
+    radial-gradient(40% 320px at 50% 40px, rgba(20, 184, 130, 0.05), transparent 70%),
+    linear-gradient(
+      180deg,
+      var(--background-brand-subtle, #f2f5ff) 0,
+      var(--background-neutral-subtle, #f1f5f9) 520px
+    );
+  background-color: var(--background-neutral-subtle, #f1f5f9);
+  background-repeat: no-repeat;
+}

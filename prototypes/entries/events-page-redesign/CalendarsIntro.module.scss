@@ -1,0 +1,242 @@
+/* Calendars intro card. Shape from Luma Calendar's welcome card (picture tile left, copy right,
+   step dashes + Next along the bottom); colours and radii are this page's card tokens. */
+
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 176px 1fr;
+  gap: 24px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 12px;
+  background: var(--background-neutral-primary, #fff);
+}
+
+/* Picture tile: a stack of calendar sheets, the front one carrying this step's mark. */
+.art {
+  position: relative;
+  height: 176px;
+  border-radius: 8px;
+  background: var(--background-neutral-subtle, #f1f5f9);
+  overflow: hidden;
+}
+
+.sheet {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 112px;
+  height: 84px;
+  border-radius: 10px;
+  background: var(--background-neutral-primary, #fff);
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+}
+
+.sheetBack2 {
+  transform: translate(-50%, calc(-50% - 16px)) scale(0.86);
+  opacity: 0.6;
+}
+
+.sheetBack1 {
+  transform: translate(-50%, calc(-50% - 8px)) scale(0.93);
+}
+
+.sheetFront {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 6px 16px var(--transparent-dark-4, rgba(14, 15, 17, 0.04)),
+    0 2px 4px var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+  animation: sheetIn 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--background-brand-primary, #1b4dff);
+  color: var(--background-neutral-primary, #fff);
+  margin-bottom: 2px;
+}
+
+.line {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--background-neutral-subtle, #f1f5f9);
+}
+
+.lineLong {
+  width: 80%;
+}
+
+.lineShort {
+  width: 45%;
+}
+
+.lineMid {
+  width: 60%;
+}
+
+.sheetFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--background-neutral-subtle, #f1f5f9);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 8px 32px 0 0;
+}
+
+.copy {
+  animation: copyIn 240ms ease-out;
+}
+
+.title {
+  margin: 0 0 4px;
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 600;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.text {
+  margin: 0;
+  max-width: 520px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.steps {
+  display: flex;
+  gap: 6px;
+}
+
+/* Each dash is a 24px-tall press target with a 4px bar drawn in the middle. */
+.stepDash {
+  position: relative;
+  width: 32px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 10px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+    transition: background 200ms ease;
+  }
+
+  &:hover::after {
+    background: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.stepDashOn::after,
+.stepDashOn:hover::after {
+  background: var(--foreground-brand-primary, #1b4dff);
+}
+
+.close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+    color: var(--foreground-neutral-secondary, #455468);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes sheetIn {
+  from {
+    transform: translate(-50%, calc(-50% + 10px));
+    opacity: 0;
+  }
+}
+
+@keyframes copyIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* Phones: the picture tile goes on top as a short band, copy and controls under it. */
+@media (max-width: 639px) {
+  .card {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .art {
+    height: 128px;
+  }
+
+  .body {
+    padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheetFront,
+  .copy {
+    animation: none;
+  }
+}

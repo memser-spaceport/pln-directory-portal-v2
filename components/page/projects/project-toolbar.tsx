@@ -5,8 +5,8 @@ import ViewType from '../../ui/view-type';
 import useUpdateQueryParams from '../../../hooks/useUpdateQueryParams';
 import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import { EVENTS, PAGE_ROUTES, VIEW_TYPE_OPTIONS } from '@/utils/constants';
-import { getAnalyticsUserInfo, getFilterCount, getQuery, triggerLoader } from '@/utils/common.utils';
-import { SORT_OPTIONS } from '@/utils/projects.utils';
+import { getAnalyticsUserInfo, triggerLoader } from '@/utils/common.utils';
+import { getProjectFilterCount, SORT_OPTIONS } from '@/utils/projects.utils';
 import Image from 'next/image';
 import { useProjectAnalytics } from '@/analytics/project.analytics';
 import { SortDropdown } from '@/components/common/filters/SortDropdown';
@@ -34,8 +34,7 @@ const ProjectsToolbar = (props: any) => {
   const sortBy = searchParams['sort'] ?? SORT_OPTIONS.DEFAULT;
   // The view just picked, before the server's render for it (LAB-3653), so the toggle and the list switch together.
   const view = useProjectsViewType(searchParams);
-  const query = getQuery(searchParams);
-  const filterCount = getFilterCount(query);
+  const filterCount = getProjectFilterCount(searchParams);
   const analytics = useProjectAnalytics();
 
   const [searchInput, setSearchInput] = useState(searchBy);

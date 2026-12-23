@@ -127,6 +127,7 @@ function person(uid: string, name: string, overrides: Partial<CandidatePoolItem>
     completenessScore: 0.5,
     searchText: '',
     agentAvailable: true,
+    agentReadsCv: overrides.hasCv ?? true,
     ...overrides,
   };
 }
@@ -264,6 +265,44 @@ describe('the new chat', () => {
     await ask();
     expect(panel()).toHaveTextContent('There’s no CV');
     expect(prompts()).toEqual(['Draft a message to Bob']);
+  });
+
+  it.each([
+    ['is not in the agent yet', false],
+    ['is from an older backend that does not say', undefined],
+  ])('with a CV that %s: only the draft prompt, and no word about a CV', async (_name, agentReadsCv) => {
+    mockPool.candidates[0].agentReadsCv = agentReadsCv;
+    renderPage('ada');
+    await ask();
+    expect(
+      screen.getByText('I’ve read Ada’s profile. I can draft a first message from what the profile says.'),
+    ).toBeInTheDocument();
+    expect(prompts()).toEqual(['Draft a message to Ada']);
+    expect(panel()).not.toHaveTextContent('CV');
+  });
+
+  it.each([
+    ['the agent has the CV', 'ada', true, /^I’ve read Ada’s profile and CV\./, 3],
+    ['the agent does not have the CV', 'ada', false, /^I’ve read Ada’s profile\. I can draft/, 1],
+    ['there is no CV', 'bob', false, /^I’ve read Bob’s profile\. There’s no CV/, 1],
+  ])('from the corner, when %s: the same new chat as the button', async (_name, uid, agentReadsCv, line, count) => {
+    mockPool.candidates.find((c) => c.uid === uid)!.agentReadsCv = agentReadsCv;
+    renderPage(uid);
+    await askButton();
+    // What the corner and Ctrl/⌘ J do.
+    act(() => useLabosAgentStore.getState().actions.openAgent({ context: currentPageContext('me-1') }));
+    expect(within(panel()).getByText(line)).toBeInTheDocument();
+    expect(prompts()).toHaveLength(count);
+  });
+
+  it('an open new chat follows when the CV is read later', async () => {
+    mockPool.candidates[0].agentReadsCv = false;
+    const { show } = renderPage('ada');
+    await ask();
+    expect(prompts()).toHaveLength(1);
+    mockPool = { ...mockPool, candidates: [person('ada', 'Ada Lovelace'), mockPool.candidates[1]] };
+    show(<CandidatePoolPage />);
+    expect(prompts()).toHaveLength(3);
   });
 
   it('has no history, full page, mentions or chip to remove', async () => {

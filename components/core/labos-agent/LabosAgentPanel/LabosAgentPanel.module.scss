@@ -95,6 +95,7 @@
   display: flex;
   flex-direction: column;
   margin-top: auto;
+  overflow-wrap: anywhere;
 }
 
 /* LAB-3471 / LAB-3472: a saved chat that loads, or did not load, where the chat will show. */
@@ -638,6 +639,11 @@ a.pageChipLabel {
 }
 
 /* No press here: tertiary ink, no hover (the label lineage). */
+/* LAB-3783: no ✕ on this chip, so the same padding on both sides. */
+.pageChipFixed.pageChipFixed {
+  padding-right: 8px;
+}
+
 .pageChipLocked.pageChipLocked {
   padding-right: 8px;
   color: var(--foreground-neutral-tertiary, #8897ae);

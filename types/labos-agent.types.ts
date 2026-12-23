@@ -61,7 +61,7 @@ export type LabosAgentOpenContext =
   | { page: 'job'; jobUid?: string; label?: string }
   | { page: 'profile'; label?: string }
   | { page: 'events'; label?: string }
-  /** LAB-3783: `label` is the person's full name. It and `hasCv` are for the greeting and the prompts only. */
+  /** LAB-3783: `label` is the person's full name. It, `hasCv` and `readsCv` are for the greeting and the prompts only. */
   | LabosAgentCandidateContext;
 
 export interface LabosAgentCandidateContext {
@@ -69,6 +69,8 @@ export interface LabosAgentCandidateContext {
   memberUid: string;
   label: string;
   hasCv: boolean;
+  /** The agent has the parsed CV. A stored CV can still be in reading, or failed. */
+  readsCv: boolean;
 }
 
 /** Every page an open context can name, the C1 values and the S5 client-only values. */

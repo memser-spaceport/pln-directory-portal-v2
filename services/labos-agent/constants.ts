@@ -152,12 +152,15 @@ export const labosAgentCandidateChatKey = (memberUid: string) => `${LABOS_AGENT_
 
 /**
  * LAB-3783: the new chat about a candidate, verbatim from the prototype (`prototypes/entries/job-board/poolAgent.tsx`
- * `candidateGreeting`, `candidatePrompts`). Not in the prototype: `notSaved`, `placeholder` and `refused`.
+ * `candidateGreeting`, `candidatePrompts`). Not in the prototype: `introCvUnread`, `notSaved`, `placeholder` and `refused`.
  */
 export const LABOS_AGENT_CANDIDATE_TEXT = {
   greeting: (name: string) => `Ask me about ${name}`,
   introCv: (name: string) =>
     `I’ve read ${name}’s profile and CV. I can pull out the key skills from the CV, sum it up, or draft a first message.`,
+  /** There is a CV, but the agent does not have it: still in reading, or it could not be read. */
+  introCvUnread: (name: string) =>
+    `I’ve read ${name}’s profile. I can draft a first message from what the profile says.`,
   introNoCv: (name: string) =>
     `I’ve read ${name}’s profile. There’s no CV, so I can draft a first message from what the profile says.`,
   skillsPrompt: (name: string) => `What are ${name}’s key skills, based on the CV?`,

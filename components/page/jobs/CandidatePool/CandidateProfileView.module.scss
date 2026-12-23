@@ -69,6 +69,9 @@
   align-items: center;
   gap: 6px;
   margin-right: 8px;
+  // 36px to tap, and nothing around it moves.
+  margin-block: -8px;
+  padding-block: 8px;
 }
 
 .paneActions {

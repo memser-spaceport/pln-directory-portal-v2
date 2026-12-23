@@ -92,11 +92,11 @@ function emptyPrompts(page: LabosAgentOpenPage | 'none'): EmptyPrompt[] {
 
 /**
  * LAB-3783: the new chat about a candidate (prototype `poolAgent.tsx` `candidatePrompts`): questions about this person
- * only, with no topic. Without a CV, the agent only drafts a message.
+ * only, with no topic. Without a CV that the agent has read, it only drafts a message.
  */
-function candidatePrompts(name: string, hasCv: boolean): string[] {
+function candidatePrompts(name: string, readsCv: boolean): string[] {
   const t = LABOS_AGENT_CANDIDATE_TEXT;
-  return hasCv ? [t.skillsPrompt(name), t.draftPrompt(name), t.summaryPrompt(name)] : [t.draftPrompt(name)];
+  return readsCv ? [t.skillsPrompt(name), t.draftPrompt(name), t.summaryPrompt(name)] : [t.draftPrompt(name)];
 }
 
 const firstNameOf = (candidate: LabosAgentCandidateContext) => candidate.label.trim().split(/\s+/)[0];
@@ -592,7 +592,10 @@ function PanelChat({ context, onClose, overModal = false, chatKey, wasShown }: P
         <div className={s.chipRow} role="group" aria-label="What the agent reads">
           {/* LAB-3429 Decision 4: the page slot. Attached, removed (dashed, one press adds it back) or locked. */}
           {context && label && readsPage && (
-            <span className={s.pageChip} title={`The agent reads ${label} with every question`}>
+            <span
+              className={clsx(s.pageChip, candidate && s.pageChipFixed)}
+              title={`The agent reads ${label} with every question`}
+            >
               <PageGlyph context={context} />
               <span className={s.pageChipKicker}>{LABOS_AGENT_CONTEXT_TEXT.attached}</span>
               {context.page === 'news-story' ? (
@@ -697,12 +700,13 @@ function CandidateEmpty({
 }) {
   const t = LABOS_AGENT_CANDIDATE_TEXT;
   const name = firstNameOf(candidate);
+  const intro = candidate.readsCv ? t.introCv : candidate.hasCv ? t.introCvUnread : t.introNoCv;
   return (
     <div className={s.empty}>
       <h2 className={s.hello}>{t.greeting(name)}</h2>
-      <p className={s.helloSub}>{candidate.hasCv ? t.introCv(name) : t.introNoCv(name)}</p>
+      <p className={s.helloSub}>{intro(name)}</p>
       <ul className={s.prompts}>
-        {candidatePrompts(name, candidate.hasCv).map((text) => (
+        {candidatePrompts(name, candidate.readsCv).map((text) => (
           <li key={text}>
             <button type="button" className={s.prompt} onClick={() => onPrompt(text)}>
               {text}

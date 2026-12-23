@@ -7,7 +7,7 @@ import { AiSearchIcon } from '@/components/icons/AiSearchIcon';
 import type { CandidatePoolItem } from '@/schema/candidate-pool';
 import { useCandidatePoolAccess } from '@/services/jobs/hooks/useCandidatePool';
 import { useLabosAgentAccess } from '@/services/labos-agent/hooks/useLabosAgentAccess';
-import { useLabosAgentPageCandidate } from '@/services/labos-agent/hooks/useLabosAgentPageCandidate';
+import { candidateContext, useLabosAgentPageCandidate } from '@/services/labos-agent/hooks/useLabosAgentPageCandidate';
 import { useOpenAgent } from '@/services/labos-agent/store';
 
 import s from './CandidateProfileView.module.scss';
@@ -47,7 +47,7 @@ function AskAvailableCandidate({ candidate, entryPoint, onBeforeOpen, className 
         onClick={() => {
           onBeforeOpen?.();
           openAgent({
-            context: { page: 'candidate', memberUid: candidate.uid, label: candidate.name, hasCv: candidate.hasCv },
+            context: candidateContext(candidate),
             entryPoint,
             // Empty: it puts nothing in the composer, and moves the focus there when the panel is open already.
             prefill: '',

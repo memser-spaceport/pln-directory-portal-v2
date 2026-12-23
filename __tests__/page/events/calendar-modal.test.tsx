@@ -23,6 +23,10 @@ jest.mock('@/analytics/event-calendars.analytics', () => ({
 jest.mock('@/components/core/ToastContainer', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
 // The member's own calendar email setting (LAB-3751): read for the toast while calendars email.
 let mockMemberEmailsOff = false;
+// The browser's own read of an unknown switch has its own test (calendar-notifications-answer.test.tsx).
+jest.mock('@/services/events/hooks/useCalendarNotificationsAnswer', () => ({
+  useCalendarNotificationsAnswer: (fromServer: unknown) => fromServer,
+}));
 jest.mock('@/services/members/hooks/useGetCalendarUpdateEmailsSetting', () => ({
   useGetCalendarUpdateEmailsSetting: () => ({
     data: { calendarUpdateEmailsEnabled: !mockMemberEmailsOff, calendars: [] },
@@ -112,10 +116,12 @@ const onDeleted = jest.fn();
 let inApp = false;
 /** Calendar emails (LAB-3751); off unless a test turns it on. */
 let email = false;
+/** The page could not read the switch (LAB-3751). */
+let unknown = false;
 
 function open(state: CalendarModalState) {
   return render(
-    <CalendarNotificationsProvider value={{ inApp, email }}>
+    <CalendarNotificationsProvider value={unknown ? 'unknown' : { inApp, email }}>
       <CalendarModal state={state} items={ITEMS} todayIso="2030-12-01" onClose={onClose} onDeleted={onDeleted} />
     </CalendarNotificationsProvider>,
   );
@@ -133,6 +139,7 @@ beforeEach(() => {
   api.pending = false;
   inApp = false;
   email = false;
+  unknown = false;
   mockMemberEmailsOff = false;
   mine = undefined;
   useCalendarModalStore.setState({ modal: null });
@@ -141,6 +148,32 @@ beforeEach(() => {
 // LAB-3714: "Your calendars" lists calendars, not events, and nothing emails about them.
 const SAVES_LINE =
   "Saves these filters as a calendar in Your calendars. Open it to see matching events. You won't get emails about new ones.";
+
+describe('the switch unknown (LAB-3751)', () => {
+  beforeEach(() => {
+    unknown = true;
+  });
+
+  it.each([
+    ['Create', { mode: 'create', initial: NONE, source: 'chips' }],
+    ['Edit', { mode: 'edit', calendar: calendar({ isFollowed: true }) }],
+  ] as [string, CalendarModalState][])('%s says only what to do', (_title, state) => {
+    open(state);
+    const lines = screen.getByRole('heading', { level: 2 }).parentElement?.querySelectorAll('p') ?? [];
+    expect(Array.from(lines).map((p) => p.textContent)).toEqual(['Pick what it shows.']);
+    expect(dialog().textContent).not.toMatch(/notif|email/i);
+  });
+
+  it('a created calendar’s toast adds nothing', async () => {
+    api.create.mockResolvedValue(calendar({ name: 'Neuro' }));
+    create({ ...NONE, focus: ['FA4'] });
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Neuro' } });
+    fireEvent.click(primary('Create calendar'));
+    await settle();
+    const { container } = render(<div>{toast.success.mock.calls[0][0]}</div>);
+    expect(container.textContent).toBe("You're subscribed to Neuro.");
+  });
+});
 
 describe('notifications and calendar emails on (LAB-3751 v2)', () => {
   beforeEach(() => {

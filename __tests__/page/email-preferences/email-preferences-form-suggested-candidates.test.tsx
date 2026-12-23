@@ -2,6 +2,7 @@ import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
 
 import { EmailPreferencesForm } from '@/components/page/email-preferences/components/EmailPreferencesForm';
+import type { CalendarNotificationsAnswer } from '@/services/events/calendars.types';
 import type { IUserInfo } from '@/types/shared.types';
 
 // Only the gate is under test: who sees the Suggested Candidates switch.
@@ -33,19 +34,26 @@ jest.mock('@/services/auth/store', () => ({ useCurrentUserStore: () => ({ curren
 jest.mock('@/services/members.service', () => ({ getMemberInfo: jest.fn() }));
 jest.mock('@/utils/common.utils', () => ({ triggerLoader: jest.fn() }));
 
+/** What the browser's own read of an unknown switch gives (LAB-3751). */
+let mockReread: CalendarNotificationsAnswer = 'unknown';
+jest.mock('@/services/events/hooks/useCalendarNotificationsAnswer', () => ({
+  useCalendarNotificationsAnswer: (fromServer: CalendarNotificationsAnswer) =>
+    fromServer === 'unknown' ? mockReread : fromServer,
+}));
+
 const initialData = {
   settings: {} as never,
   investorSettings: {} as never,
   memberInfo: {} as never,
 };
 
-function renderForm(userInfo: IUserInfo, calendarUpdateEmails?: boolean) {
+function renderForm(userInfo: IUserInfo, calendarNotifications: CalendarNotificationsAnswer = 'unknown') {
   render(
     <EmailPreferencesForm
       uid={userInfo.uid as string}
       userInfo={userInfo}
       initialData={initialData}
-      calendarUpdateEmails={calendarUpdateEmails}
+      calendarNotifications={calendarNotifications}
     />,
   );
 }
@@ -110,17 +118,24 @@ describe('EmailPreferencesForm — Suggested-action emails switch (LAB-3506)', (
 
 describe('EmailPreferencesForm — Calendar updates switch (LAB-3751)', () => {
   it('shows the switch while the calendar update emails go out', () => {
-    renderForm({ uid: 'member-1', leadingTeams: [] }, true);
+    renderForm({ uid: 'member-1', leadingTeams: [] }, { inApp: true, email: true });
     expect(screen.getByTestId('calendar-update-emails')).toBeInTheDocument();
   });
 
-  it('hides it while they do not', () => {
-    renderForm({ uid: 'member-1', leadingTeams: [] }, false);
-    expect(screen.queryByTestId('calendar-update-emails')).not.toBeInTheDocument();
-  });
+  it.each([[{ inApp: true, email: false }], [{ inApp: false, email: true }], [{ inApp: false, email: false }]])(
+    'hides it while they do not: %j',
+    (answer) => {
+      renderForm({ uid: 'member-1', leadingTeams: [] }, answer);
+      expect(screen.queryByTestId('calendar-update-emails')).not.toBeInTheDocument();
+    },
+  );
 
-  it('hides it when the page does not say', () => {
-    renderForm({ uid: 'member-1', leadingTeams: [] });
+  it('hides it while the switch is unknown, and shows it once the browser has read it as on', () => {
+    renderForm({ uid: 'member-1', leadingTeams: [] }, 'unknown');
     expect(screen.queryByTestId('calendar-update-emails')).not.toBeInTheDocument();
+    mockReread = { inApp: true, email: true };
+    renderForm({ uid: 'member-1', leadingTeams: [] }, 'unknown');
+    expect(screen.getByTestId('calendar-update-emails')).toBeInTheDocument();
+    mockReread = 'unknown';
   });
 });

@@ -18,6 +18,8 @@ import { useCalendarModalStore } from '@/services/events/calendar-modal.store';
 import {
   FOCUS_DESCRIPTIONS,
   NO_FILTERS,
+  calendarsEmail,
+  calendarsNotify,
   calendarTexts,
   calendarUpcoming,
   visibilityLabel,
@@ -109,7 +111,7 @@ export function CalendarsPage({
   // The server can't know, so its HTML has the line and not the intro: a member who closed it never sees it flash.
   const closedBefore = useSyncExternalStore(noopSubscribe, isCalendarsIntroClosed, () => true);
   const [closedNow, setClosedNow] = useState(false);
-  const introOpen = notifications.inApp && !closedBefore && !closedNow;
+  const introOpen = calendarsNotify(notifications) && !closedBefore && !closedNow;
   const titleRef = useRef<HTMLHeadingElement>(null);
   const closeIntro = () => {
     rememberCalendarsIntroClosed();
@@ -185,7 +187,7 @@ export function CalendarsPage({
           {/* The intro says this sentence, so the line shows only without it. */}
           {!introOpen && <p className={s.lede}>{texts.page}</p>}
         </header>
-        {introOpen && <CalendarsIntro email={notifications.email} onClose={closeIntro} />}
+        {introOpen && <CalendarsIntro email={calendarsEmail(notifications)} onClose={closeIntro} />}
 
         {/* Always shown, so Create a calendar is always one press away. */}
         <section className={s.section} aria-labelledby="cal-yours">
@@ -222,8 +224,8 @@ export function CalendarsPage({
                     </span>{' '}
                     · {countText(upcoming(c.filters).count)}
                   </>,
-                  // Its owner is told about its events, so only while there is something to turn off (LAB-3751).
-                  notifications.inApp ? following(c) : null,
+                  // Its owner is told about its events, so not when there is nothing to turn off (LAB-3751).
+                  notifications === 'unknown' || notifications.inApp ? following(c) : null,
                 ),
               )}
               {followedCalendars.map((c) =>

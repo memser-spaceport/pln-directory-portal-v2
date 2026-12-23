@@ -23,6 +23,7 @@ import {
 } from '@/services/events/calendar-facet-search';
 import { useCalendarModalStore, type CalendarModalState } from '@/services/events/calendar-modal.store';
 import {
+  calendarsNotify,
   calendarTexts,
   calendarUpcoming,
   FOCUS_DESCRIPTIONS,
@@ -154,7 +155,7 @@ export function CalendarModal({
   // Read from the list: the object the modal opened with can be from before the owner turned notices off (LAB-3751).
   const { data: mine } = useMyEventCalendars();
   const own = editing ? (mine?.created.find((c) => c.uid === editing.uid) ?? editing) : null;
-  const modalLines = notifications.inApp && own && !own.isFollowed ? [MODAL_PICK_LINE] : texts.modal;
+  const modalLines = calendarsNotify(notifications) && own && !own.isFollowed ? [MODAL_PICK_LINE] : texts.modal;
   const pending = create.isPending || update.isPending;
 
   const allHosts = useMemo(() => facetOptions(items, 'host').map((o) => o.value), [items]);

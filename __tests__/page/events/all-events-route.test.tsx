@@ -35,6 +35,10 @@ jest.mock('@/services/events/all-events.service', () => ({
 const mockContributors = jest.fn();
 jest.mock('@/services/events/contributors.service', () => ({ getEventContributors: () => mockContributors() }));
 const mockSwitch = jest.fn();
+// The browser's own read of an unknown switch has its own test (calendar-notifications-answer.test.tsx).
+jest.mock('@/services/events/hooks/useCalendarNotificationsAnswer', () => ({
+  useCalendarNotificationsAnswer: (fromServer: unknown) => fromServer,
+}));
 jest.mock('@/services/events/calendar-notifications.server', () => ({
   readCalendarNotifications: () => mockSwitch(),
 }));
@@ -113,6 +117,12 @@ describe('the calendar notifications switch (LAB-3705)', () => {
   it('is read on the server and provided to the page', async () => {
     render(await Page());
     expect(given()).toEqual({ inApp: true, email: false });
+  });
+
+  it('unknown reaches the page as unknown, not as off (LAB-3751)', async () => {
+    mockSwitch.mockResolvedValue('unknown');
+    render(await Page());
+    expect(given()).toBe('unknown');
   });
 
   it('is off and not asked for with calendars off', async () => {

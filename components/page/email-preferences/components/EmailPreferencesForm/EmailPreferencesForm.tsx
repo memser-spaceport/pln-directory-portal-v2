@@ -12,6 +12,9 @@ import { DemoDayUpdates } from '@/components/page/email-preferences/components/D
 import { SuggestedCandidatesEmail } from '@/components/page/email-preferences/components/SuggestedCandidatesEmail';
 import { ActivationEmails } from '@/components/page/email-preferences/components/ActivationEmails';
 import { CalendarUpdateEmails } from '@/components/page/email-preferences/components/CalendarUpdateEmails';
+import { calendarsEmail } from '@/services/events/calendars';
+import type { CalendarNotificationsAnswer } from '@/services/events/calendars.types';
+import { useCalendarNotificationsAnswer } from '@/services/events/hooks/useCalendarNotificationsAnswer';
 import { ForumDigestSettings } from '@/services/forum/hooks/useGetForumDigestSettings';
 import { InvestorSettings } from '@/services/members/hooks/useGetInvestorSettings';
 import { MemberInvestorSettings } from '@/services/members/hooks/useGetMemberInvestorSettings';
@@ -30,11 +33,12 @@ interface Props {
     demoDaySubscription?: DemoDaySubscriptionSettings;
     memberInfo: Awaited<ReturnType<typeof getMemberInfo>>;
   };
-  /** Calendar emails go out (the backend's `email` switch, LAB-3751): only then is there an Event Calendars card. */
-  calendarUpdateEmails?: boolean;
+  /** The backend's switch (LAB-3751): there is an Event Calendars card only while it is known that calendars email. */
+  calendarNotifications: CalendarNotificationsAnswer;
 }
 
-export const EmailPreferencesForm = ({ uid, userInfo, initialData, calendarUpdateEmails = false }: Props) => {
+export const EmailPreferencesForm = ({ uid, userInfo, initialData, calendarNotifications }: Props) => {
+  const calendarUpdateEmails = calendarsEmail(useCalendarNotificationsAnswer(calendarNotifications));
   const router = useRouter();
   const { currentUser } = useCurrentUserStore();
   // The digest itself is available to everyone; forum access only controls

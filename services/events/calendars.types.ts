@@ -95,3 +95,6 @@ export type CalendarNotifications = {
   /** The daily email (LAB-3751): true only while real emails go out, and only with `inApp`. */
   email: boolean;
 };
+
+/** The switch as a page knows it: `unknown` when it could not be read, which is not off (LAB-3751). */
+export type CalendarNotificationsAnswer = CalendarNotifications | 'unknown';

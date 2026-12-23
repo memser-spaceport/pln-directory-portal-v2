@@ -3,15 +3,17 @@
 import { createContext, useContext, type ReactNode } from 'react';
 
 import { useCurrentUserStore } from '@/services/auth/store';
-import { calendarTexts } from '@/services/events/calendars';
-import type { CalendarNotifications } from '@/services/events/calendars.types';
+import { calendarsEmail, calendarTexts } from '@/services/events/calendars';
+import type { CalendarNotificationsAnswer } from '@/services/events/calendars.types';
+import { useCalendarNotificationsAnswer } from '@/services/events/hooks/useCalendarNotificationsAnswer';
 import { useGetCalendarUpdateEmailsSetting } from '@/services/members/hooks/useGetCalendarUpdateEmailsSetting';
 
 /*
  * Whether calendars notify (LAB-3705), as the backend's switch says. The route reads it on the server and provides it
- * once, so every text and icon on the page follows the same answer. Without a provider it is off: nothing is promised.
+ * once, so every text and icon on the page follows the same answer. Unknown when the read failed, and without a
+ * provider: nothing is promised, and nothing is denied (LAB-3751).
  */
-const CalendarNotificationsContext = createContext<CalendarNotifications>({ inApp: false, email: false });
+const CalendarNotificationsContext = createContext<CalendarNotificationsAnswer>('unknown');
 
 /** The signed-in member turned all event emails off (LAB-3751): known only once their setting has loaded. */
 const MemberEmailsOffContext = createContext(false);
@@ -34,12 +36,14 @@ export function CalendarNotificationsProvider({
   value,
   children,
 }: {
-  value: CalendarNotifications;
+  /** What the server read; when unknown, the browser asks once more. */
+  value: CalendarNotificationsAnswer;
   children: ReactNode;
 }) {
+  const answer = useCalendarNotificationsAnswer(value);
   return (
-    <CalendarNotificationsContext.Provider value={value}>
-      <MemberEmailsOff enabled={value.inApp && value.email}>{children}</MemberEmailsOff>
+    <CalendarNotificationsContext.Provider value={answer}>
+      <MemberEmailsOff enabled={calendarsEmail(answer)}>{children}</MemberEmailsOff>
     </CalendarNotificationsContext.Provider>
   );
 }
@@ -53,5 +57,6 @@ export const useCalendarNotifications = () => useContext(CalendarNotificationsCo
 export function useSubscribedToastNotice(): string | null {
   const notifications = useCalendarNotifications();
   const memberOff = useContext(MemberEmailsOffContext);
+  if (notifications === 'unknown') return calendarTexts(notifications).toast;
   return calendarTexts({ ...notifications, email: notifications.email && !memberOff }).toast;
 }

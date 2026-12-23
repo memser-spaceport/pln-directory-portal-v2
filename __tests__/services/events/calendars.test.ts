@@ -10,6 +10,8 @@ import {
 import {
   calendarEvents,
   calendarTexts,
+  calendarsEmail,
+  calendarsNotify,
   calendarUpcoming,
   FOCUS_DESCRIPTIONS,
   filtersSummary,
@@ -224,5 +226,37 @@ describe('calendarTexts and calendar emails (LAB-3751 v2)', () => {
   it('email alone: the off texts, which still say no emails come', () => {
     expect(calendarTexts({ inApp: false, email: true })).toEqual(calendarTexts({ inApp: false, email: false }));
     expect(all(false, true).page).toMatch(/You won't get emails/);
+  });
+});
+
+describe('calendarTexts with the switch unknown (LAB-3751)', () => {
+  it('says only what is true whether calendars notify or not', () => {
+    const texts = calendarTexts('unknown');
+    expect(texts).toEqual({
+      page: 'Subscribe to a calendar to keep it in Your calendars and open it any time.',
+      empty: {
+        title: 'Nothing here yet',
+        text: 'Subscribe to a focus area or a city below, or create your own from any mix of focus areas, cities and hosts.',
+      },
+      card: 'Subscribe to a focus area or a city, or create your own calendar.',
+      modal: ['Pick what it shows.'],
+      note: 'Subscribing keeps this calendar in Your calendars.',
+      toast: null,
+    });
+    expect(JSON.stringify(texts)).not.toMatch(/notif|email/i);
+  });
+
+  it('is neither on nor off', () => {
+    expect([calendarsNotify('unknown'), calendarsEmail('unknown')]).toEqual([false, false]);
+    expect([calendarsNotify({ inApp: true, email: false }), calendarsEmail({ inApp: true, email: false })]).toEqual([
+      true,
+      false,
+    ]);
+    expect([calendarsNotify({ inApp: true, email: true }), calendarsEmail({ inApp: true, email: true })]).toEqual([
+      true,
+      true,
+    ]);
+    // `email` alone turns nothing on.
+    expect(calendarsEmail({ inApp: false, email: true })).toBe(false);
   });
 });

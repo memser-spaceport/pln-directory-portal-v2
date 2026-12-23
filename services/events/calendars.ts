@@ -1,6 +1,6 @@
 import { filterEvents, listDay } from './all-events.filters';
 import type { AllEventsItem } from './all-events.types';
-import type { CalendarFilters, CalendarNotifications, CalendarVisibility } from './calendars.types';
+import type { CalendarFilters, CalendarNotificationsAnswer, CalendarVisibility } from './calendars.types';
 import { focusAreaName } from './focus-areas';
 
 /*
@@ -58,6 +58,16 @@ const NOT_NOTIFIED: CalendarTexts = {
   toast: null,
 };
 
+/** The switch could not be read (LAB-3751): only what is true whether calendars notify or not. */
+const UNKNOWN: CalendarTexts = {
+  page: 'Subscribe to a calendar to keep it in Your calendars and open it any time.',
+  empty: NOT_NOTIFIED.empty,
+  card: NOT_NOTIFIED.card,
+  modal: [MODAL_PICK_LINE],
+  note: 'Subscribing keeps this calendar in Your calendars.',
+  toast: null,
+};
+
 /** The prototype's words (events-page-redesign, 2026-12-22), but the note, which it does not have. */
 const NOTIFIED: CalendarTexts = {
   page: 'Subscribe to a calendar to get notified about its new events and changes to existing ones. Find one below, or create your own.',
@@ -88,13 +98,22 @@ const NOTIFIED_AND_EMAILED: CalendarTexts = {
   toast: "You'll get notified about new events and changes, and a weekly email.",
 };
 
+/** Calendars notify, as far as the page knows: false for off and for unknown. */
+export const calendarsNotify = (answer: CalendarNotificationsAnswer) => answer !== 'unknown' && answer.inApp;
+
+/** Calendars email, as far as the page knows: `email` counts only with `inApp`. */
+export const calendarsEmail = (answer: CalendarNotificationsAnswer) =>
+  answer !== 'unknown' && answer.inApp && answer.email;
+
 /**
  * The texts for the backend's switch (LAB-3705): all of them promise notices, or none does. The weekly email is promised
- * only with the notices (LAB-3751); `email` alone turns nothing on, and the off texts still say no emails come.
+ * only with the notices (LAB-3751); `email` alone turns nothing on, and the off texts still say no emails come. Unknown
+ * has its own texts, which say neither.
  */
-export const calendarTexts = ({ inApp, email }: CalendarNotifications): CalendarTexts => {
-  if (!inApp) return NOT_NOTIFIED;
-  return email ? NOTIFIED_AND_EMAILED : NOTIFIED;
+export const calendarTexts = (answer: CalendarNotificationsAnswer): CalendarTexts => {
+  if (answer === 'unknown') return UNKNOWN;
+  if (!answer.inApp) return NOT_NOTIFIED;
+  return answer.email ? NOTIFIED_AND_EMAILED : NOTIFIED;
 };
 
 export const VISIBILITY_OPTIONS: { value: CalendarVisibility; label: string; hint: string }[] = [

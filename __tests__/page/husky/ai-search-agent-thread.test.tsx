@@ -152,8 +152,8 @@ const answer: LabosAgentChatResponse = {
   drafts: [],
 };
 
-const wrap = (ui: React.ReactElement) => {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement, queries: object = { retry: false }) => {
+  const qc = new QueryClient({ defaultOptions: { queries } });
   return render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>);
 };
 
@@ -320,6 +320,15 @@ describe('LAB-3457: the thread route switch', () => {
     expect(screen.queryByTestId('husky-thread')).not.toBeInTheDocument();
     expect(history.getThread).not.toHaveBeenCalled();
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('LAB-3783: a failed first check with a good retry opens the agent thread, with no 404', async () => {
+    getAccess.mockRejectedValueOnce(new Error('down'));
+    const before = getAccess.mock.calls.length;
+    wrap(<AiSearchThreadBody threadId="t-1" fallback={null} ownedByMember={false} />, { retry: 1, retryDelay: 100 });
+    expect(await screen.findByText('A saved AI search answer.')).toBeInTheDocument();
+    expect(getAccess.mock.calls.length - before).toBe(2);
+    expect(notFound).not.toHaveBeenCalled();
   });
 
   it('outside the gate with no AI search thread: the 404 page', async () => {

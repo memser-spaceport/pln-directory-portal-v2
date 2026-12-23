@@ -33,7 +33,18 @@ export function useLabosAgentAccess(): boolean {
  */
 export type LabosAgentAccessState = 'unknown' | 'on' | 'off';
 
-export function useLabosAgentAccessState(): LabosAgentAccessState {
+interface AccessStateOptions {
+  /**
+   * With no answer yet, the first failure is `off`, and a good retry can still turn it `on` (LAB-3783). For
+   * `GlobalFeedback`, so the feedback button does not wait for the retries. A page must not use it: it would show its
+   * version without the agent, or a 404, and then get a yes.
+   */
+  offAtFirstFailure?: boolean;
+}
+
+export function useLabosAgentAccessState({
+  offAtFirstFailure = false,
+}: AccessStateOptions = {}): LabosAgentAccessState {
   const { currentUser, isHydrated } = useCurrentUserStore();
   // The server snapshot is "off", so the server and the first client render agree (no agent).
   const snapshot = useSyncExternalStore(subscribeStorage, readGate, () => 'off');
@@ -51,7 +62,8 @@ export function useLabosAgentAccessState(): LabosAgentAccessState {
   if (!isHydrated) return 'unknown';
   if (!currentUser) return 'off';
   // A failed refetch keeps the last answer: one bad request must not take an open chat away (LAB-3783).
-  // With no answer yet, the first failure is "off" at once, so the feedback button does not wait for the retries.
-  if (data === undefined) return failureCount > 0 || errorUpdateCount > 0 ? 'off' : 'unknown';
+  // With no answer yet, it is "unknown" until the retries end. `errorUpdateCount`, not `isError`: a later refetch
+  // clears `isError`, and "off" must not go back to "unknown" then.
+  if (data === undefined) return errorUpdateCount > 0 || (offAtFirstFailure && failureCount > 0) ? 'off' : 'unknown';
   return data.enabled === true ? 'on' : 'off';
 }

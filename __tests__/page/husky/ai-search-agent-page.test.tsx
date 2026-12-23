@@ -90,9 +90,9 @@ const answer: LabosAgentChatResponse = {
 const signIn = (user: Partial<IUserInfo> = {}) =>
   act(() => useCurrentUserStore.getState().actions.setCurrentUser({ uid: 'viewer-1', ...user } as IUserInfo));
 
-const wrap = (ui: React.ReactElement) => {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>);
+const wrap = (ui: React.ReactElement, queries: object = { retry: false }) => {
+  const qc = new QueryClient({ defaultOptions: { queries } });
+  return { qc, ...render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>) };
 };
 
 const field = () => screen.getByLabelText('Message the agent') as HTMLTextAreaElement;
@@ -145,6 +145,35 @@ describe('LAB-3457: AI agent chat on the agent', () => {
       await waitFor(() => expect(getAccess).toHaveBeenCalled());
       expect(screen.queryByTestId('husky-page')).not.toBeInTheDocument();
       expect(screen.queryByLabelText('Message the agent')).not.toBeInTheDocument();
+    });
+
+    it('LAB-3783: a failed first check with a good retry never mounts today’s page', async () => {
+      getAccess.mockRejectedValueOnce(new Error('down'));
+      const todaysPage = jest.fn();
+      const seen = new MutationObserver(() => screen.queryByTestId('husky-page') && todaysPage());
+      seen.observe(document.body, { childList: true, subtree: true });
+      signIn();
+      wrap(<AiSearchPageBody isLoggedIn />, { retry: 1, retryDelay: 100 });
+      expect(await screen.findByLabelText('Message the agent')).toBeInTheDocument();
+      seen.disconnect();
+      expect(getAccess).toHaveBeenCalledTimes(2);
+      expect(todaysPage).not.toHaveBeenCalled();
+    });
+
+    it('LAB-3783: after the retries fail, today’s page shows, and stays while a later check runs', async () => {
+      getAccess.mockRejectedValue(new Error('down'));
+      signIn();
+      const { qc } = wrap(<AiSearchPageBody isLoggedIn />, { retry: 1, retryDelay: 20 });
+      const page = await screen.findByTestId('husky-page');
+      expect(getAccess).toHaveBeenCalledTimes(2);
+
+      getAccess.mockImplementation(() => new Promise(() => {}));
+      await act(async () => {
+        void qc.refetchQueries();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+      expect(getAccess).toHaveBeenCalledTimes(3);
+      expect(screen.getByTestId('husky-page')).toBe(page);
     });
 
     it('localStorage labos-agent=off keeps today’s page for a member', async () => {

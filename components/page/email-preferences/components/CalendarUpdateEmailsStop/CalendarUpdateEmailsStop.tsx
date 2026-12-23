@@ -141,6 +141,18 @@ export function CalendarUpdateEmailsStop({ token, initial }: { token: string | n
     );
   }
 
+  // A calendar link whose subscription is gone: the API answers no name and no frequency, and a press changes nothing.
+  if (link.link.scope === 'calendar' && link.link.frequency === null) {
+    return (
+      <Card
+        title="You don’t get emails from this calendar"
+        text="You’re no longer subscribed to it, so it doesn’t email you."
+      >
+        {links}
+      </Card>
+    );
+  }
+
   const { title, text, button } = words(link.link, done);
   const next: Change = emailsOn(link.link) ? 'stop' : 'resume';
 

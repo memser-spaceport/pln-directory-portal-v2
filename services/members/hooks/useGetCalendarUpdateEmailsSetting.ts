@@ -71,7 +71,10 @@ export function applyCalendarEmailsChange(
     change.calendars?.find((c) => c.kind === row.kind && c.value === row.value)?.frequency;
   return {
     ...setting,
-    calendarUpdateEmailsEnabled: change.calendarUpdateEmailsEnabled ?? setting.calendarUpdateEmailsEnabled,
+    // As the API does: `all` Weekly or As it happens turns event emails back on.
+    calendarUpdateEmailsEnabled:
+      change.calendarUpdateEmailsEnabled ??
+      (change.all === 'WEEKLY' || change.all === 'INSTANT' ? true : setting.calendarUpdateEmailsEnabled),
     calendars: setting.calendars.map((row) => ({ ...row, frequency: one(row) ?? change.all ?? row.frequency })),
   };
 }

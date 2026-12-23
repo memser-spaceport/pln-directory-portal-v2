@@ -297,11 +297,34 @@ describe('Event Calendars card (LAB-3751 v2)', () => {
     await loaded();
     choose('Emails from Berlin', 'Off');
     await waitFor(() => expect(valueOf('Emails from Berlin')).toBe('Off'));
+    // While the save is out, only Berlin changed.
+    expect(valueOf('Emails from Neurotech')).toBe('As it happens');
+    expect(valueOf('Emails from Lisbon AI')).toBe('Weekly');
+    expect(valueOf('Emails from Founders Europe')).toBe('Off');
     await act(async () => {
       put.resolve(jsonResponse(500, { message: 'boom' }));
     });
     await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
     expect(mockToastError).toHaveBeenCalledWith("Couldn't update your event emails. Please try again.");
     expect(valueOf('Emails from Berlin')).toBe('Weekly');
+  });
+});
+
+describe('applyCalendarEmailsChange (the value shown while a save is out)', () => {
+  const { applyCalendarEmailsChange } = jest.requireActual('@/services/members/hooks/useGetCalendarUpdateEmailsSetting');
+  const off = { memberUid: 'member-1', calendarUpdateEmailsEnabled: false, calendars: ROWS };
+
+  it.each([
+    ['WEEKLY', true],
+    ['INSTANT', true],
+    ['OFF', false],
+  ])('all %s: event emails on is %s, as the API does', (all, enabled) => {
+    expect(applyCalendarEmailsChange(off, { all }).calendarUpdateEmailsEnabled).toBe(enabled);
+  });
+
+  it('one calendar: only that one, and the switch as it was', () => {
+    const next = applyCalendarEmailsChange(off, { calendars: [{ kind: 'CITY', value: 'Berlin', frequency: 'OFF' }] });
+    expect(next.calendars.map((r: CalendarEmailRow) => r.frequency)).toEqual(['WEEKLY', 'INSTANT', 'OFF', 'OFF']);
+    expect(next.calendarUpdateEmailsEnabled).toBe(false);
   });
 });

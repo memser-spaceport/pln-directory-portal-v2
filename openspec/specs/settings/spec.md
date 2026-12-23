@@ -68,7 +68,7 @@ While calendars email (`inApp` and `email` from `GET /v1/irl/calendar-notificati
 
 While "Event emails" is on, the card SHALL show a "For all calendars" select and one row per calendar in the setting's `calendars` that has a name: its mark, name, kind ("Your calendar", "Focus area", "City" or "Shared calendar") and a select. The choices SHALL be Weekly (the default), As it happens and Off. "For all calendars" SHALL say "Mixed", with "Your calendars have different settings.", while the rows differ.
 
-Each choice SHALL save at once by `PUT` (`{ "all": … }` or `{ "calendars": [{ kind, value, frequency }] }`), and a failed save SHALL put the value back with an error toast. With no calendars, the card SHALL say "You don’t subscribe to any calendar yet." with "Browse calendars". Below 640px each select SHALL sit under its calendar's name.
+Each choice SHALL save at once by `PUT` (`{ "all": … }`, which with Weekly or As it happens also turns "Event emails" on, or `{ "calendars": [{ kind, value, frequency }] }`), and a failed save SHALL put the value back with an error toast. With no calendars, the card SHALL say "You don’t subscribe to any calendar yet." with "Browse calendars". Below 640px each select SHALL sit under its calendar's name.
 
 #### Scenario: One calendar set apart
 
@@ -80,7 +80,7 @@ Each choice SHALL save at once by `PUT` (`{ "all": … }` or `{ "calendars": [{ 
 
 "Unsubscribe from <calendar>" and the footer's Unsubscribe in a calendar email SHALL open `/settings/email/calendar-updates/stop?token=<token>` (LAB-3751), not indexed and with no referrer, signed out too. The route SHALL read the link with `POST /v1/calendar-update-emails/read`, which changes nothing; only a press SHALL call `/stop` or `/resume`, so a mail scanner opening the link changes nothing. After a press the page SHALL offer the undo.
 
-For one calendar it SHALL ask "Stop emails from <calendar>?" and, stopped, say "You won’t get emails from <calendar> anymore"; for all, "Stop all event emails?" and "You won’t get event emails anymore". Both SHALL link "Change how often" (`/settings/email#event-calendars`) and all email preferences.
+For one calendar it SHALL ask "Stop emails from <calendar>?" and, stopped, say "You won’t get emails from <calendar> anymore"; for all, "Stop all event emails?" and "You won’t get event emails anymore". Both SHALL link "Change how often" (`/settings/email#event-calendars`) and all email preferences. A calendar link whose subscription is gone (no name, no frequency) SHALL say "You don’t get emails from this calendar" with no button.
 
 #### Scenario: Unsubscribed from one calendar
 

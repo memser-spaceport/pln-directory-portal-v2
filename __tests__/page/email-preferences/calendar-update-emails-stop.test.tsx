@@ -151,6 +151,16 @@ describe('Calendar email unsubscribe page (LAB-3751 v2)', () => {
       expect(textOf()).toMatch(/^We turned off emails from this calendar to alex@example.com\./);
     });
 
+    it('a calendar the member no longer follows: says so, with no button', async () => {
+      open(ok(calendarLink({ calendarName: null, frequency: null })));
+      expect(heading('You don’t get emails from this calendar')).toBeInTheDocument();
+      expect(textOf()).toBe('You’re no longer subscribed to it, so it doesn’t email you.');
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Change how often' })).toBeInTheDocument();
+      await act(async () => {});
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it('with no email from the API, no "to …"', async () => {
       open(ok(calendarLink({ email: '' })));
       fetchMock.mockResolvedValueOnce(answer(calendarLink({ email: null as never, frequency: 'OFF' })));

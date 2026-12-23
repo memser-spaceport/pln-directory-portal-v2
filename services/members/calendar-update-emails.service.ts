@@ -15,7 +15,7 @@ export interface CalendarEmailsLink {
   /** Null when the member may no longer see the calendar: the page says "this calendar". */
   calendarName: string | null;
   calendarUpdateEmailsEnabled: boolean;
-  /** The calendar's own frequency (scope `calendar`); null for `all`. */
+  /** The calendar's own frequency (scope `calendar`); null for `all`, and for a calendar the member no longer follows. */
   frequency: CalendarEmailFrequency | null;
 }
 

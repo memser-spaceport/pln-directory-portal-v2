@@ -1035,54 +1035,62 @@ The backend decides who can open the candidate pool. The app SHALL use only `can
 - **WHEN** the member opens `/jobs/candidates`
 - **THEN** the pool shows
 
-### Requirement: Candidates visibility notice in the profile step
+### Requirement: The profile step tells a listed Job Aspirant who sees their profile
 
-The profile step of the job board (step 2 of the apply flow, and the profile drawer the board's banner opens) SHALL show the notice "Founders can find you on Candidates" to a Job Aspirant whom the Candidates page lists. It SHALL stand under the step intro and above the first section, with the same structure at every width.
+The profile step of the job board (step 2 of the apply flow, and the profile drawer the board's banner opens) SHALL open with the heading "Review your profile" for a Job Aspirant, a member who has the `job_aspirant` policy. Under the heading, the step SHALL show this text to a Job Aspirant whom the Candidates page lists: "Founders, team leads and recruiters see your profile among others on the Candidates page. We use AI to match you to their open roles. Add more details to jump higher on the list of qualified candidates."
 
-The page lists a member who has the `job_aspirant` policy, is not rejected, and whose job search status is not "Not looking". A Job Aspirant awaiting approval is listed. Everybody else SHALL see the profile step without the notice.
+The page lists a Job Aspirant who is not rejected and whose job search status is not "Not looking". A Job Aspirant awaiting approval is listed. A Job Aspirant who is not listed SHALL see the heading without the text. Everybody else SHALL see neither. The step SHALL NOT preview the member's row on the Candidates page.
 
 #### Scenario: Job Aspirant awaiting approval
 
 - **GIVEN** a Job Aspirant whose account is not approved yet
 - **WHEN** the profile step opens
-- **THEN** the notice is the first card, above the profile header card
+- **THEN** the step starts with "Review your profile" and the text under it
 
 #### Scenario: Not a Job Aspirant
 
 - **GIVEN** a member without the `job_aspirant` policy
 - **WHEN** the profile step opens
-- **THEN** the notice does not show
+- **THEN** neither the heading nor the text shows
 
 #### Scenario: Not listed
 
 - **GIVEN** a Job Aspirant who is rejected, or whose job search status is "Not looking"
 - **WHEN** the profile step opens
-- **THEN** the notice does not show
+- **THEN** the heading shows without the text
 
-### Requirement: Candidates visibility notice content
+### Requirement: The profile step starts from the CV for a Job Aspirant
 
-The notice SHALL say that eligible founders and hiring leads of PL network teams browse job seekers on the Candidates page and reach out directly. Under it, the notice SHALL preview the member's own row from their saved profile: photo or first letter, name, role and location, up to three skills with a count of the rest, and "CV" or "No CV". Nothing in the preview SHALL be clickable.
+For a Job Aspirant, listed on the Candidates page or not, the profile step SHALL show the CV card first, then the name and role card, then the contact details. The step SHALL keep "Loading profile…" until the requests for the stored CV and the experience have ended, so no card moves down after it shows. When one of them fails, the step SHALL show the cards. After that, the step SHALL NOT go back to "Loading profile…".
 
-One line SHALL name what is missing: the CV, the skills, or both. With both present, the line SHALL NOT show. While the stored CV is not known, the notice SHALL say nothing about a CV. The notice SHALL NOT mention an AI summary, and SHALL NOT offer an opt-out link.
+The CV card's title SHALL be "Your CV", with "(Optional)" while it offers the first upload and without it while a stored CV is being replaced. While the CV card offers the first upload, the line "or fill it in yourself" SHALL stand between it and the name and role card. The line SHALL NOT show when a CV is stored, while a stored CV is being replaced, or while the details read from a CV are under review.
 
-#### Scenario: No CV and no skills
+For every other member, the name and role card SHALL come before the CV card, without the line. The upload card's title SHALL be "Upload your CV (Optional)", and the cards SHALL NOT wait for the stored CV or the experience.
 
-- **GIVEN** a listed Job Aspirant with no stored CV and no skills
-- **THEN** the preview shows "No CV"
-- **AND** the line reads "Add your CV and skills below: founders filter by skills and read your CV."
+#### Scenario: Job Aspirant without a CV or work history
 
-#### Scenario: Only the CV is missing
+- **GIVEN** a Job Aspirant with no stored CV and no experience
+- **WHEN** the profile step opens
+- **THEN** the cards read: the CV upload, "or fill it in yourself", the name and role card, the contact details
 
-- **THEN** the line reads "Add your CV below: founders can read it from your row."
+#### Scenario: The stored CV is slow or fails
 
-#### Scenario: Only skills are missing
+- **GIVEN** a Job Aspirant whose profile is loaded and whose stored CV request is still running
+- **WHEN** the profile step opens
+- **THEN** the step shows "Loading profile…" and no cards
+- **AND** when the request ends, also with an error, all the cards show at once
 
-- **THEN** the line reads "Add your skills below: founders filter by skills."
+#### Scenario: Job Aspirant with a stored CV
 
-#### Scenario: Nothing is missing
+- **GIVEN** a Job Aspirant with a stored CV
+- **WHEN** the profile step opens
+- **THEN** the "Your CV" card stands above the name and role card, with no line between them
 
-- **GIVEN** a listed Job Aspirant with a stored CV and skills
-- **THEN** the preview shows "CV" and the notice has no line under it
+#### Scenario: Member
+
+- **GIVEN** a member without the `job_aspirant` policy, with no stored CV and no experience
+- **WHEN** the profile step opens
+- **THEN** the name and role card comes first and the CV upload second
 
 ### Requirement: Candidates launch modal audience
 

@@ -1,6 +1,5 @@
 import { JOB_ASPIRANT_POLICY_CODE } from '@/services/jobs/job-board-viewer';
 import type { IMember } from '@/types/members.types';
-import { memberSkillTitles } from '@/utils/member/memberSkillTags';
 
 /**
  * Whether this member is a Job Aspirant to the Candidates page, listed right now or not. Reads the policy itself, not
@@ -17,30 +16,9 @@ export const hasJobAspirantPolicy = (member: Pick<IMember, 'rbac'>): boolean =>
 export const isListedOnCandidates = (member: Pick<IMember, 'rbac' | 'jobSearchStatus'>): boolean =>
   hasJobAspirantPolicy(member) && member.rbac?.status !== 'REJECTED' && member.jobSearchStatus !== 'not-looking';
 
-/** The parts of the member's Candidates row that the notice previews, built the way the backend builds the row. */
-export function candidateRowPreview(
-  member: Pick<IMember, 'name' | 'role' | 'location' | 'profile' | 'skills' | 'customSkills'>,
-) {
-  const seen = new Set<string>();
-  const skills = memberSkillTitles(member)
-    .map((title) => title.trim())
-    .filter((title) => {
-      const key = title.toLowerCase();
-      if (!key || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  const location = [member.location?.city?.trim(), member.location?.country?.trim()].filter(Boolean).join(', ');
-
-  return { name: member.name, imageUrl: member.profile || null, role: member.role?.trim() ?? '', location, skills };
-}
-
-/** The one line that names what is missing. `hasCv` is `undefined` while unknown: then it says nothing about the CV. */
-export function candidatesVisibilityTip(args: { hasCv: boolean | undefined; hasSkills: boolean }): string | null {
-  if (args.hasCv === false) {
-    return args.hasSkills
-      ? 'Add your CV below: founders can read it from your row.'
-      : 'Add your CV and skills below: founders filter by skills and read your CV.';
-  }
-  return args.hasSkills ? null : 'Add your skills below: founders filter by skills.';
-}
+/**
+ * What a listed Job Aspirant is told about the Candidates page (LAB-3747). One text for every surface that says it, and
+ * only for people `isListedOnCandidates` accepts: nobody else is seen there.
+ */
+export const CANDIDATES_VISIBILITY_COPY =
+  'Founders, team leads and recruiters see your profile among others on the Candidates page. We use AI to match you to their open roles. Add more details to jump higher on the list of qualified candidates.';

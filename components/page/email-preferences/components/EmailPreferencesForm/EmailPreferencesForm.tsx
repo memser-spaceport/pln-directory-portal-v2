@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { IUserInfo } from '@/types/shared.types';
 import { useRouter } from 'next/navigation';
 import { triggerLoader } from '@/utils/common.utils';
@@ -39,6 +39,12 @@ interface Props {
 
 export const EmailPreferencesForm = ({ uid, userInfo, initialData, calendarNotifications }: Props) => {
   const calendarUpdateEmails = calendarsEmail(useCalendarNotificationsAnswer(calendarNotifications));
+  // The card comes late when the server could not read the switch, after the browser has looked for the link's hash.
+  const [cardIsLate] = useState(!calendarUpdateEmails);
+  useEffect(() => {
+    if (!cardIsLate || !calendarUpdateEmails || window.location.hash !== '#event-calendars') return;
+    document.getElementById('event-calendars')?.scrollIntoView();
+  }, [cardIsLate, calendarUpdateEmails]);
   const router = useRouter();
   const { currentUser } = useCurrentUserStore();
   // The digest itself is available to everyone; forum access only controls

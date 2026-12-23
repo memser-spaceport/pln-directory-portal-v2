@@ -20,7 +20,7 @@ jest.mock('@/components/page/email-preferences/components/ActivationEmails', () 
   ActivationEmails: () => <div data-testid="activation-emails" />,
 }));
 jest.mock('@/components/page/email-preferences/components/CalendarUpdateEmails', () => ({
-  CalendarUpdateEmails: () => <div data-testid="calendar-update-emails" />,
+  CalendarUpdateEmails: () => <div data-testid="calendar-update-emails" id="event-calendars" />,
 }));
 jest.mock('@/components/page/email-preferences/components/ForumDigest', () => ({ ForumDigest: () => null }));
 jest.mock('@/components/page/email-preferences/components/Newsletter', () => ({
@@ -137,5 +137,56 @@ describe('EmailPreferencesForm — Calendar updates switch (LAB-3751)', () => {
     renderForm({ uid: 'member-1', leadingTeams: [] }, 'unknown');
     expect(screen.getByTestId('calendar-update-emails')).toBeInTheDocument();
     mockReread = 'unknown';
+  });
+});
+
+describe('EmailPreferencesForm — a link to #event-calendars while the switch is unknown (LAB-3751)', () => {
+  const ON = { inApp: true, email: true };
+  const scrollIntoView = jest.fn();
+  const original = Element.prototype.scrollIntoView;
+  const form = (answer: CalendarNotificationsAnswer) => (
+    <EmailPreferencesForm
+      uid="member-1"
+      userInfo={{ uid: 'member-1', leadingTeams: [] }}
+      initialData={initialData}
+      calendarNotifications={answer}
+    />
+  );
+  beforeEach(() => {
+    scrollIntoView.mockClear();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    window.history.replaceState(null, '', '/settings/email#event-calendars');
+  });
+  afterEach(() => {
+    Element.prototype.scrollIntoView = original;
+    window.history.replaceState(null, '', '/');
+    mockReread = 'unknown';
+  });
+
+  it('scrolls to the card once, when it comes late', () => {
+    const { rerender } = render(form('unknown'));
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    mockReread = ON;
+    rerender(form('unknown'));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByTestId('calendar-update-emails'));
+    rerender(form(ON));
+    rerender(form('unknown'));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a card that was there from the start to the browser', () => {
+    const { rerender } = render(form(ON));
+    rerender(form(ON));
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('does not scroll without the hash', () => {
+    window.history.replaceState(null, '', '/settings/email');
+    const { rerender } = render(form('unknown'));
+    mockReread = ON;
+    rerender(form('unknown'));
+    expect(screen.getByTestId('calendar-update-emails')).toBeInTheDocument();
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 });

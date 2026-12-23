@@ -61,7 +61,7 @@ The Calendars pages and All Events SHALL read `GET /v1/irl/calendar-notification
 
 While the switch is unknown, no text SHALL promise notices or emails, and none SHALL say that they do not come. The Calendars page's line SHALL be "Subscribe to a calendar to keep it in Your calendars and open it any time.", the calendar modal's "Pick what it shows.", and a calendar page's note "Subscribing keeps this calendar in Your calendars.", which the owner's page SHALL NOT have, since their calendar stays there either way. The empty states SHALL have the words for calendars that do not notify. Subscribe SHALL have a plus and SHALL stay on the owner's own calendars, there SHALL be no intro, and the toast SHALL add nothing after "You're subscribed to <name>.".
 
-When the server's answer is unknown, the browser SHALL read the switch once after the page opens, and the page SHALL then follow that answer. When that read fails too, the switch SHALL stay unknown: no retry, and no read again on focus or reconnect. A known answer from the server SHALL NOT be read again by the browser.
+When the server's answer is unknown, the browser SHALL read the switch once after the page opens, and the page SHALL then follow that answer. When that read fails too, the switch SHALL stay unknown: no retry, and no read again on focus or reconnect. A known answer from the server SHALL NOT be read again by the browser. When the server's read fails on a refresh of an open page, the page SHALL keep its last known answer without asking, and an answer from the server SHALL win over one the browser read before it.
 
 Every text that says what a calendar gives, the bell and the intro SHALL follow that one answer together: the Calendars page's line and empty state, the calendar modal, a calendar page's note, the "You're subscribed" toast and the empty line of "Your calendars" on All Events (LAB-3751, see the events spec). One exception: the edit modal of a calendar whose owner turned its notices off (see "Edit and delete a calendar").
 
@@ -100,6 +100,12 @@ The "You're subscribed" toast SHALL drop the email part once the member's own se
 - **GIVEN** the switch's request fails or takes more than 1.5 seconds, and the browser's own read fails too
 - **WHEN** a member opens the Calendars page
 - **THEN** the page opens with a plus on Subscribe, no intro, the line "Subscribe to a calendar to keep it in Your calendars and open it any time.", and no text about notices or emails
+
+#### Scenario: A refresh cannot read the switch
+
+- **GIVEN** an open page where the browser read the switch as off and a later refresh read it on the server as on
+- **WHEN** the next refresh fails to read it
+- **THEN** the page keeps the texts of a switch that is on, with no request from the browser
 
 #### Scenario: Only the server's read failed
 

@@ -112,3 +112,39 @@ it('the next page with an unknown switch asks for itself', async () => {
   await waitFor(() => expect(shown()).toEqual({ inApp: false, email: false }));
   expect(fetchMock).toHaveBeenCalledTimes(2);
 });
+
+describe('a refresh of the page whose server read fails', () => {
+  const OFF = { inApp: false, email: false };
+
+  it('keeps the answer the server gave before, and does not ask', async () => {
+    const { rerender } = render(page(ON));
+    rerender(page('unknown'));
+    expect(shown()).toEqual(ON);
+    await poke();
+    expect(shown()).toEqual(ON);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps the newest known answer: the server’s, not an older one the browser read', async () => {
+    fetchMock.mockResolvedValue(ok(OFF));
+    const { rerender } = render(page('unknown'));
+    await waitFor(() => expect(shown()).toEqual(OFF));
+    rerender(page(ON));
+    expect(shown()).toEqual(ON);
+    rerender(page('unknown'));
+    expect(shown()).toEqual(ON);
+    await poke();
+    expect(shown()).toEqual(ON);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps what the browser read while the server still cannot, and does not ask again', async () => {
+    fetchMock.mockResolvedValue(ok(ON));
+    const { rerender } = render(page('unknown'));
+    await waitFor(() => expect(shown()).toEqual(ON));
+    rerender(page('unknown'));
+    await poke();
+    expect(shown()).toEqual(ON);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});

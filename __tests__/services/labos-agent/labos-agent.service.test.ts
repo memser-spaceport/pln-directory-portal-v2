@@ -170,8 +170,26 @@ describe('LAB-3298: LabOS agent C1 client', () => {
     mockedFetch.mockResolvedValueOnce(jsonResponse({ enabled: true }, 200));
     await expect(liveLabosAgentClient.getAccess()).resolves.toEqual({ enabled: true });
 
-    mockedFetch.mockResolvedValueOnce(new Response(null, { status: 401 }));
-    await expect(liveLabosAgentClient.getAccess()).resolves.toEqual({ enabled: false });
+    for (const real of [
+      jsonResponse({ enabled: false }, 200),
+      new Response(null, { status: 401 }),
+      new Response(null, { status: 403 }),
+      undefined, // `customFetch` signed the member out.
+    ]) {
+      mockedFetch.mockResolvedValueOnce(real);
+      await expect(liveLabosAgentClient.getAccess()).resolves.toEqual({ enabled: false });
+    }
+  });
+
+  it('LAB-3783: a failed access check is an error, not a "no"', async () => {
+    for (const status of [500, 502, 503]) {
+      mockedFetch.mockResolvedValueOnce(new Response(null, { status }));
+      await expect(liveLabosAgentClient.getAccess()).rejects.toThrow();
+    }
+    mockedFetch.mockResolvedValueOnce(new Response('<html>', { status: 200 }));
+    await expect(liveLabosAgentClient.getAccess()).rejects.toThrow();
+    mockedFetch.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await expect(liveLabosAgentClient.getAccess()).rejects.toThrow();
   });
 });
 

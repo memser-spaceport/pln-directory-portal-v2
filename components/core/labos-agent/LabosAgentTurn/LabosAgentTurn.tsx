@@ -1,10 +1,11 @@
 'use client';
 
 import clsx from 'clsx';
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useRef, useState } from 'react';
 
 import { Button } from '@/components/common/Button';
 import { Markdown } from '@/components/common/Markdown';
+import { LABOS_AGENT_CANDIDATE_TEXT } from '@/services/labos-agent/constants';
 import type { LabosAgentTurn as Turn } from '@/services/labos-agent/hooks/useLabosAgentChat';
 import { isDailyLimit } from '@/services/labos-agent/labos-agent.rate-limit';
 import { visibleWebSources } from '@/services/labos-agent/labos-agent.source-dedupe';
@@ -36,6 +37,34 @@ interface LabosAgentTurnProps {
   onSourcesOpen?: (sourceCount: number) => void;
   /** LAB-3457: AI agent chat's block under the answer (an old AI search turn's directory results). */
   afterAnswer?: ReactNode;
+  /**
+   * LAB-3783: an answer about a candidate. It comes from a CV that a stranger wrote, so it is text only: no links,
+   * images or sources. It has Copy, for the drafted message. Never add thumbs or other feedback here: the feedback
+   * API stores the question and the answer, and a candidate chat must not be stored.
+   */
+  aboutCandidate?: boolean;
+}
+
+/** Copy, under a finished answer about a candidate (prototype `poolAgent.tsx` `MessageDraft`). */
+function CopyAnswer({ getText }: { getText: () => string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className={s.actions}>
+      <Button
+        size="xs"
+        style="border"
+        variant="neutral"
+        onClick={() => {
+          navigator.clipboard?.writeText(getText()).then(
+            () => setCopied(true),
+            () => undefined,
+          );
+        }}
+      >
+        {copied ? LABOS_AGENT_CANDIDATE_TEXT.copied : LABOS_AGENT_CANDIDATE_TEXT.copy}
+      </Button>
+    </div>
+  );
 }
 
 function Check() {
@@ -65,7 +94,9 @@ export function LabosAgentTurn({
   onSourceClick,
   onSourcesOpen,
   afterAnswer,
+  aboutCandidate = false,
 }: LabosAgentTurnProps) {
+  const answerRef = useRef<HTMLDivElement>(null);
   const [showSteps, setShowSteps] = useState(false);
   // The service drops a web page that a ref already links to; this guard keeps a turn from any other path (a restored
   // or older turn) to the same rule, so the pill counts exactly the rows it lists.
@@ -121,7 +152,18 @@ export function LabosAgentTurn({
         </ol>
       )}
 
-      {turn.content && <Markdown className={s.text}>{turn.content}</Markdown>}
+      {turn.content && !aboutCandidate && <Markdown className={s.text}>{turn.content}</Markdown>}
+      {turn.content && aboutCandidate && (
+        <div ref={answerRef}>
+          <Markdown className={s.text} textOnly>
+            {turn.content}
+          </Markdown>
+        </div>
+      )}
+      {turn.status === 'done' && turn.content && aboutCandidate && (
+        // The words on the screen, without the Markdown marks.
+        <CopyAnswer getText={() => answerRef.current?.innerText?.trim() || turn.content} />
+      )}
 
       {afterAnswer}
 
@@ -152,7 +194,7 @@ export function LabosAgentTurn({
         ))}
 
       {/* LAB-3485: the sources as one pill under the answer and its cards, above the follow-ups. */}
-      {!working && (
+      {!working && !aboutCandidate && (
         <LabosAgentSources
           sourceRefs={turn.sourceRefs}
           webSources={webSources}

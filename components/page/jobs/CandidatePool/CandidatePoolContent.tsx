@@ -168,6 +168,10 @@ export function CandidatePoolContent({
         onOpen={setCvId}
         onClose={() => setCvId(null)}
         onReachOut={setReachOut}
+        onAskAgent={(candidate) => {
+          setCvId(null);
+          setParam('open', candidate.uid);
+        }}
         steppingEnabled={!reachOut}
       />
       <ReachOutModal

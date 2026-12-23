@@ -18,9 +18,18 @@ interface MarkdownProps {
   children: string;
   className?: string;
   sourceRefs?: CitationRef[];
+  /** LAB-3783: text only. A link shows its words, a task box shows as `[ ]` or `[x]`, an image shows nothing, and raw
+   *  HTML shows as text. */
+  textOnly?: boolean;
 }
 
-export const Markdown: FC<MarkdownProps> = ({ children, className = '', sourceRefs }) => {
+/** A link's words, with nothing to press. */
+const LinkText = ({ children }: { children?: ReactNode }) => <span>{children}</span>;
+
+/** The box of a task-list item (`- [ ] task`), as it was typed. */
+const TaskText = ({ checked }: { checked?: boolean }) => <>{checked ? '[x]' : '[ ]'}</>;
+
+export const Markdown: FC<MarkdownProps> = ({ children, className = '', sourceRefs, textOnly = false }) => {
   const { trackHuskyCitationClicked } = useHuskyAnalytics();
 
   const anchorWrapper = (props: { href?: string; children?: unknown }) => {
@@ -47,8 +56,9 @@ export const Markdown: FC<MarkdownProps> = ({ children, className = '', sourceRe
     <div className={`husky-md ${className}`.trim()}>
       <MarkdownToJSX
         options={{
+          disableParsingRawHTML: textOnly,
           overrides: {
-            a: { component: anchorWrapper },
+            a: { component: textOnly ? LinkText : anchorWrapper },
             p: { props: { style: { marginBottom: '6px', lineHeight: '22px', fontSize: '14px', maxWidth: '100%' } } },
             h1: { props: { style: { marginTop: '14px', marginBottom: '14px', fontSize: '22px' } } },
             h2: { props: { style: { marginTop: '12px', marginBottom: '12px', fontSize: '20px' } } },
@@ -57,6 +67,7 @@ export const Markdown: FC<MarkdownProps> = ({ children, className = '', sourceRe
             ...huskyCodeOverrides,
             // Model/member-supplied images would fire a request to an attacker URL; render none.
             img: { component: () => null },
+            ...(textOnly && { input: { component: TaskText } }),
             table: { props: { style: { borderCollapse: 'collapse', width: '100%', marginBottom: '16px' } } },
             thead: { props: { style: { backgroundColor: '#f5f5f5' } } },
             th: { props: { style: { border: '1px solid #ddd', padding: '8px', textAlign: 'left' } } },

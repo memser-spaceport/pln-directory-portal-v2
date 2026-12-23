@@ -322,6 +322,15 @@ describe('LAB-3457: the thread route switch', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('LAB-3783: a failed first check with a good retry opens the agent thread, with no 404', async () => {
+    getAccess.mockRejectedValueOnce(new Error('down'));
+    const before = getAccess.mock.calls.length;
+    wrap(<AiSearchThreadBody threadId="t-1" fallback={null} ownedByMember={false} />);
+    expect(await screen.findByText('A saved AI search answer.', undefined, { timeout: 3000 })).toBeInTheDocument();
+    expect(getAccess.mock.calls.length - before).toBe(2);
+    expect(notFound).not.toHaveBeenCalled();
+  });
+
   it('outside the gate with no AI search thread: the 404 page', async () => {
     getAccess.mockResolvedValue({ enabled: false });
     wrap(<AiSearchThreadBody threadId="t-1" fallback={null} ownedByMember={false} />);

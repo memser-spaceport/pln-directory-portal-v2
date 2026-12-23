@@ -39,8 +39,7 @@ import {
 } from '@/components/common/profile/SectionEditLock';
 
 import { VisibilityPill } from '@/components/common/VisibilityPill';
-import { CandidatesVisibilityNotice } from './CandidatesVisibilityNotice';
-import { hasJobAspirantPolicy, isListedOnCandidates } from './candidatesVisibility';
+import { CANDIDATES_VISIBILITY_COPY, hasJobAspirantPolicy, isListedOnCandidates } from './candidatesVisibility';
 import { CvFirstCard } from './CvFirstCard';
 import { pickCvImportHost } from './cvImportHost';
 import { StoredCvSection } from '@/components/common/profile/StoredCv/StoredCvSection';
@@ -206,6 +205,61 @@ export function JobProfilePane(props: JobProfilePaneProps) {
     hasStoredCv: storedCvLoading ? undefined : !!storedCv,
   });
 
+  /* By the policy, not by being listed, so the cards never swap places when the job search status changes. */
+  const isJobAspirant = !!member && hasJobAspirantPolicy(member);
+
+  /* A Job Aspirant's CV card is the first one, so drawing the rest before we know which CV card it is would push the
+     name card down under the pointer. Members wait for nothing: their CV card comes second.
+
+     Asked once per visit. A request that failed counts as loading again on its next refetch, and going back to the
+     loading line then would throw away an open form. */
+  const ready = !!member && !(isJobAspirant && (storedCvLoading || experiencesLoading));
+  const [hasOpened, setHasOpened] = React.useState(false);
+  if (ready && !hasOpened) setHasOpened(true);
+  const showSections = ready || hasOpened;
+
+  /* The header card — the first required answer (current role) lives in its editor. While the role is missing the card
+     wears the required treatment: the strip names the consequence, the amber "+ Your Role" inside is production's own
+     affordance.
+
+     Every card is wrapped: while one section is being edited the rest of the step is `inert` and faded, and the footer
+     carries the way back to whichever one is open. The read-only cards mute with the others. See `SectionEditLock`. */
+  const headerCard = member && (
+    <ProfileSection name="Profile Details" className={clsx(d.headerCard, { [d.missingCard]: !hasRole })}>
+      {!hasRole && (
+        <DataIncomplete className={d.incompleteStrip}>
+          {pendingRoleTitle
+            ? `Your current role is required to apply to ${pendingRoleTitle}.`
+            : 'Your current role is required to apply.'}
+        </DataIncomplete>
+      )}
+      <ProfileDetails userInfo={userInfo} member={member} isLoggedIn={isLoggedIn} variant="apply-flow" />
+    </ProfileSection>
+  );
+
+  /* Start with a document, while there is nothing to start from. Disappears the moment the profile has anything in it,
+     handing the offer to the Experience section. */
+  const cvCard = member && (
+    <>
+      {cvImportHost === 'stored' && storedCv && !replacementFile && (
+        <StoredCvSection cv={storedCv} memberUid={memberUid} onReplace={setReplacementFile} />
+      )}
+      {(cvImportHost === 'top-card' || replacementFile) && (
+        <ProfileSection name="Your CV">
+          <CvFirstCard
+            member={member}
+            initialFile={replacementFile}
+            isJobAspirant={isJobAspirant}
+            onHandOff={() => {
+              setHandedOff(true);
+              setReplacementFile(null);
+            }}
+          />
+        </ProfileSection>
+      )}
+    </>
+  );
+
   return (
     <>
       {/* (`PendingApprovalSteps` — the vertical "signed up → complete your
@@ -231,66 +285,37 @@ export function JobProfilePane(props: JobProfilePaneProps) {
         </p>
       )}
 
-      {isLoading && <div className={d.loading}>Loading profile…</div>}
+      {(isLoading || (member && !showSections)) && <div className={d.loading}>Loading profile…</div>}
 
-      {member && (
+      {member && showSections && (
         <>
-          {/* Before the sections it is about, and only for people the Candidates page lists (LAB-3747). */}
-          {isListedOnCandidates(member) && (
-            <CandidatesVisibilityNotice member={member} hasCv={storedCv === undefined ? undefined : !!storedCv} />
+          {isJobAspirant && (
+            <div className={d.stepIntro}>
+              <h2 className={d.stepTitle}>Review your profile</h2>
+              {/* A claim about another page, so only for the people that page lists. */}
+              {isListedOnCandidates(member) && <p className={d.lede}>{CANDIDATES_VISIBILITY_COPY}</p>}
+            </div>
           )}
 
-          {/* 1. The header card — the first required answer (current role)
-                   lives in its editor. While the role is missing the card wears
-                   the required treatment: the strip names the consequence, the
-                   amber "+ Your Role" inside is production's own affordance. */}
-          {/* Every card is wrapped: while one section is being edited the rest
-              of the step is `inert` and faded, and the footer carries the way
-              back to whichever one is open. The read-only cards mute with the
-              others. See `SectionEditLock`. */}
-          <ProfileSection name="Profile Details" className={clsx(d.headerCard, { [d.missingCard]: !hasRole })}>
-            {!hasRole && (
-              <DataIncomplete className={d.incompleteStrip}>
-                {pendingRoleTitle
-                  ? `Your current role is required to apply to ${pendingRoleTitle}.`
-                  : 'Your current role is required to apply.'}
-              </DataIncomplete>
-            )}
-            <ProfileDetails userInfo={userInfo} member={member} isLoggedIn={isLoggedIn} variant="apply-flow" />
-          </ProfileSection>
+          {/* 1–2. The header card and the CV.
 
-          {/* 2. Start with a document, while there is nothing to start from.
-                   Disappears the moment the profile has anything in it, handing
-                   the offer to the Experience section.
+                   **A member reads the header card first.** Opening on an offer to hand over a file, before anything
+                   had established whose profile this is or what was missing from it, put the amber strip — the
+                   screen's own answer to "what do I have to do" — second. The shortcut loses nothing by following: it
+                   is still above every section it fills.
 
-                   **Below the header card, having been above it.** The old order
-                   argued that a CV *answers* the required role sitting in the
-                   card, and a control that answers the question below it belongs
-                   above it. That is true of what the upload does and wrong about
-                   what someone opening this drawer is looking at: the first
-                   thing on the screen was an offer to hand over a file, before
-                   anything had established whose profile this is or what was
-                   missing from it. The amber strip is the screen's own answer to
-                   "what do I have to do", and it was the second thing read.
-
-                   So the profile identifies itself first and the shortcut
-                   follows it. The shortcut loses nothing by the move — it is
-                   still above every section it fills, and someone who wants it
-                   has not been asked to do anything in between. */}
-          {cvImportHost === 'stored' && storedCv && !replacementFile && (
-            <StoredCvSection cv={storedCv} memberUid={memberUid} onReplace={setReplacementFile} />
-          )}
-          {(cvImportHost === 'top-card' || replacementFile) && (
-            <ProfileSection name="Your CV">
-              <CvFirstCard
-                member={member}
-                initialFile={replacementFile}
-                onHandOff={() => {
-                  setHandedOff(true);
-                  setReplacementFile(null);
-                }}
-              />
-            </ProfileSection>
+                   **A Job Aspirant starts from the CV** (LAB-3747): the heading above has already said whose profile
+                   this is and that details move it up the list, and the CV is the quickest way to add them. */}
+          {isJobAspirant ? (
+            <>
+              {cvCard}
+              {headerCard}
+            </>
+          ) : (
+            <>
+              {headerCard}
+              {cvCard}
+            </>
           )}
 
           {/* 3. Identity verification, for an account the PL team is reviewing.
@@ -391,7 +416,7 @@ export function JobProfilePane(props: JobProfilePaneProps) {
                     last — which is the answer they picked last, so the race has
                     the right winner. */}
                 <JobSearchStatusInput
-                  isJobAspirant={hasJobAspirantPolicy(member)}
+                  isJobAspirant={isJobAspirant}
                   value={jobSearchStatus}
                   /* Two options, per the design — "Not looking" is not an answer
                    this step is asking for, and someone reading a job is by

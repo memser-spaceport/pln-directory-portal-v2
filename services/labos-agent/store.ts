@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import type {
+  LabosAgentCandidateContext,
   LabosAgentChat,
   LabosAgentEntryPoint,
   LabosAgentOpenContext,
@@ -10,8 +11,9 @@ import type {
 } from '@/types/labos-agent.types';
 import { generateUUID } from '@/utils/common.utils';
 
-import { LABOS_AGENT_PANEL_CHAT_KEY } from './constants';
+import { LABOS_AGENT_CANDIDATE_CHAT_PREFIX, LABOS_AGENT_PANEL_CHAT_KEY, labosAgentCandidateChatKey } from './constants';
 import { isInPanelWindow, type LabosAgentPanelDraft, unsavedLastMessage } from './labos-agent.panel-window';
+import { abortChatStream } from './labos-agent.streams';
 
 /**
  * One key per page the agent reads: one per story, member, team, job and intro target, one for Home, one for no
@@ -25,7 +27,24 @@ export function contextKey(context: LabosAgentOpenContext | null): string {
   if (context.page === 'member') return `member:${context.memberUid}`;
   if (context.page === 'team') return `team:${context.teamUid}`;
   if (context.page === 'job') return context.jobUid ? `job:${context.jobUid}` : 'job';
+  if (context.page === 'candidate') return `candidate:${context.memberUid}`;
   return context.page;
+}
+
+/** The chat the panel shows on a context: the member's one chat (LAB-3469), or the candidate's own (LAB-3783). */
+export const panelChatKey = (context: LabosAgentOpenContext | null): string =>
+  context?.page === 'candidate' ? labosAgentCandidateChatKey(context.memberUid) : LABOS_AGENT_PANEL_CHAT_KEY;
+
+/** LAB-3783: the chats without those about candidates, except `keep`. A dropped chat's answer stops first. */
+function withoutCandidateChats(chats: Record<string, LabosAgentChat>, keep?: string): Record<string, LabosAgentChat> {
+  const dropped = Object.keys(chats).filter((key) => key.startsWith(LABOS_AGENT_CANDIDATE_CHAT_PREFIX) && key !== keep);
+  if (dropped.length === 0) return chats;
+  const next = { ...chats };
+  for (const key of dropped) {
+    abortChatStream(key);
+    delete next[key];
+  }
+  return next;
 }
 
 interface LabosAgentState {
@@ -70,6 +89,10 @@ interface LabosAgentState {
   readonly panelRestored: boolean;
   /** LAB-3749: the unsent text and mention chips of the closed panel. The next open puts them back. */
   readonly panelDraft: LabosAgentPanelDraft | null;
+  /** LAB-3783: the same for the chat about the open candidate (`key`: its chat key). Memory only. */
+  readonly candidateDraft: { key: string; draft: LabosAgentPanelDraft } | null;
+  /** LAB-3783: the candidate open on the Candidates page, while the member may ask the agent about them. */
+  readonly pageCandidate: LabosAgentCandidateContext | null;
   /** S5-C29: the pages C1 could not read in this tab, by `contextKey`. The panel opens on them with the chip off. */
   readonly unreadablePages: Record<string, true>;
   /**
@@ -124,6 +147,11 @@ interface LabosAgentState {
      * (`null` for a page with no context; `pageLocked` for one the agent can't read). The dock session stays.
      */
     followPage: (context: LabosAgentOpenContext | null, pageLocked?: boolean) => void;
+    /**
+     * LAB-3783: the Candidates page shows this person, or none. The chat about anyone else is dropped with its open
+     * answer, and an open panel moves to this person's empty chat (or back to the member's normal chat).
+     */
+    setPageCandidate: (candidate: LabosAgentCandidateContext | null) => void;
     /** LAB-3469: the signed-in member changed. A different member drops the panel chat and its state, and the panel closes. */
     setPanelOwner: (uid: string | null) => void;
     /** LAB-3471 / LAB-3472: the panel chat becomes this saved thread with these turns. */
@@ -137,6 +165,8 @@ interface LabosAgentState {
     markPanelRestored: () => void;
     /** LAB-3749: the panel closes with this in the composer. Dropped when `owner` is no longer the panel's member. */
     keepPanelDraft: (owner: string | null, draft: LabosAgentPanelDraft | null) => void;
+    /** LAB-3783: the same for a candidate's chat. Text about a person who is no longer on the page is dropped. */
+    keepCandidateDraft: (owner: string | null, key: string, draft: LabosAgentPanelDraft | null) => void;
     /** The chip ✕ (`false`) and "Read this page" (`true`), LAB-3302. */
     setReadsPage: (readsPage: boolean) => void;
     /** The panel calls this after it puts `prefill` in the composer. */
@@ -188,6 +218,8 @@ export const useLabosAgentStore = create<LabosAgentState>((set, get) => ({
   panelHeld: false,
   panelRestored: false,
   panelDraft: null,
+  candidateDraft: null,
+  pageCandidate: null,
   unreadablePages: {},
   prefill: null,
   sentIntroTargets: {},
@@ -247,10 +279,23 @@ export const useLabosAgentStore = create<LabosAgentState>((set, get) => ({
         readsPage: !state.unreadablePages[contextKey(context)],
         pageLocked: !context && pageLocked,
       })),
+    setPageCandidate: (pageCandidate) => {
+      const { chats } = get();
+      const key = pageCandidate ? panelChatKey(pageCandidate) : undefined;
+      const kept = withoutCandidateChats(chats, key);
+      set((state) => ({
+        pageCandidate,
+        chats: kept,
+        candidateDraft: state.candidateDraft?.key === key ? state.candidateDraft : null,
+        ...(state.context?.page === 'candidate' || (state.isOpen && pageCandidate)
+          ? { context: pageCandidate, readsPage: true, pageLocked: false, prefill: null }
+          : {}),
+      }));
+    },
     setPanelOwner: (uid) =>
       set((state) => {
         if (state.panelOwner === uid) return {};
-        const chats = { ...state.chats };
+        const chats = { ...withoutCandidateChats(state.chats) };
         delete chats[LABOS_AGENT_PANEL_CHAT_KEY];
         return {
           panelOwner: uid,
@@ -259,6 +304,7 @@ export const useLabosAgentStore = create<LabosAgentState>((set, get) => ({
           panelActiveAt: null,
           panelRestored: false,
           panelDraft: null,
+          candidateDraft: null,
           sentIntroTargets: {},
           unreadablePages: {},
           prefill: null,
@@ -273,6 +319,13 @@ export const useLabosAgentStore = create<LabosAgentState>((set, get) => ({
     setPanelHeld: (panelHeld) => set({ panelHeld }),
     markPanelRestored: () => set({ panelRestored: true }),
     keepPanelDraft: (owner, panelDraft) => set((state) => (state.panelOwner === owner ? { panelDraft } : {})),
+    keepCandidateDraft: (owner, key, draft) =>
+      set((state) => {
+        // On a step, the panel of the last person unmounts after the store has moved to the next one.
+        const isOpenPerson = state.pageCandidate !== null && panelChatKey(state.pageCandidate) === key;
+        if (state.panelOwner !== owner || !isOpenPerson) return {};
+        return { candidateDraft: draft && { key, draft } };
+      }),
     setReadsPage: (readsPage) => set({ readsPage }),
     clearPrefill: () => set({ prefill: null }),
     markIntroTargetSent: (key) => set((state) => ({ sentIntroTargets: { ...state.sentIntroTargets, [key]: true } })),

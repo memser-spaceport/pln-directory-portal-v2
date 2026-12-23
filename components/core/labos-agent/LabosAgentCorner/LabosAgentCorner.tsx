@@ -17,7 +17,8 @@ import {
   useShowsKeyHint,
 } from '@/services/labos-agent/hooks/useLabosAgentShortcut';
 import { isAiAgentChatPath, LABOS_AGENT_PAGE_FOCUS_EVENT } from '@/services/labos-agent/labos-agent.handoff';
-import { isUnreadablePage, pageContextFromLocation } from '@/services/labos-agent/labos-agent.page-context';
+import { currentPageContext } from '@/services/labos-agent/labos-agent.current-page';
+import { isUnreadablePage } from '@/services/labos-agent/labos-agent.page-context';
 import { keepInteractive, useIsPassthroughModalOpen } from '@/services/labos-agent/labos-agent.dialogs';
 import { useLabosAgentStore } from '@/services/labos-agent/store';
 
@@ -48,10 +49,6 @@ const useIsWide = () =>
     () => Boolean(window.matchMedia?.(WIDE_QUERY).matches),
     () => false,
   );
-
-/** The page the member is on now. Read at the press, so a query change (`?news=`) needs no re-render. */
-const currentPageContext = (uid?: string | null) =>
-  pageContextFromLocation(window.location.pathname, window.location.search, uid);
 
 /**
  * The signed-in corner for a member with agent access (LAB-3302): one pill with an Agent tab and a Feedback tab, in
@@ -91,6 +88,7 @@ export function LabosAgentCorner({
 
   const open = useCallback(
     (entryPoint: 'corner' | 'shortcut') => {
+      // Read at the press, so a query change (`?news=`) needs no re-render.
       const context = currentPageContext(uid);
       onCloseFeedback();
       // LAB-3297: `LabosAgentRoot` sends `agent-dock-opened` with this entry point.

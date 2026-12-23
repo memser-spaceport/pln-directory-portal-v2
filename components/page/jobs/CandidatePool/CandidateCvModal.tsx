@@ -15,6 +15,7 @@ import cv from '@/components/common/profile/StoredCv/CvPreviewModal.module.scss'
 import { useStoredCv } from '@/services/members/hooks/useStoredCv';
 import type { CandidatePoolItem } from '@/schema/candidate-pool';
 
+import { AskCandidateAgent } from './AskCandidateAgent';
 import { CvSummaryCard } from './CvSummary';
 import pane from './CandidateProfileView.module.scss';
 import s from './CandidateCvModal.module.scss';
@@ -41,6 +42,7 @@ export function CandidateCvModal({
   onOpen,
   onClose,
   onReachOut,
+  onAskAgent,
   steppingEnabled = true,
 }: {
   people: CandidatePoolItem[];
@@ -48,6 +50,8 @@ export function CandidateCvModal({
   onOpen: (uid: string) => void;
   onClose: () => void;
   onReachOut: (candidate: CandidatePoolItem) => void;
+  /** Closes the window and shows the candidate's page, just before the agent opens: a dialog blocks the agent. */
+  onAskAgent: (candidate: CandidatePoolItem) => void;
   steppingEnabled?: boolean;
 }) {
   const position = people.findIndex((person) => person.uid === openId);
@@ -120,6 +124,12 @@ export function CandidateCvModal({
               </span>
             </div>
             <div className={s.actions}>
+              <AskCandidateAgent
+                candidate={candidate}
+                entryPoint="candidate-cv"
+                className={s.askAgent}
+                onBeforeOpen={() => onAskAgent(candidate)}
+              />
               <Button
                 style="border"
                 variant="neutral"

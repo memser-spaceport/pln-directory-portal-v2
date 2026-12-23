@@ -181,7 +181,6 @@ export const EditTeamDetailsForm = ({ team, userInfo, onClose }: Props) => {
       linkedinHandler: team.linkedinHandle,
       membershipSources: team.membershipSources,
       technologies: team.technologies,
-      investorProfile: team.investorProfile,
       logoUid,
     });
 

@@ -51,9 +51,15 @@ interface CvFirstCardProps {
    * importer back rather than opening a form.
    */
   onHandOff: () => void;
+  /**
+   * A Job Aspirant reads this card first (LAB-3747), so it is a part of their profile and not a shortcut into it: the
+   * title is "Your CV", and the cards below are named as the other way ("or fill it in yourself"). Neither that line
+   * nor "(Optional)" shows while they replace a CV they already have.
+   */
+  isJobAspirant?: boolean;
 }
 
-export function CvFirstCard({ member, initialFile, onHandOff }: CvFirstCardProps) {
+export function CvFirstCard({ member, initialFile, onHandOff, isJobAspirant = false }: CvFirstCardProps) {
   /** The review is a different card from the drop area; this says which is up. */
   const [reviewing, setReviewing] = useState(false);
   /**
@@ -95,7 +101,7 @@ export function CvFirstCard({ member, initialFile, onHandOff }: CvFirstCardProps
      this. The cards below already show what was just saved. */
   if (saved) return null;
 
-  return (
+  const card = (
     <DetailsSection editView={reviewing}>
       {reviewing && parsed ? (
         <ExperienceImportReview
@@ -134,8 +140,8 @@ export function CvFirstCard({ member, initialFile, onHandOff }: CvFirstCardProps
           <DetailsSectionHeader
             title={
               <>
-                Upload your CV
-                <span className={d.optionalMark}>(Optional)</span>
+                {isJobAspirant ? 'Your CV' : 'Upload your CV'}
+                {!(isJobAspirant && initialFile) && <span className={d.optionalMark}>(Optional)</span>}
               </>
             }
           />
@@ -172,5 +178,12 @@ export function CvFirstCard({ member, initialFile, onHandOff }: CvFirstCardProps
         </>
       )}
     </DetailsSection>
+  );
+
+  return (
+    <>
+      {card}
+      {isJobAspirant && !initialFile && !reviewing && <div className={d.orRule}>or fill it in yourself</div>}
+    </>
   );
 }

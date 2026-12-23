@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { HTMLAttributes } from 'react';
+import { HTMLAttributes, Ref } from 'react';
 
 import s from './Button.module.scss';
 
@@ -13,6 +13,7 @@ export interface ButtonProps extends Omit<HTMLAttributes<HTMLButtonElement>, 'st
   underline?: boolean;
   disabled?: boolean;
   type?: 'button' | 'submit' | 'reset';
+  ref?: Ref<HTMLButtonElement>;
 }
 
 /**

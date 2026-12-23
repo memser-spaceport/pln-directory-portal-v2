@@ -26,10 +26,18 @@
 
   // Under the step buttons, the two actions share the line (LAB-3775).
   @include media.mobile-only {
+    flex-wrap: wrap;
     width: 100%;
 
     > * {
       flex: 1;
+    }
+
+    // LAB-3783: three actions do not fit one line, so this one has its own.
+    > .askAgent.askAgent {
+      flex-basis: 100%;
+      justify-content: center;
+      margin-right: 0;
     }
   }
 }

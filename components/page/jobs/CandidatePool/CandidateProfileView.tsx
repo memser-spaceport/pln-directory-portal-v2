@@ -24,6 +24,7 @@ import { useReachOutToCandidate } from '@/services/jobs/hooks/useCandidatePool';
 import { useStoredCv } from '@/services/members/hooks/useStoredCv';
 import { formatRelativeDays } from '@/utils/jobs.utils';
 
+import { AskCandidateAgent } from './AskCandidateAgent';
 import { CandidateCvModal } from './CandidateCvModal';
 import { CvSummarySection } from './CvSummary';
 import { ReachOutModal } from './ReachOutModal';
@@ -45,6 +46,8 @@ export function CandidateProfileView({
   const next = position >= 0 && position < shown.length - 1 ? shown[position + 1] : null;
   const [reachOut, setReachOut] = useState(false);
   const [cvOpen, setCvOpen] = useState(false);
+  // A new key drops the CV window with no fade, so it does not show over the agent panel that opens.
+  const [cvWindowKey, setCvWindowKey] = useState(0);
   const reachOutMutation = useReachOutToCandidate();
   const analytics = useJobsAnalytics();
 
@@ -106,6 +109,7 @@ export function CandidateProfileView({
           </span>
         </div>
         <div className={s.paneActions}>
+          <AskCandidateAgent candidate={candidate} entryPoint="candidate-page" />
           <Button style="fill" variant="primary" size="xs" className={s.reachOut} onClick={() => setReachOut(true)}>
             <EnvelopeIcon size={16} /> Reach out
           </Button>
@@ -131,6 +135,7 @@ export function CandidateProfileView({
       />
       {/* Stepping in the window steps the page under it too, so closing it shows the person last read. */}
       <CandidateCvModal
+        key={cvWindowKey}
         people={shown.filter((item) => item.hasCv)}
         openId={cvOpen ? candidate.uid : null}
         onOpen={onOpen}
@@ -138,6 +143,10 @@ export function CandidateProfileView({
         onReachOut={() => {
           setCvOpen(false);
           setReachOut(true);
+        }}
+        onAskAgent={() => {
+          setCvOpen(false);
+          setCvWindowKey((key) => key + 1);
         }}
       />
       <ReachOutModal

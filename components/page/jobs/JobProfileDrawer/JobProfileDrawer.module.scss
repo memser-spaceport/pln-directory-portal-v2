@@ -18,6 +18,48 @@
   color: var(--foreground-neutral-secondary, #455468);
 }
 
+// A Job Aspirant's heading and the lede under it, from `prototypes/entries/job-board`
+// (`JobApplyFlowDrawer.module.scss`). One flex item, so the pair is 6px apart and
+// not the column's 16.
+.stepIntro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.stepTitle {
+  width: 100%;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 27px;
+  letter-spacing: -0.4px;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+// The rule between the CV card and the cards that are the other way to fill the
+// profile in. 12px from both: the column's 16 less the prototype's -4px margin.
+.orRule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 -4px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  letter-spacing: 0.12px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  }
+}
+
 // The "Start with your CV" card's one line of prose, between its header and the
 // drop area. Secondary 12px — the offer is the drop area; this only says what it
 // saves you. Deliberately quieter than `.lede`, so the card cannot out-shout the

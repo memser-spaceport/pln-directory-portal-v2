@@ -51,9 +51,14 @@ interface CvFirstCardProps {
    * importer back rather than opening a form.
    */
   onHandOff: () => void;
+  /**
+   * Name the cards below as the other way ("or fill it in yourself"), for a host that puts this card first. In here
+   * because it goes away with the offer: during the review and after a save there is no choice to name.
+   */
+  showOrRule?: boolean;
 }
 
-export function CvFirstCard({ member, initialFile, onHandOff }: CvFirstCardProps) {
+export function CvFirstCard({ member, initialFile, onHandOff, showOrRule }: CvFirstCardProps) {
   /** The review is a different card from the drop area; this says which is up. */
   const [reviewing, setReviewing] = useState(false);
   /**
@@ -95,7 +100,7 @@ export function CvFirstCard({ member, initialFile, onHandOff }: CvFirstCardProps
      this. The cards below already show what was just saved. */
   if (saved) return null;
 
-  return (
+  const card = (
     <DetailsSection editView={reviewing}>
       {reviewing && parsed ? (
         <ExperienceImportReview
@@ -172,5 +177,12 @@ export function CvFirstCard({ member, initialFile, onHandOff }: CvFirstCardProps
         </>
       )}
     </DetailsSection>
+  );
+
+  return (
+    <>
+      {card}
+      {showOrRule && !reviewing && <div className={d.orRule}>or fill it in yourself</div>}
+    </>
   );
 }

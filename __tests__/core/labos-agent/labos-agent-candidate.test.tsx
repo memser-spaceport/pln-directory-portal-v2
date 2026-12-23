@@ -529,7 +529,8 @@ describe('one chat for each person', () => {
       json: async () => ({ message: 'down' }),
     });
     await refetchAccess();
-    expect(getAccess).toHaveBeenCalledTimes(2);
+    // The first check, the refetch and its one retry.
+    expect(getAccess).toHaveBeenCalledTimes(3);
     expect(qc.getQueryCache().findAll({ queryKey: [LabosAgentQueryKeys.ACCESS] })[0].state.status).toBe('error');
     expect(panel()).toHaveTextContent(SECRET_ANSWER);
     expect(await askButton()).toBeInTheDocument();

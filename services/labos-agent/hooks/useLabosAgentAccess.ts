@@ -56,6 +56,9 @@ export function useLabosAgentAccessState({
     queryFn: () => getLabosAgentClient().getAccess(),
     enabled: signedIn && !!gate?.on,
     staleTime: 5 * 60 * 1000,
+    // One retry, not the default three (about 7 s): `/ai-search` shows nothing until the retries end.
+    retry: 1,
+    retryDelay: 1000,
   });
 
   if (!gate?.on) return 'off';

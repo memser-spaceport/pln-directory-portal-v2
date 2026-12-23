@@ -90,8 +90,8 @@ const answer: LabosAgentChatResponse = {
 const signIn = (user: Partial<IUserInfo> = {}) =>
   act(() => useCurrentUserStore.getState().actions.setCurrentUser({ uid: 'viewer-1', ...user } as IUserInfo));
 
-const wrap = (ui: React.ReactElement, queries: object = { retry: false }) => {
-  const qc = new QueryClient({ defaultOptions: { queries } });
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return { qc, ...render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>) };
 };
 
@@ -153,18 +153,18 @@ describe('LAB-3457: AI agent chat on the agent', () => {
       const seen = new MutationObserver(() => screen.queryByTestId('husky-page') && todaysPage());
       seen.observe(document.body, { childList: true, subtree: true });
       signIn();
-      wrap(<AiSearchPageBody isLoggedIn />, { retry: 1, retryDelay: 100 });
-      expect(await screen.findByLabelText('Message the agent')).toBeInTheDocument();
+      wrap(<AiSearchPageBody isLoggedIn />);
+      expect(await screen.findByLabelText('Message the agent', undefined, { timeout: 3000 })).toBeInTheDocument();
       seen.disconnect();
       expect(getAccess).toHaveBeenCalledTimes(2);
       expect(todaysPage).not.toHaveBeenCalled();
     });
 
-    it('LAB-3783: after the retries fail, today’s page shows, and stays while a later check runs', async () => {
+    it('LAB-3783: after one failed retry, today’s page shows within 2 s, and stays while a later check runs', async () => {
       getAccess.mockRejectedValue(new Error('down'));
       signIn();
-      const { qc } = wrap(<AiSearchPageBody isLoggedIn />, { retry: 1, retryDelay: 20 });
-      const page = await screen.findByTestId('husky-page');
+      const { qc } = wrap(<AiSearchPageBody isLoggedIn />);
+      const page = await screen.findByTestId('husky-page', undefined, { timeout: 2000 });
       expect(getAccess).toHaveBeenCalledTimes(2);
 
       getAccess.mockImplementation(() => new Promise(() => {}));

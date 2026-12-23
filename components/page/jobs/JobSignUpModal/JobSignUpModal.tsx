@@ -209,8 +209,8 @@ export function JobSignUpModal({ open, onClose, onSignUp, onSignIn }: JobSignUpM
                 has to get *past* — the strip is telling them why the button will
                 not move. Here the form is a flat column of questions and this is
                 the last of them, so a card would be announcing a blocker in a
-                place nothing is blocked yet. Same question, same schema rule,
-                same privacy pill; only the frame differs. */}
+                place nothing is blocked yet. The question and schema stay the
+                same. The modal explains who can see a Job Aspirant profile. */}
             <JobSearchStatusField />
 
             <div className={s.bottomText}>

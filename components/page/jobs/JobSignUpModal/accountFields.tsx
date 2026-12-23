@@ -562,11 +562,11 @@ function useSignsUpAsJobAspirant(): boolean {
  * (this form does not offer "Not looking"). With one it makes a regular member,
  * whom that page never lists.
  */
-export function SignUpStatusPill() {
+export function SignUpStatusPill({ jobAspirantLabel }: { jobAspirantLabel?: string } = {}) {
   const isJobAspirant = useSignsUpAsJobAspirant();
   const { label } = (isJobAspirant ? CANDIDATES_SECTION_VISIBILITY : MEMBER_SECTION_VISIBILITY).jobSearchStatus;
 
-  return <VisibilityPill label={label} />;
+  return <VisibilityPill label={isJobAspirant && jobAspirantLabel ? jobAspirantLabel : label} />;
 }
 
 /**
@@ -587,15 +587,14 @@ export function JobSearchStatusField() {
           needs no rule of its own. The pill answers the first question anyone
           asks of a field about their own job hunt, and it has to be answered
           *beside* the question rather than under it: by the time it is read as a
-          footnote, the decision whether to answer honestly is already made.
-          Same mark the apply flow's step 2 puts on this same question, so a
-          stranger and a member see one promise rather than two. */}
+          footnote, the decision whether to answer honestly is already made. */}
       <div className={ff.labelWrapper}>
         <span className={`${ff.label} ${ff.required}`}>Job search status</span>
-        <SignUpStatusPill />
+        <SignUpStatusPill jobAspirantLabel="Shown on Candidates page" />
       </div>
       <JobSearchStatusInput
         isJobAspirant={isJobAspirant}
+        jobAspirantNote="The Candidates page isn’t public. Eligible founders, team leads, and recruiters at PL Portfolio teams can see your profile there."
         name="signup-job-search-status"
         value={value}
         onChange={onChange}

@@ -18,6 +18,8 @@ interface JobSearchStatusInputProps {
    * change under someone who picks "Not looking".
    */
   isJobAspirant: boolean;
+  /** Copy for a host that needs to explain the Candidates page audience. */
+  jobAspirantNote?: string;
   value: JobSearchStatus | null;
   onChange: (next: JobSearchStatus) => void;
   /**
@@ -58,6 +60,7 @@ interface JobSearchStatusInputProps {
  */
 export function JobSearchStatusInput({
   isJobAspirant,
+  jobAspirantNote = JOB_ASPIRANT_PURPOSE,
   value,
   onChange,
   name = 'job-search-status',
@@ -71,7 +74,7 @@ export function JobSearchStatusInput({
     <div className={s.statusRoot}>
       {/* The pill carries the audience; this line carries the purpose. It makes no promise about the reader's
           current team: the Candidates page has no such check (LAB-3776). */}
-      <p className={s.statusPrivacyNote}>{isJobAspirant ? JOB_ASPIRANT_PURPOSE : MEMBER_PURPOSE}</p>
+      <p className={s.statusPrivacyNote}>{isJobAspirant ? jobAspirantNote : MEMBER_PURPOSE}</p>
 
       <div className={s.statusOptions} role="radiogroup" aria-label="Job search status">
         {options.map((option) => (

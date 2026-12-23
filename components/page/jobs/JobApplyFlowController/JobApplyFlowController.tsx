@@ -504,6 +504,8 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
         <ProfileVisibilityAnnouncement
           memberUid={viewer.memberUid}
           candidate={viewer.candidate}
+          viewerState={viewer.viewer}
+          source={source}
           justSignedUp={signedUpHere}
           flowIsOpen={state.step !== 'idle'}
           onOpenProfile={() => flow.onUpdateProfile('candidates-modal')}

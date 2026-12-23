@@ -18,6 +18,9 @@ jest.mock('@/utils/uiFlags', () => ({ getUiFlag: jest.fn(), setUiFlag: jest.fn()
 jest.mock('@/components/page/jobs/JobApplyFlowDrawer/JobApplyFlowDrawer', () => ({ JobApplyFlowDrawer: () => null }));
 jest.mock('@/components/page/jobs/JobProfileDrawer/JobProfileDrawer', () => ({ JobProfileDrawer: () => null }));
 
+const mockCapture = jest.fn();
+jest.mock('posthog-js/react', () => ({ usePostHog: () => ({ capture: mockCapture }) }));
+
 const mockStoredCv = jest.fn();
 jest.mock('@/services/members/cv-import.service', () => ({
   ...jest.requireActual('@/services/members/cv-import.service'),
@@ -41,10 +44,15 @@ import { JobApplyFlowController } from '@/components/page/jobs/JobApplyFlowContr
 
 const FLAG = 'profile_visibility_announcement';
 const TITLE = 'How teams find your profile';
+const VIEWED = 'job-profile-visibility-modal-viewed';
+const DISMISSED = 'job-profile-visibility-modal-dismissed';
+const BOARD_EVENT = { viewer_state: 'profile-ready', source: 'job-board', entry: 'board-visit', has_cv: false };
 const CANDIDATE = { name: 'Ada Example', role: 'Protocol Engineer', imageUrl: null };
 const FLOW = { step: 'flow', at: 'profile', target: { role: { uid: 'r1' }, team: {}, teamId: 't1' } };
 
 let serverFlags: Record<string, true>;
+let memberIndex = 0;
+const memberUid = () => `m${memberIndex}`;
 const mockFetch = jest.fn();
 const onUpdateProfile = jest.fn();
 
@@ -63,7 +71,7 @@ const show = async (first: Host = {}) => {
     <QueryClientProvider client={client}>
       <JobApplyFlowController
         flow={{ state, onUpdateProfile } as never}
-        viewer={{ viewer: 'profile-ready', verdict: 'pending', memberUid: 'm1', candidate } as never}
+        viewer={{ viewer: 'profile-ready', verdict: 'pending', memberUid: memberUid(), candidate } as never}
         isLoggedIn
         userInfo={undefined}
         source={source as never}
@@ -87,6 +95,7 @@ const texts = (selector: string) => Array.from(dialog()!.querySelectorAll(select
 
 beforeEach(() => {
   jest.clearAllMocks();
+  memberIndex += 1;
   mockPathname = '/jobs';
   mockSearch = '';
   serverFlags = {};
@@ -102,7 +111,10 @@ beforeEach(() => {
   global.fetch = mockFetch as never;
   Cookies.set('authToken', '"token-1"');
   Cookies.set(SESSION_MARKER_COOKIE, '1');
-  useCurrentUserStore.setState({ currentUser: { uid: 'm1' } as never, isHydrated: true });
+  useCurrentUserStore.setState({
+    currentUser: { uid: memberUid(), email: 'ada@example.test', name: 'Ada Example' } as never,
+    isHydrated: true,
+  });
 });
 
 afterEach(() => {
@@ -145,14 +157,17 @@ describe('what it says', () => {
     mockStoredCv.mockReturnValue(new Promise(() => {}));
     await show();
     expect(dialog()).toBeNull();
+    expect(mockCapture).not.toHaveBeenCalled();
   });
 });
 
 describe('when it shows', () => {
   it('shows on the first visit to the board, and showing it is not seeing it', async () => {
-    await show();
+    const view = await show();
     expect(dialog()).toBeInTheDocument();
     expect(flagWrites()).toEqual([]);
+    await view.to({});
+    expect(mockCapture.mock.calls).toEqual([[VIEWED, BOARD_EVENT]]);
   });
 
   it('does not show to a member who saw it on another device', async () => {
@@ -186,6 +201,7 @@ describe('when it shows', () => {
     expect(dialog()).toBeNull();
     await view.to({ source });
     expect(dialog()).toBeInTheDocument();
+    expect(mockCapture.mock.calls).toEqual([[VIEWED, { ...BOARD_EVENT, source, entry: 'after-sign-up' }]]);
   });
 
   it.each([
@@ -217,6 +233,7 @@ describe('when it shows', () => {
     await show();
     expect(dialog()).toBeInTheDocument();
     expect(flagWrites()).toEqual([]);
+    expect(mockCapture.mock.calls).toEqual([[VIEWED, BOARD_EVENT]]);
   });
 
   it('steps aside for another dialog, still unseen', async () => {
@@ -230,21 +247,29 @@ describe('when it shows', () => {
     act(() => layer.remove());
     await settle();
     expect(dialog()).toBeInTheDocument();
+    expect(mockCapture.mock.calls).toEqual([[VIEWED, BOARD_EVENT]]);
   });
 });
 
 describe('closing it', () => {
-  it.each<[string, () => void]>([
-    ['Not now', () => fireEvent.click(button('Not now'))],
-    ['the X', () => fireEvent.click(button('Close'))],
-    ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' })],
-    ['the backdrop', () => fireEvent.click(document.querySelector('[data-modal]')!)],
-  ])('counts as seen, once, with %s', async (_, close) => {
+  it.each<[string, () => void, string]>([
+    ['Not now', () => fireEvent.click(button('Not now')), 'not-now'],
+    ['the X', () => fireEvent.click(button('Close')), 'close-button'],
+    ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' }), 'escape-or-backdrop'],
+    ['the backdrop', () => fireEvent.click(document.querySelector('[data-modal]')!), 'escape-or-backdrop'],
+  ])('counts as seen, once, with %s', async (_, close, dismiss_method) => {
     await show();
-    close();
+    act(() => {
+      close();
+      close();
+    });
     await settle();
     expect(flagWrites()).toEqual([{ [FLAG]: true }]);
     expect(onUpdateProfile).not.toHaveBeenCalled();
+    expect(mockCapture.mock.calls).toEqual([
+      [VIEWED, BOARD_EVENT],
+      [DISMISSED, { ...BOARD_EVENT, dismiss_method }],
+    ]);
   });
 
   it('opens the profile once from the button, also on a double click', async () => {
@@ -255,5 +280,6 @@ describe('closing it', () => {
     await settle();
     expect(onUpdateProfile.mock.calls).toEqual([['candidates-modal']]);
     expect(flagWrites()).toEqual([{ [FLAG]: true }]);
+    expect(mockCapture.mock.calls).toEqual([[VIEWED, BOARD_EVENT]]);
   });
 });

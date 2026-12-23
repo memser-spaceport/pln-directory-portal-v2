@@ -15,9 +15,11 @@ import rc from '@/components/page/demo-day/ActiveView/components/TeamsList/compo
 
 import s from './CandidatesAnnouncementModal.module.scss';
 
+export type AnnouncementCloseMethod = 'not-now' | 'close-button' | 'escape-or-backdrop';
+
 interface AnnouncementModalProps {
   isOpen: boolean;
-  onClose: () => void;
+  onClose: (method: AnnouncementCloseMethod) => void;
   /** Also tells this modal's layer apart from every other dialog: see `openDialogs`. */
   titleId: string;
   title: string;
@@ -84,7 +86,7 @@ export function AnnouncementModal({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={() => onClose('escape-or-backdrop')}
       lockScroll
       inertBackground
       instant={!!reduceMotion}
@@ -95,7 +97,7 @@ export function AnnouncementModal({
         <button
           type="button"
           className={clsx(rc.closeButton, s.close, closeClassName)}
-          onClick={onClose}
+          onClick={() => onClose('close-button')}
           aria-label="Close"
         >
           <CloseIcon />
@@ -114,7 +116,7 @@ export function AnnouncementModal({
         </div>
 
         <div className={clsx(rc.actions, s.actions)}>
-          <Button style="border" variant="primary" className={s.action} onClick={onClose}>
+          <Button style="border" variant="primary" className={s.action} onClick={() => onClose('not-now')}>
             Not now
           </Button>
           <Button style="fill" variant="primary" className={s.action} onClick={onAction}>

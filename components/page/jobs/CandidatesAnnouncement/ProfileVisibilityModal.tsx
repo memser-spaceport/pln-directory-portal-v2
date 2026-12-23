@@ -1,6 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
+import { useEffect } from 'react';
 
 import { Badge } from '@/components/common/Badge';
 import rc from '@/components/page/demo-day/ActiveView/components/TeamsList/components/ReferCompanyModal/ReferCompanyModal.module.scss';
@@ -9,7 +10,7 @@ import { CANDIDATES_VISIBILITY_SUMMARY } from '@/components/page/jobs/JobProfile
 import { useDefaultAvatar } from '@/hooks/useDefaultAvatar';
 import { profileActionLabel } from '@/services/members/hooks/useHasStoredCv';
 
-import { AnnouncementModal } from './AnnouncementModal';
+import { AnnouncementModal, type AnnouncementCloseMethod } from './AnnouncementModal';
 import { PROFILE_VISIBILITY_TITLE_ID } from './openDialogs';
 import { PREVIEW_PEOPLE } from './previewPeople';
 import s from './CandidatesAnnouncementModal.module.scss';
@@ -21,19 +22,27 @@ import v from './ProfileVisibilityModal.module.scss';
  */
 const SHOW_AI_SUMMARY_LINE: boolean = false;
 
+// Mount inside the portal so a pending chunk or an unopened dialog cannot count as a view.
+function ModalImpression({ onShow }: { onShow: () => void }) {
+  useEffect(onShow, [onShow]);
+  return null;
+}
+
 /** "How teams find your profile" (LAB-3747), ported from the job-board prototype. */
 export function ProfileVisibilityModal({
   isOpen,
   candidate,
   hasCv,
   onClose,
+  onShow,
   onOpenProfile,
 }: {
   isOpen: boolean;
   candidate: ListedCandidate;
   /** `null` when we could not find out: then nothing here says whether there is a CV. */
   hasCv: boolean | null;
-  onClose: () => void;
+  onClose: (method: AnnouncementCloseMethod) => void;
+  onShow: () => void;
   onOpenProfile: () => void;
 }) {
   const defaultAvatar = useDefaultAvatar(candidate.name);
@@ -96,6 +105,7 @@ export function ProfileVisibilityModal({
         </div>
       }
     >
+      {isOpen && <ModalImpression onShow={onShow} />}
       <p className={rc.desc}>{CANDIDATES_VISIBILITY_SUMMARY}</p>
       <ol className={v.steps}>
         {steps.map((step, index) => (

@@ -27,6 +27,7 @@ import { TopicPills } from './TopicPills';
 import { useContactSupport } from './hooks/useContactSupport';
 
 import s from './ContactSupport.module.scss';
+import { stripLoginParamsFromUrl } from '@/utils/stripLoginParamsFromEvent';
 
 const MESSAGE_TOOLBAR: (string | Record<string, unknown>)[][] = [
   [{ header: [1, 2, 3, false] }],
@@ -168,7 +169,8 @@ export function ContactSupport(props: Props) {
           ...metadata,
           logged: !isEmpty(userInfo),
           uid: userInfo?.uid || '',
-          page: window.location.toString(),
+          // Without link tokens: the email stop pages carry one that acts for the member.
+          page: stripLoginParamsFromUrl(window.location.toString()),
         },
       },
       {

@@ -36,7 +36,7 @@ function words(link: CalendarEmailsLink, done: Change | null): { title: string; 
     if (done === 'resume')
       return {
         title: `Emails from ${name} are back on`,
-        text: `We’ll send emails about ${from}’s new events and changes${to} again.`,
+        text: `We’ll email ${link.email || 'you'} about new events and changes in ${from} again.`,
         button: 'Stop these emails',
       };
     return emailsOn(link)

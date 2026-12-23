@@ -120,7 +120,7 @@ describe('Calendar email unsubscribe page (LAB-3751 v2)', () => {
       fireEvent.click(button('Turn them back on'));
       expect(await screen.findByRole('heading', { name: 'Emails from Neurotech are back on' })).toBeInTheDocument();
       expect(textOf()).toBe(
-        'We’ll send emails about the Neurotech calendar’s new events and changes to alex@example.com again.',
+        'We’ll email alex@example.com about new events and changes in the Neurotech calendar again.',
       );
 
       fetchMock.mockResolvedValueOnce(answer(calendarLink({ frequency: 'OFF' })));
@@ -192,6 +192,14 @@ describe('Calendar email unsubscribe page (LAB-3751 v2)', () => {
       expect(screen.getByRole('link', { name: 'Change how often' })).toBeInTheDocument();
       await act(async () => {});
       expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('resumed with no email from the API: "We’ll email you"', async () => {
+      open(ok(calendarLink({ email: '', frequency: 'OFF' })));
+      fetchMock.mockResolvedValueOnce(answer(calendarLink({ email: null as never, frequency: 'WEEKLY' })));
+      fireEvent.click(button('Turn them back on'));
+      await screen.findByRole('heading', { name: 'Emails from Neurotech are back on' });
+      expect(textOf()).toBe('We’ll email you about new events and changes in the Neurotech calendar again.');
     });
 
     it('with no email from the API, no "to …"', async () => {

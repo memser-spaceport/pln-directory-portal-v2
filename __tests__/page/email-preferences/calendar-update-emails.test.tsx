@@ -163,6 +163,8 @@ describe('Event Calendars card (LAB-3751 v2)', () => {
     expect(valueOf('Emails from Neurotech')).toBe('As it happens');
     expect(valueOf('Emails from Founders Europe')).toBe('Off');
     expect(rows[2].querySelector('svg')).not.toBeNull();
+    // A name cut after two lines can still be read in full.
+    expect(within(rows[0]).getByText('Lisbon AI')).toHaveAttribute('title', 'Lisbon AI');
   });
 
   it('does not list a calendar the API sends without a name (the member may no longer see it)', async () => {
@@ -434,5 +436,32 @@ describe('Event Calendars card: saves that overlap', () => {
     await out[1].settle();
     await waitFor(() => expect(valueOf('Emails from Berlin')).toBe('As it happens'));
     expect(valueOf('Emails from Lisbon')).toBe('Weekly');
+  });
+});
+
+describe('"For all calendars" option (design check S3)', () => {
+  it('passes react-select’s ref and props on, so it is an option to screen readers and follows the mouse', () => {
+    const { OptionWithDescription } = jest.requireActual(
+      '@/components/page/email-preferences/components/CalendarUpdateEmails/CalendarUpdateEmails',
+    );
+    const ref = jest.fn();
+    const onClick = jest.fn();
+    const onMouseMove = jest.fn();
+    render(
+      <OptionWithDescription
+        data={{ value: 'WEEKLY', label: 'Weekly', description: 'Every Monday morning.' }}
+        innerRef={ref}
+        innerProps={{ id: 'opt-1', role: 'option', 'aria-selected': true, onClick, onMouseMove }}
+        isFocused
+      />,
+    );
+    const option = screen.getByRole('option', { name: /Weekly/ });
+    expect(option).toHaveAttribute('id', 'opt-1');
+    expect(ref).toHaveBeenCalledWith(option);
+    fireEvent.mouseMove(option);
+    fireEvent.click(option);
+    expect(onMouseMove).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(option).toHaveTextContent('WeeklyEvery Monday morning.');
   });
 });

@@ -23,14 +23,17 @@ import {
 import { useUpdateCalendarUpdateEmailsSetting } from '@/services/members/hooks/useUpdateCalendarUpdateEmailsSetting';
 import { useSettingsAnalytics } from '@/analytics/settings.analytics';
 
-const Select = dynamic(() => import('react-select'), {
-  ssr: false,
-  loading: () => (
+const loadingAt = (height: number) => {
+  const Loading = () => (
     <div style={{ width: '100%' }}>
-      <Skeleton height={44} width="100%" />
+      <Skeleton height={height} width="100%" />
     </div>
-  ),
-});
+  );
+  return Loading;
+};
+// The same react-select, with a loading box as high as each select: 52 px for all calendars, 40 px for a row.
+const Select = dynamic(() => import('react-select'), { ssr: false, loading: loadingAt(52) });
+const RowSelect = dynamic(() => import('react-select'), { ssr: false, loading: loadingAt(40) });
 
 type Option = { value: CalendarEmailFrequency | 'MIXED'; label: string; description?: string };
 
@@ -77,10 +80,17 @@ function Mark({ row }: { row: CalendarEmailRow }) {
   );
 }
 
-const OptionWithDescription = (props: { data: unknown; selectOption: (o: unknown) => void; isFocused?: boolean }) => {
+/** "For all calendars" option with its line. Passes react-select's ref and props on (role, id, click, mouse move). */
+export const OptionWithDescription = (props: {
+  data: unknown;
+  innerRef?: React.Ref<HTMLDivElement>;
+  innerProps?: React.HTMLAttributes<HTMLDivElement>;
+  isFocused?: boolean;
+}) => {
+  const { innerRef, innerProps, isFocused } = props;
   const data = props.data as Option;
   return (
-    <div onClick={() => props.selectOption(data)} className={clsx(s.option, props.isFocused && s.optionFocused)}>
+    <div ref={innerRef} {...innerProps} className={clsx(s.option, isFocused && s.optionFocused)}>
       <div className={s.optionLabel}>{data.label}</div>
       {data.description && <div className={s.optionDesc}>{data.description}</div>}
     </div>
@@ -163,7 +173,7 @@ export const CalendarUpdateEmails = ({ userInfo }: { userInfo: IUserInfo }) => {
                   options={FREQUENCY_OPTIONS}
                   value={all === 'MIXED' ? MIXED : optionOf(all)}
                   onChange={(o: unknown) => handleAll(o as Option)}
-                  styles={emailSelectStyles()}
+                  styles={emailSelectStyles('all')}
                   components={{ Option: OptionWithDescription as never }}
                 />
                 {all === 'MIXED' && <div className={s.desc}>Your calendars have different settings.</div>}
@@ -173,19 +183,21 @@ export const CalendarUpdateEmails = ({ userInfo }: { userInfo: IUserInfo }) => {
                       <div className={c.name}>
                         <Mark row={row} />
                         <div className={c.nameText}>
-                          <span className={c.title}>{rowName(row)}</span>
+                          <span className={c.title} title={rowName(row)}>
+                            {rowName(row)}
+                          </span>
                           <span className={c.kind}>{KIND_LABEL(row)}</span>
                         </div>
                       </div>
                       <div className={c.select}>
-                        <Select
+                        <RowSelect
                           aria-label={`Emails from ${rowName(row)}`}
                           menuPlacement="auto"
                           isSearchable={false}
                           options={ROW_OPTIONS}
                           value={ROW_OPTIONS.find((o) => o.value === row.frequency)}
                           onChange={(o: unknown) => handleRow(row, o as Option)}
-                          styles={emailSelectStyles(true)}
+                          styles={emailSelectStyles('row')}
                         />
                       </div>
                     </li>

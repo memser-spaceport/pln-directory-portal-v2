@@ -639,7 +639,7 @@ The page SHALL send `member-viewers-page-viewed` once per load (`memberUid`, `vi
 
 ### Requirement: Profiles and teams a visitor might like
 
-A member profile SHALL show "Profiles you might like" and a team profile "Teams you might like" (LAB-3731): up to three rows, in the order `GET /v1/members/:uid/suggestions` or `GET /v1/teams/:uid/suggestions` gives them. The page SHALL read the list on the server without a token, so signed-in and signed-out visitors see the same rows and the links are in the first HTML response. A row SHALL have an image, the name, and a subtitle of at most two lines, left out when it is empty. The name SHALL be a link to `/members/<uid>` or `/teams/<uid>` that opens in the same tab. A member's image is round, with the default avatar when there is none; a team without a logo SHALL show its initials.
+A member profile SHALL show "Similar member profiles" and a team profile "Teams you might like" (LAB-3731): up to three rows, in the order `GET /v1/members/:uid/suggestions` or `GET /v1/teams/:uid/suggestions` gives them. The page SHALL read the list on the server without a token, so signed-in and signed-out visitors see the same rows and the links are in the first HTML response. A row SHALL have an image, the name, and a subtitle of at most two lines, left out when it is empty. The name SHALL be a link to `/members/<uid>` or `/teams/<uid>` that opens in the same tab. A member's image is round, with the default avatar when there is none; a team without a logo SHALL show its initials.
 
 #### Scenario: Suggestions without JavaScript
 
@@ -652,6 +652,12 @@ A member profile SHALL show "Profiles you might like" and a team profile "Teams 
 - **GIVEN** a member with three suggested members
 - **WHEN** a signed-in member opens that profile
 - **THEN** they see the same three rows as a signed-out visitor
+
+#### Scenario: Card titles (LAB-3788)
+
+- **WHEN** a visitor opens a member profile with suggestions, below 960px or at 960px and wider
+- **THEN** the card title and its accessible name are "Similar member profiles"
+- **AND** a team profile still shows "Teams you might like"
 
 ### Requirement: No suggestions, no card
 

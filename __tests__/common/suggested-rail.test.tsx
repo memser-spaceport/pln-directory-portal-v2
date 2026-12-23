@@ -1,4 +1,4 @@
-/** LAB-3731: "Profiles you might like" and "Teams you might like". */
+/** LAB-3731: "Similar member profiles" and "Teams you might like". */
 import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -67,7 +67,7 @@ beforeEach(() => {
 
 describe('rows', () => {
   it.each([
-    ['member', 'Profiles you might like', '/members/'],
+    ['member', 'Similar member profiles', '/members/'],
     ['team', 'Teams you might like', '/teams/'],
   ] as const)('%s: titled, in the given order, each name a same-tab link to the profile', (kind, title, path) => {
     renderRail(kind);

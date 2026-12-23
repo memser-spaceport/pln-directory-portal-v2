@@ -76,7 +76,7 @@ interface MemberDetailsPageProps {
   serverMember?: ServerMemberResult;
   /** The member's past events as a signed-out visitor sees them, from the server (LAB-3217, design D5). */
   serverMemberEvents?: MemberEvents | null;
-  /** "Profiles you might like", from the server for every viewer (LAB-3731). Empty hides the card. */
+  /** "Similar member profiles", from the server for every viewer (LAB-3731). Empty hides the card. */
   suggestedMembers?: SuggestedItem[];
 }
 
@@ -403,7 +403,7 @@ const MemberDetails = ({
         {/* The phone copy of the rail's card. Both copies are in the server HTML and CSS shows one of them, so neither
             width shifts after hydration. */}
         {hasSuggestions && (
-          <ProfileSection name="Profiles you might like" className={styles.suggestionsMobile}>
+          <ProfileSection name="Similar member profiles" className={styles.suggestionsMobile}>
             <SuggestedRail kind="member" items={suggestedMembers} />
           </ProfileSection>
         )}

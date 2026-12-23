@@ -159,7 +159,7 @@ describe('the Events section’s past events (LAB-3217, design D5)', () => {
   });
 });
 
-describe('"Profiles you might like" (LAB-3731)', () => {
+describe('"Similar member profiles" (LAB-3731)', () => {
   const SUGGESTED = [{ uid: 'member-2', name: 'Bo', image: null, subtitle: 'CTO · Acme' }];
 
   it.each([

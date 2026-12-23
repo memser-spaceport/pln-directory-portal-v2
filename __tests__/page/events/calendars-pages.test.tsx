@@ -74,9 +74,11 @@ jest.mock('@/components/core/ToastContainer', () => ({ toast: { success: jest.fn
 const memberEmails = {
   setting: undefined as undefined | { calendarUpdateEmailsEnabled: boolean; calendars: [] },
   uids: [] as (string | null | undefined)[],
+  // The uids it was asked to read for (enabled calls only).
 };
 jest.mock('@/services/members/hooks/useGetCalendarUpdateEmailsSetting', () => ({
-  useGetCalendarUpdateEmailsSetting: (uid: string | null | undefined) => {
+  useGetCalendarUpdateEmailsSetting: (uid: string | null | undefined, enabled = true) => {
+    if (!enabled) return { data: undefined };
     memberEmails.uids.push(uid);
     return { data: memberEmails.setting };
   },
@@ -419,6 +421,27 @@ describe('Calendars page, notifications and calendar emails on (LAB-3751 v2)', (
         'Subscribers get notified when this calendar adds an event or an event in it changes, and get a weekly email with them.',
       ),
     ).toBeInTheDocument();
+  });
+});
+
+describe('the switch flips while the page is open (LAB-3751 review G)', () => {
+  it('keeps the page below mounted, so its state survives', () => {
+    const Child = () => {
+      const [n, setN] = React.useState(0);
+      return <button onClick={() => setN(n + 1)}>state {n}</button>;
+    };
+    const ui = (on: boolean) => (
+      <CalendarNotificationsProvider value={{ inApp: on, email: on }}>
+        <Child />
+      </CalendarNotificationsProvider>
+    );
+    const { rerender } = render(ui(true));
+    fireEvent.click(screen.getByRole('button'));
+    expect(screen.getByRole('button').textContent).toBe('state 1');
+    rerender(ui(false));
+    expect(screen.getByRole('button').textContent).toBe('state 1');
+    rerender(ui(true));
+    expect(screen.getByRole('button').textContent).toBe('state 1');
   });
 });
 

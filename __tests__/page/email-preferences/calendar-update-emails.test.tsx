@@ -334,3 +334,105 @@ describe('applyCalendarEmailsChange (the value shown while a save is out)', () =
     expect(next.calendarUpdateEmailsEnabled).toBe(false);
   });
 });
+
+// Review probes D, E, F (LAB-3751): saves that overlap. A server whose PUTs we settle by hand, in any order.
+describe('Event Calendars card: saves that overlap', () => {
+  const two = (a: string, b: string): CalendarUpdateEmailsSetting => ({
+    memberUid: 'member-1',
+    calendarUpdateEmailsEnabled: true,
+    calendars: [
+      { kind: 'CITY', value: 'Lisbon', name: 'Lisbon', own: false, frequency: a as CalendarEmailRow['frequency'] },
+      { kind: 'CITY', value: 'Berlin', name: 'Berlin', own: false, frequency: b as CalendarEmailRow['frequency'] },
+    ],
+  });
+
+  function slowServer(state: CalendarUpdateEmailsSetting) {
+    const out: { body: { calendars?: CalendarEmailRow[] }; settle: (ok?: boolean) => Promise<void> }[] = [];
+    mockCustomFetch.mockReset();
+    mockCustomFetch.mockImplementation((_url: string, init: RequestInit) => {
+      if (init.method === 'GET') return Promise.resolve(jsonResponse(200, structuredCopy(state)));
+      const body = JSON.parse(String(init.body));
+      return new Promise<Response>((resolve) => {
+        out.push({
+          body,
+          settle: async (ok = true) => {
+            if (ok)
+              for (const c of body.calendars ?? [])
+                state.calendars.find((r) => r.value === c.value)!.frequency = c.frequency;
+            await act(async () => {
+              resolve(jsonResponse(ok ? 200 : 500, structuredCopy(state)));
+            });
+            await act(async () => {});
+          },
+        });
+      });
+    });
+    return out;
+  }
+  const structuredCopy = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
+
+  beforeEach(() => mockToastError.mockReset());
+
+  it('D: when one save settles while another is out, the other row keeps its new value', async () => {
+    const out = slowServer(two('WEEKLY', 'WEEKLY'));
+    renderCard();
+    await loaded();
+    const getsAtLoad = gets().length;
+    choose('Emails from Lisbon', 'Off');
+    choose('Emails from Berlin', 'As it happens');
+    await waitFor(() => expect(valueOf('Emails from Berlin')).toBe('As it happens'));
+    await waitFor(() => expect(out).toHaveLength(1));
+    await out[0].settle();
+    await waitFor(() => expect(out).toHaveLength(2));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(gets().length).toBe(getsAtLoad);
+    expect(valueOf('Emails from Lisbon')).toBe('Off');
+    expect(valueOf('Emails from Berlin')).toBe('As it happens');
+    await out[1].settle();
+    // One read after the last save, not one per save.
+    await waitFor(() => expect(gets().length).toBe(getsAtLoad + 1));
+    expect(valueOf('Emails from Lisbon')).toBe('Off');
+    expect(valueOf('Emails from Berlin')).toBe('As it happens');
+  });
+
+  it('E: two picks on one row are sent one after the other, so the last pick is what stays', async () => {
+    const out = slowServer(two('WEEKLY', 'WEEKLY'));
+    renderCard();
+    await loaded();
+    choose('Emails from Lisbon', 'As it happens');
+    await waitFor(() => expect(valueOf('Emails from Lisbon')).toBe('As it happens'));
+    choose('Emails from Lisbon', 'Off');
+    await waitFor(() => expect(valueOf('Emails from Lisbon')).toBe('Off'));
+    // The second PUT waits for the first.
+    await waitFor(() => expect(out).toHaveLength(1));
+    await act(async () => {});
+    expect(out).toHaveLength(1);
+    expect(out[0].body).toEqual({ calendars: [{ kind: 'CITY', value: 'Lisbon', frequency: 'INSTANT' }] });
+    await out[0].settle();
+    await waitFor(() => expect(out).toHaveLength(2));
+    expect(out[1].body).toEqual({ calendars: [{ kind: 'CITY', value: 'Lisbon', frequency: 'OFF' }] });
+    await out[1].settle();
+    await waitFor(() => expect(valueOf('Emails from Lisbon')).toBe('Off'));
+  });
+
+  it('F: a failed save puts back only its own row; the other row keeps its new value', async () => {
+    const out = slowServer(two('WEEKLY', 'WEEKLY'));
+    renderCard();
+    await loaded();
+    choose('Emails from Lisbon', 'Off');
+    choose('Emails from Berlin', 'As it happens');
+    await waitFor(() => expect(valueOf('Emails from Berlin')).toBe('As it happens'));
+    await waitFor(() => expect(out).toHaveLength(1));
+    const getsBefore = gets().length;
+    await out[0].settle(false);
+    expect(mockToastError).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(valueOf('Emails from Lisbon')).toBe('Weekly'));
+    expect(valueOf('Emails from Berlin')).toBe('As it happens');
+    await waitFor(() => expect(out).toHaveLength(2));
+    // No read while Berlin's save is out: it would show the server's Weekly for Berlin.
+    expect(gets().length).toBe(getsBefore);
+    await out[1].settle();
+    await waitFor(() => expect(valueOf('Emails from Berlin')).toBe('As it happens'));
+    expect(valueOf('Emails from Lisbon')).toBe('Weekly');
+  });
+});

@@ -30,7 +30,7 @@ The answer changes words, the bell and the intro, not the look: the Calendars pa
 
 While calendars email (LAB-3751), the texts that promise notices SHALL also promise the weekly email, in the words of `calendarTexts` in `services/events/calendars.ts` (the page line below, for one), and the intro's "Subscribe to get notified" step SHALL end with "You’ll also get a weekly email, and events coming up soon right away." While they do not, no text SHALL mention an email, and the texts for calendars that do not notify SHALL keep "You won't get emails".
 
-The "You're subscribed" toast SHALL drop the email part once the member's own setting has loaded with all event emails off (see "Event Calendars in email preferences" in the settings spec); the other texts SHALL follow the switch alone. The member's setting SHALL be read only while calendars email.
+The "You're subscribed" toast SHALL drop the email part once the member's own setting has loaded with all event emails off (see "Event Calendars in email preferences" in the settings spec); the other texts SHALL follow the switch alone. The member's setting SHALL be read only while calendars email, and a change of the switch SHALL change words only, never remount the page.
 
 #### Scenario: Switched on
 

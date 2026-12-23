@@ -3,6 +3,7 @@ import { customFetch } from '@/utils/fetch-wrapper';
 import { toast } from '@/components/core/ToastContainer';
 import {
   applyCalendarEmailsChange,
+  CalendarEmailRow,
   CalendarUpdateEmailsChange,
   CalendarUpdateEmailsSetting,
   calendarUpdateEmailsKey,
@@ -37,11 +38,42 @@ async function mutation({ uid, change }: MutationParams) {
   return (await response.json()) as CalendarUpdateEmailsSetting;
 }
 
-/** Saves a change to the member's calendar update emails (LAB-3751): shown at once, put back with a toast on failure. */
+const SAVE_KEY = ['calendar-update-emails-save'] as const;
+
+/**
+ * The setting with what `change` touched put back as it was in `before`, and everything else as it is now: a failed
+ * save must not undo a later choice that is still being saved.
+ */
+export function revertCalendarEmailsChange(
+  now: CalendarUpdateEmailsSetting,
+  before: CalendarUpdateEmailsSetting,
+  change: CalendarUpdateEmailsChange,
+): CalendarUpdateEmailsSetting {
+  const touched = (row: CalendarEmailRow) =>
+    change.all !== undefined || !!change.calendars?.some((c) => c.kind === row.kind && c.value === row.value);
+  const was = (row: CalendarEmailRow) => before.calendars.find((r) => r.kind === row.kind && r.value === row.value);
+  const switchTouched =
+    change.calendarUpdateEmailsEnabled !== undefined || change.all === 'WEEKLY' || change.all === 'INSTANT';
+  return {
+    ...now,
+    calendarUpdateEmailsEnabled: switchTouched ? before.calendarUpdateEmailsEnabled : now.calendarUpdateEmailsEnabled,
+    calendars: now.calendars.map((row) =>
+      touched(row) ? { ...row, frequency: was(row)?.frequency ?? row.frequency } : row,
+    ),
+  };
+}
+
+/**
+ * Saves a change to the member's calendar update emails (LAB-3751): shown at once, put back with a toast on failure.
+ * The saves run one at a time in the order chosen (one scope), so the last choice is the one that stays; the setting is
+ * read again only after the last of them, so a finished save never shows an older value over one still being saved.
+ */
 export function useUpdateCalendarUpdateEmailsSetting() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: SAVE_KEY,
+    scope: { id: 'calendar-update-emails' },
     mutationFn: mutation,
     onMutate: async ({ uid, change }: MutationParams) => {
       const queryKey = calendarUpdateEmailsKey(uid);
@@ -55,14 +87,25 @@ export function useUpdateCalendarUpdateEmailsSetting() {
 
       return { prev };
     },
-    onError: (_error, { uid }, context) => {
-      if (context?.prev) {
-        queryClient.setQueryData(calendarUpdateEmailsKey(uid), context.prev);
+    onError: (_error, { uid, change }, context) => {
+      const queryKey = calendarUpdateEmailsKey(uid);
+      const now = queryClient.getQueryData<CalendarUpdateEmailsSetting | null>(queryKey);
+      if (context?.prev && now) {
+        queryClient.setQueryData(queryKey, revertCalendarEmailsChange(now, context.prev, change));
       }
       toast.error(CALENDAR_UPDATE_EMAILS_SAVE_ERROR);
     },
-    onSettled: (_data, _error, { uid }) => {
-      queryClient.invalidateQueries({ queryKey: calendarUpdateEmailsKey(uid) });
+    onSettled: (_data, _error, variables) => {
+      // Read again only when no other save is left. Count the others by their variables: a failed save is already
+      // out of the running count here, a successful one is not.
+      const others = queryClient.isMutating({
+        mutationKey: SAVE_KEY,
+        predicate: (m) => m.state.variables !== variables,
+      });
+      const { uid } = variables;
+      if (others === 0) {
+        queryClient.invalidateQueries({ queryKey: calendarUpdateEmailsKey(uid) });
+      }
     },
   });
 }

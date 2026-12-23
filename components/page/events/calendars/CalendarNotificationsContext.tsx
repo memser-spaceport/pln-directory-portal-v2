@@ -16,12 +16,15 @@ const CalendarNotificationsContext = createContext<CalendarNotifications>({ inAp
 /** The signed-in member turned all event emails off (LAB-3751): known only once their setting has loaded. */
 const MemberEmailsOffContext = createContext(false);
 
-/** Reads the member's own event emails setting; mounted only while calendars notify and email. */
-function MemberEmailsOff({ children }: { children: ReactNode }) {
+/**
+ * Reads the member's own event emails setting, only while calendars notify and email (`enabled`). Always rendered, so
+ * a switch that flips on a refresh changes words only and never remounts the page below.
+ */
+function MemberEmailsOff({ enabled, children }: { enabled: boolean; children: ReactNode }) {
   const uid = useCurrentUserStore((state) => state.currentUser?.uid ?? null);
-  const { data } = useGetCalendarUpdateEmailsSetting(uid);
+  const { data } = useGetCalendarUpdateEmailsSetting(uid, enabled);
   return (
-    <MemberEmailsOffContext.Provider value={data?.calendarUpdateEmailsEnabled === false}>
+    <MemberEmailsOffContext.Provider value={enabled && data?.calendarUpdateEmailsEnabled === false}>
       {children}
     </MemberEmailsOffContext.Provider>
   );
@@ -36,7 +39,7 @@ export function CalendarNotificationsProvider({
 }) {
   return (
     <CalendarNotificationsContext.Provider value={value}>
-      {value.inApp && value.email ? <MemberEmailsOff>{children}</MemberEmailsOff> : children}
+      <MemberEmailsOff enabled={value.inApp && value.email}>{children}</MemberEmailsOff>
     </CalendarNotificationsContext.Provider>
   );
 }

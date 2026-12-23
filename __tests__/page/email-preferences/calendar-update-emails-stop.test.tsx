@@ -157,6 +157,33 @@ describe('Calendar email unsubscribe page (LAB-3751 v2)', () => {
       expect(textOf()).toMatch(/^We turned off emails from this calendar to alex@example.com\./);
     });
 
+    it.each([
+      ['Weekly', 'WEEKLY', 'Neurotech'],
+      ['Off', 'OFF', 'Neurotech'],
+      ['Off, no name', 'OFF', null],
+    ] as const)(
+      'all event emails off (%s): says so, promises nothing, links to the settings card',
+      async (_name, frequency, calendarName) => {
+        open(ok(calendarLink({ calendarUpdateEmailsEnabled: false, frequency, calendarName })));
+        expect(heading('All your event emails are off')).toBeInTheDocument();
+        expect(textOf()).toBe(
+          `You turned off all emails about your calendars, so ${calendarName ?? 'this calendar'} doesn’t email you either. Turn event emails back on in your email settings to get them again.`,
+        );
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Turn on event emails' })).toHaveAttribute(
+          'href',
+          '/settings/email#event-calendars',
+        );
+        await act(async () => {});
+        expect(fetchMock).not.toHaveBeenCalled();
+      },
+    );
+
+    it('a calendar the member no longer follows, while all event emails are off: still says it is not followed', () => {
+      open(ok(calendarLink({ calendarName: null, frequency: null, calendarUpdateEmailsEnabled: false })));
+      expect(heading('You don’t get emails from this calendar')).toBeInTheDocument();
+    });
+
     it('a calendar the member no longer follows: says so, with no button', async () => {
       open(ok(calendarLink({ calendarName: null, frequency: null })));
       expect(heading('You don’t get emails from this calendar')).toBeInTheDocument();
@@ -220,12 +247,30 @@ describe('Calendar email unsubscribe page (LAB-3751 v2)', () => {
       );
     });
 
-    it('a failed read: "Something went wrong", and Try again reads the page again', () => {
+    it('a failed read: "Something went wrong", and Try again reads the link again and shows the page', async () => {
       open({ ok: false, reason: 'failed' });
       expect(heading(FAILED_TITLE)).toBeInTheDocument();
+      fetchMock.mockResolvedValueOnce(answer(calendarLink()));
       fireEvent.click(button('Try again'));
-      expect(mockRefresh).toHaveBeenCalledTimes(1);
-      expect(fetchMock).not.toHaveBeenCalled();
+      expect(await screen.findByRole('heading', { name: 'Stop emails from Neurotech?' })).toBeInTheDocument();
+      expect(calls()).toEqual([
+        { path: '/v1/calendar-update-emails/read', method: 'POST', body: { token: 'tok-123' } },
+      ]);
+      // The read changed nothing; the press still stops.
+      fetchMock.mockResolvedValueOnce(answer(calendarLink({ frequency: 'OFF' })));
+      fireEvent.click(button('Unsubscribe from Neurotech'));
+      expect(
+        await screen.findByRole('heading', { name: 'You won’t get emails from Neurotech anymore' }),
+      ).toBeInTheDocument();
+    });
+
+    it('a failed read that fails again stays on "Something went wrong"', async () => {
+      open({ ok: false, reason: 'failed' });
+      fetchMock.mockResolvedValueOnce(jsonResponse(503, {}));
+      fireEvent.click(button('Try again'));
+      await act(async () => {});
+      expect(heading(FAILED_TITLE)).toBeInTheDocument();
+      expect(button('Try again')).toBeEnabled();
     });
 
     it.each([

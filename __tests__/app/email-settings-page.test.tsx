@@ -53,6 +53,11 @@ describe('Email settings page: Calendar updates switch (LAB-3751)', () => {
     expect((await formProps()).calendarUpdateEmails).toBe(false);
   });
 
+  it('does not offer it for the email switch alone (the calendar pages then say no emails come)', async () => {
+    mockSwitch.mockResolvedValue({ inApp: false, email: true });
+    expect((await formProps()).calendarUpdateEmails).toBe(false);
+  });
+
   it('does not offer it while both are off', async () => {
     mockSwitch.mockResolvedValue({ inApp: false, email: false });
     expect((await formProps()).calendarUpdateEmails).toBe(false);

@@ -51,7 +51,7 @@ async function RecommendationsPage(props: { searchParams: Promise<any> }) {
       },
     }),
     getMemberInfo(userInfo.uid, authToken),
-    // The Calendar updates switch shows only while the daily calendar emails go out (LAB-3751).
+    // The Event Calendars card shows only while calendars email: inApp and email both on (LAB-3751).
     readCalendarNotifications(),
   ]);
 
@@ -91,7 +91,7 @@ async function RecommendationsPage(props: { searchParams: Promise<any> }) {
                 demoDaySubscription,
                 memberInfo,
               }}
-              calendarUpdateEmails={calendarNotifications.email}
+              calendarUpdateEmails={calendarNotifications.inApp && calendarNotifications.email}
             />
           </div>
         </div>

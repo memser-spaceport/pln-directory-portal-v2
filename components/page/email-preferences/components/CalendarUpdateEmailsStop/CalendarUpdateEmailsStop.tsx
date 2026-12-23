@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/page/email-preferences/components/ActivationEmailsStop/ActivationEmailsStop';
@@ -9,6 +8,7 @@ import s from '@/components/page/email-preferences/components/ActivationEmailsSt
 import {
   calendarEmailsLink,
   CalendarEmailsLink,
+  CalendarEmailsLinkAction,
   CalendarEmailsLinkResult,
 } from '@/services/members/calendar-update-emails.service';
 
@@ -89,24 +89,23 @@ export function CalendarUpdateEmailsStop({
   token: string | null;
   initial: CalendarEmailsLinkResult;
 }) {
-  const router = useRouter();
   const [link, setLink] = useState<CalendarEmailsLinkResult>(initial);
   const [done, setDone] = useState<Change | null>(null);
   const [busy, setBusy] = useState(false);
-  // The press a failed call's "Try again" repeats; null for a failed read.
-  const [failedChange, setFailedChange] = useState<Change | null>(null);
+  // What a failed call's "Try again" repeats: the press, or the read when the page could not read the link.
+  const [failed, setFailed] = useState<CalendarEmailsLinkAction>('read');
 
-  const run = (change: Change) => {
+  const run = (action: CalendarEmailsLinkAction) => {
     if (!token || busy) return;
     setBusy(true);
-    calendarEmailsLink(change, token).then((result) => {
+    calendarEmailsLink(action, token).then((result) => {
       setBusy(false);
       setLink(result);
       if (result.ok) {
-        setDone(change);
-        setFailedChange(null);
+        // A read changes nothing, so the page asks again; a press shows what it did.
+        if (action !== 'read') setDone(action);
       } else {
-        setFailedChange(change);
+        setFailed(action);
       }
     });
   };
@@ -135,14 +134,28 @@ export function CalendarUpdateEmailsStop({
   if (!link.ok) {
     return (
       <Card title="Something went wrong">
-        <Button
-          className={s.button}
-          disabled={busy}
-          aria-busy={busy}
-          onClick={() => (failedChange ? run(failedChange) : router.refresh())}
-        >
+        <Button className={s.button} disabled={busy} aria-busy={busy} onClick={() => run(failed)}>
           Try again
         </Button>
+      </Card>
+    );
+  }
+
+  // A calendar link while all event emails are off: this calendar sends nothing either, and its stop or resume would
+  // not change that (a calendar resume leaves the member-wide switch off). Say so and point to the settings card.
+  if (link.link.scope === 'calendar' && link.link.frequency !== null && !link.link.calendarUpdateEmailsEnabled) {
+    const name = link.link.calendarName ?? 'this calendar';
+    return (
+      <Card
+        title="All your event emails are off"
+        text={`You turned off all emails about your calendars, so ${name} doesn’t email you either. Turn event emails back on in your email settings to get them again.`}
+      >
+        <Link href={EVENT_CALENDARS_SETTINGS_HREF} className={s.link}>
+          Turn on event emails
+        </Link>
+        <Link href="/settings/email" className={s.link}>
+          Manage all email preferences
+        </Link>
       </Card>
     );
   }

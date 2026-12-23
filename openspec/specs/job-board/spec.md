@@ -1157,6 +1157,10 @@ The app SHALL show the modal "How teams find your profile" once to a Job Aspiran
 
 Not now, the ✕, Escape and a click on the backdrop SHALL close it and set the flag once. The other button SHALL do the same and open the profile drawer. The labels SHALL follow the banner's; the second step SHALL read "Add your CV" only when the member has no stored CV, and "Add more details" otherwise. The modal SHALL NOT mention an AI summary while summaries are not on for everyone.
 
+For LAB-3796, the app SHALL send `job-profile-visibility-modal-viewed` after the modal mounts in the document. Send it at most once per member per page load, even if the modal reopens or the controller remounts. The app SHALL send `job-profile-visibility-modal-dismissed` only when the member dismisses a modal that they saw and the seen guard accepts that action. A temporary close and the profile button SHALL NOT send a dismissal event. The profile button SHALL keep `job-apply-drawer-opened` with `trigger: candidates-modal`.
+
+Both new events SHALL send `viewer_state`, `source`, `entry` (`after-sign-up` or `board-visit`), and `has_cv` (boolean or null). The dismissal event SHALL also send `dismiss_method` (`not-now`, `close-button`, or `escape-or-backdrop`). The app SHALL NOT add member fields or profile content to either event.
+
 #### Scenario: Right after sign-up
 
 - **GIVEN** a Job Aspirant who signed up from a role and came back to its apply flow

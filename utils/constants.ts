@@ -158,6 +158,8 @@ export const JOBS_ANALYTICS = {
   ON_JOB_SAVE_FAILED: 'job-save-failed',
   ON_JOBS_SAVED_FILTER_APPLIED: 'jobs-saved-filter-applied',
   ON_JOB_CANDIDATES_POOL_LANDED: 'job-candidates-pool-landed',
+  ON_JOB_PROFILE_VISIBILITY_MODAL_VIEWED: 'job-profile-visibility-modal-viewed',
+  ON_JOB_PROFILE_VISIBILITY_MODAL_DISMISSED: 'job-profile-visibility-modal-dismissed',
   ON_JOB_CANDIDATES_POOL_VIEWED: 'job-candidates-pool-viewed',
   ON_JOB_CANDIDATES_POOL_PROFILE_OPENED: 'job-candidates-pool-profile-opened',
   ON_JOB_CANDIDATES_POOL_CV_OPENED: 'job-candidates-pool-cv-opened',

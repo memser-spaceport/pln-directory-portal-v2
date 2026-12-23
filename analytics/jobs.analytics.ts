@@ -53,6 +53,15 @@ export type JobApplyTrigger = 'row' | 'banner' | 'header' | 'resume' | 'detail';
 /** The Job Aspirant's two doors to the profile that are about the Candidates page (LAB-3747). */
 export type ProfileOpenTrigger = 'candidates-modal' | 'candidates-banner';
 
+export type ProfileVisibilityDismissMethod = 'not-now' | 'close-button' | 'escape-or-backdrop';
+
+type ProfileVisibilityEvent = {
+  viewer_state: BoardViewerState;
+  source: JobSurface;
+  entry: 'after-sign-up' | 'board-visit';
+  has_cv: boolean | null;
+};
+
 /**
  * Apply-funnel payloads carry ONLY what's listed here: uids, viewer state,
  * source/trigger, and a failure category. Never form field values (email,
@@ -73,9 +82,13 @@ export type JobApplyBaseParams = {
 export const useJobsAnalytics = () => {
   const postHog = usePostHog();
 
-  const captureEvent = (eventName: string, eventParams: Record<string, unknown> = {}) => {
+  const captureEvent = (eventName: string, eventParams: Record<string, unknown> = {}, includeUserFields = true) => {
     try {
       if (!postHog?.capture) return;
+      if (!includeUserFields) {
+        postHog.capture(eventName, eventParams);
+        return;
+      }
       const userInfo = useCurrentUserStore.getState().currentUser;
       const loggedInUserUid = userInfo?.uid;
       const loggedInUserEmail = userInfo?.email;
@@ -93,12 +106,16 @@ export const useJobsAnalytics = () => {
     }
   };
 
-  const captureCandidatesEvent = (eventName: string, eventParams: Record<string, unknown> = {}) => {
+  const captureCandidatesEvent = (
+    eventName: string,
+    eventParams: Record<string, unknown> = {},
+    includeUserFields = true,
+  ) => {
     if ((postHog as { __loaded?: boolean } | undefined)?.__loaded === false) {
-      void import('@/providers/analytics-provider').then(() => captureEvent(eventName, eventParams));
+      void import('@/providers/analytics-provider').then(() => captureEvent(eventName, eventParams, includeUserFields));
       return;
     }
-    captureEvent(eventName, eventParams);
+    captureEvent(eventName, eventParams, includeUserFields);
   };
 
   const onJobsPageViewed = (args: { result_count: number; filter_state: FilterStateParam }) => {
@@ -637,6 +654,16 @@ export const useJobsAnalytics = () => {
     captureCandidatesEvent(JOBS_ANALYTICS.ON_JOB_CANDIDATES_POOL_LANDED, { ...args });
   };
 
+  const onJobProfileVisibilityModalViewed = (args: ProfileVisibilityEvent) => {
+    captureCandidatesEvent(JOBS_ANALYTICS.ON_JOB_PROFILE_VISIBILITY_MODAL_VIEWED, { ...args }, false);
+  };
+
+  const onJobProfileVisibilityModalDismissed = (
+    args: ProfileVisibilityEvent & { dismiss_method: ProfileVisibilityDismissMethod },
+  ) => {
+    captureCandidatesEvent(JOBS_ANALYTICS.ON_JOB_PROFILE_VISIBILITY_MODAL_DISMISSED, { ...args }, false);
+  };
+
   const onJobCandidatesPoolViewed = (args: CandidatePoolArrival & { candidate_count: number }) => {
     captureCandidatesEvent(JOBS_ANALYTICS.ON_JOB_CANDIDATES_POOL_VIEWED, { ...args });
   };
@@ -727,6 +754,8 @@ export const useJobsAnalytics = () => {
     onJobSubmitFormOpened,
     onJobSubmitFormSubmitted,
     onJobCandidatesPoolLanded,
+    onJobProfileVisibilityModalViewed,
+    onJobProfileVisibilityModalDismissed,
     onJobCandidatesPoolViewed,
     onJobCandidatesPoolProfileOpened,
     onJobCandidatesPoolCvOpened,

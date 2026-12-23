@@ -30,8 +30,25 @@ jest.mock('@/components/common/profile/StoredCv/StoredCvSection', () => ({
 }));
 /* The real `CvFirstCard` runs, with the importer's two screens stubbed. */
 jest.mock('@/components/page/member-details/ExperienceDetails/components/ExperienceImport', () => ({
-  ExperienceImportPanel: ({ onParsed }: { onParsed: (result: unknown) => void }) => (
-    <button onClick={() => onParsed({})}>[cv upload]</button>
+  ExperienceImportPanel: (props: {
+    onParse: (file: File) => void;
+    onParsed: (result: unknown) => void;
+    onCancelRead: () => void;
+    onAddManually: () => void;
+  }) => (
+    <>
+      <button
+        onClick={() => {
+          props.onParse(new File(['x'], 'cv.pdf'));
+          props.onParsed({});
+        }}
+      >
+        [cv upload]
+      </button>
+      <button onClick={() => props.onParse(new File(['x'], 'cv.pdf'))}>[start reading]</button>
+      <button onClick={props.onCancelRead}>[cancel reading]</button>
+      <button onClick={props.onAddManually}>[add manually]</button>
+    </>
   ),
   ExperienceImportReview: ({ onClose, onSubmit }: { onClose: () => void; onSubmit: (s: unknown) => void }) => (
     <>
@@ -42,7 +59,13 @@ jest.mock('@/components/page/member-details/ExperienceDetails/components/Experie
   formatParsedDates: jest.fn(),
   useCvImport: () => {
     const [parsed, setParsed] = jest.requireActual('react').useState(null);
-    return { parsed, setParsed, abort: jest.fn(), submitImport: jest.fn().mockResolvedValue(undefined) };
+    return {
+      parsed,
+      setParsed,
+      parseAndReport: jest.fn(),
+      abort: jest.fn(),
+      submitImport: jest.fn().mockResolvedValue(undefined),
+    };
   },
 }));
 jest.mock('@/analytics/members.analytics', () => ({ useMemberAnalytics: () => ({ onCvImportCancelled: jest.fn() }) }));
@@ -274,5 +297,60 @@ describe('the title of the CV card', () => {
     renderPane(member, { cv: PDF });
     fireEvent.click(screen.getByText('[stored cv]'));
     expect(title()).toBe(expected);
+  });
+});
+
+describe('the CV card while a document is read and reviewed', () => {
+  const NONE: Answer = { data: null, isLoading: false };
+  const STORED_CV: Answer = { data: PDF, isLoading: false };
+
+  it.each([
+    ['a Job Aspirant', {}, [HEADING, 'Founders, team leads', '[stored cv]', '[header]', '[contact]']],
+    ['a member', MEMBER, ['[header]', '[stored cv]', '[contact]']],
+  ])('goes back to the stored CV after a saved Replace, for %s', async (_, member, expected) => {
+    renderPane(member, { cv: PDF });
+    fireEvent.click(screen.getByText('[stored cv]'));
+    fireEvent.click(screen.getByText('[cv upload]'));
+    fireEvent.click(screen.getByText('[save review]'));
+    await waitFor(() => expect(order()).toEqual(expected));
+  });
+
+  it('goes back to the stored CV when the review of a Replace is cancelled', () => {
+    renderPane({}, { cv: PDF });
+    fireEvent.click(screen.getByText('[stored cv]'));
+    fireEvent.click(screen.getByText('[cv upload]'));
+    fireEvent.click(screen.getByText('[cancel review]'));
+    expect(screen.getByText('[stored cv]')).toBeInTheDocument();
+    expect(screen.queryByText('[cv upload]')).not.toBeInTheDocument();
+  });
+
+  /* The upload stores the file, so the stored CV is asked for again while the review is open. */
+  it.each([
+    ['the new CV is found', NONE, STORED_CV],
+    ['a failed request is asked again', FAILED, LOADING],
+    ['a failed request is answered late', FAILED, STORED_CV],
+  ])('keeps an open review when %s', async (_, before, after) => {
+    const { rerender } = renderPane();
+    mockStoredCv.mockReturnValue(before);
+    rerender(pane());
+    fireEvent.click(screen.getByText('[cv upload]'));
+    mockStoredCv.mockReturnValue(after);
+    rerender(pane());
+    expect(screen.getByText('[save review]')).toBeInTheDocument();
+
+    mockStoredCv.mockReturnValue(STORED_CV);
+    fireEvent.click(screen.getByText('[save review]'));
+    await waitFor(() => expect(screen.queryByText('[save review]')).not.toBeInTheDocument());
+    expect(screen.getByText('[stored cv]')).toBeInTheDocument();
+  });
+
+  it.each(['[cancel reading]', '[add manually]'])('lets go of the card on %s', (press) => {
+    const { rerender } = renderPane();
+    fireEvent.click(screen.getByText('[start reading]'));
+    mockStoredCv.mockReturnValue(STORED_CV);
+    rerender(pane());
+    expect(screen.queryByText('[stored cv]')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText(press));
+    expect(screen.getByText('[stored cv]')).toBeInTheDocument();
   });
 });

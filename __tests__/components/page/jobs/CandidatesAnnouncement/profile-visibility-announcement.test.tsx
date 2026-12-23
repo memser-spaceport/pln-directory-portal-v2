@@ -1,0 +1,253 @@
+import '@testing-library/jest-dom';
+import React from 'react';
+import Cookies from 'js-cookie';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+import { useCurrentUserStore } from '@/services/auth/store';
+import { SESSION_MARKER_COOKIE } from '@/utils/sessionCookies';
+import { getUiFlag, setUiFlag } from '@/utils/uiFlags';
+
+/**
+ * LAB-3747: "How teams find your profile", through the controller that hosts it, with the real React Query and the real
+ * flags request.
+ */
+
+jest.mock('@tanstack/react-query', () => jest.requireActual('@tanstack/react-query'));
+jest.mock('@/utils/uiFlags', () => ({ getUiFlag: jest.fn(), setUiFlag: jest.fn() }));
+jest.mock('@/components/page/jobs/JobApplyFlowDrawer/JobApplyFlowDrawer', () => ({ JobApplyFlowDrawer: () => null }));
+jest.mock('@/components/page/jobs/JobProfileDrawer/JobProfileDrawer', () => ({ JobProfileDrawer: () => null }));
+
+const mockStoredCv = jest.fn();
+jest.mock('@/services/members/cv-import.service', () => ({
+  ...jest.requireActual('@/services/members/cv-import.service'),
+  getStoredCv: () => mockStoredCv(),
+}));
+
+AbortSignal.timeout = (() => new AbortController().signal) as never;
+
+let mockPathname = '/jobs';
+let mockSearch = '';
+jest.mock('next/navigation', () => {
+  const router = { push: jest.fn(), refresh: jest.fn() };
+  return {
+    useRouter: () => router,
+    usePathname: () => mockPathname,
+    useSearchParams: () => new URLSearchParams(mockSearch),
+  };
+});
+
+import { JobApplyFlowController } from '@/components/page/jobs/JobApplyFlowController/JobApplyFlowController';
+
+const FLAG = 'profile_visibility_announcement';
+const TITLE = 'How teams find your profile';
+const CANDIDATE = { name: 'Ada Example', role: 'Protocol Engineer', imageUrl: null };
+const FLOW = { step: 'flow', at: 'profile', target: { role: { uid: 'r1' }, team: {}, teamId: 't1' } };
+
+let serverFlags: Record<string, true>;
+const mockFetch = jest.fn();
+const onUpdateProfile = jest.fn();
+
+const flagWrites = () =>
+  mockFetch.mock.calls.filter(([, init]) => init?.method === 'PATCH').map(([, init]) => JSON.parse(String(init.body)));
+
+const settle = async () => {
+  for (let i = 0; i < 6; i += 1) await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+};
+
+type Host = { state?: object; candidate?: typeof CANDIDATE | null; source?: string };
+
+const show = async (first: Host = {}) => {
+  const client = new QueryClient();
+  const tree = ({ state = { step: 'idle' }, candidate = CANDIDATE, source = 'job-board' }: Host) => (
+    <QueryClientProvider client={client}>
+      <JobApplyFlowController
+        flow={{ state, onUpdateProfile } as never}
+        viewer={{ viewer: 'profile-ready', verdict: 'pending', memberUid: 'm1', candidate } as never}
+        isLoggedIn
+        userInfo={undefined}
+        source={source as never}
+      />
+    </QueryClientProvider>
+  );
+  const view = render(tree(first));
+  await settle();
+  return {
+    to: async (next: Host) => {
+      view.rerender(tree(next));
+      await settle();
+    },
+  };
+};
+
+const dialog = () => screen.queryByRole('dialog', { name: TITLE });
+const button = (name: string) => within(dialog()!).getByRole('button', { name });
+const texts = (selector: string) => Array.from(dialog()!.querySelectorAll(selector)).map((el) => el.textContent);
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockPathname = '/jobs';
+  mockSearch = '';
+  serverFlags = {};
+  mockStoredCv.mockResolvedValue(null);
+  (getUiFlag as jest.Mock).mockResolvedValue(false);
+  (setUiFlag as jest.Mock).mockResolvedValue(undefined);
+  mockFetch.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/ui-flags') && init?.method === 'PATCH')
+      serverFlags = { ...serverFlags, ...JSON.parse(String(init.body)) };
+    const body = url.endsWith('/ui-flags') ? serverFlags : { show: false };
+    return { ok: true, status: 200, json: async () => body } as Response;
+  });
+  global.fetch = mockFetch as never;
+  Cookies.set('authToken', '"token-1"');
+  Cookies.set(SESSION_MARKER_COOKIE, '1');
+  useCurrentUserStore.setState({ currentUser: { uid: 'm1' } as never, isHydrated: true });
+});
+
+afterEach(() => {
+  Object.keys(Cookies.get()).forEach((name) => Cookies.remove(name));
+  document.querySelectorAll('[data-test-layer]').forEach((el) => el.remove());
+});
+
+describe('what it says', () => {
+  const PARAGRAPH =
+    'Founders, team leads and recruiters see your profile among others on the Candidates page. We use AI to match you to their open roles.';
+
+  it.each([
+    ['no CV', async () => null, 'Add your CV', 'Add your CV', 'No CV yet, so no summary', false],
+    [
+      'a CV',
+      async () => ({ fileName: 'cv.pdf' }),
+      'Keep your profile up to date',
+      'Add more details',
+      'An AI summary of your CV',
+      true,
+    ],
+    [
+      'a CV request that failed',
+      async () => {
+        throw new Error('500');
+      },
+      'Update profile',
+      'Add more details',
+      null,
+      false,
+    ],
+  ])('with %s', async (_, answer, action, second, line, badge) => {
+    mockStoredCv.mockImplementation(answer);
+    await show();
+    expect(texts('p')).toEqual([PARAGRAPH]);
+    expect(texts('ol li')).toEqual([
+      '1Create your profileYou are on the list among other candidates.',
+      `2${second}More details move you higher among qualified candidates.`,
+      '3Hear from teamsApply to roles, or teams reach out to you.',
+    ]);
+    expect(texts('button')).toEqual(['', 'Not now', action]);
+    expect(texts('ul li')[0]).toBe(
+      `Ada ExampleYouProtocol Engineer${line === null ? '' : badge ? `✦${line}` : line}${badge ? 'CV' : ''}`,
+    );
+    expect(texts('ul li')).toHaveLength(3);
+  });
+
+  it('waits for the CV answer', async () => {
+    mockStoredCv.mockReturnValue(new Promise(() => {}));
+    await show();
+    expect(dialog()).toBeNull();
+  });
+});
+
+describe('when it shows', () => {
+  it('shows on the first visit to the board, and showing it is not seeing it', async () => {
+    await show();
+    expect(dialog()).toBeInTheDocument();
+    expect(flagWrites()).toEqual([]);
+  });
+
+  it('does not show to a member who saw it on another device', async () => {
+    serverFlags = { [FLAG]: true };
+    await show();
+    expect(dialog()).toBeNull();
+  });
+
+  it('does not show to anyone the Candidates page does not list', async () => {
+    await show({ candidate: null });
+    expect(dialog()).toBeNull();
+    expect(flagWrites()).toEqual([]);
+  });
+
+  it.each([
+    ['a role page', '/jobs/openings/r1', 'job-board'],
+    ['a team profile', '/teams/t1', 'team-profile'],
+  ])('does not show on %s, unless the member signed up there', async (_, pathname, source) => {
+    mockPathname = pathname;
+    const view = await show({ source });
+    expect(dialog()).toBeNull();
+    // A team profile does not ask about the CV of everyone who passes by.
+    expect(mockStoredCv).toHaveBeenCalledTimes(source === 'team-profile' ? 0 : 1);
+
+    await view.to({ source, state: { ...FLOW, justSignedUp: true } });
+    expect(dialog()).toBeNull();
+    await view.to({ source });
+    expect(dialog()).toBeInTheDocument();
+  });
+
+  it.each([
+    ['the apply flow', FLOW],
+    ['the profile', { step: 'profile-only' }],
+  ])('waits until %s closes, also before its drawer has loaded', async (_, state) => {
+    const view = await show({ state });
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(dialog()).toBeNull();
+    await view.to({});
+    expect(dialog()).toBeInTheDocument();
+  });
+
+  /* The param stays in `useSearchParams` for good: the board removes it with `replaceState`, which Next does not see. */
+  it.each(['applyTo=r1', 'job=r1'])('waits for the flow that ?%s opens, and shows once it closes', async (search) => {
+    mockSearch = search;
+    const view = await show();
+    expect(dialog()).toBeNull();
+    await view.to({ state: FLOW });
+    expect(dialog()).toBeNull();
+    await view.to({});
+    expect(dialog()).toBeInTheDocument();
+  });
+
+  it('steps aside for another dialog, still unseen', async () => {
+    await show();
+    const layer = document.createElement('div');
+    layer.setAttribute('data-test-layer', '');
+    layer.setAttribute('data-modal', '');
+    act(() => void document.body.append(layer));
+    await settle();
+    expect(flagWrites()).toEqual([]);
+    act(() => layer.remove());
+    await settle();
+    expect(dialog()).toBeInTheDocument();
+  });
+});
+
+describe('closing it', () => {
+  it.each<[string, () => void]>([
+    ['Not now', () => fireEvent.click(button('Not now'))],
+    ['the X', () => fireEvent.click(button('Close'))],
+    ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' })],
+    ['the backdrop', () => fireEvent.click(document.querySelector('[data-modal]')!)],
+  ])('counts as seen, once, with %s', async (_, close) => {
+    await show();
+    close();
+    await settle();
+    expect(flagWrites()).toEqual([{ [FLAG]: true }]);
+    expect(onUpdateProfile).not.toHaveBeenCalled();
+  });
+
+  it('opens the profile once from the button, also on a double click', async () => {
+    await show();
+    const action = button('Add your CV');
+    fireEvent.click(action);
+    fireEvent.click(action);
+    await settle();
+    expect(onUpdateProfile.mock.calls).toEqual([['candidates-modal']]);
+    expect(flagWrites()).toEqual([{ [FLAG]: true }]);
+  });
+});

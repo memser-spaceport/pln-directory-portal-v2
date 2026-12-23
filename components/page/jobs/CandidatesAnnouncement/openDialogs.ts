@@ -2,8 +2,10 @@ import { useSyncExternalStore } from 'react';
 
 import { JOB_DETAIL_PARAM } from '@/services/jobs/job-detail-link';
 
-/** The announcement's own title, which also tells its layer apart from every other dialog. */
+/** An announcement's own title, which also tells its layer apart from every other dialog. */
 export const ANNOUNCEMENT_TITLE_ID = 'candidates-announcement-modal-title';
+/** The same for the Job Aspirant's one (LAB-3747). */
+export const PROFILE_VISIBILITY_TITLE_ID = 'profile-visibility-modal-title';
 
 /**
  * Every open dialog in the app: native ones, labelled ones, the shared `Modal` (`data-modal`), and the layers that
@@ -12,10 +14,8 @@ export const ANNOUNCEMENT_TITLE_ID = 'candidates-announcement-modal-title';
 const DIALOG_SELECTOR =
   'dialog[open], [role="dialog"], [role="alertdialog"], [aria-modal="true"], [data-modal], [data-dialog-layer]';
 
-export function isAnotherDialogOpen(): boolean {
-  return Array.from(document.querySelectorAll(DIALOG_SELECTOR)).some(
-    (el) => !el.querySelector(`#${ANNOUNCEMENT_TITLE_ID}`),
-  );
+export function isAnotherDialogOpen(ownTitleId: string = ANNOUNCEMENT_TITLE_ID): boolean {
+  return Array.from(document.querySelectorAll(DIALOG_SELECTOR)).some((el) => !el.querySelector(`#${ownTitleId}`));
 }
 
 function subscribeToDialogs(onChange: () => void) {
@@ -32,10 +32,10 @@ function subscribeToDialogs(onChange: () => void) {
 const noSubscription = () => () => {};
 
 /** Follows the page's dialogs, and only while `active`: nobody else pays for the observer. */
-export function useIsAnotherDialogOpen(active: boolean): boolean {
+export function useIsAnotherDialogOpen(active: boolean, ownTitleId: string): boolean {
   return useSyncExternalStore(
     active ? subscribeToDialogs : noSubscription,
-    () => active && isAnotherDialogOpen(),
+    () => active && isAnotherDialogOpen(ownTitleId),
     () => false,
   );
 }

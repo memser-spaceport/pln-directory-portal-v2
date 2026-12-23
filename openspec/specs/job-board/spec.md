@@ -1092,6 +1092,72 @@ For every other member, the name and role card SHALL come before the CV card, wi
 - **WHEN** the profile step opens
 - **THEN** the name and role card comes first and the CV upload second
 
+### Requirement: The CV card stays until the member is done with it
+
+In the profile step, the card that reads and reviews a CV SHALL stay on screen from the moment a file is read until the member saves the review, cancels it, or chooses to add the details by hand. A new answer about the stored CV or the experience SHALL NOT close it. After a saved or cancelled review the step SHALL show the stored CV again, without a reopen of the step.
+
+#### Scenario: A saved Replace
+
+- **GIVEN** a member with a stored CV who pressed Replace and picked a file
+- **WHEN** the member saves the review
+- **THEN** the card with the stored CV shows again in the same place
+
+#### Scenario: The stored CV request answers late
+
+- **GIVEN** the stored CV request failed and the member has a CV review open
+- **WHEN** the request is sent again and answers
+- **THEN** the review stays open with its choices
+
+### Requirement: The board tells a listed Job Aspirant about the Candidates page
+
+The banner slot of `/jobs` SHALL show one banner, "Teams can find you on Candidates", to a Job Aspirant whom the Candidates page lists, also when their profile is full. Its text SHALL read: "Founders, team leads and recruiters see your profile among others on the Candidates page. We use AI to match you to their open roles. Add more details to jump higher on the list of qualified candidates." Its button SHALL open the profile drawer. The button SHALL read "Add your CV" without a stored CV, "Keep your profile up to date" with one, and "Update profile" when the stored CV request failed. The banner SHALL wait for that request. A Job Aspirant who is not listed SHALL keep the banner "The more complete your profile, the better teams can find you." until every section has a value, and a rejected one SHALL see no banner.
+
+#### Scenario: Listed, without a CV
+
+- **GIVEN** a listed Job Aspirant with no stored CV
+- **WHEN** they open `/jobs`
+- **THEN** the slot holds one banner, with the button "Add your CV"
+
+#### Scenario: Not looking
+
+- **GIVEN** a Job Aspirant whose job search status is "Not looking"
+- **WHEN** they open `/jobs`
+- **THEN** no text says that teams see them on the Candidates page
+
+### Requirement: The profile visibility modal shows once
+
+The app SHALL show the modal "How teams find your profile" once to a Job Aspirant whom the Candidates page lists and whose `profile_visibility_announcement` UI flag is not set. It SHALL show when the apply flow closes after they signed up on this visit, on any page with that flow, and otherwise on their first visit to `/jobs`. It SHALL follow the rules of the Candidates launch modal for other dialogs, focus and reduced motion, and SHALL also wait while the apply flow or the profile drawer is open.
+
+Not now, the ✕, Escape and a click on the backdrop SHALL close it and set the flag once. The other button SHALL do the same and open the profile drawer. The labels SHALL follow the banner's; the second step SHALL read "Add your CV" only when the member has no stored CV, and "Add more details" otherwise.
+
+#### Scenario: Right after sign-up
+
+- **GIVEN** a Job Aspirant who signed up from a role and came back to its apply flow
+- **WHEN** they close the flow
+- **THEN** the modal shows
+
+#### Scenario: First visit to the board
+
+- **GIVEN** a listed Job Aspirant who has not seen the modal
+- **WHEN** they open `/jobs`
+- **THEN** the modal shows
+
+#### Scenario: Seen
+
+- **GIVEN** the modal is open
+- **WHEN** they close it in any way
+- **THEN** the flag is saved and the modal never shows again to this member
+
+### Requirement: One announcement per visit
+
+A member who is due both the Candidates launch modal and the profile visibility modal SHALL see at most one of them per page load. The other SHALL stay unseen and show on a later visit.
+
+#### Scenario: Due both
+
+- **GIVEN** a member who is due both modals
+- **WHEN** they open `/jobs` and close the modal that shows
+- **THEN** the other modal does not show until a later page load
+
 ### Requirement: Candidates launch modal audience
 
 The app SHALL show the Candidates launch modal once to a signed-in member whose `candidates_announcement` UI flag is not set and for whom `GET /v1/candidate-pool/announcement` answers `{ "show": true }`. The app SHALL send that request only while the flag is not set. It SHALL never send it, or show the modal, for a signed-out visitor.

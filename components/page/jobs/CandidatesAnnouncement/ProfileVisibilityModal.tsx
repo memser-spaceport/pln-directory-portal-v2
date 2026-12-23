@@ -15,6 +15,12 @@ import { PREVIEW_PEOPLE } from './previewPeople';
 import s from './CandidatesAnnouncementModal.module.scss';
 import v from './ProfileVisibilityModal.module.scss';
 
+/**
+ * Whether the member's own row says if they have an AI summary, as in the prototype. Off until everyone gets the
+ * summaries of LAB-3740: until then "An AI summary of your CV" and "No CV yet, so no summary" promise what is not there.
+ */
+const SHOW_AI_SUMMARY_LINE: boolean = false;
+
 /** "How teams find your profile" (LAB-3747), ported from the job-board prototype. */
 export function ProfileVisibilityModal({
   isOpen,
@@ -62,13 +68,15 @@ export function ProfileVisibilityModal({
                   </Badge>
                 </span>
                 {candidate.role && <span className={s.meta}>{candidate.role}</span>}
-                {hasCv === true && (
+                {SHOW_AI_SUMMARY_LINE && hasCv === true && (
                   <span className={v.line}>
                     <span className={v.spark}>✦</span>
                     <span>An AI summary of your CV</span>
                   </span>
                 )}
-                {hasCv === false && <span className={clsx(v.line, v.lineEmpty)}>No CV yet, so no summary</span>}
+                {SHOW_AI_SUMMARY_LINE && hasCv === false && (
+                  <span className={clsx(v.line, v.lineEmpty)}>No CV yet, so no summary</span>
+                )}
               </span>
               {hasCv === true && <Badge className={s.cv}>CV</Badge>}
             </li>

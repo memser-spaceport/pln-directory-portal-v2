@@ -1094,13 +1094,19 @@ For every other member, the name and role card SHALL come before the CV card, wi
 
 ### Requirement: The CV card stays until the member is done with it
 
-In the profile step, the card that reads and reviews a CV SHALL stay on screen from the moment a file is read until the member saves the review, cancels it, or chooses to add the details by hand. A new answer about the stored CV or the experience SHALL NOT close it. After a saved or cancelled review the step SHALL show the stored CV again, without a reopen of the step.
+In the profile step, the card that reads and reviews a CV SHALL stay on screen from the moment a file is read until the member saves the review, cancels the read or the review, leaves a failed read, or chooses to add the details by hand. A new answer about the stored CV or the experience SHALL NOT close it. After that the step SHALL show the stored CV again when there is one, without a reopen of the step. A file SHALL be read again only when the member presses "Try again" after a failed read.
 
 #### Scenario: A saved Replace
 
 - **GIVEN** a member with a stored CV who pressed Replace and picked a file
 - **WHEN** the member saves the review
 - **THEN** the card with the stored CV shows again in the same place
+
+#### Scenario: Cancel while a replacement is read
+
+- **GIVEN** a member with a stored CV whose replacement file is being read
+- **WHEN** they press Cancel
+- **THEN** the card with the stored CV shows again and the file is not uploaded a second time
 
 #### Scenario: The stored CV request answers late
 
@@ -1128,7 +1134,7 @@ The banner slot of `/jobs` SHALL show one banner, "Teams can find you on Candida
 
 The app SHALL show the modal "How teams find your profile" once to a Job Aspirant whom the Candidates page lists and whose `profile_visibility_announcement` UI flag is not set. It SHALL show when the apply flow closes after they signed up on this visit, on any page with that flow, and otherwise on their first visit to `/jobs`. It SHALL follow the rules of the Candidates launch modal for other dialogs, focus and reduced motion, and SHALL also wait while the apply flow or the profile drawer is open.
 
-Not now, the ✕, Escape and a click on the backdrop SHALL close it and set the flag once. The other button SHALL do the same and open the profile drawer. The labels SHALL follow the banner's; the second step SHALL read "Add your CV" only when the member has no stored CV, and "Add more details" otherwise.
+Not now, the ✕, Escape and a click on the backdrop SHALL close it and set the flag once. The other button SHALL do the same and open the profile drawer. The labels SHALL follow the banner's; the second step SHALL read "Add your CV" only when the member has no stored CV, and "Add more details" otherwise. The modal SHALL NOT mention an AI summary while summaries are not on for everyone.
 
 #### Scenario: Right after sign-up
 

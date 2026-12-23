@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom';
 import React from 'react';
 import Cookies from 'js-cookie';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { useCurrentUserStore } from '@/services/auth/store';
@@ -73,6 +73,7 @@ const show = async (first: Host = {}) => {
   const view = render(tree(first));
   await settle();
   return {
+    unmount: view.unmount,
     to: async (next: Host) => {
       view.rerender(tree(next));
       await settle();
@@ -114,15 +115,8 @@ describe('what it says', () => {
     'Founders, team leads and recruiters see your profile among others on the Candidates page. We use AI to match you to their open roles.';
 
   it.each([
-    ['no CV', async () => null, 'Add your CV', 'Add your CV', 'No CV yet, so no summary', false],
-    [
-      'a CV',
-      async () => ({ fileName: 'cv.pdf' }),
-      'Keep your profile up to date',
-      'Add more details',
-      'An AI summary of your CV',
-      true,
-    ],
+    ['no CV', async () => null, 'Add your CV', 'Add your CV', ''],
+    ['a CV', async () => ({ fileName: 'cv.pdf' }), 'Keep your profile up to date', 'Add more details', 'CV'],
     [
       'a CV request that failed',
       async () => {
@@ -130,10 +124,9 @@ describe('what it says', () => {
       },
       'Update profile',
       'Add more details',
-      null,
-      false,
+      '',
     ],
-  ])('with %s', async (_, answer, action, second, line, badge) => {
+  ])('with %s', async (_, answer, action, second, badge) => {
     mockStoredCv.mockImplementation(answer);
     await show();
     expect(texts('p')).toEqual([PARAGRAPH]);
@@ -143,9 +136,8 @@ describe('what it says', () => {
       '3Hear from teamsApply to roles, or teams reach out to you.',
     ]);
     expect(texts('button')).toEqual(['', 'Not now', action]);
-    expect(texts('ul li')[0]).toBe(
-      `Ada ExampleYouProtocol Engineer${line === null ? '' : badge ? `✦${line}` : line}${badge ? 'CV' : ''}`,
-    );
+    // Nothing about an AI summary: not everyone gets one yet (LAB-3740).
+    expect(texts('ul li')[0]).toBe(`Ada ExampleYouProtocol Engineer${badge}`);
     expect(texts('ul li')).toHaveLength(3);
   });
 
@@ -185,6 +177,11 @@ describe('when it shows', () => {
     // A team profile does not ask about the CV of everyone who passes by.
     expect(mockStoredCv).toHaveBeenCalledTimes(source === 'team-profile' ? 0 : 1);
 
+    // Someone who only opened a job there and closed it did not sign up.
+    await view.to({ source, state: FLOW });
+    await view.to({ source });
+    expect(dialog()).toBeNull();
+
     await view.to({ source, state: { ...FLOW, justSignedUp: true } });
     expect(dialog()).toBeNull();
     await view.to({ source });
@@ -213,13 +210,22 @@ describe('when it shows', () => {
     expect(dialog()).toBeInTheDocument();
   });
 
+  it('comes back, still unseen, when the page is built again under it', async () => {
+    const view = await show();
+    expect(dialog()).toBeInTheDocument();
+    view.unmount();
+    await show();
+    expect(dialog()).toBeInTheDocument();
+    expect(flagWrites()).toEqual([]);
+  });
+
   it('steps aside for another dialog, still unseen', async () => {
     await show();
     const layer = document.createElement('div');
     layer.setAttribute('data-test-layer', '');
     layer.setAttribute('data-modal', '');
     act(() => void document.body.append(layer));
-    await settle();
+    await waitFor(() => expect(dialog()).toBeNull());
     expect(flagWrites()).toEqual([]);
     act(() => layer.remove());
     await settle();

@@ -75,6 +75,8 @@ interface ExperienceImportPanelProps {
    * up waiting", which is the number that says whether the parse is too slow.
    */
   onCancelRead?: () => void;
+  /** "Try again" (`failed`) or "Try another file" (`nothing-found`) was pressed on a dead end. */
+  onLeaveDeadEnd?: (reason: 'failed' | 'nothing-found') => void;
   /** A file the host already collected — see `ResumeDropzone.externalFile`. */
   initialFile?: File | null;
   /**
@@ -174,6 +176,7 @@ export function ExperienceImportPanel({
   onParsed,
   onAddManually,
   onCancelRead,
+  onLeaveDeadEnd,
   initialFile,
   privacyNote = 'We read the file to fill in your profile. The teams you apply to can open it.',
 }: ExperienceImportPanelProps) {
@@ -348,7 +351,14 @@ export function ExperienceImportPanel({
               : 'Try a different file, or add your experience by hand — it’s five fields.'}
           </p>
           <div className={p.deadEndActions}>
-            <button type="button" className={e.connectButton} onClick={reset}>
+            <button
+              type="button"
+              className={e.connectButton}
+              onClick={() => {
+                onLeaveDeadEnd?.(status);
+                reset();
+              }}
+            >
               <span className={p.doorLabel}>{status === 'failed' ? 'Try again' : 'Try another file'}</span>
             </button>
             <button type="button" className={p.quietButton} onClick={onAddManually}>

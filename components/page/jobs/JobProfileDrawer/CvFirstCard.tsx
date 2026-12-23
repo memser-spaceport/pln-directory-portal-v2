@@ -57,7 +57,7 @@ interface CvFirstCardProps {
    * then would throw away the review (LAB-3747).
    */
   onImportingChange?: (importing: boolean) => void;
-  /** The review ended, by a save or by Cancel: the document is stored, so a replacement has nothing left to do. */
+  /** The picked file is done with: saved, cancelled, or without any roles. A host that keeps it would read it again. */
   onReviewDone?: () => void;
   /**
    * A Job Aspirant reads this card first (LAB-3747), so it is a part of their profile and not a shortcut into it: the
@@ -198,6 +198,13 @@ export function CvFirstCard({
             onCancelRead={() => {
               onCvImportCancelled('reading');
               onImportingChange?.(false);
+              onReviewDone?.();
+            }}
+            /* The upload may have stored the file although the read failed, so the host decides again which card to
+               show. "Try again" reads the same file once more; "Try another file" lets go of it. */
+            onLeaveDeadEnd={(reason) => {
+              onImportingChange?.(false);
+              if (reason === 'nothing-found') onReviewDone?.();
             }}
           />
         </>

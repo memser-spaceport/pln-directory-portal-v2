@@ -52,13 +52,14 @@ interface CvFirstCardProps {
    */
   onHandOff: () => void;
   /**
-   * Name the cards below as the other way ("or fill it in yourself"), for a host that puts this card first. In here
-   * because it goes away with the offer: during the review and after a save there is no choice to name.
+   * A Job Aspirant reads this card first (LAB-3747), so it is a part of their profile and not a shortcut into it: the
+   * title is "Your CV", and the cards below are named as the other way ("or fill it in yourself"). Neither that line
+   * nor "(Optional)" shows while they replace a CV they already have.
    */
-  showOrRule?: boolean;
+  isJobAspirant?: boolean;
 }
 
-export function CvFirstCard({ member, initialFile, onHandOff, showOrRule }: CvFirstCardProps) {
+export function CvFirstCard({ member, initialFile, onHandOff, isJobAspirant = false }: CvFirstCardProps) {
   /** The review is a different card from the drop area; this says which is up. */
   const [reviewing, setReviewing] = useState(false);
   /**
@@ -139,8 +140,8 @@ export function CvFirstCard({ member, initialFile, onHandOff, showOrRule }: CvFi
           <DetailsSectionHeader
             title={
               <>
-                Upload your CV
-                <span className={d.optionalMark}>(Optional)</span>
+                {isJobAspirant ? 'Your CV' : 'Upload your CV'}
+                {!(isJobAspirant && initialFile) && <span className={d.optionalMark}>(Optional)</span>}
               </>
             }
           />
@@ -182,7 +183,7 @@ export function CvFirstCard({ member, initialFile, onHandOff, showOrRule }: CvFi
   return (
     <>
       {card}
-      {showOrRule && !reviewing && <div className={d.orRule}>or fill it in yourself</div>}
+      {isJobAspirant && !initialFile && !reviewing && <div className={d.orRule}>or fill it in yourself</div>}
     </>
   );
 }

@@ -208,6 +208,16 @@ export function JobProfilePane(props: JobProfilePaneProps) {
   /* By the policy, not by being listed, so the cards never swap places when the job search status changes. */
   const isJobAspirant = !!member && hasJobAspirantPolicy(member);
 
+  /* A Job Aspirant's CV card is the first one, so drawing the rest before we know which CV card it is would push the
+     name card down under the pointer. Members wait for nothing: their CV card comes second.
+
+     Asked once per visit. A request that failed counts as loading again on its next refetch, and going back to the
+     loading line then would throw away an open form. */
+  const ready = !!member && !(isJobAspirant && (storedCvLoading || experiencesLoading));
+  const [hasOpened, setHasOpened] = React.useState(false);
+  if (ready && !hasOpened) setHasOpened(true);
+  const showSections = ready || hasOpened;
+
   /* The header card — the first required answer (current role) lives in its editor. While the role is missing the card
      wears the required treatment: the strip names the consequence, the amber "+ Your Role" inside is production's own
      affordance.
@@ -239,8 +249,7 @@ export function JobProfilePane(props: JobProfilePaneProps) {
           <CvFirstCard
             member={member}
             initialFile={replacementFile}
-            /* Not while replacing: there is a CV already, so there is no choice left to name. */
-            showOrRule={isJobAspirant && !replacementFile}
+            isJobAspirant={isJobAspirant}
             onHandOff={() => {
               setHandedOff(true);
               setReplacementFile(null);
@@ -276,9 +285,9 @@ export function JobProfilePane(props: JobProfilePaneProps) {
         </p>
       )}
 
-      {isLoading && <div className={d.loading}>Loading profile…</div>}
+      {(isLoading || (member && !showSections)) && <div className={d.loading}>Loading profile…</div>}
 
-      {member && (
+      {member && showSections && (
         <>
           {isJobAspirant && (
             <div className={d.stepIntro}>

@@ -1061,15 +1061,24 @@ The page lists a Job Aspirant who is not rejected and whose job search status is
 
 ### Requirement: The profile step starts from the CV for a Job Aspirant
 
-For a Job Aspirant, listed on the Candidates page or not, the profile step SHALL show the CV card first, then the name and role card, then the contact details. While the CV card offers the first upload, the line "or fill it in yourself" SHALL stand between it and the name and role card. The line SHALL NOT show when a CV is stored, while a stored CV is being replaced, or while the details read from a CV are under review.
+For a Job Aspirant, listed on the Candidates page or not, the profile step SHALL show the CV card first, then the name and role card, then the contact details. The step SHALL keep "Loading profile…" until the requests for the stored CV and the experience have ended, so no card moves down after it shows. When one of them fails, the step SHALL show the cards. After that, the step SHALL NOT go back to "Loading profile…".
 
-For every other member, the name and role card SHALL come before the CV card, without the line.
+The CV card's title SHALL be "Your CV", with "(Optional)" while it offers the first upload and without it while a stored CV is being replaced. While the CV card offers the first upload, the line "or fill it in yourself" SHALL stand between it and the name and role card. The line SHALL NOT show when a CV is stored, while a stored CV is being replaced, or while the details read from a CV are under review.
+
+For every other member, the name and role card SHALL come before the CV card, without the line. The upload card's title SHALL be "Upload your CV (Optional)", and the cards SHALL NOT wait for the stored CV or the experience.
 
 #### Scenario: Job Aspirant without a CV or work history
 
 - **GIVEN** a Job Aspirant with no stored CV and no experience
 - **WHEN** the profile step opens
 - **THEN** the cards read: the CV upload, "or fill it in yourself", the name and role card, the contact details
+
+#### Scenario: The stored CV is slow or fails
+
+- **GIVEN** a Job Aspirant whose profile is loaded and whose stored CV request is still running
+- **WHEN** the profile step opens
+- **THEN** the step shows "Loading profile…" and no cards
+- **AND** when the request ends, also with an error, all the cards show at once
 
 #### Scenario: Job Aspirant with a stored CV
 

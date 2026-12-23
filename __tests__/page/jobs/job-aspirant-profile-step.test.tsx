@@ -84,6 +84,20 @@ const NOT_LISTED: [string, Record<string, unknown>][] = [
   ['not looking', { jobSearchStatus: 'not-looking' }],
 ];
 
+type Answer = { data?: unknown; isLoading: boolean; isError?: boolean };
+const LOADING: Answer = { data: undefined, isLoading: true };
+const FAILED: Answer = { data: undefined, isLoading: false, isError: true };
+
+const pane = () => (
+  <JobProfilePane
+    memberUid="m1"
+    isLoggedIn
+    pendingRoleTitle={null}
+    pendingApproval={false}
+    onProfileState={jest.fn()}
+  />
+);
+
 const renderPane = (
   member: Record<string, unknown> = {},
   { cv = null, jobs = [] }: { cv?: unknown; jobs?: unknown[] } = {},
@@ -91,15 +105,7 @@ const renderPane = (
   mockMember.mockReturnValue({ data: { ...ASPIRANT, ...member }, isLoading: false });
   mockStoredCv.mockReturnValue({ data: cv, isLoading: false });
   mockExperience.mockReturnValue({ data: jobs, isLoading: false });
-  return render(
-    <JobProfilePane
-      memberUid="m1"
-      isLoggedIn
-      pendingRoleTitle={null}
-      pendingApproval={false}
-      onProfileState={jest.fn()}
-    />,
-  );
+  return render(pane());
 };
 
 /** The parts named here that are on screen, in the order they are read. */
@@ -194,5 +200,79 @@ describe('the order of the cards', () => {
     fireEvent.click(screen.getByText('[save review]'));
     await waitFor(() => expect(screen.queryByText('[save review]')).not.toBeInTheDocument());
     expect(screen.queryByText(OR)).not.toBeInTheDocument();
+  });
+});
+
+describe('while the CV or the experience is not known', () => {
+  const FIRST_UPLOAD = [HEADING, 'Founders, team leads', '[cv upload]', OR, '[header]', '[contact]'];
+  const STORED = [HEADING, 'Founders, team leads', '[stored cv]', '[header]', '[contact]'];
+
+  const start = (member: Record<string, unknown>, cv: Answer, jobs: Answer) => {
+    mockMember.mockReturnValue({ data: { ...ASPIRANT, ...member }, isLoading: false });
+    mockStoredCv.mockReturnValue(cv);
+    mockExperience.mockReturnValue(jobs);
+    return render(pane());
+  };
+
+  it.each([
+    ['stored CV', LOADING, { data: [], isLoading: false }],
+    ['experience', { data: PDF, isLoading: false }, LOADING],
+  ])('draws no card for a Job Aspirant until the %s is in, then all of them', (_, cv, jobs) => {
+    const { rerender } = start({}, cv, jobs);
+    expect(screen.getByText('Loading profile…')).toBeInTheDocument();
+    expect(order()).toBeNull();
+
+    mockStoredCv.mockReturnValue({ data: PDF, isLoading: false });
+    mockExperience.mockReturnValue({ data: [], isLoading: false });
+    rerender(pane());
+    expect(screen.queryByText('Loading profile…')).not.toBeInTheDocument();
+    expect(order()).toEqual(STORED);
+  });
+
+  it.each([
+    ['stored CV', FAILED, { data: [], isLoading: false }, FIRST_UPLOAD],
+    ['experience', { data: PDF, isLoading: false }, FAILED, STORED],
+  ])('shows the cards when the %s request fails, and keeps them while it is asked again', (_, cv, jobs, expected) => {
+    const { rerender } = start({}, cv, jobs);
+    expect(screen.queryByText('Loading profile…')).not.toBeInTheDocument();
+    expect(order()).toEqual(expected);
+
+    /* React Query reports a failed request as loading again on its next refetch. */
+    mockStoredCv.mockReturnValue(cv === FAILED ? LOADING : cv);
+    mockExperience.mockReturnValue(jobs === FAILED ? LOADING : jobs);
+    rerender(pane());
+    expect(screen.queryByText('Loading profile…')).not.toBeInTheDocument();
+    expect(screen.getByText('[header]')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['stored CV', LOADING, { data: [], isLoading: false }],
+    ['experience', { data: null, isLoading: false }, LOADING],
+  ])('does not hold a member back for the %s, and offers no upload yet', (_, cv, jobs) => {
+    start(MEMBER, cv, jobs);
+    expect(screen.queryByText('Loading profile…')).not.toBeInTheDocument();
+    expect(order()).toEqual(['[header]', '[contact]']);
+  });
+});
+
+describe('the title of the CV card', () => {
+  const title = () => screen.getByRole('heading', { name: /Your CV|Upload your CV/ }).textContent;
+
+  it.each([
+    ['a Job Aspirant', {}, 'Your CV(Optional)'],
+    ['a Job Aspirant who is not listed', { jobSearchStatus: 'not-looking' }, 'Your CV(Optional)'],
+    ['a member', MEMBER, 'Upload your CV(Optional)'],
+  ])('on the first upload, for %s', (_, member, expected) => {
+    renderPane(member);
+    expect(title()).toBe(expected);
+  });
+
+  it.each([
+    ['a Job Aspirant', {}, 'Your CV'],
+    ['a member', MEMBER, 'Upload your CV(Optional)'],
+  ])('while replacing a stored CV, for %s', (_, member, expected) => {
+    renderPane(member, { cv: PDF });
+    fireEvent.click(screen.getByText('[stored cv]'));
+    expect(title()).toBe(expected);
   });
 });

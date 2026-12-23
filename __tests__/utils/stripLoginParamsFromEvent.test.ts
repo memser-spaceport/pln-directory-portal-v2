@@ -104,3 +104,56 @@ describe('stripLoginParamsFromEvent', () => {
     expect(result?.properties).toEqual({ count: 2, flag: true, empty: null, time, list: [CLEAN_URL] });
   });
 });
+
+// The email stop pages carry the member's signed link token as `token`: activation emails (LAB-3506) and calendar
+// emails (LAB-3751). Anyone holding it can stop or resume that member's emails.
+describe('stripLoginParamsFromEvent: email link tokens', () => {
+  const PAGES = [
+    ['activation emails', 'https://os.pl.xyz/settings/email/stop?token=eyJ.sig&utm_source=email#top'],
+    ['calendar emails', 'https://os.pl.xyz/settings/email/calendar-updates/stop?token=eyJ.sig&utm_source=email#top'],
+  ];
+
+  it.each(PAGES)('%s: removes token from every URL the $pageview sends', (_name, url) => {
+    const clean = url.replace('token=eyJ.sig&', '');
+    const result = stripLoginParamsFromEvent(
+      makeEvent({
+        properties: {
+          $current_url: url,
+          $referrer: url,
+          $initial_referrer: url,
+          $session_entry_url: url,
+          $session_entry_referrer: url,
+          $initial_person_info: { r: url, u: url },
+        },
+        $set_once: { $initial_current_url: url, $initial_referrer: url },
+      }),
+    );
+    expect(JSON.stringify(result)).not.toContain('eyJ.sig');
+    expect(result?.properties).toEqual({
+      $current_url: clean,
+      $referrer: clean,
+      $initial_referrer: clean,
+      $session_entry_url: clean,
+      $session_entry_referrer: clean,
+      $initial_person_info: { r: clean, u: clean },
+    });
+    expect(result?.$set_once).toEqual({ $initial_current_url: clean, $initial_referrer: clean });
+  });
+
+  it('keeps params that only end in "token"', () => {
+    const url = 'https://os.pl.xyz/x?access_token_hint=1&mytoken=2';
+    expect(stripLoginParamsFromEvent(makeEvent({ properties: { $current_url: url } }))?.properties.$current_url).toBe(
+      url,
+    );
+  });
+});
+
+describe('stripLoginParamsFromUrl', () => {
+  it('removes the link tokens and keeps the rest', () => {
+    const { stripLoginParamsFromUrl } = jest.requireActual('@/utils/stripLoginParamsFromEvent');
+    expect(stripLoginParamsFromUrl('https://os.pl.xyz/settings/email/stop?token=s&a=1#h')).toBe(
+      'https://os.pl.xyz/settings/email/stop?a=1#h',
+    );
+    expect(stripLoginParamsFromUrl('https://os.pl.xyz/members')).toBe('https://os.pl.xyz/members');
+  });
+});

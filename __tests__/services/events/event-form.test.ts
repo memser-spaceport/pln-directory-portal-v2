@@ -165,6 +165,19 @@ describe('dates and times', () => {
       expect(isEndTimeMoved({ ...late, ...next })).toBe(false);
       expect(isEndNotAfterStart(pickEndDay({ ...late, chosenEndTime: undefined }, '2030-12-25'))).toBe(true);
     });
+
+    it('keeps an edited event stored with an equal end when its dates come back', () => {
+      const sameTime = { ...event, endTime: '16:00', chosenEndTime: '16:00' };
+      const stored = { startDay: '2030-12-25', startTime: '16:00', endDay: '2030-12-25', endTime: '16:00' };
+      const away = { ...sameTime, ...pickEndDay(sameTime, '2030-12-26', stored) };
+      const back = pickEndDay(away, '2030-12-25', stored);
+      expect(back).toEqual(stored);
+      expect(isEndNotAfterStart(back, stored)).toBe(false);
+      expect(isEndTimeMoved({ ...away, ...back })).toBe(false);
+      // A new event, or other dates, still move the equal end to 23:45.
+      expect(pickEndDay(away, '2030-12-25')).toMatchObject({ endTime: '23:45' });
+      expect(isEndNotAfterStart({ ...stored, startTime: '23:45', endTime: '23:45' }, stored)).toBe(true);
+    });
   });
 
   it('disables impossible times on one day only', () => {
@@ -317,6 +330,22 @@ describe('checkEventForm', () => {
     expect(check({ endTime: '08:45' }).dates).toBe('End date must be after start date');
     expect(check({ startTime: '23:45', endTime: '23:45' }).dates).toBe('End date must be after start date');
     expect(check({ startTime: '23:45', endDay: '2030-01-29', endTime: '00:00' }).dates).toBeUndefined();
+  });
+
+  it('passes an end equal to the start only on an edited event that keeps its stored dates and times', () => {
+    const stored = { startDay: '2030-01-28', startTime: '10:00', endDay: '2030-01-28', endTime: '10:00' };
+    const same = { startTime: '10:00', endTime: '10:00' };
+    const fails = (over: Partial<EventFormValues>) =>
+      checkEventForm(valid({ ...same, ...over }), 'submit', stored).dates;
+
+    expect(fails({})).toBeUndefined();
+    expect(fails({ timezone: 'Asia/Tokyo' })).toBeUndefined();
+    expect(check(same).dates).toBe('End date must be after start date');
+    expect(fails({ startDay: '2030-01-29', endDay: '2030-01-29' })).toBe('End date must be after start date');
+    expect(fails({ startTime: '11:00', endTime: '11:00' })).toBe('End date must be after start date');
+    expect(checkEventForm(valid({ endTime: '08:45' }), 'submit', { ...stored, endTime: '08:45' }).dates).toBe(
+      'End date must be after start date',
+    );
   });
 
   it('says "Time zone is required"', () => {

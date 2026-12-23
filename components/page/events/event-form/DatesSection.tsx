@@ -43,7 +43,7 @@ export function DatesSection() {
     setError,
     formState: { errors },
   } = useFormContext<EventFormValues>();
-  const { busy } = useEventFormContext();
+  const { busy, storedDates } = useEventFormContext();
 
   const [startDay, startTime, endDay, endTime, timezone, chosenStartTime, chosenEndTime] = watch([
     'startDay',
@@ -67,7 +67,8 @@ export function DatesSection() {
   // A new date keeps the chosen times. When no end after the start is left on one day, the dates message shows now.
   const writeDays = (next: DateFields) => {
     writeDates(next);
-    if (isEndNotAfterStart(next)) setError('startDay', { type: 'manual', message: EVENT_FORM_TEXT.endBeforeStart });
+    if (isEndNotAfterStart(next, storedDates))
+      setError('startDay', { type: 'manual', message: EVENT_FORM_TEXT.endBeforeStart });
   };
 
   const changeTimezone = (zone: string) => {
@@ -91,7 +92,7 @@ export function DatesSection() {
               openAt={endDay}
               disabled={busy}
               invalid={!!datesMessage}
-              onChange={(day) => writeDays(pickStartDay(dates, day))}
+              onChange={(day) => writeDays(pickStartDay(dates, day, storedDates))}
             />
             <EventSelect
               aria-label="Start time"
@@ -101,7 +102,7 @@ export function DatesSection() {
                 ...option,
                 disabled: isStartTimeDisabled(dates, option.value),
               }))}
-              onChange={(time) => writeDates({ ...pickStartTime(dates, time), chosenStartTime: time })}
+              onChange={(time) => writeDates({ ...pickStartTime(dates, time, storedDates), chosenStartTime: time })}
             />
           </div>
         </div>
@@ -117,7 +118,7 @@ export function DatesSection() {
               openAt={startDay}
               disabled={busy}
               invalid={!!datesMessage}
-              onChange={(day) => writeDays(pickEndDay(dates, day))}
+              onChange={(day) => writeDays(pickEndDay(dates, day, storedDates))}
             />
             <EventSelect
               aria-label="End time"

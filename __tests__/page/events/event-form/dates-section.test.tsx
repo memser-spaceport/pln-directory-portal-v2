@@ -194,6 +194,39 @@ describe('DatesSection: dates and times', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
+  it('keeps an edited event stored with an equal end when its end date comes back', () => {
+    const sameTime = { ...loaded, endTime: '16:00', chosenEndTime: '16:00' };
+    const storedDates = { startDay: '2026-12-25', startTime: '16:00', endDay: '2026-12-25', endTime: '16:00' };
+    const { form } = renderSection(<DatesSection />, { values: sameTime, variant: 'edit', storedDates });
+
+    pickDay('End Date', 'December 26, 2026');
+    pickDay('End Date', 'December 25, 2026');
+
+    expect(form.current.getValues()).toMatchObject(storedDates);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText('End date must be after start date')).not.toBeInTheDocument();
+  });
+
+  it('shows the dates message when an edit makes the end equal to the start on other dates or times', async () => {
+    const storedDates = { startDay: '2026-12-25', startTime: '16:00', endDay: '2026-12-25', endTime: '16:00' };
+    renderSection(<DatesSection />, {
+      values: {
+        startDay: '2026-12-25',
+        startTime: '23:45',
+        endDay: '2026-12-26',
+        endTime: '23:45',
+        chosenStartTime: '23:45',
+        chosenEndTime: '23:45',
+      },
+      variant: 'edit',
+      storedDates,
+    });
+
+    pickDay('End Date', 'December 25, 2026');
+
+    expect(await screen.findByText('End date must be after start date')).toBeInTheDocument();
+  });
+
   it('forgets the picked times when the form is reset to the defaults', () => {
     const { form } = renderSection(<DatesSection />, { values: loaded });
 

@@ -8,6 +8,8 @@ A date change SHALL keep the start and end times that the visitor picked, in the
 
 On one day, when a kept end time is at or before the start, the form SHALL show 23:45 as the end and SHALL say "End time changed to 11:45 PM so the event ends after it starts" under the dates. The form SHALL keep the picked end time, and SHALL show it again when the dates or the start time allow it. The start time and the other date SHALL not change. When the start is 23:45, no later end exists: the end SHALL not change, the dates SHALL show "End date must be after start date", and the form SHALL send nothing until the end is after the start.
 
+The form SHALL always reject an end before the start. It SHALL reject an end equal to the start on a new event, and on an edited event whose dates or times differ from the ones it loaded with. An edited event that was stored with an equal end SHALL save while its dates and times are the loaded ones, also after a change and a change back, a time zone change or "Clear form". In that case a date change back to the loaded dates SHALL keep the loaded end and show no note.
+
 #### Scenario: Same-day event
 
 - **GIVEN** a start date of Dec 3 and no picked end time
@@ -27,6 +29,12 @@ On one day, when a kept end time is at or before the start, the form SHALL show 
 - **THEN** the end time reads 23:45 and the form says "End time changed to 11:45 PM so the event ends after it starts"
 - **WHEN** the visitor then changes the end date to Dec 27
 - **THEN** the end time reads 2:00 AM again and the note goes away
+
+#### Scenario: A stored equal-time event saves after a title edit
+
+- **GIVEN** the edit form for an event stored on Jan 28, 10:00 AM to 10:00 AM
+- **WHEN** the visitor changes only the event name and saves
+- **THEN** the form sends the event with its dates and times as stored
 
 #### Scenario: No end after a 23:45 start
 

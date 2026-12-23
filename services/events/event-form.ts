@@ -157,17 +157,40 @@ const MIDNIGHT = '00:00';
 const LAST_SLOT = '23:45';
 
 type DateFields = Pick<EventFormValues, 'startDay' | 'startTime' | 'endDay' | 'endTime'>;
+/** A loaded event's dates and times, as the edit form first showed them. */
+export type StoredEventDates = DateFields;
 type DatePickFields = DateFields & Pick<EventFormValues, 'chosenStartTime' | 'chosenEndTime'>;
 
 const isOneDay = (values: Pick<DateFields, 'startDay' | 'endDay'>) =>
   !!values.startDay && values.startDay === values.endDay;
 
+/** The dates and times are the ones the edited event was stored with. */
+export function keepsStoredDates(values: DateFields, stored?: StoredEventDates): boolean {
+  return (
+    !!stored &&
+    values.startDay === stored.startDay &&
+    values.startTime === stored.startTime &&
+    values.endDay === stored.endDay &&
+    values.endTime === stored.endTime
+  );
+}
+
+/**
+ * The end is not after the start, so the dates check fails. An end equal to the start passes only on an edited event
+ * that was stored that way and still has its stored dates and times.
+ */
+function endFails(start: number, end: number, values: DateFields, stored?: StoredEventDates): boolean {
+  return end < start || (end === start && !keepsStoredDates(values, stored));
+}
+
 /**
  * On one day the end comes after the start: a kept end at or before the start shows 23:45 instead. A start at 23:45
- * leaves no later end, so the end stays as it is and the dates check fails.
+ * leaves no later end, so the end stays as it is and the dates check fails. An edited event back on its stored dates
+ * and times keeps them.
  */
-function fitEndTime(values: DateFields): DateFields {
+function fitEndTime(values: DateFields, stored?: StoredEventDates): DateFields {
   if (!isOneDay(values) || values.endTime > values.startTime || values.startTime >= LAST_SLOT) return values;
+  if (keepsStoredDates(values, stored)) return values;
   return { ...values, endTime: LAST_SLOT };
 }
 
@@ -175,22 +198,22 @@ function fitEndTime(values: DateFields): DateFields {
  * Picking a start date keeps the chosen times. With no chosen start time, the start is 12:00 AM; with no chosen end
  * time, a same-day event ends at 23:45.
  */
-export function pickStartDay(values: DatePickFields, day: string): DateFields {
+export function pickStartDay(values: DatePickFields, day: string, stored?: StoredEventDates): DateFields {
   const next = { startDay: day, startTime: values.chosenStartTime || MIDNIGHT, endDay: values.endDay };
   const endTime = values.chosenEndTime || (isOneDay(next) ? LAST_SLOT : values.endTime);
-  return fitEndTime({ ...next, endTime });
+  return fitEndTime({ ...next, endTime }, stored);
 }
 
 /** Picking an end date keeps the chosen end time. With none, the end is 12:00 AM, or 23:45 on the start's own day. */
-export function pickEndDay(values: DatePickFields, day: string): DateFields {
+export function pickEndDay(values: DatePickFields, day: string, stored?: StoredEventDates): DateFields {
   const next = { startDay: values.startDay, startTime: values.startTime, endDay: day };
   const endTime = values.chosenEndTime || (isOneDay(next) ? LAST_SLOT : MIDNIGHT);
-  return fitEndTime({ ...next, endTime });
+  return fitEndTime({ ...next, endTime }, stored);
 }
 
 /** Picking a start time keeps it, and brings the chosen end back once it is after the start again. */
-export function pickStartTime(values: DatePickFields, time: string): DateFields {
-  return fitEndTime({ ...values, startTime: time, endTime: values.chosenEndTime || values.endTime });
+export function pickStartTime(values: DatePickFields, time: string, stored?: StoredEventDates): DateFields {
+  return fitEndTime({ ...values, startTime: time, endTime: values.chosenEndTime || values.endTime }, stored);
 }
 
 /** The end shows another time than the chosen one, because on one day the chosen end is not after the start. */
@@ -198,9 +221,11 @@ export function isEndTimeMoved(values: DatePickFields): boolean {
   return !!values.chosenEndTime && isOneDay(values) && values.endTime !== values.chosenEndTime;
 }
 
-/** On one day, the end is not after the start, and no later end exists. */
-export function isEndNotAfterStart(values: DateFields): boolean {
-  return isOneDay(values) && values.endTime <= values.startTime;
+/** On one day, the end is not after the start, no later end exists, and the dates check fails. */
+export function isEndNotAfterStart(values: DateFields, stored?: StoredEventDates): boolean {
+  if (!isOneDay(values)) return false;
+  const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+  return endFails(minutes(values.startTime), minutes(values.endTime), values, stored);
 }
 
 /** On one day, a start at or after the end is not offered. */
@@ -423,9 +448,14 @@ export function descriptionLength(html: string): number {
 /**
  * The form's checks. "Submit Event", "Submit" and "Save Changes" run them all. "Save as draft" needs only the name,
  * the dates and the time zone, and still checks what is filled in: a venue that is not a found place, links, emails,
- * social handles, the description's length and the agenda.
+ * social handles, the description's length and the agenda. `stored` is the edited event's dates and times as loaded:
+ * an end equal to the start passes only while they stay as stored.
  */
-export function checkEventForm(values: EventFormValues, mode: EventFormMode): EventFormErrors {
+export function checkEventForm(
+  values: EventFormValues,
+  mode: EventFormMode,
+  stored?: StoredEventDates,
+): EventFormErrors {
   const errors: EventFormErrors = {};
   const submit = mode === 'submit';
 
@@ -433,7 +463,7 @@ export function checkEventForm(values: EventFormValues, mode: EventFormMode): Ev
 
   const instants = eventInstants(values);
   if (!values.startDay || !values.endDay) errors.dates = EVENT_FORM_TEXT.datesRequired;
-  else if (instants && new Date(instants.end).getTime() <= new Date(instants.start).getTime())
+  else if (instants && endFails(new Date(instants.start).getTime(), new Date(instants.end).getTime(), values, stored))
     errors.dates = EVENT_FORM_TEXT.endBeforeStart;
   if (!values.timezone) errors.timezone = EVENT_FORM_TEXT.timezoneRequired;
 

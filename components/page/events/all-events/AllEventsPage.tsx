@@ -3,7 +3,7 @@
 import clsx from 'clsx';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   useCallback,
   useEffect,
@@ -393,14 +393,31 @@ export function AllEventsPage({
   // Back and Forward start the address sync afresh: it doesn't write the address it wrote last, so after Past and Back,
   // Past again would leave the address without `when=past`.
   const [popCount, setPopCount] = useState(0);
+  // The event in the address this page wrote last.
+  const writtenEvent = useRef<string | null>(null);
+  const onUrlWrite = useCallback((search: string) => {
+    writtenEvent.current = new URLSearchParams(search).get('event');
+  }, []);
   useEffect(() => {
     const onPopState = () => {
+      writtenEvent.current = null;
       setPopCount((n) => n + 1);
       setCalMonth(null);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+  // So does a link to an event pressed while the page is open, such as a notice in the bell (LAB-3751): Next changes the
+  // address with no `popstate`. The page's own writes come through here too, later: those are not links.
+  const addressEvent = useSearchParams().get('event');
+  useEffect(() => {
+    if (embed || !addressEvent || addressEvent === writtenEvent.current) return;
+    if (addressEvent === useAllEventsFilterStore.getState().params.get('event')) return;
+    if (addressEvent !== new URLSearchParams(window.location.search).get('event')) return;
+    writtenEvent.current = null;
+    setPopCount((n) => n + 1);
+    setCalMonth(null);
+  }, [embed, addressEvent]);
 
   // Landing on `?event=`: bring its card into view once.
   const scrolled = useRef(false);
@@ -1140,7 +1157,7 @@ export function AllEventsPage({
 
   return (
     <FocusPreferProvider value={filters.focus}>
-      <FilterStoreUrlSync key={popCount} store={useAllEventsFilterStore} strategy="history" />
+      <FilterStoreUrlSync key={popCount} store={useAllEventsFilterStore} strategy="history" onUrlWrite={onUrlWrite} />
       <div className={s.shell}>
         <DashboardPagesLayout
           filters={

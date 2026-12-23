@@ -4,8 +4,11 @@ import { render, screen } from '@testing-library/react';
 
 /* LAB-3247 (task 1.1): `/events/all` renders the native page only with both flags on; otherwise the iframe, as before. */
 
-const flags = { page: false, drawer: true };
+const flags = { page: false, drawer: true, calendars: true };
 jest.mock('@/utils/events-page', () => ({
+  get SHOW_EVENT_CALENDARS() {
+    return flags.calendars;
+  },
   get SHOW_EVENTS_PAGE_V2() {
     return flags.page;
   },
@@ -31,24 +34,36 @@ jest.mock('@/services/events/all-events.service', () => ({
 // The header's "run by N teams and N people" (LAB-3654) reads the contributors' cached copy.
 const mockContributors = jest.fn();
 jest.mock('@/services/events/contributors.service', () => ({ getEventContributors: () => mockContributors() }));
-jest.mock('@/components/page/events/all-events/AllEventsPage', () => ({
-  AllEventsPage: (props: {
-    memberCity: unknown;
-    signedIn: boolean;
-    serverNow: number;
-    initialQuery?: string;
-    contributors?: unknown;
-  }) => (
-    <div
-      data-testid="all-events"
-      data-signed-in={String(props.signedIn)}
-      data-contributors={JSON.stringify(props.contributors)}
-      data-city={String(props.memberCity)}
-      data-server-now={String(props.serverNow)}
-      data-initial-query={String(props.initialQuery)}
-    />
-  ),
+const mockSwitch = jest.fn();
+jest.mock('@/services/events/calendar-notifications.server', () => ({
+  readCalendarNotifications: () => mockSwitch(),
 }));
+jest.mock('@/components/page/events/all-events/AllEventsPage', () => {
+  const { useCalendarNotifications } = jest.requireActual(
+    '@/components/page/events/calendars/CalendarNotificationsContext',
+  );
+  const Switch = () => <span data-testid="switch">{JSON.stringify(useCalendarNotifications())}</span>;
+  return {
+    AllEventsPage: (props: {
+      memberCity: unknown;
+      signedIn: boolean;
+      serverNow: number;
+      initialQuery?: string;
+      contributors?: unknown;
+    }) => (
+      <div
+        data-testid="all-events"
+        data-signed-in={String(props.signedIn)}
+        data-contributors={JSON.stringify(props.contributors)}
+        data-city={String(props.memberCity)}
+        data-server-now={String(props.serverNow)}
+        data-initial-query={String(props.initialQuery)}
+      >
+        <Switch />
+      </div>
+    ),
+  };
+});
 
 import Route from '@/app/events/all/page';
 import { CONTRIBUTORS_BODY } from '@/services/events/contributors.fixtures';
@@ -58,6 +73,8 @@ const Page = (query: Record<string, string | string[]> = {}) => Route({ searchPa
 beforeEach(() => {
   loads.events.mockResolvedValue({ ok: true, items: [] });
   loads.city.mockResolvedValue('Lisbon');
+  flags.calendars = true;
+  mockSwitch.mockReset().mockResolvedValue({ inApp: true, email: false });
   mockContributors.mockReset().mockResolvedValue(CONTRIBUTORS_BODY);
   cookies.userInfo = null;
   cookies.authToken = '';
@@ -85,6 +102,25 @@ it('renders the native page with the flag on, and asks for no member signed out'
   expect(screen.getByTestId('all-events')).toHaveAttribute('data-signed-in', 'false');
   expect(document.querySelector('iframe')).toBeNull();
   expect(loads.city).not.toHaveBeenCalled();
+});
+
+describe('the calendar notifications switch (LAB-3705)', () => {
+  const given = () => JSON.parse(screen.getByTestId('switch').textContent as string);
+  beforeEach(() => {
+    flags.page = true;
+  });
+
+  it('is read on the server and provided to the page', async () => {
+    render(await Page());
+    expect(given()).toEqual({ inApp: true, email: false });
+  });
+
+  it('is off and not asked for with calendars off', async () => {
+    flags.calendars = false;
+    render(await Page());
+    expect(given()).toEqual({ inApp: false, email: false });
+    expect(mockSwitch).not.toHaveBeenCalled();
+  });
 });
 
 it('reads a signed-in member’s city with their token', async () => {

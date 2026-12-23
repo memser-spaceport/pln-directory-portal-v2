@@ -1,6 +1,6 @@
 import { filterEvents, listDay } from './all-events.filters';
 import type { AllEventsItem } from './all-events.types';
-import type { CalendarFilters, CalendarVisibility } from './calendars.types';
+import type { CalendarFilters, CalendarNotifications, CalendarVisibility } from './calendars.types';
 import { focusAreaName } from './focus-areas';
 
 /*
@@ -21,16 +21,81 @@ export const FOCUS_DESCRIPTIONS: Record<string, string> = {
   FA4: 'Brain-computer interfaces, NeuroAI and neural recording: research and companies working on how we understand and connect to the brain.',
 };
 
+/** What the calendars pages say a calendar gives a member, before they make or subscribe to one. */
+export type CalendarTexts = {
+  /** The Calendars page, under its title. */
+  page: string;
+  /** "Your calendars" with nothing in it, on the Calendars page. */
+  empty: { title: string; text: string };
+  /** The same on All Events' card: one line. */
+  card: string;
+  /** The calendar modal, under its title: one paragraph each. */
+  modal: string[];
+  /** A calendar's page, where there is a Subscribe button: true before and after the press. */
+  note: string;
+  /** After "You're subscribed to <name>." in the toast; null for nothing. */
+  toast: string | null;
+};
+
+/** The calendar modal's first line. Alone under Edit for an owner who turned the calendar's notices off. */
+export const MODAL_PICK_LINE = 'Pick what it shows.';
+
 /*
- * What a calendar gives a member, before they make or follow one (LAB-3714). "Your calendars" lists calendars, not their
- * events, so the lines say "open it". The backend sends no email or push for a calendar.
+ * "Your calendars" lists calendars, not their events, so the lines say "open it" (LAB-3714).
  */
-export const CALENDAR_SAVES_LINE =
-  "Saves these filters as a calendar in Your calendars. Open it to see matching events. You won't get emails about new ones.";
-export const CALENDARS_PAGE_LINE =
-  "Subscribe to a calendar to keep it in Your calendars and open it any time. You won't get emails about new events.";
-/** Where there is a Subscribe button: true before and after the press. */
-export const FOLLOW_LINE = "Subscribing keeps this calendar in Your calendars. You won't get emails about new events.";
+const NOT_NOTIFIED: CalendarTexts = {
+  page: "Subscribe to a calendar to keep it in Your calendars and open it any time. You won't get emails about new events.",
+  empty: {
+    title: 'Nothing here yet',
+    text: 'Subscribe to a focus area or a city below, or create your own from any mix of focus areas, cities and hosts.',
+  },
+  card: 'Subscribe to a focus area or a city, or create your own calendar.',
+  modal: [
+    MODAL_PICK_LINE,
+    "Saves these filters as a calendar in Your calendars. Open it to see matching events. You won't get emails about new ones.",
+  ],
+  note: "Subscribing keeps this calendar in Your calendars. You won't get emails about new events.",
+  toast: null,
+};
+
+/** The prototype's words (events-page-redesign, 2026-12-22), but the note, which it does not have. */
+const NOTIFIED: CalendarTexts = {
+  page: 'Subscribe to a calendar to get notified about its new events and changes to existing ones. Find one below, or create your own.',
+  empty: {
+    title: 'No calendars yet',
+    text: 'Subscribe to a calendar to get notified when it adds an event or an event in it changes. Find one below by focus area or city, or create your own from any mix of focus areas, cities and hosts.',
+  },
+  card: 'No calendars yet. Subscribe to one to get notified about its new events and changes.',
+  modal: ['Pick what it shows. You’ll get notified about its new events and changes.'],
+  note: 'Subscribers get notified when this calendar adds an event or an event in it changes.',
+  toast: "You'll get notified about new events and changes.",
+};
+
+/**
+ * NOTIFIED, plus the weekly email (but in the All Events card): only while the backend sends calendar emails
+ * (LAB-3751 v2; Weekly is the default).
+ */
+const NOTIFIED_AND_EMAILED: CalendarTexts = {
+  page: 'Subscribe to a calendar to get notified about its new events and changes to existing ones, and a weekly email with them. Find one below, or create your own.',
+  empty: {
+    title: 'No calendars yet',
+    text: 'Subscribe to a calendar to get notified when it adds an event or an event in it changes, plus a weekly email. Find one below by focus area or city, or create your own from any mix of focus areas, cities and hosts.',
+  },
+  // The All Events card keeps the NOTIFIED line: it names no email (LAB-3751, copy from Vova).
+  card: NOTIFIED.card,
+  modal: ['Pick what it shows. You’ll get notified about its new events and changes, and a weekly email with them.'],
+  note: 'Subscribers get notified when this calendar adds an event or an event in it changes, and get a weekly email with them.',
+  toast: "You'll get notified about new events and changes, and a weekly email.",
+};
+
+/**
+ * The texts for the backend's switch (LAB-3705): all of them promise notices, or none does. The weekly email is promised
+ * only with the notices (LAB-3751); `email` alone turns nothing on, and the off texts still say no emails come.
+ */
+export const calendarTexts = ({ inApp, email }: CalendarNotifications): CalendarTexts => {
+  if (!inApp) return NOT_NOTIFIED;
+  return email ? NOTIFIED_AND_EMAILED : NOTIFIED;
+};
 
 export const VISIBILITY_OPTIONS: { value: CalendarVisibility; label: string; hint: string }[] = [
   { value: 'PRIVATE', label: 'Private', hint: 'Only you' },

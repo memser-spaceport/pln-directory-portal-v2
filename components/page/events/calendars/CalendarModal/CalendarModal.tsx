@@ -23,10 +23,11 @@ import {
 } from '@/services/events/calendar-facet-search';
 import { useCalendarModalStore, type CalendarModalState } from '@/services/events/calendar-modal.store';
 import {
-  CALENDAR_SAVES_LINE,
+  calendarTexts,
   calendarUpcoming,
   FOCUS_DESCRIPTIONS,
   hasAnyFilter,
+  MODAL_PICK_LINE,
   sameFilters,
   VISIBILITY_OPTIONS,
 } from '@/services/events/calendars';
@@ -41,9 +42,11 @@ import { FOCUS_AREA_CODES, FOCUS_AREA_COLORS, focusAreaName } from '@/services/e
 import {
   useCreateEventCalendar,
   useDeleteEventCalendar,
+  useMyEventCalendars,
   useUpdateEventCalendar,
 } from '@/services/events/hooks/useEventCalendars';
 
+import { useCalendarNotifications, useSubscribedToastNotice } from '../CalendarNotificationsContext';
 import { toastSubscribed } from '../SubscribedToast';
 import { launchSubscribeMotion, pressBox, showInYourCalendars } from '../subscribeMotion/subscribeMotion';
 import s from './CalendarModal.module.scss';
@@ -145,6 +148,13 @@ export function CalendarModal({
   const analytics = useEventCalendarsAnalytics();
   const create = useCreateEventCalendar();
   const update = useUpdateEventCalendar();
+  const notifications = useCalendarNotifications();
+  const texts = calendarTexts(notifications);
+  const toastNotice = useSubscribedToastNotice();
+  // Read from the list: the object the modal opened with can be from before the owner turned notices off (LAB-3751).
+  const { data: mine } = useMyEventCalendars();
+  const own = editing ? (mine?.created.find((c) => c.uid === editing.uid) ?? editing) : null;
+  const modalLines = notifications.inApp && own && !own.isFollowed ? [MODAL_PICK_LINE] : texts.modal;
   const pending = create.isPending || update.isPending;
 
   const allHosts = useMemo(() => facetOptions(items, 'host').map((o) => o.value), [items]);
@@ -237,7 +247,7 @@ export function CalendarModal({
             ...filterCounts(made.filters),
           });
           const target = { type: 'EVENT_CALENDAR', value: made.uid } as const;
-          toastSubscribed(made.name, showInYourCalendars(target));
+          toastSubscribed({ name: made.name, notice: toastNotice, onShow: showInYourCalendars(target) });
           onClose();
           launchSubscribeMotion({ from, target, label: made.name, filters: made.filters });
         },
@@ -320,8 +330,11 @@ export function CalendarModal({
               <h2 id="calendar-modal-title" className={m.title}>
                 {editing ? 'Edit calendar' : 'Create a calendar'}
               </h2>
-              <p className={m.subtitle}>Pick what it shows.</p>
-              <p className={m.subtitle}>{CALENDAR_SAVES_LINE}</p>
+              {modalLines.map((line) => (
+                <p key={line} className={m.subtitle}>
+                  {line}
+                </p>
+              ))}
             </div>
             <button type="button" className={m.closeButton} onClick={onClose} aria-label="Close">
               <CloseIcon width={20} height={20} color="#0a0c11" />

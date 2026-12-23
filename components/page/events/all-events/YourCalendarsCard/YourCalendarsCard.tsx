@@ -7,11 +7,12 @@ import { useId, type ReactNode } from 'react';
 import { useEventCalendarsAnalytics } from '@/analytics/event-calendars.analytics';
 import { useLoginRedirect } from '@/components/core/login/utils/loginRedirect';
 import { LockIcon } from '@/components/icons';
+import { useCalendarNotifications } from '@/components/page/events/calendars/CalendarNotificationsContext';
 import { useYourCalendarsMotion } from '@/components/page/events/calendars/subscribeMotion/subscribeMotion';
 import type { AllEventsItem } from '@/services/events/all-events.types';
 import { useCalendarModalStore } from '@/services/events/calendar-modal.store';
 import { customCalendarHref, EVENT_CALENDARS_PATH, focusAreaCalendarHref } from '@/services/events/calendar-routes';
-import { calendarUpcoming, NO_FILTERS } from '@/services/events/calendars';
+import { calendarTexts, calendarUpcoming, NO_FILTERS } from '@/services/events/calendars';
 import type { CalendarFilters, EventCalendar } from '@/services/events/calendars.types';
 import { FOCUS_AREA_COLORS, focusAreaName } from '@/services/events/focus-areas';
 import { useMyEventCalendars } from '@/services/events/hooks/useEventCalendars';
@@ -92,6 +93,7 @@ export function YourCalendarsCard({
   const openCreate = useCalendarModalStore((state) => state.openCreate);
   const motion = useYourCalendarsMotion();
   const { data: mine, isError } = useMyEventCalendars(signedIn);
+  const { inApp, email } = useCalendarNotifications();
 
   const count = (f: CalendarFilters) => calendarUpcoming(liveItems, f, todayIso).count;
   const calendarRow = (c: EventCalendar, locked: boolean): Row => ({
@@ -127,6 +129,8 @@ export function YourCalendarsCard({
     : [];
   // Signed out, nothing made or followed, or the list failed to load. While it loads, neither the rows nor the line.
   const empty = !signedIn || isError || (!!mine && rows.length === 0);
+  // "No calendars yet" would be a guess when the list failed to load, so that keeps the line that doesn't say it.
+  const emptyLine = calendarTexts({ inApp: inApp && !isError, email }).card;
   const activeCity = cities.length === 1 ? cities[0].toLowerCase() : null;
 
   const create = () => {
@@ -158,7 +162,7 @@ export function YourCalendarsCard({
           Browse
         </Link>
       </div>
-      {empty && <p className={card.empty}>Subscribe to a focus area or a city, or create your own calendar.</p>}
+      {empty && <p className={card.empty}>{emptyLine}</p>}
       {rows.length > 0 && (
         <ul className={card.rows}>
           {rows.map((row) => {

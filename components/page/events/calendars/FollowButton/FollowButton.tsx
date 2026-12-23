@@ -8,8 +8,8 @@ import { Button } from '@/components/common/Button';
 import s from './FollowButton.module.scss';
 
 /**
- * Subscribe / Subscribed (LAB-3705; "follow" in code and the API) for a focus area, a city or a calendar (LAB-3663), ported from the prototype's
- * `follow-shared/FollowButton` (the parts the calendars use). Not following: the filled primary ("make it more
+ * Subscribe / Subscribed (LAB-3705; "follow" in code and the API) for a focus area, a city or a calendar (LAB-3663), ported
+ * from the prototype's `follow-shared/FollowButton` (the parts the calendars use). Not following: the filled primary ("make it more
  * noticeable", 2026-12-14), or outlined with `secondary`; following: a quiet neutral outline with a grey check. What a
  * press does lives in the parent.
  */
@@ -18,7 +18,7 @@ export function FollowButton({
   onClick,
   name,
   size = 's',
-  bell = false,
+  icon,
   secondary = false,
   disabled = false,
   className,
@@ -28,8 +28,8 @@ export function FollowButton({
   /** What is followed, for the accessible name ("Subscribe to Neurotech"). */
   name: string;
   size?: 'xs' | 's';
-  /** The plus before "Subscribe" (the prototype's name for it). */
-  bell?: boolean;
+  /** Before "Subscribe": the bell promises notices, so only while calendars notify; else the plus. */
+  icon?: 'bell' | 'plus';
   /** Outlined instead of filled when not following (the Calendars page's lists). */
   secondary?: boolean;
   disabled?: boolean;
@@ -45,7 +45,7 @@ export function FollowButton({
       disabled={disabled}
       aria-label={following ? `Subscribed to ${name}` : `Subscribe to ${name}`}
     >
-      {following ? <CheckGlyph /> : bell ? <PlusGlyph /> : null}
+      {following ? <CheckGlyph /> : icon === 'bell' ? <BellGlyph /> : icon === 'plus' ? <PlusGlyph /> : null}
       <span>{following ? 'Subscribed' : 'Subscribe'}</span>
     </Button>
   );
@@ -56,6 +56,16 @@ function PlusGlyph() {
   return (
     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <path d="M8 3.5v9M3.5 8h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** The bell of Subscribe while calendars notify (the prototype's, LAB-3705). */
+function BellGlyph() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M4 11.5V7.5a4 4 0 1 1 8 0v4l1 1H3l1-1Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M6.5 14h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 }

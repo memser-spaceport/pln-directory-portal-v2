@@ -61,6 +61,12 @@
     gap: 16px;
     padding: 16px;
   }
+
+  /* Beside the owner's four buttons the text would be a narrow column: they drop under it (LAB-3705). */
+  @include media.tablet-portrait-only {
+    flex-wrap: wrap;
+    row-gap: 16px;
+  }
 }
 
 .text {
@@ -69,6 +75,10 @@
   gap: 4px;
   min-width: 0;
   max-width: 720px;
+
+  @include media.tablet-portrait-only {
+    flex: 1 1 260px;
+  }
 }
 
 .kicker {
@@ -124,4 +134,9 @@
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+
+  /* The owner's four (Subscribe, Edit, Delete, Share) are wider than a phone's card, which cuts what sticks out. */
+  @include media.mobile-only {
+    flex-wrap: wrap;
+  }
 }

@@ -1252,6 +1252,8 @@ When the announcement endpoint fails, or does not answer in 5 seconds, the app S
 
 Not now, the ✕, Escape and a click on the backdrop SHALL close the modal and set `candidates_announcement` once through `PATCH /v1/members/:uid/ui-flags`. Browse candidates SHALL do the same and open `/jobs/candidates?utm_source=job_candidates_announcement_modal&utm_medium=modal`. The modal SHALL NOT count as seen until the member closes it, and SHALL stay open on a client navigation.
 
+For LAB-3798, the app SHALL send `job-candidates-announcement-modal-viewed`, with no properties, after the modal mounts in the document. Send it at most once per member per page load, even if the modal steps aside for another dialog and comes back. The app SHALL send `job-candidates-announcement-modal-dismissed` only when the member closes a modal that they saw and the seen guard accepts that close. It SHALL send `dismiss_method` (`not-now`, `close-button` or `escape-or-backdrop`). Browse candidates, the automatic seen mark on `/jobs/candidates` and a step aside SHALL NOT send a dismissal event. Browse candidates SHALL keep its landing attribution. Neither event SHALL have member fields.
+
 #### Scenario: Not now
 
 - **GIVEN** the modal is open

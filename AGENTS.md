@@ -130,6 +130,7 @@ Use the shared `NewsImage` for Home, News and story detail. Check image results 
 ## Job board
 
 - For Job Aspirant modal events or dismissal rules, read “The profile visibility modal shows once” in `openspec/specs/job-board/spec.md`.
+- For Candidates launch modal events (LAB-3798), read “Candidates launch modal counts as seen” in `openspec/specs/job-board/spec.md`.
 
 - Job board role facts (LAB-3515): the row and the detail pane build meta from `roleSeniorityLabel`, `formatPay` and `getRoleListedDate` in `utils/jobs.utils.ts`. Do not print "Unknown" or fall back to `lastUpdated` there. `getJobDate` stays for sorting, new counts and JSON-LD. Spec: `openspec/specs/job-board/spec.md`.
 - Job board private rows (LAB-3593): `toRole()` in `services/jobs/job-submissions.ts` uses only the dates the API sends, never a placeholder date. After Mark inactive or Bring back, `useJobSubmissionActions` writes the response item into the `job-submissions` cache with `upsertSubmission`, then refetches. The private list reads use `cache: 'no-store'`. Spec: `openspec/specs/job-board/spec.md`.

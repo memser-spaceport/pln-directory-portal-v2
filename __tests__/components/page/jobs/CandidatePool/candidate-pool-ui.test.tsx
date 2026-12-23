@@ -24,7 +24,10 @@ jest.mock('@/services/jobs/hooks/useCandidatePool', () => ({
   useReachOutToCandidate: () => ({ mutate: reachOut, isPending: false }),
 }));
 jest.mock('@/services/members/hooks/useStoredCv', () => ({
-  useStoredCv: () => ({ data: { url: 'https://example.com/cv.pdf', fileName: 'cv.pdf', uploadedAt: '2026-01-01' }, isLoading: false }),
+  useStoredCv: () => ({
+    data: { url: 'https://example.com/cv.pdf', fileName: 'cv.pdf', uploadedAt: '2026-01-01' },
+    isLoading: false,
+  }),
 }));
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),
@@ -86,7 +89,16 @@ describe('candidate CV modal', () => {
   it('steps to the next CV', () => {
     const people = [person({ uid: 'ada', name: 'Ada Lovelace' }), person({ uid: 'bea', name: 'Bea' })];
     const onOpen = jest.fn();
-    render(<CandidateCvModal people={people} openId="ada" onOpen={onOpen} onClose={jest.fn()} onReachOut={jest.fn()} />);
+    render(
+      <CandidateCvModal
+        people={people}
+        openId="ada"
+        onOpen={onOpen}
+        onClose={jest.fn()}
+        onAskAgent={jest.fn()}
+        onReachOut={jest.fn()}
+      />,
+    );
     expect(screen.getByText('1 of 2')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Next CV' }));
     expect(onOpen).toHaveBeenCalledWith('bea');

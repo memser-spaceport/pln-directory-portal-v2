@@ -9,7 +9,8 @@ import { useCurrentUserStore } from '@/services/auth/store';
 import { useFeedbackDrawerStore } from '@/services/feedback/store';
 import { LABOS_AGENT_LAUNCH_BAR_FLAG } from '@/services/labos-agent/constants';
 import { isAiAgentChatPath, LABOS_AGENT_PAGE_FOCUS_EVENT } from '@/services/labos-agent/labos-agent.handoff';
-import { isUnreadablePage, pageContextFromLocation } from '@/services/labos-agent/labos-agent.page-context';
+import { currentPageContext } from '@/services/labos-agent/labos-agent.current-page';
+import { isUnreadablePage } from '@/services/labos-agent/labos-agent.page-context';
 import { useLabosAgentStore } from '@/services/labos-agent/store';
 
 // The MCP bar's layout, unchanged (LAB-3486 keeps the "New" pill, the layout and the ✕).
@@ -34,13 +35,12 @@ export function LabosAgentLaunchBar() {
       document.dispatchEvent(new CustomEvent(LABOS_AGENT_PAGE_FOCUS_EVENT));
       return;
     }
-    const { pathname: path, search } = window.location;
     closeFeedback();
     // LAB-3297: `LabosAgentRoot` sends `agent-dock-opened` with this entry point.
     openAgent({
-      context: pageContextFromLocation(path, search, uid),
+      context: currentPageContext(uid),
       entryPoint: 'launch-bar',
-      pageLocked: isUnreadablePage(path),
+      pageLocked: isUnreadablePage(window.location.pathname),
     });
   };
 

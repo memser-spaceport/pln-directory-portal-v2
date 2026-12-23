@@ -8,8 +8,8 @@ import { useCurrentUserStore } from '@/services/auth/store';
 import { LABOS_AGENT_PANEL_CHAT_KEY } from '../constants';
 import { holdsPanelChat } from '../labos-agent.open-cards';
 import { loadPanelThread, readPanelThread } from '../labos-agent.panel-thread';
+import { abortChatStream } from '../labos-agent.streams';
 import { useLabosAgentStore } from '../store';
-import { abortChatStream } from './useLabosAgentChat';
 
 /**
  * LAB-3469 / LAB-3471: the panel chat belongs to the signed-in member and survives a reload. `LabosAgentRoot` runs

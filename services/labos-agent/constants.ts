@@ -143,6 +143,37 @@ export const labosAgentPageChatKey = (threadId: string) => `ai-search:${threadId
 /** LAB-3469: the store key of the panel's one chat. The chat goes with the member from page to page. */
 export const LABOS_AGENT_PANEL_CHAT_KEY = 'panel';
 
+/**
+ * LAB-3783: the store key of the panel's chat about one candidate. It is apart from the member's normal chat, lives in
+ * memory only, and is dropped when another person opens.
+ */
+export const LABOS_AGENT_CANDIDATE_CHAT_PREFIX = 'candidate:';
+export const labosAgentCandidateChatKey = (memberUid: string) => `${LABOS_AGENT_CANDIDATE_CHAT_PREFIX}${memberUid}`;
+
+/**
+ * LAB-3783: the new chat about a candidate, verbatim from the prototype (`prototypes/entries/job-board/poolAgent.tsx`
+ * `candidateGreeting`, `candidatePrompts`). Not in the prototype: `introCvUnread`, `notSaved`, `placeholder` and `refused`.
+ */
+export const LABOS_AGENT_CANDIDATE_TEXT = {
+  greeting: (name: string) => `Ask me about ${name}`,
+  introCv: (name: string) =>
+    `I’ve read ${name}’s profile and CV. I can pull out the key skills from the CV, sum it up, or draft a first message.`,
+  /** There is a CV, but the agent does not have it: still in reading, or it could not be read. */
+  introCvUnread: (name: string) =>
+    `I’ve read ${name}’s profile. I can draft a first message from what the profile says.`,
+  introNoCv: (name: string) =>
+    `I’ve read ${name}’s profile. There’s no CV, so I can draft a first message from what the profile says.`,
+  skillsPrompt: (name: string) => `What are ${name}’s key skills, based on the CV?`,
+  draftPrompt: (name: string) => `Draft a message to ${name}`,
+  summaryPrompt: (name: string) => `Summarize ${name}’s CV`,
+  notSaved: 'This chat isn’t saved. It starts over for each person.',
+  placeholder: (name: string) => `Ask about ${name}`,
+  /** One neutral line for every refusal. */
+  refused: 'The agent can’t answer about this candidate right now.',
+  copy: 'Copy',
+  copied: 'Copied',
+} as const;
+
 /** LAB-3749: the panel keeps its chat for 30 minutes since the last activity (`labos-agent.panel-window.ts`). */
 export const LABOS_AGENT_PANEL_WINDOW_MS = 30 * 60 * 1000;
 

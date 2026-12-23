@@ -323,11 +323,15 @@ function PanelChat({ context, onClose, overModal = false, chatKey, wasShown }: P
   const { canRequest: canRequestIntro } = useIntroRequestEligibility();
   const firstName = useCurrentUserStore((st) => st.currentUser?.name?.trim().split(/\s+/)[0] ?? null);
 
-  /* LAB-3749: the unsent message of the last time the panel was open. Read once: this mount owns it now. Not in a
-     candidate's chat, so the text never goes from one chat to the other (LAB-3783). */
-  const [draft] = useState(() => (candidate ? null : useLabosAgentStore.getState().panelDraft));
-  const keepsDraft = !candidate;
-  const keepPanelDraft = useLabosAgentStore((st) => st.actions.keepPanelDraft);
+  /* LAB-3749: the unsent message of the last time the panel was open. Read once: this mount owns it now. A
+     candidate's chat has its own, so the text never goes from one chat to the other (LAB-3783). */
+  const [draft] = useState(() => {
+    const { panelDraft, candidateDraft } = useLabosAgentStore.getState();
+    if (!candidate) return panelDraft;
+    return candidateDraft?.key === chatKey ? candidateDraft.draft : null;
+  });
+  const candidateKey = candidate ? chatKey : null;
+  const { keepPanelDraft, keepCandidateDraft } = useLabosAgentStore((st) => st.actions);
 
   /* S6 @mentions and the restore of a failed message: the composer logic the AI agent chat page shares (LAB-3457). */
   const lastTurn = turns[turns.length - 1];
@@ -366,7 +370,6 @@ function PanelChat({ context, onClose, overModal = false, chatKey, wasShown }: P
     if (!input) return;
     if (draft?.text) setComposerText(input, draft.text);
     return () => {
-      if (!keepsDraft) return;
       const { chips: kept, panelOwner: owner, lastTurn: last } = atClose.current;
       const text = input.value;
       // S5-C29, S6-F17: the text (and the chips, after a mention 404) of a failed message that the panel put back is in
@@ -378,14 +381,14 @@ function PanelChat({ context, onClose, overModal = false, chatKey, wasShown }: P
         kept.length === putBackChips.length &&
         kept.every((chip, i) => chip.key === putBackChips[i].key);
       const untouched = kept.length === 0 && (!text.trim() || text === prefillText.current);
-      keepPanelDraft(
-        owner,
+      const unsent =
         putBack || untouched
           ? null
-          : { text, chips: kept, prefillKey: prefillKey.current, prefillText: prefillText.current },
-      );
+          : { text, chips: kept, prefillKey: prefillKey.current, prefillText: prefillText.current };
+      if (candidateKey) keepCandidateDraft(owner, candidateKey, unsent);
+      else keepPanelDraft(owner, unsent);
     };
-  }, [draft, keepsDraft, setComposerText, keepPanelDraft]);
+  }, [draft, candidateKey, setComposerText, keepPanelDraft, keepCandidateDraft]);
 
   useEffect(() => {
     if (prefill === null || !inputRef.current) return;

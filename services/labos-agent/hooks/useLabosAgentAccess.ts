@@ -50,7 +50,7 @@ export function useLabosAgentAccessState(): LabosAgentAccessState {
   if (!gate?.on) return 'off';
   if (!isHydrated) return 'unknown';
   if (!currentUser) return 'off';
-  if (isError) return 'off';
-  if (data === undefined) return 'unknown';
+  // A failed refetch keeps the last answer: one bad request must not take an open chat away (LAB-3783).
+  if (data === undefined) return isError ? 'off' : 'unknown';
   return data.enabled === true ? 'on' : 'off';
 }

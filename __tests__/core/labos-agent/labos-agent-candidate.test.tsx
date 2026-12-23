@@ -88,7 +88,7 @@ import { AskCandidateAgent } from '@/components/page/jobs/CandidatePool/AskCandi
 import { CandidatePoolPage } from '@/components/page/jobs/CandidatePool/CandidatePoolPage';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { useCandidatePoolFilterStore } from '@/services/jobs/candidatePoolStore';
-import { LABOS_AGENT_PANEL_CHAT_KEY } from '@/services/labos-agent/constants';
+import { LABOS_AGENT_PANEL_CHAT_KEY, LabosAgentQueryKeys } from '@/services/labos-agent/constants';
 import { useLabosAgentFollowPage } from '@/services/labos-agent/hooks/useLabosAgentFollowPage';
 import { currentPageContext } from '@/services/labos-agent/labos-agent.current-page';
 import { LabosAgentError } from '@/services/labos-agent/labos-agent.errors';
@@ -151,7 +151,7 @@ function renderPage(open?: string) {
     </QueryClientProvider>
   );
   const view = render(tree(<CandidatePoolPage />));
-  return { ...view, show: (page: ReactNode) => view.rerender(tree(page)) };
+  return { ...view, qc, show: (page: ReactNode) => view.rerender(tree(page)) };
 }
 
 const flush = () => act(async () => {});
@@ -168,6 +168,9 @@ const prompts = () =>
   within(panel())
     .getAllByRole('listitem')
     .map((li) => li.textContent);
+const composer = () => screen.getByRole('textbox', { name: 'Message the agent' });
+const type = (text: string) => fireEvent.change(composer(), { target: { value: text } });
+const closePanel = () => fireEvent.click(screen.getByRole('button', { name: 'Close agent' }));
 const sendText = async (text: string) => {
   const box = screen.getByRole('textbox', { name: 'Message the agent' });
   fireEvent.change(box, { target: { value: text } });
@@ -385,6 +388,77 @@ describe('one chat for each person', () => {
     expect(screen.getByRole('textbox', { name: 'Message the agent' })).toHaveValue('');
   });
 
+  it('typed text stays while the panel is closed, in memory only, and is gone after a step', async () => {
+    renderPage('ada');
+    await ask();
+    type('About Ada');
+    closePanel();
+    expect(JSON.stringify({ ...window.localStorage, ...window.sessionStorage })).not.toContain('About Ada');
+    await ask();
+    expect(composer()).toHaveValue('About Ada');
+
+    closePanel();
+    step('bob');
+    step('ada');
+    await ask();
+    expect(composer()).toHaveValue('');
+  });
+
+  it('a step with the panel open drops the typed text for good', async () => {
+    renderPage('ada');
+    await ask();
+    type('About Ada');
+    step('bob');
+    step('ada');
+    expect(composer()).toHaveValue('');
+  });
+
+  it('text of the normal chat does not show for a candidate, and is still there after', async () => {
+    renderPage();
+    const { openAgent } = useLabosAgentStore.getState().actions;
+    act(() => openAgent({ context: { page: 'home' } }));
+    type('Normal draft');
+    closePanel();
+    step('ada');
+    await ask();
+    expect(composer()).toHaveValue('');
+    closePanel();
+    act(() => openAgent({ context: { page: 'home' } }));
+    expect(composer()).toHaveValue('Normal draft');
+  });
+
+  it('text about a candidate does not become the normal draft', async () => {
+    renderPage('ada');
+    await ask();
+    type('About Ada');
+    closePanel();
+    act(() => useLabosAgentStore.getState().actions.openAgent({ context: { page: 'home' } }));
+    expect(composer()).toHaveValue('');
+  });
+
+  it('a failed access refetch keeps the chat and the button; a real "no" takes both away', async () => {
+    const { qc } = renderPage('ada');
+    // React Query tells the components on a 0 ms timer, after the refetch promise.
+    const refetchAccess = () =>
+      act(async () => {
+        await qc.refetchQueries({ queryKey: [LabosAgentQueryKeys.ACCESS] });
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      });
+    await ask();
+    await sendText('Hi');
+    getAccess.mockRejectedValue(new Error('down'));
+    await refetchAccess();
+    expect(getAccess).toHaveBeenCalledTimes(2);
+    expect(qc.getQueryCache().findAll({ queryKey: [LabosAgentQueryKeys.ACCESS] })[0].state.status).toBe('error');
+    expect(panel()).toHaveTextContent(SECRET_ANSWER);
+    expect(await askButton()).toBeInTheDocument();
+
+    getAccess.mockResolvedValue({ enabled: false });
+    await refetchAccess();
+    expect(screen.queryByRole('button', { name: 'Ask the agent' })).not.toBeInTheDocument();
+    expect(chats()['candidate:ada']).toBeUndefined();
+  });
+
   it('Back to the list drops the chat; the same person again starts empty', async () => {
     renderPage('ada');
     await ask();
@@ -536,7 +610,10 @@ describe('analytics', () => {
     for (const [name, props] of agentEvents) {
       expect(Object.keys(props).sort()).toEqual([...shared, ...own[name]].sort());
       expect(props).toMatchObject({ flow: 'candidate', pageType: 'candidate', entryPoint: 'candidate-page' });
-      expect(JSON.stringify(props)).not.toMatch(/ada|acme|ledger|leave|why/i);
+      // The conversation id is a random UUID, so its hex can spell "ada".
+      const { conversationId, ...rest } = props;
+      expect(conversationId).toMatch(/^[0-9a-f-]{36}$/);
+      expect(JSON.stringify(rest)).not.toMatch(/ada|acme|ledger|leave|why/i);
     }
   });
 

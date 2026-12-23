@@ -5,13 +5,13 @@ type ProjectFocusAreaApiItem = {
   projectAncestorFocusAreas?: unknown[] | null;
 };
 
-// Counts move slowly; an hour of ISR, and a slow API never holds the page up.
+// Counts move slowly; an hour of ISR (sooner when the API revalidates the tag after a project changes), and a slow API never holds the page up.
 const REVALIDATE_SECONDS = 3600;
 const TIMEOUT_MS = 5000;
 
 /**
  * Projects per top-level focus-area title, as `/projects?focusAreas=<title>` would list them: a top-level area counts
- * every project tagged with it or with one of its children (`projectAncestorFocusAreas`).
+ * every active project tagged with it or with one of its children (`projectAncestorFocusAreas`).
  */
 export function countProjectsByTopFocusArea(items: unknown): Record<string, number> {
   if (!Array.isArray(items)) return {};
@@ -29,8 +29,8 @@ export function countProjectsByTopFocusArea(items: unknown): Record<string, numb
  */
 export const getProjectFocusAreaCounts = async (): Promise<Record<string, number> | null> => {
   try {
-    const response = await fetch(`${process.env.DIRECTORY_API_URL}/v1/focus-areas?type=Project`, {
-      next: { revalidate: REVALIDATE_SECONDS },
+    const response = await fetch(`${process.env.DIRECTORY_API_URL}/v1/focus-areas?type=Project&status=ACTIVE`, {
+      next: { revalidate: REVALIDATE_SECONDS, tags: ['focus-areas'] },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!response.ok) {

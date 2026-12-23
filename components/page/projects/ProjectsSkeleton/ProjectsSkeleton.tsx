@@ -152,8 +152,8 @@ export function ProjectsPageSkeleton() {
   );
 }
 
-// Where the real flat rail's controls are, from the top of its body: the search, New Projects, the focus areas,
-// Projects Raising Funds, Maintained By, and the tags.
+// Where the real flat rail's controls are, from the top of its body: the search, New Projects, Inactive projects
+// only, the focus areas, Projects Raising Funds, Maintained By, and the tags.
 const at = (top: number, left: number, width: number | string, height: number, extra?: CSSProperties) => ({
   position: 'absolute' as const,
   top,
@@ -166,28 +166,30 @@ const RAIL: { style: CSSProperties; shape?: 'round' | 'pill' }[] = [
   { style: at(6, 0, 140, 14) },
   { style: at(60, 0, 88, 12) },
   { style: at(58, 195, 28, 16), shape: 'pill' },
-  ...[108, 157, 206, 250, 299, 348].flatMap((top, index) => [
+  { style: at(100, 0, 142, 12) },
+  { style: at(98, 195, 28, 16), shape: 'pill' },
+  ...[148, 197, 246, 290, 339, 388].flatMap((top, index) => [
     { style: at(top, 0, 16, 16) },
     { style: at(top + 2, 24, [120, 110, 92, 80, 116, 84][index], 12) },
     { style: at(top, 202, 28, 16), shape: 'pill' as const },
   ]),
-  { style: at(392, 0, 231, 1) },
-  { style: at(415, 0, 24, 24), shape: 'round' },
-  { style: at(419, 28, 150, 12) },
-  { style: at(413, 195, 28, 16), shape: 'pill' },
-  { style: at(457, 0, 231, 1) },
-  { style: at(482, 0, 96, 12) },
-  { style: at(510, 0, 231, 42, { borderRadius: 8 }) },
-  { style: at(576, 0, 40, 12) },
+  { style: at(432, 0, 231, 1) },
+  { style: at(455, 0, 24, 24), shape: 'round' },
+  { style: at(459, 28, 150, 12) },
+  { style: at(453, 195, 28, 16), shape: 'pill' },
+  { style: at(497, 0, 231, 1) },
+  { style: at(522, 0, 96, 12) },
+  { style: at(550, 0, 231, 42, { borderRadius: 8 }) },
+  { style: at(616, 0, 40, 12) },
   ...[
-    [608, 0, 34],
-    [608, 42, 86],
-    [608, 136, 42],
-    [644, 0, 166],
-    [680, 0, 136],
-    [680, 144, 62],
-    [716, 0, 99],
-    [716, 107, 74],
+    [648, 0, 34],
+    [648, 42, 86],
+    [648, 136, 42],
+    [684, 0, 166],
+    [720, 0, 136],
+    [720, 144, 62],
+    [756, 0, 99],
+    [756, 107, 74],
   ].map(([top, left, width]) => ({ style: at(top, left, width, 28), shape: 'pill' as const })),
 ];
 

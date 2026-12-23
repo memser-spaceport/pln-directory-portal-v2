@@ -38,12 +38,13 @@ describe('getProjectFocusAreaCounts', () => {
     jest.restoreAllMocks();
   });
 
-  it('asks the public focus-areas endpoint for projects', async () => {
+  it('asks the public focus-areas endpoint for active projects, the ones /projects lists', async () => {
     const fetchMock = jest.fn().mockResolvedValue({ ok: true, json: async () => RESPONSE });
     global.fetch = fetchMock as unknown as typeof fetch;
 
     await expect(getProjectFocusAreaCounts()).resolves.toMatchObject({ Neurotech: 0 });
-    expect(fetchMock.mock.calls[0][0]).toMatch(/\/v1\/focus-areas\?type=Project$/);
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/v1\/focus-areas\?type=Project&status=ACTIVE$/);
+    expect(fetchMock.mock.calls[0][1].next.tags).toEqual(['focus-areas']);
   });
 
   it('returns null when the call fails, so every card keeps its Projects link', async () => {

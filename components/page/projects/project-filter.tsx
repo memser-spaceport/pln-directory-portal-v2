@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import useClickedOutside from '../../../hooks/useClickedOutside';
-import { getAnalyticsUserInfo, getFilterCount, getQuery, triggerLoader } from '@/utils/common.utils';
+import { getAnalyticsUserInfo, triggerLoader } from '@/utils/common.utils';
+import { getProjectFilterCount, getProjectStatusFromQuery, INACTIVE_PROJECTS_QUERY } from '@/utils/projects.utils';
 import Toggle from '@/components/ui/toogle';
 import { Autocomplete } from '@/components/ui/autocomplete';
 import { searchTeamsByName } from '@/services/teams.service';
@@ -40,10 +41,10 @@ const ProjectFilter = (props: any) => {
   const focusAreas = useRequestedFocusAreas(props?.focusAreas, searchParams, serverSearchParams);
   //variables
   const { updateQueryParams } = useUpdateQueryParams();
-  const query = getQuery(searchParams);
-  const apliedFiltersCount = getFilterCount(query);
+  const apliedFiltersCount = getProjectFilterCount(searchParams);
   const isRaisingFund = searchParams['funding'] ?? false;
   const isRecent = searchParams['isRecent'] ?? false;
+  const isInactive = getProjectStatusFromQuery(searchParams) === 'INACTIVE';
   const teamId = searchParams['team'] ?? '';
   const router = useRouter();
   const projectTeamRef = useRef<HTMLInputElement>(null);
@@ -78,7 +79,7 @@ const ProjectFilter = (props: any) => {
       setSearchText('');
       const current = new URLSearchParams(Object.entries(searchParams));
       const pathname = window?.location?.pathname;
-      const clearQuery = ['team', 'funding', 'focusAreas', 'isRecent', 'tags', 'searchBy'];
+      const clearQuery = ['team', 'funding', 'focusAreas', 'isRecent', 'status', 'tags', 'searchBy'];
       clearQuery.forEach((query) => {
         if (current.has(query)) {
           triggerLoader(true);
@@ -122,6 +123,12 @@ const ProjectFilter = (props: any) => {
         isRecent: false,
       });
     }
+  };
+
+  const onInactiveToggleClicked = () => {
+    triggerLoader(true);
+    updateQueryParams('status', isInactive ? '' : INACTIVE_PROJECTS_QUERY, searchParams);
+    analytics.onProjectFilterApplied(getAnalyticsUserInfo(userInfo), { isInactive: !isInactive });
   };
 
   const onTeamSelected = (team: any) => {
@@ -219,6 +226,14 @@ const ProjectFilter = (props: any) => {
         </div>
         <div>
           <Toggle height="16px" width="28px" callback={onRecentToggleClicked} isChecked={!!isRecent} />
+        </div>
+      </div>
+      <div className={s.raisingFund}>
+        <div className={s.raisingFundWrapper}>
+          <h3 className={s.raisingFundTitle}>Inactive projects only</h3>
+        </div>
+        <div>
+          <Toggle height="16px" width="28px" callback={onInactiveToggleClicked} isChecked={isInactive} />
         </div>
       </div>
       {focusAreas && (

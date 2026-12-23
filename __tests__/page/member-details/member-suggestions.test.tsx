@@ -1,4 +1,4 @@
-/** LAB-3731: where "Profiles you might like" sits on the member profile, and that it opens the right rail. */
+/** LAB-3731: where "Similar member profiles" sits on the member profile, and that it opens the right rail. */
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -111,7 +111,7 @@ const hrefs = (root: HTMLElement) =>
   within(root)
     .getAllByRole('link')
     .map((link) => link.getAttribute('href'));
-const CARD = { name: 'Profiles you might like' };
+const CARD = { name: 'Similar member profiles' };
 
 beforeEach(() => {
   mockShowTeamNews = false;
@@ -154,7 +154,7 @@ it('in the rail it comes after Relationship and team news, and before Book with 
   const order = Array.from(rail!.querySelectorAll('[data-testid], section')).map(
     (el) => el.getAttribute('data-testid') ?? el.getAttribute('aria-label'),
   );
-  expect(order).toEqual(['relationship', 'news', 'Profiles you might like', 'book']);
+  expect(order).toEqual(['relationship', 'news', 'Similar member profiles', 'book']);
 });
 
 it.each([

@@ -19,7 +19,7 @@ interface Props {
 }
 
 /**
- * "Profiles you might like" on a member's profile, "Teams you might like" on a team's (LAB-3731). The list comes from
+ * "Similar member profiles" on a member's profile, "Teams you might like" on a team's (LAB-3731). The list comes from
  * the server as props, so the links are in the HTML and every visitor sees the same rows.
  *
  * Ported from `prototypes/entries/profile-shared/SuggestedRail`: the rows of `TeamsToFollowCard` in the rail card the
@@ -29,7 +29,7 @@ interface Props {
 export function SuggestedRail({ kind, items, className }: Props) {
   if (items.length === 0) return null;
 
-  const title = kind === 'team' ? 'Teams you might like' : 'Profiles you might like';
+  const title = kind === 'team' ? 'Teams you might like' : 'Similar member profiles';
 
   return (
     <section className={clsx(book.root, className)} aria-label={title}>

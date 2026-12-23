@@ -3,6 +3,7 @@ import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import { AllEventsPage, type AllEventsPageProps } from '@/components/page/events/all-events/AllEventsPage';
+import { CalendarNotificationsProvider } from '@/components/page/events/calendars/CalendarNotificationsContext';
 import { useAllEventsFilterStore } from '@/services/events/all-events-filters.store';
 import { allEventsItem as item, namedHosts } from '@/services/events/all-events.fixtures';
 import { useCalendarModalStore } from '@/services/events/calendar-modal.store';
@@ -15,6 +16,12 @@ import type { EventCalendar, MyEventCalendars } from '@/services/events/calendar
  */
 
 const flags = { calendars: true };
+// The member's own calendar email setting (LAB-3751): read for the toast while calendars email.
+jest.mock('@/services/members/hooks/useGetCalendarUpdateEmailsSetting', () => ({
+  useGetCalendarUpdateEmailsSetting: () => ({
+    data: { calendarUpdateEmailsEnabled: true, calendars: [] },
+  }),
+}));
 jest.mock('@/utils/events-page', () => ({
   ...jest.requireActual('@/utils/events-page'),
   get SHOW_EVENT_CALENDARS() {
@@ -166,20 +173,26 @@ function sample() {
   ];
 }
 
-function renderPage(url = '/events/all', over: Partial<AllEventsPageProps> = {}) {
+function renderPage(
+  url = '/events/all',
+  over: Partial<AllEventsPageProps> = {},
+  notifications = { inApp: false, email: false },
+) {
   window.history.replaceState(null, '', url);
   useAllEventsFilterStore.setState({ params: new URLSearchParams(url.split('?')[1] ?? ''), _clearImmediate: false });
   return render(
-    <AllEventsPage
-      result={{ ok: true, items: sample() }}
-      signedIn
-      viewerUid="m1"
-      memberCity={null}
-      serverNow={Date.now()}
-      serverTodayIso="2030-12-01"
-      submitHref="/events/submit"
-      {...over}
-    />,
+    <CalendarNotificationsProvider value={notifications}>
+      <AllEventsPage
+        result={{ ok: true, items: sample() }}
+        signedIn
+        viewerUid="m1"
+        memberCity={null}
+        serverNow={Date.now()}
+        serverTodayIso="2030-12-01"
+        submitHref="/events/submit"
+        {...over}
+      />
+    </CalendarNotificationsProvider>,
   );
 }
 
@@ -485,6 +498,51 @@ describe('the "Your calendars" card', () => {
     api.mineError = true;
     renderPage();
     expect(yourCard()).toHaveTextContent('Subscribe to a focus area or a city, or create your own calendar.');
+  });
+
+  describe('the empty line and the notifications switch (LAB-3751)', () => {
+    const OFF_LINE = 'Subscribe to a focus area or a city, or create your own calendar.';
+    const ON_LINE = 'No calendars yet. Subscribe to one to get notified about its new events and changes.';
+    const lineWith = (value: { inApp: boolean; email: boolean }, over: Partial<AllEventsPageProps> = {}) => {
+      renderPage('/events/all', over, value);
+      return yourCard().querySelector('p')?.textContent;
+    };
+
+    it('on: says what subscribing gives, signed out too', () => {
+      expect(lineWith({ inApp: true, email: false })).toBe(ON_LINE);
+      document.body.innerHTML = '';
+      expect(lineWith({ inApp: true, email: false }, { signedIn: false, viewerUid: null })).toBe(ON_LINE);
+    });
+
+    it('on with calendar emails: the same line, with no email part (LAB-3751, copy from Vova)', () => {
+      expect(lineWith({ inApp: true, email: true })).toBe(ON_LINE);
+    });
+
+    it('on with calendar emails, but the list failed to load: the off line', () => {
+      api.mine = undefined;
+      api.mineError = true;
+      expect(lineWith({ inApp: true, email: true })).toBe(OFF_LINE);
+    });
+
+    it('off, or email alone: promises nothing', () => {
+      expect(lineWith({ inApp: false, email: false })).toBe(OFF_LINE);
+      document.body.innerHTML = '';
+      expect(lineWith({ inApp: false, email: true })).toBe(OFF_LINE);
+    });
+
+    it('on, but the list failed to load: does not say the member has no calendars', () => {
+      api.mine = undefined;
+      api.mineError = true;
+      expect(lineWith({ inApp: true, email: false })).toBe(OFF_LINE);
+    });
+
+    it('on, with a calendar or while the list loads: no line', () => {
+      api.mine = FULL;
+      expect(lineWith({ inApp: true, email: false })).toBeUndefined();
+      document.body.innerHTML = '';
+      api.mine = undefined;
+      expect(lineWith({ inApp: true, email: false })).toBeUndefined();
+    });
   });
 
   it('Create opens the empty modal; Browse is recorded', () => {

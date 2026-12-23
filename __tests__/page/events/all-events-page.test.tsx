@@ -1274,6 +1274,96 @@ describe('the drawer', () => {
     expect(drawer()).toHaveAttribute('data-uid', next);
   });
 
+  // LAB-3751: a notice about an event, pressed in the bell on this very page. Next only pushes the address.
+  describe('a link to an event while the page is open', () => {
+    const page = () => (
+      <AllEventsPage
+        result={{ ok: true, items: sample() }}
+        signedIn={false}
+        viewerUid={null}
+        memberCity={undefined}
+        serverNow={Date.now()}
+        serverTodayIso="2030-12-01"
+        submitHref="https://irl.example/add"
+      />
+    );
+    const open = (url: string) => {
+      window.history.replaceState(null, '', url);
+      const { rerender } = render(page());
+      const follow = (href: string) => {
+        window.history.pushState(null, '', href);
+        rerender(page());
+      };
+      const write = () => act(() => void jest.advanceTimersByTime(50));
+      // Next renders the page again for its own `pushState` too, a moment later.
+      const settle = () => {
+        write();
+        rerender(page());
+      };
+      return { follow, settle, write };
+    };
+    const close = () => fireEvent.click(screen.getByRole('button', { name: 'Close drawer' }));
+    const drawer = () => screen.queryByTestId('event-drawer');
+
+    it('opens that event, and the address stays the link’s', () => {
+      const { follow, settle } = open('/events/all?focus=FA4');
+      settle();
+      follow('/events/all?event=dai');
+      expect(drawer()).toHaveAttribute('data-uid', 'dai');
+      settle();
+      expect(window.location.search).toBe('?event=dai');
+      follow('/events/all?event=call');
+      expect(drawer()).toHaveAttribute('data-uid', 'call');
+    });
+
+    it('opens an event the visitor had opened and closed, or left with Back', () => {
+      const { follow, settle } = open('/events/all');
+      settle();
+      fireEvent.click(card('DAI Summit'));
+      settle();
+      close();
+      settle();
+      follow('/events/all?event=dai');
+      expect(drawer()).toHaveAttribute('data-uid', 'dai');
+      close();
+      settle();
+
+      fireEvent.click(card('DAI Summit'));
+      settle();
+      window.history.replaceState(null, '', '/events/all');
+      act(() => void window.dispatchEvent(new PopStateEvent('popstate')));
+      settle();
+      expect(drawer()).toBeNull();
+      follow('/events/all?event=dai');
+      expect(drawer()).toHaveAttribute('data-uid', 'dai');
+    });
+
+    it('goes from an opened event to a linked one, and by a link back to the first', () => {
+      const { follow, settle } = open('/events/all');
+      settle();
+      fireEvent.click(card('DAI Summit'));
+      settle();
+      follow('/events/all?event=call');
+      expect(drawer()).toHaveAttribute('data-uid', 'call');
+      settle();
+      follow('/events/all?event=dai');
+      expect(drawer()).toHaveAttribute('data-uid', 'dai');
+    });
+
+    it('does not reopen an event closed before its own address change came through', () => {
+      const { settle, write } = open('/events/all');
+      settle();
+      fireEvent.click(card('DAI Summit'));
+      write();
+      expect(window.location.search).toBe('?event=dai');
+      close();
+      expect(drawer()).toBeNull();
+      settle();
+      expect(drawer()).toBeNull();
+      expect(window.location.search).toBe('');
+    });
+  });
+
   it('LAB-3361: the list narrows with the filters', () => {
     renderPage({}, '/events/all?event=dai&mode=Online');
     const sequence = screen.getByTestId('event-drawer').getAttribute('data-sequence')!.split(',');

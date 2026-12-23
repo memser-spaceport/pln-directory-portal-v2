@@ -7,13 +7,22 @@ import s from './SubscribedToast.module.scss';
 let shown = 0;
 
 /**
- * Toasts "You're subscribed to <name>.", with Show on All Events (LAB-3705), as the prototype's
- * FollowToast. Show closes the toast. `s.toast` keeps it, Show and the ✕ on a phone's screen.
+ * Toasts "You're subscribed to <name>.", then what that gives (`calendarTexts().toast`), if anything, with Show on All
+ * Events (LAB-3705), as the prototype's FollowToast. Show closes the toast. `s.toast` keeps it, Show and the ✕ on a
+ * phone's screen.
  */
-export function toastSubscribed(name: string, onShow?: () => void) {
+export function toastSubscribed({
+  name,
+  notice,
+  onShow,
+}: {
+  name: string;
+  notice: string | null;
+  onShow?: () => void;
+}) {
   const text = (
     <>
-      You&apos;re subscribed to <strong>{name}</strong>.
+      You&apos;re subscribed to <strong>{name}</strong>.{notice && ` ${notice}`}
     </>
   );
   if (!onShow) {

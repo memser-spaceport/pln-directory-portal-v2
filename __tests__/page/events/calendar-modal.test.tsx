@@ -2,6 +2,7 @@ import React from 'react';
 import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
+import { CalendarNotificationsProvider } from '@/components/page/events/calendars/CalendarNotificationsContext';
 import { CalendarModal, CalendarModalHost } from '@/components/page/events/calendars/CalendarModal/CalendarModal';
 import { allEventsItem as item, namedHosts } from '@/services/events/all-events.fixtures';
 import { useCalendarModalStore, type CalendarModalState } from '@/services/events/calendar-modal.store';
@@ -20,6 +21,13 @@ jest.mock('@/analytics/event-calendars.analytics', () => ({
   useEventCalendarsAnalytics: () => analytics,
 }));
 jest.mock('@/components/core/ToastContainer', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
+// The member's own calendar email setting (LAB-3751): read for the toast while calendars email.
+let mockMemberEmailsOff = false;
+jest.mock('@/services/members/hooks/useGetCalendarUpdateEmailsSetting', () => ({
+  useGetCalendarUpdateEmailsSetting: () => ({
+    data: { calendarUpdateEmailsEnabled: !mockMemberEmailsOff, calendars: [] },
+  }),
+}));
 const { toast } = jest.requireMock('@/components/core/ToastContainer');
 
 const api = { create: jest.fn(), update: jest.fn(), remove: jest.fn(), pending: false };
@@ -34,7 +42,10 @@ const mutation = (fn: jest.Mock) => ({
   },
   isPending: api.pending,
 });
+/** The member's calendars as the list has them now; undefined until it has loaded. */
+let mine: { created: EventCalendar[] } | undefined;
 jest.mock('@/services/events/hooks/useEventCalendars', () => ({
+  useMyEventCalendars: () => ({ data: mine }),
   useEventFacets: () => ({ data: undefined, isError: false }),
   useCreateEventCalendar: () => mutation(api.create),
   useUpdateEventCalendar: () => mutation(api.update),
@@ -97,9 +108,16 @@ const NONE: CalendarFilters = { focus: [], city: [], host: [], topic: [] };
 const onClose = jest.fn();
 const onDeleted = jest.fn();
 
+/** The backend's switch (LAB-3751); off unless a test turns it on. */
+let inApp = false;
+/** Calendar emails (LAB-3751); off unless a test turns it on. */
+let email = false;
+
 function open(state: CalendarModalState) {
   return render(
-    <CalendarModal state={state} items={ITEMS} todayIso="2030-12-01" onClose={onClose} onDeleted={onDeleted} />,
+    <CalendarNotificationsProvider value={{ inApp, email }}>
+      <CalendarModal state={state} items={ITEMS} todayIso="2030-12-01" onClose={onClose} onDeleted={onDeleted} />
+    </CalendarNotificationsProvider>,
   );
 }
 const create = (initial = NONE) => open({ mode: 'create', initial, source: 'chips' });
@@ -113,12 +131,99 @@ const settle = () => act(async () => {});
 beforeEach(() => {
   jest.clearAllMocks();
   api.pending = false;
+  inApp = false;
+  email = false;
+  mockMemberEmailsOff = false;
+  mine = undefined;
   useCalendarModalStore.setState({ modal: null });
 });
 
 // LAB-3714: "Your calendars" lists calendars, not events, and nothing emails about them.
 const SAVES_LINE =
   "Saves these filters as a calendar in Your calendars. Open it to see matching events. You won't get emails about new ones.";
+
+describe('notifications and calendar emails on (LAB-3751 v2)', () => {
+  beforeEach(() => {
+    inApp = true;
+    email = true;
+  });
+  const lines = () =>
+    Array.from(screen.getByRole('heading', { level: 2 }).parentElement?.querySelectorAll('p') ?? []).map(
+      (p) => p.textContent,
+    );
+
+  it('Create says the member gets notified and a weekly email', () => {
+    create();
+    expect(lines()).toEqual([
+      'Pick what it shows. You’ll get notified about its new events and changes, and a weekly email with them.',
+    ]);
+  });
+
+  it.each([
+    [false, "You're subscribed to Neuro. You'll get notified about new events and changes, and a weekly email."],
+    [true, "You're subscribed to Neuro. You'll get notified about new events and changes."],
+  ])('created with the member’s event emails off: %s, the toast says so', async (off, text) => {
+    mockMemberEmailsOff = off;
+    api.create.mockResolvedValue(calendar({ name: 'Neuro' }));
+    create({ ...NONE, focus: ['FA4'] });
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Neuro' } });
+    fireEvent.click(primary('Create calendar'));
+    await settle();
+    const { container } = render(<div>{toast.success.mock.calls[0][0]}</div>);
+    expect(container.textContent).toBe(text);
+  });
+
+  it('Edit of an owner’s calendar with notices off still promises nothing', () => {
+    open({ mode: 'edit', calendar: calendar({ isFollowed: false }) });
+    expect(lines()).toEqual(['Pick what it shows.']);
+  });
+});
+
+describe('notifications on (LAB-3705)', () => {
+  beforeEach(() => {
+    inApp = true;
+  });
+  const lines = () =>
+    Array.from(screen.getByRole('heading', { level: 2 }).parentElement?.querySelectorAll('p') ?? []).map(
+      (p) => p.textContent,
+    );
+
+  it.each([
+    ['Create a calendar', { mode: 'create', initial: NONE, source: 'chips' }],
+    ['Edit calendar', { mode: 'edit', calendar: calendar({ isFollowed: true }) }],
+  ] as [string, CalendarModalState][])('%s says the member gets notified, and nothing of emails', (title, state) => {
+    open(state);
+    expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+    expect(lines()).toEqual(['Pick what it shows. You’ll get notified about its new events and changes.']);
+    expect(dialog().textContent).not.toMatch(/email/i);
+  });
+
+  // The list is newer than the object the modal opened with: the owner can press Subscribed, then Edit.
+  it.each([
+    ['the list', { created: [calendar({ isFollowed: false })] }, true],
+    ['the calendar itself, with no list yet', undefined, false],
+  ])('Edit promises no notices once the owner turned them off, going by %s', (_by, list, opened) => {
+    mine = list;
+    open({ mode: 'edit', calendar: calendar({ isFollowed: opened }) });
+    expect(lines()).toEqual(['Pick what it shows.']);
+  });
+
+  it('Edit promises them again once the list says they are back on', () => {
+    mine = { created: [calendar({ isFollowed: true })] };
+    open({ mode: 'edit', calendar: calendar({ isFollowed: false }) });
+    expect(lines()).toEqual(['Pick what it shows. You’ll get notified about its new events and changes.']);
+  });
+
+  it('created, the toast says so too', async () => {
+    api.create.mockResolvedValue(calendar({ name: 'Neuro' }));
+    create({ ...NONE, focus: ['FA4'] });
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Neuro' } });
+    fireEvent.click(primary('Create calendar'));
+    await settle();
+    const { container } = render(<div>{toast.success.mock.calls[0][0]}</div>);
+    expect(container.textContent).toBe("You're subscribed to Neuro. You'll get notified about new events and changes.");
+  });
+});
 
 it('Edit says what a calendar does too', () => {
   open({ mode: 'edit', calendar: calendar({}) });

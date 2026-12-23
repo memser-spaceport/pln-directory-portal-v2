@@ -11,6 +11,7 @@ import { InvestorCommunications } from '@/components/page/email-preferences/comp
 import { DemoDayUpdates } from '@/components/page/email-preferences/components/DemoDayUpdates';
 import { SuggestedCandidatesEmail } from '@/components/page/email-preferences/components/SuggestedCandidatesEmail';
 import { ActivationEmails } from '@/components/page/email-preferences/components/ActivationEmails';
+import { CalendarUpdateEmails } from '@/components/page/email-preferences/components/CalendarUpdateEmails';
 import { ForumDigestSettings } from '@/services/forum/hooks/useGetForumDigestSettings';
 import { InvestorSettings } from '@/services/members/hooks/useGetInvestorSettings';
 import { MemberInvestorSettings } from '@/services/members/hooks/useGetMemberInvestorSettings';
@@ -29,9 +30,11 @@ interface Props {
     demoDaySubscription?: DemoDaySubscriptionSettings;
     memberInfo: Awaited<ReturnType<typeof getMemberInfo>>;
   };
+  /** Calendar emails go out (the backend's `email` switch, LAB-3751): only then is there an Event Calendars card. */
+  calendarUpdateEmails?: boolean;
 }
 
-export const EmailPreferencesForm = ({ uid, userInfo, initialData }: Props) => {
+export const EmailPreferencesForm = ({ uid, userInfo, initialData, calendarUpdateEmails = false }: Props) => {
   const router = useRouter();
   const { currentUser } = useCurrentUserStore();
   // The digest itself is available to everyone; forum access only controls
@@ -64,6 +67,7 @@ export const EmailPreferencesForm = ({ uid, userInfo, initialData }: Props) => {
       <ForumDigest userInfo={userInfo} initialData={initialData.settings} hasForumAccess={hasForumAccess} />
       <Newsletter userInfo={userInfo} initialData={initialData.memberInfo} />
       <DemoDayUpdates userInfo={userInfo} initialData={initialData.demoDaySubscription} />
+      {calendarUpdateEmails && <CalendarUpdateEmails userInfo={userInfo} />}
       {SHOW_SUGGESTED_CANDIDATES_EMAIL && isTeamLead && <SuggestedCandidatesEmail userInfo={userInfo} />}
       <ActivationEmails userInfo={userInfo} />
       <InvestorCommunications

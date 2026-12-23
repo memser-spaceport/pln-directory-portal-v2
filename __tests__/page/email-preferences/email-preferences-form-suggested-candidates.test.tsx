@@ -18,6 +18,9 @@ jest.mock('@/components/page/email-preferences/components/SuggestedCandidatesEma
 jest.mock('@/components/page/email-preferences/components/ActivationEmails', () => ({
   ActivationEmails: () => <div data-testid="activation-emails" />,
 }));
+jest.mock('@/components/page/email-preferences/components/CalendarUpdateEmails', () => ({
+  CalendarUpdateEmails: () => <div data-testid="calendar-update-emails" />,
+}));
 jest.mock('@/components/page/email-preferences/components/ForumDigest', () => ({ ForumDigest: () => null }));
 jest.mock('@/components/page/email-preferences/components/Newsletter', () => ({
   Newsletter: () => <div>Newsletter</div>,
@@ -36,8 +39,15 @@ const initialData = {
   memberInfo: {} as never,
 };
 
-function renderForm(userInfo: IUserInfo) {
-  render(<EmailPreferencesForm uid={userInfo.uid as string} userInfo={userInfo} initialData={initialData} />);
+function renderForm(userInfo: IUserInfo, calendarUpdateEmails?: boolean) {
+  render(
+    <EmailPreferencesForm
+      uid={userInfo.uid as string}
+      userInfo={userInfo}
+      initialData={initialData}
+      calendarUpdateEmails={calendarUpdateEmails}
+    />,
+  );
 }
 
 describe('EmailPreferencesForm — Suggested Candidates gate', () => {
@@ -95,5 +105,22 @@ describe('EmailPreferencesForm — Suggested-action emails switch (LAB-3506)', (
   it('shows the switch to a team lead', () => {
     renderForm({ uid: 'lead-1', leadingTeams: ['team-1'] });
     expect(screen.getByTestId('activation-emails')).toBeInTheDocument();
+  });
+});
+
+describe('EmailPreferencesForm — Calendar updates switch (LAB-3751)', () => {
+  it('shows the switch while the calendar update emails go out', () => {
+    renderForm({ uid: 'member-1', leadingTeams: [] }, true);
+    expect(screen.getByTestId('calendar-update-emails')).toBeInTheDocument();
+  });
+
+  it('hides it while they do not', () => {
+    renderForm({ uid: 'member-1', leadingTeams: [] }, false);
+    expect(screen.queryByTestId('calendar-update-emails')).not.toBeInTheDocument();
+  });
+
+  it('hides it when the page does not say', () => {
+    renderForm({ uid: 'member-1', leadingTeams: [] });
+    expect(screen.queryByTestId('calendar-update-emails')).not.toBeInTheDocument();
   });
 });

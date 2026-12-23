@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
+import { CalendarNotificationsProvider } from '@/components/page/events/calendars/CalendarNotificationsContext';
 import { CalendarPage } from '@/components/page/events/calendars/CalendarPage/CalendarPage';
 import { CalendarSignIn } from '@/components/page/events/calendars/CalendarPage/CalendarSignIn';
 import { WHEN_PARAM, WHEN_PAST, localIso } from '@/services/events/all-events.filters';
 import { getAllEventsPageEvents } from '@/services/events/all-events.service';
+import { readCalendarNotifications } from '@/services/events/calendar-notifications.server';
 import { customCalendarMetadata } from '@/services/events/calendar-metadata';
 import { readEventCalendar } from '@/services/events/calendars.server';
 import { SHOW_EVENT_CALENDARS } from '@/utils/events-page';
@@ -37,18 +39,24 @@ export default async function Page({ params, searchParams }: Props) {
   if (read.kind === 'sign-in') return <CalendarSignIn />;
   if (read.kind === 'error') throw new Error(`Calendars API responded with ${read.status}`);
 
-  const [query, result] = await Promise.all([searchParams, getAllEventsPageEvents()]);
+  const [query, result, notifications] = await Promise.all([
+    searchParams,
+    getAllEventsPageEvents(),
+    readCalendarNotifications(),
+  ]);
   const now = new Date();
   return (
-    <CalendarPage
-      subject={{ type: 'custom', calendar: read.calendar }}
-      result={result}
-      signedIn={!!token}
-      viewerUid={viewerUid}
-      serverNow={now.getTime()}
-      serverTodayIso={localIso(now)}
-      initialPast={query[WHEN_PARAM] === WHEN_PAST}
-    />
+    <CalendarNotificationsProvider value={notifications}>
+      <CalendarPage
+        subject={{ type: 'custom', calendar: read.calendar }}
+        result={result}
+        signedIn={!!token}
+        viewerUid={viewerUid}
+        serverNow={now.getTime()}
+        serverTodayIso={localIso(now)}
+        initialPast={query[WHEN_PARAM] === WHEN_PAST}
+      />
+    </CalendarNotificationsProvider>
   );
 }
 

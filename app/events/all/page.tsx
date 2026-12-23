@@ -2,14 +2,16 @@ import React from 'react';
 import { getCookiesFromHeaders } from '@/utils/next-helpers';
 import ScheduleSection from '@/components/page/events/schedule-section';
 import { AllEventsPage } from '@/components/page/events/all-events/AllEventsPage';
+import { CalendarNotificationsProvider } from '@/components/page/events/calendars/CalendarNotificationsContext';
 import { getAllEventsPageEvents, getMemberProfileCity } from '@/services/events/all-events.service';
+import { readCalendarNotifications } from '@/services/events/calendar-notifications.server';
 import { toContributorCounts } from '@/services/events/contributors';
 import { getEventContributors } from '@/services/events/contributors.service';
 import type { ContributorCounts } from '@/services/events/contributors.types';
 import { localIso, pastLandingQuery } from '@/services/events/all-events.filters';
 import { EVENTS_LIST_PATH } from '@/utils/constants';
 import { SHOW_EVENT_DRAWER } from '@/utils/event-drawer';
-import { SHOW_EVENTS_PAGE_V2 } from '@/utils/events-page';
+import { SHOW_EVENT_CALENDARS, SHOW_EVENTS_PAGE_V2 } from '@/utils/events-page';
 import { EVENTS_LOCAL_SUBMIT, EVENTS_SUBMIT_PATH } from '@/utils/events-submit';
 import { getSubmitEventUrl } from '@/utils/irl-submit-url';
 import { listingPageMetadata } from '@/utils/seo';
@@ -56,27 +58,31 @@ export default async function Page({
 
   const viewerUid: string | null = userInfo?.uid ?? null;
   const signedIn = !!viewerUid && !!authToken;
-  const [query, result, memberCity, contributors] = await Promise.all([
+  const [query, result, memberCity, contributors, notifications] = await Promise.all([
     searchParams,
     getAllEventsPageEvents(),
     signedIn ? getMemberProfileCity(viewerUid as string, authToken) : Promise.resolve(undefined),
     readLedeCounts(),
+    // Only for the calendars' Subscribe, toast and modal.
+    SHOW_EVENT_CALENDARS ? readCalendarNotifications() : Promise.resolve({ inApp: false, email: false }),
   ]);
 
   const now = new Date();
   return (
-    <AllEventsPage
-      result={result}
-      signedIn={signedIn}
-      viewerUid={viewerUid}
-      memberCity={memberCity}
-      contributors={contributors}
-      serverNow={now.getTime()}
-      serverTodayIso={localIso(now)}
-      submitHref={EVENTS_LOCAL_SUBMIT ? EVENTS_SUBMIT_PATH : getSubmitEventUrl()}
-      submitInApp={EVENTS_LOCAL_SUBMIT}
-      initialQuery={pastLandingQuery(query)}
-    />
+    <CalendarNotificationsProvider value={notifications}>
+      <AllEventsPage
+        result={result}
+        signedIn={signedIn}
+        viewerUid={viewerUid}
+        memberCity={memberCity}
+        contributors={contributors}
+        serverNow={now.getTime()}
+        serverTodayIso={localIso(now)}
+        submitHref={EVENTS_LOCAL_SUBMIT ? EVENTS_SUBMIT_PATH : getSubmitEventUrl()}
+        submitInApp={EVENTS_LOCAL_SUBMIT}
+        initialQuery={pastLandingQuery(query)}
+      />
+    </CalendarNotificationsProvider>
   );
 }
 

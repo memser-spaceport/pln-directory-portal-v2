@@ -39,10 +39,10 @@ import { EVENT_CALENDARS_PATH, customCalendarHref, focusAreaCalendarHref } from 
 import { useCalendarModalStore } from '@/services/events/calendar-modal.store';
 import {
   FOCUS_DESCRIPTIONS,
-  FOLLOW_LINE,
   NO_FILTERS,
   calendarEvents,
   calendarNameIsPublic,
+  calendarTexts,
   calendarUpcoming,
   filtersSummary,
   visibilityLabel,
@@ -61,6 +61,7 @@ import { EVENTS_LIST_PATH } from '@/utils/constants';
 
 import { EventCover } from '@/components/page/events/EventCover/EventCover';
 import { formatNextDay } from '../calendarArt';
+import { useCalendarNotifications } from '../CalendarNotificationsContext';
 import { CalendarHeader } from '../CalendarHeader/CalendarHeader';
 import { CalendarFollowButton } from '../FollowButton/CalendarFollowButton';
 import s from './CalendarPage.module.scss';
@@ -94,7 +95,8 @@ export function calendarEmbedPath(filters: CalendarFilters, past: boolean): stri
  * contributors don't. The header card, then Live & upcoming | Past and the events the calendar's filters match, in All
  * Events' own List, from the same live and past events. An event opens the event drawer.
  *
- * Actions: a focus area is followed; another member's shared calendar is followed; the owner edits or deletes theirs.
+ * Actions: a focus area is followed; another member's shared calendar is followed; the owner edits or deletes theirs,
+ * and while calendars notify subscribes to it too (LAB-3751).
  * Share copies the page's link or opens the Embed dialog with the calendar's filters.
  */
 export function CalendarPage({
@@ -117,6 +119,8 @@ export function CalendarPage({
   initialPast?: boolean;
 }) {
   const router = useRouter();
+  const notifications = useCalendarNotifications();
+  const texts = calendarTexts(notifications);
   const queryClient = useQueryClient();
   const analytics = useEventCalendarsAnalytics();
   const eventsAnalytics = useEventsAnalytics();
@@ -269,6 +273,7 @@ export function CalendarPage({
       <EventCover seed={(calendar as EventCalendar).uid} className={s.art} />
     );
 
+  const canSubscribe = !calendar?.isOwner || notifications.inApp;
   const actions = (
     <>
       {focusCode && (
@@ -279,7 +284,7 @@ export function CalendarPage({
           source="calendar-page"
         />
       )}
-      {calendar && !calendar.isOwner && (
+      {calendar && canSubscribe && (
         <CalendarFollowButton
           target={{ type: 'EVENT_CALENDAR', value: calendar.uid }}
           calendar={calendar}
@@ -366,7 +371,7 @@ export function CalendarPage({
             ]
               .filter(Boolean)
               .join(' · ')}
-            note={calendar?.isOwner ? undefined : FOLLOW_LINE}
+            note={canSubscribe ? texts.note : undefined}
             actions={actions}
           />
           {!result.ok ? (

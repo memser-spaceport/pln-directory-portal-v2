@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { toast as toastify } from 'react-toastify';
 
 import { YourCalendarsCard } from '@/components/page/events/all-events/YourCalendarsCard/YourCalendarsCard';
+import { CalendarNotificationsProvider } from '@/components/page/events/calendars/CalendarNotificationsContext';
 import { CalendarModalHost } from '@/components/page/events/calendars/CalendarModal/CalendarModal';
 import { CalendarsPage } from '@/components/page/events/calendars/CalendarsPage/CalendarsPage';
 import { CalendarFollowButton } from '@/components/page/events/calendars/FollowButton/CalendarFollowButton';
@@ -129,17 +130,17 @@ const renderPage = async (page: React.ReactElement) => {
   await waitFor(() => expect(client.isFetching()).toBe(0));
 };
 /** All Events in small: a Subscribe, the modal, and the card twice, one copy hidden by the breakpoint. */
-function openAllEvents() {
+function openAllEvents(inApp = false) {
   const copy = (
     <YourCalendarsCard signedIn liveItems={ITEMS} todayIso="2026-12-17" cities={[]} onPickCity={jest.fn()} />
   );
   return renderPage(
-    <>
+    <CalendarNotificationsProvider value={{ inApp, email: false }}>
       <div hidden>{copy}</div>
       <div data-testid="side">{copy}</div>
       <CalendarFollowButton target={{ type: 'FOCUS_AREA', value: 'FA4' }} name="Neurotech" signedIn />
       <CalendarModalHost items={ITEMS} todayIso="2026-12-17" />
-    </>,
+    </CalendarNotificationsProvider>,
   );
 }
 const press = (detail = 1) =>
@@ -271,6 +272,36 @@ describe('All Events', () => {
     expect(row(`cal:${made.uid}`)).toHaveClass('rowLanded');
     showToast();
     expect(screen.getByRole('button', { name: 'Show' })).toBeInTheDocument();
+  });
+
+  describe('while calendars notify', () => {
+    const notice = "You'll get notified about new events and changes.";
+    const said = () => screen.getByTestId('toast').querySelector('span')?.textContent;
+
+    it('a subscription flies, and its toast has the notice and a working Show', async () => {
+      await openAllEvents(true);
+      press();
+      await frames();
+      expect(chip()).toHaveTextContent('Neurotech');
+      await land();
+      await waitFor(() => expect(toast.success).toHaveBeenCalled());
+      showToast();
+      expect(said()).toBe(`You're subscribed to Neurotech. ${notice}`);
+      expect(toast.success.mock.lastCall[1].className).toBe('toast');
+      const scroll = jest.spyOn(Element.prototype, 'scrollIntoView');
+      fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+      expect(scroll).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(row()).toHaveClass('rowNew'));
+    });
+
+    it('so do a new calendar and its toast', async () => {
+      await openAllEvents(true);
+      await createNeuro(within(side()).getByRole('button', { name: 'Create a calendar' }));
+      await waitFor(() => expect(chip()).toHaveTextContent('Neuro'));
+      showToast();
+      expect(said()).toBe(`You're subscribed to Neuro. ${notice}`);
+      expect(screen.getByRole('button', { name: 'Show' })).toBeInTheDocument();
+    });
   });
 
   it('Show pressed while the first highlight plays starts it over, the row growing in', async () => {

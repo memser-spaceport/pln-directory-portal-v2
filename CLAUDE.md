@@ -108,6 +108,8 @@ Job board submit and In review (LAB-3603): only team, title, category and descri
 
 Job board admin In review queue (LAB-3603 QA): the submissions API filters only status and team. `filterReviewQueue` applies the board search and filters to the queue rows. The header counts the shown rows. `reviewQueueRoleCategoryFacet` gives the Role Category options. Cards in the queue get `showReviewTabs={false}`, so they send no unfiltered team read.
 
+Candidate pool CV filter event (LAB-3798): `useCvFilterTracking` sends it only on a press, never on a URL load, with `includeUserFields: false`. Spec: “Candidate pool CV filter” in `openspec/specs/job-board/spec.md`.
+
 ### Path Aliases
 
 `@/*` maps to the project root (configured in `tsconfig.json`). Use `@/components/...`, `@/services/...`, `@/utils/...`, etc.

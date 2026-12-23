@@ -18,7 +18,10 @@ import {
   poolFilterCount,
   roleKeywords,
 } from '@/services/jobs/candidate-pool.logic';
-import { clearCandidatePoolFilters, useCandidatePoolFilterStore } from '@/services/jobs/candidatePoolStore';
+import { decodeFilterValues } from '@/services/filters/decodeFilterValues';
+import { useCandidatePoolFilterStore } from '@/services/jobs/candidatePoolStore';
+
+import { useCvFilterTracking } from './useCvFilterTracking';
 
 const STATUS_OPTIONS = JOB_SEARCH_STATUS_OPTIONS.filter((option) => option.value !== 'not-looking');
 
@@ -34,6 +37,7 @@ export function CandidatePoolFilters({
   const params = useCandidatePoolFilterStore((state) => state.params);
   const setParam = useCandidatePoolFilterStore((state) => state.setParam);
   const appliedFiltersCount = poolFilterCount(params);
+  const { onCvChanged, clearAll } = useCvFilterTracking(candidates);
 
   const teamsWithRoles = leadTeams.filter((team) => team.openRoles.length > 0);
   const roleTitle = teamsWithRoles.length === 1 ? `${teamsWithRoles[0].name}'s open roles` : "Your teams' open roles";
@@ -104,12 +108,7 @@ export function CandidatePoolFilters({
   }, [candidates]);
 
   return (
-    <FiltersSidePanel
-      onClose={onClose}
-      clearParams={clearCandidatePoolFilters}
-      appliedFiltersCount={appliedFiltersCount}
-      hideFooter
-    >
+    <FiltersSidePanel onClose={onClose} clearParams={clearAll} appliedFiltersCount={appliedFiltersCount} hideFooter>
       <FilterSection title="Search for a Candidate">
         <SearchInput
           value={params.get('q') ?? ''}
@@ -134,6 +133,8 @@ export function CandidatePoolFilters({
           placeholder="Search CV..."
           filterStore={useCandidatePoolFilterStore}
           useGetDataHook={getCvOptions}
+          // `params` is the state before this press: the list calls back after it writes the store.
+          onChange={() => onCvChanged(decodeFilterValues(params.get('cv')))}
           hideSearch
         />
       </FilterSection>

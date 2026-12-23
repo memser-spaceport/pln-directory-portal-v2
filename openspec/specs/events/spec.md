@@ -2511,7 +2511,7 @@ With event calendars on, the List SHALL show a "Your calendars" card on both tab
 
 ### Requirement: Your calendars rows and links
 
-In "Your calendars", a calendar or focus area row SHALL open its page; a city row SHALL set the City filter to that city alone, marked while it is the only city picked. "Browse" SHALL lead to `/events/calendars`, and "Create a calendar" SHALL open the calendar modal. With nothing made or subscribed to, or signed out, the card SHALL say "No calendars yet. Subscribe to one to get notified about its new events and changes." while calendars notify (LAB-3751, "Calendar notifications switch" in the event-calendars spec), else "Subscribe to a focus area or a city, or create your own calendar."; when the list fails to load it SHALL say the latter, whatever the switch. Signed out, "Create a calendar" SHALL open the sign-in prompt.
+In "Your calendars", a calendar or focus area row SHALL open its page; a city row SHALL set the City filter to that city alone, marked while it is the only city picked. "Browse" SHALL lead to `/events/calendars`, and "Create a calendar" SHALL open the calendar modal. With nothing made or subscribed to, or signed out, the card SHALL say "No calendars yet. Subscribe to one to get notified about its new events and changes." while calendars notify, with ", and one email a day with updates" before the full stop while calendars email (LAB-3751, "Calendar notifications switch" in the event-calendars spec), else "Subscribe to a focus area or a city, or create your own calendar."; when the list fails to load it SHALL say the latter, whatever the switch. Signed out, "Create a calendar" SHALL open the sign-in prompt.
 
 #### Scenario: Signed out
 

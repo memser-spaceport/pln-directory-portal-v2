@@ -5,6 +5,7 @@
  * tile, a title, two lines, step dashes and Next, under the page's title in place of its line. The last step's button is
  * "Got it" and closes it; ✕ closes it at any step. The dashes are buttons, so a step can be read again without Back.
  * It promises notices, so the page shows it only while calendars notify, until it is closed once in this browser.
+ * With `email` (the daily calendar update email is on, LAB-3751) the Subscribe step says that email comes too.
  */
 
 import clsx from 'clsx';
@@ -38,10 +39,16 @@ const STEPS: { title: string; text: string; glyph: 'calendar' | 'plus' | 'bell' 
   },
 ];
 
-export function CalendarsIntro({ onClose }: { onClose: () => void }) {
+const SUBSCRIBE_STEP = 1;
+const DAILY_EMAIL_LINE = 'You’ll also get one email a day with updates.';
+
+export function CalendarsIntro({ email = false, onClose }: { email?: boolean; onClose: () => void }) {
   const [step, setStep] = useState(0);
   const last = step === STEPS.length - 1;
-  const cur = STEPS[step];
+  const cur =
+    email && step === SUBSCRIBE_STEP
+      ? { ...STEPS[step], text: `${STEPS[step].text} ${DAILY_EMAIL_LINE}` }
+      : STEPS[step];
 
   return (
     <section className={s.card} aria-labelledby="calendars-intro-title" aria-roledescription="Introduction">

@@ -16,12 +16,17 @@ export type ActivationEmailsResult =
 
 const INVALID_STATUSES = [400, 401, 404];
 
-export async function changeActivationEmails(
+/**
+ * A public stop or resume by the email link's token, for any email that has one: `POST /v1/<route>/<action>` with
+ * `{ token }`. The calendar update email (LAB-3751) uses it too.
+ */
+export async function changeEmailsByToken(
+  route: 'activation-emails' | 'calendar-update-emails',
   action: ActivationEmailsAction,
   token: string,
 ): Promise<ActivationEmailsResult> {
   try {
-    const response = await fetch(`${process.env.DIRECTORY_API_URL}/v1/activation-emails/${action}`, {
+    const response = await fetch(`${process.env.DIRECTORY_API_URL}/v1/${route}/${action}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token }),
@@ -38,3 +43,6 @@ export async function changeActivationEmails(
     return { ok: false, reason: 'failed' };
   }
 }
+
+export const changeActivationEmails = (action: ActivationEmailsAction, token: string) =>
+  changeEmailsByToken('activation-emails', action, token);

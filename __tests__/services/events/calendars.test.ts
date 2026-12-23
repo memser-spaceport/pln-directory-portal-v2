@@ -166,8 +166,8 @@ describe('calendar routes', () => {
 });
 
 describe('calendarTexts (LAB-3705)', () => {
-  const all = (inApp: boolean) => {
-    const { page, empty, card, modal, note, toast } = calendarTexts({ inApp });
+  const all = (inApp: boolean, email = false) => {
+    const { page, empty, card, modal, note, toast } = calendarTexts({ inApp, email });
     return { page, empty: `${empty.title} ${empty.text}`, card, modal: modal.join(' '), note, toast: toast ?? '' };
   };
 
@@ -182,5 +182,47 @@ describe('calendarTexts (LAB-3705)', () => {
     Object.entries(all(false)).forEach(([where, text]) =>
       expect([where, text]).toEqual([where, expect.not.stringMatching(/notif/i)]),
     );
+  });
+});
+
+describe('calendarTexts and the daily email (LAB-3751)', () => {
+  const all = (inApp: boolean, email: boolean) => {
+    const { page, empty, card, modal, note, toast } = calendarTexts({ inApp, email });
+    return { page, empty: `${empty.title} ${empty.text}`, card, modal: modal.join(' '), note, toast: toast ?? '' };
+  };
+
+  it('notices and email on: every text promises notices and one email a day', () => {
+    Object.entries(all(true, true)).forEach(([where, text]) => {
+      expect([where, text]).toEqual([where, expect.stringMatching(/notified/)]);
+      expect([where, text]).toEqual([where, expect.stringMatching(/one email a day with updates/)]);
+      expect([where, text]).toEqual([where, expect.not.stringMatching(/won.t get emails/)]);
+    });
+  });
+
+  it('says it in these words', () => {
+    expect(calendarTexts({ inApp: true, email: true })).toEqual({
+      page: 'Subscribe to a calendar to get notified about its new events and changes to existing ones, and one email a day with updates. Find one below, or create your own.',
+      empty: {
+        title: 'No calendars yet',
+        text: 'Subscribe to a calendar to get notified when it adds an event or an event in it changes, and one email a day with updates. Find one below by focus area or city, or create your own from any mix of focus areas, cities and hosts.',
+      },
+      card: 'No calendars yet. Subscribe to one to get notified about its new events and changes, and one email a day with updates.',
+      modal: [
+        'Pick what it shows. You’ll get notified about its new events and changes, and one email a day with updates.',
+      ],
+      note: 'Subscribers get notified when this calendar adds an event or an event in it changes, and one email a day with updates.',
+      toast: "You'll get notified about new events and changes, and one email a day with updates.",
+    });
+  });
+
+  it('notices only: the texts of LAB-3705, with no email', () => {
+    Object.entries(all(true, false)).forEach(([where, text]) =>
+      expect([where, text]).toEqual([where, expect.not.stringMatching(/email/i)]),
+    );
+  });
+
+  it('email alone: the off texts, which still say no emails come', () => {
+    expect(calendarTexts({ inApp: false, email: true })).toEqual(calendarTexts({ inApp: false, email: false }));
+    expect(all(false, true).page).toMatch(/You won't get emails/);
   });
 });

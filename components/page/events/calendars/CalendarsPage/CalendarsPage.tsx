@@ -185,7 +185,7 @@ export function CalendarsPage({
           {/* The intro says this sentence, so the line shows only without it. */}
           {!introOpen && <p className={s.lede}>{texts.page}</p>}
         </header>
-        {introOpen && <CalendarsIntro onClose={closeIntro} />}
+        {introOpen && <CalendarsIntro email={notifications.email} onClose={closeIntro} />}
 
         {/* Always shown, so Create a calendar is always one press away. */}
         <section className={s.section} aria-labelledby="cal-yours">

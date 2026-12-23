@@ -11,6 +11,7 @@ import { InvestorCommunications } from '@/components/page/email-preferences/comp
 import { DemoDayUpdates } from '@/components/page/email-preferences/components/DemoDayUpdates';
 import { SuggestedCandidatesEmail } from '@/components/page/email-preferences/components/SuggestedCandidatesEmail';
 import { ActivationEmails } from '@/components/page/email-preferences/components/ActivationEmails';
+import { CalendarUpdateEmails } from '@/components/page/email-preferences/components/CalendarUpdateEmails';
 import { ForumDigestSettings } from '@/services/forum/hooks/useGetForumDigestSettings';
 import { InvestorSettings } from '@/services/members/hooks/useGetInvestorSettings';
 import { MemberInvestorSettings } from '@/services/members/hooks/useGetMemberInvestorSettings';
@@ -29,9 +30,11 @@ interface Props {
     demoDaySubscription?: DemoDaySubscriptionSettings;
     memberInfo: Awaited<ReturnType<typeof getMemberInfo>>;
   };
+  /** The daily calendar update emails go out (the backend's `email` switch, LAB-3751): only then is there a switch. */
+  calendarUpdateEmails?: boolean;
 }
 
-export const EmailPreferencesForm = ({ uid, userInfo, initialData }: Props) => {
+export const EmailPreferencesForm = ({ uid, userInfo, initialData, calendarUpdateEmails = false }: Props) => {
   const router = useRouter();
   const { currentUser } = useCurrentUserStore();
   // The digest itself is available to everyone; forum access only controls
@@ -66,6 +69,7 @@ export const EmailPreferencesForm = ({ uid, userInfo, initialData }: Props) => {
       <DemoDayUpdates userInfo={userInfo} initialData={initialData.demoDaySubscription} />
       {SHOW_SUGGESTED_CANDIDATES_EMAIL && isTeamLead && <SuggestedCandidatesEmail userInfo={userInfo} />}
       <ActivationEmails userInfo={userInfo} />
+      {calendarUpdateEmails && <CalendarUpdateEmails userInfo={userInfo} />}
       <InvestorCommunications
         userInfo={userInfo}
         initialData={initialData.investorSettings}

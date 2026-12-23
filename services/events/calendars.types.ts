@@ -92,6 +92,6 @@ export interface CalendarFollowResult extends CalendarFollowTarget {
 export type CalendarNotifications = {
   /** A notice in the directory about a new, changed or cancelled event. */
   inApp: boolean;
-  /** The daily email. No text promises it yet. */
+  /** The daily email (LAB-3751): true only while real emails go out, and only with `inApp`. */
   email: boolean;
 };

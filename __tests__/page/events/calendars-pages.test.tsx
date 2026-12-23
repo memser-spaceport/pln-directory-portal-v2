@@ -346,6 +346,53 @@ describe('Calendars page, notifications on (LAB-3705)', () => {
   });
 });
 
+describe('Calendars page, notifications and the daily email on (LAB-3751)', () => {
+  const DAILY = 'one email a day with updates';
+  beforeEach(() => {
+    notifications = { inApp: true, email: true };
+  });
+
+  it('the intro’s Subscribe step and the empty state say one email a day comes too', () => {
+    renderCalendars();
+    const card = intro() as HTMLElement;
+    fireEvent.click(within(card).getByRole('button', { name: 'Next' }));
+    expect(within(card).getByRole('heading').textContent).toBe('Subscribe to get notified');
+    expect(card.querySelector('p')?.textContent).toBe(
+      'Press Subscribe on any calendar below. We’ll notify you when it adds an event, or when one of its events changes, like a new date or venue. You’ll also get one email a day with updates.',
+    );
+    expect(emptyState()[1]).toContain(DAILY);
+    expect(document.body.textContent).not.toMatch(/won.t get emails/);
+  });
+
+  it('with the intro closed, the page line says it', () => {
+    window.localStorage.setItem('directory:calendarsIntroClosed', 'true');
+    renderCalendars();
+    expect(intro()).toBeNull();
+    expect(document.querySelector('header p')?.textContent).toBe(
+      'Subscribe to a calendar to get notified about its new events and changes to existing ones, and one email a day with updates. Find one below, or create your own.',
+    );
+    window.localStorage.removeItem('directory:calendarsIntroClosed');
+  });
+
+  it('the toast says it', async () => {
+    renderCalendars();
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribe to Neurotech' }));
+    await flush();
+    expect(toastText()).toBe(
+      "You're subscribed to Neurotech. You'll get notified about new events and changes, and one email a day with updates.",
+    );
+  });
+
+  it('a calendar’s page: the note says it', () => {
+    renderCalendar();
+    expect(
+      within(header()).getByText(
+        'Subscribers get notified when this calendar adds an event or an event in it changes, and one email a day with updates.',
+      ),
+    ).toBeInTheDocument();
+  });
+});
+
 describe('Calendars page, notifications off (LAB-3705)', () => {
   it('has no intro, the plus on Subscribe, and a toast that promises nothing', async () => {
     renderCalendars();

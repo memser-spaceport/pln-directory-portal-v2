@@ -236,6 +236,10 @@ export const useSettingsAnalytics = () => {
     captureEvent(SETTINGS_ANALYTICS_EVENTS.SETTINGS_ACTIVATION_EMAILS_TOGGLE_CLICKED, params);
   }
 
+  function onCalendarUpdateEmailsToggleClicked(params: { calendarUpdateEmailsEnabled: boolean }) {
+    captureEvent(SETTINGS_ANALYTICS_EVENTS.SETTINGS_CALENDAR_UPDATE_EMAILS_TOGGLE_CLICKED, params);
+  }
+
   function onEmailChangePanelOpened() {
     captureEvent(SETTINGS_ANALYTICS_EVENTS.SETTINGS_EMAIL_CHANGE_PANEL_OPENED);
   }
@@ -327,6 +331,7 @@ export const useSettingsAnalytics = () => {
     onDemoDayUpdatesNotificationToggleClicked,
     onSuggestedCandidatesEmailToggleClicked,
     onActivationEmailsToggleClicked,
+    onCalendarUpdateEmailsToggleClicked,
     onEmailChangePanelOpened,
     onEmailChangeCancelled,
   };

@@ -103,10 +103,12 @@ const onDeleted = jest.fn();
 
 /** The backend's switch (LAB-3751); off unless a test turns it on. */
 let inApp = false;
+/** The daily email (LAB-3751 stage 2); off unless a test turns it on. */
+let email = false;
 
 function open(state: CalendarModalState) {
   return render(
-    <CalendarNotificationsProvider value={{ inApp, email: false }}>
+    <CalendarNotificationsProvider value={{ inApp, email }}>
       <CalendarModal state={state} items={ITEMS} todayIso="2030-12-01" onClose={onClose} onDeleted={onDeleted} />
     </CalendarNotificationsProvider>,
   );
@@ -123,6 +125,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   api.pending = false;
   inApp = false;
+  email = false;
   mine = undefined;
   useCalendarModalStore.setState({ modal: null });
 });
@@ -130,6 +133,29 @@ beforeEach(() => {
 // LAB-3714: "Your calendars" lists calendars, not events, and nothing emails about them.
 const SAVES_LINE =
   "Saves these filters as a calendar in Your calendars. Open it to see matching events. You won't get emails about new ones.";
+
+describe('notifications and the daily email on (LAB-3751)', () => {
+  beforeEach(() => {
+    inApp = true;
+    email = true;
+  });
+  const lines = () =>
+    Array.from(screen.getByRole('heading', { level: 2 }).parentElement?.querySelectorAll('p') ?? []).map(
+      (p) => p.textContent,
+    );
+
+  it('Create says the member gets notified and one email a day', () => {
+    create();
+    expect(lines()).toEqual([
+      'Pick what it shows. You’ll get notified about its new events and changes, and one email a day with updates.',
+    ]);
+  });
+
+  it('Edit of an owner’s calendar with notices off still promises nothing', () => {
+    open({ mode: 'edit', calendar: calendar({ isFollowed: false }) });
+    expect(lines()).toEqual(['Pick what it shows.']);
+  });
+});
 
 describe('notifications on (LAB-3705)', () => {
   beforeEach(() => {

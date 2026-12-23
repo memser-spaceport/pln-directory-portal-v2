@@ -4,11 +4,7 @@ import { PROFILE_SUGGESTIONS_ANALYTICS_EVENTS } from '@/utils/constants';
 
 export type ProfileSuggestionKind = 'member' | 'team';
 
-type RailEvent = {
-  kind: ProfileSuggestionKind;
-  item_count: number;
-  is_authenticated: boolean;
-};
+type RailEvent = { kind: ProfileSuggestionKind; item_count: number; is_authenticated: boolean };
 
 /**
  * The suggestion rail on member and team profiles (LAB-3798). These events send no member fields, no names and no

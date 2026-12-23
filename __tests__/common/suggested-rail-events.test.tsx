@@ -34,13 +34,16 @@ class MockObserver {
   observe = (target: Element) => void (this.watch.target = target);
   disconnect = () => void (this.watch.target = null);
 }
-const intersect = (rail: Element, ratio: number) =>
+/** Give the rail an entry at `ratio`, then let `ms` pass. By default, the full 1 s dwell passes. */
+const intersect = (rail: Element, ratio: number, ms = 1000) =>
   act(() => {
     for (const watch of watches.filter((item) => item.target === rail)) {
       const entry = { target: rail, isIntersecting: ratio > 0, intersectionRatio: ratio };
       watch.callback([entry as IntersectionObserverEntry], {} as IntersectionObserver);
     }
+    jest.advanceTimersByTime(ms);
   });
+const wait = (ms: number) => act(() => void jest.advanceTimersByTime(ms));
 
 const ITEMS = ['a', 'b', 'c'].map((uid) => ({ uid, name: `Name ${uid}`, image: '', subtitle: `Subtitle ${uid}` }));
 let page = 0;
@@ -60,7 +63,9 @@ const names = () => mockCapture.mock.calls.map(([name]) => name);
 const setUser = (uid: string | null, isHydrated = true) =>
   useCurrentUserStore.setState({ currentUser: uid ? ({ uid, name: 'Viewer Example' } as never) : null, isHydrated });
 
+afterEach(() => jest.useRealTimers());
 beforeEach(() => {
+  jest.useFakeTimers();
   jest.clearAllMocks();
   watches = [];
   global.IntersectionObserver = MockObserver as never;
@@ -71,14 +76,39 @@ beforeEach(() => {
 });
 
 describe('profile-suggestions-viewed', () => {
-  it.each(['member', 'team'] as const)('%s: sends one view when half of the rail is on screen', (kind) => {
+  it.each(['member', 'team'] as const)('%s: sends one view after half of the rail stays on screen for 1 s', (kind) => {
     renderRails(kind);
     expect(watches[0].options).toEqual({ threshold: 0.5 });
     intersect(railIn(0), 0.2);
+    intersect(railIn(0), 0.5, 600);
+    // A higher ratio in the same period does not start the dwell again.
+    intersect(railIn(0), 1, 399);
     expect(mockCapture).not.toHaveBeenCalled();
-    intersect(railIn(0), 0.5);
-    intersect(railIn(0), 1);
+    wait(1);
     expect(mockCapture.mock.calls).toEqual([[VIEWED, { kind, item_count: 3, is_authenticated: true }]]);
+  });
+
+  it('sends nothing when the page load moves the rail out of view first, and starts the dwell again', () => {
+    renderRails('member');
+    // Dana's preview case: 97% in view at load, then the profile content moves the rail down after 0.7 s.
+    intersect(railIn(0), 0.97, 700);
+    intersect(railIn(0), 0, 5000);
+    intersect(railIn(0), 0.6, 900);
+    intersect(railIn(0), 0.4, 5000);
+    expect(mockCapture).not.toHaveBeenCalled();
+    intersect(railIn(0), 0.6);
+    expect(names()).toEqual([VIEWED]);
+  });
+
+  it('stops the dwell on unmount, and a click still goes out at once', () => {
+    const view = renderRails('team');
+    intersect(railIn(0), 1, 500);
+    clickName('Name a');
+    expect(names()).toEqual([CLICKED]);
+    view.unmount();
+    wait(5000);
+    expect(names()).toEqual([CLICKED]);
+    expect(watches[0].target).toBeNull();
   });
 
   it('sends one view for two responsive copies, at either width and after a resize', () => {
@@ -147,13 +177,19 @@ describe('profile-suggestion-clicked', () => {
   });
 });
 
-describe('is_authenticated', () => {
-  it('sends false to a signed-out visitor', () => {
-    setUser(null);
-    renderRails('team', 1, ITEMS.slice(0, 1));
+describe('the payload', () => {
+  it.each([
+    ['viewer-1', true],
+    [null, false],
+  ])('user %s: holds is_authenticated %s and no member field, name, email or uid', (uid, signedIn) => {
+    setUser(uid);
+    renderRails('team');
     intersect(railIn(0), 1);
     clickName('Name a');
-    expect(mockCapture.mock.calls.map(([, payload]) => payload.is_authenticated)).toEqual([false, false]);
+    expect(mockCapture.mock.calls).toEqual([
+      [VIEWED, { kind: 'team', item_count: 3, is_authenticated: signedIn }],
+      [CLICKED, { kind: 'team', position: 0, item_count: 3, is_authenticated: signedIn }],
+    ]);
   });
 
   it('reads the server userInfo cookie before the store fills', () => {
@@ -164,20 +200,5 @@ describe('is_authenticated', () => {
     clickName('Name b');
     intersect(railIn(0), 1);
     expect(mockCapture.mock.calls.map(([, payload]) => payload.is_authenticated)).toEqual([false, true, true]);
-  });
-});
-
-describe('the payload', () => {
-  it('holds no member field, name, email or uid', () => {
-    renderRails('team');
-    intersect(railIn(0), 1);
-    clickName('Name a');
-    expect(names()).toEqual([VIEWED, CLICKED]);
-    for (const [, payload] of mockCapture.mock.calls) {
-      expect(Object.keys(payload).sort()).toEqual(
-        ['is_authenticated', 'item_count', 'kind', 'position'].slice(0, payload.position === undefined ? 3 : 4),
-      );
-      expect(JSON.stringify(payload)).not.toMatch(/viewer|Name a|"a"/);
-    }
   });
 });

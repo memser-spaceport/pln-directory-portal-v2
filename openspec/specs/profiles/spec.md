@@ -661,7 +661,7 @@ A member profile SHALL show "Similar member profiles" and a team profile "Teams 
 
 ### Requirement: Suggestion card events (LAB-3798)
 
-The app SHALL send `profile-suggestions-viewed` when 50% or more of a card with rows is in the viewport. Send it at most once per card kind per profile page on one page load. A hidden copy of the card for another screen width SHALL NOT send it. The app SHALL send `profile-suggestion-clicked` when the visitor opens a suggested name. A data attribute SHALL mark the name links, and no other link SHALL count.
+The app SHALL send `profile-suggestions-viewed` when 50% or more of a card with rows stays in the viewport for 1 second without a break. A drop below 50% or an unmount SHALL stop that second, and the next time in view SHALL start it again. Clicks SHALL NOT wait for it. Send it at most once per card kind per profile page on one page load. A hidden copy of the card for another screen width SHALL NOT send it. The app SHALL send `profile-suggestion-clicked` when the visitor opens a suggested name. A data attribute SHALL mark the name links, and no other link SHALL count.
 
 The view event SHALL send `kind` (`member` or `team`), `item_count` and `is_authenticated`. The click event SHALL also send `position`, which starts at 0. `is_authenticated` SHALL follow the `userInfo` cookie that the server reads, also before the client user store fills. The app SHALL NOT send the suggested uid, member fields or profile content. The links SHALL stay in the server HTML. A small client part SHALL only watch the card. The Follow button SHALL keep its own event and SHALL NOT send a suggestion click.
 
@@ -671,6 +671,12 @@ The view event SHALL send `kind` (`member` or `team`), `item_count` and `is_auth
 - **WHEN** the page opens
 - **THEN** no view event goes out
 - **AND** one view event goes out when the visitor scrolls the card into view
+
+#### Scenario: Card in view only while the page loads
+
+- **GIVEN** a member profile on a phone, where the card is in view at the start
+- **WHEN** the profile content moves the card out of view before 1 second
+- **THEN** no view event goes out
 
 #### Scenario: Name click
 

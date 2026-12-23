@@ -191,10 +191,10 @@ describe('calendarTexts and calendar emails (LAB-3751 v2)', () => {
     return { page, empty: `${empty.title} ${empty.text}`, card, modal: modal.join(' '), note, toast: toast ?? '' };
   };
 
-  it('notices and email on: every text promises notices and a weekly email', () => {
+  it('notices and email on: every text promises notices, and all but the All Events card a weekly email', () => {
     Object.entries(all(true, true)).forEach(([where, text]) => {
       expect([where, text]).toEqual([where, expect.stringMatching(/notified/)]);
-      expect([where, text]).toEqual([where, expect.stringMatching(/a weekly email/)]);
+      if (where !== 'card') expect([where, text]).toEqual([where, expect.stringMatching(/a weekly email/)]);
       expect([where, text]).toEqual([where, expect.not.stringMatching(/won.t get emails|one email a day/)]);
     });
   });
@@ -206,7 +206,7 @@ describe('calendarTexts and calendar emails (LAB-3751 v2)', () => {
         title: 'No calendars yet',
         text: 'Subscribe to a calendar to get notified when it adds an event or an event in it changes, plus a weekly email. Find one below by focus area or city, or create your own from any mix of focus areas, cities and hosts.',
       },
-      card: 'No calendars yet. Subscribe to one to get notified about its new events and changes, and a weekly email.',
+      card: 'No calendars yet. Subscribe to one to get notified about its new events and changes.',
       modal: [
         'Pick what it shows. You’ll get notified about its new events and changes, and a weekly email with them.',
       ],

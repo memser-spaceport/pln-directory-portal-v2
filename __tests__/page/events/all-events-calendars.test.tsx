@@ -514,10 +514,8 @@ describe('the "Your calendars" card', () => {
       expect(lineWith({ inApp: true, email: false }, { signedIn: false, viewerUid: null })).toBe(ON_LINE);
     });
 
-    it('on with calendar emails (LAB-3751 v2): says a weekly email comes too', () => {
-      expect(lineWith({ inApp: true, email: true })).toBe(
-        'No calendars yet. Subscribe to one to get notified about its new events and changes, and a weekly email.',
-      );
+    it('on with calendar emails: the same line, with no email part (LAB-3751, copy from Vova)', () => {
+      expect(lineWith({ inApp: true, email: true })).toBe(ON_LINE);
     });
 
     it('on with calendar emails, but the list failed to load: the off line', () => {

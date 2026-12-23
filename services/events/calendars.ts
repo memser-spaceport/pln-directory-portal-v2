@@ -71,14 +71,18 @@ const NOTIFIED: CalendarTexts = {
   toast: "You'll get notified about new events and changes.",
 };
 
-/** NOTIFIED, plus the weekly email: only while the backend sends calendar emails (LAB-3751 v2; Weekly is the default). */
+/**
+ * NOTIFIED, plus the weekly email (but in the All Events card): only while the backend sends calendar emails
+ * (LAB-3751 v2; Weekly is the default).
+ */
 const NOTIFIED_AND_EMAILED: CalendarTexts = {
   page: 'Subscribe to a calendar to get notified about its new events and changes to existing ones, and a weekly email with them. Find one below, or create your own.',
   empty: {
     title: 'No calendars yet',
     text: 'Subscribe to a calendar to get notified when it adds an event or an event in it changes, plus a weekly email. Find one below by focus area or city, or create your own from any mix of focus areas, cities and hosts.',
   },
-  card: 'No calendars yet. Subscribe to one to get notified about its new events and changes, and a weekly email.',
+  // The All Events card keeps the NOTIFIED line: it names no email (LAB-3751, copy from Vova).
+  card: NOTIFIED.card,
   modal: ['Pick what it shows. You’ll get notified about its new events and changes, and a weekly email with them.'],
   note: 'Subscribers get notified when this calendar adds an event or an event in it changes, and get a weekly email with them.',
   toast: "You'll get notified about new events and changes, and a weekly email.",

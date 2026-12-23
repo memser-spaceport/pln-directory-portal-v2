@@ -50,7 +50,7 @@ The "Turn them back on" button SHALL send the same token to the API to turn acti
 
 ### Requirement: Event Calendars in email preferences
 
-While calendars email (`inApp` and `email` from `GET /v1/irl/calendar-notifications`, LAB-3751), `/settings/email` SHALL show an "Event Calendars" card (anchor `#event-calendars`) after "Demo Day Updates". Its "Event emails" switch, "Emails about new and changed events in the calendars you subscribe to.", SHALL show the member's `calendarUpdateEmailsEnabled` from `GET /v1/notification/settings/:memberUid/calendar-update-emails`, disabled until it loads. Otherwise the card SHALL NOT show.
+While calendars email (`inApp` and `email` from `GET /v1/irl/calendar-notifications`, LAB-3751), `/settings/email` SHALL show an "Event Calendars" card (anchor `#event-calendars`) after "Demo Day Updates". Its "Event emails" switch, "Emails about new and changed events in the calendars you subscribe to.", SHALL show the member's `calendarUpdateEmailsEnabled` from `GET /v1/notification/settings/:memberUid/calendar-update-emails`, disabled until it loads. Otherwise the card SHALL NOT show, nor while the switch is unknown; when the browser then reads it as on (see "Calendar notifications switch" in the event-calendars spec), the card SHALL appear, and a page opened at `#event-calendars` SHALL then scroll to it once.
 
 #### Scenario: Emails going out
 
@@ -63,6 +63,12 @@ While calendars email (`inApp` and `email` from `GET /v1/irl/calendar-notificati
 - **GIVEN** the API answers `{ "inApp": true, "email": false }`
 - **WHEN** a member opens `/settings/email`
 - **THEN** there is no "Event Calendars" card
+
+#### Scenario: The switch could not be read
+
+- **GIVEN** the server's read of the switch failed
+- **WHEN** a member opens `/settings/email`
+- **THEN** there is no "Event Calendars" card until the browser's own read says calendars email
 
 ### Requirement: Event email frequency per calendar
 

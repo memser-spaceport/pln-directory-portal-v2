@@ -1,5 +1,6 @@
 /**
- * The email settings page (LAB-3751): the Calendar updates switch follows the backend's `email` answer, never `inApp`.
+ * The email settings page (LAB-3751): it hands the form the backend's switch as read, unknown too. The form decides on
+ * the Event Calendars card (email-preferences-form-suggested-candidates.test.tsx).
  */
 jest.mock('next/navigation', () => ({
   redirect: (url: string) => {
@@ -39,28 +40,19 @@ afterAll(() => {
 async function formProps() {
   render(await EmailSettingsPage({ searchParams: Promise.resolve({}) }));
   expect(mockForm).toHaveBeenCalled();
-  return mockForm.mock.calls[0][0] as { calendarUpdateEmails?: boolean };
+  return mockForm.mock.calls[0][0] as { calendarNotifications?: unknown };
 }
 
 describe('Email settings page: Calendar updates switch (LAB-3751)', () => {
-  it('offers the switch while the calendar emails go out', async () => {
-    mockSwitch.mockResolvedValue({ inApp: true, email: true });
-    expect((await formProps()).calendarUpdateEmails).toBe(true);
-  });
-
-  it('does not offer it while only the in-app notices are on', async () => {
-    mockSwitch.mockResolvedValue({ inApp: true, email: false });
-    expect((await formProps()).calendarUpdateEmails).toBe(false);
-  });
-
-  it('does not offer it for the email switch alone (the calendar pages then say no emails come)', async () => {
-    mockSwitch.mockResolvedValue({ inApp: false, email: true });
-    expect((await formProps()).calendarUpdateEmails).toBe(false);
-  });
-
-  it('does not offer it while both are off', async () => {
-    mockSwitch.mockResolvedValue({ inApp: false, email: false });
-    expect((await formProps()).calendarUpdateEmails).toBe(false);
+  it.each([
+    [{ inApp: true, email: true }],
+    [{ inApp: true, email: false }],
+    [{ inApp: false, email: true }],
+    [{ inApp: false, email: false }],
+    ['unknown'],
+  ])('hands the form the switch as read: %j', async (answer) => {
+    mockSwitch.mockResolvedValue(answer);
+    expect((await formProps()).calendarNotifications).toEqual(answer);
   });
 
   it('does not read the switch for a signed-out visitor', async () => {

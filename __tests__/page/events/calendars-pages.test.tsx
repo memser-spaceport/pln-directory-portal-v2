@@ -10,7 +10,7 @@ import { allEventsItem, namedHosts } from '@/services/events/all-events.fixtures
 import { filterEvents, readFilters } from '@/services/events/all-events.filters';
 import type { AllEventsItem } from '@/services/events/all-events.types';
 import { useCalendarModalStore } from '@/services/events/calendar-modal.store';
-import type { CalendarNotifications, EventCalendar, MyEventCalendars } from '@/services/events/calendars.types';
+import type { CalendarNotificationsAnswer, EventCalendar, MyEventCalendars } from '@/services/events/calendars.types';
 
 /*
  * LAB-3667: the Calendars page (`/events/calendars`) and a calendar's own page (a focus area's, or a custom calendar's),
@@ -83,6 +83,10 @@ jest.mock('@/services/members/hooks/useGetCalendarUpdateEmailsSetting', () => ({
     return { data: memberEmails.setting };
   },
 }));
+// The browser's own read of an unknown switch has its own test (calendar-notifications-answer.test.tsx).
+jest.mock('@/services/events/hooks/useCalendarNotificationsAnswer', () => ({
+  useCalendarNotificationsAnswer: (fromServer: unknown) => fromServer,
+}));
 const goToLogin = jest.fn();
 jest.mock('@/components/core/login/utils/loginRedirect', () => ({ useLoginRedirect: () => goToLogin }));
 const { toast } = jest.requireMock('@/components/core/ToastContainer');
@@ -151,9 +155,9 @@ const pastSample = () => [
 const { renderToString } = require('react-dom/server.node');
 
 /** The backend's switch (LAB-3751), as the route provides it. Off unless a test turns it on. */
-const OFF: CalendarNotifications = { inApp: false, email: false };
-const ON: CalendarNotifications = { inApp: true, email: false };
-let notifications = OFF;
+const OFF: CalendarNotificationsAnswer = { inApp: false, email: false };
+const ON: CalendarNotificationsAnswer = { inApp: true, email: false };
+let notifications: CalendarNotificationsAnswer = OFF;
 const withSwitch = (page: React.ReactElement) => (
   <CalendarNotificationsProvider value={notifications}>{page}</CalendarNotificationsProvider>
 );
@@ -480,6 +484,40 @@ describe('Calendars page, notifications off (LAB-3705)', () => {
   });
 });
 
+describe('Calendars page, the switch unknown (LAB-3751)', () => {
+  beforeEach(() => {
+    notifications = 'unknown';
+    memberEmails.uids = [];
+  });
+
+  it('claims nothing about notices or emails, either way', async () => {
+    renderCalendars();
+    expect(document.querySelector('header p')?.textContent).toBe(
+      'Subscribe to a calendar to keep it in Your calendars and open it any time.',
+    );
+    expect(intro()).toBeNull();
+    expect(emptyState()).toEqual([
+      'Nothing here yet',
+      'Subscribe to a focus area or a city below, or create your own from any mix of focus areas, cities and hosts.',
+    ]);
+    const subscribe = screen.getByRole('button', { name: 'Subscribe to Neurotech' });
+    expect(iconOf(subscribe)).toBe(PLUS);
+    fireEvent.click(subscribe);
+    await flush();
+    expect(toastText()).toBe("You're subscribed to Neurotech.");
+    expect(document.body.textContent).not.toMatch(/notif|email/i);
+    expect(memberEmails.uids).toEqual([]);
+  });
+
+  it('keeps the owner’s Subscribe on their own calendar', () => {
+    api.mine = { ...NOTHING, created: [calendar({ isFollowed: true })] };
+    renderCalendars();
+    expect(
+      within(screen.getByTestId('your-calendars')).getByRole('button', { name: 'Subscribed to Lisbon AI' }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe('Calendars page', () => {
   it('shows Your calendars, Focus areas and Cities in that order, with what a calendar does and no Curated', () => {
     renderCalendars();
@@ -732,6 +770,30 @@ describe('A calendar’s page, notifications on (LAB-3705)', () => {
   it('the owner’s own, turned off: Subscribe with the bell', () => {
     renderCalendar({ subject: { type: 'custom', calendar: calendar({ isFollowed: false }) } });
     expect(iconOf(within(header()).getByRole('button', { name: 'Subscribe to Lisbon AI' }))).toBe(BELL);
+  });
+});
+
+describe('A calendar’s page, the switch unknown (LAB-3751)', () => {
+  const NEUTRAL_LINE = 'Subscribing keeps this calendar in Your calendars.';
+  beforeEach(() => {
+    notifications = 'unknown';
+  });
+
+  it.each([
+    ['a focus area', undefined],
+    ['a shared calendar', { subject: { type: 'custom' as const, calendar: calendar({ isOwner: false }) } }],
+  ])('%s: the note claims no notices and no lack of them', (_what, over) => {
+    renderCalendar(over);
+    expect(within(header()).getByText(NEUTRAL_LINE)).toBeInTheDocument();
+    expect(iconOf(within(header()).getByRole('button', { name: /^Subscribe to / }))).toBe(PLUS);
+    expect(document.body.textContent).not.toMatch(/notif|email/i);
+  });
+
+  it('the owner’s own keeps Subscribe, without the note: theirs stays in Your calendars either way', () => {
+    renderCalendar({ subject: { type: 'custom', calendar: calendar({ isFollowed: true }) } });
+    expect(within(header()).getByRole('button', { name: 'Subscribed to Lisbon AI' })).toBeInTheDocument();
+    expect(within(header()).queryByText(NEUTRAL_LINE)).toBeNull();
+    expect(document.body.textContent).not.toMatch(/notif|email/i);
   });
 });
 

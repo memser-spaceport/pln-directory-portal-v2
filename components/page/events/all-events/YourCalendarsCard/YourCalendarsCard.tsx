@@ -93,7 +93,7 @@ export function YourCalendarsCard({
   const openCreate = useCalendarModalStore((state) => state.openCreate);
   const motion = useYourCalendarsMotion();
   const { data: mine, isError } = useMyEventCalendars(signedIn);
-  const { inApp, email } = useCalendarNotifications();
+  const notifications = useCalendarNotifications();
 
   const count = (f: CalendarFilters) => calendarUpcoming(liveItems, f, todayIso).count;
   const calendarRow = (c: EventCalendar, locked: boolean): Row => ({
@@ -129,8 +129,8 @@ export function YourCalendarsCard({
     : [];
   // Signed out, nothing made or followed, or the list failed to load. While it loads, neither the rows nor the line.
   const empty = !signedIn || isError || (!!mine && rows.length === 0);
-  // "No calendars yet" would be a guess when the list failed to load, so that keeps the line that doesn't say it.
-  const emptyLine = calendarTexts({ inApp: inApp && !isError, email }).card;
+  // "No calendars yet" would be a guess when the list failed to load, so that takes the line that doesn't say it.
+  const emptyLine = calendarTexts(isError ? 'unknown' : notifications).card;
   const activeCity = cities.length === 1 ? cities[0].toLowerCase() : null;
 
   const create = () => {

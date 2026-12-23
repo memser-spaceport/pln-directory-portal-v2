@@ -57,7 +57,11 @@ While a calendar write (create, edit, delete, follow, unfollow) is in flight, th
 
 ### Requirement: Calendar notifications switch
 
-The Calendars pages and All Events SHALL read `GET /v1/irl/calendar-notifications` (`{ "inApp": boolean, "email": boolean }`) on the server, for every request, with no token (LAB-3705, LAB-3751). Any failure, an answer slower than one second or a body without both booleans SHALL count as both off. "Calendars notify" below means `inApp` is true; "calendars email" means `inApp` and `email` are both true. `email` alone SHALL change nothing. There SHALL be no build flag for it.
+The Calendars pages and All Events SHALL read `GET /v1/irl/calendar-notifications` (`{ "inApp": boolean, "email": boolean }`) on the server, for every request, with no token (LAB-3705, LAB-3751). A backend without the route (404) SHALL count as both off. Any other failure, an answer slower than 1.5 seconds or a body without both booleans SHALL be unknown, never off. "Calendars notify" below means `inApp` is true; "calendars email" means `inApp` and `email` are both true. `email` alone SHALL change nothing. There SHALL be no build flag for it.
+
+While the switch is unknown, no text SHALL promise notices or emails, and none SHALL say that they do not come. The Calendars page's line SHALL be "Subscribe to a calendar to keep it in Your calendars and open it any time.", the calendar modal's "Pick what it shows.", and a calendar page's note "Subscribing keeps this calendar in Your calendars.", which the owner's page SHALL NOT have, since their calendar stays there either way. The empty states SHALL have the words for calendars that do not notify. Subscribe SHALL have a plus and SHALL stay on the owner's own calendars, there SHALL be no intro, and the toast SHALL add nothing after "You're subscribed to <name>.".
+
+When the server's answer is unknown, the browser SHALL read the switch once after the page opens, and the page SHALL then follow that answer. When that read fails too, the switch SHALL stay unknown: no retry, and no read again on focus or reconnect. A known answer from the server SHALL NOT be read again by the browser. When the server's read fails on a refresh of an open page, the page SHALL keep its last known answer without asking, and an answer from the server SHALL win over one the browser read before it.
 
 Every text that says what a calendar gives, the bell and the intro SHALL follow that one answer together: the Calendars page's line and empty state, the calendar modal, a calendar page's note, the "You're subscribed" toast and the empty line of "Your calendars" on All Events (LAB-3751, see the events spec). One exception: the edit modal of a calendar whose owner turned its notices off (see "Edit and delete a calendar").
 
@@ -93,15 +97,27 @@ The "You're subscribed" toast SHALL drop the email part once the member's own se
 
 #### Scenario: The API is down
 
-- **GIVEN** the switch's request fails or takes more than a second
+- **GIVEN** the switch's request fails or takes more than 1.5 seconds, and the browser's own read fails too
 - **WHEN** a member opens the Calendars page
-- **THEN** the page opens with a plus on Subscribe, no intro and no text that promises a notice
+- **THEN** the page opens with a plus on Subscribe, no intro, the line "Subscribe to a calendar to keep it in Your calendars and open it any time.", and no text about notices or emails
+
+#### Scenario: A refresh cannot read the switch
+
+- **GIVEN** an open page where the browser read the switch as off and a later refresh read it on the server as on
+- **WHEN** the next refresh fails to read it
+- **THEN** the page keeps the texts of a switch that is on, with no request from the browser
+
+#### Scenario: Only the server's read failed
+
+- **GIVEN** the server's read of the switch timed out and the API answers the browser `{ "inApp": true, "email": true }`
+- **WHEN** a member opens the Calendars page
+- **THEN** it opens with the neutral line, then shows the texts, the bell and the intro of a switch that is on, after one request
 
 ### Requirement: The owner's Subscribe
 
 While calendars notify, the owner SHALL have Subscribe / Subscribed on their own calendar (LAB-3751): on its page, before Edit, and in "Your calendars" on the Calendars page. It SHALL say whether they get notices about it, which they do until they turn it off. A press SHALL change only the button: no "You're subscribed" toast and no motion, and the calendar SHALL stay in "Your calendars" once. A refused press SHALL be undone as any follow is.
 
-While calendars do not notify the owner SHALL have no Subscribe.
+While calendars are known not to notify, the owner SHALL have no Subscribe. While the switch is unknown they SHALL keep it.
 
 #### Scenario: Turned off and on again
 
@@ -174,7 +190,7 @@ The motion SHALL NOT hold up the API call or the toast, and the row's content SH
 
 ### Requirement: Create a calendar
 
-The calendar modal SHALL follow the prototype's CreateCalendarModal (events-page-redesign): "Create a calendar", then "Pick what it shows. You’ll get notified about its new events and changes." while calendars notify, else "Pick what it shows." and under it "Saves these filters as a calendar in Your calendars. Open it to see matching events. You won't get emails about new ones.", a required name, an optional description, focus area, city and host pills (every city with a live or upcoming event and the six busiest hosts, then "All N hosts"), a search above the city and the host pills (see "Search any city or host"), topic pills only when it opens with topics, and "Who can see it": Private (the default), Members, Anyone with the link. The footer SHALL say "N upcoming events match" (counted as above), "No upcoming events match yet" when the filters match none, or "Pick at least one filter". "Create calendar" SHALL stay disabled until there is a name and a filter; a calendar that matches no upcoming event SHALL be saved like any other.
+The calendar modal SHALL follow the prototype's CreateCalendarModal (events-page-redesign): "Create a calendar", then "Pick what it shows. You’ll get notified about its new events and changes." while calendars notify, "Pick what it shows." alone while the switch is unknown, else "Pick what it shows." and under it "Saves these filters as a calendar in Your calendars. Open it to see matching events. You won't get emails about new ones.", a required name, an optional description, focus area, city and host pills (every city with a live or upcoming event and the six busiest hosts, then "All N hosts"), a search above the city and the host pills (see "Search any city or host"), topic pills only when it opens with topics, and "Who can see it": Private (the default), Members, Anyone with the link. The footer SHALL say "N upcoming events match" (counted as above), "No upcoming events match yet" when the filters match none, or "Pick at least one filter". "Create calendar" SHALL stay disabled until there is a name and a filter; a calendar that matches no upcoming event SHALL be saved like any other.
 
 A pill SHALL hold a long name by wrapping it inside the pill (at least 28px high, never wider than its row, corners 14px), and a short one SHALL keep its size.
 
@@ -264,7 +280,7 @@ With `NEXT_PUBLIC_SHOW_EVENT_CALENDARS` off, `/events/calendars`, `/events/calen
 
 ### Requirement: The Calendars page
 
-`/events/calendars` SHALL follow the prototype's BrowseFollows (events-page-redesign) without Curated: "Back" to All Events, the title "Calendars", under it a line, then "Your calendars", "Focus areas" and "Cities". The line SHALL be "Subscribe to a calendar to get notified about its new events and changes to existing ones. Find one below, or create your own." while calendars notify, else "Subscribe to a calendar to keep it in Your calendars and open it any time. You won't get emails about new events." The page SHALL have the prototype's soft blue wash at the top, whatever the switch. Signed out, the page SHALL show the same line and sections, and Subscribe and "Create a calendar" SHALL open the sign-in prompt.
+`/events/calendars` SHALL follow the prototype's BrowseFollows (events-page-redesign) without Curated: "Back" to All Events, the title "Calendars", under it a line, then "Your calendars", "Focus areas" and "Cities". The line SHALL be "Subscribe to a calendar to get notified about its new events and changes to existing ones. Find one below, or create your own." while calendars notify, else "Subscribe to a calendar to keep it in Your calendars and open it any time. You won't get emails about new events." (unknown: see "Calendar notifications switch"). The page SHALL have the prototype's soft blue wash at the top, whatever the switch. Signed out, the page SHALL show the same line and sections, and Subscribe and "Create a calendar" SHALL open the sign-in prompt.
 
 #### Scenario: Signed out
 
@@ -274,7 +290,7 @@ With `NEXT_PUBLIC_SHOW_EVENT_CALENDARS` off, `/events/calendars`, `/events/calen
 
 ### Requirement: Your calendars on the Calendars page
 
-"Your calendars" SHALL always show, with a count badge of every created and followed item and "Create a calendar", which opens the calendar modal empty. It SHALL list the member's created calendars (with "Private", "Members" or "Anyone with the link", a lock for Private, the upcoming count and, while calendars notify, Subscribe / Subscribed), then followed shared calendars, focus areas and cities, each with "Subscribed". With none it SHALL show, whatever the switch, a calendar icon, a title and a text, of which only the words follow the switch: "No calendars yet" and "Subscribe to a calendar to get notified when it adds an event or an event in it changes. Find one below by focus area or city, or create your own from any mix of focus areas, cities and hosts." while calendars notify, else "Nothing here yet" and "Subscribe to a focus area or a city below, or create your own from any mix of focus areas, cities and hosts."
+"Your calendars" SHALL always show, with a count badge of every created and followed item and "Create a calendar", which opens the calendar modal empty. It SHALL list the member's created calendars (with "Private", "Members" or "Anyone with the link", a lock for Private, the upcoming count and, unless calendars do not notify, Subscribe / Subscribed), then followed shared calendars, focus areas and cities, each with "Subscribed". With none it SHALL show, whatever the switch, a calendar icon, a title and a text, of which only the words follow the switch: "No calendars yet" and "Subscribe to a calendar to get notified when it adds an event or an event in it changes. Find one below by focus area or city, or create your own from any mix of focus areas, cities and hosts." while calendars notify, else "Nothing here yet" and "Subscribe to a focus area or a city below, or create your own from any mix of focus areas, cities and hosts."
 
 #### Scenario: Nothing yet
 
@@ -324,7 +340,7 @@ When a calendar's page has no events on a tab, it SHALL say "No upcoming events 
 
 ### Requirement: Calendar page kickers and actions
 
-The kicker SHALL be "Focus area"; "Your calendar · <Private|Members|Anyone with the link>" for the owner, with a lock for Private; or "Shared calendar", plus " · by <owner>" when the API names one. A focus area and another member's shared calendar SHALL have Subscribe, and under the meta line "Subscribers get notified when this calendar adds an event or an event in it changes." while calendars notify, else "Subscribing keeps this calendar in Your calendars. You won't get emails about new events.", signed out and once subscribed too. The owner's page SHALL have both only while calendars notify (see "The owner's Subscribe"). The owner SHALL have Edit (the calendar modal) and Delete, which asks "Delete <name>?" first, then toasts "Deleted <name>." and opens the Calendars page.
+The kicker SHALL be "Focus area"; "Your calendar · <Private|Members|Anyone with the link>" for the owner, with a lock for Private; or "Shared calendar", plus " · by <owner>" when the API names one. A focus area and another member's shared calendar SHALL have Subscribe, and under the meta line "Subscribers get notified when this calendar adds an event or an event in it changes." while calendars notify, else "Subscribing keeps this calendar in Your calendars. You won't get emails about new events." (unknown: see "Calendar notifications switch"), signed out and once subscribed too. The owner's page SHALL have the line only while calendars notify, and Subscribe as "The owner's Subscribe" says. The owner SHALL have Edit (the calendar modal) and Delete, which asks "Delete <name>?" first, then toasts "Deleted <name>." and opens the Calendars page.
 
 #### Scenario: What Subscribe does
 

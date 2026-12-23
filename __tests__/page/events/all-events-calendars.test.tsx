@@ -7,7 +7,7 @@ import { CalendarNotificationsProvider } from '@/components/page/events/calendar
 import { useAllEventsFilterStore } from '@/services/events/all-events-filters.store';
 import { allEventsItem as item, namedHosts } from '@/services/events/all-events.fixtures';
 import { useCalendarModalStore } from '@/services/events/calendar-modal.store';
-import type { EventCalendar, MyEventCalendars } from '@/services/events/calendars.types';
+import type { CalendarNotificationsAnswer, EventCalendar, MyEventCalendars } from '@/services/events/calendars.types';
 
 /*
  * LAB-3663 / LAB-3666: calendars on All Events, behind NEXT_PUBLIC_SHOW_EVENT_CALENDARS. Flag off, nothing new shows.
@@ -17,6 +17,10 @@ import type { EventCalendar, MyEventCalendars } from '@/services/events/calendar
 
 const flags = { calendars: true };
 // The member's own calendar email setting (LAB-3751): read for the toast while calendars email.
+// The browser's own read of an unknown switch has its own test (calendar-notifications-answer.test.tsx).
+jest.mock('@/services/events/hooks/useCalendarNotificationsAnswer', () => ({
+  useCalendarNotificationsAnswer: (fromServer: unknown) => fromServer,
+}));
 jest.mock('@/services/members/hooks/useGetCalendarUpdateEmailsSetting', () => ({
   useGetCalendarUpdateEmailsSetting: () => ({
     data: { calendarUpdateEmailsEnabled: true, calendars: [] },
@@ -176,7 +180,7 @@ function sample() {
 function renderPage(
   url = '/events/all',
   over: Partial<AllEventsPageProps> = {},
-  notifications = { inApp: false, email: false },
+  notifications: CalendarNotificationsAnswer = { inApp: false, email: false },
 ) {
   window.history.replaceState(null, '', url);
   useAllEventsFilterStore.setState({ params: new URLSearchParams(url.split('?')[1] ?? ''), _clearImmediate: false });
@@ -503,7 +507,7 @@ describe('the "Your calendars" card', () => {
   describe('the empty line and the notifications switch (LAB-3751)', () => {
     const OFF_LINE = 'Subscribe to a focus area or a city, or create your own calendar.';
     const ON_LINE = 'No calendars yet. Subscribe to one to get notified about its new events and changes.';
-    const lineWith = (value: { inApp: boolean; email: boolean }, over: Partial<AllEventsPageProps> = {}) => {
+    const lineWith = (value: CalendarNotificationsAnswer, over: Partial<AllEventsPageProps> = {}) => {
       renderPage('/events/all', over, value);
       return yourCard().querySelector('p')?.textContent;
     };
@@ -528,6 +532,11 @@ describe('the "Your calendars" card', () => {
       expect(lineWith({ inApp: false, email: false })).toBe(OFF_LINE);
       document.body.innerHTML = '';
       expect(lineWith({ inApp: false, email: true })).toBe(OFF_LINE);
+    });
+
+    it('unknown: promises nothing, and does not say nothing comes', () => {
+      expect(lineWith('unknown')).toBe(OFF_LINE);
+      expect(yourCard().textContent).not.toMatch(/notif|email/i);
     });
 
     it('on, but the list failed to load: does not say the member has no calendars', () => {

@@ -96,7 +96,7 @@ export function calendarEmbedPath(filters: CalendarFilters, past: boolean): stri
  * Events' own List, from the same live and past events. An event opens the event drawer.
  *
  * Actions: a focus area is followed; another member's shared calendar is followed; the owner edits or deletes theirs,
- * and while calendars notify subscribes to it too (LAB-3751).
+ * and subscribes to it too unless calendars do not notify (LAB-3751).
  * Share copies the page's link or opens the Embed dialog with the calendar's filters.
  */
 export function CalendarPage({
@@ -273,7 +273,10 @@ export function CalendarPage({
       <EventCover seed={(calendar as EventCalendar).uid} className={s.art} />
     );
 
-  const canSubscribe = !calendar?.isOwner || notifications.inApp;
+  const unknown = notifications === 'unknown';
+  const canSubscribe = !calendar?.isOwner || unknown || notifications.inApp;
+  // An owner's calendar is in Your calendars whether they subscribe or not, so the neutral note is not for them.
+  const showNote = canSubscribe && !(calendar?.isOwner && unknown);
   const actions = (
     <>
       {focusCode && (
@@ -371,7 +374,7 @@ export function CalendarPage({
             ]
               .filter(Boolean)
               .join(' · ')}
-            note={canSubscribe ? texts.note : undefined}
+            note={showNote ? texts.note : undefined}
             actions={actions}
           />
           {!result.ok ? (

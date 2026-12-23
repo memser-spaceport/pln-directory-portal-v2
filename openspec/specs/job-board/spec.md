@@ -275,6 +275,10 @@ Standard sign-in SHALL use the general wizard when there is no Apply marker. App
 - **AND** the page keeps the other Job Board query values and opens no drawer
 - **AND** the user does not need to reload the page
 
+### Requirement: The Job Board sign-up modal explains Candidates visibility
+
+For a Job Aspirant, `JobSignUpModal` SHALL show “Shown on Candidates page” beside “Job search status”. Before the status choices, it SHALL show “The Candidates page isn’t public. Eligible founders, team leads, and recruiters at PL Portfolio teams can see your profile there.” The PL network startup path and other profile surfaces SHALL keep their existing copy (LAB-3795).
+
 ### Requirement: Suggestions response with or without contact and criteria fields
 
 The Suggested tab SHALL load when the suggestions response carries `contactedAt` per person, a role-level `criteria` list and a role-level `criteriaPrompt` (string or null), and SHALL also load when it carries none of them. Any other field the page does not know SHALL still fail the read.

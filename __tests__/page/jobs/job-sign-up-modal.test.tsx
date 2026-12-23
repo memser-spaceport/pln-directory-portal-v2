@@ -112,6 +112,9 @@ const baseProps = {
 const renderModal = (overrides: Partial<React.ComponentProps<typeof JobSignUpModal>> = {}) =>
   render(<JobSignUpModal {...baseProps} {...overrides} />);
 
+const candidatesNote =
+  'The Candidates page isn’t public. Eligible founders, team leads, and recruiters at PL Portfolio teams can see your profile there.';
+
 /**
  * Fills the four fields the schema requires of everyone, plus the role.
  *
@@ -501,21 +504,19 @@ describe('the job board sign-up modal', () => {
      * It answers the first question anyone asks of a field about their own job
      * hunt, and it has to be answered next to the question: read as a footnote,
      * it arrives after the decision whether to answer honestly is already made.
-     * The apply flow's step 2 puts the same mark on the same question, so a
-     * stranger and a member are shown one promise rather than two.
      */
     it('says who sees the answer, beside its label', () => {
       renderModal();
 
       /* Without a PL team this creates a Job Aspirant, whom the Candidates page
          shows to founders with this very answer (LAB-3776). */
-      expect(screen.getByText('Shown on Candidates')).toBeInTheDocument();
+      const label = screen.getByText('Job search status');
+      const tag = screen.getByText('Shown on Candidates page');
+      const note = screen.getByText(candidatesNote);
+      const choices = screen.getByRole('radiogroup', { name: 'Job search status' });
+      expect(tag.parentElement).toBe(label.parentElement);
+      expect(note.compareDocumentPosition(choices) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(screen.queryByText('Only visible to you')).not.toBeInTheDocument();
-      expect(
-        screen.getByText(
-          'Used to decide whether to show your profile to founders and hiring leads on the Candidates page.',
-        ),
-      ).toBeInTheDocument();
     });
 
     it('keeps the field private for a PL team member, whom Candidates never lists', () => {
@@ -525,10 +526,12 @@ describe('the job board sign-up modal', () => {
       fireEvent.click(box);
       expect(screen.getByText('Used to decide whether we suggest you to hiring teams by email.')).toBeInTheDocument();
       expect(screen.getByText('Only visible to you')).toBeInTheDocument();
-      expect(screen.queryByText('Shown on Candidates')).not.toBeInTheDocument();
+      expect(screen.queryByText('Shown on Candidates page')).not.toBeInTheDocument();
+      expect(screen.queryByText(candidatesNote)).not.toBeInTheDocument();
 
       fireEvent.click(box);
-      expect(screen.getByText('Shown on Candidates')).toBeInTheDocument();
+      expect(screen.getByText('Shown on Candidates page')).toBeInTheDocument();
+      expect(screen.getByText(candidatesNote)).toBeInTheDocument();
     });
 
     /* The rule arrives with the field. A required answer with nothing on screen

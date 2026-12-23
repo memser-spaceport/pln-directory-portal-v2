@@ -5,6 +5,7 @@ import { getTeamLogoFallback } from '@/components/page/home/TeamNews/utils/getTe
 import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
 import type { SuggestedItem } from '@/services/profile-suggestions/profile-suggestions.service';
 
+import { SuggestedRailTracker } from './SuggestedRailTracker';
 import { SuggestedTeamFollow } from './SuggestedTeamFollow';
 
 // The rail's card chrome on the profile pages, and the Teams to follow rows.
@@ -33,6 +34,7 @@ export function SuggestedRail({ kind, items, className }: Props) {
 
   return (
     <section className={clsx(book.root, className)} aria-label={title}>
+      <SuggestedRailTracker kind={kind} itemCount={items.length} />
       <h2 className={clsx(book.header, s.title)}>{title}</h2>
       <div className={s.list}>
         {items.map((item, position) => (
@@ -55,6 +57,7 @@ export function SuggestedRail({ kind, items, className }: Props) {
                   href={`/${kind === 'team' ? 'teams' : 'members'}/${item.uid}`}
                   prefetch={false}
                   className={rail.railName}
+                  data-suggestion-link=""
                 >
                   {item.name}
                 </Link>

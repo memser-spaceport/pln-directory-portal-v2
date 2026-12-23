@@ -843,6 +843,12 @@ export const FOLLOW_ANALYTICS_EVENTS = {
   TEAM_FOLLOW_FAILED: 'team-follow-failed',
 };
 
+/** The suggestion rail on member and team profiles (LAB-3798). Kinds, counts, positions and a boolean only. */
+export const PROFILE_SUGGESTIONS_ANALYTICS_EVENTS = {
+  VIEWED: 'profile-suggestions-viewed',
+  CLICKED: 'profile-suggestion-clicked',
+};
+
 export const INTRO_REQUEST_ANALYTICS_EVENTS = {
   BUTTON_SHOWN: 'intro-request-button-shown',
   DIALOG_OPENED: 'intro-request-dialog-opened',

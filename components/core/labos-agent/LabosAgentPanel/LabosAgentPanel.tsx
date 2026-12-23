@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import Link from 'next/link';
 import { Menu } from '@base-ui-components/react/menu';
@@ -26,6 +26,7 @@ import { useCurrentUserStore } from '@/services/auth/store';
 import { useIntroRequestEligibility } from '@/services/intro-requests/hooks/useIntroRequestEligibility';
 import menu from '@/components/page/home/TeamNews/components/NewsShareMenu/NewsShareMenu.module.scss';
 import {
+  LABOS_AGENT_CANDIDATE_TEXT,
   LABOS_AGENT_CONTEXT_TEXT,
   LABOS_AGENT_EMPTY_TEXT,
   LABOS_AGENT_HANDOFF_TEXT,
@@ -48,8 +49,8 @@ import { replacedDraftIds } from '@/services/labos-agent/labos-agent.open-cards'
 import { contextMentionKey } from '@/services/labos-agent/labos-agent.mentions';
 import { loadPanelThread } from '@/services/labos-agent/labos-agent.panel-thread';
 import { recentChatWhen } from '@/services/labos-agent/labos-agent.recent-chats';
-import { contextKey, useLabosAgentStore } from '@/services/labos-agent/store';
-import type { LabosAgentOpenContext, LabosAgentOpenPage } from '@/types/labos-agent.types';
+import { contextKey, panelChatKey, useLabosAgentStore } from '@/services/labos-agent/store';
+import type { LabosAgentCandidateContext, LabosAgentOpenContext, LabosAgentOpenPage } from '@/types/labos-agent.types';
 
 import { LabosAgentMentionChip } from '../LabosAgentMentionChip/LabosAgentMentionChip';
 import { LabosAgentMentionPicker } from '../LabosAgentMentionPicker/LabosAgentMentionPicker';
@@ -89,6 +90,17 @@ function emptyPrompts(page: LabosAgentOpenPage | 'none'): EmptyPrompt[] {
   return page === 'member' ? [{ text: t.memberPagePrompt, topic: 'profile' }, ...general] : general;
 }
 
+/**
+ * LAB-3783: the new chat about a candidate (prototype `poolAgent.tsx` `candidatePrompts`): questions about this person
+ * only, with no topic. Without a CV, the agent only drafts a message.
+ */
+function candidatePrompts(name: string, hasCv: boolean): string[] {
+  const t = LABOS_AGENT_CANDIDATE_TEXT;
+  return hasCv ? [t.skillsPrompt(name), t.draftPrompt(name), t.summaryPrompt(name)] : [t.draftPrompt(name)];
+}
+
+const firstNameOf = (candidate: LabosAgentCandidateContext) => candidate.label.trim().split(/\s+/)[0];
+
 /** The new chat's second line: the page's own on a story or an intro, else by role. */
 function emptyLine(page: LabosAgentOpenPage | 'none', canRequestIntro: boolean): string {
   const t = LABOS_AGENT_EMPTY_TEXT;
@@ -124,6 +136,7 @@ const PAGE_LABELS: Record<LabosAgentOpenPage, string> = {
   job: 'Jobs',
   profile: 'Your profile',
   events: 'Events',
+  candidate: 'Candidate',
 };
 
 const contextLabel = (context: LabosAgentOpenContext | null) => {
@@ -145,6 +158,7 @@ function PageGlyph({ context }: { context: LabosAgentOpenContext }) {
       return <CalendarBlank {...p} />;
     case 'member':
     case 'profile':
+    case 'candidate':
       return <User {...p} />;
     case 'intro':
       return context.introTarget.type === 'team' ? <UsersThree {...p} /> : <User {...p} />;
@@ -250,8 +264,28 @@ function AgentHistoryMenu({ onOpenThread }: { onOpenThread: (threadId: string) =
  * page it was opened on (`context`), shows its steps, streams its answer and lists its sources. S1: answers only, no
  * writes. Phones: a full-screen sheet. From 960px: a column over the page's right edge, 600px by default and
  * resizable from 440px to 720px (LAB-3429, `LabosAgentResizeHandle`).
+ *
+ * LAB-3783: a candidate has a chat of their own. The panel remounts when the chat changes, so nothing typed or shown
+ * for one person stays for the next.
  */
-export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAgentPanelProps) {
+export function LabosAgentPanel(props: LabosAgentPanelProps) {
+  const chatKey = panelChatKey(props.context);
+  // Effects of the chat run before this one, so only the chat the panel opened with sees `false`.
+  const wasShown = useRef(false);
+  useEffect(() => {
+    wasShown.current = true;
+  }, []);
+  return <PanelChat key={chatKey} chatKey={chatKey} wasShown={wasShown} {...props} />;
+}
+
+interface PanelChatProps extends LabosAgentPanelProps {
+  chatKey: string;
+  /** True once the panel is on the screen: a chat that replaces another leaves the focus where the member has it. */
+  wasShown: RefObject<boolean>;
+}
+
+function PanelChat({ context, onClose, overModal = false, chatKey, wasShown }: PanelChatProps) {
+  const candidate = context?.page === 'candidate' ? context : null;
   const {
     turns,
     busy,
@@ -266,8 +300,9 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
     markTextRestored,
     markMentionsRestored,
     openThread,
-  } = useLabosAgentChat(context);
-  const panelLoad = useLabosAgentStore((st) => st.panelLoad);
+  } = useLabosAgentChat(context, candidate ? { key: chatKey, readsContext: true } : undefined);
+  // The saved chat that loads is the member's normal one.
+  const panelLoad = useLabosAgentStore((st) => (candidate ? null : st.panelLoad));
   const panelOwner = useLabosAgentStore((st) => st.panelOwner);
   const { onSourceClicked, onSourcesOpened, onOpenAiSearchClicked } = useLabosAgentAnalytics();
   const replacedDrafts = useMemo(() => replacedDraftIds(turns), [turns]);
@@ -288,8 +323,10 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
   const { canRequest: canRequestIntro } = useIntroRequestEligibility();
   const firstName = useCurrentUserStore((st) => st.currentUser?.name?.trim().split(/\s+/)[0] ?? null);
 
-  /* LAB-3749: the unsent message of the last time the panel was open. Read once: this mount owns it now. */
-  const [draft] = useState(() => useLabosAgentStore.getState().panelDraft);
+  /* LAB-3749: the unsent message of the last time the panel was open. Read once: this mount owns it now. Not in a
+     candidate's chat, so the text never goes from one chat to the other (LAB-3783). */
+  const [draft] = useState(() => (candidate ? null : useLabosAgentStore.getState().panelDraft));
+  const keepsDraft = !candidate;
   const keepPanelDraft = useLabosAgentStore((st) => st.actions.keepPanelDraft);
 
   /* S6 @mentions and the restore of a failed message: the composer logic the AI agent chat page shares (LAB-3457). */
@@ -305,15 +342,17 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
     currentPageLabel: label && !readsPage ? label : null,
     onRestorePage: () => setReadsPage(true),
     initialChips: draft?.chips,
+    // LAB-3783: the agent reads this person only (C1 ignores mentions on a candidate).
+    mentions: !candidate,
   });
   const { chips, picker, setComposerText, clearMentions } = composer;
 
   useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+    if (!wasShown.current) inputRef.current?.focus();
+  }, [wasShown]);
 
   /* S3: the caller's first message goes in the composer. The member can change it before they send. */
-  const prefillKey = useRef<string | null>(draft?.prefillKey ?? null);
+  const prefillKey = useRef<string | null>(candidate ? contextKey(candidate) : (draft?.prefillKey ?? null));
   /* LAB-3749: the text that the caller or a new-chat card put in the composer. */
   const prefillText = useRef<string | null>(draft?.prefillText ?? null);
 
@@ -327,6 +366,7 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
     if (!input) return;
     if (draft?.text) setComposerText(input, draft.text);
     return () => {
+      if (!keepsDraft) return;
       const { chips: kept, panelOwner: owner, lastTurn: last } = atClose.current;
       const text = input.value;
       // S5-C29, S6-F17: the text (and the chips, after a mention 404) of a failed message that the panel put back is in
@@ -345,7 +385,7 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
           : { text, chips: kept, prefillKey: prefillKey.current, prefillText: prefillText.current },
       );
     };
-  }, [draft, setComposerText, keepPanelDraft]);
+  }, [draft, keepsDraft, setComposerText, keepPanelDraft]);
 
   useEffect(() => {
     if (prefill === null || !inputRef.current) return;
@@ -424,7 +464,8 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
         if (overModal) keepInteractive(el);
       }}
       data-dialog-layer
-      className={clsx(s.panel, overModal && s.overModal)}
+      // PostHog takes the text of a pressed button (a prompt, a follow-up) and records the screen, unless told not to.
+      className={clsx(s.panel, overModal && s.overModal, candidate && 'ph-no-capture')}
       aria-label="Agent"
     >
       <header className={s.head}>
@@ -438,18 +479,23 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
           )}
         </span>
         <span className={s.headActions}>
-          <button
-            type="button"
-            className={s.aiSearchBtn}
-            aria-disabled={!savedThread}
-            onClick={openFullPage}
-            aria-label={LABOS_AGENT_HANDOFF_TEXT.actionAria}
-            title={savedThread ? LABOS_AGENT_HANDOFF_TEXT.tooltip : LABOS_AGENT_HANDOFF_TEXT.tooltipDisabled}
-          >
-            <AiSearchIcon size={16} />
-            <span className={s.aiSearchLabel}>{LABOS_AGENT_HANDOFF_TEXT.action}</span>
-          </button>
-          <AgentHistoryMenu onOpenThread={openThread} />
+          {/* LAB-3783: a chat about a candidate is not saved, so it has no full page and no history. */}
+          {!candidate && (
+            <>
+              <button
+                type="button"
+                className={s.aiSearchBtn}
+                aria-disabled={!savedThread}
+                onClick={openFullPage}
+                aria-label={LABOS_AGENT_HANDOFF_TEXT.actionAria}
+                title={savedThread ? LABOS_AGENT_HANDOFF_TEXT.tooltip : LABOS_AGENT_HANDOFF_TEXT.tooltipDisabled}
+              >
+                <AiSearchIcon size={16} />
+                <span className={s.aiSearchLabel}>{LABOS_AGENT_HANDOFF_TEXT.action}</span>
+              </button>
+              <AgentHistoryMenu onOpenThread={openThread} />
+            </>
+          )}
           {turns.length > 0 && (
             <button type="button" className={s.iconBtn} onClick={newChat} aria-label="New chat" title="New chat">
               <svg viewBox="0 0 16 16" fill="none" aria-hidden>
@@ -486,6 +532,8 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
               {LABOS_AGENT_PAGE_TEXT.loadRetry}
             </button>
           </div>
+        ) : turns.length === 0 && candidate ? (
+          <CandidateEmpty candidate={candidate} onPrompt={submit} />
         ) : turns.length === 0 ? (
           <div className={s.empty}>
             <h2 className={s.hello}>{LABOS_AGENT_EMPTY_TEXT.greeting(firstName)}</h2>
@@ -520,6 +568,7 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
               <LabosAgentTurn
                 turn={t}
                 busy={busy}
+                aboutCandidate={!!candidate}
                 onFollowUp={submit}
                 onRetry={retry}
                 onDecide={(turnId, proposalId, decision) => void decide(turnId, proposalId, decision)}
@@ -554,18 +603,21 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
               ) : (
                 <span className={s.pageChipLabel}>{label}</span>
               )}
-              <button
-                type="button"
-                className={s.pageChipRemove}
-                aria-label={`Stop reading ${label}`}
-                title="Stop reading this page"
-                onClick={() => {
-                  setReadsPage(false);
-                  inputRef.current?.focus();
-                }}
-              >
-                <X weight="bold" />
-              </button>
+              {/* LAB-3783: this chat is about the candidate, so there is no chat without them. */}
+              {!candidate && (
+                <button
+                  type="button"
+                  className={s.pageChipRemove}
+                  aria-label={`Stop reading ${label}`}
+                  title="Stop reading this page"
+                  onClick={() => {
+                    setReadsPage(false);
+                    inputRef.current?.focus();
+                  }}
+                >
+                  <X weight="bold" />
+                </button>
+              )}
             </span>
           )}
           {context && label && !readsPage && (
@@ -591,17 +643,19 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
           {chips.map((chip) => (
             <LabosAgentMentionChip key={chip.key} chip={chip} onRemove={composer.removeChip} />
           ))}
-          <button
-            type="button"
-            className={s.mentionAdd}
-            aria-label="Add context"
-            aria-expanded={picker?.mode === 'plus'}
-            disabled={composer.limitReached}
-            title={LABOS_AGENT_MENTION_TEXT.addTooltip}
-            onClick={composer.togglePlus}
-          >
-            +
-          </button>
+          {!candidate && (
+            <button
+              type="button"
+              className={s.mentionAdd}
+              aria-label="Add context"
+              aria-expanded={picker?.mode === 'plus'}
+              disabled={composer.limitReached}
+              title={LABOS_AGENT_MENTION_TEXT.addTooltip}
+              onClick={composer.togglePlus}
+            >
+              +
+            </button>
+          )}
         </div>
         <ChatInput
           ref={inputRef}
@@ -609,7 +663,11 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
           rows={1}
           maxLength={2000}
           placeholder={
-            canRequestIntro ? LABOS_AGENT_MENTION_TEXT.placeholderIntro : LABOS_AGENT_MENTION_TEXT.placeholderOther
+            candidate
+              ? LABOS_AGENT_CANDIDATE_TEXT.placeholder(firstNameOf(candidate))
+              : canRequestIntro
+                ? LABOS_AGENT_MENTION_TEXT.placeholderIntro
+                : LABOS_AGENT_MENTION_TEXT.placeholderOther
           }
           aria-label="Message the agent"
           // S6-F9: in `@` mode the composer controls the picker (ARIA combobox).
@@ -623,5 +681,33 @@ export function LabosAgentPanel({ context, onClose, overModal = false }: LabosAg
         />
       </div>
     </aside>
+  );
+}
+
+/** LAB-3783: the new chat about a candidate, in the place of "Hi <name>, what can I do for you?". */
+function CandidateEmpty({
+  candidate,
+  onPrompt,
+}: {
+  candidate: LabosAgentCandidateContext;
+  onPrompt: (text: string) => void;
+}) {
+  const t = LABOS_AGENT_CANDIDATE_TEXT;
+  const name = firstNameOf(candidate);
+  return (
+    <div className={s.empty}>
+      <h2 className={s.hello}>{t.greeting(name)}</h2>
+      <p className={s.helloSub}>{candidate.hasCv ? t.introCv(name) : t.introNoCv(name)}</p>
+      <ul className={s.prompts}>
+        {candidatePrompts(name, candidate.hasCv).map((text) => (
+          <li key={text}>
+            <button type="button" className={s.prompt} onClick={() => onPrompt(text)}>
+              {text}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className={s.notSaved}>{t.notSaved}</p>
+    </div>
   );
 }

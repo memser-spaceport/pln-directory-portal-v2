@@ -18,9 +18,14 @@ interface MarkdownProps {
   children: string;
   className?: string;
   sourceRefs?: CitationRef[];
+  /** LAB-3783: text only. A link shows its words, an image shows nothing, and raw HTML shows as text. */
+  textOnly?: boolean;
 }
 
-export const Markdown: FC<MarkdownProps> = ({ children, className = '', sourceRefs }) => {
+/** A link's words, with nothing to press. */
+const LinkText = ({ children }: { children?: ReactNode }) => <span>{children}</span>;
+
+export const Markdown: FC<MarkdownProps> = ({ children, className = '', sourceRefs, textOnly = false }) => {
   const { trackHuskyCitationClicked } = useHuskyAnalytics();
 
   const anchorWrapper = (props: { href?: string; children?: unknown }) => {
@@ -47,8 +52,9 @@ export const Markdown: FC<MarkdownProps> = ({ children, className = '', sourceRe
     <div className={`husky-md ${className}`.trim()}>
       <MarkdownToJSX
         options={{
+          disableParsingRawHTML: textOnly,
           overrides: {
-            a: { component: anchorWrapper },
+            a: { component: textOnly ? LinkText : anchorWrapper },
             p: { props: { style: { marginBottom: '6px', lineHeight: '22px', fontSize: '14px', maxWidth: '100%' } } },
             h1: { props: { style: { marginTop: '14px', marginBottom: '14px', fontSize: '22px' } } },
             h2: { props: { style: { marginTop: '12px', marginBottom: '12px', fontSize: '20px' } } },

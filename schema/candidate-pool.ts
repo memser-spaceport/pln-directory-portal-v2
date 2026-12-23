@@ -59,6 +59,8 @@ export const CandidatePoolItemSchema = z.object({
   searchText: z.string(),
   // LAB-3740. An older backend, or a value we cannot read, means no summary. It must not fail the list.
   aiSummary: CandidateAiSummarySchema.nullish().catch(null),
+  // LAB-3783: this viewer can ask the LabOS agent about this person. An older backend means no.
+  agentAvailable: z.boolean().optional().catch(false),
 });
 export type CandidatePoolItem = z.infer<typeof CandidatePoolItemSchema>;
 

@@ -42,6 +42,7 @@ const KNOWN_CODES: LabosAgentChatErrorCode[] = [
   'MEMBER_NOT_FOUND',
   'TEAM_NOT_FOUND',
   'JOB_NOT_FOUND',
+  'CANDIDATE_NOT_FOUND',
   'RATE_LIMITED',
   'ACTION_NOT_ALLOWED',
   'PROPOSAL_NOT_FOUND',
@@ -88,6 +89,8 @@ export function toChatContext(context: LabosAgentOpenContext | null | undefined)
       return { page: 'profile' };
     case 'events':
       return { page: 'events' };
+    case 'candidate':
+      return { page: 'candidate', memberUid: context.memberUid };
     default:
       return { page: 'home' };
   }

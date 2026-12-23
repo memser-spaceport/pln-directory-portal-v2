@@ -5,9 +5,18 @@
 
 /**
  * The pages the agent knows. S3 adds `intro` (contract 8.1). S5 adds `member`, `team`, `job`, `profile` (contract 9.2).
- * LAB-3500 adds `events`, the Events section, with no id.
+ * LAB-3500 adds `events`, the Events section, with no id. LAB-3783 adds `candidate`, one person of the Candidates page.
  */
-export type LabosAgentPage = 'news-story' | 'home' | 'intro' | 'member' | 'team' | 'job' | 'profile' | 'events';
+export type LabosAgentPage =
+  | 'news-story'
+  | 'home'
+  | 'intro'
+  | 'member'
+  | 'team'
+  | 'job'
+  | 'profile'
+  | 'events'
+  | 'candidate';
 
 /** The member or team of an intro draft (contract 8.1). Lower case, as in `proposals`. */
 export interface LabosAgentIntroTarget {
@@ -27,7 +36,9 @@ export type LabosAgentChatContext =
   /** The member's own profile. No id: the backend reads the member from the session. */
   | { page: 'profile' }
   /** LAB-3500: the Events section. No id: the agent reads no event record. */
-  | { page: 'events' };
+  | { page: 'events' }
+  /** LAB-3783: the uid only. The backend checks access and loads the CV or bio itself on every turn. */
+  | { page: 'candidate'; memberUid: string };
 
 /** Where "Ask the agent" sits for an intro. The same values as the intro request events (LAB-3296). */
 export type LabosAgentIntroEntryPoint = 'member-header' | 'team-header' | 'suggested-tab';
@@ -49,7 +60,16 @@ export type LabosAgentOpenContext =
   | { page: 'team'; teamUid: string; label?: string }
   | { page: 'job'; jobUid?: string; label?: string }
   | { page: 'profile'; label?: string }
-  | { page: 'events'; label?: string };
+  | { page: 'events'; label?: string }
+  /** LAB-3783: `label` is the person's full name. It and `hasCv` are for the greeting and the prompts only. */
+  | LabosAgentCandidateContext;
+
+export interface LabosAgentCandidateContext {
+  page: 'candidate';
+  memberUid: string;
+  label: string;
+  hasCv: boolean;
+}
 
 /** Every page an open context can name, the C1 values and the S5 client-only values. */
 export type LabosAgentOpenPage = LabosAgentOpenContext['page'];
@@ -291,6 +311,8 @@ export type LabosAgentChatErrorCode =
   | 'MEMBER_NOT_FOUND'
   | 'TEAM_NOT_FOUND'
   | 'JOB_NOT_FOUND'
+  /** C1, LAB-3783: one answer for every reason (unknown, left the pool, no access, switched off). */
+  | 'CANDIDATE_NOT_FOUND'
   | 'RATE_LIMITED'
   /** C2 only. */
   | 'ACTION_NOT_ALLOWED'
@@ -430,7 +452,10 @@ export type LabosAgentEntryPoint =
   | 'ai-search-page'
   | 'launch-bar'
   /** LAB-3547: the M1 email's agent link, `/members/<own uid>?agent=profile` (`MemberAgentFromLink`). */
-  | 'activation-email';
+  | 'activation-email'
+  /** LAB-3783: "Ask the agent" on a candidate's page, and in the CV window. */
+  | 'candidate-page'
+  | 'candidate-cv';
 
 /** LAB-3457: where the agent runs. `panel` is the dock, `page` is AI agent chat (`/ai-search`). */
 export type LabosAgentSurface = 'panel' | 'page';

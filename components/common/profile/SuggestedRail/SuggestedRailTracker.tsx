@@ -63,13 +63,15 @@ export function SuggestedRailTracker({ kind, itemCount }: { kind: ProfileSuggest
     };
     const observer = new IntersectionObserver(
       (entries) => {
-        const entry = entries[entries.length - 1];
-        // Below the threshold, start again: the dwell must be one unbroken period.
-        if (!entry.isIntersecting || entry.intersectionRatio < RAIL_VIEW_THRESHOLD) return stop();
-        timer ??= setTimeout(() => {
-          observer.disconnect();
-          sendView();
-        }, RAIL_VIEW_DWELL_MS);
+        for (const entry of entries) {
+          // A batch can include a drop below the threshold and a return.
+          if (!entry.isIntersecting || entry.intersectionRatio < RAIL_VIEW_THRESHOLD) stop();
+          else
+            timer ??= setTimeout(() => {
+              observer.disconnect();
+              sendView();
+            }, RAIL_VIEW_DWELL_MS);
+        }
       },
       { threshold: RAIL_VIEW_THRESHOLD },
     );

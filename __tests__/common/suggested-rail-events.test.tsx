@@ -35,11 +35,13 @@ class MockObserver {
   disconnect = () => void (this.watch.target = null);
 }
 /** Give the rail an entry at `ratio`, then let `ms` pass. By default, the full 1 s dwell passes. */
-const intersect = (rail: Element, ratio: number, ms = 1000) =>
+const intersect = (rail: Element, ratios: number | number[], ms = 1000) =>
   act(() => {
     for (const watch of watches.filter((item) => item.target === rail)) {
-      const entry = { target: rail, isIntersecting: ratio > 0, intersectionRatio: ratio };
-      watch.callback([entry as IntersectionObserverEntry], {} as IntersectionObserver);
+      const entries = [ratios]
+        .flat()
+        .map((ratio) => ({ target: rail, isIntersecting: ratio > 0, intersectionRatio: ratio }));
+      watch.callback(entries as IntersectionObserverEntry[], {} as IntersectionObserver);
     }
     jest.advanceTimersByTime(ms);
   });
@@ -94,9 +96,9 @@ describe('profile-suggestions-viewed', () => {
     intersect(railIn(0), 0.97, 700);
     intersect(railIn(0), 0, 5000);
     intersect(railIn(0), 0.6, 900);
-    intersect(railIn(0), 0.4, 5000);
+    intersect(railIn(0), [0.4, 0.6], 999);
     expect(mockCapture).not.toHaveBeenCalled();
-    intersect(railIn(0), 0.6);
+    wait(1);
     expect(names()).toEqual([VIEWED]);
   });
 

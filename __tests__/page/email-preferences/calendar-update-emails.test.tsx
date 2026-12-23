@@ -349,7 +349,10 @@ describe('Event Calendars card: saves that overlap', () => {
   });
 
   function slowServer(state: CalendarUpdateEmailsSetting) {
-    const out: { body: { calendars?: CalendarEmailRow[] }; settle: (ok?: boolean) => Promise<void> }[] = [];
+    const out: {
+      body: { calendars?: CalendarEmailRow[]; all?: CalendarEmailRow['frequency'] };
+      settle: (ok?: boolean) => Promise<void>;
+    }[] = [];
     mockCustomFetch.mockReset();
     mockCustomFetch.mockImplementation((_url: string, init: RequestInit) => {
       if (init.method === 'GET') return Promise.resolve(jsonResponse(200, structuredCopy(state)));
@@ -358,6 +361,7 @@ describe('Event Calendars card: saves that overlap', () => {
         out.push({
           body,
           settle: async (ok = true) => {
+            if (ok && body.all) state.calendars.forEach((r) => (r.frequency = body.all));
             if (ok)
               for (const c of body.calendars ?? [])
                 state.calendars.find((r) => r.value === c.value)!.frequency = c.frequency;
@@ -436,6 +440,57 @@ describe('Event Calendars card: saves that overlap', () => {
     await out[1].settle();
     await waitFor(() => expect(valueOf('Emails from Berlin')).toBe('As it happens'));
     expect(valueOf('Emails from Lisbon')).toBe('Weekly');
+  });
+
+  // Review round 2, N2 (probes I, J): after a failed save is put back, the saves still waiting show again.
+  it('I: two picks on one row and the first fails: the row shows the second pick while it is saved', async () => {
+    const out = slowServer(two('WEEKLY', 'WEEKLY'));
+    renderCard();
+    await loaded();
+    choose('Emails from Lisbon', 'As it happens');
+    await waitFor(() => expect(valueOf('Emails from Lisbon')).toBe('As it happens'));
+    choose('Emails from Lisbon', 'Off');
+    await waitFor(() => expect(valueOf('Emails from Lisbon')).toBe('Off'));
+    await waitFor(() => expect(out).toHaveLength(1));
+    await out[0].settle(false);
+    expect(mockToastError).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(out).toHaveLength(2));
+    expect(valueOf('Emails from Lisbon')).toBe('Off');
+    await out[1].settle();
+    await waitFor(() => expect(valueOf('Emails from Lisbon')).toBe('Off'));
+  });
+
+  it('J: "For all calendars" fails after a row was changed later: the row keeps its later pick, the rest go back', async () => {
+    const out = slowServer(two('WEEKLY', 'WEEKLY'));
+    renderCard();
+    await loaded();
+    choose('For all calendars', 'Off');
+    await waitFor(() => expect(valueOf('Emails from Berlin')).toBe('Off'));
+    choose('Emails from Lisbon', 'As it happens');
+    await waitFor(() => expect(valueOf('Emails from Lisbon')).toBe('As it happens'));
+    await waitFor(() => expect(out).toHaveLength(1));
+    expect(out[0].body).toEqual({ all: 'OFF' });
+    await out[0].settle(false);
+    await waitFor(() => expect(valueOf('Emails from Berlin')).toBe('Weekly'));
+    expect(valueOf('Emails from Lisbon')).toBe('As it happens');
+    await waitFor(() => expect(out).toHaveLength(2));
+    await out[1].settle();
+    await waitFor(() => expect(valueOf('Emails from Lisbon')).toBe('As it happens'));
+    expect(valueOf('Emails from Berlin')).toBe('Weekly');
+  });
+
+  it('both fail: the row shows what the server has', async () => {
+    const out = slowServer(two('WEEKLY', 'WEEKLY'));
+    renderCard();
+    await loaded();
+    choose('Emails from Lisbon', 'As it happens');
+    await waitFor(() => expect(valueOf('Emails from Lisbon')).toBe('As it happens'));
+    choose('Emails from Lisbon', 'Off');
+    await waitFor(() => expect(out).toHaveLength(1));
+    await out[0].settle(false);
+    await waitFor(() => expect(out).toHaveLength(2));
+    await out[1].settle(false);
+    await waitFor(() => expect(valueOf('Emails from Lisbon')).toBe('Weekly'));
   });
 });
 

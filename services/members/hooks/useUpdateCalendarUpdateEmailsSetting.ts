@@ -41,8 +41,8 @@ async function mutation({ uid, change }: MutationParams) {
 const SAVE_KEY = ['calendar-update-emails-save'] as const;
 
 /**
- * The setting with what `change` touched put back as it was in `before`, and everything else as it is now: a failed
- * save must not undo a later choice that is still being saved.
+ * The setting with what `change` touched put back as it was in `before`, and everything else as it is now. A later
+ * choice for the same row is put back too; the caller applies the waiting saves again on top (N2).
  */
 export function revertCalendarEmailsChange(
   now: CalendarUpdateEmailsSetting,
@@ -87,11 +87,25 @@ export function useUpdateCalendarUpdateEmailsSetting() {
 
       return { prev };
     },
-    onError: (_error, { uid, change }, context) => {
+    onError: (_error, variables, context) => {
+      const { uid, change } = variables;
       const queryKey = calendarUpdateEmailsKey(uid);
       const now = queryClient.getQueryData<CalendarUpdateEmailsSetting | null>(queryKey);
       if (context?.prev && now) {
-        queryClient.setQueryData(queryKey, revertCalendarEmailsChange(now, context.prev, change));
+        // The saves still waiting were chosen after this one: show them again on top, in the order chosen, so a row
+        // shows its latest pick while it is saved.
+        const waiting = queryClient
+          .getMutationCache()
+          .findAll({ mutationKey: SAVE_KEY, status: 'pending', predicate: (m) => m.state.variables !== variables })
+          .map((m) => m.state.variables as MutationParams | undefined)
+          .filter((v): v is MutationParams => v?.uid === uid);
+        queryClient.setQueryData(
+          queryKey,
+          waiting.reduce(
+            (setting, v) => applyCalendarEmailsChange(setting, v.change),
+            revertCalendarEmailsChange(now, context.prev, change),
+          ),
+        );
       }
       toast.error(CALENDAR_UPDATE_EMAILS_SAVE_ERROR);
     },

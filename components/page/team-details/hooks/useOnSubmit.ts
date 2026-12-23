@@ -20,14 +20,17 @@ export function useOnSubmit(team: ITeam, toggleIsEditMode: () => void) {
       return;
     }
 
+    const newData = {
+      ...team,
+      ...data,
+    };
+    delete newData.investorProfile;
+
     const payload = {
       participantType: 'TEAM',
       referenceUid: team.id,
       uniqueIdentifier: team.name,
-      newData: {
-        ...team,
-        ...data,
-      },
+      newData,
     };
 
     try {

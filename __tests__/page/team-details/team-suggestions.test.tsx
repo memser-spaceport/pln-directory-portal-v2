@@ -112,12 +112,25 @@ it('with news: the card sits in the same rail, directly under the news panel', a
 
   const { container } = render(find(await loadPage(), TeamNewsRail)!);
 
-  const card = container.querySelector('.rail > .suggestedCard');
+  const card = container.querySelector('.rail > .railBody > .suggestedCard');
   expect(card).toHaveAccessibleName('Teams you might like');
   expect(card?.previousElementSibling).toHaveClass('newsPanel');
   expect(screen.getByTestId('archive')).toBeInTheDocument();
-  // Lifts the rail's height cap in a low window.
+  // Makes the rail scroll on its own in a low window.
   expect(container.querySelector('.rail')).toHaveClass('newsOverCard');
+});
+
+it.each([
+  [1, false],
+  [2, true],
+])('with %i news stories the panel may shrink to its minimum height: %s', async (count, shrinks) => {
+  const items = Array.from({ length: count }, (_, i) => ({ ...NEWS.items[0], uid: `story-${i}` }));
+  mockNews = { ...NEWS, total: count, items };
+
+  const { container } = render(find(await loadPage(), TeamNewsRail)!);
+
+  // One story is lower than the minimum height, which would leave the panel half empty.
+  expect(container.querySelector('.newsPanel')!.classList.contains('shrinkable')).toBe(shrinks);
 });
 
 it('posting rights that arrive after the first render bring the news panel in above the card, which stays', async () => {

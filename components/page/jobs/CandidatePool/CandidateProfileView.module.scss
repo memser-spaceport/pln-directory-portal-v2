@@ -62,6 +62,15 @@
   @include mixins.glossy-primary-button;
 }
 
+/* A link button beside the filled Reach out (prototype `.askAgent`). The shared button is inline-block and ignores
+   `gap`. 8px on top of the row's gap, so the two do not read as one control. */
+.askAgent.askAgent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 8px;
+}
+
 .paneActions {
   display: flex;
   align-items: center;

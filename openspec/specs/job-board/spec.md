@@ -1025,6 +1025,23 @@ For a summary with `source` `cv` that has points, the person's profile SHALL sho
 - **GIVEN** the profile of a person whose summary comes from the bio
 - **THEN** the profile has no AI summary section
 
+### Requirement: Ask the agent about a candidate
+
+A person's profile and the CV window SHALL show "Ask the agent" before the other actions (LAB-3783) only when all three hold: `GET /v1/candidate-pool/access` answers `canAccess`, the viewer has the LabOS agent, and the person's `agentAvailable` in `GET /v1/candidate-pool` is `true`. A missing or unreadable `agentAvailable` SHALL count as no, and SHALL NOT fail the list.
+
+A press SHALL open the agent on that person (`openspec/specs/labos-agent/spec.md`, "A candidate has a chat of their own"). In the CV window it SHALL close the window first. From the list, it SHALL also open that person's profile in the same tab.
+
+#### Scenario: Not available for this person
+
+- **GIVEN** an eligible viewer with the agent
+- **WHEN** the person has `agentAvailable` `false`
+- **THEN** the profile and the CV window show no "Ask the agent"
+
+#### Scenario: From the CV window on the list
+
+- **WHEN** the viewer presses "Ask the agent" in Ada's CV window
+- **THEN** the window closes, Ada's profile shows, and the agent opens with "Ask me about Ada"
+
 ### Requirement: Candidate pool access answer
 
 The backend decides who can open the candidate pool. The app SHALL use only `canAccess` from `GET /v1/candidate-pool/access`, and SHALL NOT check the lead mark or the title itself. `leadTeams` in the response holds the teams whose open roles the viewer can filter by, also when the viewer qualifies by title.

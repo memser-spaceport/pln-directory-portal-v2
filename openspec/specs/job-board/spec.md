@@ -985,6 +985,46 @@ Each option SHALL show how many people in the whole pool it covers, as the other
 - **WHEN** the viewer picks "No CV"
 - **THEN** the page says "No candidates found" and offers to clear the filters
 
+### Requirement: Candidate pool AI summary on the list
+
+When a person in `GET /v1/candidate-pool` has an `aiSummary`, their row SHALL show its `brief` under the role line, on at most two lines, with no label or icon. Without one, the row SHALL show nothing in its place. A missing or unreadable `aiSummary` SHALL count as no summary and SHALL NOT fail the list. When at least one listed person has a summary, one line above the rows SHALL read "Summaries are written by AI from CVs and bios."
+
+#### Scenario: Some people have a summary
+
+- **GIVEN** a list where one person has a summary from the CV, one from the bio, and one has none
+- **WHEN** the viewer opens `/jobs/candidates`
+- **THEN** the first two rows show their sentence and the third shows none
+- **AND** the line about AI shows once above the rows
+
+#### Scenario: Nobody listed has a summary
+
+- **WHEN** no person in the current list has a summary
+- **THEN** the line about AI does not show
+
+### Requirement: Candidate pool AI summary of the CV
+
+For a summary with `source` `cv` that has points, the person's profile SHALL show a section "AI summary of the CV" after Job search, with the line "Key skills and experience, written by AI from the CV", the points, and a "Read the full CV" button when the person has a CV. The CV window SHALL show the same title and points above the document, in the part that scrolls, so they scroll away with it. Stepping to another person SHALL start that part at the top. A summary with `source` `profile` SHALL show on the row only.
+
+"Read the full CV" SHALL open the CV window over the profile and SHALL send `job-candidates-pool-cv-opened`. Stepping in that window SHALL also step the profile under it, and SHALL NOT send `job-candidates-pool-profile-opened` while the window is open. Closing the window on another person SHALL send it once for that person. Reach out in that window SHALL close it and open the message form for the same person.
+
+#### Scenario: Read the CV from the profile
+
+- **GIVEN** the profile of a person with a summary from the CV
+- **WHEN** the viewer presses "Read the full CV"
+- **THEN** the CV window opens on that person, with the summary above the document
+
+#### Scenario: Step through CVs over the profile
+
+- **GIVEN** the CV window open over Ada's profile
+- **WHEN** the viewer steps to Bob, then to Cleo, and closes the window
+- **THEN** the page shows Cleo's profile
+- **AND** `job-candidates-pool-profile-opened` is sent for Cleo and not for Bob
+
+#### Scenario: A summary from the bio
+
+- **GIVEN** the profile of a person whose summary comes from the bio
+- **THEN** the profile has no AI summary section
+
 ### Requirement: Candidate pool access answer
 
 The backend decides who can open the candidate pool. The app SHALL use only `canAccess` from `GET /v1/candidate-pool/access`, and SHALL NOT check the lead mark or the title itself. `leadTeams` in the response holds the teams whose open roles the viewer can filter by, also when the viewer qualifies by title.

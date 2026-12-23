@@ -34,6 +34,13 @@ export const CandidatesAnnouncementResponseSchema = z.object({
 });
 export type CandidatesAnnouncementResponse = z.infer<typeof CandidatesAnnouncementResponseSchema>;
 
+/** `points` is empty when the summary was written from the bio (`profile`). */
+export const CandidateAiSummarySchema = z.object({
+  source: z.enum(['cv', 'profile']),
+  brief: z.string().trim().min(1),
+  points: z.array(z.string()),
+});
+
 export const CandidatePoolItemSchema = z.object({
   uid: z.string(),
   name: z.string(),
@@ -50,6 +57,8 @@ export const CandidatePoolItemSchema = z.object({
   cvFileName: z.string().nullable(),
   completenessScore: z.number().min(0).max(1),
   searchText: z.string(),
+  // LAB-3740. An older backend, or a value we cannot read, means no summary. It must not fail the list.
+  aiSummary: CandidateAiSummarySchema.nullish().catch(null),
 });
 export type CandidatePoolItem = z.infer<typeof CandidatePoolItemSchema>;
 

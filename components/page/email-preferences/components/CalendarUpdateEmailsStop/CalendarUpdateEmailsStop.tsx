@@ -82,7 +82,13 @@ function words(link: CalendarEmailsLink, done: Change | null): { title: string; 
  * link first, which changes nothing; only a press stops or resumes, because mail scanners open links (the
  * List-Unsubscribe one-click header covers mail apps). After a press it offers the undo. Works signed out.
  */
-export function CalendarUpdateEmailsStop({ token, initial }: { token: string | null; initial: CalendarEmailsLinkResult }) {
+export function CalendarUpdateEmailsStop({
+  token,
+  initial,
+}: {
+  token: string | null;
+  initial: CalendarEmailsLinkResult;
+}) {
   const router = useRouter();
   const [link, setLink] = useState<CalendarEmailsLinkResult>(initial);
   const [done, setDone] = useState<Change | null>(null);

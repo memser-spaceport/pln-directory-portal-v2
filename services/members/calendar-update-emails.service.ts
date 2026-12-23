@@ -26,7 +26,10 @@ export type CalendarEmailsLinkResult =
 
 const INVALID_STATUSES = [400, 401, 404];
 
-export async function calendarEmailsLink(action: CalendarEmailsLinkAction, token: string): Promise<CalendarEmailsLinkResult> {
+export async function calendarEmailsLink(
+  action: CalendarEmailsLinkAction,
+  token: string,
+): Promise<CalendarEmailsLinkResult> {
   try {
     const response = await fetch(`${process.env.DIRECTORY_API_URL}/v1/calendar-update-emails/${action}`, {
       method: 'POST',

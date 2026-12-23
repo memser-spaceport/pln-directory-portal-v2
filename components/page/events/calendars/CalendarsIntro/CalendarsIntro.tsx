@@ -46,9 +46,7 @@ export function CalendarsIntro({ email = false, onClose }: { email?: boolean; on
   const [step, setStep] = useState(0);
   const last = step === STEPS.length - 1;
   const cur =
-    email && step === SUBSCRIBE_STEP
-      ? { ...STEPS[step], text: `${STEPS[step].text} ${EMAIL_LINE}` }
-      : STEPS[step];
+    email && step === SUBSCRIBE_STEP ? { ...STEPS[step], text: `${STEPS[step].text} ${EMAIL_LINE}` } : STEPS[step];
 
   return (
     <section className={s.card} aria-labelledby="calendars-intro-title" aria-roledescription="Introduction">

@@ -426,15 +426,14 @@ describe('the member’s own email setting is read only while calendars email (L
   beforeEach(() => {
     memberEmails.uids = [];
   });
-  it.each([
-    [{ inApp: true, email: false }],
-    [{ inApp: false, email: true }],
-    [{ inApp: false, email: false }],
-  ])('%j: not read', (value) => {
-    notifications = value;
-    renderCalendars();
-    expect(memberEmails.uids).toEqual([]);
-  });
+  it.each([[{ inApp: true, email: false }], [{ inApp: false, email: true }], [{ inApp: false, email: false }]])(
+    '%j: not read',
+    (value) => {
+      notifications = value;
+      renderCalendars();
+      expect(memberEmails.uids).toEqual([]);
+    },
+  );
 });
 
 describe('Calendars page, notifications off (LAB-3705)', () => {

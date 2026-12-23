@@ -166,7 +166,9 @@ describe('Event Calendars card (LAB-3751 v2)', () => {
   });
 
   it('does not list a calendar the API sends without a name (the member may no longer see it)', async () => {
-    serve({ calendars: [...ROWS, { kind: 'EVENT_CALENDAR', value: 'gone', name: null, own: false, frequency: 'WEEKLY' }] });
+    serve({
+      calendars: [...ROWS, { kind: 'EVENT_CALENDAR', value: 'gone', name: null, own: false, frequency: 'WEEKLY' }],
+    });
     renderCard();
     await loaded();
     expect(screen.getAllByTestId('calendar-email-row')).toHaveLength(4);
@@ -206,7 +208,9 @@ describe('Event Calendars card (LAB-3751 v2)', () => {
     expect(putBodies()).toEqual([{ all: 'OFF' }]);
     expect(mockFrequencyChanged).toHaveBeenCalledWith({ scope: 'all', frequency: 'OFF' });
     await waitFor(() => expect(valueOf('For all calendars')).toBe('Off'));
-    ['Lisbon AI', 'Neurotech', 'Berlin', 'Founders Europe'].forEach((n) => expect(valueOf(`Emails from ${n}`)).toBe('Off'));
+    ['Lisbon AI', 'Neurotech', 'Berlin', 'Founders Europe'].forEach((n) =>
+      expect(valueOf(`Emails from ${n}`)).toBe('Off'),
+    );
   });
 
   it('choosing for one calendar saves only that calendar, by kind and value', async () => {
@@ -311,7 +315,9 @@ describe('Event Calendars card (LAB-3751 v2)', () => {
 });
 
 describe('applyCalendarEmailsChange (the value shown while a save is out)', () => {
-  const { applyCalendarEmailsChange } = jest.requireActual('@/services/members/hooks/useGetCalendarUpdateEmailsSetting');
+  const { applyCalendarEmailsChange } = jest.requireActual(
+    '@/services/members/hooks/useGetCalendarUpdateEmailsSetting',
+  );
   const off = { memberUid: 'member-1', calendarUpdateEmailsEnabled: false, calendars: ROWS };
 
   it.each([

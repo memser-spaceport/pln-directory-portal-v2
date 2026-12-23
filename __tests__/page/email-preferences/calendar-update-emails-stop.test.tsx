@@ -108,7 +108,9 @@ describe('Calendar email unsubscribe page (LAB-3751 v2)', () => {
       // In flight: a second press sends nothing.
       expect(button('Unsubscribe from Neurotech')).toBeDisabled();
       fireEvent.click(button('Unsubscribe from Neurotech'));
-      expect(await screen.findByRole('heading', { name: 'You won’t get emails from Neurotech anymore' })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('heading', { name: 'You won’t get emails from Neurotech anymore' }),
+      ).toBeInTheDocument();
       expect(textOf()).toBe(
         'We turned off emails from the Neurotech calendar to alex@example.com. You’re still subscribed: it stays in Your calendars and you still get its notices in the directory. Your other calendars email you as before.',
       );
@@ -123,7 +125,9 @@ describe('Calendar email unsubscribe page (LAB-3751 v2)', () => {
 
       fetchMock.mockResolvedValueOnce(answer(calendarLink({ frequency: 'OFF' })));
       fireEvent.click(button('Stop these emails'));
-      expect(await screen.findByRole('heading', { name: 'You won’t get emails from Neurotech anymore' })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('heading', { name: 'You won’t get emails from Neurotech anymore' }),
+      ).toBeInTheDocument();
 
       expect(calls()).toEqual([
         { path: '/v1/calendar-update-emails/stop', method: 'POST', body: { token: 'tok-123' } },
@@ -147,7 +151,9 @@ describe('Calendar email unsubscribe page (LAB-3751 v2)', () => {
       expect(heading('Stop emails from this calendar?')).toBeInTheDocument();
       fetchMock.mockResolvedValueOnce(answer(calendarLink({ calendarName: null, frequency: 'OFF' })));
       fireEvent.click(button('Unsubscribe from this calendar'));
-      expect(await screen.findByRole('heading', { name: 'You won’t get emails from this calendar anymore' })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('heading', { name: 'You won’t get emails from this calendar anymore' }),
+      ).toBeInTheDocument();
       expect(textOf()).toMatch(/^We turned off emails from this calendar to alex@example.com\./);
     });
 
@@ -234,8 +240,13 @@ describe('Calendar email unsubscribe page (LAB-3751 v2)', () => {
 
       fetchMock.mockResolvedValueOnce(answer(calendarLink({ frequency: 'OFF' })));
       fireEvent.click(button('Try again'));
-      expect(await screen.findByRole('heading', { name: 'You won’t get emails from Neurotech anymore' })).toBeInTheDocument();
-      expect(calls().map((c) => c.path)).toEqual(['/v1/calendar-update-emails/stop', '/v1/calendar-update-emails/stop']);
+      expect(
+        await screen.findByRole('heading', { name: 'You won’t get emails from Neurotech anymore' }),
+      ).toBeInTheDocument();
+      expect(calls().map((c) => c.path)).toEqual([
+        '/v1/calendar-update-emails/stop',
+        '/v1/calendar-update-emails/stop',
+      ]);
       expect(mockRefresh).not.toHaveBeenCalled();
     });
 
@@ -253,7 +264,9 @@ describe('Calendar email unsubscribe page (LAB-3751 v2)', () => {
       fetchMock.mockResolvedValueOnce(answer(calendarLink()));
       render(await CalendarUpdateEmailsStopPage({ searchParams: Promise.resolve({ token: 'tok-123' }) }));
       expect(heading('Stop emails from Neurotech?')).toBeInTheDocument();
-      expect(calls()).toEqual([{ path: '/v1/calendar-update-emails/read', method: 'POST', body: { token: 'tok-123' } }]);
+      expect(calls()).toEqual([
+        { path: '/v1/calendar-update-emails/read', method: 'POST', body: { token: 'tok-123' } },
+      ]);
       expect(fetchMock.mock.calls[0][1].cache).toBe('no-store');
     });
 

@@ -36,7 +36,11 @@ type Option = { value: CalendarEmailFrequency | 'MIXED'; label: string; descript
 
 /** The three choices, as the email names them (LAB-3751 v2). */
 export const FREQUENCY_OPTIONS: Option[] = [
-  { value: 'WEEKLY', label: 'Weekly', description: 'Every Monday morning. Events coming up before then come right away.' },
+  {
+    value: 'WEEKLY',
+    label: 'Weekly',
+    description: 'Every Monday morning. Events coming up before then come right away.',
+  },
   { value: 'INSTANT', label: 'As it happens', description: 'An email for each new or changed event.' },
   { value: 'OFF', label: 'Off', description: 'No emails. Your calendars and their notices in the directory stay.' },
 ];

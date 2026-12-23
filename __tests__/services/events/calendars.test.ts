@@ -207,7 +207,9 @@ describe('calendarTexts and calendar emails (LAB-3751 v2)', () => {
         text: 'Subscribe to a calendar to get notified when it adds an event or an event in it changes, plus a weekly email. Find one below by focus area or city, or create your own from any mix of focus areas, cities and hosts.',
       },
       card: 'No calendars yet. Subscribe to one to get notified about its new events and changes, and a weekly email.',
-      modal: ['Pick what it shows. You’ll get notified about its new events and changes, and a weekly email with them.'],
+      modal: [
+        'Pick what it shows. You’ll get notified about its new events and changes, and a weekly email with them.',
+      ],
       note: 'Subscribers get notified when this calendar adds an event or an event in it changes, and get a weekly email with them.',
       toast: "You'll get notified about new events and changes, and a weekly email.",
     });

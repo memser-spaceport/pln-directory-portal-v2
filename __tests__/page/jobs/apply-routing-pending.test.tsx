@@ -337,6 +337,17 @@ describe('Apply routing while unapproved', () => {
 
       expect(result.current.state.step).toBe('profile-only');
     });
+
+    it('reports the profile drawer opened from the Candidates visibility modal', () => {
+      const { result } = setup('pending');
+
+      act(() => result.current.onUpdateProfile('candidates-modal'));
+
+      expect(mockOnJobApplyDrawerOpened).toHaveBeenCalledTimes(1);
+      expect(mockOnJobApplyDrawerOpened).toHaveBeenCalledWith(
+        expect.objectContaining({ trigger: 'candidates-modal', source: 'job-board' }),
+      );
+    });
   });
 
   /* Renamed with the routing it reports on: a complete profile used to land on

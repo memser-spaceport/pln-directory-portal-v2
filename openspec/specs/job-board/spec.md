@@ -275,6 +275,10 @@ Standard sign-in SHALL use the general wizard when there is no Apply marker. App
 - **AND** the page keeps the other Job Board query values and opens no drawer
 - **AND** the user does not need to reload the page
 
+### Requirement: The Job Board sign-up modal explains Candidates visibility
+
+For a Job Aspirant, `JobSignUpModal` SHALL show “Shown on Candidates page” beside “Job search status”. Before the status choices, it SHALL show “The Candidates page isn’t public. Eligible founders, team leads, and recruiters at PL Portfolio teams can see your profile there.” The PL network startup path and other profile surfaces SHALL keep their existing copy (LAB-3795).
+
 ### Requirement: Suggestions response with or without contact and criteria fields
 
 The Suggested tab SHALL load when the suggestions response carries `contactedAt` per person, a role-level `criteria` list and a role-level `criteriaPrompt` (string or null), and SHALL also load when it carries none of them. Any other field the page does not know SHALL still fail the read.
@@ -1152,6 +1156,10 @@ The banner slot of `/jobs` SHALL show one banner, "Teams can find you on Candida
 The app SHALL show the modal "How teams find your profile" once to a Job Aspirant whom the Candidates page lists and whose `profile_visibility_announcement` UI flag is not set. It SHALL show when the apply flow closes after they signed up on this visit, on any page with that flow, and otherwise on their first visit to `/jobs`. It SHALL follow the rules of the Candidates launch modal for other dialogs, focus and reduced motion, and SHALL also wait while the apply flow or the profile drawer is open.
 
 Not now, the ✕, Escape and a click on the backdrop SHALL close it and set the flag once. The other button SHALL do the same and open the profile drawer. The labels SHALL follow the banner's; the second step SHALL read "Add your CV" only when the member has no stored CV, and "Add more details" otherwise. The modal SHALL NOT mention an AI summary while summaries are not on for everyone.
+
+For LAB-3796, the app SHALL send `job-profile-visibility-modal-viewed` after the modal mounts in the document. Send it at most once per member per page load, even if the modal reopens or the controller remounts. The app SHALL send `job-profile-visibility-modal-dismissed` only when the member dismisses a modal that they saw and the seen guard accepts that action. A temporary close and the profile button SHALL NOT send a dismissal event. The profile button SHALL keep `job-apply-drawer-opened` with `trigger: candidates-modal`.
+
+Both new events SHALL send `viewer_state`, `source`, `entry` (`after-sign-up` or `board-visit`), and `has_cv` (boolean or null). The dismissal event SHALL also send `dismiss_method` (`not-now`, `close-button`, or `escape-or-backdrop`). The app SHALL NOT add member fields or profile content to either event.
 
 #### Scenario: Right after sign-up
 

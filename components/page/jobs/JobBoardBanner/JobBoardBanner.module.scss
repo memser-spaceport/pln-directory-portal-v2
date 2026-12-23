@@ -215,3 +215,32 @@
 .pendingSlot {
   display: block;
 }
+
+/* The Candidates banner (LAB-3747), in the prototype's newer and tighter card: smaller type and a small button, because
+   it carries a paragraph and stays for as long as the person is listed. */
+.candidates.candidates {
+  gap: 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+
+  .ctaGroup {
+    align-self: center;
+  }
+}
+
+.candidatesTitle.candidatesTitle {
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: -0.2px;
+}
+
+.candidatesSub.candidatesSub {
+  max-width: none;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+}
+
+.candidatesCta.candidatesCta {
+  padding: 5px 12px;
+}

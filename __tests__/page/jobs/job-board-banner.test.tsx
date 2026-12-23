@@ -1,6 +1,10 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
+type CvAnswer = { data?: unknown; isFetched: boolean; fetchStatus: string };
+const mockStoredCv = jest.fn();
+jest.mock('@/services/members/hooks/useStoredCv', () => ({ useStoredCv: (uid?: string) => mockStoredCv(uid) }));
+
 import { JobBoardBanner } from '@/components/page/jobs/JobBoardBanner/JobBoardBanner';
 import type { IJobAlertFilterState } from '@/types/job-alerts.types';
 
@@ -150,6 +154,61 @@ describe('the job board banner', () => {
       expect(screen.getByText(/You can apply meanwhile/i)).toBeInTheDocument();
       expect(screen.queryByText(/apply the moment it is/i)).not.toBeInTheDocument();
     });
+  });
+
+  /** LAB-3747: one text about the Candidates page, for the people that page lists. */
+  describe('a Job Aspirant the Candidates page lists', () => {
+    const listed = { isJobAspirant: true, listedMemberUid: 'm1' };
+    const HAS_CV: CvAnswer = { data: { fileName: 'cv.pdf' }, isFetched: true, fetchStatus: 'idle' };
+    const NO_CV: CvAnswer = { data: null, isFetched: true, fetchStatus: 'idle' };
+    const ASKING: CvAnswer = { data: undefined, isFetched: false, fetchStatus: 'fetching' };
+    const ASKING_AGAIN: CvAnswer = { data: undefined, isFetched: true, fetchStatus: 'fetching' };
+    const NOT_ASKED: CvAnswer = { data: undefined, isFetched: false, fetchStatus: 'idle' };
+
+    it.each([
+      ['no CV', NO_CV, 'Add your CV'],
+      ['a CV', HAS_CV, 'Keep your profile up to date'],
+      ['a CV request that failed and is asked again', ASKING_AGAIN, 'Update profile'],
+      ['no session to ask with', NOT_ASKED, 'Update profile'],
+    ])('has one banner and the right button with %s', (_, answer, label) => {
+      mockStoredCv.mockReturnValue(answer);
+      const { container } = renderBanner({ viewer: 'profile-incomplete', ...listed });
+
+      expect(mockStoredCv).toHaveBeenCalledWith('m1');
+      expect(container.querySelectorAll('section')).toHaveLength(1);
+      expect(Array.from(container.querySelectorAll('p')).map((p) => p.textContent)).toEqual([
+        'Teams can find you on Candidates',
+        'Founders, team leads and recruiters see your profile among others on the Candidates page. We use AI to match you to their open roles. Add more details to jump higher on the list of qualified candidates.',
+      ]);
+      const buttons = screen.getAllByRole('button');
+      expect(buttons.map((button) => button.textContent)).toEqual([label]);
+      fireEvent.click(buttons[0]);
+      expect(baseProps.onUpdateProfile.mock.calls).toEqual([['candidates-banner']]);
+    });
+
+    it('waits for the CV answer, which the button depends on', () => {
+      mockStoredCv.mockReturnValue(ASKING);
+      const { container } = renderBanner({ viewer: 'profile-incomplete', ...listed });
+      expect(container).toBeEmptyDOMElement();
+    });
+
+    it('stays with a full profile', () => {
+      mockStoredCv.mockReturnValue(HAS_CV);
+      renderBanner({ viewer: 'profile-ready', allSectionsFilled: true, ...listed });
+      expect(screen.getByText('Teams can find you on Candidates')).toBeInTheDocument();
+    });
+
+    it.each(['resolving', 'rejected'] as const)('is not shown for %s', (viewer) => {
+      mockStoredCv.mockReturnValue(HAS_CV);
+      const { container } = renderBanner({ viewer, ...listed });
+      expect(container).toBeEmptyDOMElement();
+    });
+  });
+
+  it('hands no click event over as the reason the profile opened', () => {
+    renderBanner({ viewer: 'profile-incomplete', isJobAspirant: true });
+    fireEvent.click(screen.getByRole('button', { name: /update profile/i }));
+    expect(baseProps.onUpdateProfile.mock.calls).toEqual([[]]);
   });
 
   /**

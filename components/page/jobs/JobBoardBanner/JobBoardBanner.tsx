@@ -14,6 +14,9 @@ import welcome from '@/components/page/home/Welcome/Welcome.module.scss';
 // Demo Day's quiet info card, for the pending state that has no action in it.
 import alert from '@/components/page/demo-day/FounderPendingView/components/Alert/Alert.module.scss';
 
+import { CANDIDATES_VISIBILITY_COPY } from '@/components/page/jobs/JobProfileDrawer/candidatesVisibility';
+import { profileActionLabel, useHasStoredCv } from '@/services/members/hooks/useHasStoredCv';
+import type { ProfileOpenTrigger } from '@/analytics/jobs.analytics';
 import type { BoardViewerState } from '@/services/jobs/job-board-viewer';
 import type { IJobAlertFilterState } from '@/types/job-alerts.types';
 import { hasActiveFilters } from '@/utils/job-alerts.utils';
@@ -33,9 +36,11 @@ interface JobBoardBannerProps {
   /** Every fillable profile section has a value. The JA banner stays until this
    *  is true; a member's banner still splits on `viewer` / Apply-completeness. */
   allSectionsFilled?: boolean;
+  /** Set when the Candidates page lists this member (LAB-3747). Decides the banner before everything else here. */
+  listedMemberUid?: string;
   onSignIn: () => void;
   onSignUp: () => void;
-  onUpdateProfile: () => void;
+  onUpdateProfile: (trigger?: ProfileOpenTrigger) => void;
 }
 
 /**
@@ -47,23 +52,40 @@ interface JobBoardBannerProps {
  * flash wrong), nothing for `rejected` (the pending copy would promise an
  * approval that will not come), and nothing for `profile-ready` — except a
  * Job Aspirant whose sections are still empty.
+ *
+ * A Job Aspirant the Candidates page lists gets one banner about that page, with a full profile too. The older nudge is
+ * left for the ones it does not list.
  */
 export function JobBoardBanner(props: JobBoardBannerProps) {
-  const { viewer, isJobAspirant = false, allSectionsFilled = false } = props;
+  const { viewer, isJobAspirant = false, allSectionsFilled = false, listedMemberUid } = props;
+
+  if (listedMemberUid && (viewer === 'profile-incomplete' || viewer === 'profile-ready')) {
+    return (
+      <CandidatesBanner memberUid={listedMemberUid} onOpenProfile={() => props.onUpdateProfile('candidates-banner')} />
+    );
+  }
 
   switch (viewer) {
     case 'logged-out':
       return <SignInBanner {...props} />;
     case 'profile-incomplete':
       return (
-        <ProfileNudgeBanner variant={isJobAspirant ? 'aspirant' : 'member'} onUpdateProfile={props.onUpdateProfile} />
+        <ProfileNudgeBanner
+          variant={isJobAspirant ? 'aspirant' : 'member'}
+          onUpdateProfile={() => props.onUpdateProfile()}
+        />
       );
     case 'profile-ready':
       return isJobAspirant && !allSectionsFilled ? (
-        <ProfileNudgeBanner variant="aspirant" onUpdateProfile={props.onUpdateProfile} />
+        <ProfileNudgeBanner variant="aspirant" onUpdateProfile={() => props.onUpdateProfile()} />
       ) : null;
     case 'pending-approval':
-      return <PendingApprovalBanner profileComplete={props.profileComplete} onUpdateProfile={props.onUpdateProfile} />;
+      return (
+        <PendingApprovalBanner
+          profileComplete={props.profileComplete}
+          onUpdateProfile={() => props.onUpdateProfile()}
+        />
+      );
     case 'resolving':
     case 'rejected':
       return null;
@@ -128,6 +150,29 @@ function SignInBanner({ filterState, teamCount, onSignIn, onSignUp }: JobBoardBa
             Sign in
           </button>
         </p>
+      </section>
+    </div>
+  );
+}
+
+/** "Teams can find you on Candidates": the same text and button as the one-time modal, for as long as they are listed. */
+function CandidatesBanner({ memberUid, onOpenProfile }: { memberUid: string; onOpenProfile: () => void }) {
+  const hasCv = useHasStoredCv(memberUid);
+  // The button names what is missing, so it waits for the answer instead of changing under the pointer.
+  if (hasCv === undefined) return null;
+
+  return (
+    <div className={s.slot}>
+      <section className={clsx(welcome.welcome, s.brandSurface, s.candidates)}>
+        <div className={welcome.text}>
+          <p className={clsx(welcome.title, s.candidatesTitle)}>Teams can find you on Candidates</p>
+          <p className={clsx(welcome.sub, s.candidatesSub)}>{CANDIDATES_VISIBILITY_COPY}</p>
+        </div>
+        <div className={s.ctaGroup}>
+          <button type="button" className={clsx(welcome.cta, s.candidatesCta)} onClick={onOpenProfile}>
+            {profileActionLabel(hasCv)}
+          </button>
+        </div>
       </section>
     </div>
   );

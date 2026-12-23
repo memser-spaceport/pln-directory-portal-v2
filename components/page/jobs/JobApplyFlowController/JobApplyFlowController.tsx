@@ -25,6 +25,7 @@ import { withApplySignIn, withPendingApply, withPendingInterest } from '@/servic
 import type { IUserInfo } from '@/types/shared.types';
 
 import type { useJobApplyFlow } from '@/components/page/jobs/hooks/useJobApplyFlow';
+import { ProfileVisibilityAnnouncement } from '@/components/page/jobs/CandidatesAnnouncement/ProfileVisibilityAnnouncement';
 import type { JobBoardViewerResult } from '@/components/page/jobs/hooks/useJobBoardViewer';
 import { canSeeOriginalPosting, canShowJobInterest, shouldApplyGoExternal } from '@/services/jobs/job-board-viewer';
 import { isDirectoryAdmin } from '@/services/jobs/job-submissions';
@@ -71,6 +72,10 @@ interface JobApplyFlowControllerProps {
 export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
   const { flow, viewer, isLoggedIn, userInfo, source } = props;
   const { state } = flow;
+
+  /* Outlives the flow: the announcement below shows once the drawer of this very sign-up has closed. */
+  const [signedUpHere, setSignedUpHere] = useState(false);
+  if (state.step === 'flow' && state.justSignedUp && !signedUpHere) setSignedUpHere(true);
 
   const goToLogin = useLoginRedirect();
   const analytics = useJobsAnalytics();
@@ -492,6 +497,16 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
           pendingRoleTitle={null}
           pendingApproval={viewer.viewer === 'pending-approval'}
           onFooterAction={handleProfileOnlySaved}
+        />
+      )}
+
+      {viewer.memberUid && viewer.candidate && (source === 'job-board' || signedUpHere) && (
+        <ProfileVisibilityAnnouncement
+          memberUid={viewer.memberUid}
+          candidate={viewer.candidate}
+          justSignedUp={signedUpHere}
+          flowIsOpen={state.step !== 'idle'}
+          onOpenProfile={() => flow.onUpdateProfile('candidates-modal')}
         />
       )}
     </>

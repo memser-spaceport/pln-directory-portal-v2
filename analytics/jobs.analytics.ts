@@ -50,6 +50,9 @@ export type JobReferBaseParams = {
 /** `detail` is the drawer's own footer — the press that used to live on the row. */
 export type JobApplyTrigger = 'row' | 'banner' | 'header' | 'resume' | 'detail';
 
+/** The Job Aspirant's two doors to the profile that are about the Candidates page (LAB-3747). */
+export type ProfileOpenTrigger = 'candidates-modal' | 'candidates-banner';
+
 /**
  * Apply-funnel payloads carry ONLY what's listed here: uids, viewer state,
  * source/trigger, and a failure category. Never form field values (email,
@@ -358,7 +361,7 @@ export const useJobsAnalytics = () => {
     captureEvent(JOBS_ANALYTICS.ON_JOB_DETAIL_OPENED, { ...args });
   };
 
-  const onJobApplyDrawerOpened = (args: JobApplyBaseParams) => {
+  const onJobApplyDrawerOpened = (args: JobApplyBaseParams & { trigger?: ProfileOpenTrigger }) => {
     captureEvent(JOBS_ANALYTICS.ON_JOB_APPLY_DRAWER_OPENED, { ...args });
   };
 

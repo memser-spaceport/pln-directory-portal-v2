@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
@@ -11,7 +11,8 @@ import { useCandidatesAnnouncement } from '@/services/jobs/hooks/useCandidatePoo
 import { PAGE_ROUTES } from '@/utils/constants';
 import { isBareRoute } from '@/utils/isBareRoute';
 
-import { addressOpensDialog, useIsAnotherDialogOpen } from './openDialogs';
+import { ANNOUNCEMENT_TITLE_ID, addressOpensDialog } from './openDialogs';
+import { useAnnouncement } from './useAnnouncement';
 
 /** The key in `Member.uiFlags`. The backend reads the same key. */
 export const CANDIDATES_ANNOUNCEMENT_FLAG = 'candidates_announcement';
@@ -41,21 +42,12 @@ export function CandidatesAnnouncement() {
   const due = Boolean(uid) && unseen && data?.show === true;
   const onCandidatesPage = pathname === PAGE_ROUTES.JOB_CANDIDATES;
   const canShow = due && !onCandidatesPage && !isBareRoute(pathname) && !addressOpensDialog(searchParams);
-  const anotherDialogOpen = useIsAnotherDialogOpen(canShow);
-  const isOpen = canShow && !anotherDialogOpen;
-
-  // The modal stays mounted after it closes, so its exit can play.
-  const [hasOpened, setHasOpened] = useState(false);
-  if (isOpen && !hasOpened) setHasOpened(true);
-
-  // The buttons still take clicks during that exit: a double click must not save or navigate twice.
-  const seenBy = useRef<string | undefined>(undefined);
-  const markSeen = useCallback(() => {
-    if (!uid || seenBy.current === uid) return false;
-    seenBy.current = uid;
-    dismiss();
-    return true;
-  }, [uid, dismiss]);
+  const { isOpen, hasOpened, markSeen } = useAnnouncement({
+    titleId: ANNOUNCEMENT_TITLE_ID,
+    uid,
+    canShow,
+    dismiss,
+  });
 
   useEffect(() => {
     if (due && onCandidatesPage) markSeen();

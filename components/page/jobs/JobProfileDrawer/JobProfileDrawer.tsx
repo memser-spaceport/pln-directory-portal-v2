@@ -190,6 +190,10 @@ export function JobProfilePane(props: JobProfilePaneProps) {
      than a second thing appearing below the first. */
   const [replacementFile, setReplacementFile] = React.useState<File | null>(null);
 
+  /* A CV is being read or reviewed in the import card. The upload refreshes the stored CV, and a failed request may
+     answer late, so the host picked below can change meanwhile. The card stays until the person is done with it. */
+  const [importing, setImporting] = React.useState(false);
+
   /* One call, two props: the host is picked once and both the card below and the
      section's `cvImportSurface` read the same answer, so "never both doors" is
      structural rather than a rule two expressions have to keep agreeing on. */
@@ -241,10 +245,10 @@ export function JobProfilePane(props: JobProfilePaneProps) {
      handing the offer to the Experience section. */
   const cvCard = member && (
     <>
-      {cvImportHost === 'stored' && storedCv && !replacementFile && (
+      {cvImportHost === 'stored' && storedCv && !replacementFile && !importing && (
         <StoredCvSection cv={storedCv} memberUid={memberUid} onReplace={setReplacementFile} />
       )}
-      {(cvImportHost === 'top-card' || replacementFile) && (
+      {(cvImportHost === 'top-card' || replacementFile || importing) && (
         <ProfileSection name="Your CV">
           <CvFirstCard
             member={member}
@@ -253,7 +257,10 @@ export function JobProfilePane(props: JobProfilePaneProps) {
             onHandOff={() => {
               setHandedOff(true);
               setReplacementFile(null);
+              setImporting(false);
             }}
+            onImportingChange={setImporting}
+            onReviewDone={() => setReplacementFile(null)}
           />
         </ProfileSection>
       )}
@@ -481,7 +488,7 @@ export function JobProfilePane(props: JobProfilePaneProps) {
               userInfo={userInfo}
               member={member}
               isLoggedIn={isLoggedIn}
-              cvImportSurface={cvImportHost === 'experience-section' ? 'full' : 'off'}
+              cvImportSurface={cvImportHost === 'experience-section' && !importing ? 'full' : 'off'}
             />
           </ProfileSection>
           <ProfileSection name="Project Contributions">

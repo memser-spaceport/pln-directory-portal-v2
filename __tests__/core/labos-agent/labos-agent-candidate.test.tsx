@@ -19,6 +19,12 @@ jest.mock('@/services/labos-agent/labos-agent.service', () => ({
   getLabosAgentClient: () => client,
 }));
 
+const mockFetch = jest.fn();
+jest.mock('@/utils/fetch-wrapper', () => ({
+  ...jest.requireActual('@/utils/fetch-wrapper'),
+  customFetch: (...args: unknown[]) => mockFetch(...args),
+}));
+
 const listThreads = jest.fn();
 const history: LabosAgentHistoryClient = {
   listThreads,
@@ -92,6 +98,7 @@ import { LABOS_AGENT_PANEL_CHAT_KEY, LabosAgentQueryKeys } from '@/services/labo
 import { useLabosAgentFollowPage } from '@/services/labos-agent/hooks/useLabosAgentFollowPage';
 import { currentPageContext } from '@/services/labos-agent/labos-agent.current-page';
 import { LabosAgentError } from '@/services/labos-agent/labos-agent.errors';
+import { liveLabosAgentClient } from '@/services/labos-agent/labos-agent.service';
 import { useLabosAgentStore } from '@/services/labos-agent/store';
 import type { IUserInfo } from '@/types/shared.types';
 
@@ -305,6 +312,22 @@ describe('the new chat', () => {
     expect(prompts()).toHaveLength(3);
   });
 
+  it.each([
+    ...['Dr', 'Dr.', 'Prof.', 'Mr', 'Mrs.', 'Ms', 'Mx', 'Sir', 'Dame', 'dr', 'Prof. Dr.'].map((title) => [
+      `${title} Ada Lovelace`,
+      'Ada',
+    ]),
+    ['Drew Stone', 'Drew'],
+    ['Dr.', 'Dr.'],
+  ])('calls %s "%s"', async (name, first) => {
+    mockPool.candidates[0].name = name;
+    renderPage('ada');
+    await ask();
+    expect(within(panel()).getByRole('heading', { name: `Ask me about ${first}` })).toBeInTheDocument();
+    expect(prompts()[1]).toBe(`Draft a message to ${first}`);
+    expect(composer()).toHaveAttribute('placeholder', `Ask about ${first}`);
+  });
+
   it('has no history, full page, mentions or chip to remove', async () => {
     renderPage('ada');
     await ask();
@@ -353,6 +376,18 @@ describe('a turn about a candidate', () => {
     expect(await screen.findByText(/her site/)).toBeInTheDocument();
     expect(panel().querySelectorAll('a, img, iframe, [src], [href]')).toHaveLength(0);
     expect(within(panel()).queryByRole('button', { name: /source/i })).not.toBeInTheDocument();
+  });
+
+  it('shows a task list as text, with no checkbox', async () => {
+    chat.mockResolvedValue({ ...answer, content: 'Plan:\n\n- [ ] Call Ada\n- [x] Read the CV' });
+    renderPage('ada');
+    await ask();
+    await sendText('Plan it');
+    const items = within(panel())
+      .getByText(/Call Ada/)
+      .closest('ul')!;
+    expect(items.textContent).toMatch(/^\[ \]\s*Call Ada\s*\[x\]\s*Read the CV$/);
+    expect(items.querySelector('input')).toBeNull();
   });
 
   it('has Copy and no feedback control', async () => {
@@ -485,14 +520,21 @@ describe('one chat for each person', () => {
       });
     await ask();
     await sendText('Hi');
-    getAccess.mockRejectedValue(new Error('down'));
+    // The live client with a 500, not a mock of what it does with one.
+    getAccess.mockImplementation(liveLabosAgentClient.getAccess);
+    mockFetch.mockResolvedValue({
+      ok: false,
+      status: 500,
+      headers: new Map(),
+      json: async () => ({ message: 'down' }),
+    });
     await refetchAccess();
     expect(getAccess).toHaveBeenCalledTimes(2);
     expect(qc.getQueryCache().findAll({ queryKey: [LabosAgentQueryKeys.ACCESS] })[0].state.status).toBe('error');
     expect(panel()).toHaveTextContent(SECRET_ANSWER);
     expect(await askButton()).toBeInTheDocument();
 
-    getAccess.mockResolvedValue({ enabled: false });
+    mockFetch.mockResolvedValue({ ok: false, status: 403, json: async () => ({}) });
     await refetchAccess();
     expect(screen.queryByRole('button', { name: 'Ask the agent' })).not.toBeInTheDocument();
     expect(chats()['candidate:ada']).toBeUndefined();
@@ -588,6 +630,47 @@ describe('one chat for each person', () => {
   });
 });
 
+describe('focus after the panel closes', () => {
+  const pressEscape = () => fireEvent.keyDown(composer(), { key: 'Escape' });
+
+  it('goes back to the button, with no scroll', async () => {
+    renderPage('ada');
+    await ask();
+    expect(composer()).toHaveFocus();
+    const button = await askButton();
+    const focus = jest.spyOn(button, 'focus');
+    pressEscape();
+    expect(screen.queryByRole('complementary', { name: 'Agent' })).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
+  it('goes to the button of the page when the CV window opened the panel', async () => {
+    mockPool.candidates[0].aiSummary = { source: 'cv', brief: 'B.', points: ['P.'] };
+    renderPage('ada');
+    await askButton();
+    fireEvent.click(screen.getByRole('button', { name: /Read the full CV/ }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Ask the agent' }));
+    pressEscape();
+    expect(await askButton()).toHaveFocus();
+  });
+
+  it('does not take the focus from another control, or from a panel that the corner opened', async () => {
+    renderPage('ada');
+    const button = await askButton();
+    await ask();
+    const reachOut = screen.getByRole('button', { name: 'Reach out' });
+    reachOut.focus();
+    act(() => useLabosAgentStore.getState().actions.closeAgent());
+    expect(reachOut).toHaveFocus();
+    reachOut.blur();
+
+    act(() => useLabosAgentStore.getState().actions.openAgent({ context: currentPageContext('me-1') }));
+    pressEscape();
+    expect(button).not.toHaveFocus();
+  });
+});
+
 describe('the CV window', () => {
   it('from the profile: closes before the agent opens', async () => {
     mockPool.candidates[0].aiSummary = { source: 'cv', brief: 'B.', points: ['P.'] };
@@ -600,6 +683,17 @@ describe('the CV window', () => {
     expect(panel()).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(useLabosAgentStore.getState().session?.entryPoint).toBe('candidate-cv');
+  });
+
+  it('from the profile: no fade over the open panel, and the window opens again later', async () => {
+    mockPool.candidates[0].aiSummary = { source: 'cv', brief: 'B.', points: ['P.'] };
+    renderPage('ada');
+    await askButton();
+    fireEvent.click(screen.getByRole('button', { name: /Read the full CV/ }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Ask the agent' }));
+    expect(document.querySelector('[data-modal]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Read the full CV/ }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('the close runs before the open', async () => {

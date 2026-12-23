@@ -434,16 +434,16 @@ async function searchMentions(
   }
 }
 
-/** `GET /v1/labos-agent/access`: the backend's pilot gate for the signed-in member. */
+/**
+ * `GET /v1/labos-agent/access`: the backend's pilot gate for the signed-in member. A 4xx is a real "no". A network
+ * error, a 5xx and an unreadable body are no answer, so they throw: the last answer then stays (LAB-3783).
+ */
 async function getAccess(): Promise<LabosAgentAccess> {
   const response = await customFetch(apiUrl(LABOS_AGENT_ENDPOINTS.access), { method: 'GET' }, true);
+  if (response && response.status >= 500) throw await toError(response);
   if (!response?.ok) return { enabled: false };
-  try {
-    const body = await response.json();
-    return { enabled: body?.enabled === true };
-  } catch {
-    return { enabled: false };
-  }
+  const body = await response.json();
+  return { enabled: body?.enabled === true };
 }
 
 export const liveLabosAgentClient: LabosAgentClient = { chat, getAccess, confirmAction, searchMentions };

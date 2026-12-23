@@ -40,7 +40,7 @@ export function useLabosAgentAccessState(): LabosAgentAccessState {
   const gate = snapshot === 'off' ? null : { on: true, mock: snapshot === 'on-mock' };
 
   const signedIn = isHydrated && !!currentUser;
-  const { data, isError } = useQuery({
+  const { data, failureCount, errorUpdateCount } = useQuery({
     queryKey: [LabosAgentQueryKeys.ACCESS, currentUser?.uid, gate?.mock],
     queryFn: () => getLabosAgentClient().getAccess(),
     enabled: signedIn && !!gate?.on,
@@ -51,6 +51,7 @@ export function useLabosAgentAccessState(): LabosAgentAccessState {
   if (!isHydrated) return 'unknown';
   if (!currentUser) return 'off';
   // A failed refetch keeps the last answer: one bad request must not take an open chat away (LAB-3783).
-  if (data === undefined) return isError ? 'off' : 'unknown';
+  // With no answer yet, the first failure is "off" at once, so the feedback button does not wait for the retries.
+  if (data === undefined) return failureCount > 0 || errorUpdateCount > 0 ? 'off' : 'unknown';
   return data.enabled === true ? 'on' : 'off';
 }

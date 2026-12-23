@@ -99,7 +99,14 @@ function candidatePrompts(name: string, readsCv: boolean): string[] {
   return readsCv ? [t.skillsPrompt(name), t.draftPrompt(name), t.summaryPrompt(name)] : [t.draftPrompt(name)];
 }
 
-const firstNameOf = (candidate: LabosAgentCandidateContext) => candidate.label.trim().split(/\s+/)[0];
+/** Titles before a name. The backend skips them too, for the name in a drafted message (`firstNameOf` there). */
+const NAME_TITLES = /^(?:dr|mr|mrs|ms|mx|miss|prof|professor|doctor|sir|dame|rev)\.?$/i;
+
+/** "Ada" of "Prof. Dr. Ada Lovelace". A name that is only a title stays as it is. */
+function firstNameOf(candidate: LabosAgentCandidateContext): string {
+  const words = candidate.label.trim().split(/\s+/);
+  return words.find((word) => !NAME_TITLES.test(word)) ?? words[0];
+}
 
 /** The new chat's second line: the page's own on a story or an intro, else by role. */
 function emptyLine(page: LabosAgentOpenPage | 'none', canRequestIntro: boolean): string {

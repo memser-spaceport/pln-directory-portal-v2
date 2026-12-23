@@ -94,8 +94,8 @@ const answer = {
   proposals: [],
 };
 
-function renderApp(isLoggedIn = true) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderApp(isLoggedIn = true, queries: object = { retry: false }) {
+  const qc = new QueryClient({ defaultOptions: { queries } });
   return render(
     <QueryClientProvider client={qc}>
       <GlobalFeedback isLoggedIn={isLoggedIn} />
@@ -149,6 +149,18 @@ describe('LAB-3302: agent corner, Ctrl/⌘ J and context chips', () => {
       expect(getAccess).toHaveBeenCalled();
       expect(agentTab()).not.toBeInTheDocument();
       expect(screen.queryByRole('group', { name: 'Agent and feedback' })).not.toBeInTheDocument();
+    });
+
+    it('LAB-3783: a failed first check shows the feedback button at once, and the agent after a good retry', async () => {
+      getAccess.mockRejectedValueOnce(new Error('down')).mockResolvedValue({ enabled: true });
+      signIn();
+      renderApp(true, { retry: 1, retryDelay: 200 });
+
+      expect(await screen.findByRole('button', { name: 'Give feedback' })).toBeInTheDocument();
+      expect(agentTab()).not.toBeInTheDocument();
+      expect(getAccess).toHaveBeenCalledTimes(1);
+      expect(await screen.findByRole('group', { name: 'Agent and feedback' })).toBeInTheDocument();
+      expect(getAccess).toHaveBeenCalledTimes(2);
     });
 
     it('a pilot member sees one corner with the Agent and Feedback tabs, and no second feedback button', async () => {

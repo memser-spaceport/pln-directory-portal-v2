@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef, type RefObject } from 'react';
 import clsx from 'clsx';
 
 import { Button } from '@/components/common/Button';
@@ -8,7 +9,7 @@ import type { CandidatePoolItem } from '@/schema/candidate-pool';
 import { useCandidatePoolAccess } from '@/services/jobs/hooks/useCandidatePool';
 import { useLabosAgentAccess } from '@/services/labos-agent/hooks/useLabosAgentAccess';
 import { candidateContext, useLabosAgentPageCandidate } from '@/services/labos-agent/hooks/useLabosAgentPageCandidate';
-import { useOpenAgent } from '@/services/labos-agent/store';
+import { useLabosAgentStore, useOpenAgent } from '@/services/labos-agent/store';
 
 import s from './CandidateProfileView.module.scss';
 
@@ -34,12 +35,14 @@ function AskAvailableCandidate({ candidate, entryPoint, onBeforeOpen, className 
   const poolAccess = useCandidatePoolAccess();
   const hasAgent = useLabosAgentAccess();
   const openAgent = useOpenAgent();
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   if (!poolAccess.data?.canAccess || !hasAgent) return null;
 
   return (
     <>
       <Button
+        ref={buttonRef}
         style="link"
         variant="primary"
         size="s"
@@ -57,12 +60,32 @@ function AskAvailableCandidate({ candidate, entryPoint, onBeforeOpen, className 
         <AiSearchIcon size={16} />
         Ask the agent
       </Button>
-      {entryPoint === 'candidate-page' && <PageCandidate candidate={candidate} />}
+      {entryPoint === 'candidate-page' && <PageCandidate candidate={candidate} buttonRef={buttonRef} />}
     </>
   );
 }
 
-function PageCandidate({ candidate }: { candidate: CandidatePoolItem }) {
+function PageCandidate({
+  candidate,
+  buttonRef,
+}: {
+  candidate: CandidatePoolItem;
+  buttonRef: RefObject<HTMLButtonElement | null>;
+}) {
   useLabosAgentPageCandidate(candidate);
+  const isOpen = useLabosAgentStore((st) => st.isOpen);
+  const wasOpen = useRef(isOpen);
+
+  /* Focus goes back to the page's button when the panel closes and leaves focus nowhere, also for a panel opened from
+     the CV window, which is gone by then. The corner does the same for a panel that it opened. */
+  useEffect(() => {
+    const closed = wasOpen.current && !isOpen;
+    wasOpen.current = isOpen;
+    if (!closed || !useLabosAgentStore.getState().session?.entryPoint.startsWith('candidate-')) return;
+    const active = document.activeElement;
+    // The page can be scrolled down to the CV: it stays there.
+    if (!active || active === document.body) buttonRef.current?.focus({ preventScroll: true });
+  }, [isOpen, buttonRef]);
+
   return null;
 }

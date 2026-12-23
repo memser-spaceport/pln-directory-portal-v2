@@ -72,6 +72,12 @@
   // 36px to tap, and nothing around it moves.
   margin-block: -8px;
   padding-block: 8px;
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
 }
 
 .paneActions {

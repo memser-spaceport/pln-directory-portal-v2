@@ -109,14 +109,35 @@ it('a team rail taller than the profile ends 24px above the end of the page', ()
   expect(layout).toMatch(new RegExp(`${FROM_960}\\.withSuggestions \\.mainCol{[^}]*padding-bottom:16px}`));
 });
 
-it('news over suggestions in a window under 720px high: the news panel is capped, the team rail is not', () => {
+describe('the team rail in a window lower than its cards (LAB-3777)', () => {
   const rail = css('components/page/team-details/TeamNews/TeamNewsRail.module.scss');
 
-  expect(rail).toMatch(/@media[^{]*min-width: ?960px[^{]*{[^@]*\.rail{[^}]*max-height:calc\(100dvh - 48px\)/);
-  // The panel's cap is the rail's, less the 64px spacer: its links stay on screen, as without suggestions.
-  expect(rail).toMatch(
-    /@media[^{]*min-width: ?960px\) ?and \(max-height: ?719\.98px\){\.newsOverCard{max-height:none}\.newsOverCard \.newsPanel{max-height:calc\(100dvh - 112px\)}}/,
-  );
-  // Same weight as the cap, so it has to come later.
-  expect(rail.indexOf('.newsOverCard{')).toBeGreaterThan(rail.indexOf('max-height:calc(100dvh - 48px)'));
+  it('rests below the measured site header, not a fixed 80px', () => {
+    expect(rail).toMatch(
+      new RegExp(`${FROM_960}\\.rail{[^}]*top:calc\\(var\\(--app-header-height, ?80px\\) - 48px\\)`),
+    );
+    expect(rail).toMatch(
+      new RegExp(`${FROM_960}\\.rail{[^}]*max-height:calc\\(100dvh - var\\(--app-header-height, ?80px\\) \\+ 32px\\)`),
+    );
+  });
+
+  it('news over suggestions: scrolls on its own at every height, from 960px only', () => {
+    expect(rail).toMatch(
+      new RegExp(
+        `${FROM_960}\\.newsOverCard{max-height:calc\\(100dvh - var\\(--app-header-height, ?80px\\) \\+ 24px\\)}\\.newsOverCard \\.railBody{overflow:hidden auto[;}]`,
+      ),
+    );
+    // The same 40px more in the cap and in the padding: the cards fit as before, and no gap opens under a stuck column.
+    expect(rail).toMatch(/\.newsOverCard \.railBody{[^}]*padding:8px 12px 48px 8px;scroll-padding-bottom:48px}/);
+    // Same weight as the rail's own cap, so it has to come later.
+    expect(rail.indexOf('.newsOverCard{')).toBeGreaterThan(rail.indexOf('+ 32px)'));
+    // No height at which the cap is lifted: that put the card at the end of the page.
+    expect(rail).not.toMatch(/\(max-height:/);
+  });
+
+  it('the news panel keeps a story and its links, and the wheel goes on past the end of the news', () => {
+    expect(rail).toContain('.newsOverCard .newsPanel{flex-shrink:0}');
+    expect(rail).toContain('.newsOverCard .shrinkable{flex-shrink:1;min-height:350px}');
+    expect(rail).toContain('.newsOverCard .newsList{overscroll-behavior:auto}');
+  });
 });

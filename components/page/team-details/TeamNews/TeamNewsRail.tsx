@@ -200,55 +200,60 @@ export function TeamNewsRail({
     <>
       <aside className={clsx(s.rail, showPanel && hasSuggestions && s.newsOverCard)}>
         <div className={s.railSpacer} aria-hidden="true" />
-        {showPanel && (
-          <div
-            className={clsx(s.newsPanel, {
-              [s.highlight]: highlightSection,
-            })}
-          >
-            <DetailsSectionHeader title={hasNews ? `${teamName} News (${total})` : `${teamName} News`}>
-              {canPostNow && hasNews && posterUid && <PostNewsButton teamName={teamName} onPost={openCompose} />}
-            </DetailsSectionHeader>
+        <div className={s.railBody}>
+          {showPanel && (
+            <div
+              className={clsx(s.newsPanel, {
+                [s.highlight]: highlightSection,
+                [s.shrinkable]: previewItems.length > 1,
+              })}
+            >
+              <DetailsSectionHeader title={hasNews ? `${teamName} News (${total})` : `${teamName} News`}>
+                {canPostNow && hasNews && posterUid && <PostNewsButton teamName={teamName} onPost={openCompose} />}
+              </DetailsSectionHeader>
 
-            {canPostNow && !hasNews && <NewsEmptyCard onPost={openCompose} />}
+              {canPostNow && !hasNews && <NewsEmptyCard onPost={openCompose} />}
 
-            {hasNews && (
-              <div className={s.newsList} ref={railListRef}>
-                {previewItems.map((item, index) => (
-                  <TeamNewsCard
-                    key={item.uid}
-                    item={item}
-                    position={index}
-                    variant="flat"
-                    analyticsSource="team-profile-rail"
-                    onClick={(clicked) => handleCardClick(clicked, index)}
-                    onUpvoteToggle={(toggled: ITeamNewsItem) => handleUpvoteToggle(toggled, index, 'team-profile-rail')}
-                    onShowMore={(clicked) => handleShowMore(clicked, index)}
-                    onOpenDetail={(clicked, via) => handleOpenDetail(clicked, index, via)}
-                    onVisible={recordVisible}
-                  />
-                ))}
-              </div>
-            )}
-
-            <div className={s.newsFooter}>
-              {hasMore && (
-                <button
-                  type="button"
-                  className={s.viewAll}
-                  onClick={() => {
-                    onTeamNewsViewAllClicked(teamUid, teamName, total);
-                    setModalState({ kind: 'archive', focusUid: null });
-                  }}
-                >
-                  View all news ({total})
-                </button>
+              {hasNews && (
+                <div className={s.newsList} ref={railListRef}>
+                  {previewItems.map((item, index) => (
+                    <TeamNewsCard
+                      key={item.uid}
+                      item={item}
+                      position={index}
+                      variant="flat"
+                      analyticsSource="team-profile-rail"
+                      onClick={(clicked) => handleCardClick(clicked, index)}
+                      onUpvoteToggle={(toggled: ITeamNewsItem) =>
+                        handleUpvoteToggle(toggled, index, 'team-profile-rail')
+                      }
+                      onShowMore={(clicked) => handleShowMore(clicked, index)}
+                      onOpenDetail={(clicked, via) => handleOpenDetail(clicked, index, via)}
+                      onVisible={recordVisible}
+                    />
+                  ))}
+                </div>
               )}
-              <TeamNewsFeedLink teamUid={teamUid} teamName={teamName} source="team-profile-rail" />
+
+              <div className={s.newsFooter}>
+                {hasMore && (
+                  <button
+                    type="button"
+                    className={s.viewAll}
+                    onClick={() => {
+                      onTeamNewsViewAllClicked(teamUid, teamName, total);
+                      setModalState({ kind: 'archive', focusUid: null });
+                    }}
+                  >
+                    View all news ({total})
+                  </button>
+                )}
+                <TeamNewsFeedLink teamUid={teamUid} teamName={teamName} source="team-profile-rail" />
+              </div>
             </div>
-          </div>
-        )}
-        <SuggestedRail kind="team" items={suggestedTeams} className={s.suggestedCard} />
+          )}
+          <SuggestedRail kind="team" items={suggestedTeams} className={s.suggestedCard} />
+        </div>
       </aside>
 
       {canPostNow && (

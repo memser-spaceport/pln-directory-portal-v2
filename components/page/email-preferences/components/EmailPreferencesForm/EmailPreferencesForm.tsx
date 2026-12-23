@@ -30,7 +30,7 @@ interface Props {
     demoDaySubscription?: DemoDaySubscriptionSettings;
     memberInfo: Awaited<ReturnType<typeof getMemberInfo>>;
   };
-  /** The daily calendar update emails go out (the backend's `email` switch, LAB-3751): only then is there a switch. */
+  /** Calendar emails go out (the backend's `email` switch, LAB-3751): only then is there an Event Calendars card. */
   calendarUpdateEmails?: boolean;
 }
 
@@ -67,9 +67,9 @@ export const EmailPreferencesForm = ({ uid, userInfo, initialData, calendarUpdat
       <ForumDigest userInfo={userInfo} initialData={initialData.settings} hasForumAccess={hasForumAccess} />
       <Newsletter userInfo={userInfo} initialData={initialData.memberInfo} />
       <DemoDayUpdates userInfo={userInfo} initialData={initialData.demoDaySubscription} />
+      {calendarUpdateEmails && <CalendarUpdateEmails userInfo={userInfo} />}
       {SHOW_SUGGESTED_CANDIDATES_EMAIL && isTeamLead && <SuggestedCandidatesEmail userInfo={userInfo} />}
       <ActivationEmails userInfo={userInfo} />
-      {calendarUpdateEmails && <CalendarUpdateEmails userInfo={userInfo} />}
       <InvestorCommunications
         userInfo={userInfo}
         initialData={initialData.investorSettings}

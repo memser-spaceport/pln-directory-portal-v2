@@ -46,7 +46,7 @@ import {
   useUpdateEventCalendar,
 } from '@/services/events/hooks/useEventCalendars';
 
-import { useCalendarNotifications } from '../CalendarNotificationsContext';
+import { useCalendarNotifications, useSubscribedToastNotice } from '../CalendarNotificationsContext';
 import { toastSubscribed } from '../SubscribedToast';
 import { launchSubscribeMotion, pressBox, showInYourCalendars } from '../subscribeMotion/subscribeMotion';
 import s from './CalendarModal.module.scss';
@@ -150,6 +150,7 @@ export function CalendarModal({
   const update = useUpdateEventCalendar();
   const notifications = useCalendarNotifications();
   const texts = calendarTexts(notifications);
+  const toastNotice = useSubscribedToastNotice();
   // Read from the list: the object the modal opened with can be from before the owner turned notices off (LAB-3751).
   const { data: mine } = useMyEventCalendars();
   const own = editing ? (mine?.created.find((c) => c.uid === editing.uid) ?? editing) : null;
@@ -246,7 +247,7 @@ export function CalendarModal({
             ...filterCounts(made.filters),
           });
           const target = { type: 'EVENT_CALENDAR', value: made.uid } as const;
-          toastSubscribed({ name: made.name, notice: texts.toast, onShow: showInYourCalendars(target) });
+          toastSubscribed({ name: made.name, notice: toastNotice, onShow: showInYourCalendars(target) });
           onClose();
           launchSubscribeMotion({ from, target, label: made.name, filters: made.filters });
         },

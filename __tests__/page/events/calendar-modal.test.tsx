@@ -21,6 +21,13 @@ jest.mock('@/analytics/event-calendars.analytics', () => ({
   useEventCalendarsAnalytics: () => analytics,
 }));
 jest.mock('@/components/core/ToastContainer', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
+// The member's own calendar email setting (LAB-3751): read for the toast while calendars email.
+let mockMemberEmailsOff = false;
+jest.mock('@/services/members/hooks/useGetCalendarUpdateEmailsSetting', () => ({
+  useGetCalendarUpdateEmailsSetting: () => ({
+    data: { calendarUpdateEmailsEnabled: !mockMemberEmailsOff, calendars: [] },
+  }),
+}));
 const { toast } = jest.requireMock('@/components/core/ToastContainer');
 
 const api = { create: jest.fn(), update: jest.fn(), remove: jest.fn(), pending: false };
@@ -103,7 +110,7 @@ const onDeleted = jest.fn();
 
 /** The backend's switch (LAB-3751); off unless a test turns it on. */
 let inApp = false;
-/** The daily email (LAB-3751 stage 2); off unless a test turns it on. */
+/** Calendar emails (LAB-3751); off unless a test turns it on. */
 let email = false;
 
 function open(state: CalendarModalState) {
@@ -126,6 +133,7 @@ beforeEach(() => {
   api.pending = false;
   inApp = false;
   email = false;
+  mockMemberEmailsOff = false;
   mine = undefined;
   useCalendarModalStore.setState({ modal: null });
 });
@@ -134,7 +142,7 @@ beforeEach(() => {
 const SAVES_LINE =
   "Saves these filters as a calendar in Your calendars. Open it to see matching events. You won't get emails about new ones.";
 
-describe('notifications and the daily email on (LAB-3751)', () => {
+describe('notifications and calendar emails on (LAB-3751 v2)', () => {
   beforeEach(() => {
     inApp = true;
     email = true;
@@ -144,11 +152,25 @@ describe('notifications and the daily email on (LAB-3751)', () => {
       (p) => p.textContent,
     );
 
-  it('Create says the member gets notified and one email a day', () => {
+  it('Create says the member gets notified and a weekly email', () => {
     create();
     expect(lines()).toEqual([
-      'Pick what it shows. You’ll get notified about its new events and changes, and one email a day with updates.',
+      'Pick what it shows. You’ll get notified about its new events and changes, and a weekly email with them.',
     ]);
+  });
+
+  it.each([
+    [false, "You're subscribed to Neuro. You'll get notified about new events and changes, and a weekly email."],
+    [true, "You're subscribed to Neuro. You'll get notified about new events and changes."],
+  ])('created with the member’s event emails off: %s, the toast says so', async (off, text) => {
+    mockMemberEmailsOff = off;
+    api.create.mockResolvedValue(calendar({ name: 'Neuro' }));
+    create({ ...NONE, focus: ['FA4'] });
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Neuro' } });
+    fireEvent.click(primary('Create calendar'));
+    await settle();
+    const { container } = render(<div>{toast.success.mock.calls[0][0]}</div>);
+    expect(container.textContent).toBe(text);
   });
 
   it('Edit of an owner’s calendar with notices off still promises nothing', () => {

@@ -1,0 +1,109 @@
+// Event Calendars on the email settings page (LAB-3751 v2). The card, switch and select come from the Digest's
+// styles; these are the "For all calendars" label and the per-calendar rows.
+@use 'styles/media';
+
+.allLabel {
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  margin-bottom: var(--spacing-4xs, 4px);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  margin: var(--spacing-sm, 12px) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border-neutral-xsubtle, rgba(27, 56, 96, 0.06));
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm, 12px);
+  padding: var(--spacing-sm, 12px) 0;
+  border-bottom: 1px solid var(--border-neutral-xsubtle, rgba(27, 56, 96, 0.06));
+
+  &:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  @include media.mobile-only {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--spacing-xs, 8px);
+  }
+}
+
+.name {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-xs, 8px);
+  min-width: 0;
+}
+
+.mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 20px;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.nameText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--foreground-neutral-primary, #0f172a);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.kind {
+  color: var(--foreground-neutral-tertiary, #64748b);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.select {
+  flex: none;
+  width: 200px;
+
+  @include media.mobile-only {
+    width: 100%;
+  }
+}
+
+.empty {
+  margin: 0;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.emptyLink {
+  color: var(--action-foreground-brand-inverted-normal, #1b4dff);
+  font-weight: 500;
+}

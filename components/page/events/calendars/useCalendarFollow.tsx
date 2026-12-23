@@ -5,7 +5,6 @@ import type { MouseEvent } from 'react';
 import { useEventCalendarsAnalytics, type CalendarFollowSource } from '@/analytics/event-calendars.analytics';
 import { useLoginRedirect } from '@/components/core/login/utils/loginRedirect';
 import { toast } from '@/components/core/ToastContainer';
-import { calendarTexts } from '@/services/events/calendars';
 import type { CalendarFollowTarget, EventCalendar, MyEventCalendars } from '@/services/events/calendars.types';
 import {
   useFollowCalendarTarget,
@@ -13,7 +12,7 @@ import {
   useUnfollowCalendarTarget,
 } from '@/services/events/hooks/useEventCalendars';
 
-import { useCalendarNotifications } from './CalendarNotificationsContext';
+import { useSubscribedToastNotice } from './CalendarNotificationsContext';
 import { toastSubscribed } from './SubscribedToast';
 import {
   cancelSubscribeMotion,
@@ -62,7 +61,7 @@ export function useCalendarFollow({
 }) {
   const goToLogin = useLoginRedirect();
   const analytics = useEventCalendarsAnalytics();
-  const { toast: notice } = calendarTexts(useCalendarNotifications());
+  const notice = useSubscribedToastNotice();
   const { data: mine } = useMyEventCalendars(signedIn);
   const follow = useFollowCalendarTarget();
   const unfollow = useUnfollowCalendarTarget();

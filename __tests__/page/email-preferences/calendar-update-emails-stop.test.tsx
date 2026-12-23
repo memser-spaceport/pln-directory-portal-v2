@@ -3,12 +3,15 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
 
 import { CalendarUpdateEmailsStop } from '@/components/page/email-preferences/components/CalendarUpdateEmailsStop';
-import CalendarUpdateEmailsStopPage from '@/app/settings/email/calendar-updates/stop/page';
+import CalendarUpdateEmailsStopPage, { metadata } from '@/app/settings/email/calendar-updates/stop/page';
+import {
+  calendarEmailsLink,
+  type CalendarEmailsLink,
+  type CalendarEmailsLinkResult,
+} from '@/services/members/calendar-update-emails.service';
 
-let mockSearch = '';
-jest.mock('next/navigation', () => ({
-  useSearchParams: () => new URLSearchParams(mockSearch),
-}));
+const mockRefresh = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mockRefresh }) }));
 
 // customFetch must not be involved: it reloads the page when there is no session.
 const mockCustomFetch = jest.fn();
@@ -19,11 +22,6 @@ jest.mock('@/utils/fetch-wrapper', () => ({
 const fetchMock = jest.fn();
 const realFetch = global.fetch;
 
-const STOPPED_TITLE = 'You won’t get these emails anymore';
-const STOPPED_TEXT =
-  'We stopped calendar update emails to alex@example.com. Your calendars and the other emails you chose stay as they are.';
-const RESUMED_TITLE = 'These emails are back on';
-const RESUMED_TEXT = 'We’ll send calendar update emails to alex@example.com again.';
 const INVALID_TITLE = 'This link doesn’t work anymore';
 const FAILED_TITLE = 'Something went wrong';
 
@@ -31,16 +29,24 @@ function jsonResponse(status: number, body: unknown) {
   return { ok: status >= 200 && status < 300, status, json: async () => body } as Response;
 }
 
-const stopped = () => jsonResponse(200, { email: 'alex@example.com', calendarUpdateEmailsEnabled: false });
-const resumed = () => jsonResponse(200, { email: 'alex@example.com', calendarUpdateEmailsEnabled: true });
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((res) => {
-    resolve = res;
-  });
-  return { promise, resolve };
-}
+const calendarLink = (over: Partial<CalendarEmailsLink> = {}): CalendarEmailsLink => ({
+  email: 'alex@example.com',
+  scope: 'calendar',
+  calendarName: 'Neurotech',
+  calendarUpdateEmailsEnabled: true,
+  frequency: 'WEEKLY',
+  ...over,
+});
+const allLink = (over: Partial<CalendarEmailsLink> = {}): CalendarEmailsLink => ({
+  email: 'alex@example.com',
+  scope: 'all',
+  calendarName: null,
+  calendarUpdateEmailsEnabled: true,
+  frequency: null,
+  ...over,
+});
+const ok = (link: CalendarEmailsLink): CalendarEmailsLinkResult => ({ ok: true, link });
+const answer = (link: CalendarEmailsLink) => jsonResponse(200, link);
 
 function calls() {
   return fetchMock.mock.calls.map(([url, init]) => ({
@@ -50,167 +56,223 @@ function calls() {
   }));
 }
 
-function manageLink() {
-  return screen.getByRole('link', { name: 'Manage all email preferences' });
+const heading = (name: string) => screen.getByRole('heading', { name });
+const button = (name: string) => screen.getByRole('button', { name });
+const textOf = () => document.querySelector('p')?.textContent;
+
+function open(initial: CalendarEmailsLinkResult, token: string | null = 'tok-123') {
+  return render(
+    <StrictMode>
+      <CalendarUpdateEmailsStop token={token} initial={initial} />
+    </StrictMode>,
+  );
 }
 
-describe('CalendarUpdateEmailsStop (LAB-3751)', () => {
+describe('Calendar email unsubscribe page (LAB-3751 v2)', () => {
   beforeEach(() => {
     fetchMock.mockReset();
     mockCustomFetch.mockReset();
+    mockRefresh.mockReset();
     global.fetch = fetchMock as unknown as typeof fetch;
-    mockSearch = '?token=tok-123';
   });
 
   afterAll(() => {
     global.fetch = realFetch;
   });
 
-  it('stops the emails once on load (even under StrictMode), without auth, then shows the confirmation', async () => {
-    const res = deferred<Response>();
-    fetchMock.mockReturnValue(res.promise);
-
-    render(
-      <StrictMode>
-        <CalendarUpdateEmailsStop />
-      </StrictMode>,
-    );
-
-    expect(screen.getByRole('heading', { name: 'Stopping these emails…' })).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toMatch(/\/v1\/calendar-update-emails\/stop$/);
-    expect(init.method).toBe('POST');
-    expect(init.headers).toEqual({ 'Content-Type': 'application/json' });
-    expect(JSON.parse(init.body)).toEqual({ token: 'tok-123' });
-    expect(mockCustomFetch).not.toHaveBeenCalled();
-
-    await act(async () => {
-      res.resolve(stopped());
+  describe('one calendar ("Unsubscribe from Neurotech")', () => {
+    it('opening the page changes nothing: it asks, with what stays', async () => {
+      open(ok(calendarLink()));
+      await act(async () => {});
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(screen.getByText('Email preferences')).toBeInTheDocument();
+      expect(heading('Stop emails from Neurotech?')).toBeInTheDocument();
+      expect(textOf()).toBe(
+        'You’ll still be subscribed: it stays in Your calendars and you still get its notices in the directory.',
+      );
+      expect(button('Unsubscribe from Neurotech')).toBeEnabled();
+      expect(screen.getByRole('link', { name: 'Change how often' })).toHaveAttribute(
+        'href',
+        '/settings/email#event-calendars',
+      );
+      expect(screen.getByRole('link', { name: 'Manage all email preferences' })).toHaveAttribute(
+        'href',
+        '/settings/email',
+      );
     });
 
-    expect(screen.getByText('Email preferences')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: STOPPED_TITLE })).toBeInTheDocument();
-    expect(screen.getByText(STOPPED_TEXT)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Turn them back on' })).toBeEnabled();
-    expect(manageLink()).toHaveAttribute('href', '/settings/email');
-    expect(screen.getByRole('img', { name: 'Protocol Labs' })).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
+    it('the press stops that calendar’s emails, without auth, then offers the undo, which resumes them', async () => {
+      open(ok(calendarLink()));
+      fetchMock.mockResolvedValueOnce(answer(calendarLink({ frequency: 'OFF' })));
+      fireEvent.click(button('Unsubscribe from Neurotech'));
+      // In flight: a second press sends nothing.
+      expect(button('Unsubscribe from Neurotech')).toBeDisabled();
+      fireEvent.click(button('Unsubscribe from Neurotech'));
+      expect(await screen.findByRole('heading', { name: 'You won’t get emails from Neurotech anymore' })).toBeInTheDocument();
+      expect(textOf()).toBe(
+        'We turned off emails from the Neurotech calendar to alex@example.com. You’re still subscribed: it stays in Your calendars and you still get its notices in the directory. Your other calendars email you as before.',
+      );
+      expect(mockCustomFetch).not.toHaveBeenCalled();
 
-  it('"Turn them back on" resumes with the same token, then "Stop these emails" stops them again', async () => {
-    fetchMock.mockResolvedValueOnce(stopped());
-    render(<CalendarUpdateEmailsStop />);
-    await screen.findByRole('heading', { name: STOPPED_TITLE });
+      fetchMock.mockResolvedValueOnce(answer(calendarLink({ frequency: 'INSTANT' })));
+      fireEvent.click(button('Turn them back on'));
+      expect(await screen.findByRole('heading', { name: 'Emails from Neurotech are back on' })).toBeInTheDocument();
+      expect(textOf()).toBe(
+        'We’ll send emails about the Neurotech calendar’s new events and changes to alex@example.com again.',
+      );
 
-    const resume = deferred<Response>();
-    fetchMock.mockReturnValueOnce(resume.promise);
-    fireEvent.click(screen.getByRole('button', { name: 'Turn them back on' }));
+      fetchMock.mockResolvedValueOnce(answer(calendarLink({ frequency: 'OFF' })));
+      fireEvent.click(button('Stop these emails'));
+      expect(await screen.findByRole('heading', { name: 'You won’t get emails from Neurotech anymore' })).toBeInTheDocument();
 
-    // In flight: a second press sends nothing.
-    expect(screen.getByRole('button', { name: 'Turn them back on' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Turn them back on' }));
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-
-    await act(async () => {
-      resume.resolve(resumed());
+      expect(calls()).toEqual([
+        { path: '/v1/calendar-update-emails/stop', method: 'POST', body: { token: 'tok-123' } },
+        { path: '/v1/calendar-update-emails/resume', method: 'POST', body: { token: 'tok-123' } },
+        { path: '/v1/calendar-update-emails/stop', method: 'POST', body: { token: 'tok-123' } },
+      ]);
+      expect(fetchMock.mock.calls[0][1].headers).toEqual({ 'Content-Type': 'application/json' });
     });
 
-    expect(screen.getByRole('heading', { name: RESUMED_TITLE })).toBeInTheDocument();
-    expect(screen.getByText(RESUMED_TEXT)).toBeInTheDocument();
-    expect(manageLink()).toHaveAttribute('href', '/settings/email');
+    it('a calendar already off: says so and offers to turn it back on', async () => {
+      open(ok(calendarLink({ frequency: 'OFF' })));
+      expect(heading('You don’t get emails from Neurotech')).toBeInTheDocument();
+      fetchMock.mockResolvedValueOnce(answer(calendarLink({ frequency: 'WEEKLY' })));
+      fireEvent.click(button('Turn them back on'));
+      expect(await screen.findByRole('heading', { name: 'Emails from Neurotech are back on' })).toBeInTheDocument();
+      expect(calls().map((c) => c.path)).toEqual(['/v1/calendar-update-emails/resume']);
+    });
 
-    fetchMock.mockResolvedValueOnce(stopped());
-    fireEvent.click(screen.getByRole('button', { name: 'Stop these emails' }));
-    expect(await screen.findByRole('heading', { name: STOPPED_TITLE })).toBeInTheDocument();
+    it('a calendar the member may no longer see is "this calendar"', async () => {
+      open(ok(calendarLink({ calendarName: null })));
+      expect(heading('Stop emails from this calendar?')).toBeInTheDocument();
+      fetchMock.mockResolvedValueOnce(answer(calendarLink({ calendarName: null, frequency: 'OFF' })));
+      fireEvent.click(button('Unsubscribe from this calendar'));
+      expect(await screen.findByRole('heading', { name: 'You won’t get emails from this calendar anymore' })).toBeInTheDocument();
+      expect(textOf()).toMatch(/^We turned off emails from this calendar to alex@example.com\./);
+    });
 
-    expect(calls()).toEqual([
-      { path: '/v1/calendar-update-emails/stop', method: 'POST', body: { token: 'tok-123' } },
-      { path: '/v1/calendar-update-emails/resume', method: 'POST', body: { token: 'tok-123' } },
-      { path: '/v1/calendar-update-emails/stop', method: 'POST', body: { token: 'tok-123' } },
-    ]);
+    it('with no email from the API, no "to …"', async () => {
+      open(ok(calendarLink({ email: '' })));
+      fetchMock.mockResolvedValueOnce(answer(calendarLink({ email: null as never, frequency: 'OFF' })));
+      fireEvent.click(button('Unsubscribe from Neurotech'));
+      await screen.findByRole('heading', { name: 'You won’t get emails from Neurotech anymore' });
+      expect(textOf()).toMatch(/^We turned off emails from the Neurotech calendar\. You’re still subscribed/);
+    });
   });
 
-  it.each([400, 401, 404])('shows the invalid-link state, not the server text, for a %s', async (status) => {
-    fetchMock.mockResolvedValue(jsonResponse(status, { message: 'Invalid token signature' }));
+  describe('all event emails (the footer’s Unsubscribe)', () => {
+    it('asks, then stops all of them and offers the undo', async () => {
+      open(ok(allLink()));
+      expect(heading('Stop all event emails?')).toBeInTheDocument();
+      expect(textOf()).toBe(
+        'You’ll stay subscribed to your calendars, and we’ll keep your choice for each one for when you turn them back on.',
+      );
+      fetchMock.mockResolvedValueOnce(answer(allLink({ calendarUpdateEmailsEnabled: false })));
+      fireEvent.click(button('Unsubscribe from all event emails'));
+      expect(await screen.findByRole('heading', { name: 'You won’t get event emails anymore' })).toBeInTheDocument();
+      expect(textOf()).toBe(
+        'We stopped all emails about your calendars to alex@example.com. You’re still subscribed to them, and we kept your choice for each calendar for when you turn them back on.',
+      );
+      fetchMock.mockResolvedValueOnce(answer(allLink()));
+      fireEvent.click(button('Turn them back on'));
+      expect(await screen.findByRole('heading', { name: 'Event emails are back on' })).toBeInTheDocument();
+      expect(textOf()).toBe('We’ll send emails about your calendars to alex@example.com again, as you set each one.');
+      expect(calls().map((c) => c.path)).toEqual([
+        '/v1/calendar-update-emails/stop',
+        '/v1/calendar-update-emails/resume',
+      ]);
+    });
 
-    render(<CalendarUpdateEmailsStop />);
-
-    expect(await screen.findByRole('heading', { name: INVALID_TITLE })).toBeInTheDocument();
-    expect(manageLink()).toHaveAttribute('href', '/settings/email');
-    expect(screen.queryByText(/Invalid token signature/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    it('already off: says so and offers to turn them back on', () => {
+      open(ok(allLink({ calendarUpdateEmailsEnabled: false })));
+      expect(heading('You don’t get event emails')).toBeInTheDocument();
+      expect(button('Turn them back on')).toBeEnabled();
+    });
   });
 
-  it('shows the invalid-link state without calling the API when the token is missing', async () => {
-    mockSearch = '';
+  describe('links that fail', () => {
+    it.each([
+      ['a refused link', { ok: false, reason: 'invalid' } as const, 'tok-123'],
+      ['no token', { ok: false, reason: 'invalid' } as const, null],
+    ])('%s: the invalid-link state, no button', (_name, initial, token) => {
+      open(initial, token);
+      expect(heading(INVALID_TITLE)).toBeInTheDocument();
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Manage all email preferences' })).toHaveAttribute(
+        'href',
+        '/settings/email',
+      );
+    });
 
-    render(<CalendarUpdateEmailsStop />);
+    it('a failed read: "Something went wrong", and Try again reads the page again', () => {
+      open({ ok: false, reason: 'failed' });
+      expect(heading(FAILED_TITLE)).toBeInTheDocument();
+      fireEvent.click(button('Try again'));
+      expect(mockRefresh).toHaveBeenCalledTimes(1);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
 
-    expect(screen.getByRole('heading', { name: INVALID_TITLE })).toBeInTheDocument();
-    expect(manageLink()).toHaveAttribute('href', '/settings/email');
-    await act(async () => {});
-    expect(fetchMock).not.toHaveBeenCalled();
+    it.each([
+      ['a server error', () => Promise.resolve(jsonResponse(500, { message: 'Internal server error' }))],
+      ['a network failure', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ])('a press that fails with %s: Try again repeats the press', async (_name, failure) => {
+      open(ok(calendarLink()));
+      fetchMock.mockImplementationOnce(failure);
+      fireEvent.click(button('Unsubscribe from Neurotech'));
+      expect(await screen.findByRole('heading', { name: FAILED_TITLE })).toBeInTheDocument();
+      expect(screen.queryByText(/Internal server error|Failed to fetch/)).not.toBeInTheDocument();
+
+      fetchMock.mockResolvedValueOnce(answer(calendarLink({ frequency: 'OFF' })));
+      fireEvent.click(button('Try again'));
+      expect(await screen.findByRole('heading', { name: 'You won’t get emails from Neurotech anymore' })).toBeInTheDocument();
+      expect(calls().map((c) => c.path)).toEqual(['/v1/calendar-update-emails/stop', '/v1/calendar-update-emails/stop']);
+      expect(mockRefresh).not.toHaveBeenCalled();
+    });
+
+    it.each([400, 401, 404])('a press refused with %s: the invalid-link state', async (status) => {
+      open(ok(calendarLink()));
+      fetchMock.mockResolvedValueOnce(jsonResponse(status, { message: 'Invalid token' }));
+      fireEvent.click(button('Unsubscribe from Neurotech'));
+      expect(await screen.findByRole('heading', { name: INVALID_TITLE })).toBeInTheDocument();
+      expect(screen.queryByText(/Invalid token/)).not.toBeInTheDocument();
+    });
   });
 
-  it.each([
-    ['a server error', () => Promise.resolve(jsonResponse(500, { message: 'Internal server error' }))],
-    ['a network failure', () => Promise.reject(new TypeError('Failed to fetch'))],
-  ])('shows "Something went wrong" for %s, and "Try again" repeats the stop', async (_name, failure) => {
-    fetchMock.mockImplementationOnce(failure);
+  describe('the route', () => {
+    it('reads the link once with the token, changes nothing, and renders what it read', async () => {
+      fetchMock.mockResolvedValueOnce(answer(calendarLink()));
+      render(await CalendarUpdateEmailsStopPage({ searchParams: Promise.resolve({ token: 'tok-123' }) }));
+      expect(heading('Stop emails from Neurotech?')).toBeInTheDocument();
+      expect(calls()).toEqual([{ path: '/v1/calendar-update-emails/read', method: 'POST', body: { token: 'tok-123' } }]);
+      expect(fetchMock.mock.calls[0][1].cache).toBe('no-store');
+    });
 
-    render(<CalendarUpdateEmailsStop />);
+    it('with no token: the invalid-link state, and no call', async () => {
+      render(await CalendarUpdateEmailsStopPage({ searchParams: Promise.resolve({}) }));
+      expect(heading(INVALID_TITLE)).toBeInTheDocument();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
 
-    expect(await screen.findByRole('heading', { name: FAILED_TITLE })).toBeInTheDocument();
-    expect(screen.queryByText(/Internal server error|Failed to fetch/)).not.toBeInTheDocument();
-
-    fetchMock.mockResolvedValueOnce(stopped());
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-
-    expect(await screen.findByRole('heading', { name: STOPPED_TITLE })).toBeInTheDocument();
-    expect(calls().map((c) => c.path)).toEqual(['/v1/calendar-update-emails/stop', '/v1/calendar-update-emails/stop']);
+    it('is not indexed and sends no Referer (the token is in the address)', () => {
+      expect(metadata.robots).toEqual({ index: false, follow: false });
+      expect(metadata.referrer).toBe('no-referrer');
+    });
   });
 
-  it('"Try again" after a failed undo repeats the resume, not the stop', async () => {
-    fetchMock.mockResolvedValueOnce(stopped()).mockResolvedValueOnce(jsonResponse(500, {}));
-    render(<CalendarUpdateEmailsStop />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Turn them back on' }));
-    expect(await screen.findByRole('heading', { name: FAILED_TITLE })).toBeInTheDocument();
+  describe('the read', () => {
+    it.each([
+      [400, 'invalid'],
+      [401, 'invalid'],
+      [404, 'invalid'],
+      [500, 'failed'],
+    ])('%s is %s', async (status, reason) => {
+      fetchMock.mockResolvedValueOnce(jsonResponse(status, {}));
+      expect(await calendarEmailsLink('read', 't')).toEqual({ ok: false, reason });
+    });
 
-    fetchMock.mockResolvedValueOnce(resumed());
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-
-    expect(await screen.findByRole('heading', { name: RESUMED_TITLE })).toBeInTheDocument();
-    expect(calls().map((c) => c.path)).toEqual([
-      '/v1/calendar-update-emails/stop',
-      '/v1/calendar-update-emails/resume',
-      '/v1/calendar-update-emails/resume',
-    ]);
-  });
-
-  it('shows the invalid-link state when the undo is refused', async () => {
-    fetchMock.mockResolvedValueOnce(stopped()).mockResolvedValueOnce(jsonResponse(401, {}));
-    render(<CalendarUpdateEmailsStop />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Turn them back on' }));
-
-    expect(await screen.findByRole('heading', { name: INVALID_TITLE })).toBeInTheDocument();
-  });
-
-  it('is the page at /settings/email/calendar-updates/stop', async () => {
-    fetchMock.mockResolvedValueOnce(stopped());
-    render(<CalendarUpdateEmailsStopPage />);
-    expect(await screen.findByRole('heading', { name: STOPPED_TITLE })).toBeInTheDocument();
-    expect(calls()).toEqual([{ path: '/v1/calendar-update-emails/stop', method: 'POST', body: { token: 'tok-123' } }]);
-  });
-
-  it('works with a null email from the API', async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse(200, { email: null, calendarUpdateEmailsEnabled: false }));
-    render(<CalendarUpdateEmailsStop />);
-    expect(await screen.findByRole('heading', { name: STOPPED_TITLE })).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'We stopped calendar update emails. Your calendars and the other emails you chose stay as they are.',
-      ),
-    ).toBeInTheDocument();
+    it('a body without a scope is a failure, not a page with wrong words', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse(200, { email: 'a@b.c' }));
+      expect(await calendarEmailsLink('read', 't')).toEqual({ ok: false, reason: 'failed' });
+    });
   });
 });

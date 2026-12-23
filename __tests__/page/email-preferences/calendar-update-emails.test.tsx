@@ -1,13 +1,41 @@
 import '@testing-library/jest-dom';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { CalendarUpdateEmails } from '@/components/page/email-preferences/components/CalendarUpdateEmails';
+import type {
+  CalendarEmailRow,
+  CalendarUpdateEmailsSetting,
+} from '@/services/members/hooks/useGetCalendarUpdateEmailsSetting';
 import type { IUserInfo } from '@/types/shared.types';
 
-// The real React Query: the global mock in jest.setup.js would hide the
-// optimistic update and the rollback.
+// The real React Query: the global mock in jest.setup.js would hide the optimistic update and the rollback.
 jest.mock('@tanstack/react-query', () => jest.requireActual('@tanstack/react-query'));
+
+// react-select behind next/dynamic is a portal-rendered menu; these tests cover what each choice saves, so a stub shows
+// the select's name, its value and one button per option (as in the Digest's tests).
+jest.mock('next/dynamic', () => ({ __esModule: true, default: () => require('react-select').default }));
+jest.mock('react-select', () => ({
+  __esModule: true,
+  default: (props: {
+    options: { label: string; value: string }[];
+    value?: { label: string; value: string };
+    onChange: (o: unknown) => void;
+    'aria-label'?: string;
+    'aria-labelledby'?: string;
+  }) => {
+    return (
+      <div role="group" aria-label={props['aria-label']} aria-labelledby={props['aria-labelledby']}>
+        <span data-testid="value">{props.value?.label}</span>
+        {props.options.map((o) => (
+          <button key={o.value} type="button" onClick={() => props.onChange(o)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    );
+  },
+}));
 
 const mockCustomFetch = jest.fn();
 jest.mock('@/utils/fetch-wrapper', () => ({
@@ -19,15 +47,24 @@ jest.mock('@/components/core/ToastContainer', () => ({
   toast: { error: (...a: unknown[]) => mockToastError(...a) },
 }));
 
-const mockToggleClicked = jest.fn();
+const mockSwitchClicked = jest.fn();
+const mockFrequencyChanged = jest.fn();
 jest.mock('@/analytics/settings.analytics', () => ({
   useSettingsAnalytics: () => ({
-    onCalendarUpdateEmailsToggleClicked: (...a: unknown[]) => mockToggleClicked(...a),
+    onCalendarUpdateEmailsToggleClicked: (...a: unknown[]) => mockSwitchClicked(...a),
+    onCalendarEmailFrequencyChanged: (...a: unknown[]) => mockFrequencyChanged(...a),
   }),
 }));
 
 const userInfo: IUserInfo = { uid: 'member-1', leadingTeams: [] };
 const SETTING_URL = /\/v1\/notification\/settings\/member-1\/calendar-update-emails$/;
+
+const ROWS: CalendarEmailRow[] = [
+  { kind: 'EVENT_CALENDAR', value: 'cal-own', name: 'Lisbon AI', own: true, frequency: 'WEEKLY' },
+  { kind: 'FOCUS_AREA', value: 'FA4', name: null, own: false, frequency: 'INSTANT' },
+  { kind: 'CITY', value: 'Berlin', name: 'Berlin', own: false, frequency: 'WEEKLY' },
+  { kind: 'EVENT_CALENDAR', value: 'cal-shared', name: 'Founders Europe', own: false, frequency: 'OFF' },
+];
 
 function jsonResponse(status: number, body: unknown) {
   return { ok: status >= 200 && status < 300, status, json: async () => body } as Response;
@@ -41,135 +78,230 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function renderSwitch() {
+/** A tiny stand-in API: GET reads the stored setting, PUT applies the change the way the backend will. */
+function serve(initial: Partial<CalendarUpdateEmailsSetting> = {}) {
+  let stored: CalendarUpdateEmailsSetting = {
+    memberUid: 'member-1',
+    calendarUpdateEmailsEnabled: true,
+    calendars: ROWS,
+    ...initial,
+  };
+  mockCustomFetch.mockImplementation(async (_url: string, init: RequestInit) => {
+    if (init.method === 'PUT') {
+      const change = JSON.parse(String(init.body));
+      stored = {
+        ...stored,
+        calendarUpdateEmailsEnabled: change.calendarUpdateEmailsEnabled ?? stored.calendarUpdateEmailsEnabled,
+        calendars: stored.calendars.map((r) => ({
+          ...r,
+          frequency:
+            change.calendars?.find((c: CalendarEmailRow) => c.kind === r.kind && c.value === r.value)?.frequency ??
+            change.all ??
+            r.frequency,
+        })),
+      };
+    }
+    return jsonResponse(200, stored);
+  });
+}
+
+const puts = () => mockCustomFetch.mock.calls.filter(([, init]) => init.method === 'PUT');
+const putBodies = () => puts().map(([, init]) => JSON.parse(init.body));
+const gets = () => mockCustomFetch.mock.calls.filter(([, init]) => init.method === 'GET');
+
+function renderCard() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
       <CalendarUpdateEmails userInfo={userInfo} />
     </QueryClientProvider>,
   );
-  return screen.getByRole('switch');
 }
 
-/** A tiny stand-in server: GET reads the stored value, PUT writes it. */
-function serve(initial: boolean) {
-  let stored = initial;
-  mockCustomFetch.mockImplementation(async (_url: string, init: RequestInit) => {
-    if (init.method === 'PUT') {
-      stored = JSON.parse(String(init.body)).calendarUpdateEmailsEnabled;
-    }
-    return jsonResponse(200, { memberUid: 'member-1', calendarUpdateEmailsEnabled: stored });
-  });
-}
+const master = () => screen.getByRole('switch');
+const select = (name: string) => screen.getByRole('group', { name });
+const valueOf = (name: string) => within(select(name)).getByTestId('value').textContent;
+const choose = (name: string, option: string) =>
+  fireEvent.click(within(select(name)).getByRole('button', { name: option }));
+const loaded = () => waitFor(() => expect(master()).not.toHaveAttribute('data-disabled'));
 
-const puts = () => mockCustomFetch.mock.calls.filter(([, init]) => init.method === 'PUT');
-const gets = () => mockCustomFetch.mock.calls.filter(([, init]) => init.method === 'GET');
-
-describe('CalendarUpdateEmails switch (LAB-3751)', () => {
+describe('Event Calendars card (LAB-3751 v2)', () => {
   beforeEach(() => {
     mockCustomFetch.mockReset();
     mockToastError.mockReset();
-    mockToggleClicked.mockReset();
+    mockSwitchClicked.mockReset();
+    mockFrequencyChanged.mockReset();
   });
 
-  it('renders the label and text', async () => {
-    serve(true);
-    renderSwitch();
+  it('has the header, the Event emails switch with its line, and an anchor for "Change frequency"', async () => {
+    serve();
+    renderCard();
     expect(screen.getByText('Event Calendars')).toBeInTheDocument();
-    expect(screen.getByRole('switch', { name: 'Calendar updates' })).toBeInTheDocument();
+    expect(screen.getByText('Event Calendars').parentElement).toHaveAttribute('id', 'event-calendars');
+    expect(screen.getByRole('switch', { name: 'Event emails' })).toBeInTheDocument();
     expect(
-      screen.getByText('Daily email when events in your subscribed calendars are added, moved or removed.'),
+      screen.getByText('Emails about new and changed events in the calendars you subscribe to.'),
     ).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true'));
+    await loaded();
+    expect(master()).toHaveAttribute('aria-checked', 'true');
+    expect(gets()[0][0]).toMatch(SETTING_URL);
+    expect(gets()[0][2]).toBe(true);
   });
 
-  it('is disabled while the setting loads, and shows the loaded value once it lands', async () => {
-    const get = deferred<Response>();
-    mockCustomFetch.mockReturnValueOnce(get.promise);
-
-    const toggle = renderSwitch();
-    expect(toggle).toHaveAttribute('data-disabled');
-
-    fireEvent.click(toggle);
-    expect(mockCustomFetch).toHaveBeenCalledTimes(1);
-    expect(mockToggleClicked).not.toHaveBeenCalled();
-
-    await act(async () => {
-      get.resolve(jsonResponse(200, { memberUid: 'member-1', calendarUpdateEmailsEnabled: true }));
-    });
-
-    await waitFor(() => expect(screen.getByRole('switch')).not.toHaveAttribute('data-disabled'));
-    expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
-    expect(mockCustomFetch.mock.calls[0][0]).toMatch(SETTING_URL);
-    expect(mockCustomFetch.mock.calls[0][2]).toBe(true);
+  it('lists each calendar with its mark, name, kind and frequency, in the API’s order', async () => {
+    serve();
+    renderCard();
+    await loaded();
+    const rows = screen.getAllByTestId('calendar-email-row');
+    expect(rows.map((r) => r.textContent)).toEqual([
+      expect.stringMatching(/^Lisbon AIYour calendar/),
+      expect.stringMatching(/^NeurotechFocus area/),
+      expect.stringMatching(/^BerlinCity/),
+      expect.stringMatching(/^Founders EuropeShared calendar/),
+    ]);
+    expect(valueOf('Emails from Lisbon AI')).toBe('Weekly');
+    expect(valueOf('Emails from Neurotech')).toBe('As it happens');
+    expect(valueOf('Emails from Founders Europe')).toBe('Off');
+    expect(rows[2].querySelector('svg')).not.toBeNull();
   });
 
-  it('stays disabled when the read fails', async () => {
-    mockCustomFetch.mockResolvedValue(jsonResponse(403, { message: 'Forbidden' }));
-    renderSwitch();
-    await waitFor(() => expect(mockCustomFetch).toHaveBeenCalled());
-    await act(async () => {});
-    expect(screen.getByRole('switch')).toHaveAttribute('data-disabled');
+  it('does not list a calendar the API sends without a name (the member may no longer see it)', async () => {
+    serve({ calendars: [...ROWS, { kind: 'EVENT_CALENDAR', value: 'gone', name: null, own: false, frequency: 'WEEKLY' }] });
+    renderCard();
+    await loaded();
+    expect(screen.getAllByTestId('calendar-email-row')).toHaveLength(4);
   });
 
-  it('is off for a member who stopped them from an email link, and turning it on saves it', async () => {
-    serve(false);
-    renderSwitch();
-    await waitFor(() => expect(screen.getByRole('switch')).not.toHaveAttribute('data-disabled'));
-    expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
+  it('"For all calendars" says Mixed while the calendars differ, with a line, and its menu offers no Mixed', async () => {
+    serve();
+    renderCard();
+    await loaded();
+    expect(valueOf('For all calendars')).toBe('Mixed');
+    expect(screen.getByText('Your calendars have different settings.')).toBeInTheDocument();
+    expect(
+      within(select('For all calendars'))
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Weekly', 'As it happens', 'Off']);
+  });
 
-    fireEvent.click(screen.getByRole('switch'));
+  it('"For all calendars" shows the one frequency they share, and no Mixed line', async () => {
+    serve({ calendars: ROWS.map((r) => ({ ...r, frequency: 'WEEKLY' })) });
+    renderCard();
+    await loaded();
+    expect(valueOf('For all calendars')).toBe('Weekly');
+    expect(screen.queryByText('Your calendars have different settings.')).not.toBeInTheDocument();
+  });
 
+  it('choosing for all calendars saves it once and sets every row', async () => {
+    serve();
+    renderCard();
+    await loaded();
+    choose('For all calendars', 'Off');
     await waitFor(() => expect(puts()).toHaveLength(1));
     const [url, init, withToken] = puts()[0];
     expect(url).toMatch(SETTING_URL);
     expect(withToken).toBe(true);
     expect(init.headers).toEqual({ 'Content-Type': 'application/json' });
-    expect(JSON.parse(init.body)).toEqual({ calendarUpdateEmailsEnabled: true });
-    expect(mockToggleClicked).toHaveBeenCalledWith({ calendarUpdateEmailsEnabled: true });
-
-    // Settled and re-read from the server: still on, no error.
-    await waitFor(() => expect(gets()).toHaveLength(2));
-    await act(async () => {});
-    expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
-    expect(mockToastError).not.toHaveBeenCalled();
+    expect(putBodies()).toEqual([{ all: 'OFF' }]);
+    expect(mockFrequencyChanged).toHaveBeenCalledWith({ scope: 'all', frequency: 'OFF' });
+    await waitFor(() => expect(valueOf('For all calendars')).toBe('Off'));
+    ['Lisbon AI', 'Neurotech', 'Berlin', 'Founders Europe'].forEach((n) => expect(valueOf(`Emails from ${n}`)).toBe('Off'));
   });
 
-  it('turning it off saves enabled: false', async () => {
-    serve(true);
-    renderSwitch();
-    await waitFor(() => expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true'));
-
-    fireEvent.click(screen.getByRole('switch'));
-
+  it('choosing for one calendar saves only that calendar, by kind and value', async () => {
+    serve({ calendars: ROWS.map((r) => ({ ...r, frequency: 'WEEKLY' })) });
+    renderCard();
+    await loaded();
+    choose('Emails from Neurotech', 'As it happens');
     await waitFor(() => expect(puts()).toHaveLength(1));
-    expect(JSON.parse(puts()[0][1].body)).toEqual({ calendarUpdateEmailsEnabled: false });
-    expect(mockToggleClicked).toHaveBeenCalledWith({ calendarUpdateEmailsEnabled: false });
-    await waitFor(() => expect(gets()).toHaveLength(2));
-    await act(async () => {});
-    expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
+    expect(putBodies()).toEqual([{ calendars: [{ kind: 'FOCUS_AREA', value: 'FA4', frequency: 'INSTANT' }] }]);
+    expect(mockFrequencyChanged).toHaveBeenCalledWith({ scope: 'calendar', frequency: 'INSTANT', kind: 'FOCUS_AREA' });
+    // Before the save answers, and so is the Mixed it makes.
+    await waitFor(() => expect(valueOf('Emails from Neurotech')).toBe('As it happens'));
+    expect(valueOf('For all calendars')).toBe('Mixed');
   });
 
-  it('rolls back and shows an error toast when the save fails', async () => {
+  it('choosing the value a select already has saves nothing', async () => {
+    serve({ calendars: ROWS.map((r) => ({ ...r, frequency: 'WEEKLY' })) });
+    renderCard();
+    await loaded();
+    choose('Emails from Berlin', 'Weekly');
+    choose('For all calendars', 'Weekly');
+    await act(async () => {});
+    expect(puts()).toHaveLength(0);
+    expect(mockFrequencyChanged).not.toHaveBeenCalled();
+  });
+
+  it('turning Event emails off saves only the switch and hides the frequencies; on shows them again as they were', async () => {
+    serve();
+    renderCard();
+    await loaded();
+    fireEvent.click(master());
+    await waitFor(() => expect(puts()).toHaveLength(1));
+    expect(putBodies()).toEqual([{ calendarUpdateEmailsEnabled: false }]);
+    expect(mockSwitchClicked).toHaveBeenCalledWith({ calendarUpdateEmailsEnabled: false });
+    expect(screen.queryByTestId('calendar-email-frequencies')).not.toBeInTheDocument();
+
+    await waitFor(() => expect(gets()).toHaveLength(2));
+    fireEvent.click(master());
+    await waitFor(() => expect(puts()).toHaveLength(2));
+    expect(putBodies()[1]).toEqual({ calendarUpdateEmailsEnabled: true });
+    expect(await screen.findByTestId('calendar-email-frequencies')).toBeInTheDocument();
+    expect(valueOf('Emails from Neurotech')).toBe('As it happens');
+  });
+
+  it('a member who unsubscribed from the footer sees the switch off and no frequencies', async () => {
+    serve({ calendarUpdateEmailsEnabled: false });
+    renderCard();
+    await loaded();
+    expect(master()).toHaveAttribute('aria-checked', 'false');
+    expect(screen.queryByTestId('calendar-email-frequencies')).not.toBeInTheDocument();
+  });
+
+  it('with no calendars: a line and a link to the Calendars page, and no "For all calendars"', async () => {
+    serve({ calendars: [] });
+    renderCard();
+    await loaded();
+    expect(screen.getByTestId('calendar-email-frequencies')).toHaveTextContent(
+      'You don’t subscribe to any calendar yet. Browse calendars',
+    );
+    expect(screen.getByRole('link', { name: 'Browse calendars' })).toHaveAttribute('href', '/events/calendars');
+    expect(screen.queryByRole('group', { name: 'For all calendars' })).not.toBeInTheDocument();
+  });
+
+  it('is disabled with no frequencies while the setting loads, and stays so when the read fails', async () => {
+    const get = deferred<Response>();
+    mockCustomFetch.mockReturnValueOnce(get.promise);
+    renderCard();
+    expect(master()).toHaveAttribute('data-disabled');
+    expect(screen.queryByTestId('calendar-email-frequencies')).not.toBeInTheDocument();
+    fireEvent.click(master());
+    expect(puts()).toHaveLength(0);
+    await act(async () => {
+      get.resolve(jsonResponse(403, { message: 'Forbidden' }));
+    });
+    expect(master()).toHaveAttribute('data-disabled');
+    expect(screen.queryByTestId('calendar-email-frequencies')).not.toBeInTheDocument();
+  });
+
+  it('puts the value back and shows an error toast when a save fails', async () => {
     const put = deferred<Response>();
-    // The re-read after the failed save never answers, so the switch can only be
-    // back on because the hook restored the cached value.
     const refetch = deferred<Response>();
     mockCustomFetch
-      .mockResolvedValueOnce(jsonResponse(200, { memberUid: 'member-1', calendarUpdateEmailsEnabled: true }))
+      .mockResolvedValueOnce(
+        jsonResponse(200, { memberUid: 'member-1', calendarUpdateEmailsEnabled: true, calendars: ROWS }),
+      )
       .mockImplementation((_url: string, init: RequestInit) => (init.method === 'GET' ? refetch.promise : put.promise));
-    renderSwitch();
-    await waitFor(() => expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true'));
-
-    fireEvent.click(screen.getByRole('switch'));
-    await waitFor(() => expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'false'));
-
+    renderCard();
+    await loaded();
+    choose('Emails from Berlin', 'Off');
+    await waitFor(() => expect(valueOf('Emails from Berlin')).toBe('Off'));
     await act(async () => {
       put.resolve(jsonResponse(500, { message: 'boom' }));
     });
-
     await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
-    expect(mockToastError).toHaveBeenCalledWith("Couldn't update your calendar updates setting. Please try again.");
-    expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
+    expect(mockToastError).toHaveBeenCalledWith("Couldn't update your event emails. Please try again.");
+    expect(valueOf('Emails from Berlin')).toBe('Weekly');
   });
 });

@@ -185,33 +185,31 @@ describe('calendarTexts (LAB-3705)', () => {
   });
 });
 
-describe('calendarTexts and the daily email (LAB-3751)', () => {
+describe('calendarTexts and calendar emails (LAB-3751 v2)', () => {
   const all = (inApp: boolean, email: boolean) => {
     const { page, empty, card, modal, note, toast } = calendarTexts({ inApp, email });
     return { page, empty: `${empty.title} ${empty.text}`, card, modal: modal.join(' '), note, toast: toast ?? '' };
   };
 
-  it('notices and email on: every text promises notices and one email a day', () => {
+  it('notices and email on: every text promises notices and a weekly email', () => {
     Object.entries(all(true, true)).forEach(([where, text]) => {
       expect([where, text]).toEqual([where, expect.stringMatching(/notified/)]);
-      expect([where, text]).toEqual([where, expect.stringMatching(/one email a day with updates/)]);
-      expect([where, text]).toEqual([where, expect.not.stringMatching(/won.t get emails/)]);
+      expect([where, text]).toEqual([where, expect.stringMatching(/a weekly email/)]);
+      expect([where, text]).toEqual([where, expect.not.stringMatching(/won.t get emails|one email a day/)]);
     });
   });
 
   it('says it in these words', () => {
     expect(calendarTexts({ inApp: true, email: true })).toEqual({
-      page: 'Subscribe to a calendar to get notified about its new events and changes to existing ones, and one email a day with updates. Find one below, or create your own.',
+      page: 'Subscribe to a calendar to get notified about its new events and changes to existing ones, and a weekly email with them. Find one below, or create your own.',
       empty: {
         title: 'No calendars yet',
-        text: 'Subscribe to a calendar to get notified when it adds an event or an event in it changes, and one email a day with updates. Find one below by focus area or city, or create your own from any mix of focus areas, cities and hosts.',
+        text: 'Subscribe to a calendar to get notified when it adds an event or an event in it changes, plus a weekly email. Find one below by focus area or city, or create your own from any mix of focus areas, cities and hosts.',
       },
-      card: 'No calendars yet. Subscribe to one to get notified about its new events and changes, and one email a day with updates.',
-      modal: [
-        'Pick what it shows. You’ll get notified about its new events and changes, and one email a day with updates.',
-      ],
-      note: 'Subscribers get notified when this calendar adds an event or an event in it changes, and one email a day with updates.',
-      toast: "You'll get notified about new events and changes, and one email a day with updates.",
+      card: 'No calendars yet. Subscribe to one to get notified about its new events and changes, and a weekly email.',
+      modal: ['Pick what it shows. You’ll get notified about its new events and changes, and a weekly email with them.'],
+      note: 'Subscribers get notified when this calendar adds an event or an event in it changes, and get a weekly email with them.',
+      toast: "You'll get notified about new events and changes, and a weekly email.",
     });
   });
 

@@ -16,6 +16,12 @@ import type { EventCalendar, MyEventCalendars } from '@/services/events/calendar
  */
 
 const flags = { calendars: true };
+// The member's own calendar email setting (LAB-3751): read for the toast while calendars email.
+jest.mock('@/services/members/hooks/useGetCalendarUpdateEmailsSetting', () => ({
+  useGetCalendarUpdateEmailsSetting: () => ({
+    data: { calendarUpdateEmailsEnabled: true, calendars: [] },
+  }),
+}));
 jest.mock('@/utils/events-page', () => ({
   ...jest.requireActual('@/utils/events-page'),
   get SHOW_EVENT_CALENDARS() {
@@ -508,13 +514,13 @@ describe('the "Your calendars" card', () => {
       expect(lineWith({ inApp: true, email: false }, { signedIn: false, viewerUid: null })).toBe(ON_LINE);
     });
 
-    it('on with the daily email (LAB-3751 stage 2): says one email a day comes too', () => {
+    it('on with calendar emails (LAB-3751 v2): says a weekly email comes too', () => {
       expect(lineWith({ inApp: true, email: true })).toBe(
-        'No calendars yet. Subscribe to one to get notified about its new events and changes, and one email a day with updates.',
+        'No calendars yet. Subscribe to one to get notified about its new events and changes, and a weekly email.',
       );
     });
 
-    it('on with the daily email, but the list failed to load: the off line', () => {
+    it('on with calendar emails, but the list failed to load: the off line', () => {
       api.mine = undefined;
       api.mineError = true;
       expect(lineWith({ inApp: true, email: true })).toBe(OFF_LINE);

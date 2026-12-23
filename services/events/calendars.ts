@@ -71,24 +71,21 @@ const NOTIFIED: CalendarTexts = {
   toast: "You'll get notified about new events and changes.",
 };
 
-/** What the daily calendar update email adds to each promise (LAB-3751). */
-const DAILY_EMAIL = 'and one email a day with updates';
-
-/** NOTIFIED, plus the daily email: only while the backend sends it (LAB-3751). */
+/** NOTIFIED, plus the weekly email: only while the backend sends calendar emails (LAB-3751 v2; Weekly is the default). */
 const NOTIFIED_AND_EMAILED: CalendarTexts = {
-  page: `Subscribe to a calendar to get notified about its new events and changes to existing ones, ${DAILY_EMAIL}. Find one below, or create your own.`,
+  page: 'Subscribe to a calendar to get notified about its new events and changes to existing ones, and a weekly email with them. Find one below, or create your own.',
   empty: {
     title: 'No calendars yet',
-    text: `Subscribe to a calendar to get notified when it adds an event or an event in it changes, ${DAILY_EMAIL}. Find one below by focus area or city, or create your own from any mix of focus areas, cities and hosts.`,
+    text: 'Subscribe to a calendar to get notified when it adds an event or an event in it changes, plus a weekly email. Find one below by focus area or city, or create your own from any mix of focus areas, cities and hosts.',
   },
-  card: `No calendars yet. Subscribe to one to get notified about its new events and changes, ${DAILY_EMAIL}.`,
-  modal: [`Pick what it shows. You’ll get notified about its new events and changes, ${DAILY_EMAIL}.`],
-  note: `Subscribers get notified when this calendar adds an event or an event in it changes, ${DAILY_EMAIL}.`,
-  toast: `You'll get notified about new events and changes, ${DAILY_EMAIL}.`,
+  card: 'No calendars yet. Subscribe to one to get notified about its new events and changes, and a weekly email.',
+  modal: ['Pick what it shows. You’ll get notified about its new events and changes, and a weekly email with them.'],
+  note: 'Subscribers get notified when this calendar adds an event or an event in it changes, and get a weekly email with them.',
+  toast: "You'll get notified about new events and changes, and a weekly email.",
 };
 
 /**
- * The texts for the backend's switch (LAB-3705): all of them promise notices, or none does. The daily email is promised
+ * The texts for the backend's switch (LAB-3705): all of them promise notices, or none does. The weekly email is promised
  * only with the notices (LAB-3751); `email` alone turns nothing on, and the off texts still say no emails come.
  */
 export const calendarTexts = ({ inApp, email }: CalendarNotifications): CalendarTexts => {

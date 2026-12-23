@@ -1,4 +1,5 @@
 import React from 'react';
+import { useCurrentUserStore } from '@/services/auth/store';
 import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
@@ -69,6 +70,17 @@ jest.mock('@tanstack/react-query', () => ({
 }));
 jest.mock('@/services/events/hooks/useEventDrawerQueries', () => ({ usePrefetchEventDetail: () => jest.fn() }));
 jest.mock('@/components/core/ToastContainer', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
+// The member's own calendar email setting (LAB-3751): what the toast reads, and who asked for it.
+const memberEmails = {
+  setting: undefined as undefined | { calendarUpdateEmailsEnabled: boolean; calendars: [] },
+  uids: [] as (string | null | undefined)[],
+};
+jest.mock('@/services/members/hooks/useGetCalendarUpdateEmailsSetting', () => ({
+  useGetCalendarUpdateEmailsSetting: (uid: string | null | undefined) => {
+    memberEmails.uids.push(uid);
+    return { data: memberEmails.setting };
+  },
+}));
 const goToLogin = jest.fn();
 jest.mock('@/components/core/login/utils/loginRedirect', () => ({ useLoginRedirect: () => goToLogin }));
 const { toast } = jest.requireMock('@/components/core/ToastContainer');
@@ -346,21 +358,23 @@ describe('Calendars page, notifications on (LAB-3705)', () => {
   });
 });
 
-describe('Calendars page, notifications and the daily email on (LAB-3751)', () => {
-  const DAILY = 'one email a day with updates';
+describe('Calendars page, notifications and calendar emails on (LAB-3751 v2)', () => {
   beforeEach(() => {
     notifications = { inApp: true, email: true };
+    memberEmails.setting = undefined;
+    useCurrentUserStore.setState({ currentUser: { uid: 'member-1' } as never });
   });
+  afterEach(() => useCurrentUserStore.setState({ currentUser: null }));
 
-  it('the intro’s Subscribe step and the empty state say one email a day comes too', () => {
+  it('the intro’s Subscribe step and the empty state say a weekly email comes too', () => {
     renderCalendars();
     const card = intro() as HTMLElement;
     fireEvent.click(within(card).getByRole('button', { name: 'Next' }));
     expect(within(card).getByRole('heading').textContent).toBe('Subscribe to get notified');
     expect(card.querySelector('p')?.textContent).toBe(
-      'Press Subscribe on any calendar below. We’ll notify you when it adds an event, or when one of its events changes, like a new date or venue. You’ll also get one email a day with updates.',
+      'Press Subscribe on any calendar below. We’ll notify you when it adds an event, or when one of its events changes, like a new date or venue. You’ll also get a weekly email, and events coming up soon right away.',
     );
-    expect(emptyState()[1]).toContain(DAILY);
+    expect(emptyState()[1]).toContain('plus a weekly email');
     expect(document.body.textContent).not.toMatch(/won.t get emails/);
   });
 
@@ -369,27 +383,57 @@ describe('Calendars page, notifications and the daily email on (LAB-3751)', () =
     renderCalendars();
     expect(intro()).toBeNull();
     expect(document.querySelector('header p')?.textContent).toBe(
-      'Subscribe to a calendar to get notified about its new events and changes to existing ones, and one email a day with updates. Find one below, or create your own.',
+      'Subscribe to a calendar to get notified about its new events and changes to existing ones, and a weekly email with them. Find one below, or create your own.',
     );
     window.localStorage.removeItem('directory:calendarsIntroClosed');
   });
 
-  it('the toast says it', async () => {
+  it('the toast says it while the member’s own setting is on or not loaded', async () => {
     renderCalendars();
     fireEvent.click(screen.getByRole('button', { name: 'Subscribe to Neurotech' }));
     await flush();
     expect(toastText()).toBe(
-      "You're subscribed to Neurotech. You'll get notified about new events and changes, and one email a day with updates.",
+      "You're subscribed to Neurotech. You'll get notified about new events and changes, and a weekly email.",
     );
+    memberEmails.setting = { calendarUpdateEmailsEnabled: true, calendars: [] };
+    toast.success.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribe to Digital Human Rights' }));
+    await flush();
+    expect(toastText()).toMatch(/and a weekly email\.$/);
+    expect(memberEmails.uids).toContain('member-1');
+  });
+
+  it('the toast drops the email once it knows the member turned event emails off; the page line does not', async () => {
+    memberEmails.setting = { calendarUpdateEmailsEnabled: false, calendars: [] };
+    renderCalendars();
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribe to Neurotech' }));
+    await flush();
+    expect(toastText()).toBe("You're subscribed to Neurotech. You'll get notified about new events and changes.");
+    expect(emptyState()[1]).toContain('plus a weekly email');
   });
 
   it('a calendar’s page: the note says it', () => {
     renderCalendar();
     expect(
       within(header()).getByText(
-        'Subscribers get notified when this calendar adds an event or an event in it changes, and one email a day with updates.',
+        'Subscribers get notified when this calendar adds an event or an event in it changes, and get a weekly email with them.',
       ),
     ).toBeInTheDocument();
+  });
+});
+
+describe('the member’s own email setting is read only while calendars email (LAB-3751 v2)', () => {
+  beforeEach(() => {
+    memberEmails.uids = [];
+  });
+  it.each([
+    [{ inApp: true, email: false }],
+    [{ inApp: false, email: true }],
+    [{ inApp: false, email: false }],
+  ])('%j: not read', (value) => {
+    notifications = value;
+    renderCalendars();
+    expect(memberEmails.uids).toEqual([]);
   });
 });
 

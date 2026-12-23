@@ -1,0 +1,111 @@
+@use 'styles/media';
+
+// What this modal changes in the launch modal's picture, and its three steps.
+
+.preview.preview {
+  height: 184px;
+  margin: 24px 24px 0;
+  padding: 32px 24px 0;
+  border-radius: 12px;
+
+  @include media.mobile-only {
+    margin: 20px 20px 0;
+    padding: 32px 16px 0;
+  }
+}
+
+.close.close {
+  top: 28px;
+  right: 28px;
+
+  @include media.mobile-only {
+    top: 24px;
+    right: 24px;
+  }
+}
+
+.me.me {
+  align-items: flex-start;
+  border-color: var(--border-brand-subtle, #aebfff);
+}
+
+.nameLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.myName {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.line {
+  display: flex;
+  gap: 6px;
+  padding-top: 4px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.lineEmpty {
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+.spark {
+  color: var(--foreground-brand-primary, #1b4dff);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+
+  @include media.mobile-only {
+    gap: 12px;
+  }
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--background-brand-subtle, #eef2ff);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--foreground-brand-primary, #1b4dff);
+}
+
+.stepTitle {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.stepText {
+  font-size: 12px;
+  line-height: 18px;
+  letter-spacing: -0.2px;
+  color: var(--foreground-neutral-secondary, #455468);
+}

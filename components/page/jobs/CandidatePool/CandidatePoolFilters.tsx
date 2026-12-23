@@ -9,7 +9,15 @@ import { SearchInput } from '@/components/common/filters/SearchInput';
 import type { CandidatePoolItem, CandidatePoolLeadTeam } from '@/schema/candidate-pool';
 import { createFilterGetter } from '@/services/teams/utils/createFilterGetter';
 import { JOB_SEARCH_STATUS_OPTIONS, jobSearchStatusDisplayLabel } from '@/services/jobs/job-board-viewer';
-import { candidateHaystack, matchesRoleKeywords, poolFilterCount, roleKeywords } from '@/services/jobs/candidate-pool.logic';
+import {
+  POOL_CV_OPTIONS,
+  candidateCvValue,
+  candidateHaystack,
+  cvFilterLabel,
+  matchesRoleKeywords,
+  poolFilterCount,
+  roleKeywords,
+} from '@/services/jobs/candidate-pool.logic';
 import { clearCandidatePoolFilters, useCandidatePoolFilterStore } from '@/services/jobs/candidatePoolStore';
 
 const STATUS_OPTIONS = JOB_SEARCH_STATUS_OPTIONS.filter((option) => option.value !== 'not-looking');
@@ -70,6 +78,19 @@ export function CandidatePoolFilters({
     [candidates],
   );
 
+  const getCvOptions = useMemo(
+    () =>
+      createFilterGetter(
+        POOL_CV_OPTIONS.map((option) => ({
+          value: option.value,
+          disabled: false,
+          count: candidates.filter((item) => candidateCvValue(item) === option.value).length,
+        })),
+        { formatLabel: (item) => cvFilterLabel(item.value) },
+      ),
+    [candidates],
+  );
+
   const getCountries = useMemo(() => {
     const counts = new Map<string, number>();
     for (const candidate of candidates) {
@@ -107,6 +128,15 @@ export function CandidatePoolFilters({
           />
         </FilterSection>
       )}
+      <FilterSection title="CV">
+        <GenericCheckboxList
+          paramKey="cv"
+          placeholder="Search CV..."
+          filterStore={useCandidatePoolFilterStore}
+          useGetDataHook={getCvOptions}
+          hideSearch
+        />
+      </FilterSection>
       <FilterSection title="Skills">
         <GenericCheckboxList
           paramKey="skill"

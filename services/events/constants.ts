@@ -38,6 +38,8 @@ export enum EventsQueryKeys {
   EVENT_CALENDAR = 'EVENT_CALENDAR',
   /** Every city and host of a visible event, for the calendar modal's search (LAB-3713): `[EVENT_FACETS]`, the same for everyone. */
   EVENT_FACETS = 'EVENT_FACETS',
+  /** The calendar notifications switch, read by the browser only when the server could not (LAB-3751). */
+  CALENDAR_NOTIFICATIONS = 'CALENDAR_NOTIFICATIONS',
   /** The mutation key of every calendar write (create, edit, delete, follow, unfollow): "mine" holds while one runs. */
   EVENT_CALENDAR_WRITE = 'EVENT_CALENDAR_WRITE',
 }

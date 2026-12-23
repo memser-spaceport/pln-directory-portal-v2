@@ -459,6 +459,13 @@ On their own profile, four sections SHALL carry a badge right after the section 
 | Job search status                                                | Only visible to you                                   |
 | CV                                                               | Shared when you apply                                 |
 
+For a Job Aspirant whom the Candidates page lists, the Job search status and CV badges SHALL read "Shown on Candidates" instead, because founders and hiring leads see both there (LAB-3776). The page lists a member who has the `job_aspirant` policy, is not rejected, and whose job search status is not "Not looking". Their explanations SHALL be:
+
+- Job search status: "Founders and hiring leads of PL network teams see this on the Candidates page."
+- CV: "Founders and hiring leads can open it on the Candidates page. The teams you apply to can open it too."
+
+For every other member the CV explanation SHALL be "Hidden on your profile from other members. The teams you apply to can open it.": applying lets the leads of that team open the stored CV, and a team with an ATS gets a link to it. No text SHALL say that the CV isn't sent with an application.
+
 The Public badge SHALL match what a logged-out visitor gets: the member record they receive has the photo, name, teams, role, skills and bio, and no location.
 
 #### Scenario: Member opens their own profile
@@ -467,10 +474,61 @@ The Public badge SHALL match what a logged-out visitor gets: the member record t
 - **WHEN** they open their own profile
 - **THEN** "Public" sits next to their name, Investor Details shows "Shared on intro", Job search status shows "Only visible to you" next to its title, Your CV shows "Shared when you apply", and no other section has a badge
 
+#### Scenario: Listed Job Aspirant opens their own profile
+
+- **GIVEN** a Job Aspirant who is not rejected and is "Actively looking"
+- **WHEN** they open their own profile
+- **THEN** Job search status and Your CV both show "Shown on Candidates"
+
+#### Scenario: Job Aspirant turns their search off
+
+- **GIVEN** a Job Aspirant on their own profile
+- **WHEN** they choose "Not looking"
+- **THEN** Job search status shows "Only visible to you" and Your CV shows "Shared when you apply"
+
 #### Scenario: Member opens someone else's profile
 
 - **WHEN** a signed-in member opens another member's profile
 - **THEN** no visibility badge is shown
+
+### Requirement: The job board and the CV upload say the same about a listed Job Aspirant
+
+Wherever the job search status or the CV upload carries a visibility text outside the member profile badges, the text SHALL follow the same rule (LAB-3776).
+
+- The pill beside the job search status in the job board's profile step SHALL read "Shown on Candidates" for a listed Job Aspirant, and "Only visible to you" for everyone else.
+- In the job board sign-up (the dialog and the "Your details" step), the pill SHALL read "Shown on Candidates" while no PL team is claimed, because that sign-up creates a listed Job Aspirant. With "I work at a PL network startup" ticked it SHALL read "Only visible to you".
+- The line under every CV drop area SHALL read "We read the file to fill in your experience." followed by the CV explanation above for a listed Job Aspirant on their own profile, and by "The teams you apply to can open it." for everyone else.
+
+#### Scenario: Job Aspirant uploads a CV
+
+- **GIVEN** a listed Job Aspirant with no CV
+- **WHEN** the CV drop area shows, on their profile or in the job board's profile step
+- **THEN** the line under it says that founders and hiring leads can open the file on the Candidates page
+
+#### Scenario: Visitor signs up on the job board
+
+- **WHEN** a visitor opens the job board sign-up
+- **THEN** the pill beside Job search status reads "Shown on Candidates"
+- **AND** ticking "I work at a PL network startup" changes it to "Only visible to you"
+
+### Requirement: The line under the job search status question says what the status does
+
+Under the job search status question, on the member's own profile, in the job board's profile step and in its sign-up, one line SHALL say what the answer is used for (LAB-3776). It SHALL make no promise about the member's current team, because the Candidates page has no such check.
+
+- For a Job Aspirant (the `job_aspirant` policy), whatever their status: "Used to decide whether to show your profile to founders and hiring leads on the Candidates page."
+- For everyone else: "Used to decide whether we suggest you to hiring teams by email." The Candidates page never lists them, but the weekly suggested-candidates email to team leads can name them, and leaves out members who are "Not looking".
+- In the sign-up, the first line SHALL show while no PL team is claimed, and the second with "I work at a PL network startup" ticked.
+
+#### Scenario: Job Aspirant picks "Not looking"
+
+- **GIVEN** a Job Aspirant on their own profile
+- **WHEN** they choose "Not looking"
+- **THEN** the line still says that the answer decides whether the Candidates page shows their profile
+
+#### Scenario: Another member reads the line
+
+- **GIVEN** a member without the `job_aspirant` policy
+- **THEN** the line says that the answer decides whether they are suggested to hiring teams by email
 
 ### Requirement: A signed-in or signed-out view of another member's profile is recorded
 
@@ -578,3 +636,101 @@ The page SHALL send `member-viewers-page-viewed` once per load (`memberUid`, `vi
 
 - **WHEN** a member opens `/members/<other uid>?agent=profile`
 - **THEN** the agent does not open
+
+### Requirement: Profiles and teams a visitor might like
+
+A member profile SHALL show "Similar member profiles" and a team profile "Teams you might like" (LAB-3731): up to three rows, in the order `GET /v1/members/:uid/suggestions` or `GET /v1/teams/:uid/suggestions` gives them. The page SHALL read the list on the server without a token, so signed-in and signed-out visitors see the same rows and the links are in the first HTML response. A row SHALL have an image, the name, and a subtitle of at most two lines, left out when it is empty. The name SHALL be a link to `/members/<uid>` or `/teams/<uid>` that opens in the same tab. A member's image is round, with the default avatar when there is none; a team without a logo SHALL show its initials.
+
+#### Scenario: Suggestions without JavaScript
+
+- **GIVEN** a team with three suggested teams
+- **WHEN** a client without cookies requests `/teams/<uid>` and reads the HTML without running scripts
+- **THEN** the HTML has a link to each of the three teams under "Teams you might like"
+
+#### Scenario: Signed-in viewer
+
+- **GIVEN** a member with three suggested members
+- **WHEN** a signed-in member opens that profile
+- **THEN** they see the same three rows as a signed-out visitor
+
+#### Scenario: Card titles (LAB-3788)
+
+- **WHEN** a visitor opens a member profile with suggestions, below 960px or at 960px and wider
+- **THEN** the card title and its accessible name are "Similar member profiles"
+- **AND** a team profile still shows "Teams you might like"
+
+### Requirement: No suggestions, no card
+
+With an empty list, the profile SHALL render as it does without the card: no title, no empty box, and no right column opened for it. An error, an answer of another shape, or no answer in time SHALL count as an empty list, and SHALL NOT be cached. The page SHALL ask for the list beside its other server reads and stop waiting 1.5 seconds after the last of them, and 8 seconds after the start at the latest; it SHALL then end the request. A signed-in viewer's member page has no other server read, so it waits 1.5 seconds. When the profile itself cannot be read on the server, the page SHALL NOT wait for the list; a member page SHALL keep a list that has already arrived, because the browser may still load the profile.
+
+#### Scenario: The suggestions API is down
+
+- **GIVEN** `GET /v1/teams/:uid/suggestions` fails or hangs
+- **WHEN** a visitor opens the team profile
+- **THEN** the profile renders without the card, not the error page
+
+#### Scenario: Busy servers
+
+- **GIVEN** a crawler loads many profiles at once, a profile's other reads take 3 seconds and its suggestions 4 seconds
+- **WHEN** the page renders for a signed-out visitor
+- **THEN** the HTML has the card with its links, 1 second later than without it
+
+#### Scenario: Only the suggestions are slow
+
+- **GIVEN** a profile's other reads take 0.2 seconds and the suggestions never answer
+- **WHEN** the page renders for a signed-out visitor
+- **THEN** it is ready after about 1.7 seconds, without the card
+
+#### Scenario: The server cannot read the member
+
+- **GIVEN** the server's member read fails after 0.3 seconds, and the suggestions have already arrived
+- **WHEN** a signed-out visitor opens the profile and their browser then loads it
+- **THEN** the page came without any wait for suggestions, and the profile shows the card
+
+### Requirement: Where the suggestions card sits
+
+From 960px, the card SHALL be in the right column: on a member profile after Relationship and the team news card and before "Book with other"; on a team profile under the news panel. A profile with suggestions SHALL have the right column also when nothing else is in it, signed out included. While both columns do not fit at full width, the main column SHALL narrow so that both stay on screen, and nothing in it SHALL leave its card. Beside the card, a team's name SHALL take up to two lines, with its badges under it when they do not fit beside it; without suggestions it takes one line. On a team profile the right column is sticky under the site header (its measured height, with any bar above the navbar) and, with the card under the news panel, SHALL be no higher than the window: at the top of the page its cards, when they fit, end at least 16px above the window's bottom, and while the page is scrolled a column that does not fit is cut 16px above it. The card keeps its height and the news list scrolls in what is left, so both cards are whole while there is room. With two news stories or more the news panel SHALL NOT get lower than 350px, so a story and its links "View all news" and "All network updates" stay in it. When both cards do not fit then, the column SHALL scroll on its own, apart from the page (LAB-3777). At the end of the news list the wheel SHALL go on to the column, and at the end of the column to the page. The column SHALL NOT change the width of its cards when it scrolls. Below 960px, the card SHALL be the last block of a member profile, after Repositories, and stand under the news panel on a team profile. The width SHALL be decided by CSS alone, so the card does not move after the page loads. While a member edits one section, the card at the end of the column SHALL step back with the other sections.
+
+#### Scenario: Signed-out visitor, team without news
+
+- **GIVEN** a team with no news and three suggested teams
+- **WHEN** a signed-out visitor opens the team profile at 1440px
+- **THEN** the right column shows only "Teams you might like"
+
+#### Scenario: A 1024px screen
+
+- **WHEN** a visitor opens a member profile with suggestions at 1024px, or a member opens their own, or a signed-in viewer opens one with office hours
+- **THEN** the whole profile column and the whole card are on screen, and neither covers the other, also while a section is being edited
+
+#### Scenario: Both cards fit
+
+- **GIVEN** a team with ten news stories and three suggested teams
+- **WHEN** a signed-in member with a bar above the navbar opens the team profile in a window 1920px wide and 867px high
+- **THEN** the whole suggestions card is on screen without scrolling, and the news list scrolls in its panel
+
+#### Scenario: A low window
+
+- **GIVEN** a team with ten news stories and three suggested teams
+- **WHEN** a visitor opens the team profile in a window 1534px wide and 694px high
+- **THEN** the news panel with both its links and the top of the suggestions card are on screen, and the last suggested team is reached by scrolling the column, with the page where it was
+
+### Requirement: Follow on a suggested team
+
+A suggested team's row SHALL have a Follow button; a suggested member's SHALL NOT. Signed out, Follow SHALL open sign-in and follow nothing. Signed in, it SHALL follow the team at once and read "Following", disabled: this card has no unfollow. If the follow is not saved, the button SHALL go back to "Follow". A team the member already follows, also one followed elsewhere a moment ago, SHALL read "Following". The card asks for the member's follows each time it appears and shares the answer with Home and the job drawer: a failed answer SHALL NOT remove a follow already known, and a follow made while the answer is on its way SHALL stay. The change of label SHALL NOT move anything. A follow is recorded as on other surfaces, with the source `profile-suggestions`.
+
+#### Scenario: Already followed
+
+- **GIVEN** a signed-in member who follows Storacha
+- **WHEN** they open a team profile that suggests Storacha
+- **THEN** its row reads "Following"
+
+#### Scenario: The follows cannot be read again
+
+- **GIVEN** a signed-in member whose row for Storacha reads "Following"
+- **WHEN** they open another team profile that suggests Storacha and `GET /v1/members/me/following/teams` fails
+- **THEN** the row still reads "Following"
+
+#### Scenario: Signed out
+
+- **WHEN** a signed-out visitor presses Follow on a suggested team
+- **THEN** sign-in opens and the team is not followed

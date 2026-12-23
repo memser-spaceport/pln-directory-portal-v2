@@ -3,9 +3,8 @@
 import isEmpty from 'lodash/isEmpty';
 
 import { ITeam } from '@/types/teams.types';
-import { IUserInfo } from '@/types/shared.types';
 
-import { isTeamLeaderOrAdmin } from '@/components/page/team-details/utils/isTeamLeaderOrAdmin';
+import { isAdminUser } from '@/utils/user/isAdminUser';
 
 import { useGetTeamTagsListOptions } from './hooks/useGetTeamTagsListOptions';
 import { useGetTeamTagsListEditOptions } from './hooks/useGetTeamTagsListEditOptions';
@@ -21,19 +20,18 @@ export function TeamCommunitiesSection(props: Props) {
   const { team } = props;
 
   const { currentUser } = useCurrentUserStore();
-  const { membershipSources: tags = [] } = team || {};
-
-  const isTLOrAdmin = isTeamLeaderOrAdmin(currentUser, team?.id);
+  // Only Directory Admins can change the list; the API keeps the stored one for anyone else (LAB-3763).
+  const isAdmin = isAdminUser(currentUser);
 
   const communityAffiliations = useGetTeamTagsListOptions(team, 'communityAffiliations');
   const availableCommunityAffiliations = useGetTeamTagsListEditOptions('communityAffiliations');
 
-  if (!isEmpty(tags) || isTLOrAdmin) {
+  if (!isEmpty(team?.communityAffiliations) || isAdmin) {
     return (
       <TeamsTagsListSection
         team={team}
         view={{
-          canEdit: isTLOrAdmin,
+          canEdit: isAdmin,
           tags: team?.communityAffiliations,
           title: 'Community Affiliations',
           emptyMessage: 'No community affiliations.',

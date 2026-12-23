@@ -19,7 +19,7 @@ const SITE = 'Protocol Labs Directory';
 export const calendarsPageMetadata = (): Metadata =>
   listingPageMetadata({
     title: `Calendars | Events | ${SITE}`,
-    description: 'Follow Protocol Labs network events by focus area or city, or make your own calendar.',
+    description: 'Subscribe to Protocol Labs network events by focus area or city, or make your own calendar.',
     path: EVENT_CALENDARS_PATH,
   });
 

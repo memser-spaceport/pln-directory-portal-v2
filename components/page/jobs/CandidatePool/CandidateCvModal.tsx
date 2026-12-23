@@ -15,6 +15,8 @@ import cv from '@/components/common/profile/StoredCv/CvPreviewModal.module.scss'
 import { useStoredCv } from '@/services/members/hooks/useStoredCv';
 import type { CandidatePoolItem } from '@/schema/candidate-pool';
 
+import { AskCandidateAgent } from './AskCandidateAgent';
+import { CvSummaryCard } from './CvSummary';
 import pane from './CandidateProfileView.module.scss';
 import s from './CandidateCvModal.module.scss';
 
@@ -40,6 +42,7 @@ export function CandidateCvModal({
   onOpen,
   onClose,
   onReachOut,
+  onAskAgent,
   steppingEnabled = true,
 }: {
   people: CandidatePoolItem[];
@@ -47,6 +50,8 @@ export function CandidateCvModal({
   onOpen: (uid: string) => void;
   onClose: () => void;
   onReachOut: (candidate: CandidatePoolItem) => void;
+  /** Closes the window and shows the candidate's page, just before the agent opens: a dialog blocks the agent. */
+  onAskAgent: (candidate: CandidatePoolItem) => void;
   steppingEnabled?: boolean;
 }) {
   const position = people.findIndex((person) => person.uid === openId);
@@ -119,6 +124,12 @@ export function CandidateCvModal({
               </span>
             </div>
             <div className={s.actions}>
+              <AskCandidateAgent
+                candidate={candidate}
+                entryPoint="candidate-cv"
+                className={s.askAgent}
+                onBeforeOpen={() => onAskAgent(candidate)}
+              />
               <Button
                 style="border"
                 variant="neutral"
@@ -133,11 +144,12 @@ export function CandidateCvModal({
               </Button>
             </div>
           </div>
-          <div className={cv.page}>
+          {/* The summary scrolls away with the document, so a phone keeps room for the CV. The key starts each person at the top. */}
+          <div key={candidate.uid} className={cv.page}>
+            <CvSummaryCard candidate={candidate} />
             <div ref={readerRef} className={cv.pageInner}>
               {stored.data?.url && readerWidth > 0 ? (
                 <CvPdfPage
-                  key={candidate.uid}
                   url={stored.data.url}
                   width={readerWidth}
                   pages="all"

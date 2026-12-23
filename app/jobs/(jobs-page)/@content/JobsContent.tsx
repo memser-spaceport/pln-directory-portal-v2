@@ -480,6 +480,7 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
           profileComplete={boardViewer.profileComplete}
           isJobAspirant={boardViewer.jobAspirant}
           allSectionsFilled={boardViewer.allSectionsFilled}
+          listedMemberUid={boardViewer.candidate ? boardViewer.memberUid : undefined}
           onSignIn={pushLogin}
           onSignUp={() => flow.onSignUp('banner')}
           onUpdateProfile={flow.onUpdateProfile}

@@ -142,7 +142,10 @@ export function useDeleteEventCalendar() {
 
 const sameText = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-/** "Mine" with the target followed (`on`) or not. A followed calendar joins only when its object is known. */
+/**
+ * "Mine" with the target followed (`on`) or not. A followed calendar joins only when its object is known. The member's own
+ * is among the created ones and changes there: `followed` never lists it, or it would show twice (LAB-3751).
+ */
 export function withFollow(
   mine: MyEventCalendars,
   target: CalendarFollowTarget,
@@ -163,6 +166,9 @@ export function withFollow(
       return { ...mine, followed: { ...followed, cities: on ? [...rest, kept] : rest } };
     }
     case 'EVENT_CALENDAR': {
+      if (calendar?.isOwner || mine.created.some((c) => c.uid === target.value)) {
+        return { ...mine, created: mine.created.map((c) => (c.uid === target.value ? { ...c, isFollowed: on } : c)) };
+      }
       const rest = followed.calendars.filter((c) => c.uid !== target.value);
       const added = on && calendar ? [...rest, { ...calendar, isFollowed: true }] : rest;
       return { ...mine, followed: { ...followed, calendars: on ? added : rest } };

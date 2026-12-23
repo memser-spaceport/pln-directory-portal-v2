@@ -8,7 +8,7 @@ TBD - created by archiving change lab-3666-event-calendars. Update Purpose after
 
 ### Requirement: Event calendars are behind a flag
 
-Event calendars SHALL show only when the build flag `NEXT_PUBLIC_SHOW_EVENT_CALENDARS` is `true` (LAB-3663). With it off, All Events SHALL look and behave as before: no view header, no Follow, no "Your calendars" card, no "Save as calendar" and no calendar modal, and the page SHALL NOT call the calendars API.
+Event calendars SHALL show only when the build flag `NEXT_PUBLIC_SHOW_EVENT_CALENDARS` is `true` (LAB-3663). With it off, All Events SHALL look and behave as before: no view header, no Subscribe, no "Your calendars" card, no "Save as calendar" and no calendar modal, and the page SHALL NOT call the calendars API.
 
 #### Scenario: Flag off
 
@@ -37,31 +37,166 @@ The calendars pages SHALL be `/events/calendars`, `/events/calendars/focus-areas
 
 ### Requirement: Follow
 
-A signed-in member SHALL be able to follow a focus area, a city or another member's shared calendar with "Follow" (a bell and plus), which reads "Following" (a grey tick) while they follow it; a second press unfollows. The change SHALL show at once and SHALL be undone, with the toast "Could not update your calendars. Try again.", when the API refuses it. A follow SHALL toast "You're following <name>." A city SHALL count as followed whatever its case, and "Your calendars" SHALL show the spelling the API stored. Signed out, "Follow" SHALL open the sign-in prompt.
+A signed-in member SHALL be able to follow a focus area, a city or another member's shared calendar with "Subscribe" (a bell while calendars notify, else a plus), which reads "Subscribed" (a grey tick) while they follow it; a second press unfollows. Every visible text about calendars SHALL say subscribe, never follow (LAB-3705); the API, the code and the analytics keep "follow", and so does Follow outside calendars (teams, members, gatherings, news). The button's accessible name SHALL be "Subscribe to <name>" or "Subscribed to <name>". The change SHALL show at once and SHALL be undone, with the toast "Could not update your calendars. Try again.", when the API refuses it. A follow SHALL toast "You're subscribed to <name>.", and while calendars notify also "You'll get notified about new events and changes." It SHALL have "Show" on All Events' List (see "Subscribe motion"). A city SHALL count as followed whatever its case, and "Your calendars" SHALL show the spelling the API stored. Signed out, "Subscribe" SHALL open the sign-in prompt.
+
+A text SHALL promise a notice only while calendars notify, and the weekly email only while calendars email (see "Calendar notifications switch"). What a member gets SHALL be said before they act (LAB-3714, LAB-3705): on the Calendars page, in the calendar modal, and in the header card of a calendar's page that has Subscribe. All Events' focus area and city headers SHALL NOT carry the line, since it would push the event list down. "Your calendars" lists calendars, not their events, so no text SHALL say the events show there.
 
 While a calendar write (create, edit, delete, follow, unfollow) is in flight, the member's calendars and follows SHALL NOT be reloaded, so a button never shows the state from before the press; they SHALL be reloaded once the write settles.
 
 #### Scenario: Follow on the Calendars page holds
 
 - **GIVEN** the member's calendars were loaded a while ago
-- **WHEN** they press "Follow" on AI & Robotics and it joins "Your calendars" before the API answers
-- **THEN** the button reads "Following" throughout, never "Follow" again
+- **WHEN** they press "Subscribe" on AI & Robotics and it joins "Your calendars" before the API answers
+- **THEN** the button reads "Subscribed" throughout, never "Subscribe" again
 
 #### Scenario: A failed follow
 
 - **GIVEN** the API is down
-- **WHEN** a member presses "Follow" on Neurotech
-- **THEN** the button reads "Following", then "Follow" again, with the error toast
+- **WHEN** a member presses "Subscribe" on Neurotech
+- **THEN** the button reads "Subscribed", then "Subscribe" again, with the error toast
+
+### Requirement: Calendar notifications switch
+
+The Calendars pages and All Events SHALL read `GET /v1/irl/calendar-notifications` (`{ "inApp": boolean, "email": boolean }`) on the server, for every request, with no token (LAB-3705, LAB-3751). A backend without the route (404) SHALL count as both off. Any other failure, an answer slower than 1.5 seconds or a body without both booleans SHALL be unknown, never off. "Calendars notify" below means `inApp` is true; "calendars email" means `inApp` and `email` are both true. `email` alone SHALL change nothing. There SHALL be no build flag for it.
+
+While the switch is unknown, no text SHALL promise notices or emails, and none SHALL say that they do not come. The Calendars page's line SHALL be "Subscribe to a calendar to keep it in Your calendars and open it any time.", the calendar modal's "Pick what it shows.", and a calendar page's note "Subscribing keeps this calendar in Your calendars.", which the owner's page SHALL NOT have, since their calendar stays there either way. The empty states SHALL have the words for calendars that do not notify. Subscribe SHALL have a plus and SHALL stay on the owner's own calendars, there SHALL be no intro, and the toast SHALL add nothing after "You're subscribed to <name>.".
+
+When the server's answer is unknown, the browser SHALL read the switch once after the page opens, and the page SHALL then follow that answer. When that read fails too, the switch SHALL stay unknown: no retry, and no read again on focus or reconnect. A known answer from the server SHALL NOT be read again by the browser. When the server's read fails on a refresh of an open page, the page SHALL keep its last known answer without asking, and an answer from the server SHALL win over one the browser read before it.
+
+Every text that says what a calendar gives, the bell and the intro SHALL follow that one answer together: the Calendars page's line and empty state, the calendar modal, a calendar page's note, the "You're subscribed" toast and the empty line of "Your calendars" on All Events (LAB-3751, see the events spec). One exception: the edit modal of a calendar whose owner turned its notices off (see "Edit and delete a calendar").
+
+The answer changes words, the bell and the intro, not the look: the Calendars page's blue wash and its empty-state block (icon, title, text) SHALL show whatever the switch.
+
+While calendars email (LAB-3751), the texts that promise notices SHALL also promise the weekly email, in the words of `calendarTexts` in `services/events/calendars.ts` (the page line below, for one), but the empty line of All Events' "Your calendars" card, which keeps its notices-only words (events spec), and the intro's "Subscribe to get notified" step SHALL end with "You’ll also get a weekly email, and events coming up soon right away." While they do not, no text SHALL mention an email, and the texts for calendars that do not notify SHALL keep "You won't get emails".
+
+The "You're subscribed" toast SHALL drop the email part once the member's own setting has loaded with all event emails off (see "Event Calendars in email preferences" in the settings spec); the other texts SHALL follow the switch alone. The member's setting SHALL be read only while calendars email, and a change of the switch SHALL change words only, never remount the page.
+
+#### Scenario: Switched on
+
+- **GIVEN** the API answers `{ "inApp": true, "email": false }`
+- **WHEN** a member opens the Calendars page
+- **THEN** Subscribe has a bell, the texts say they get notified, and none mentions email
+
+#### Scenario: Switched on with the weekly email
+
+- **GIVEN** the API answers `{ "inApp": true, "email": true }`
+- **WHEN** a member opens the Calendars page with the intro closed
+- **THEN** the line says "Subscribe to a calendar to get notified about its new events and changes to existing ones, and a weekly email with them. Find one below, or create your own."
+
+#### Scenario: A member who turned event emails off subscribes
+
+- **GIVEN** the API answers `{ "inApp": true, "email": true }` and the member turned all event emails off
+- **WHEN** they press Subscribe on Neurotech
+- **THEN** the toast says "You're subscribed to Neurotech. You'll get notified about new events and changes." and the page line still promises the weekly email
+
+#### Scenario: The email switch alone
+
+- **GIVEN** the API answers `{ "inApp": false, "email": true }`
+- **WHEN** a member opens the Calendars page
+- **THEN** the page is as with both off: a plus on Subscribe, no intro, and the line says "You won't get emails about new events."
+
+#### Scenario: The API is down
+
+- **GIVEN** the switch's request fails or takes more than 1.5 seconds, and the browser's own read fails too
+- **WHEN** a member opens the Calendars page
+- **THEN** the page opens with a plus on Subscribe, no intro, the line "Subscribe to a calendar to keep it in Your calendars and open it any time.", and no text about notices or emails
+
+#### Scenario: A refresh cannot read the switch
+
+- **GIVEN** an open page where the browser read the switch as off and a later refresh read it on the server as on
+- **WHEN** the next refresh fails to read it
+- **THEN** the page keeps the texts of a switch that is on, with no request from the browser
+
+#### Scenario: Only the server's read failed
+
+- **GIVEN** the server's read of the switch timed out and the API answers the browser `{ "inApp": true, "email": true }`
+- **WHEN** a member opens the Calendars page
+- **THEN** it opens with the neutral line, then shows the texts, the bell and the intro of a switch that is on, after one request
+
+### Requirement: The owner's Subscribe
+
+While calendars notify, the owner SHALL have Subscribe / Subscribed on their own calendar (LAB-3751): on its page, before Edit, and in "Your calendars" on the Calendars page. It SHALL say whether they get notices about it, which they do until they turn it off. A press SHALL change only the button: no "You're subscribed" toast and no motion, and the calendar SHALL stay in "Your calendars" once. A refused press SHALL be undone as any follow is.
+
+While calendars are known not to notify, the owner SHALL have no Subscribe. While the switch is unknown they SHALL keep it.
+
+#### Scenario: Turned off and on again
+
+- **GIVEN** calendars notify and a member has the calendar "Lisbon AI"
+- **WHEN** they press "Subscribed" on it, then "Subscribe"
+- **THEN** the button reads "Subscribe", then "Subscribed", no toast shows, and "Your calendars" lists "Lisbon AI" once
+- **AND** `events-calendar-unfollowed`, then `events-calendar-followed`, are recorded with `is_owner` = true
+
+#### Scenario: Calendars do not notify
+
+- **GIVEN** the switch is off
+- **WHEN** the owner opens their calendar
+- **THEN** it has Edit, Delete and Share, no Subscribe and no line about it
+
+### Requirement: Notices about calendar events
+
+A notice about an event in a member's calendars SHALL show among the updates as "Events", with the API's title, text and link (LAB-3751). `/events/all?event=<uid>` SHALL open that event and `/events/calendars` the Calendars page. A notice that links to an event SHALL be read once it is pressed or its event is open on All Events; All Events alone, or with another event open, SHALL leave it unread.
+
+#### Scenario: All Events is open
+
+- **GIVEN** unread notices about two events
+- **WHEN** the member opens All Events, then one of the two events
+- **THEN** both stay unread, then only that event's notice is read
+
+### Requirement: Calendars intro
+
+While calendars notify, the Calendars page SHALL show an intro card under its title, in place of the line, until it is closed once in this browser (LAB-3705; kept in localStorage, which signing in clears). It SHALL follow the prototype's CalendarsIntro: a picture, a title, a text, a dash per step that opens it, "Next", then "Got it" on the last step; "Got it" and "Close introduction" close it. The server's HTML SHALL have the line and not the intro.
+
+Its steps SHALL be "Welcome to Calendars", "Subscribe to get notified", "Find them next to the events" and "Make your own". Closed, the focus SHALL go to the page's title.
+
+As it opens and at each step, the picture's front sheet SHALL fade in while it rises 10px (320ms) and the title and text while they rise 4px (240ms), with the prototype's easing; nothing else on the card SHALL move. With reduced motion on, both SHALL be in place at once.
+
+#### Scenario: Closed once
+
+- **GIVEN** a member who pressed "Got it" or "Close introduction"
+- **WHEN** they open the Calendars page again in the same browser
+- **THEN** the page shows its line and no intro
+
+#### Scenario: The next step with reduced motion
+
+- **GIVEN** a member whose system asks for reduced motion
+- **WHEN** they press "Next" in the intro
+- **THEN** the next step's picture and text are there at once and nothing moves
+
+### Requirement: Subscribe motion
+
+A new subscription, or a calendar just created, SHALL be shown joining "Your calendars" with the prototype's motion (events-page-redesign, LAB-3705) on All Events' "Your calendars" card. After a pointer press, a chip with the row's marks and name SHALL fly from the pressed button into the row, which opens empty while it flies. Landed, the card SHALL light up and fade back, its row SHALL lift and its bell SHALL ring. With the row off screen the chip SHALL fade out at the edge it is behind and the row SHALL grow in; after a keyboard press the row SHALL grow in with no chip.
+
+"Show" in the toast SHALL close it, scroll to "Your calendars" and play the highlight again; when the subscription has since been taken back, nothing SHALL light up. "Show" SHALL have a visible keyboard focus ring. On a phone the toast SHALL fit the screen, with "Show" and its ✕ visible, however long the name. The Calendars page and a calendar's own page SHALL have neither the motion nor "Show".
+
+The motion SHALL NOT hold up the API call or the toast, and the row's content SHALL show even if a flight never ends. When the API refuses the follow, or the member takes it back, the chip SHALL go and nothing SHALL be marked as new. With reduced motion on, nothing SHALL fly, grow, lift, ring or scroll smoothly: the row is there at once, and a still tint marks it for a moment.
+
+#### Scenario: Subscribe on All Events
+
+- **GIVEN** a member on All Events filtered to Neurotech, with "Your calendars" in view
+- **WHEN** they click "Subscribe"
+- **THEN** a "Neurotech" chip flies into "Your calendars", the card lights up, and the toast has "Show"
+
+#### Scenario: Your calendars is off screen
+
+- **GIVEN** a member on a phone, scrolled past "Your calendars"
+- **WHEN** they subscribe and press "Show" in the toast
+- **THEN** the page scrolls to "Your calendars" and the new row lights up again
+
+#### Scenario: Reduced motion
+
+- **GIVEN** a member whose system asks for reduced motion
+- **WHEN** they subscribe to Neurotech
+- **THEN** Neurotech is in "Your calendars" at once and nothing flies
 
 ### Requirement: Create a calendar
 
-The calendar modal SHALL follow the prototype's CreateCalendarModal (events-page-redesign): "Create a calendar", "Pick what it shows.", a required name, an optional description, focus area, city and host pills (every city with a live or upcoming event and the six busiest hosts, then "All N hosts"), a search above the city and the host pills (see "Search any city or host"), topic pills only when it opens with topics, and "Who can see it": Private (the default), Members, Anyone with the link. The footer SHALL say "N upcoming events match" (counted as above), "No upcoming events match yet" when the filters match none, or "Pick at least one filter". "Create calendar" SHALL stay disabled until there is a name and a filter; a calendar that matches no upcoming event SHALL be saved like any other.
+The calendar modal SHALL follow the prototype's CreateCalendarModal (events-page-redesign): "Create a calendar", then "Pick what it shows. You’ll get notified about its new events and changes." while calendars notify, "Pick what it shows." alone while the switch is unknown, else "Pick what it shows." and under it "Saves these filters as a calendar in Your calendars. Open it to see matching events. You won't get emails about new ones.", a required name, an optional description, focus area, city and host pills (every city with a live or upcoming event and the six busiest hosts, then "All N hosts"), a search above the city and the host pills (see "Search any city or host"), topic pills only when it opens with topics, and "Who can see it": Private (the default), Members, Anyone with the link. The footer SHALL say "N upcoming events match" (counted as above), "No upcoming events match yet" when the filters match none, or "Pick at least one filter". "Create calendar" SHALL stay disabled until there is a name and a filter; a calendar that matches no upcoming event SHALL be saved like any other.
 
 A pill SHALL hold a long name by wrapping it inside the pill (at least 28px high, never wider than its row, corners 14px), and a short one SHALL keep its size.
 
 City and host pills SHALL be in this order: values picked from the search (newest first), the calendar's own saved values, then the busiest. A press SHALL NOT move a pill, and a value from the search or the saved calendar SHALL stay listed once unpicked, until the modal closes. A group with no pills SHALL say "No cities with upcoming events yet. Search for any city that has had one." or "No hosts with upcoming events yet. Search for a past host, or any member or team."
 
-It SHALL open empty from "Create a calendar", or with the page's focus areas, cities, hosts and topics from "Save as calendar". Created, it SHALL close, toast "You're following <name>." and show in "Your calendars" without a reload. A 400 SHALL show the API's one line in the modal, which stays open; any other failure SHALL show "Could not save the calendar. Try again."
+It SHALL open empty from "Create a calendar", or with the page's focus areas, cities, hosts and topics from "Save as calendar". Created, it SHALL close, toast as a follow does and show in "Your calendars" without a reload. A 400 SHALL show the API's one line in the modal, which stays open; any other failure SHALL show "Could not save the calendar. Try again."
 
 #### Scenario: Name and filter needed
 
@@ -117,7 +252,7 @@ A list SHALL hold at most 20 cities and 20 hosts. At 20 the field SHALL be read-
 
 ### Requirement: Edit and delete a calendar
 
-The owner SHALL be able to edit a calendar in the same modal, search included, titled "Edit calendar" with "Save changes", which SHALL stay disabled until something changed and SHALL send only what changed (an emptied description is cleared). Saved, it SHALL toast "Saved <name>.". The edit modal SHALL have "Delete calendar", which SHALL ask "Delete <name>?" / "People who follow it lose it from their calendars." with Cancel and Delete; Escape SHALL close that question only. Deleted, the calendar SHALL leave "Your calendars", and a toast SHALL say "Deleted <name>.".
+The owner SHALL be able to edit a calendar in the same modal, search included, titled "Edit calendar", with the same text under the title (but while calendars notify and the owner has turned the calendar's notices off, as their list says now, only "Pick what it shows.") and "Save changes", which SHALL stay disabled until something changed and SHALL send only what changed (an emptied description is cleared). Saved, it SHALL toast "Saved <name>.". The edit modal SHALL have "Delete calendar", which SHALL ask "Delete <name>?" / "People who subscribe to it lose it from their calendars." with Cancel and Delete; Escape SHALL close that question only. Deleted, the calendar SHALL leave "Your calendars", and a toast SHALL say "Deleted <name>.".
 
 #### Scenario: Delete asks first
 
@@ -145,17 +280,17 @@ With `NEXT_PUBLIC_SHOW_EVENT_CALENDARS` off, `/events/calendars`, `/events/calen
 
 ### Requirement: The Calendars page
 
-`/events/calendars` SHALL follow the prototype's BrowseFollows (events-page-redesign) without its lede and Curated: "Back" to All Events, the title "Calendars", then "Your calendars", "Focus areas" and "Cities". Signed out, the page SHALL show the same sections, and Follow and "Create a calendar" SHALL open the sign-in prompt.
+`/events/calendars` SHALL follow the prototype's BrowseFollows (events-page-redesign) without Curated: "Back" to All Events, the title "Calendars", under it a line, then "Your calendars", "Focus areas" and "Cities". The line SHALL be "Subscribe to a calendar to get notified about its new events and changes to existing ones. Find one below, or create your own." while calendars notify, else "Subscribe to a calendar to keep it in Your calendars and open it any time. You won't get emails about new events." (unknown: see "Calendar notifications switch"). The page SHALL have the prototype's soft blue wash at the top, whatever the switch. Signed out, the page SHALL show the same line and sections, and Subscribe and "Create a calendar" SHALL open the sign-in prompt.
 
 #### Scenario: Signed out
 
 - **GIVEN** a signed-out visitor
-- **WHEN** they press "Follow" on Neurotech
+- **WHEN** they press "Subscribe" on Neurotech
 - **THEN** the sign-in prompt opens and nothing is followed
 
 ### Requirement: Your calendars on the Calendars page
 
-"Your calendars" SHALL always show, with a count badge of every created and followed item and "Create a calendar", which opens the calendar modal empty. It SHALL list the member's created calendars (with "Private", "Members" or "Anyone with the link", a lock for Private, and the upcoming count), then followed shared calendars, focus areas and cities, each with "Following". With none it SHALL say "Nothing here yet. Follow a focus area or a city below, or create your own from any mix of focus areas, cities and hosts."
+"Your calendars" SHALL always show, with a count badge of every created and followed item and "Create a calendar", which opens the calendar modal empty. It SHALL list the member's created calendars (with "Private", "Members" or "Anyone with the link", a lock for Private, the upcoming count and, unless calendars do not notify, Subscribe / Subscribed), then followed shared calendars, focus areas and cities, each with "Subscribed". With none it SHALL show, whatever the switch, a calendar icon, a title and a text, of which only the words follow the switch: "No calendars yet" and "Subscribe to a calendar to get notified when it adds an event or an event in it changes. Find one below by focus area or city, or create your own from any mix of focus areas, cities and hosts." while calendars notify, else "Nothing here yet" and "Subscribe to a focus area or a city below, or create your own from any mix of focus areas, cities and hosts."
 
 #### Scenario: Nothing yet
 
@@ -165,7 +300,7 @@ With `NEXT_PUBLIC_SHOW_EVENT_CALENDARS` off, `/events/calendars`, `/events/calen
 
 ### Requirement: Focus areas on the Calendars page
 
-"Focus areas" SHALL show the four focus areas as cover cards: the area's cover, name, description, "N upcoming · next <Mon D>" (or "Nothing upcoming yet") and Follow / Following. A press on the card SHALL open the focus area's page. Counts and dates SHALL be All Events' own filter over the same live and upcoming events.
+"Focus areas" SHALL show the four focus areas as cover cards: the area's cover, name, description, "N upcoming · next <Mon D>" (or "Nothing upcoming yet") and Subscribe / Subscribed. A press on the card SHALL open the focus area's page. Counts and dates SHALL be All Events' own filter over the same live and upcoming events.
 
 #### Scenario: A focus area's count
 
@@ -174,7 +309,7 @@ With `NEXT_PUBLIC_SHOW_EVENT_CALENDARS` off, `/events/calendars`, `/events/calen
 
 ### Requirement: Cities on the Calendars page
 
-"Cities" SHALL list every city with live or upcoming in-person events, busiest first, then the soonest, then by name, each with its tile, count and Follow / Following. The member's profile city SHALL lead, its meta starting "Near you · ". A press SHALL open `/events/all?city=<city>`.
+"Cities" SHALL list every city with live or upcoming in-person events, busiest first, then the soonest, then by name, each with its tile, count and Subscribe / Subscribed. The member's profile city SHALL lead, its meta starting "Near you · ". A press SHALL open `/events/all?city=<city>`.
 
 #### Scenario: Near you first
 
@@ -205,7 +340,13 @@ When a calendar's page has no events on a tab, it SHALL say "No upcoming events 
 
 ### Requirement: Calendar page kickers and actions
 
-The kicker SHALL be "Focus area"; "Your calendar · <Private|Members|Anyone with the link>" for the owner, with a lock for Private; or "Shared calendar", plus " · by <owner>" when the API names one. A focus area and another member's shared calendar SHALL have Follow. The owner SHALL have Edit (the calendar modal) and Delete, which asks "Delete <name>?" first, then toasts "Deleted <name>." and opens the Calendars page.
+The kicker SHALL be "Focus area"; "Your calendar · <Private|Members|Anyone with the link>" for the owner, with a lock for Private; or "Shared calendar", plus " · by <owner>" when the API names one. A focus area and another member's shared calendar SHALL have Subscribe, and under the meta line "Subscribers get notified when this calendar adds an event or an event in it changes." while calendars notify, else "Subscribing keeps this calendar in Your calendars. You won't get emails about new events." (unknown: see "Calendar notifications switch"), signed out and once subscribed too. The owner's page SHALL have the line only while calendars notify, and Subscribe as "The owner's Subscribe" says. The owner SHALL have Edit (the calendar modal) and Delete, which asks "Delete <name>?" first, then toasts "Deleted <name>." and opens the Calendars page.
+
+#### Scenario: What Subscribe does
+
+- **GIVEN** calendars do not notify
+- **WHEN** a signed-out visitor opens Neurotech's page
+- **THEN** the header card says "Subscribing keeps this calendar in Your calendars. You won't get emails about new events."
 
 #### Scenario: The owner deletes
 
@@ -234,7 +375,7 @@ An address under `/events/calendars/` that is not a calendar uid (22 base64url c
 
 ### Requirement: Calendar page metadata
 
-A custom calendar's title, description and share cards SHALL name and describe it only when it is open to anyone with the link, for every viewer; a Private or Members calendar SHALL be "Calendar | Events | Protocol Labs Directory". Custom calendar pages SHALL be noindex. A focus area's page SHALL be "<area> | Events | Protocol Labs Directory" with its description, indexed like All Events.
+A custom calendar's title, description and share cards SHALL name and describe it only when it is open to anyone with the link, for every viewer; a Private or Members calendar SHALL be "Calendar | Events | Protocol Labs Directory". Custom calendar pages SHALL be noindex. A focus area's page SHALL be "<area> | Events | Protocol Labs Directory" with its description, indexed like All Events. The Calendars page's description SHALL be "Subscribe to Protocol Labs network events by focus area or city, or make your own calendar."
 
 #### Scenario: The owner shares a Members calendar
 

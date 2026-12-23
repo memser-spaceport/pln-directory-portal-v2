@@ -3,6 +3,7 @@
 import { useCallback, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
+import { isListedOnCandidates } from '@/components/page/jobs/JobProfileDrawer/candidatesVisibility';
 import { MembersQueryKeys } from '@/services/members/constants';
 import { useMember } from '@/services/members/hooks/useMember';
 import { useMemberExperience } from '@/services/members/hooks/useMemberExperience';
@@ -24,6 +25,12 @@ import { IUserInfo } from '@/types/shared.types';
  *  approval that landed mid-session. */
 const VERDICT_RECHECK_WINDOW_MS = 15_000;
 
+export interface ListedCandidate {
+  name: string;
+  role: string;
+  imageUrl: string | null;
+}
+
 export interface JobBoardViewerResult {
   viewer: BoardViewerState;
   verdict: JobsAccessVerdict;
@@ -37,6 +44,8 @@ export interface JobBoardViewerResult {
    * skills, bio and experience are filled too.
    */
   allSectionsFilled: boolean;
+  /** Set when the Candidates page lists this member: what teams see first in the row there. */
+  candidate: ListedCandidate | null;
   /**
    * Refetch the member record and return the fresh verdict. Used on an Apply
    * press by a non-approved account, where the cookie-derived status can lag the
@@ -119,6 +128,15 @@ export function useJobBoardViewer(args: {
   const viewer = deriveBoardViewer({ isLoggedIn, userInfo: effectiveUserInfo, isResolved, profileComplete });
   const verdict = getJobsAccessVerdict(effectiveUserInfo);
 
+  const candidate =
+    member && isListedOnCandidates(member)
+      ? {
+          name: member.name ?? '',
+          role: (member.mainTeam?.role ?? '').trim() || (member.role ?? '').trim(),
+          imageUrl: member.imageUrl ?? null,
+        }
+      : null;
+
   const lastRecheckAt = useRef(0);
   const refreshVerdict = useCallback(async (): Promise<JobsAccessVerdict> => {
     if (!memberUid) return 'pending';
@@ -147,6 +165,7 @@ export function useJobBoardViewer(args: {
     profileComplete,
     jobAspirant,
     allSectionsFilled,
+    candidate,
     refreshVerdict,
   };
 }

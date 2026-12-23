@@ -3,6 +3,7 @@
 import { toast } from '@/components/core/ToastContainer';
 import { DetailsSection } from '@/components/common/profile/DetailsSection';
 import { DetailsSectionHeader } from '@/components/common/profile/DetailsSection/components/DetailsSectionHeader';
+import { hasJobAspirantPolicy } from '@/components/page/jobs/JobProfileDrawer/candidatesVisibility';
 import { JobSearchStatusInput } from '@/components/page/jobs/JobSearchStatusInput/JobSearchStatusInput';
 import { isJobSearchStatus, type JobSearchStatus } from '@/services/jobs/job-board-viewer';
 import { useUpdateMemberParams } from '@/services/members/hooks/useUpdateMemberParams';
@@ -52,6 +53,7 @@ export function JobSearchStatusDetails({ member }: Props) {
     <DetailsSection>
       <DetailsSectionHeader title="Job search status" />
       <JobSearchStatusInput
+        isJobAspirant={hasJobAspirantPolicy(member)}
         /* Not the component's default `job-search-status`. Two radio groups
            sharing a `name` are one group as far as the browser is concerned,
            and the component's own doc comment flags the trap; this keeps the

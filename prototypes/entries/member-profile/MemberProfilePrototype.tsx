@@ -18,7 +18,7 @@ import {
 import { Divider } from '@/components/common/profile/Divider';
 import { EditButton } from '@/components/common/profile/EditButton';
 import { Badge } from '@/components/common/Badge';
-import { CalendarBlankIcon, UsersThreeIcon } from '@/components/icons';
+import { CalendarBlankIcon, NotePencilIcon, UsersThreeIcon } from '@/components/icons';
 import { TagsList } from '@/components/common/profile/TagsList';
 import CustomTooltip from '@/components/ui/Tooltip/Tooltip';
 
@@ -47,6 +47,7 @@ import { ACTIVITY_SCENARIOS } from './activityMocks';
 
 import { PlTeamOnlyPill } from '../profile-shared/PlTeamOnlyPill';
 import { ActionsAreaCard, ActionsAreaOption, IntroOption } from '../profile-shared/ActionsArea';
+import aa from '../profile-shared/ActionsArea.module.scss';
 import { SuggestedRail, SUGGESTED_MEMBERS } from '../profile-shared/SuggestedRail';
 import { RequestIntroButton } from '../intro-shared/RequestIntroButton';
 import { useRequestIntro } from '../intro-shared/useRequestIntro';
@@ -186,6 +187,7 @@ export function MemberProfilePage({
   contactAction,
   scheduleOnCard = false,
   reviewBandExtra,
+  groupSessions,
 }: {
   askAi: AskAiPlacement;
   follow?: boolean;
@@ -208,6 +210,8 @@ export function MemberProfilePage({
   scheduleOnCard?: boolean;
   /** Extra switches appended to this page's own review band. */
   reviewBandExtra?: ReactNode;
+  /** `group-office-hours`: one more option in the Meet / Office hours card, after the 1:1 option. */
+  groupSessions?: (ctx: { ownView: boolean }) => ReactNode;
 }) {
   const showInternalCards = reviewBand === undefined;
   // Reusing interactive production components — gate on a mounted flag so SSR ===
@@ -452,7 +456,7 @@ export function MemberProfilePage({
               {oneArea && ownView ? (
                 /* Her own profile: no Request time, no intro. Only her office hours, or the way to add them. */
                 <div id="member-office-hours" className={s.aiAnchor}>
-                  <OwnMeetCard hasOfficeHours={hasOfficeHours} />
+                  <OwnMeetCard hasOfficeHours={hasOfficeHours} extra={groupSessions?.({ ownView: true })} />
                 </div>
               ) : oneArea ? (
                 /* LAB-3383: the one actions area, in the Office Hours card's
@@ -469,6 +473,7 @@ export function MemberProfilePage({
                     onRequestIntro={() =>
                       intro.request({ uid: MOCK_MEMBER.id, name: MOCK_MEMBER.name, kind: 'member' })
                     }
+                    extra={groupSessions?.({ ownView: false })}
                   />
                 </div>
               ) : (
@@ -1200,6 +1205,7 @@ export function MeetCard({
   showIntro,
   introRequested,
   onRequestIntro,
+  extra,
 }: {
   /** The viewer may request intros (portfolio / PL Infra members, admins). */
   canIntro: boolean;
@@ -1211,6 +1217,8 @@ export function MeetCard({
   showIntro: boolean;
   introRequested: boolean;
   onRequestIntro: () => void;
+  /** More options after the 1:1 one (group-office-hours' Group sessions). */
+  extra?: ReactNode;
 }) {
   const isMobile = useIsMobile();
   const size = isMobile ? 's' : 'xs';
@@ -1275,6 +1283,7 @@ export function MeetCard({
           }
         />
       )}
+      {extra}
       {showIntro && (
         <IntroOption
           lede={
@@ -1304,7 +1313,7 @@ export function MeetCard({
  * Maya on her own profile (Anuj, 2026-11-25): she can't book or ask herself, so the card holds only her
  * office hours, or the way to add them.
  */
-export function OwnMeetCard({ hasOfficeHours }: { hasOfficeHours: boolean }) {
+export function OwnMeetCard({ hasOfficeHours, extra }: { hasOfficeHours: boolean; extra?: ReactNode }) {
   const isMobile = useIsMobile();
   const size = isMobile ? 's' : 'xs';
   return (
@@ -1319,11 +1328,17 @@ export function OwnMeetCard({ hasOfficeHours }: { hasOfficeHours: boolean }) {
           )
         }
         press={
-          <Button style="border" variant="neutral" size={size} onClick={() => undefined}>
-            {hasOfficeHours ? 'Edit office hours' : 'Add office hours'}
+          <Button style="border" variant="neutral" size={size} className={aa.secondaryPress} onClick={() => undefined}>
+            {hasOfficeHours ? (
+              <NotePencilIcon className={aa.pressGlyph} aria-hidden="true" />
+            ) : (
+              <CalendarBlankIcon className={aa.pressGlyph} aria-hidden="true" />
+            )}
+            <span>{hasOfficeHours ? 'Edit office hours' : 'Add office hours'}</span>
           </Button>
         }
       />
+      {extra}
     </ActionsAreaCard>
   );
 }

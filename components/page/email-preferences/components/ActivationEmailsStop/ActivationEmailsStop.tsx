@@ -116,7 +116,8 @@ export function ActivationEmailsStop() {
   );
 }
 
-function Card({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
+/** The page's card: logo, "Email preferences" pill, title, text, then the actions. The calendar email page uses it too. */
+export function Card({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
   return (
     <div className={s.page}>
       <div className={s.card}>

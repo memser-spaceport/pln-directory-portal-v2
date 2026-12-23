@@ -238,6 +238,15 @@ describe('withFollow', () => {
     expect(withFollow(on, { type: 'EVENT_CALENDAR', value: 's1' }, false).followed.calendars).toEqual([]);
   });
 
+  it('an own calendar changes where it is, among the created ones, and never joins the followed (LAB-3751)', () => {
+    const target = { type: 'EVENT_CALENDAR' as const, value: 'c1' };
+    const other = calendar({ uid: 'c2' });
+    const two = { ...MINE, created: [calendar(), other] };
+    const on = withFollow(two, target, true, two.created[0]);
+    expect(on).toEqual({ ...two, created: [calendar({ isFollowed: true }), other] });
+    expect(withFollow(on, target, false)).toEqual(two);
+  });
+
   it('keeps focus areas in FA order and a city once whatever its case', () => {
     expect(withFollow(MINE, { type: 'FOCUS_AREA', value: 'FA2' }, true).followed.focusAreas).toEqual([
       'FA1',

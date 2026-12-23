@@ -490,6 +490,35 @@ When a signed-in member opens a team's profile page (`/teams/<uid>`), the browse
 - **WHEN** the view request fails (network error, 401, 404 or 5xx)
 - **THEN** the page looks and works the same, shows no error, does not retry, and keeps the member signed in
 
+### Requirement: Community affiliations on the team profile
+
+The team profile page (`/teams/<uid>`) SHALL show the "Community Affiliations" section to every viewer, signed in or not, when the team has at least one community affiliation. Whether the team has membership sources SHALL NOT matter. Only a Directory Admin (`directory.admin.full`) SHALL see the section's Edit button, because the API keeps the stored list when anyone else saves (LAB-3763). When the team has no affiliations, only a Directory Admin SHALL see the section, with "No community affiliations." and Edit. No other form SHALL offer the field to a person who is not a Directory Admin (LAB-3766).
+
+#### Scenario: Team lead who is not a Directory Admin
+
+- **GIVEN** a team with community affiliations and a signed-in lead of that team who is not a Directory Admin
+- **WHEN** they open the team's profile
+- **THEN** they see the affiliations and no Edit button in the section
+
+#### Scenario: Signed-out visitor or plain member
+
+- **GIVEN** a team with community affiliations and no membership sources
+- **WHEN** a signed-out visitor or a member outside the team opens the team's profile
+- **THEN** they see the affiliations and no Edit button in the section
+
+#### Scenario: Directory Admin edits the affiliations
+
+- **GIVEN** a signed-in Directory Admin on a team's profile
+- **WHEN** they choose Edit in the section, change the list and save
+- **THEN** the page saves the new list and leaves edit mode
+
+#### Scenario: Team with no affiliations
+
+- **GIVEN** a team with no community affiliations
+- **WHEN** a team lead who is not a Directory Admin, a member or a signed-out visitor opens the team's profile
+- **THEN** the page shows no Community Affiliations section
+- **AND** a Directory Admin sees the section with "No community affiliations." and Edit
+
 ### Requirement: Team profile saves do not send the investor profile
 
 A save from a team profile form that uses the shared team save SHALL NOT send `investorProfile`. The investor profile SHALL change only from the fund details form, which uses the team investor-profile update. A team lead SHALL be able to save the other team fields when the team has an investor profile.

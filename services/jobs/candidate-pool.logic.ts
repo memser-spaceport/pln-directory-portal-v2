@@ -1,5 +1,6 @@
 import type { CandidatePoolItem } from '@/schema/candidate-pool';
 import { decodeFilterValues } from '@/services/filters/decodeFilterValues';
+import { PAGE_ROUTES } from '@/utils/constants';
 
 const GENERIC_ROLE_WORDS = new Set([
   'senior',
@@ -17,7 +18,21 @@ const GENERIC_ROLE_WORDS = new Set([
 
 export type CandidatePoolSort = 'complete' | 'newest';
 
-export const POOL_FILTER_PARAMS = ['q', 'role', 'skill', 'status', 'country'] as const;
+export const POOL_FILTER_PARAMS = ['q', 'role', 'skill', 'status', 'cv', 'country'] as const;
+
+export const POOL_CV_OPTIONS = [
+  { value: 'yes', label: 'With CV' },
+  { value: 'no', label: 'No CV' },
+] as const;
+
+export function cvFilterLabel(value: string): string {
+  return POOL_CV_OPTIONS.find((option) => option.value === value)?.label ?? value;
+}
+
+/** The CV option a person falls under. */
+export function candidateCvValue(item: CandidatePoolItem): (typeof POOL_CV_OPTIONS)[number]['value'] {
+  return item.hasCv ? 'yes' : 'no';
+}
 
 export const POOL_SORT_OPTIONS = [
   { value: 'complete', label: 'Most complete profile' },
@@ -28,6 +43,7 @@ export const CANDIDATE_POOL_EMAIL_UTM_SOURCE = 'job_candidates_announcement_emai
 export const CANDIDATE_POOL_EMAIL_UTM_MEDIUM = 'email';
 export const CANDIDATE_POOL_MODAL_UTM_SOURCE = 'job_candidates_announcement_modal';
 export const CANDIDATE_POOL_MODAL_UTM_MEDIUM = 'modal';
+export const CANDIDATES_ANNOUNCEMENT_LINK = `${PAGE_ROUTES.JOB_CANDIDATES}?utm_source=${CANDIDATE_POOL_MODAL_UTM_SOURCE}&utm_medium=${CANDIDATE_POOL_MODAL_UTM_MEDIUM}`;
 export const CANDIDATE_POOL_UTM_PARAMS = [
   'utm_source',
   'utm_medium',
@@ -93,6 +109,26 @@ export function stripCandidatePoolUtmParams() {
   }
 }
 
+/** True when the visitor came on a tagged link (the announcement email, the launch modal). */
+export function hasUtmValues(arrival: CandidatePoolArrival): boolean {
+  return CANDIDATE_POOL_UTM_PARAMS.some((key) => arrival[key] !== null);
+}
+
+/**
+ * The address of one person's profile, over the same filters, search and sort, so that previous and next walk the same
+ * list. Only the pool's own params are copied: the filter store also holds the UTM params of the landing URL, and
+ * those would make the profile tab a second arrival from the email.
+ */
+export function candidateProfileHref(params: URLSearchParams, uid: string): string {
+  const next = new URLSearchParams();
+  for (const key of [...POOL_FILTER_PARAMS, 'sort']) {
+    const value = params.get(key);
+    if (value) next.set(key, value);
+  }
+  next.set('open', uid);
+  return `${PAGE_ROUTES.JOB_CANDIDATES}?${next.toString()}`;
+}
+
 /** Words a role title is about. A filter, not a score. */
 export function roleKeywords(title: string): string[] {
   return title
@@ -119,6 +155,7 @@ export interface PoolQuery {
   roles: string[];
   skills: string[];
   statuses: string[];
+  cv: string[];
   countries: string[];
   sort: CandidatePoolSort;
 }
@@ -133,6 +170,7 @@ export function readPoolQuery(params: URLSearchParams): PoolQuery {
     roles: decode(params, 'role'),
     skills: decode(params, 'skill'),
     statuses: decode(params, 'status'),
+    cv: decode(params, 'cv'),
     countries: decode(params, 'country'),
     sort: params.get('sort') === 'newest' ? 'newest' : 'complete',
   };
@@ -159,6 +197,7 @@ export function filterPool(candidates: CandidatePoolItem[], query: PoolQuery): C
     if (term && !haystack.includes(term)) return false;
     if (query.statuses.length && (!item.jobSearchStatus || !query.statuses.includes(item.jobSearchStatus)))
       return false;
+    if (query.cv.length && !query.cv.includes(candidateCvValue(item))) return false;
     if (query.countries.length && (!item.country || !query.countries.includes(item.country))) return false;
     if (query.skills.length && !query.skills.some((skill) => item.skills.includes(skill))) return false;
     if (query.roles.length && !query.roles.some((role) => matchesRoleKeywords(haystack, roleKeywords(role))))

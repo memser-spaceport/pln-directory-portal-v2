@@ -1,6 +1,7 @@
 'use client';
 
-import { Fragment } from 'react';
+import clsx from 'clsx';
+import { Fragment, type ReactNode } from 'react';
 import Link from 'next/link';
 
 import { useEventsAnalytics } from '@/analytics/events.analytics';
@@ -21,8 +22,8 @@ const CONTRIBUTOR_LINKS: { tab: ContributorsTab; href: string; one: string; many
 ];
 
 /**
- * The title, one line about the page and, for a signed-in member with events submitted in LabOS, "My Submissions" on
- * the description's line, with an arrow (the prototype of 2026-12-08). "Submit an event" is in the sticky bars
+ * The title, one line about the page and, on the description's line, "My Submissions" with an arrow for a signed-in
+ * member with events submitted in LabOS (the prototype of 2026-12-08), then Share from 1024px (LAB-3750). "Submit an event" is in the sticky bars
  * (LAB-3576), not here. The page has no link to the PL events app (LAB-3420): the event data will move here soon.
  *
  * The description says who runs the events (LAB-3654, the prototype's lede of 2026-12-14): "run by N teams and N people"
@@ -36,9 +37,12 @@ const CONTRIBUTOR_LINKS: { tab: ContributorsTab; href: string; one: string; many
 export function AllEventsHeader({
   mySubmissionsHref,
   contributors: fromServer = null,
+  share,
 }: {
   mySubmissionsHref?: string;
   contributors?: ContributorCounts | null;
+  /** The Share menu for the view on show and its filters (LAB-3540); none while there are no events to share. */
+  share?: ReactNode;
 }) {
   const analytics = useEventsAnalytics();
   const { data: summary } = useContributorsSummary({ enabled: !fromServer });
@@ -78,12 +82,15 @@ export function AllEventsHeader({
           )}
         </p>
       </div>
-      {mySubmissionsHref && (
-        <div className={s.headerActions}>
-          <Link href={mySubmissionsHref} className={s.textLink}>
-            My Submissions
-            <ArrowBackIcon aria-hidden className={s.textLinkIcon} />
-          </Link>
+      {(mySubmissionsHref || share) && (
+        <div className={clsx(s.headerActions, !mySubmissionsHref && s.headerActionsWide)}>
+          {mySubmissionsHref && (
+            <Link href={mySubmissionsHref} className={s.textLink}>
+              My Submissions
+              <ArrowBackIcon aria-hidden className={s.textLinkIcon} />
+            </Link>
+          )}
+          {share && <div className={s.headerShare}>{share}</div>}
         </div>
       )}
     </header>

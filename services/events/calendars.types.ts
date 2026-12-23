@@ -26,7 +26,7 @@ export interface EventCalendar {
   /** Null when the directory does not show the owner (hidden or deleted). */
   owner: { uid: string; name: string; image: string | null } | null;
   isOwner: boolean;
-  /** Always false signed out and for the owner. */
+  /** False signed out. For the owner: whether they get notices about it, true until they turn them off (LAB-3751). */
   isFollowed: boolean;
   createdAt: string;
   updatedAt: string;
@@ -87,3 +87,14 @@ export interface CalendarFollowTarget {
 export interface CalendarFollowResult extends CalendarFollowTarget {
   following: boolean;
 }
+
+/** What the backend sends about a member's calendars (LAB-3751): `GET /v1/irl/calendar-notifications`. */
+export type CalendarNotifications = {
+  /** A notice in the directory about a new, changed or cancelled event. */
+  inApp: boolean;
+  /** The daily email (LAB-3751): true only while real emails go out, and only with `inApp`. */
+  email: boolean;
+};
+
+/** The switch as a page knows it: `unknown` when it could not be read, which is not off (LAB-3751). */
+export type CalendarNotificationsAnswer = CalendarNotifications | 'unknown';

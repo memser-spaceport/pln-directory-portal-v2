@@ -1,3 +1,4 @@
+import { expireProjectDetail } from '@/app/actions/projects.actions';
 import { getHeader } from '@/utils/common.utils';
 import { DEFAULT_PROJECT_TAGS } from '@/utils/constants';
 
@@ -33,12 +34,13 @@ export const deleteProject = async (uid: string, authToken: string) => {
   return { data: result, ok: response?.ok, status: response?.status };
 };
 
-export const updateProject = async (uid: string, payload: any, authToken: string) => {
+/** Every project save goes through here, so none leaves the cached project behind (LAB-3772). */
+const putProject = async (uid: string, body: any, authToken: string) => {
   const requestOptions: RequestInit = {
     method: 'PUT',
     headers: getHeader(authToken),
     cache: 'no-store',
-    body: JSON.stringify(formatToSave(payload)),
+    body: JSON.stringify(body),
   };
   const response = await fetch(`${process.env.DIRECTORY_API_URL}/v1/projects/${uid}`, requestOptions);
   if (!response?.ok) {
@@ -46,7 +48,62 @@ export const updateProject = async (uid: string, payload: any, authToken: string
   }
   const result = await response.json();
 
+  try {
+    await expireProjectDetail();
+  } catch (error) {
+    // The project is saved: a cache that could not be cleared must not read as a failed save.
+    console.error(error);
+  }
+
   return { data: result, ok: response?.ok, status: response?.status };
+};
+
+export const updateProject = async (uid: string, payload: any, authToken: string) =>
+  putProject(uid, formatToSave(payload), authToken);
+
+/**
+ * Saves one text of a project and keeps every other field as it is in the API now, not as the page loaded it
+ * (LAB-3772). The API has no partial save (a body with no `contributingTeams` removes them), so the body is the latest
+ * project with that one field changed.
+ */
+export const updateProjectText = async (
+  uid: string,
+  change: { description: string } | { readMe: string },
+  authToken: string,
+) => {
+  // `t` gets past the API's own response cache, which is keyed by URL: an old copy here would undo someone's save.
+  const response = await fetch(`${process.env.DIRECTORY_API_URL}/v1/projects/${uid}?t=${Date.now()}`, {
+    method: 'GET',
+    headers: getHeader(''),
+    cache: 'no-store',
+  });
+  if (!response?.ok) {
+    return { error: { statusText: response?.statusText } };
+  }
+  const latest = await response.json();
+
+  // The API refuses null in some of these fields and leaves a missing one as it is, so null is left out.
+  const body = {
+    name: latest.name,
+    tagline: latest.tagline,
+    description: latest.description,
+    lookingForFunding: latest.lookingForFunding,
+    readMe: latest.readMe ?? undefined,
+    maintainingTeamUid: latest.maintainingTeamUid,
+    tags: latest.tags ?? undefined,
+    contactEmail: latest.contactEmail ?? undefined,
+    kpis: latest.kpis ?? undefined,
+    logoUid: latest.logoUid ?? undefined,
+    projectLinks: latest.projectLinks ?? undefined,
+    contributingTeams: (latest.contributingTeams ?? []).map((team: any) => ({ uid: team.uid, name: team.name })),
+    contributions: (latest.contributions ?? []).map((contribution: any) => ({
+      memberUid: contribution.member?.uid,
+      uid: contribution.uid,
+    })),
+    focusAreas: latest.projectFocusAreas ?? [],
+    ...change,
+  };
+  return putProject(uid, body, authToken);
 };
 
 const getFormattedProject = (project: any) => {
@@ -71,7 +128,7 @@ const getFormattedProject = (project: any) => {
       formattedProject['score'] = project.score ?? null;
       formattedProject['projectFocusAreas'] = project.projectFocusAreas ?? [];
       formattedProject['osoProjectName'] = project.osoProjectName ?? null;
-      formattedProject['tags'] = project.tags ?? null;
+      formattedProject['tags'] = project.tags ?? [];
 
       const tempContributors: any = [];
       project?.contributions?.map((mem: any) => {
@@ -90,7 +147,7 @@ const getFormattedProject = (project: any) => {
       formattedProject['contributors'] = tempContributors;
 
       const tempCTeams: any = [];
-      project.contributingTeams.map((team: any) => {
+      project.contributingTeams?.map((team: any) => {
         const teamObj: any = {};
         teamObj['uid'] = team?.uid;
         teamObj['name'] = team?.name;
@@ -110,7 +167,7 @@ const getFormattedProject = (project: any) => {
       formattedProject['projectLinks'] = tempProjectlinks;
 
       const tempKpi: any = [];
-      project.kpis.forEach((kpi: any, index: any) => {
+      project.kpis?.forEach((kpi: any, index: any) => {
         const kpiObj: any = {};
         kpiObj['name'] = kpi?.key;
         kpiObj['value'] = kpi?.value;

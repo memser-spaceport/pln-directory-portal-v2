@@ -239,6 +239,16 @@ export const prototypeRegistry: PrototypeEntry[] = [
     load: () => import('./entries/member-profile/MemberProfilePrototype'),
   },
   {
+    key: 'group-office-hours',
+    status: 'progress',
+    version: 1,
+    title: 'Member profile — group office hours',
+    description:
+      'Talks a member hosts on Zoom or X Spaces, on their profile. One more option, "Group sessions", in the Meet <name> card after the 1:1 office hours: a row per upcoming session (the events\' date tile, topic, date · time · where, how often, an optional note) with one press. A signed-in member gets Add to calendar, or Join on Zoom / Join the Space while the session is live; a signed-out visitor sees the topic and time and Sign in to join; past sessions with a recording follow. No RSVP: Zoom and X own registration. On her own profile (Viewer: Maya) the host gets Add a session and Edit per row, opening a modal (topic, where, link, date, start, length, repeats, note) with Delete behind a confirm. Review band: sessions or none, first session live, visitor signed in or out. Profile only for now.',
+    category: 'Members',
+    load: () => import('./entries/group-office-hours/GroupOfficeHoursPrototype'),
+  },
+  {
     key: 'member-profile-edit',
     archivedOn: '2026-12-18',
     status: 'dev',

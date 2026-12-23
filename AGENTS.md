@@ -114,6 +114,7 @@ Use the shared `NewsImage` for Home, News and story detail. Check image results 
 - The "Update my profile" suggestion (LAB-3501) fills the composer on the panel and full page. Only the member submits it.
 - Open the agent only through `openAgent({ context })` from `useOpenAgent()` (`services/labos-agent/store.ts`). `LabosAgentRoot` mounts the one panel, client-only, through `app/ClientDynamics.tsx`.
 - The store keeps one chat per context (`chatKey`), so closing the panel keeps the chat. Do not keep turns in component state.
+- The panel chat stays for 30 minutes since the last activity (LAB-3749). `openAgent` checks it when a closed panel opens (`labos-agent.panel-window.ts`); call `touchPanelChat` for new kinds of activity. State that only this tab has must be in `holdsPanelChat` or `panelDraft`, or it is lost after 30 minutes.
 - `AskAgentButton` and the panel show only when `useLabosAgentAccess()` is true: the local gate, a signed-in member and `GET /v1/labos-agent/access`.
 - The local gate is on by default (`LABOS_AGENT_ENABLED_BY_DEFAULT` in `services/labos-agent/constants.ts`, LAB-3344). `GET /v1/labos-agent/access` decides for each member. To hide the agent in one browser, set `localStorage['labos-agent'] = 'off'`. Tests that need the gate off set `'off'`.
 - Chat goes through `getLabosAgentClient()`. It calls C1 by default. Set `localStorage['labos-agent-api'] = 'mock'` to use the mock (`labos-agent.mock.ts`); the panel then shows "Mock answers". No env vars.
@@ -137,7 +138,7 @@ Use the shared `NewsImage` for Home, News and story detail. Check image results 
 
 - Focus area codes, names, colours and covers live in `services/events/focus-areas.ts`. Use `focusAreaColor` or `useFocusColor`; do not add colours in components.
 - The page wraps its views in `FocusPreferProvider` with the codes in `?focus=`. A filtered area comes first in tags and sets the colour of a multi-area event.
-- The focus area pills (`components/page/events/focus-areas/FocusPills`) are the Focus area filter. They write `?focus=`; the chips leave focus out. Their choices and the rail's Focus area come from `focusEvents`: past events on a past Calendar month (`calPast`).
+- The focus area pills (`components/page/events/focus-areas/FocusPills`) are the Focus area filter. They write `?focus=`. From 1024px they sit in the one filter row (`all-events/FilterRow`, `bar`) with the location picker and More filters, and picks show as chips too; below it the two pill rows show and the chips leave focus and city out (LAB-3750). Their choices and the rail's Focus area come from `focusEvents`: past events on a past Calendar month (`calPast`).
 - The pills always show all four areas, with 0 for an area with no events (LAB-3550). Do not hide a pill by its count.
 - The toolbar and the pills stick together in `.controls` from 640px. On phones `.controls` is `display: contents`, and `.pinned` sticks the pills with the Filters bar. Sticky offsets use `--events-controls-height`, which the page measures. Do not add a fixed toolbar height.
 - Use `EventCover` (or `EventImage` with `cover`) for an event with no photo. Seed it with the event uid, so the art is stable.

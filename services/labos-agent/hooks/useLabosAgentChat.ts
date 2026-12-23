@@ -37,16 +37,17 @@ import {
   isDraftTargetSent,
   toIntroRequestBody,
 } from '../labos-agent.drafts';
-import { LABOS_AGENT_MENTION_TEXT, LABOS_AGENT_PANEL_CHAT_KEY } from '../constants';
+import { LABOS_AGENT_CANDIDATE_TEXT, LABOS_AGENT_MENTION_TEXT, LABOS_AGENT_PANEL_CHAT_KEY } from '../constants';
 import { isStalledAnswer, LabosAgentError } from '../labos-agent.errors';
 import { toChatMentions } from '../labos-agent.mentions';
 import { currentIntroDraft, openCards } from '../labos-agent.open-cards';
 import { savedThreadId as savedThreadIdOf } from '../labos-agent.thread-turns';
 import { distinctSourceCount } from '../labos-agent.sources';
 import { getLabosAgentHistoryClient } from '../labos-agent.history';
-import { cancelPanelLoad, clearPanelThreadId, loadPanelThread } from '../labos-agent.panel-thread';
+import { cancelPanelLoad, clearPanelThreadId, loadPanelThread, touchPanelChat } from '../labos-agent.panel-thread';
 import { dailyLimitText, isDailyLimit } from '../labos-agent.rate-limit';
 import { getLabosAgentClient, toChatContext } from '../labos-agent.service';
+import { abortChatStream, chatStreams } from '../labos-agent.streams';
 import { refreshLabosAgentHistory } from './useLabosAgentThreads';
 import { contextKey, useLabosAgentStore } from '../store';
 
@@ -56,15 +57,6 @@ const C5_UNKNOWN_DRAFT: ReadonlySet<string> = new Set(['THREAD_NOT_FOUND', 'DRAF
 export type { LabosAgentTurn, LabosAgentTurnStatus };
 
 const NO_TURNS: LabosAgentTurn[] = [];
-
-/** The open stream of each chat, by its store key. Module scope, so a stream outlives the panel and Stop still works. */
-const streams = new Map<string, AbortController>();
-
-/** Stops the open stream of a chat, if any (LAB-3469: before the panel chat of one member is dropped). */
-export function abortChatStream(key: string): void {
-  streams.get(key)?.abort();
-  streams.delete(key);
-}
 
 /**
  * LAB-3469: the panel has one chat across pages, so a waiting intro card for one target can meet an "Ask the agent"
@@ -105,6 +97,8 @@ export function errorText(code: LabosAgentChatErrorCode, retryAfterSeconds?: num
     case 'TEAM_NOT_FOUND':
     case 'JOB_NOT_FOUND':
       return PAGE_NOT_FOUND_TEXT;
+    case 'CANDIDATE_NOT_FOUND':
+      return LABOS_AGENT_CANDIDATE_TEXT.refused;
     case 'RATE_LIMITED':
       return retryAfterSeconds
         ? `You sent many messages. Try again in ${retryAfterSeconds} seconds.`
@@ -176,7 +170,10 @@ const isDraftEdited = (draft: LabosAgentDraft, text: string) => text.trim() !== 
 
 /** LAB-3457: how the AI agent chat page runs a chat. The panel passes none. */
 export interface LabosAgentChatOptions {
-  /** The page's own chat key. Default: the panel's one chat (`LABOS_AGENT_PANEL_CHAT_KEY`, LAB-3469). */
+  /**
+   * The page's own chat key. Default: the panel's one chat (`LABOS_AGENT_PANEL_CHAT_KEY`, LAB-3469). The panel passes
+   * one for a candidate (LAB-3783).
+   */
   key?: string;
   /** With `key`: the thread id of the chat, so C1 gets the page's thread. */
   threadId?: string;
@@ -197,6 +194,8 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
   const { threadId: ownThreadId, readsContext, surface = 'panel' } = options;
   const key = options.key ?? LABOS_AGENT_PANEL_CHAT_KEY;
   const isPanel = key === LABOS_AGENT_PANEL_CHAT_KEY;
+  /* LAB-3783: a chat about a candidate is never saved: no history, no saved draft, nothing to restore. */
+  const persist = context?.page !== 'candidate';
   const turns = useLabosAgentStore((s) => s.chats[key]?.turns ?? NO_TURNS);
   const { updateTurns, resetChat, markPageUnreadable, countSession, ensureChat, renewThread } = useLabosAgentStore(
     (s) => s.actions,
@@ -259,6 +258,8 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
       };
       updateTurns(key, (prev) => (replaceId ? prev.map((t) => (t.id === replaceId ? turn : t)) : [...prev, turn]));
       let threadId = useLabosAgentStore.getState().chats[key].threadId;
+      // LAB-3749: a message sent starts the panel's 30 minutes again. The thread is stored once a turn is saved in it.
+      if (isPanel) touchPanelChat(savedThreadIdOf(prevTurns));
       countSession('turnCount', 1, surface);
       onMessageSent(context, {
         messageLength: message.length,
@@ -269,7 +270,7 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
       });
 
       const controller = new AbortController();
-      streams.set(key, controller);
+      chatStreams.set(key, controller);
       const ask = (thread: string) =>
         getLabosAgentClient().chat(
           // S6-F14: `mentions` in the order of the chips, only when the member picked some.
@@ -283,7 +284,7 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
             context: chatContext,
             ...(mentions ? { mentions } : {}),
             ...(introDraft ? { introDraft } : {}),
-            persist: true,
+            persist,
             surface,
           },
           {
@@ -308,8 +309,15 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
         if (controller.signal.aborted) return;
         const stalled = isStalledAnswer(body.content);
         // LAB-3457: the backend saved the finished turn (stopped and failed turns are not saved).
-        patch(id, { ...body, status: stalled ? 'stalled' : 'done', endedAt: Date.now(), savedIn: threadId });
-        refreshLabosAgentHistory(queryClient, threadId);
+        patch(id, {
+          ...body,
+          status: stalled ? 'stalled' : 'done',
+          endedAt: Date.now(),
+          ...(persist ? { savedIn: threadId } : {}),
+        });
+        // LAB-3471 / LAB-3749: the saved chat is the member's stored one, and its 30 minutes start again.
+        if (isPanel) touchPanelChat(threadId);
+        if (persist) refreshLabosAgentHistory(queryClient, threadId);
         if (stalled) onAnswerFailed(context, { turnIndex, errorType: 'timeout', status: 200 });
         else {
           // V0-R4: the C1 counts when they come. Else the client counts the distinct sources and omits the rest.
@@ -375,13 +383,14 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
           status: e.status,
         });
       } finally {
-        if (streams.get(key) === controller) streams.delete(key);
+        if (chatStreams.get(key) === controller) chatStreams.delete(key);
       }
     },
     [
       context,
       key,
       isPanel,
+      persist,
       ownThreadId,
       readsContext,
       surface,
@@ -426,8 +435,8 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
   );
 
   const stop = useCallback(() => {
-    streams.get(key)?.abort();
-    streams.delete(key);
+    chatStreams.get(key)?.abort();
+    chatStreams.delete(key);
     updateTurns(key, (prev) =>
       prev.map((t) => (t.status === 'working' ? { ...t, status: 'stopped', endedAt: Date.now() } : t)),
     );
@@ -447,13 +456,16 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
     leaveChat();
     if (!isPanel) return;
     cancelPanelLoad();
+    // LAB-3749: the empty chat has no activity, so a reopen keeps it, whatever the other tab stored.
+    useLabosAgentStore.getState().actions.setPanelActiveAt(null);
     const uid = useCurrentUserStore.getState().currentUser?.uid;
     if (uid) clearPanelThreadId(uid);
   }, [leaveChat, isPanel]);
 
   /**
    * LAB-3472: a Recent chats row. The panel leaves its chat (as New chat does) and loads the saved thread as its one
-   * chat, the same way a reload restores it (`loadPanelThread`). The open thread itself does nothing.
+   * chat, the same way a reload restores it (`loadPanelThread`). The row of the open thread
+   * loads nothing; it only counts as activity (LAB-3749).
    */
   const openThread = useCallback(
     (threadId: string) => {
@@ -461,9 +473,12 @@ export function useLabosAgentChat(context: LabosAgentOpenContext | null, options
       const uid = useCurrentUserStore.getState().currentUser?.uid;
       if (!isPanel || !uid || panelOwner !== uid) return;
       const chat = chats[key];
-      if (chat?.threadId === threadId || (chat && savedThreadIdOf(chat.turns) === threadId)) return;
+      if (chat?.threadId === threadId || (chat && savedThreadIdOf(chat.turns) === threadId)) {
+        touchPanelChat(threadId);
+        return;
+      }
       leaveChat();
-      void loadPanelThread(threadId, uid, queryClient);
+      void loadPanelThread(threadId, uid, { queryClient });
     },
     [isPanel, key, leaveChat, queryClient],
   );

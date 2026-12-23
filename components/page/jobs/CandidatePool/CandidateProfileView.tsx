@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 
 import { useJobsAnalytics } from '@/analytics/jobs.analytics';
@@ -24,6 +24,9 @@ import { useReachOutToCandidate } from '@/services/jobs/hooks/useCandidatePool';
 import { useStoredCv } from '@/services/members/hooks/useStoredCv';
 import { formatRelativeDays } from '@/utils/jobs.utils';
 
+import { AskCandidateAgent } from './AskCandidateAgent';
+import { CandidateCvModal } from './CandidateCvModal';
+import { CvSummarySection } from './CvSummary';
 import { ReachOutModal } from './ReachOutModal';
 import s from './CandidateProfileView.module.scss';
 
@@ -42,15 +45,25 @@ export function CandidateProfileView({
   const prev = position > 0 ? shown[position - 1] : null;
   const next = position >= 0 && position < shown.length - 1 ? shown[position + 1] : null;
   const [reachOut, setReachOut] = useState(false);
+  const [cvOpen, setCvOpen] = useState(false);
+  // A new key drops the CV window with no fade, so it does not show over the agent panel that opens.
+  const [cvWindowKey, setCvWindowKey] = useState(0);
   const reachOutMutation = useReachOutToCandidate();
   const analytics = useJobsAnalytics();
 
   useEffect(() => {
-    analytics.onJobCandidatesPoolProfileOpened({ member_uid: candidate.uid });
     window.scrollTo(0, 0);
+  }, [candidate.uid]);
+
+  // Stepping in the CV window changes the profile under it, which nobody sees until the window closes.
+  const reportedUid = useRef<string | null>(null);
+  useEffect(() => {
+    if (cvOpen || reportedUid.current === candidate.uid) return;
+    reportedUid.current = candidate.uid;
+    analytics.onJobCandidatesPoolProfileOpened({ member_uid: candidate.uid });
     // `useJobsAnalytics` returns a new object each render. The event is once per person.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [candidate.uid]);
+  }, [candidate.uid, cvOpen]);
 
   const send = (_person: CandidatePoolItem, message: string) => {
     reachOutMutation.mutate(
@@ -96,6 +109,7 @@ export function CandidateProfileView({
           </span>
         </div>
         <div className={s.paneActions}>
+          <AskCandidateAgent candidate={candidate} entryPoint="candidate-page" />
           <Button style="fill" variant="primary" size="xs" className={s.reachOut} onClick={() => setReachOut(true)}>
             <EnvelopeIcon size={16} /> Reach out
           </Button>
@@ -106,7 +120,34 @@ export function CandidateProfileView({
         isLoggedIn
         officeHours={false}
         requestIntro={false}
-        section={<JobSearchSection candidate={candidate} />}
+        section={
+          <>
+            <JobSearchSection candidate={candidate} />
+            <CvSummarySection
+              candidate={candidate}
+              onOpenCv={() => {
+                analytics.onJobCandidatesPoolCvOpened({ member_uid: candidate.uid });
+                setCvOpen(true);
+              }}
+            />
+          </>
+        }
+      />
+      {/* Stepping in the window steps the page under it too, so closing it shows the person last read. */}
+      <CandidateCvModal
+        key={cvWindowKey}
+        people={shown.filter((item) => item.hasCv)}
+        openId={cvOpen ? candidate.uid : null}
+        onOpen={onOpen}
+        onClose={() => setCvOpen(false)}
+        onReachOut={() => {
+          setCvOpen(false);
+          setReachOut(true);
+        }}
+        onAskAgent={() => {
+          setCvOpen(false);
+          setCvWindowKey((key) => key + 1);
+        }}
       />
       <ReachOutModal
         candidate={reachOut ? candidate : null}

@@ -7,6 +7,7 @@ import { Metadata } from 'next';
 import { SOCIAL_IMAGE_URL } from '@/utils/constants';
 import { EmailPreferencesForm } from '@/components/page/email-preferences/components/EmailPreferencesForm';
 import { getMemberInfo } from '@/services/members.service';
+import { readCalendarNotifications } from '@/services/events/calendar-notifications.server';
 
 async function RecommendationsPage(props: { searchParams: Promise<any> }) {
   const searchParams = await props.searchParams;
@@ -23,6 +24,7 @@ async function RecommendationsPage(props: { searchParams: Promise<any> }) {
     memberInvestorSettingsResponse,
     demoDaySubscriptionResponse,
     memberInfo,
+    calendarNotifications,
   ] = await Promise.all([
     fetch(`${process.env.DIRECTORY_API_URL}/v1/notification/settings/${userInfo.uid}/forum`, {
       headers: {
@@ -49,6 +51,8 @@ async function RecommendationsPage(props: { searchParams: Promise<any> }) {
       },
     }),
     getMemberInfo(userInfo.uid, authToken),
+    // For the Event Calendars card (LAB-3751).
+    readCalendarNotifications(),
   ]);
 
   if (!settingResponse.ok) {
@@ -87,6 +91,7 @@ async function RecommendationsPage(props: { searchParams: Promise<any> }) {
                 demoDaySubscription,
                 memberInfo,
               }}
+              calendarNotifications={calendarNotifications}
             />
           </div>
         </div>

@@ -36,6 +36,7 @@ jest.mock('@/components/common/Markdown', () => ({
 
 import { AskAgentButton } from '@/components/core/labos-agent/AskAgentButton/AskAgentButton';
 import { LabosAgentRoot } from '@/components/core/labos-agent/LabosAgentRoot/LabosAgentRoot';
+import { isAnotherDialogOpen } from '@/components/page/jobs/CandidatesAnnouncement/openDialogs';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { useLabosAgentStore } from '@/services/labos-agent/store';
 import type { IUserInfo } from '@/types/shared.types';
@@ -72,6 +73,19 @@ describe('LAB-3298: agent panel and Ask a follow-up', () => {
     window.localStorage.clear();
     useLabosAgentStore.setState({ isOpen: false, context: null, chats: {} });
     useCurrentUserStore.setState({ currentUser: null, isHydrated: true });
+  });
+
+  it('marks the open panel as a dialog layer, so the Candidates launch modal waits for it (LAB-3729)', async () => {
+    window.localStorage.setItem('labos-agent', 'on');
+    signIn();
+    chat.mockResolvedValue(answer);
+    renderApp();
+
+    fireEvent.click(await screen.findByText('Ask a follow-up'));
+
+    // The panel is a complementary landmark with no dialog role, so this attribute is how the modal sees it.
+    expect(await screen.findByRole('complementary', { name: 'Agent' })).toHaveAttribute('data-dialog-layer');
+    expect(isAnotherDialogOpen()).toBe(true);
   });
 
   it("shows no button while the feature gate is off (localStorage['labos-agent'] = 'off')", async () => {

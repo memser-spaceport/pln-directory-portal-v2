@@ -62,6 +62,33 @@ describe('JobSearchStatusDetails', () => {
     expect(screen.getAllByRole('radio')).toHaveLength(3);
   });
 
+  /* LAB-3776: by who they are, not by whether Candidates lists them right now, or the line would change under someone
+     picking "Not looking". */
+  it.each(['actively-looking', 'not-looking', null])(
+    'tells a Job Aspirant (%s) about the Candidates page',
+    (status) => {
+      const member = { ...makeMember(status), rbac: { policies: [{ code: 'job_aspirant' }] } } as unknown as IMember;
+      render(<JobSearchStatusDetails member={member} />);
+
+      expect(
+        screen.getByText(
+          'Used to decide whether to show your profile to founders and hiring leads on the Candidates page.',
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/suggest you to hiring teams|current team/)).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ['another member', {}],
+    ['a job board sign-up without the policy, whom Candidates never lists', { signUpSource: 'job-board' }],
+  ])('tells %s about the email to hiring teams', (_name, over) => {
+    render(<JobSearchStatusDetails member={{ ...makeMember('actively-looking'), ...over } as IMember} />);
+
+    expect(screen.getByText('Used to decide whether we suggest you to hiring teams by email.')).toBeInTheDocument();
+    expect(screen.queryByText(/Candidates page|current team/)).not.toBeInTheDocument();
+  });
+
   it('renders the stored status as the checked option', () => {
     render(<JobSearchStatusDetails member={makeMember('open-to-right-role')} />);
 

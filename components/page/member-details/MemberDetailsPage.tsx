@@ -24,6 +24,7 @@ import { InvestorProfileDetails } from '@/components/page/member-details/Investo
 import { BackButton } from '@/components/ui/BackButton';
 import React, { useEffect } from 'react';
 import { BookWithOther } from '@/components/page/member-details/BookWithOther';
+import { SuggestedRail } from '@/components/common/profile/SuggestedRail';
 import { getMemberListForQuery } from '@/app/actions/members.actions';
 import qs from 'qs';
 import clsx from 'clsx';
@@ -61,9 +62,10 @@ import {
   useMemberProfileEvents,
 } from '@/components/page/member-details/MemberEventsSection';
 import type { MemberEvents } from '@/services/events/profile-events.service';
+import type { SuggestedItem } from '@/services/profile-suggestions/profile-suggestions.service';
 import { SHOW_EVENT_DRAWER } from '@/utils/event-drawer';
 import { OwnProfileContext } from '@/components/common/profile/SectionVisibility/OwnProfileContext';
-import { MEMBER_SECTION_VISIBILITY } from '@/components/page/member-details/constants/sectionVisibility';
+import { memberSectionVisibility } from '@/components/page/member-details/constants/sectionVisibility';
 
 /** The member as `getMember` returns it for a signed-out visitor, fetched by the server page (LAB-2922). */
 export type ServerMemberResult = Extract<Awaited<ReturnType<typeof getMember>>, { data: unknown }>;
@@ -74,9 +76,18 @@ interface MemberDetailsPageProps {
   serverMember?: ServerMemberResult;
   /** The member's past events as a signed-out visitor sees them, from the server (LAB-3217, design D5). */
   serverMemberEvents?: MemberEvents | null;
+  /** "Similar member profiles", from the server for every viewer (LAB-3731). Empty hides the card. */
+  suggestedMembers?: SuggestedItem[];
 }
 
-const MemberDetails = ({ memberId, serverMember, serverMemberEvents }: MemberDetailsPageProps) => {
+const NO_SUGGESTIONS: SuggestedItem[] = [];
+
+const MemberDetails = ({
+  memberId,
+  serverMember,
+  serverMemberEvents,
+  suggestedMembers = NO_SUGGESTIONS,
+}: MemberDetailsPageProps) => {
   const searchParams = useSearchParams();
   const goToLogin = useLoginRedirect();
 
@@ -156,7 +167,9 @@ const MemberDetails = ({ memberId, serverMember, serverMemberEvents }: MemberDet
      is built from claims the lock itself. See `SectionEditLock`. */
   const sectionEditLock = useSectionEditLockRegistry();
   const { visible: showTeamNews } = useMemberTeamNewsCard({ member, isLoggedIn, userInfo });
-  const showSidebar = showOtherConnectOptions || hasAffinityContent || (showTeamNews && !isBelowTabletLandscape);
+  const hasSuggestions = suggestedMembers.length > 0;
+  const showSidebar =
+    showOtherConnectOptions || hasAffinityContent || (showTeamNews && !isBelowTabletLandscape) || hasSuggestions;
   const status = member?.rbac?.status;
   const isNewInvestor = status === 'PENDING' && isOwner && isDemodaySignUpSource(member?.signUpSource);
 
@@ -212,6 +225,7 @@ const MemberDetails = ({ memberId, serverMember, serverMemberEvents }: MemberDet
     }
 
     const jobAspirant = isJobAspirantMember(member);
+    const sectionVisibility = memberSectionVisibility(member);
     const showInvestorProfile = shouldShowInvestorProfile({
       isOwner,
       isAdmin,
@@ -261,7 +275,7 @@ const MemberDetails = ({ memberId, serverMember, serverMemberEvents }: MemberDet
       </ProfileSection>
     ) : null;
     const cvSection = showCvSection ? (
-      <ProfileSection name={isOwner ? 'Your CV' : 'CV'} visibility={MEMBER_SECTION_VISIBILITY.cv}>
+      <ProfileSection name={isOwner ? 'Your CV' : 'CV'} visibility={sectionVisibility.cv}>
         <MemberCvSection member={member} isOwner={isOwner} />
       </ProfileSection>
     ) : null;
@@ -281,12 +295,12 @@ const MemberDetails = ({ memberId, serverMember, serverMemberEvents }: MemberDet
             isNewInvestor={isNewInvestor}
           />
         </ProfileSection>
-        <ProfileSection name="Profile Details" visibility={MEMBER_SECTION_VISIBILITY.profile}>
+        <ProfileSection name="Profile Details" visibility={sectionVisibility.profile}>
           <ProfileDetails userInfo={userInfo} member={member} isLoggedIn={isLoggedIn} />
         </ProfileSection>
         {cvAfterProfile && cvSection}
         {showInvestorProfile && (
-          <ProfileSection name="Investor Profile" visibility={MEMBER_SECTION_VISIBILITY.investorProfile}>
+          <ProfileSection name="Investor Profile" visibility={sectionVisibility.investorProfile}>
             <InvestorProfileDetails
               userInfo={userInfo}
               member={member}
@@ -322,16 +336,16 @@ const MemberDetails = ({ memberId, serverMember, serverMemberEvents }: MemberDet
         )}
         {/* Private to the member, so it is mounted only on their own profile —
             the API omits `jobSearchStatus` for every other viewer anyway, but
-            the pill inside promises "only visible to you" and that sentence has
-            to be true of the surface, not just of the payload. The card carries
-            the same check itself as a backstop.
+            the badge says who sees it, and that sentence has to be true of the
+            surface, not just of the payload. The card carries the same check
+            itself as a backstop.
 
             Sits directly above Experience, and deliberately OUTSIDE the
             `!isInvestorOnly` block below it: an investor-only member loses the
             Experience and Contributions sections, and their own job search
             status is not one of the things that should go with them. */}
         {isOwner && (
-          <ProfileSection name="Job Search Status" visibility={MEMBER_SECTION_VISIBILITY.jobSearchStatus}>
+          <ProfileSection name="Job Search Status" visibility={sectionVisibility.jobSearchStatus}>
             <JobSearchStatusDetails member={member} />
           </ProfileSection>
         )}
@@ -386,6 +400,13 @@ const MemberDetails = ({ memberId, serverMember, serverMemberEvents }: MemberDet
             <RepositoriesDetails userInfo={userInfo} member={member} isLoggedIn={isLoggedIn} />
           </ProfileSection>
         )}
+        {/* The phone copy of the rail's card. Both copies are in the server HTML and CSS shows one of them, so neither
+            width shifts after hydration. */}
+        {hasSuggestions && (
+          <ProfileSection name="Similar member profiles" className={styles.suggestionsMobile}>
+            <SuggestedRail kind="member" items={suggestedMembers} />
+          </ProfileSection>
+        )}
       </>
     );
   }
@@ -406,6 +427,7 @@ const MemberDetails = ({ memberId, serverMember, serverMemberEvents }: MemberDet
           <div
             className={clsx(styles.container, {
               [styles.singleColumn]: !showSidebar,
+              [styles.withSuggestions]: hasSuggestions,
             })}
           >
             <div className={styles.content}>
@@ -427,6 +449,7 @@ const MemberDetails = ({ memberId, serverMember, serverMemberEvents }: MemberDet
                 {!isBelowTabletLandscape && (
                   <TeamNewsDetails member={member} isLoggedIn={isLoggedIn} userInfo={userInfo} />
                 )}
+                <SuggestedRail kind="member" items={suggestedMembers} className={styles.suggestionsRail} />
                 {showOtherConnectOptions && <BookWithOther count={availableToConnectCount} member={member} />}
               </div>
             )}

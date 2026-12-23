@@ -16,7 +16,9 @@ import btn from '@/components/common/Button/Button.module.scss';
 import cv from '../profile-shared/StoredCv/CvPreviewModal.module.scss';
 import page from '../team-profile/TeamCandidatesPage.module.scss';
 
+import { AgentMark } from '../agent/AgentMark';
 import { candidateCvUrl } from './candidateCv';
+import { CvSummaryCard } from './CvSummary';
 import type { PoolCandidate } from './candidatePool';
 import s from './CandidatePoolPage.module.scss';
 
@@ -38,6 +40,7 @@ export function CandidateCvModal({
   onOpen,
   onClose,
   onReachOut,
+  onAskAgent,
 }: {
   /** The current list, filtered to people with a CV. */
   people: PoolCandidate[];
@@ -45,6 +48,8 @@ export function CandidateCvModal({
   onOpen: (id: string) => void;
   onClose: () => void;
   onReachOut: (c: PoolCandidate) => void;
+  /** Opens the candidate's page with the agent reading it (a dialog blocks the agent, so the CV closes). */
+  onAskAgent: (c: PoolCandidate) => void;
 }) {
   const position = people.findIndex((p) => p.id === openId);
   const c = position >= 0 ? people[position] : null;
@@ -102,10 +107,17 @@ export function CandidateCvModal({
                 {position + 1} of {people.length}
               </span>
             </div>
-            <Button style="border" variant="primary" size="s" onClick={() => onReachOut(c)}>
-              Reach out
-            </Button>
+            <div className={s.cvBarActions}>
+              <Button style="link" variant="primary" size="s" className={s.askAgent} onClick={() => onAskAgent(c)}>
+                <AgentMark size={16} />
+                Ask the agent
+              </Button>
+              <Button style="border" variant="primary" size="s" onClick={() => onReachOut(c)}>
+                Reach out
+              </Button>
+            </div>
           </div>
+          <CvSummaryCard key={c.id} candidate={c} className={s.cvSummary} />
           <div className={cv.page}>
             {url && (
               <CvPdfPage

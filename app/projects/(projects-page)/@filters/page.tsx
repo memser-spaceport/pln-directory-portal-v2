@@ -1,5 +1,9 @@
 import { getCookiesFromHeaders } from '@/utils/next-helpers';
-import { getProjectSelectOptions, getProjectsFiltersFromQuery } from '@/utils/projects.utils';
+import {
+  getProjectSelectOptions,
+  getProjectsFiltersFromQuery,
+  getProjectStatusFromQuery,
+} from '@/utils/projects.utils';
 import Error from '@/components/core/error';
 import FilterWrapper from '@/components/page/projects/filter-wrapper';
 import { getFocusAreas } from '@/services/common.service';
@@ -36,7 +40,10 @@ const getPageData = async (searchParams: any) => {
     const { userInfo, isLoggedIn } = await getCookiesFromHeaders();
     const filterFromQuery = getProjectsFiltersFromQuery(searchParams);
     const selectOpitons = getProjectSelectOptions(filterFromQuery);
-    const focusAreasResponse = await getFocusAreas('Project', searchParams);
+    const focusAreasResponse = await getFocusAreas('Project', {
+      ...searchParams,
+      status: getProjectStatusFromQuery(searchParams),
+    });
 
     if (focusAreasResponse?.error) {
       isError = true;

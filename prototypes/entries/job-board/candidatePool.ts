@@ -324,6 +324,7 @@ export const CANDIDATE_POOL: PoolCandidate[] = [
     joined: 15,
     lookingFor: 'Community and events for an open-source ecosystem',
     skills: ['Community', 'Events'],
+    bio: 'Freelance community manager for two open-source projects since 2023. I run meetups and contributor onboarding, and moderate Discord and the forum.',
     history: [],
   }),
   aspirant({

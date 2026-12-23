@@ -15,5 +15,16 @@
 
   @include media.tablet-landscape {
     flex-direction: row;
+    /* In a column narrowed by a rail the row is wider than the form. */
+    flex-wrap: wrap;
+
+    > :not(:last-child) {
+      flex: 1 1 288px;
+    }
+
+    /* "Present" belongs to End Date: alone on its line it stays on the right. */
+    > :last-child {
+      margin-left: auto;
+    }
   }
 }

@@ -95,6 +95,7 @@
   display: flex;
   flex-direction: column;
   margin-top: auto;
+  overflow-wrap: anywhere;
 }
 
 /* LAB-3471 / LAB-3472: a saved chat that loads, or did not load, where the chat will show. */
@@ -193,6 +194,14 @@
     flex-shrink: 0;
     color: var(--foreground-neutral-tertiary, #8897ae);
   }
+}
+
+/* LAB-3783: a chat about a candidate is not saved. */
+.notSaved {
+  margin: 12px 0 0;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .turnPair {
@@ -630,6 +639,11 @@ a.pageChipLabel {
 }
 
 /* No press here: tertiary ink, no hover (the label lineage). */
+/* LAB-3783: no ✕ on this chip, so the same padding on both sides. */
+.pageChipFixed.pageChipFixed {
+  padding-right: 8px;
+}
+
 .pageChipLocked.pageChipLocked {
   padding-right: 8px;
   color: var(--foreground-neutral-tertiary, #8897ae);

@@ -861,21 +861,27 @@ The View job button SHALL stay on the row when the owner menu is shown, on the J
 
 ### Requirement: Candidate pool
 
-A Directory Admin, or a current team lead of a PL Portfolio team, SHALL open the candidate pool at `/jobs/candidates`. Any other visitor SHALL leave the page without seeing pool data. A signed-out visitor SHALL go to sign-in. An ineligible signed-in member SHALL go to `/jobs`.
+A Directory Admin, or an approved member with the lead mark, or a founder or recruiting title, in a current role on a live PL Portfolio team SHALL open the candidate pool at `/jobs/candidates`. A recruiting title contains "recruit", "hiring" or "talent". A Job Aspirant SHALL NOT open the pool, also with the lead mark. A role on a deleted team SHALL NOT open it. A Directory Admin SHALL keep access in each of these cases.
+
+Any other visitor SHALL leave the page without seeing pool data. A signed-out visitor SHALL go to sign-in. An ineligible signed-in member SHALL go to `/jobs`.
 
 The Job Board nav item SHALL be a menu of Jobs and Candidates for a viewer who can open the pool, on desktop and on the mobile bar. Every other viewer SHALL keep a plain Job Board link. A PL Infra member who can open the pool SHALL find Jobs and Candidates in More.
 
-The pool SHALL list eligible Job Aspirants from `GET /v1/candidate-pool`. The default order SHALL be profile completeness, then joined date. The viewer SHALL also sort by newest. The rail SHALL offer search, the viewer's open roles, skills, job search status, and country. It SHALL NOT offer workplace type or relocation. A role filter SHALL match keywords in the profile and CV text. It SHALL NOT show a score.
+The pool SHALL list eligible Job Aspirants from `GET /v1/candidate-pool`. The default order SHALL be profile completeness, then joined date. The viewer SHALL also sort by newest. The rail SHALL offer search, the viewer's open roles, skills, job search status, CV, and country. It SHALL NOT offer workplace type or relocation. A role filter SHALL match keywords in the profile and CV text. It SHALL NOT show a score.
 
 Each row SHALL show the photo, name, job search status, role, company, years, location, up to three skills, joined date, CV or "No CV", and Reach out. The row SHALL NOT show what the person is looking for. An empty pool SHALL say "No candidates yet". A filter that matches nobody SHALL say "No candidates found" and offer to clear the filters.
 
-CV SHALL open the stored file for people who have one, and SHALL step through those people. Reach out SHALL send one message, of 1 to 1000 characters, and SHALL confirm with a toast. Opening a person SHALL show their member profile, job search status, and CV in place, and SHALL step through the current list. That profile SHALL NOT show Request an intro.
+CV SHALL open the stored file for people who have one, and SHALL step through those people. Reach out SHALL send one message, of 1 to 1000 characters, and SHALL confirm with a toast. A person's profile SHALL show their member profile, job search status, and CV, and SHALL step through the current list. That profile SHALL NOT show Request an intro.
 
-The announcement email link SHALL be `/jobs/candidates?utm_source=job_candidates_announcement_email&utm_medium=email`. The Job Board modal link, when that modal exists, SHALL be `/jobs/candidates?utm_source=job_candidates_announcement_modal&utm_medium=modal`. Optional `utm_campaign`, `utm_term`, and `utm_content` MAY also appear on those links.
+Pressing a row or the name SHALL open that person's profile in a new browser tab. Pressing a row while text is selected SHALL NOT open a tab. The name SHALL be a link to the profile. The profile address SHALL be `/jobs/candidates` with `open=<memberUid>` and the current search, filters and sort, and no UTM params. The list tab SHALL keep its address, scroll position, search, filters and sort. CV and Reach out on a row SHALL work in the list tab and SHALL NOT open a new tab. In the profile tab, "Back to candidates" SHALL show the list with the same search, filters and sort in that tab. A failed refresh of the access answer SHALL NOT close a list that is already open.
 
-Every landing on `/jobs/candidates` SHALL send `job-candidates-pool-landed` once, with `outcome` `allowed`, `sign_in_required`, or `access_denied`, plus `source` and the landing UTM values (`utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`; each `null` when absent). `source` SHALL be `email` when `utm_source` is `job_candidates_announcement_email` or `utm_medium` is `email`, `modal` when `utm_source` is `job_candidates_announcement_modal` or `utm_medium` is `modal`, and `organic` otherwise. A signed-out visitor SHALL send `sign_in_required` before the sign-in gate. A signed-in member who cannot open the pool SHALL send `access_denied` before the app sends them to `/jobs`. An eligible viewer SHALL send `allowed` when the pool shows.
+The announcement email link SHALL be `/jobs/candidates?utm_source=job_candidates_announcement_email&utm_medium=email`. The launch modal link SHALL be `/jobs/candidates?utm_source=job_candidates_announcement_modal&utm_medium=modal`. Optional `utm_campaign`, `utm_term`, and `utm_content` MAY also appear on those links.
+
+Every landing on `/jobs/candidates`, except a profile address with no UTM values that shows the profile, SHALL send `job-candidates-pool-landed` once, with `outcome` `allowed`, `sign_in_required`, or `access_denied`, plus `source` and the landing UTM values (`utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`; each `null` when absent). `source` SHALL be `email` when `utm_source` is `job_candidates_announcement_email` or `utm_medium` is `email`, `modal` when `utm_source` is `job_candidates_announcement_modal` or `utm_medium` is `modal`, and `organic` otherwise. A signed-out visitor SHALL send `sign_in_required` before the sign-in gate. A signed-in member who cannot open the pool SHALL send `access_denied` before the app sends them to `/jobs`. An eligible viewer SHALL send `allowed` when the pool shows.
 
 `job-candidates-pool-viewed` SHALL carry `candidate_count`, `source`, and the same landing UTM values. After that view is recorded, the page SHALL remove the UTM params from the URL and SHALL keep the other query fields. A later view in the same visit SHALL then count as `organic`. Sign-in SHALL keep the UTM params on the return URL, so the arrival after sign-in still carries the landing source.
+
+A profile address with no UTM values that shows the profile SHALL send neither `job-candidates-pool-landed` nor `job-candidates-pool-viewed`, also when the viewer goes back to the list in that tab. Showing a profile SHALL send `job-candidates-pool-profile-opened` once for that person.
 
 #### Scenario: An eligible lead opens the pool
 
@@ -884,9 +890,30 @@ Every landing on `/jobs/candidates` SHALL send `job-candidates-pool-landed` once
 - **THEN** the page lists eligible Job Aspirants
 - **AND** the Job Board menu shows Jobs and Candidates
 
+#### Scenario: A recruiter without the lead mark opens the pool
+
+- **GIVEN** a member with the title "Head of Talent" on a live PL Portfolio team, who is not a team lead and not a Job Aspirant
+- **WHEN** the member opens `/jobs/candidates`
+- **THEN** the page lists eligible Job Aspirants
+- **AND** the rail offers the open roles of that team
+- **AND** the Job Board menu shows Jobs and Candidates
+
+#### Scenario: A lead who cannot open the pool
+
+- **GIVEN** a team lead of a PL Portfolio team who is a Job Aspirant, or whose only PL Portfolio team is deleted, and who is not a Directory Admin
+- **WHEN** the member opens `/jobs/candidates`
+- **THEN** the app sends the member to `/jobs`
+- **AND** the Job Board nav item is a plain link
+
+#### Scenario: A Directory Admin who is a Job Aspirant
+
+- **GIVEN** a Directory Admin who is a Job Aspirant
+- **WHEN** the admin opens `/jobs/candidates`
+- **THEN** the page lists eligible Job Aspirants
+
 #### Scenario: A member who cannot open the pool
 
-- **GIVEN** a signed-in member who is not a Directory Admin and not a current PL Portfolio team lead
+- **GIVEN** a signed-in member for whom the backend answers `canAccess` `false`
 - **WHEN** the member opens `/jobs/candidates`
 - **THEN** the app sends the member to `/jobs`
 - **AND** the page does not render pool rows
@@ -911,3 +938,389 @@ Every landing on `/jobs/candidates` SHALL send `job-candidates-pool-landed` once
 - **GIVEN** an eligible lead who already opened the pool from the announcement email
 - **WHEN** the lead opens `/jobs/candidates` again in the same visit
 - **THEN** `job-candidates-pool-viewed` carries `source` `organic` and `null` UTM values
+
+#### Scenario: Open a person from the list
+
+- **GIVEN** an eligible lead on `/jobs/candidates?q=rust&sort=newest`
+- **WHEN** the lead presses a row or a name
+- **THEN** a new tab opens `/jobs/candidates?q=rust&sort=newest&open=<memberUid>` with that person's profile
+- **AND** previous and next step through the same list
+- **AND** the list tab keeps its address and scroll position
+- **AND** the new tab sends `job-candidates-pool-profile-opened` once, and no `job-candidates-pool-landed` or `job-candidates-pool-viewed`
+
+#### Scenario: A signed-out visitor opens a profile address
+
+- **GIVEN** a signed-out visitor
+- **WHEN** the visitor opens `/jobs/candidates?q=rust&open=<memberUid>`
+- **THEN** the app sends the visitor to sign-in with a return URL that keeps `q` and `open`
+
+#### Scenario: Access refresh fails while the list is open
+
+- **GIVEN** an eligible lead with the list open
+- **WHEN** a later `GET /v1/candidate-pool/access` fails
+- **THEN** the list stays open
+
+### Requirement: Candidate pool CV filter
+
+The rail SHALL have a "CV" section with the options "With CV" and "No CV", on desktop and in the mobile filter sheet. The section SHALL come after the open roles and before Skills. "With CV" SHALL keep the people who have a stored CV, and "No CV" the people who do not. With both options picked, or neither, the filter SHALL keep everybody. It SHALL combine with search, the other filters and the sort.
+
+Each option SHALL show how many people in the whole pool it covers, as the other sections do. The `cv` query field SHALL hold the picked options (`yes`, `no`, or both), so a reload or a shared link keeps them. Each picked option SHALL show as an applied filter that removes it, and Clear all SHALL clear them. The number of candidates in the heading, the list and the empty state SHALL follow the filter.
+
+#### Scenario: Only people with a CV
+
+- **GIVEN** an eligible viewer on `/jobs/candidates`
+- **WHEN** the viewer picks "With CV"
+- **THEN** the list and its count show only the people who have a CV
+- **AND** the address has `cv=yes`
+- **AND** the applied filters show "With CV"
+
+#### Scenario: Both options
+
+- **WHEN** the viewer picks "With CV" and "No CV"
+- **THEN** the list shows everybody the other filters keep
+
+#### Scenario: Nobody matches
+
+- **GIVEN** a search that only people with a CV match
+- **WHEN** the viewer picks "No CV"
+- **THEN** the page says "No candidates found" and offers to clear the filters
+
+### Requirement: Candidate pool AI summary on the list
+
+When a person in `GET /v1/candidate-pool` has an `aiSummary`, their row SHALL show its `brief` under the role line, on at most two lines, with no label or icon. Without one, the row SHALL show nothing in its place. A missing or unreadable `aiSummary` SHALL count as no summary and SHALL NOT fail the list. When at least one listed person has a summary, one line above the rows SHALL read "Summaries are written by AI from CVs and bios."
+
+#### Scenario: Some people have a summary
+
+- **GIVEN** a list where one person has a summary from the CV, one from the bio, and one has none
+- **WHEN** the viewer opens `/jobs/candidates`
+- **THEN** the first two rows show their sentence and the third shows none
+- **AND** the line about AI shows once above the rows
+
+#### Scenario: Nobody listed has a summary
+
+- **WHEN** no person in the current list has a summary
+- **THEN** the line about AI does not show
+
+### Requirement: Candidate pool AI summary of the CV
+
+For a summary with `source` `cv` that has points, the person's profile SHALL show a section "AI summary of the CV" after Job search, with the line "Key skills and experience, written by AI from the CV", the points, and a "Read the full CV" button when the person has a CV. The CV window SHALL show the same title and points above the document, in the part that scrolls, so they scroll away with it. Stepping to another person SHALL start that part at the top. A summary with `source` `profile` SHALL show on the row only.
+
+"Read the full CV" SHALL open the CV window over the profile and SHALL send `job-candidates-pool-cv-opened`. Stepping in that window SHALL also step the profile under it, and SHALL NOT send `job-candidates-pool-profile-opened` while the window is open. Closing the window on another person SHALL send it once for that person. Reach out in that window SHALL close it and open the message form for the same person.
+
+#### Scenario: Read the CV from the profile
+
+- **GIVEN** the profile of a person with a summary from the CV
+- **WHEN** the viewer presses "Read the full CV"
+- **THEN** the CV window opens on that person, with the summary above the document
+
+#### Scenario: Step through CVs over the profile
+
+- **GIVEN** the CV window open over Ada's profile
+- **WHEN** the viewer steps to Bob, then to Cleo, and closes the window
+- **THEN** the page shows Cleo's profile
+- **AND** `job-candidates-pool-profile-opened` is sent for Cleo and not for Bob
+
+#### Scenario: A summary from the bio
+
+- **GIVEN** the profile of a person whose summary comes from the bio
+- **THEN** the profile has no AI summary section
+
+### Requirement: Ask the agent about a candidate
+
+A person's profile and the CV window SHALL show "Ask the agent" before the other actions (LAB-3783) only when all three hold: `GET /v1/candidate-pool/access` answers `canAccess`, the viewer has the LabOS agent, and the person's `agentAvailable` in `GET /v1/candidate-pool` is `true`. A missing or unreadable `agentAvailable` SHALL count as no, and SHALL NOT fail the list.
+
+A press SHALL open the agent on that person (`openspec/specs/labos-agent/spec.md`, "A candidate has a chat of their own"). In the CV window it SHALL close the window first. From the list, it SHALL also open that person's profile in the same tab.
+
+#### Scenario: Not available for this person
+
+- **GIVEN** an eligible viewer with the agent
+- **WHEN** the person has `agentAvailable` `false`
+- **THEN** the profile and the CV window show no "Ask the agent"
+
+#### Scenario: From the CV window on the list
+
+- **WHEN** the viewer presses "Ask the agent" in Ada's CV window
+- **THEN** the window closes, Ada's profile shows, and the agent opens with "Ask me about Ada"
+
+### Requirement: Candidate pool access answer
+
+The backend decides who can open the candidate pool. The app SHALL use only `canAccess` from `GET /v1/candidate-pool/access`, and SHALL NOT check the lead mark or the title itself. `leadTeams` in the response holds the teams whose open roles the viewer can filter by, also when the viewer qualifies by title.
+
+#### Scenario: Access without a lead mark
+
+- **GIVEN** a member with no lead mark for whom the backend answers `canAccess` `true`
+- **WHEN** the member opens `/jobs/candidates`
+- **THEN** the pool shows
+
+### Requirement: The profile step tells a listed Job Aspirant who sees their profile
+
+The profile step of the job board (step 2 of the apply flow, and the profile drawer the board's banner opens) SHALL open with the heading "Review your profile" for a Job Aspirant, a member who has the `job_aspirant` policy. Under the heading, the step SHALL show this text to a Job Aspirant whom the Candidates page lists: "Founders, team leads and recruiters see your profile among others on the Candidates page. We use AI to match you to their open roles. Add more details to jump higher on the list of qualified candidates."
+
+The page lists a Job Aspirant who is not rejected and whose job search status is not "Not looking". A Job Aspirant awaiting approval is listed. A Job Aspirant who is not listed SHALL see the heading without the text. Everybody else SHALL see neither. The step SHALL NOT preview the member's row on the Candidates page.
+
+#### Scenario: Job Aspirant awaiting approval
+
+- **GIVEN** a Job Aspirant whose account is not approved yet
+- **WHEN** the profile step opens
+- **THEN** the step starts with "Review your profile" and the text under it
+
+#### Scenario: Not a Job Aspirant
+
+- **GIVEN** a member without the `job_aspirant` policy
+- **WHEN** the profile step opens
+- **THEN** neither the heading nor the text shows
+
+#### Scenario: Not listed
+
+- **GIVEN** a Job Aspirant who is rejected, or whose job search status is "Not looking"
+- **WHEN** the profile step opens
+- **THEN** the heading shows without the text
+
+### Requirement: The profile step starts from the CV for a Job Aspirant
+
+For a Job Aspirant, listed on the Candidates page or not, the profile step SHALL show the CV card first, then the name and role card, then the contact details. The step SHALL keep "Loading profile…" until the requests for the stored CV and the experience have ended, so no card moves down after it shows. When one of them fails, the step SHALL show the cards. After that, the step SHALL NOT go back to "Loading profile…".
+
+The CV card's title SHALL be "Your CV", with "(Optional)" while it offers the first upload and without it while a stored CV is being replaced. While the CV card offers the first upload, the line "or fill it in yourself" SHALL stand between it and the name and role card. The line SHALL NOT show when a CV is stored, while a stored CV is being replaced, or while the details read from a CV are under review.
+
+For every other member, the name and role card SHALL come before the CV card, without the line. The upload card's title SHALL be "Upload your CV (Optional)", and the cards SHALL NOT wait for the stored CV or the experience.
+
+#### Scenario: Job Aspirant without a CV or work history
+
+- **GIVEN** a Job Aspirant with no stored CV and no experience
+- **WHEN** the profile step opens
+- **THEN** the cards read: the CV upload, "or fill it in yourself", the name and role card, the contact details
+
+#### Scenario: The stored CV is slow or fails
+
+- **GIVEN** a Job Aspirant whose profile is loaded and whose stored CV request is still running
+- **WHEN** the profile step opens
+- **THEN** the step shows "Loading profile…" and no cards
+- **AND** when the request ends, also with an error, all the cards show at once
+
+#### Scenario: Job Aspirant with a stored CV
+
+- **GIVEN** a Job Aspirant with a stored CV
+- **WHEN** the profile step opens
+- **THEN** the "Your CV" card stands above the name and role card, with no line between them
+
+#### Scenario: Member
+
+- **GIVEN** a member without the `job_aspirant` policy, with no stored CV and no experience
+- **WHEN** the profile step opens
+- **THEN** the name and role card comes first and the CV upload second
+
+### Requirement: The CV card stays until the member is done with it
+
+In the profile step, the card that reads and reviews a CV SHALL stay on screen from the moment a file is read until the member saves the review, cancels the read or the review, leaves a failed read, or chooses to add the details by hand. A new answer about the stored CV or the experience SHALL NOT close it. After that the step SHALL show the stored CV again when there is one, without a reopen of the step. A file SHALL be read again only when the member presses "Try again" after a failed read.
+
+#### Scenario: A saved Replace
+
+- **GIVEN** a member with a stored CV who pressed Replace and picked a file
+- **WHEN** the member saves the review
+- **THEN** the card with the stored CV shows again in the same place
+
+#### Scenario: Cancel while a replacement is read
+
+- **GIVEN** a member with a stored CV whose replacement file is being read
+- **WHEN** they press Cancel
+- **THEN** the card with the stored CV shows again and the file is not uploaded a second time
+
+#### Scenario: The stored CV request answers late
+
+- **GIVEN** the stored CV request failed and the member has a CV review open
+- **WHEN** the request is sent again and answers
+- **THEN** the review stays open with its choices
+
+### Requirement: The board tells a listed Job Aspirant about the Candidates page
+
+The banner slot of `/jobs` SHALL show one banner, "Teams can find you on Candidates", to a Job Aspirant whom the Candidates page lists, also when their profile is full. Its text SHALL read: "Founders, team leads and recruiters see your profile among others on the Candidates page. We use AI to match you to their open roles. Add more details to jump higher on the list of qualified candidates." Its button SHALL open the profile drawer. The button SHALL read "Add your CV" without a stored CV, "Keep your profile up to date" with one, and "Update profile" when the stored CV request failed. The banner SHALL wait for that request. A Job Aspirant who is not listed SHALL keep the banner "The more complete your profile, the better teams can find you." until every section has a value, and a rejected one SHALL see no banner.
+
+#### Scenario: Listed, without a CV
+
+- **GIVEN** a listed Job Aspirant with no stored CV
+- **WHEN** they open `/jobs`
+- **THEN** the slot holds one banner, with the button "Add your CV"
+
+#### Scenario: Not looking
+
+- **GIVEN** a Job Aspirant whose job search status is "Not looking"
+- **WHEN** they open `/jobs`
+- **THEN** no text says that teams see them on the Candidates page
+
+### Requirement: The profile visibility modal shows once
+
+The app SHALL show the modal "How teams find your profile" once to a Job Aspirant whom the Candidates page lists and whose `profile_visibility_announcement` UI flag is not set. It SHALL show when the apply flow closes after they signed up on this visit, on any page with that flow, and otherwise on their first visit to `/jobs`. It SHALL follow the rules of the Candidates launch modal for other dialogs, focus and reduced motion, and SHALL also wait while the apply flow or the profile drawer is open.
+
+Not now, the ✕, Escape and a click on the backdrop SHALL close it and set the flag once. The other button SHALL do the same and open the profile drawer. The labels SHALL follow the banner's; the second step SHALL read "Add your CV" only when the member has no stored CV, and "Add more details" otherwise. The modal SHALL NOT mention an AI summary while summaries are not on for everyone.
+
+#### Scenario: Right after sign-up
+
+- **GIVEN** a Job Aspirant who signed up from a role and came back to its apply flow
+- **WHEN** they close the flow
+- **THEN** the modal shows
+
+#### Scenario: First visit to the board
+
+- **GIVEN** a listed Job Aspirant who has not seen the modal
+- **WHEN** they open `/jobs`
+- **THEN** the modal shows
+
+#### Scenario: Seen
+
+- **GIVEN** the modal is open
+- **WHEN** they close it in any way
+- **THEN** the flag is saved and the modal never shows again to this member
+
+### Requirement: One announcement per visit
+
+A member who is due both the Candidates launch modal and the profile visibility modal SHALL see at most one of them per page load. The other SHALL stay unseen and show on a later visit.
+
+#### Scenario: Due both
+
+- **GIVEN** a member who is due both modals
+- **WHEN** they open `/jobs` and close the modal that shows
+- **THEN** the other modal does not show until a later page load
+
+### Requirement: Candidates launch modal audience
+
+The app SHALL show the Candidates launch modal once to a signed-in member whose `candidates_announcement` UI flag is not set and for whom `GET /v1/candidate-pool/announcement` answers `{ "show": true }`. The app SHALL send that request only while the flag is not set. It SHALL never send it, or show the modal, for a signed-out visitor.
+
+#### Scenario: A member in the audience
+
+- **GIVEN** a signed-in member in the launch audience who has not seen the modal
+- **WHEN** the member opens a Directory page
+- **THEN** the modal "Find candidates for your roles" shows
+
+#### Scenario: Seen on another device
+
+- **GIVEN** a member whose `candidates_announcement` flag is set
+- **WHEN** the member opens a Directory page on any device
+- **THEN** the modal does not show
+- **AND** the app does not ask the announcement endpoint
+
+#### Scenario: Outside the audience
+
+- **GIVEN** a signed-in member for whom the endpoint answers `{ "show": false }`
+- **WHEN** the member opens a Directory page
+- **THEN** the modal does not show
+- **AND** the app does not set the flag
+
+#### Scenario: Signed out
+
+- **GIVEN** a signed-out visitor
+- **WHEN** the visitor opens a Directory page
+- **THEN** the modal does not show
+- **AND** the app does not ask the announcement endpoint
+
+### Requirement: Candidates launch modal members
+
+The backend decides the launch audience. It SHALL be the approved members with the lead mark, or a founder or recruiting title, in a current role on a live PL Portfolio team. A Job Aspirant SHALL NOT be in it. A Directory Admin SHALL be in it only with such a role.
+
+#### Scenario: A Directory Admin without such a role
+
+- **GIVEN** a Directory Admin with no role on a PL Portfolio team
+- **WHEN** the admin opens a Directory page
+- **THEN** the modal does not show
+- **AND** the admin can still open `/jobs/candidates`
+
+### Requirement: Candidates launch modal read failure
+
+When the announcement endpoint fails, or does not answer in 5 seconds, the app SHALL show no modal and no toast, SHALL NOT sign the member out or reload the page, and SHALL ask again only on the next page load: after the member leaves the site and comes back, not on a move between pages inside the app.
+
+#### Scenario: The endpoint answers an error
+
+- **GIVEN** a signed-in member who has not seen the modal
+- **WHEN** the endpoint answers 401, 404 or 500
+- **THEN** the page stays as it is, with no modal and no toast
+- **AND** the member stays signed in
+
+#### Scenario: Leaving and coming back
+
+- **GIVEN** the read failed on this page load
+- **WHEN** the member leaves the site and opens a Directory page again, and the endpoint now answers `{ "show": true }`
+- **THEN** the app asks again and the modal shows
+
+### Requirement: Candidates launch modal counts as seen
+
+Not now, the ✕, Escape and a click on the backdrop SHALL close the modal and set `candidates_announcement` once through `PATCH /v1/members/:uid/ui-flags`. Browse candidates SHALL do the same and open `/jobs/candidates?utm_source=job_candidates_announcement_modal&utm_medium=modal`. The modal SHALL NOT count as seen until the member closes it, and SHALL stay open on a client navigation.
+
+#### Scenario: Not now
+
+- **GIVEN** the modal is open
+- **WHEN** the member presses Not now
+- **THEN** the modal closes and the flag is saved
+- **AND** the modal never shows again to this member
+
+#### Scenario: Browse candidates
+
+- **GIVEN** the modal is open
+- **WHEN** the member presses Browse candidates
+- **THEN** the flag is saved
+- **AND** the app opens `/jobs/candidates` with the modal's UTM params
+
+#### Scenario: A double click
+
+- **GIVEN** the modal is open
+- **WHEN** the member double-clicks a button
+- **THEN** the app saves the flag once and navigates at most once
+
+### Requirement: Candidates launch modal on the Candidates page
+
+`/jobs/candidates` SHALL NOT show the modal. When a member in the launch audience opens that page by any way, the app SHALL set `candidates_announcement` once. It SHALL NOT set the flag for a member outside the audience.
+
+#### Scenario: Arrival from the email
+
+- **GIVEN** a member in the audience who has not seen the modal
+- **WHEN** the member opens `/jobs/candidates` from the announcement email
+- **THEN** the modal does not show there
+- **AND** the flag is saved, so it does not show later
+
+### Requirement: Candidates launch modal and other dialogs
+
+The modal SHALL wait while another dialog or drawer is open, or while the address holds a link that opens one, and SHALL show after it closes. The links it waits for are `?news`, `?post`, `?event`, `?job`, `?applyTo`, `?interestIn`, `?submit`, `?dialog`, `?agent`, `?itemId`, `?showmodal`, the MCP connections drawer (`?request`, `?connection`), and these with one value: `?edit=criteria` (Edit criteria), `?settings=deployment` (an AI app's Deployment settings). Other values of `edit`, `topics` and `settings` open no dialog and do not make it wait. If another dialog opens over it, the modal SHALL step aside without counting as seen, and SHALL return after that dialog closes. The page SHALL scroll again once every dialog is closed, in any order.
+
+#### Scenario: A shared news story
+
+- **GIVEN** a member in the audience opens a link to a news story
+- **WHEN** the story opens
+- **THEN** the modal does not show over it
+- **AND** the modal shows after the member closes the story
+
+#### Scenario: A link to Edit criteria
+
+- **GIVEN** a member in the audience opens `/teams/<id>/applicants?edit=criteria`
+- **WHEN** the page loads
+- **THEN** the modal does not show over Edit criteria
+- **AND** it shows after the member closes it
+
+#### Scenario: A filter that is not a dialog
+
+- **GIVEN** a member in the audience opens a page with `?topics=ai`
+- **WHEN** the page loads
+- **THEN** the modal shows
+
+### Requirement: Candidates launch modal copy
+
+The Candidates launch modal paragraph SHALL read: "The Job Board has a new Candidates page. It lists job seekers from outside the PL network. Each person created a job profile and is open to hearing from network teams. You can filter by your open roles, read their CVs and reach out with one message."
+
+#### Scenario: The modal shows
+
+- **GIVEN** the Candidates launch modal is open
+- **THEN** its paragraph reads exactly as above
+
+### Requirement: Candidates launch modal placement
+
+The modal SHALL NOT show in the events embed, on the sign-in page for other apps, on pages without the site chrome, or on a full-page AI app (`/apps/<app>` with "hide top navigation"), where the site header is left out too. Focus SHALL move into the modal when it opens, on no button, and back when it closes. With reduced motion, the modal SHALL open and close with no animation.
+
+#### Scenario: A member is typing
+
+- **GIVEN** a member in the audience types in a field when the modal opens
+- **WHEN** the member presses Enter or Space
+- **THEN** no button of the modal is pressed
+- **AND** focus returns to the field after the modal closes
+
+#### Scenario: A full-page AI app
+
+- **GIVEN** a member in the audience opens an AI app that hides the top navigation
+- **WHEN** the app shows
+- **THEN** the modal does not show

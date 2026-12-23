@@ -102,9 +102,12 @@ import { MobileFilterWrapper } from '@/components/common/filters/MobileFilterWra
 import DashboardPagesLayout from '@/components/core/dashboard-pages-layout/DashboardPagesLayout';
 import FilterCount from '@/components/ui/filter-count';
 import { SortDropdown } from '@/components/common/filters/SortDropdown';
+import sortMenu from '@/components/common/filters/SortDropdown/SortDropdown.module.scss';
+import { Menu } from '@base-ui-components/react/menu';
 // The product's "Live" status pill (AI Apps deploy logs), reused for events under way.
 import logs from '@/components/page/ai-apps/AiAppsPage/components/DeploymentLogsModal/DeploymentLogsModal.module.scss';
-import { ArrowBackIcon, ArrowUpRightIcon, CheckIcon, CloseIcon, GlobeIcon, LockIcon } from '@/components/icons';
+import { ArrowBackIcon, ArrowUpRightIcon, CheckIcon, CloseIcon, GlobeIcon, LockIcon, SearchIcon } from '@/components/icons';
+import searchField from '@/components/page/members/MembersFilter/FilterSearch/FilterSearch.module.scss';
 import { memberAvatar } from '../events-shared/memberAvatar';
 import { resolveHost } from '../event-drawer-redesign/hostDirectory';
 
@@ -165,6 +168,7 @@ import { ShareViewMenu } from './ShareViewMenu';
 import { MoreViewsMenu } from './MoreViewsMenu';
 import { MySubmissions } from './MySubmissions';
 import { BrowseFollows } from './BrowseFollows';
+import { flyToYourCalendars } from './followFlight';
 import {
   CURATED_SEED,
   FOCUS_DESCRIPTIONS,
@@ -215,7 +219,10 @@ const FOLLOWED_SEED: FollowView[] = [
   { focus: ['AI & Robotics'], city: [] },
   { focus: [], city: ['Berlin'] },
 ];
-const FOLLOWED_CURATED_SEED = ['founders'];
+/* Curated calendars hidden for now (2026-12-22, Polina: "Hide Curated now"). Flip to true to bring back the
+   Calendars page's Curated section and the seeded Founders & investors subscription. */
+const SHOW_CURATED = false;
+const FOLLOWED_CURATED_SEED = SHOW_CURATED ? ['founders'] : [];
 
 const SUBMIT_HREF = getSubmitEventUrl('https://irl.os.pl.xyz/events');
 
@@ -299,8 +306,17 @@ export default function EventsPageRedesignPrototype() {
   // Where the bar's past goes (2026-12-08). Default since the user picked it: the mock as drawn,
   // unfolded above a Today rule on Live & upcoming. `?pastDoor=tab` keeps the Past-tab door to compare.
   const pastAboveToday = searchParams.get('pastDoor') !== 'tab';
-  // Review: the head's ground (2026-12-08). `?head=white`: title, toolbar and pill rows on white.
-  const headWhite = searchParams.get('head') === 'white';
+  // Review: the head's ground (2026-12-08). White by default since 2026-12-22 (Polina, "add white header");
+  // `?head=grey` puts the title, toolbar and pill rows back on the page's grey.
+  const headWhite = searchParams.get('head') !== 'grey';
+  /* 2026-12-22, "suggest how to improve those filters using mobbin" → "lets try": the calm bar.
+     Page actions leave the filters (Circle, TravelPerk, Luma put "New event" by the title): Share goes
+     to the header, Submit stays sticky but alone opposite the tabs (the 12-08 rule that it never scrolls
+     away), with the labelled view switch beside it. Filters are one row in decision order: place, topic,
+     then More filters at its end. No "All focus areas" pill: nothing picked means all, a
+     picked area wears its own colour, and the applied-filters row's Clear all undoes a pick (Meetup's Reset).
+     `?bar=current` keeps the bar as it was to compare. */
+  const calmBar = searchParams.get('bar') !== 'current';
 
   /* The sticky head (2026-12-08, "focus area tabs and location tabs should also be sticky"): the
      toolbar, the phone filter bar and both pill rows stick as one block. Its height changes (rows
@@ -458,6 +474,61 @@ export default function EventsPageRedesignPrototype() {
   // Create a calendar: open with the filters it starts from; `curated` is an admin's New calendar.
   const [creating, setCreating] = useState<{ initial: CalendarFilters; curated: boolean } | null>(null);
   const [followToast, setFollowToast] = useState<string | null>(null);
+  /* Just followed (2026-12-21, "it's not obvious what happens when you follow a calendar, you can't
+     notice something changed in the right sidebar, especially on mobile"). The new row in Your
+     calendars animates in (SidePlaces `justAdded`), and the toast gets Show, which scrolls to the card
+     and plays it again: on phones the card sits above the list, usually off screen. */
+  const [justAdded, setJustAdded] = useState<{ key: string; n: number; landed?: boolean } | null>(null);
+  const justAddedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastAddedKey = useRef<string | null>(null);
+  const markAdded = (key: string, landed = false) => {
+    lastAddedKey.current = key;
+    setJustAdded({ key, n: Date.now(), landed });
+    if (justAddedTimer.current) clearTimeout(justAddedTimer.current);
+    justAddedTimer.current = setTimeout(() => setJustAdded(null), 2600);
+  };
+  /* "Make an animation where selected calendar is going to the list of all, like dropping there"
+     (2026-12-21): the follow flies from the pressed control into its row (followFlight.ts). The
+     press is read off the last pointerdown, so every Follow (headers, the modal's Save) can fly
+     without each passing its own element. A keyboard follow has no pointer box: it lands in place. */
+  const lastPress = useRef<{ rect: DOMRect; at: number } | null>(null);
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      const el = (e.target as Element | null)?.closest('button, a');
+      if (el) lastPress.current = { rect: el.getBoundingClientRect(), at: Date.now() };
+    };
+    window.addEventListener('pointerdown', onDown, true);
+    return () => window.removeEventListener('pointerdown', onDown, true);
+  }, []);
+  const [incoming, setIncoming] = useState<string | null>(null);
+  const launchFollow = (key: string, label: string, focus: string[], hasCity: boolean) => {
+    const press = lastPress.current && Date.now() - lastPress.current.at < 1500 ? lastPress.current.rect : null;
+    lastPress.current = null;
+    if (press) setIncoming(key);
+    flyToYourCalendars({
+      from: press,
+      key,
+      label,
+      dots: focus.map((a) => FOCUS_COLORS[a]).filter(Boolean),
+      city: hasCity,
+      onLand: (flew) => {
+        setIncoming(null);
+        markAdded(key, flew);
+      },
+    });
+  };
+  const showYourCalendars = () => {
+    // The pane renders twice (side column, and inline above the list below 1200px): pick the visible one.
+    const card = Array.from(document.querySelectorAll<HTMLElement>('[data-your-calendars]')).find(
+      (el) => el.offsetParent !== null,
+    );
+    if (!card) return;
+    setFollowToast(null);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    // Replay once the scroll has landed, so the change is seen, not missed mid-scroll.
+    setTimeout(() => lastAddedKey.current && markAdded(lastAddedKey.current), reduce ? 0 : 450);
+  };
   const isFollowed = (v: FollowView) => followed.some((f) => viewKey(f) === viewKey(v));
   const toggleFollow = (v: FollowView) => {
     const next = isFollowed(v)
@@ -466,6 +537,7 @@ export default function EventsPageRedesignPrototype() {
     if (!isFollowed(v)) {
       setFollowToast(followLabel(v));
       setTimeout(() => setFollowToast(null), 5000);
+      launchFollow(viewKey(v), followShortLabel(v), v.focus, v.city.length > 0);
     }
     setFollowed(next);
     // Unfollowing the last thing leaves the Following pill with nothing behind it.
@@ -477,6 +549,7 @@ export default function EventsPageRedesignPrototype() {
     if (c && !isCuratedFollowed(id)) {
       setFollowToast(c.name);
       setTimeout(() => setFollowToast(null), 5000);
+      launchFollow(`cal:${id}`, c.name, c.filters.focus, c.filters.city.length > 0);
     }
     setFollowedCurated((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
   };
@@ -493,6 +566,7 @@ export default function EventsPageRedesignPrototype() {
     setCreating(null);
     setFollowToast(cal.name);
     setTimeout(() => setFollowToast(null), 5000);
+    launchFollow(`cal:${id}`, cal.name, cal.filters.focus, cal.filters.city.length > 0);
   };
   /** The filters the page shows right now, as a calendar's starting point ("Save as calendar"). */
   const currentCalendarFilters = (): CalendarFilters => ({
@@ -565,9 +639,11 @@ export default function EventsPageRedesignPrototype() {
   if (!today) return <div className={s.mountShell} />;
 
   // My Submissions (2026-12-08): production's /events/mine, as a page of this prototype.
+  // Show only where the page has Your calendars: the List view, not a calendar's page or Calendars.
+  const calendarsCardOnPage = view === 'list' && !embed && !searchParams.get('page');
   const followToastEl = followToast && !notice && (
-    <FollowToast>
-      You&apos;re following <strong>{followToast}</strong>. We&apos;ll tell you when a new event matches.
+    <FollowToast action={calendarsCardOnPage ? { label: 'Show', onClick: showYourCalendars } : undefined}>
+      You&apos;re subscribed to <strong>{followToast}</strong>. You&apos;ll get notified about new events and changes.
     </FollowToast>
   );
 
@@ -637,7 +713,7 @@ export default function EventsPageRedesignPrototype() {
           tileStyle={cityTile}
           memberCity={memberCity}
           mine={mine}
-          curated={curated}
+          curated={SHOW_CURATED ? curated : []}
           isCuratedFollowed={isCuratedFollowed}
           onToggleCurated={toggleCurated}
           onCreate={(asCurated) => setCreating({ initial: NO_FILTERS, curated: asCurated })}
@@ -776,7 +852,7 @@ export default function EventsPageRedesignPrototype() {
     return `${window.location.origin}${pathname}?${p.toString()}`;
   };
   const viewLabel = VIEW_OPTIONS.find((o) => o.value === view)!.label;
-  const embedFilters = [...(followingOnly ? ['Followed'] : []), ...appliedChips(params, true).map((c) => c.label)];
+  const embedFilters = [...(followingOnly ? ['Subscribed'] : []), ...appliedChips(params, true).map((c) => c.label)];
   const embedScope = [
     view === 'calendar' ? `${calMode === 'month' ? 'Month' : 'Week'} schedule` : `${viewLabel} view`,
     ...embedFilters,
@@ -835,6 +911,8 @@ export default function EventsPageRedesignPrototype() {
       })),
     ],
     activeFollow: hasView ? viewKey(currentView) : null,
+    justAdded,
+    incoming,
     browseHref: `${pathname}?page=calendars`,
     onCreate: () => setCreating({ initial: NO_FILTERS, curated: false }),
     // A follow row is a shortcut to that view: it sets both quick filters to the view's own.
@@ -928,7 +1006,7 @@ export default function EventsPageRedesignPrototype() {
                 <>
                   {/* Your own calendar is yours to keep, not to follow. */}
                   {(pageArea || pageCal!.curated) && (
-                    <FollowButton
+                    <FollowButton verb="subscribe"
                       following={followingThis}
                       onClick={() => (pageArea ? toggleFollow(areaView) : toggleCurated(pageCal!.id))}
                       name={title}
@@ -1106,6 +1184,54 @@ export default function EventsPageRedesignPrototype() {
     </div>
   ) : null;
 
+  /* The rail's door. Desktop only: phones have MobileFilterWrapper's pill below. */
+  const moreFiltersBtn = (
+    <button
+      type="button"
+      className={clsx(s.filtersBtn, railOpen && s.filtersBtnOpen)}
+      aria-pressed={railOpen}
+      aria-controls="events-filters"
+      onClick={() => setRailOpen(!railOpen)}
+    >
+      <SlidersIcon />
+      More filters
+      {moreFilterCount > 0 && <FilterCount count={moreFilterCount} />}
+    </button>
+  );
+  /* The view switch keeps its labels in both bars (2026-12-22, "tabs should still have labels": icons
+     alone made List / Schedule / Map a guess). */
+  const viewSwitch = (
+    <div className={s.viewSwitch} role="tablist" aria-label="View">
+      {VIEW_OPTIONS.filter((o) => !mapInMore || o.value !== 'map' || view === 'map').map(({ value: v, label }) => (
+        <button
+          key={v}
+          type="button"
+          role="tab"
+          aria-selected={view === v}
+          className={clsx(s.viewBtn, view === v && s.viewBtnActive)}
+          onClick={() => setView(v)}
+        >
+          <ViewIcon view={v} />
+          {label}
+        </button>
+      ))}
+      {mapInMore && view !== 'map' && (
+        <MoreViewsMenu items={[{ label: 'Map', icon: <ViewIcon view="map" />, onPick: () => setView('map') }]} />
+      )}
+    </div>
+  );
+  /* One Share button with two options, copy this view's link or embed it (2026-12-04 review: "Copy
+     view link isn't clear"). It replaced Copy view link and Embed. */
+  const shareMenu = (
+    <ShareViewMenu
+      href={pageHref}
+      onEmbed={() => setEmbedOpen(true)}
+      viewName={embedScope[0]}
+      past={past}
+      filters={embedFilters}
+    />
+  );
+
   const content = (
     <div className={clsx(s.page, headWhite && s.pageHeadWhite)}>
       <div
@@ -1145,6 +1271,8 @@ export default function EventsPageRedesignPrototype() {
               My Submissions
               <ArrowBackIcon aria-hidden className={s.textLinkIcon} />
             </Link>
+            {/* Calm bar: Share is a page action, so it sits by the title (desktop; phones keep the sheet). */}
+            {calmBar && <div className={s.headerShare}>{shareMenu}</div>}
           </div>
         </header>
 
@@ -1202,49 +1330,17 @@ export default function EventsPageRedesignPrototype() {
               }
             </div>
             <div className={s.toolbarEnd}>
-              {/* The rail's door. Desktop only: phones have MobileFilterWrapper's pill below. */}
-              <button
-                type="button"
-                className={clsx(s.filtersBtn, railOpen && s.filtersBtnOpen)}
-                aria-pressed={railOpen}
-                aria-controls="events-filters"
-                onClick={() => setRailOpen(!railOpen)}
-              >
-                <SlidersIcon />
-                More filters
-                {moreFilterCount > 0 && <FilterCount count={moreFilterCount} />}
-              </button>
-              <div className={s.viewSwitch} role="tablist" aria-label="View">
-                {VIEW_OPTIONS.filter((o) => !mapInMore || o.value !== 'map' || view === 'map').map(
-                  ({ value: v, label }) => (
-                    <button
-                      key={v}
-                      type="button"
-                      role="tab"
-                      aria-selected={view === v}
-                      className={clsx(s.viewBtn, view === v && s.viewBtnActive)}
-                      onClick={() => setView(v)}
-                    >
-                      <ViewIcon view={v} />
-                      {label}
-                    </button>
-                  ),
-                )}
-                {mapInMore && view !== 'map' && (
-                  <MoreViewsMenu
-                    items={[{ label: 'Map', icon: <ViewIcon view="map" />, onPick: () => setView('map') }]}
-                  />
-                )}
-              </div>
-              {/* One Share button with two options, copy this view's link or embed it (2026-12-04 review: "Copy
-                view link isn't clear"). It replaced Copy view link and Embed. */}
-              <ShareViewMenu
-                href={pageHref}
-                onEmbed={() => setEmbedOpen(true)}
-                viewName={embedScope[0]}
-                past={past}
-                filters={embedFilters}
-              />
+              {calmBar ? (
+                /* Calm bar: the labelled view switch fits only here ("tabs should still have labels"); it
+                   says how events are shown, so it sits with the tabs, not in the filter row. */
+                viewSwitch
+              ) : (
+                <>
+                  {moreFiltersBtn}
+                  {viewSwitch}
+                  {shareMenu}
+                </>
+              )}
               <SubmitEventLink className={s.toolbarSubmit} />
             </div>
           </div>
@@ -1275,11 +1371,19 @@ export default function EventsPageRedesignPrototype() {
             followingOnly={followingOnly}
             onPick={(next) => setParam('focus', next.length ? encodeMulti(next) : undefined)}
             onFollowing={(on) => setParam('following', on ? 'true' : undefined)}
-          />
-          <LocationRow
-            events={railEvents}
-            selected={filters.city}
-            onPick={(next) => setParam('city', next.length ? encodeMulti(next) : undefined)}
+            calm={calmBar}
+            trailing={
+              calmBar ? (
+                <span className={s.focusRowEnd}>{moreFiltersBtn}</span>
+              ) : undefined
+            }
+            leading={
+              <LocationPicker
+                events={railEvents}
+                selected={filters.city}
+                onPick={(next) => setParam('city', next.length ? encodeMulti(next) : undefined)}
+              />
+            }
           />
         </div>
 
@@ -1410,8 +1514,8 @@ export default function EventsPageRedesignPrototype() {
             <span className={v0.switchLabel}>Header</span>
             <div className={clsx(v0.switch, home.reviewSwitch)} role="tablist" aria-label="Header ground">
               {[
-                { value: 'grey', label: 'Grey' },
                 { value: 'white', label: 'White' },
+                { value: 'grey', label: 'Grey' },
               ].map((o) => {
                 const active = (o.value === 'white') === headWhite;
                 return (
@@ -1421,7 +1525,28 @@ export default function EventsPageRedesignPrototype() {
                     role="tab"
                     aria-selected={active}
                     className={clsx(v0.switchBtn, active && v0.switchBtnActive)}
-                    onClick={() => setUrl({ head: o.value === 'white' ? 'white' : null })}
+                    onClick={() => setUrl({ head: o.value === 'white' ? null : 'grey' })}
+                  >
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
+            <span className={v0.switchLabel}>Filter bar</span>
+            <div className={clsx(v0.switch, home.reviewSwitch)} role="tablist" aria-label="Filter bar">
+              {[
+                { value: 'calm', label: 'Calm' },
+                { value: 'current', label: 'Current' },
+              ].map((o) => {
+                const active = (o.value === 'calm') === calmBar;
+                return (
+                  <button
+                    key={o.value}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    className={clsx(v0.switchBtn, active && v0.switchBtnActive)}
+                    onClick={() => setUrl({ bar: o.value === 'calm' ? null : 'current' })}
                   >
                     {o.label}
                   </button>
@@ -1568,7 +1693,7 @@ function CityHeader({
                 2026-12-14, "following is too hidden": still beside the name, but the outlined button
                 Focus areas & cities uses, not a text link. */}
             {/* 2026-12-14 standup ("make it more noticeable"): the filled primary until followed. */}
-            <FollowButton following={following} onClick={onFollow} name={city} size="s" bell />
+            <FollowButton verb="subscribe" following={following} onClick={onFollow} name={city} size="s" bell />
           </div>
           <p className={s.cityHeaderMeta}>
             {events.length} {past ? 'past' : 'live & upcoming'} {events.length === 1 ? 'event' : 'events'}
@@ -1706,7 +1831,7 @@ function ViewHeader({
                 2026-12-14, "following is too hidden": still beside the name, but the outlined button
                 Focus areas & cities uses, not a text link. */}
             {single ? (
-              <FollowButton following={following} onClick={onFollow} name={label} size="s" bell />
+              <FollowButton verb="subscribe" following={following} onClick={onFollow} name={label} size="s" bell />
             ) : saved ? (
               <Link href={saved.href} className={s.savedAs}>
                 <CheckIcon width={14} height={14} aria-hidden />
@@ -2267,13 +2392,22 @@ function FocusRow({
   followingOnly,
   onPick,
   onFollowing,
+  leading,
+  trailing,
+  calm = false,
 }: {
+  /** Calm bar (2026-12-22): no "All focus areas" pill, and a picked area wears its own colour. */
+  calm?: boolean;
+  /** More filters and the view switch, pushed to the row's end (calm bar). */
+  trailing?: ReactNode;
   /** Counts are over the events in scope (upcoming or past), before any filter. */
   events: CalEvent[];
   selected: string[];
   followingOnly: boolean;
   onPick: (next: string[]) => void;
   onFollowing: (on: boolean) => void;
+  /** The location picker, first in the row (2026-12-21), then a divider. */
+  leading?: ReactNode;
 }) {
   const areas = FOCUS_AREAS.map((name) => ({
     name,
@@ -2282,19 +2416,24 @@ function FocusRow({
   const all = !selected.length && !followingOnly;
 
   return (
-    <div className={s.focusRow} role="group" aria-label="Focus area">
-      {/* No Followed pill (2026-12-04, "remove followed"). */}
-      <button
-        type="button"
-        aria-pressed={all}
-        className={clsx(news.cat, s.focusPill, all && news.catActive)}
-        onClick={() => {
-          onPick([]);
-          onFollowing(false);
-        }}
-      >
-        All focus areas
-      </button>
+    <div className={clsx(s.focusRow, calm && s.focusRowCalm)} role="group" aria-label="Focus area">
+      {leading}
+      {leading && <span className={s.rowDivider} aria-hidden />}
+      {/* No Followed pill (2026-12-04, "remove followed"). The calm bar has no All pill: nothing
+          picked already means all, and the applied-filters row's Clear all undoes a pick. */}
+      {!calm && (
+        <button
+          type="button"
+          aria-pressed={all}
+          className={clsx(news.cat, s.focusPill, all && news.catActive)}
+          onClick={() => {
+            onPick([]);
+            onFollowing(false);
+          }}
+        >
+          All focus areas
+        </button>
+      )}
       {areas.map(({ name, count }) => {
         const on = selected.includes(name);
         return (
@@ -2302,7 +2441,8 @@ function FocusRow({
             key={name}
             type="button"
             aria-pressed={on}
-            className={clsx(news.cat, s.focusPill, on && news.catActive)}
+            className={clsx(news.cat, s.focusPill, on && news.catActive, calm && s.focusPillTint)}
+            style={calm ? ({ '--focus-c': FOCUS_COLORS[name] } as CSSProperties) : undefined}
             onClick={() => onPick(on ? selected.filter((v) => v !== name) : [...selected, name])}
           >
             {/* The key to the colour coding on every view (2026-12-04). */}
@@ -2313,20 +2453,27 @@ function FocusRow({
         );
       })}
       {/* No Follow here (2026-12-04, "remove Follow"): a city is still followed from its header. */}
+      {trailing}
     </div>
   );
 }
 
-/* ---------- Location, up top (2026-12-08) ----------
-   From the R&D mock's location strip ("clean and very quick and doesn't take too much space on the
-   top"): the second quick filter, under focus areas, the same pills. Cities with events in scope,
-   the busiest first; the first six show and "+N cities" opens the rest in place (Browse by city's
-   old "All N cities"). Online events have no city, so they are under the rail's Mode. A pill and the
-   rail's City checkbox are one selection; exactly one city scopes the List view to its header. */
+/* ---------- Location, up top (2026-12-08; one picker since 2026-12-21) ----------
+   2026-12-08: a second pill row from the R&D mock's location strip ("clean and very quick and
+   doesn't take too much space on the top"), six cities and "+N cities".
+   2026-12-21, "improve this using mobbin": two rows, each led by a filled "All", made the resting
+   state the loudest thing on the page. Event sites (Spotify Live Events, SeatGeek, Meetup,
+   Care.com) put location in ONE pin pill that opens a city picker, so the strip is now that pill,
+   first in the focus row (first so a phone's sideways-scrolling row shows it), then a divider.
+   The menu is production's SortDropdown menu (base-ui Menu + its stylesheet); cities are checkbox
+   items, busiest first, with counts, and the menu stays open while you tick. Online events have no
+   city, so they are under the rail's Mode. The picker and the rail's City checkbox are one
+   selection; exactly one city scopes the List view to its header.
+   2026-12-21 standup: "Search by your city" on top of the menu (the rail's production FilterSearch
+   field), so a member types their city instead of scrolling the list. Typing narrows the cities;
+   Anywhere stays. No match reads "No events in <city> yet". */
 
-const LOCATION_PILLS = 6;
-
-function LocationRow({
+function LocationPicker({
   events,
   selected,
   onPick,
@@ -2335,7 +2482,6 @@ function LocationRow({
   selected: string[];
   onPick: (next: string[]) => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const counts = new Map<string, number>();
   events
     .filter((e) => DETAILS[e.uid].mode !== 'Virtual')
@@ -2343,45 +2489,97 @@ function LocationRow({
   const cities = Array.from(counts, ([name, count]) => ({ name, count })).sort(
     (a, b) => b.count - a.count || a.name.localeCompare(b.name),
   );
-  // A picked city never hides behind "+N": it stays among the shown ones.
-  const shown = expanded
-    ? cities
-    : [...cities.slice(0, LOCATION_PILLS), ...cities.slice(LOCATION_PILLS).filter((c) => selected.includes(c.name))];
-  const hidden = cities.length - shown.length;
-  const all = !selected.length;
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const shown = q ? cities.filter((c) => c.name.toLowerCase().includes(q)) : cities;
+  const picked = selected.length > 0;
+  const label = !picked ? 'Anywhere' : selected.length === 1 ? selected[0] : `${selected[0]} +${selected.length - 1}`;
 
   return (
-    <div className={clsx(s.focusRow, s.locationRow)} role="group" aria-label="Location">
-      <button
-        type="button"
-        aria-pressed={all}
-        className={clsx(news.cat, s.focusPill, all && news.catActive)}
-        onClick={() => onPick([])}
+    <Menu.Root modal={false} onOpenChange={(open) => !open && setQuery('')}>
+      <Menu.Trigger
+        className={clsx(news.cat, s.focusPill, s.locationTrigger, picked && s.locationPicked)}
+        aria-label={picked ? `Location: ${selected.join(', ')}` : 'Location: anywhere'}
       >
         <PinIcon />
-        All locations
-      </button>
-      {shown.map(({ name, count }) => {
-        const on = selected.includes(name);
-        return (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={on}
-            className={clsx(news.cat, s.focusPill, on && news.catActive)}
-            onClick={() => onPick(on ? selected.filter((v) => v !== name) : [...selected, name])}
-          >
-            {name}
-            <span className={s.focusCount}>{count}</span>
-          </button>
-        );
-      })}
-      {hidden > 0 && (
-        <button type="button" className={s.locationMore} onClick={() => setExpanded(true)}>
-          +{hidden} {hidden === 1 ? 'city' : 'cities'}
-        </button>
-      )}
-    </div>
+        {label}
+        <svg className={s.locationCaret} width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
+          <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner className={sortMenu.positioner} align="start" sideOffset={6}>
+          <Menu.Popup className={clsx(sortMenu.menu, sortMenu.menuStart, s.locationMenu)}>
+            <div className={clsx(searchField.inputContainer, s.locationSearch)}>
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                // The menu's typeahead and arrow keys would take the letters; keep them in the field.
+                onKeyDown={(e) => e.stopPropagation()}
+                placeholder="Search by your city"
+                aria-label="Search by your city"
+                className={searchField.input}
+              />
+              {query ? (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  className={searchField.clearButton}
+                  aria-label="Clear city search"
+                >
+                  <CloseIcon />
+                </button>
+              ) : (
+                <div className={searchField.inputPrefix}>
+                  <SearchIcon />
+                </div>
+              )}
+            </div>
+            <Menu.Item
+              className={clsx(sortMenu.option, s.locationOption, !picked && sortMenu.optionActive)}
+              onClick={() => onPick([])}
+            >
+              <span className={s.locationCheck} aria-hidden>
+                {!picked && <CheckMark />}
+              </span>
+              Anywhere
+              <span className={s.locationCount}>{cities.reduce((n, c) => n + c.count, 0)}</span>
+            </Menu.Item>
+            <div className={s.locationSep} role="separator" />
+            {q && !shown.length && <p className={s.locationNone}>No events in {query.trim()} yet</p>}
+            {shown.map(({ name, count }) => {
+              const on = selected.includes(name);
+              return (
+                <Menu.CheckboxItem
+                  key={name}
+                  checked={on}
+                  closeOnClick={false}
+                  onCheckedChange={(next) =>
+                    onPick(next ? [...selected, name] : selected.filter((v) => v !== name))
+                  }
+                  className={clsx(sortMenu.option, s.locationOption, on && sortMenu.optionActive)}
+                >
+                  <span className={clsx(s.locationCheck, s.locationBox, on && s.locationBoxOn)} aria-hidden>
+                    {on && <CheckMark />}
+                  </span>
+                  {name}
+                  <span className={s.locationCount}>{count}</span>
+                </Menu.CheckboxItem>
+              );
+            })}
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+}
+
+function CheckMark() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden>
+      <path d="M3.5 8.5l3 3 6-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 

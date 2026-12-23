@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { IUserInfo } from '@/types/shared.types';
 import { useRouter } from 'next/navigation';
 import { triggerLoader } from '@/utils/common.utils';
@@ -11,6 +11,10 @@ import { InvestorCommunications } from '@/components/page/email-preferences/comp
 import { DemoDayUpdates } from '@/components/page/email-preferences/components/DemoDayUpdates';
 import { SuggestedCandidatesEmail } from '@/components/page/email-preferences/components/SuggestedCandidatesEmail';
 import { ActivationEmails } from '@/components/page/email-preferences/components/ActivationEmails';
+import { CalendarUpdateEmails } from '@/components/page/email-preferences/components/CalendarUpdateEmails';
+import { calendarsEmail } from '@/services/events/calendars';
+import type { CalendarNotificationsAnswer } from '@/services/events/calendars.types';
+import { useCalendarNotificationsAnswer } from '@/services/events/hooks/useCalendarNotificationsAnswer';
 import { ForumDigestSettings } from '@/services/forum/hooks/useGetForumDigestSettings';
 import { InvestorSettings } from '@/services/members/hooks/useGetInvestorSettings';
 import { MemberInvestorSettings } from '@/services/members/hooks/useGetMemberInvestorSettings';
@@ -29,9 +33,18 @@ interface Props {
     demoDaySubscription?: DemoDaySubscriptionSettings;
     memberInfo: Awaited<ReturnType<typeof getMemberInfo>>;
   };
+  /** The backend's switch (LAB-3751): there is an Event Calendars card only while it is known that calendars email. */
+  calendarNotifications: CalendarNotificationsAnswer;
 }
 
-export const EmailPreferencesForm = ({ uid, userInfo, initialData }: Props) => {
+export const EmailPreferencesForm = ({ uid, userInfo, initialData, calendarNotifications }: Props) => {
+  const calendarUpdateEmails = calendarsEmail(useCalendarNotificationsAnswer(calendarNotifications));
+  // The card comes late when the server could not read the switch, after the browser has looked for the link's hash.
+  const [cardIsLate] = useState(!calendarUpdateEmails);
+  useEffect(() => {
+    if (!cardIsLate || !calendarUpdateEmails || window.location.hash !== '#event-calendars') return;
+    document.getElementById('event-calendars')?.scrollIntoView();
+  }, [cardIsLate, calendarUpdateEmails]);
   const router = useRouter();
   const { currentUser } = useCurrentUserStore();
   // The digest itself is available to everyone; forum access only controls
@@ -64,6 +77,7 @@ export const EmailPreferencesForm = ({ uid, userInfo, initialData }: Props) => {
       <ForumDigest userInfo={userInfo} initialData={initialData.settings} hasForumAccess={hasForumAccess} />
       <Newsletter userInfo={userInfo} initialData={initialData.memberInfo} />
       <DemoDayUpdates userInfo={userInfo} initialData={initialData.demoDaySubscription} />
+      {calendarUpdateEmails && <CalendarUpdateEmails userInfo={userInfo} />}
       {SHOW_SUGGESTED_CANDIDATES_EMAIL && isTeamLead && <SuggestedCandidatesEmail userInfo={userInfo} />}
       <ActivationEmails userInfo={userInfo} />
       <InvestorCommunications

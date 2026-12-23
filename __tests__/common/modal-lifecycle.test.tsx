@@ -57,6 +57,69 @@ describe('Modal background containment', () => {
 });
 
 /**
+ * Two dialogs can hold the same background inert. The page is free again only when the last one lets go, whichever
+ * closes first (LAB-3729: the launch modal steps aside under another dialog, and must not free the page it left).
+ */
+describe('Modal background containment, stacked', () => {
+  let main: HTMLElement;
+
+  beforeEach(() => {
+    main = document.createElement('main');
+    document.body.append(main);
+  });
+
+  afterEach(() => {
+    main.remove();
+  });
+
+  const two = (a: boolean, b: boolean) => (
+    <>
+      <Modal isOpen={a} inertBackground>
+        <p>first</p>
+      </Modal>
+      <Modal isOpen={b} inertBackground>
+        <p>second</p>
+      </Modal>
+    </>
+  );
+
+  it('keeps the page inert until the second one closes, when the first closes first', () => {
+    const { rerender } = render(two(true, true));
+    expect(main.inert).toBe(true);
+
+    rerender(two(false, true));
+    expect(main.inert).toBe(true);
+
+    rerender(two(false, false));
+    expect(main.inert).toBe(false);
+  });
+
+  it('keeps the page inert until the first one closes, when the second closes first', () => {
+    const { rerender } = render(two(true, true));
+
+    rerender(two(true, false));
+    expect(main.inert).toBe(true);
+
+    rerender(two(false, false));
+    expect(main.inert).toBe(false);
+  });
+
+  it('one alone gives the page back when it closes, as before', () => {
+    const { rerender } = render(two(true, false));
+    expect(main.inert).toBe(true);
+    rerender(two(false, false));
+    expect(main.inert).toBe(false);
+  });
+
+  it('leaves alone what was already inert when it opened', () => {
+    main.inert = true;
+    const { rerender } = render(two(true, false));
+    rerender(two(false, false));
+    expect(main.inert).toBe(true);
+  });
+});
+
+/**
  * The overlay is fixed, full-viewport and `pointer-events: auto` at z-index
  * 9999, so one left behind after a close makes the whole page unclickable.
  * `AnimatePresence` is supposed to remove it and does not (framer-motion 12.16

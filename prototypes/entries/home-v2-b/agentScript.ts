@@ -37,7 +37,8 @@ export const AGENT_TOPIC_LABEL: Record<AgentTopic, string> = {
 };
 
 /** A suggested question, labelled with the topic it is about. `primary`: the one the agent is mainly for. */
-export type AgentPrompt = { text: string; topic: AgentTopic; primary?: boolean };
+/** `noTopic`: shown without its topic tag (job-board Candidates, 2026-12-22). */
+export type AgentPrompt = { text: string; topic: AgentTopic; primary?: boolean; noTopic?: boolean };
 
 const FOLLOW_PROMPT: AgentPrompt = { text: 'Which teams should I follow?', topic: 'team' };
 

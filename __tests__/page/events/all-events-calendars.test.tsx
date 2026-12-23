@@ -3,10 +3,11 @@ import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import { AllEventsPage, type AllEventsPageProps } from '@/components/page/events/all-events/AllEventsPage';
+import { CalendarNotificationsProvider } from '@/components/page/events/calendars/CalendarNotificationsContext';
 import { useAllEventsFilterStore } from '@/services/events/all-events-filters.store';
 import { allEventsItem as item, namedHosts } from '@/services/events/all-events.fixtures';
 import { useCalendarModalStore } from '@/services/events/calendar-modal.store';
-import type { EventCalendar, MyEventCalendars } from '@/services/events/calendars.types';
+import type { CalendarNotificationsAnswer, EventCalendar, MyEventCalendars } from '@/services/events/calendars.types';
 
 /*
  * LAB-3663 / LAB-3666: calendars on All Events, behind NEXT_PUBLIC_SHOW_EVENT_CALENDARS. Flag off, nothing new shows.
@@ -15,6 +16,16 @@ import type { EventCalendar, MyEventCalendars } from '@/services/events/calendar
  */
 
 const flags = { calendars: true };
+// The member's own calendar email setting (LAB-3751): read for the toast while calendars email.
+// The browser's own read of an unknown switch has its own test (calendar-notifications-answer.test.tsx).
+jest.mock('@/services/events/hooks/useCalendarNotificationsAnswer', () => ({
+  useCalendarNotificationsAnswer: (fromServer: unknown) => fromServer,
+}));
+jest.mock('@/services/members/hooks/useGetCalendarUpdateEmailsSetting', () => ({
+  useGetCalendarUpdateEmailsSetting: () => ({
+    data: { calendarUpdateEmailsEnabled: true, calendars: [] },
+  }),
+}));
 jest.mock('@/utils/events-page', () => ({
   ...jest.requireActual('@/utils/events-page'),
   get SHOW_EVENT_CALENDARS() {
@@ -166,20 +177,26 @@ function sample() {
   ];
 }
 
-function renderPage(url = '/events/all', over: Partial<AllEventsPageProps> = {}) {
+function renderPage(
+  url = '/events/all',
+  over: Partial<AllEventsPageProps> = {},
+  notifications: CalendarNotificationsAnswer = { inApp: false, email: false },
+) {
   window.history.replaceState(null, '', url);
   useAllEventsFilterStore.setState({ params: new URLSearchParams(url.split('?')[1] ?? ''), _clearImmediate: false });
   return render(
-    <AllEventsPage
-      result={{ ok: true, items: sample() }}
-      signedIn
-      viewerUid="m1"
-      memberCity={null}
-      serverNow={Date.now()}
-      serverTodayIso="2030-12-01"
-      submitHref="/events/submit"
-      {...over}
-    />,
+    <CalendarNotificationsProvider value={notifications}>
+      <AllEventsPage
+        result={{ ok: true, items: sample() }}
+        signedIn
+        viewerUid="m1"
+        memberCity={null}
+        serverNow={Date.now()}
+        serverTodayIso="2030-12-01"
+        submitHref="/events/submit"
+        {...over}
+      />
+    </CalendarNotificationsProvider>,
   );
 }
 
@@ -211,7 +228,7 @@ describe('flag off: All Events as before', () => {
     expect(viewHeader()).toBeNull();
     renderPage('/events/all?city=Berlin');
     expect(cityHeader()).not.toBeNull();
-    expect(within(cityHeader() as HTMLElement).queryByRole('button', { name: /Follow/ })).toBeNull();
+    expect(within(cityHeader() as HTMLElement).queryByRole('button', { name: /Follow|Subscri/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Save as calendar/ })).toBeNull();
   });
 
@@ -229,7 +246,7 @@ describe('the view header', () => {
     const header = viewHeader() as HTMLElement;
     expect(within(header).getByRole('heading', { name: 'AI & Robotics' })).toBeInTheDocument();
     expect(within(header).getByRole('button', { name: 'All focus areas' })).toBeInTheDocument();
-    expect(within(header).getByRole('button', { name: 'Follow AI & Robotics' })).toBeInTheDocument();
+    expect(within(header).getByRole('button', { name: 'Subscribe to AI & Robotics' })).toBeInTheDocument();
     expect(header).toHaveTextContent(
       'Decentralized AI, agents, open models and robotics: building AI that is verifiable, open and owned by its users.',
     );
@@ -242,6 +259,19 @@ describe('the view header', () => {
     expect(screen.queryByRole('button', { name: /Save as calendar/ })).toBeNull();
   });
 
+  // LAB-3714: the line of a calendar's page would push the event list down here.
+  it('one focus area or one city: Subscribe without the line about emails', () => {
+    renderPage('/events/all?focus=FA3');
+    expect(
+      within(viewHeader() as HTMLElement).getByRole('button', { name: 'Subscribe to AI & Robotics' }),
+    ).toBeVisible();
+    expect(viewHeader()).not.toHaveTextContent(/emails|keeps? this calendar/i);
+    document.body.innerHTML = '';
+    renderPage('/events/all?city=Berlin');
+    expect(within(cityHeader() as HTMLElement).getByRole('button', { name: 'Subscribe to Berlin' })).toBeVisible();
+    expect(cityHeader()).not.toHaveTextContent(/emails|keeps? this calendar/i);
+  });
+
   it('a combination: the first name, +N with the rest, and Save as calendar instead of Follow', () => {
     renderPage('/events/all?focus=FA3|FA1&city=Lisbon|Berlin');
     const header = viewHeader() as HTMLElement;
@@ -252,7 +282,7 @@ describe('the view header', () => {
     expect(within(header).getAllByLabelText('and Digital Human Rights').length).toBeGreaterThan(0);
     expect(within(header).getAllByLabelText('and Berlin').length).toBeGreaterThan(0);
     expect(within(header).getByRole('button', { name: 'All events' })).toBeInTheDocument();
-    expect(within(header).queryByRole('button', { name: /^Follow/ })).toBeNull();
+    expect(within(header).queryByRole('button', { name: /^(Follow|Subscri)/ })).toBeNull();
     expect(within(header).queryByText(/’s page/)).toBeNull();
     expect(header.querySelector('[data-testid="event-cover"]')).toBeNull();
     // Each list is OR, lists together AND: AI or Rights, in Lisbon or Berlin.
@@ -305,7 +335,9 @@ describe('the view header', () => {
     document.body.innerHTML = '';
     renderPage('/events/all?city=Berlin');
     expect(viewHeader()).toBeNull();
-    expect(within(cityHeader() as HTMLElement).getByRole('button', { name: 'Follow Berlin' })).toBeInTheDocument();
+    expect(
+      within(cityHeader() as HTMLElement).getByRole('button', { name: 'Subscribe to Berlin' }),
+    ).toBeInTheDocument();
   });
 
   it('back clears the focus areas and cities, and keeps the other filters', () => {
@@ -322,15 +354,15 @@ describe('the view header', () => {
 });
 
 describe('Follow on the headers', () => {
-  it('follows a focus area, toasts "You\'re following <name>." and records it', async () => {
+  it('follows a focus area, toasts "You\'re subscribed to <name>." and records it', async () => {
     api.follow.mockResolvedValue({ following: true, type: 'FOCUS_AREA', value: 'FA3' });
     renderPage('/events/all?focus=FA3');
-    fireEvent.click(screen.getByRole('button', { name: 'Follow AI & Robotics' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribe to AI & Robotics' }));
     expect(api.follow).toHaveBeenCalledWith({ target: { type: 'FOCUS_AREA', value: 'FA3' }, calendar: undefined });
     await act(async () => {});
     const [toastNode] = toast.success.mock.calls[0];
     const { container } = render(<div>{toastNode}</div>);
-    expect(container.textContent).toBe("You're following AI & Robotics.");
+    expect(container.textContent).toBe("You're subscribed to AI & Robotics.");
     expect(container.querySelector('strong')).toHaveTextContent('AI & Robotics');
     expect(calendarAnalytics.onCalendarFollowed).toHaveBeenCalledWith({ type: 'FOCUS_AREA', source: 'all-events' });
   });
@@ -338,7 +370,7 @@ describe('Follow on the headers', () => {
   it('shows Following for a city you follow in another case, and unfollows it', () => {
     api.mine = { ...NOTHING, followed: { focusAreas: [], cities: ['berlin'], calendars: [] } };
     renderPage('/events/all?city=Berlin');
-    fireEvent.click(screen.getByRole('button', { name: 'Following Berlin' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribed to Berlin' }));
     expect(api.unfollow).toHaveBeenCalledWith({ target: { type: 'CITY', value: 'Berlin' } });
     expect(calendarAnalytics.onCalendarUnfollowed).toHaveBeenCalledWith({ type: 'CITY', source: 'all-events' });
     expect(toast.success).not.toHaveBeenCalled();
@@ -347,7 +379,7 @@ describe('Follow on the headers', () => {
   it('a failed follow says so and toasts no success', async () => {
     api.follow.mockRejectedValue(new Error('500'));
     renderPage('/events/all?focus=FA4');
-    fireEvent.click(screen.getByRole('button', { name: 'Follow Neurotech' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribe to Neurotech' }));
     await act(async () => {});
     expect(toast.error).toHaveBeenCalledWith('Could not update your calendars. Try again.');
     expect(toast.success).not.toHaveBeenCalled();
@@ -355,7 +387,7 @@ describe('Follow on the headers', () => {
 
   it('signed out: Follow and Save as calendar open the sign-in prompt and change nothing', () => {
     renderPage('/events/all?focus=FA4', { signedIn: false, viewerUid: null });
-    fireEvent.click(screen.getByRole('button', { name: 'Follow Neurotech' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribe to Neurotech' }));
     expect(goToLogin).toHaveBeenCalledTimes(1);
     document.body.innerHTML = '';
     renderPage('/events/all?focus=FA4|FA1', { signedIn: false, viewerUid: null });
@@ -455,12 +487,12 @@ describe('the "Your calendars" card', () => {
 
   it('with nothing made or followed: the empty line, Browse and Create; nothing while the list loads', () => {
     renderPage();
-    expect(yourCard()).toHaveTextContent('Follow a focus area or a city, or create your own calendar.');
+    expect(yourCard()).toHaveTextContent('Subscribe to a focus area or a city, or create your own calendar.');
     expect(within(yourCard()).getByRole('link', { name: 'Browse' })).toHaveAttribute('href', '/events/calendars');
     document.body.innerHTML = '';
     api.mine = undefined;
     renderPage();
-    expect(yourCard()).not.toHaveTextContent('Follow a focus area');
+    expect(yourCard()).not.toHaveTextContent('Subscribe to a focus area');
     expect(within(yourCard()).queryAllByRole('listitem')).toHaveLength(0);
     expect(within(yourCard()).getByRole('button', { name: 'Create a calendar' })).toBeInTheDocument();
   });
@@ -469,7 +501,57 @@ describe('the "Your calendars" card', () => {
     api.mine = undefined;
     api.mineError = true;
     renderPage();
-    expect(yourCard()).toHaveTextContent('Follow a focus area or a city, or create your own calendar.');
+    expect(yourCard()).toHaveTextContent('Subscribe to a focus area or a city, or create your own calendar.');
+  });
+
+  describe('the empty line and the notifications switch (LAB-3751)', () => {
+    const OFF_LINE = 'Subscribe to a focus area or a city, or create your own calendar.';
+    const ON_LINE = 'No calendars yet. Subscribe to one to get notified about its new events and changes.';
+    const lineWith = (value: CalendarNotificationsAnswer, over: Partial<AllEventsPageProps> = {}) => {
+      renderPage('/events/all', over, value);
+      return yourCard().querySelector('p')?.textContent;
+    };
+
+    it('on: says what subscribing gives, signed out too', () => {
+      expect(lineWith({ inApp: true, email: false })).toBe(ON_LINE);
+      document.body.innerHTML = '';
+      expect(lineWith({ inApp: true, email: false }, { signedIn: false, viewerUid: null })).toBe(ON_LINE);
+    });
+
+    it('on with calendar emails: the same line, with no email part (LAB-3751, copy from Vova)', () => {
+      expect(lineWith({ inApp: true, email: true })).toBe(ON_LINE);
+    });
+
+    it('on with calendar emails, but the list failed to load: the off line', () => {
+      api.mine = undefined;
+      api.mineError = true;
+      expect(lineWith({ inApp: true, email: true })).toBe(OFF_LINE);
+    });
+
+    it('off, or email alone: promises nothing', () => {
+      expect(lineWith({ inApp: false, email: false })).toBe(OFF_LINE);
+      document.body.innerHTML = '';
+      expect(lineWith({ inApp: false, email: true })).toBe(OFF_LINE);
+    });
+
+    it('unknown: promises nothing, and does not say nothing comes', () => {
+      expect(lineWith('unknown')).toBe(OFF_LINE);
+      expect(yourCard().textContent).not.toMatch(/notif|email/i);
+    });
+
+    it('on, but the list failed to load: does not say the member has no calendars', () => {
+      api.mine = undefined;
+      api.mineError = true;
+      expect(lineWith({ inApp: true, email: false })).toBe(OFF_LINE);
+    });
+
+    it('on, with a calendar or while the list loads: no line', () => {
+      api.mine = FULL;
+      expect(lineWith({ inApp: true, email: false })).toBeUndefined();
+      document.body.innerHTML = '';
+      api.mine = undefined;
+      expect(lineWith({ inApp: true, email: false })).toBeUndefined();
+    });
   });
 
   it('Create opens the empty modal; Browse is recorded', () => {
@@ -489,7 +571,7 @@ describe('the "Your calendars" card', () => {
 
   it('signed out: the empty line, Browse, and Create asks to sign in; the API is never asked', () => {
     renderPage('/events/all', { signedIn: false, viewerUid: null });
-    expect(yourCard()).toHaveTextContent('Follow a focus area or a city, or create your own calendar.');
+    expect(yourCard()).toHaveTextContent('Subscribe to a focus area or a city, or create your own calendar.');
     fireEvent.click(within(yourCard()).getByRole('button', { name: 'Create a calendar' }));
     expect(goToLogin).toHaveBeenCalledTimes(1);
     expect(useCalendarModalStore.getState().modal).toBeNull();
@@ -514,6 +596,18 @@ describe('"Save as calendar" beside the chips, and the modal on the page', () =>
     ).toHaveAttribute('aria-pressed', 'true');
     expect(within(modal).getByRole('button', { name: 'Neurotech' })).toHaveAttribute('aria-pressed', 'true');
     expect(within(modal).getByRole('button', { name: 'PL Venture' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('is not there with focus areas and cities alone, whose view header has it (LAB-3750)', () => {
+    renderPage('/events/all?focus=FA4&city=Lisbon');
+    expect(
+      within(chips() as HTMLElement)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Neurotech', 'Lisbon', 'Clear all']);
+    // Any other chip brings it back, as before.
+    act(() => useAllEventsFilterStore.getState().setParam('mode', 'Online'));
+    expect(within(chips() as HTMLElement).getByRole('button', { name: 'Save as calendar' })).toBeInTheDocument();
   });
 
   it('is not there for filters a calendar cannot keep, nor with the flag off', () => {

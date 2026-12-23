@@ -10,6 +10,7 @@ import {
   formatParsedDates,
   useCvImport,
 } from '@/components/page/member-details/ExperienceDetails/components/ExperienceImport';
+import { cvUploadNote } from '@/components/page/member-details/constants/sectionVisibility';
 import { useMemberAnalytics } from '@/analytics/members.analytics';
 import { useMobileNavVisibility } from '@/hooks/useMobileNavVisibility';
 import { IMember } from '@/types/members.types';
@@ -50,9 +51,30 @@ interface CvFirstCardProps {
    * importer back rather than opening a form.
    */
   onHandOff: () => void;
+  /**
+   * True from the moment a file is being read until its result is saved, cancelled or handed off. The host keeps the
+   * card on screen meanwhile: the upload itself changes what the host knows about the stored CV, and swapping cards
+   * then would throw away the review (LAB-3747).
+   */
+  onImportingChange?: (importing: boolean) => void;
+  /** The picked file is done with: saved, cancelled, or without any roles. A host that keeps it would read it again. */
+  onReviewDone?: () => void;
+  /**
+   * A Job Aspirant reads this card first (LAB-3747), so it is a part of their profile and not a shortcut into it: the
+   * title is "Your CV", and the cards below are named as the other way ("or fill it in yourself"). Neither that line
+   * nor "(Optional)" shows while they replace a CV they already have.
+   */
+  isJobAspirant?: boolean;
 }
 
-export function CvFirstCard({ member, initialFile, onHandOff }: CvFirstCardProps) {
+export function CvFirstCard({
+  member,
+  initialFile,
+  onHandOff,
+  onImportingChange,
+  onReviewDone,
+  isJobAspirant = false,
+}: CvFirstCardProps) {
   /** The review is a different card from the drop area; this says which is up. */
   const [reviewing, setReviewing] = useState(false);
   /**
@@ -94,7 +116,7 @@ export function CvFirstCard({ member, initialFile, onHandOff }: CvFirstCardProps
      this. The cards below already show what was just saved. */
   if (saved) return null;
 
-  return (
+  const card = (
     <DetailsSection editView={reviewing}>
       {reviewing && parsed ? (
         <ExperienceImportReview
@@ -107,12 +129,16 @@ export function CvFirstCard({ member, initialFile, onHandOff }: CvFirstCardProps
           onClose={() => {
             onCvImportCancelled('review');
             closeReview();
+            onImportingChange?.(false);
+            onReviewDone?.();
           }}
           /* Stood down on the line after the await, so a rejected save leaves
              the review up with the selection intact rather than discarding it. */
           onSubmit={async (selection) => {
             await submitImport(selection);
             setSaved(true);
+            onImportingChange?.(false);
+            onReviewDone?.();
           }}
         />
       ) : (
@@ -133,8 +159,8 @@ export function CvFirstCard({ member, initialFile, onHandOff }: CvFirstCardProps
           <DetailsSectionHeader
             title={
               <>
-                Upload your CV
-                <span className={d.optionalMark}>(Optional)</span>
+                {isJobAspirant ? 'Your CV' : 'Upload your CV'}
+                {!(isJobAspirant && initialFile) && <span className={d.optionalMark}>(Optional)</span>}
               </>
             }
           />
@@ -146,8 +172,11 @@ export function CvFirstCard({ member, initialFile, onHandOff }: CvFirstCardProps
           <p className={d.cvFirstNote}>We will autofill applicable fields.</p>
           <ExperienceImportPanel
             initialFile={initialFile}
-            privacyNote="We read the file to fill in your experience. It isn't sent with your applications."
-            onParse={parseAndReport}
+            privacyNote={cvUploadNote(member)}
+            onParse={(file) => {
+              onImportingChange?.(true);
+              return parseAndReport(file);
+            }}
             onAbort={abort}
             onParsed={(result) => {
               setParsed(result);
@@ -166,10 +195,27 @@ export function CvFirstCard({ member, initialFile, onHandOff }: CvFirstCardProps
              * there.
              */
             onAddManually={onHandOff}
-            onCancelRead={() => onCvImportCancelled('reading')}
+            onCancelRead={() => {
+              onCvImportCancelled('reading');
+              onImportingChange?.(false);
+              onReviewDone?.();
+            }}
+            /* The upload may have stored the file although the read failed, so the host decides again which card to
+               show. "Try again" reads the same file once more; "Try another file" lets go of it. */
+            onLeaveDeadEnd={(reason) => {
+              onImportingChange?.(false);
+              if (reason === 'nothing-found') onReviewDone?.();
+            }}
           />
         </>
       )}
     </DetailsSection>
+  );
+
+  return (
+    <>
+      {card}
+      {isJobAspirant && !initialFile && !reviewing && <div className={d.orRule}>or fill it in yourself</div>}
+    </>
   );
 }

@@ -12,6 +12,8 @@ import { jobSearchStatusDisplayLabel } from '@/services/jobs/job-board-viewer';
 import {
   POOL_FILTER_PARAMS,
   POOL_SORT_OPTIONS,
+  candidateProfileHref,
+  cvFilterLabel,
   filterPool,
   readPoolQuery,
   roleKeywords,
@@ -31,11 +33,9 @@ import s from './CandidatePoolContent.module.scss';
 export function CandidatePoolContent({
   candidates,
   leadTeams,
-  onOpen,
 }: {
   candidates: CandidatePoolItem[];
   leadTeams: CandidatePoolLeadTeam[];
-  onOpen: (uid: string) => void;
 }) {
   const params = useCandidatePoolFilterStore((state) => state.params);
   const setParam = useCandidatePoolFilterStore((state) => state.setParam);
@@ -53,7 +53,13 @@ export function CandidatePoolContent({
     const values = decodeFilterValues(params.get(key));
     for (const value of values) {
       const label =
-        key === 'status' ? jobSearchStatusDisplayLabel(value) : key === 'role' ? `Fits ${value}` : value;
+        key === 'status'
+          ? jobSearchStatusDisplayLabel(value)
+          : key === 'cv'
+            ? cvFilterLabel(value)
+            : key === 'role'
+              ? `Fits ${value}`
+              : value;
       chips.push({
         id: `${key}:${value}`,
         label,
@@ -119,6 +125,9 @@ export function CandidatePoolContent({
             ))}
           </p>
         )}
+        {shown.some((candidate) => candidate.aiSummary) && (
+          <p className={s.aiNote}>Summaries are written by AI from CVs and bios.</p>
+        )}
         {shown.length === 0 ? (
           <div className={s.empty}>
             <span className={s.emptyTitle}>{filtered ? 'No candidates found' : 'No candidates yet'}</span>
@@ -138,7 +147,7 @@ export function CandidatePoolContent({
               <CandidateRow
                 key={candidate.uid}
                 candidate={candidate}
-                onOpen={() => onOpen(candidate.uid)}
+                profileHref={candidateProfileHref(params, candidate.uid)}
                 onCv={
                   candidate.hasCv
                     ? () => {
@@ -159,6 +168,10 @@ export function CandidatePoolContent({
         onOpen={setCvId}
         onClose={() => setCvId(null)}
         onReachOut={setReachOut}
+        onAskAgent={(candidate) => {
+          setCvId(null);
+          setParam('open', candidate.uid);
+        }}
         steppingEnabled={!reachOut}
       />
       <ReachOutModal

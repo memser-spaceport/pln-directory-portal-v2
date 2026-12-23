@@ -24,7 +24,10 @@ jest.mock('@/services/jobs/hooks/useCandidatePool', () => ({
   useReachOutToCandidate: () => ({ mutate: reachOut, isPending: false }),
 }));
 jest.mock('@/services/members/hooks/useStoredCv', () => ({
-  useStoredCv: () => ({ data: { url: 'https://example.com/cv.pdf', fileName: 'cv.pdf', uploadedAt: '2026-01-01' }, isLoading: false }),
+  useStoredCv: () => ({
+    data: { url: 'https://example.com/cv.pdf', fileName: 'cv.pdf', uploadedAt: '2026-01-01' },
+    isLoading: false,
+  }),
 }));
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),
@@ -65,20 +68,20 @@ describe('candidate pool list', () => {
   const bob = person({ uid: 'bob', name: 'Bob', hasCv: false, skills: ['Go'], searchText: 'go' });
 
   it('shows an empty pool and a filtered empty state', () => {
-    const { rerender } = render(<CandidatePoolContent candidates={[]} leadTeams={[]} onOpen={jest.fn()} />);
+    const { rerender } = render(<CandidatePoolContent candidates={[]} leadTeams={[]} />);
     expect(screen.getByText('No candidates yet')).toBeInTheDocument();
 
     useCandidatePoolFilterStore.getState().setParam('q', 'missing');
-    rerender(<CandidatePoolContent candidates={[ada]} leadTeams={[]} onOpen={jest.fn()} />);
+    rerender(<CandidatePoolContent candidates={[ada]} leadTeams={[]} />);
     expect(screen.getByText('No candidates found')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'clear the filters' })).toBeInTheDocument();
   });
 
   it('filters the list to the skill on the rail', () => {
     useCandidatePoolFilterStore.getState().setParam('skill', 'Rust');
-    render(<CandidatePoolContent candidates={[ada, bob]} leadTeams={[]} onOpen={jest.fn()} />);
-    expect(screen.getByRole('button', { name: 'Ada Lovelace' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Bob' })).not.toBeInTheDocument();
+    render(<CandidatePoolContent candidates={[ada, bob]} leadTeams={[]} />);
+    expect(screen.getByRole('link', { name: 'Ada Lovelace' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Bob' })).not.toBeInTheDocument();
   });
 });
 
@@ -86,7 +89,16 @@ describe('candidate CV modal', () => {
   it('steps to the next CV', () => {
     const people = [person({ uid: 'ada', name: 'Ada Lovelace' }), person({ uid: 'bea', name: 'Bea' })];
     const onOpen = jest.fn();
-    render(<CandidateCvModal people={people} openId="ada" onOpen={onOpen} onClose={jest.fn()} onReachOut={jest.fn()} />);
+    render(
+      <CandidateCvModal
+        people={people}
+        openId="ada"
+        onOpen={onOpen}
+        onClose={jest.fn()}
+        onAskAgent={jest.fn()}
+        onReachOut={jest.fn()}
+      />,
+    );
     expect(screen.getByText('1 of 2')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Next CV' }));
     expect(onOpen).toHaveBeenCalledWith('bea');

@@ -22,6 +22,7 @@
 
 import clsx from 'clsx';
 import Link from 'next/link';
+import { useState } from 'react';
 
 import { BackButton } from '@/components/ui/BackButton';
 import { Button } from '@/components/common/Button';
@@ -33,6 +34,7 @@ import { EventImage } from '../events-shared/EventImage';
 import { hasRealLogo, hostLogo } from './hostLogos';
 import { FollowButton } from '../follow-shared/FollowButton';
 import { FOCUS_DESCRIPTIONS, inCalendar, visibilityLabel, type Calendar } from './calendars';
+import { CalendarsIntro } from './CalendarsIntro';
 import { CityTile, type CityTileStyle } from './CityTile';
 import { encodeMulti } from './eventsFilterStore';
 import { FOCUS_AREAS, FOCUS_COLORS, FOCUS_PALETTES, focusAreasOf, upcomingCities, at, type CalEvent } from './mocks';
@@ -80,6 +82,7 @@ export function BrowseFollows({
   onCreate: (curated: boolean) => void;
   admin: boolean;
 }) {
+  const [introOpen, setIntroOpen] = useState(true);
   const matches = (e: CalEvent, v: FollowViewLike) =>
     (!v.focus.length || focusAreasOf(e.uid).some((f) => v.focus.includes(f))) &&
     (!v.city.length || v.city.includes(e.city));
@@ -148,13 +151,21 @@ export function BrowseFollows({
   const yoursCount = mine.length + followedCurated.length + followed.length;
 
   return (
-    <div className={page.page}>
+    <div className={clsx(page.page, s.pageGlow)}>
       <div className={page.container}>
         <BackButton to={backHref} forceTo className={page.back} />
         <header className={s.header}>
           <h1 className={page.title}>Calendars</h1>
-          <p className={s.lede}>Follow a calendar and we&apos;ll tell you when a new event matches.</p>
+          {/* The intro card says this sentence as its first step, so the lede shows only once it's closed. */}
+          {/* 2026-12-21 standup (Anuj): say what following gets you, notifications for new events and changes. */}
+          {!introOpen && (
+            <p className={s.lede}>
+              Subscribe to a calendar to get notified about its new events and changes to existing ones. Find one below,
+              or create your own.
+            </p>
+          )}
         </header>
+        {introOpen && <CalendarsIntro onClose={() => setIntroOpen(false)} />}
 
         {/* Always shown, so Create a calendar is always one press away. */}
         <section className={s.section} aria-labelledby="cal-yours">
@@ -177,8 +188,9 @@ export function BrowseFollows({
               </span>
               <p className={s.emptyTitle}>No calendars yet</p>
               <p className={s.emptyText}>
-                Follow a curated calendar, a focus area or a city below and we&apos;ll tell you when a new event
-                matches. Or create your own from any mix of focus areas, cities and hosts.
+                Subscribe to a calendar to get notified when it adds an event or an event in it changes. Find one
+                below by focus area or city, or create your own from any mix of focus areas, cities and
+                hosts.
               </p>
             </div>
           ) : (
@@ -206,7 +218,7 @@ export function BrowseFollows({
                   c.name,
                   calendarMark(c),
                   <>Curated · {countText(calCount(c))}</>,
-                  <FollowButton following onClick={() => onToggleCurated(c.id)} name={c.name} size="xs" bell secondary />,
+                  <FollowButton verb="subscribe" following onClick={() => onToggleCurated(c.id)} name={c.name} size="xs" bell secondary />,
                 ),
               )}
               {followed.map((v) =>
@@ -216,13 +228,15 @@ export function BrowseFollows({
                   labelOf(v),
                   viewMark(v),
                   countText(count(v)),
-                  <FollowButton following onClick={() => onToggle(v)} name={labelOf(v)} size="xs" bell secondary />,
+                  <FollowButton verb="subscribe" following onClick={() => onToggle(v)} name={labelOf(v)} size="xs" bell secondary />,
                 ),
               )}
             </ul>
           )}
         </section>
 
+        {/* Hidden while there are none to show (SHOW_CURATED in the page, 2026-12-22). */}
+        {curated.length > 0 && (
         <section className={s.section} aria-labelledby="cal-curated">
           <div className={s.headingRow}>
             <h2 id="cal-curated" className={s.heading}>
@@ -271,7 +285,7 @@ export function BrowseFollows({
                       <span className={s.curatedCountNum}>{countText(list.length)}</span>
                       {nextOf(list) && <span className={s.meta}>Next {nextOf(list)}</span>}
                     </span>
-                    <FollowButton
+                    <FollowButton verb="subscribe"
                     following={isCuratedFollowed(c.id)}
                     onClick={() => onToggleCurated(c.id)}
                     name={c.name}
@@ -285,6 +299,7 @@ export function BrowseFollows({
             })}
           </ul>
         </section>
+        )}
 
         {/* Focus areas as cover cards (Behance's topic picker, Lukas's mock), each with its definition. */}
         <section className={s.section} aria-labelledby="cal-focus">
@@ -308,7 +323,7 @@ export function BrowseFollows({
                     </span>
                   </Link>
                   <div className={s.cardFoot}>
-                    <FollowButton
+                    <FollowButton verb="subscribe"
                       following={isFollowed(v)}
                       onClick={() => onToggle(v)}
                       name={area}
@@ -339,7 +354,7 @@ export function BrowseFollows({
                   {c.city === memberCity && <span className={s.note}>Near you · </span>}
                   {countText(count(v))}
                 </>,
-                <FollowButton following={isFollowed(v)} onClick={() => onToggle(v)} name={c.city} size="xs" bell secondary />,
+                <FollowButton verb="subscribe" following={isFollowed(v)} onClick={() => onToggle(v)} name={c.city} size="xs" bell secondary />,
               );
             })}
           </ul>

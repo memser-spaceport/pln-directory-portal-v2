@@ -11,6 +11,7 @@ import {
   formatParsedDates,
   useCvImport,
 } from '@/components/page/member-details/ExperienceDetails/components/ExperienceImport';
+import { cvUploadNote } from '@/components/page/member-details/constants/sectionVisibility';
 import { useMemberAnalytics } from '@/analytics/members.analytics';
 import { useMobileNavVisibility } from '@/hooks/useMobileNavVisibility';
 import { useStoredCv } from '@/services/members/hooks/useStoredCv';
@@ -21,9 +22,6 @@ interface MemberCvSectionProps {
   /** Whether the reader is the member. Decides everything this card offers. */
   isOwner: boolean;
 }
-
-/** The note the owner reads before handing over a document. */
-const PRIVACY_NOTE = "We read the file to fill in your experience. It isn't sent with your applications.";
 
 /**
  * The CV this profile holds.
@@ -123,7 +121,7 @@ export function MemberCvSection({ member, isOwner }: MemberCvSectionProps) {
       <DetailsSection editView>
         <ExperienceImportPanel
           initialFile={replacementFile}
-          privacyNote={PRIVACY_NOTE}
+          privacyNote={cvUploadNote(member)}
           onParse={parseAndReport}
           onAbort={abort}
           onParsed={(result) => {
@@ -190,7 +188,7 @@ export function MemberCvSection({ member, isOwner }: MemberCvSectionProps) {
       <DetailsSectionHeader title="Your CV" />
       <ExperienceImportPanel
         key={panelKey}
-        privacyNote={PRIVACY_NOTE}
+        privacyNote={cvUploadNote(member)}
         onParse={parseAndReport}
         onAbort={abort}
         onParsed={(result) => {

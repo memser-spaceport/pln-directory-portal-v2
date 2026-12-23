@@ -15,6 +15,20 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px 0;
+
+  // The title and the controls do not fit on one line on a phone (LAB-3775).
+  @include media.mobile-only {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+}
+
+// "Most complete profile" needs the room at 360px (LAB-3775).
+.mobileSortLabel {
+  @include media.mobile-only {
+    display: none;
+  }
 }
 
 .toolbar {
@@ -87,6 +101,13 @@
     font-weight: 500;
     color: var(--foreground-neutral-primary, #0a0c11);
   }
+}
+
+.aiNote {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-secondary, #455468);
 }
 
 .rows {

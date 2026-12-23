@@ -47,7 +47,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({
   if (!isOpen) return null;
 
   const drawerContent = (
-    <div className={styles.overlay} onClick={onClose}>
+    <div data-dialog-layer className={styles.overlay} onClick={onClose}>
       <div className={clsx(styles.drawer, className)} onClick={(e) => e.stopPropagation()}>
         {/* Handle bar */}
         <div className={styles.handle} />

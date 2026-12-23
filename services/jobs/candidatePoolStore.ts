@@ -5,7 +5,7 @@ import { createFilterStore } from '@/services/filters';
 /** Rail keys, plus `sort` and `open`. Clear keeps the last two. */
 export const useCandidatePoolFilterStore = createFilterStore({
   namespace: 'candidate-pool',
-  trackedParams: ['q', 'role', 'skill', 'status', 'country', 'sort', 'open'],
+  trackedParams: ['q', 'role', 'skill', 'status', 'cv', 'country', 'sort', 'open'],
 });
 
 const KEPT_ON_CLEAR = ['sort', 'open'];

@@ -1,7 +1,8 @@
 'use client';
 
+import clsx from 'clsx';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import { useEventCalendarsAnalytics } from '@/analytics/event-calendars.analytics';
 import { Button } from '@/components/common/Button';
@@ -14,7 +15,16 @@ import { cityKeyOf, localIso } from '@/services/events/all-events.filters';
 import type { AllEventsItem, AllEventsResult } from '@/services/events/all-events.types';
 import { customCalendarHref, focusAreaCalendarHref } from '@/services/events/calendar-routes';
 import { useCalendarModalStore } from '@/services/events/calendar-modal.store';
-import { FOCUS_DESCRIPTIONS, NO_FILTERS, calendarUpcoming, visibilityLabel } from '@/services/events/calendars';
+import {
+  FOCUS_DESCRIPTIONS,
+  NO_FILTERS,
+  calendarsEmail,
+  calendarsNotify,
+  calendarTexts,
+  calendarUpcoming,
+  visibilityLabel,
+} from '@/services/events/calendars';
+import { isCalendarsIntroClosed, rememberCalendarsIntroClosed } from '@/services/events/calendars-intro';
 import type { CalendarFilters, EventCalendar } from '@/services/events/calendars.types';
 import { FOCUS_AREA_CODES, focusAreaName } from '@/services/events/focus-areas';
 import { useMyEventCalendars } from '@/services/events/hooks/useEventCalendars';
@@ -22,6 +32,8 @@ import { encodeFilterValues } from '@/services/filters';
 import { EVENTS_LIST_PATH } from '@/utils/constants';
 
 import { CalendarMark, FocusArt, formatNextDay } from '../calendarArt';
+import { useCalendarNotifications } from '../CalendarNotificationsContext';
+import { CalendarsIntro } from '../CalendarsIntro/CalendarsIntro';
 import { CityTile } from '../CityTile/CityTile';
 import { CalendarFollowButton } from '../FollowButton/CalendarFollowButton';
 import s from './CalendarsPage.module.scss';
@@ -94,6 +106,20 @@ export function CalendarsPage({
   const items = useMemo(() => (result.ok ? result.items : []), [result]);
   const upcoming = (f: CalendarFilters) => calendarUpcoming(items, f, todayIso);
 
+  const notifications = useCalendarNotifications();
+  const texts = calendarTexts(notifications);
+  // The server can't know, so its HTML has the line and not the intro: a member who closed it never sees it flash.
+  const closedBefore = useSyncExternalStore(noopSubscribe, isCalendarsIntroClosed, () => true);
+  const [closedNow, setClosedNow] = useState(false);
+  const introOpen = calendarsNotify(notifications) && !closedBefore && !closedNow;
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const closeIntro = () => {
+    rememberCalendarsIntroClosed();
+    setClosedNow(true);
+    // The pressed button goes with the card, so the focus goes to the page's title.
+    titleRef.current?.focus({ preventScroll: true });
+  };
+
   const viewed = useRef(false);
   useEffect(() => {
     if (viewed.current) return;
@@ -151,12 +177,17 @@ export function CalendarsPage({
   );
 
   return (
-    <div className={page.page}>
+    <div className={clsx(page.page, s.pageGlow)}>
       <div className={page.container}>
         <BackButton to={EVENTS_LIST_PATH} forceTo className={page.back} />
         <header className={s.header}>
-          <h1 className={page.title}>Calendars</h1>
+          <h1 ref={titleRef} tabIndex={-1} className={clsx(page.title, s.title)}>
+            Calendars
+          </h1>
+          {/* The intro says this sentence, so the line shows only without it. */}
+          {!introOpen && <p className={s.lede}>{texts.page}</p>}
         </header>
+        {introOpen && <CalendarsIntro email={calendarsEmail(notifications)} onClose={closeIntro} />}
 
         {/* Always shown, so Create a calendar is always one press away. */}
         <section className={s.section} aria-labelledby="cal-yours">
@@ -170,10 +201,14 @@ export function CalendarsPage({
             </Button>
           </div>
           {yoursCount === 0 ? (
-            <p className={s.empty}>
-              Nothing here yet. Follow a focus area or a city below, or create your own from any mix of focus areas,
-              cities and hosts.
-            </p>
+            // No button of its own: Create a calendar is in the heading row, every Subscribe in the sections below.
+            <div className={s.empty} data-testid="your-calendars-empty">
+              <span className={s.emptyIcon} aria-hidden>
+                <CalendarGlyph />
+              </span>
+              <p className={s.emptyTitle}>{texts.empty.title}</p>
+              <p className={s.emptyText}>{texts.empty.text}</p>
+            </div>
           ) : (
             <ul className={s.grid} data-testid="your-calendars">
               {created.map((c) =>
@@ -189,7 +224,8 @@ export function CalendarsPage({
                     </span>{' '}
                     · {countText(upcoming(c.filters).count)}
                   </>,
-                  null,
+                  // Its owner is told about its events, so not when there is nothing to turn off (LAB-3751).
+                  notifications === 'unknown' || notifications.inApp ? following(c) : null,
                 ),
               )}
               {followedCalendars.map((c) =>
@@ -306,6 +342,16 @@ export function CalendarsPage({
     </div>
   );
 }
+
+/** The empty state's 32px line icon (the prototype's). */
+const CalendarGlyph = () => (
+  <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden>
+    <rect x="5" y="7" width="22" height="20" rx="2" stroke="currentColor" strokeWidth="1.5" />
+    <path d="M5 13h22" stroke="currentColor" strokeWidth="1.5" />
+    <path d="M11 4.5v5M21 4.5v5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    <path d="M11 18.5h4M11 22.5h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+  </svg>
+);
 
 /** Submit a Deal's bare plus (no circle), as on Submit an event. */
 const PlusGlyph = () => (

@@ -146,9 +146,13 @@ export function AllEventsFilterRail({
   );
 }
 
+/** The filters the pill rows show below 1024px: their chips show from 1024px only. */
+const isQuick = (chip: Chip) => chip.key === 'focus' || chip.key === 'city';
+
 /**
- * While the rail is closed, applied filters show as removable chips, so filtering is never invisible. Focus area and
- * City show as their pills instead (LAB-3540, LAB-3576), in every view.
+ * While the rail is closed, applied filters show as removable chips, so filtering is never invisible, with "Clear all"
+ * for any pick. From 1024px that includes Focus area and City (LAB-3750), whose filter row has no "All" pill to undo
+ * them; below it they show as their pills only (LAB-3540, LAB-3576).
  */
 export function AppliedChips({
   params,
@@ -163,12 +167,13 @@ export function AppliedChips({
   /** On Past, "Events I went to" (P14). */
   past?: boolean;
   onClear: () => void;
-  /** After "Clear all": "Save as calendar" (LAB-3666). */
+  /** After "Clear all", with a chip other than a focus area or city: "Save as calendar" (LAB-3666). */
   extra?: ReactNode;
 }) {
   const { setParam } = useAllEventsFilterStore();
-  const chips = appliedChips(params, null, past, { focus: false, city: false });
+  const chips = appliedChips(params, null, past);
   if (!chips.length) return null;
+  const quickOnly = chips.every(isQuick);
 
   const remove = (chip: Chip) => {
     if (chip.value === undefined) return setParam(chip.key, undefined);
@@ -177,12 +182,16 @@ export function AppliedChips({
   };
 
   return (
-    <div className={clsx(s.chips, railOpen && s.chipsRailOpen)} aria-label="Applied filters">
+    <div
+      className={clsx(s.chips, railOpen && s.chipsRailOpen, quickOnly && s.wideOnly)}
+      role="group"
+      aria-label="Applied filters"
+    >
       {chips.map((chip) => (
         <button
           key={`${chip.key}:${chip.value ?? ''}`}
           type="button"
-          className={s.chip}
+          className={clsx(s.chip, isQuick(chip) && s.wideOnly)}
           onClick={() => remove(chip)}
           aria-label={`Remove filter ${chip.label}`}
         >
@@ -193,7 +202,8 @@ export function AppliedChips({
       <button type="button" className={s.clear} onClick={onClear}>
         Clear all
       </button>
-      {extra}
+      {/* Focus areas and cities alone have "Save as calendar" in the view's header. */}
+      {!quickOnly && extra}
     </div>
   );
 }

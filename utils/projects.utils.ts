@@ -1,4 +1,15 @@
-import { getSortFromQuery, stringifyQueryValues } from './common.utils';
+import { getFilterCount, getQuery, getSortFromQuery, stringifyQueryValues } from './common.utils';
+
+/** The `status` value of the `/projects` URL that shows the inactive projects. */
+export const INACTIVE_PROJECTS_QUERY = 'inactive';
+
+/** The status the projects page lists for its URL: active projects, unless the URL asks for the inactive ones. */
+export const getProjectStatusFromQuery = (queryParams: any): 'ACTIVE' | 'INACTIVE' =>
+  queryParams?.status === INACTIVE_PROJECTS_QUERY ? 'INACTIVE' : 'ACTIVE';
+
+/** Filters applied on the projects page. `getQuery` is shared with pages that have a `status` of their own. */
+export const getProjectFilterCount = (queryParams: any) =>
+  getFilterCount(getQuery(queryParams)) + (getProjectStatusFromQuery(queryParams) === 'INACTIVE' ? 1 : 0);
 
 export const getProjectsFiltersFromQuery = (queryParams: any) => {
   const { sort, funding, team, searchBy, focusAreas, isRecent, tags, memberCollection, teamCollection } = queryParams;
@@ -6,6 +17,7 @@ export const getProjectsFiltersFromQuery = (queryParams: any) => {
   const sortField = sortFromQuery.field.toLowerCase();
 
   return {
+    status: getProjectStatusFromQuery(queryParams),
     ...(funding ? { lookingForFunding: funding } : {}),
     ...(team ? { maintainingTeamUid: team } : {}),
     ...(searchBy ? { name__icontains: stringifyQueryValues(searchBy).trim() } : {}),

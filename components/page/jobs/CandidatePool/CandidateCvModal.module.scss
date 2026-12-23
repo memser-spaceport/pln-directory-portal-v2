@@ -1,3 +1,5 @@
+@use 'styles/media';
+
 /* `Modal` caps its container at 600px. This card stops at 1100px. A narrower
    window shrinks it so the page still fits. */
 .container.container {
@@ -10,6 +12,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+
+  @include media.mobile-only {
+    flex-wrap: wrap;
+  }
 }
 
 .actions {
@@ -17,4 +23,21 @@
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+
+  // Under the step buttons, the two actions share the line (LAB-3775).
+  @include media.mobile-only {
+    flex-wrap: wrap;
+    width: 100%;
+
+    > * {
+      flex: 1;
+    }
+
+    // LAB-3783: three actions do not fit one line, so this one has its own.
+    > .askAgent.askAgent {
+      flex-basis: 100%;
+      justify-content: center;
+      margin-right: 0;
+    }
+  }
 }

@@ -5,6 +5,7 @@ import { render } from '@testing-library/react';
 import CalendarsRoute, { generateMetadata as calendarsMetadata } from '@/app/events/calendars/page';
 import CustomCalendarRoute, { generateMetadata as customMetadata } from '@/app/events/calendars/[uid]/page';
 import FocusAreaRoute, { generateMetadata as focusMetadata } from '@/app/events/calendars/focus-areas/[slug]/page';
+import { CalendarNotificationsProvider } from '@/components/page/events/calendars/CalendarNotificationsContext';
 import { CalendarPage } from '@/components/page/events/calendars/CalendarPage/CalendarPage';
 import { CalendarSignIn } from '@/components/page/events/calendars/CalendarPage/CalendarSignIn';
 import { CalendarsPage } from '@/components/page/events/calendars/CalendarsPage/CalendarsPage';
@@ -37,8 +38,21 @@ jest.mock('@/services/events/all-events.service', () => ({
   getAllEventsPageEvents: async () => ({ ok: true, items: [] }),
   getMemberProfileCity: async () => 'Lisbon',
 }));
+const mockSwitch = jest.fn();
+jest.mock('@/services/events/calendar-notifications.server', () => ({
+  readCalendarNotifications: () => mockSwitch(),
+}));
 const goToLogin = jest.fn();
 jest.mock('@/components/core/login/utils/loginRedirect', () => ({ useLoginRedirect: () => goToLogin }));
+
+const ON = { inApp: true, email: false };
+/** The page a route renders, inside the provider that hands it the backend's notifications switch (LAB-3705). */
+function pageIn<P>(route: React.ReactNode): React.ReactElement<P> {
+  const element = route as React.ReactElement<React.ComponentProps<typeof CalendarNotificationsProvider>>;
+  expect(element.type).toBe(CalendarNotificationsProvider);
+  expect(element.props.value).toEqual(ON);
+  return element.props.children as React.ReactElement<P>;
+}
 
 const NAME = 'Secret Rights Club';
 const DESCRIPTION = 'Only the inner circle.';
@@ -98,6 +112,7 @@ beforeEach(() => {
   flags.calendars = true;
   cookies.value = {};
   jest.clearAllMocks();
+  mockSwitch.mockResolvedValue(ON);
 });
 afterAll(() => {
   global.fetch = realFetch;
@@ -119,20 +134,24 @@ describe('flag off', () => {
     expect(await focusMetadata({ params: Promise.resolve({ slug: 'neurotech' }) })).toEqual({});
     expect(await customMetadata({ params: Promise.resolve({ uid: calUid('flagoffmeta') }) })).toEqual({});
     expect(global.fetch).not.toHaveBeenCalled();
+    expect(mockSwitch).not.toHaveBeenCalled();
   });
 });
 
 describe('the Calendars page route', () => {
   it('renders the page with the member’s profile city, and names itself', async () => {
     cookies.value = VIEWERS.member;
-    const element = (await CalendarsRoute()) as React.ReactElement<React.ComponentProps<typeof CalendarsPage>>;
+    const element = pageIn<React.ComponentProps<typeof CalendarsPage>>(await CalendarsRoute());
     expect(element.type).toBe(CalendarsPage);
     expect(element.props).toMatchObject({ signedIn: true, memberCity: 'Lisbon' });
-    expect(calendarsMetadata()).toMatchObject({ title: 'Calendars | Events | Protocol Labs Directory' });
+    expect(calendarsMetadata()).toMatchObject({
+      title: 'Calendars | Events | Protocol Labs Directory',
+      description: 'Subscribe to Protocol Labs network events by focus area or city, or make your own calendar.',
+    });
   });
 
   it('signed out: the page, with no profile city', async () => {
-    const element = (await CalendarsRoute()) as React.ReactElement<React.ComponentProps<typeof CalendarsPage>>;
+    const element = pageIn<React.ComponentProps<typeof CalendarsPage>>(await CalendarsRoute());
     expect(element.props).toMatchObject({ signedIn: false, memberCity: undefined });
   });
 });
@@ -144,9 +163,9 @@ describe('a focus area’s route', () => {
   });
 
   it('opens for everyone, on Past when the address says so', async () => {
-    const element = (await FocusAreaRoute(args('ai-robotics', { when: 'past' }))) as React.ReactElement<
-      React.ComponentProps<typeof CalendarPage>
-    >;
+    const element = pageIn<React.ComponentProps<typeof CalendarPage>>(
+      await FocusAreaRoute(args('ai-robotics', { when: 'past' })),
+    );
     expect(element.type).toBe(CalendarPage);
     expect(element.props).toMatchObject({
       subject: { type: 'focus', code: 'FA3' },
@@ -195,8 +214,8 @@ describe('a custom calendar’s route: the visibility matrix', () => {
       await expect(run).rejects.toThrow('NEXT_NOT_FOUND');
       return;
     }
-    const element = (await run) as React.ReactElement;
     if (outcome === 'sign-in') {
+      const element = (await run) as React.ReactElement;
       expect(element.type).toBe(CalendarSignIn);
       const { container } = render(element);
       expect(container).toHaveTextContent('Sign in to see this calendar.');
@@ -204,7 +223,8 @@ describe('a custom calendar’s route: the visibility matrix', () => {
       expect(container.textContent).not.toContain(DESCRIPTION);
       return;
     }
-    const props = element.props as React.ComponentProps<typeof CalendarPage>;
+    const element = pageIn<React.ComponentProps<typeof CalendarPage>>(await run);
+    const props = element.props;
     expect(element.type).toBe(CalendarPage);
     expect(props.subject).toEqual({ type: 'custom', calendar: stored(uid, visibility, viewer === 'owner') });
     expect(props.signedIn).toBe(viewer !== 'signed-out');

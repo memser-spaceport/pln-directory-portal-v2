@@ -15,6 +15,10 @@ import { JobSearchStatusInput } from '@/components/page/jobs/JobSearchStatusInpu
 // logged-out sign-up path, and `JobProfileDrawer` is loaded through
 // `dynamic({ ssr: false })` precisely so a visitor never downloads that stack.
 import { VisibilityPill } from '@/components/common/VisibilityPill';
+import {
+  CANDIDATES_SECTION_VISIBILITY,
+  MEMBER_SECTION_VISIBILITY,
+} from '@/components/page/member-details/constants/sectionVisibility';
 
 // `FormField`'s own label/error pair, for the labels and the one error this
 // group places by hand — `FormField` types `label` as a `string`, so neither a
@@ -529,6 +533,7 @@ export function SignUpReviewNote() {
  * required strip, where a plain label would be a second way of saying required.
  */
 export function useJobSearchStatus() {
+  const isJobAspirant = useSignsUpAsJobAspirant();
   const { control } = useFormContext<AccountFormData>();
   const {
     field,
@@ -542,7 +547,26 @@ export function useJobSearchStatus() {
     onChange: field.onChange as (next: JobSearchStatus) => void,
     error: error?.message ?? null,
     answered: isJobSearchStatus(field.value),
+    isJobAspirant,
   };
+}
+
+/** Whether the account this form creates is a Job Aspirant: it is, unless a PL team is claimed. */
+function useSignsUpAsJobAspirant(): boolean {
+  return !useWatch<AccountFormData, 'onPlTeam'>({ name: 'onPlTeam' });
+}
+
+/**
+ * Who will see the status, for the account this form creates. Without a PL team
+ * the sign-up makes a Job Aspirant, and the Candidates page lists them at once
+ * (this form does not offer "Not looking"). With one it makes a regular member,
+ * whom that page never lists.
+ */
+export function SignUpStatusPill() {
+  const isJobAspirant = useSignsUpAsJobAspirant();
+  const { label } = (isJobAspirant ? CANDIDATES_SECTION_VISIBILITY : MEMBER_SECTION_VISIBILITY).jobSearchStatus;
+
+  return <VisibilityPill label={label} />;
 }
 
 /**
@@ -554,7 +578,7 @@ export function useJobSearchStatus() {
  * marking system at all.
  */
 export function JobSearchStatusField() {
-  const { value, onChange, error } = useJobSearchStatus();
+  const { value, onChange, error, isJobAspirant } = useJobSearchStatus();
 
   return (
     <div className={s.column}>
@@ -568,9 +592,10 @@ export function JobSearchStatusField() {
           stranger and a member see one promise rather than two. */}
       <div className={ff.labelWrapper}>
         <span className={`${ff.label} ${ff.required}`}>Job search status</span>
-        <VisibilityPill />
+        <SignUpStatusPill />
       </div>
       <JobSearchStatusInput
+        isJobAspirant={isJobAspirant}
         name="signup-job-search-status"
         value={value}
         onChange={onChange}

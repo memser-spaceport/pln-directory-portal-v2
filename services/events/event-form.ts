@@ -74,6 +74,7 @@ export const EVENT_FORM_TEXT = {
   descriptionTooLong: 'Description must be at most 10,000 characters',
   datesRequired: 'Start date and end date is required',
   endBeforeStart: 'End date must be after start date',
+  endTimeMoved: 'End time changed to 11:45 PM so the event ends after it starts',
   timezoneRequired: 'Time zone is required',
   tagRequired: 'At least one tag is required',
   hostRequired: 'Enter a valid host name',
@@ -156,16 +157,50 @@ const MIDNIGHT = '00:00';
 const LAST_SLOT = '23:45';
 
 type DateFields = Pick<EventFormValues, 'startDay' | 'startTime' | 'endDay' | 'endTime'>;
+type DatePickFields = DateFields & Pick<EventFormValues, 'chosenStartTime' | 'chosenEndTime'>;
 
-/** Picking a start date resets the start time to 12:00 AM. A same-day event ends at 23:45. */
-export function pickStartDay(values: DateFields, day: string): DateFields {
-  const next = { ...values, startDay: day, startTime: MIDNIGHT };
-  return day && day === values.endDay ? { ...next, endTime: LAST_SLOT } : next;
+const isOneDay = (values: Pick<DateFields, 'startDay' | 'endDay'>) =>
+  !!values.startDay && values.startDay === values.endDay;
+
+/**
+ * On one day the end comes after the start: a kept end at or before the start shows 23:45 instead. A start at 23:45
+ * leaves no later end, so the end stays as it is and the dates check fails.
+ */
+function fitEndTime(values: DateFields): DateFields {
+  if (!isOneDay(values) || values.endTime > values.startTime || values.startTime >= LAST_SLOT) return values;
+  return { ...values, endTime: LAST_SLOT };
 }
 
-/** Picking an end date resets the end time to 12:00 AM; on the start's own day it is set to 23:45. */
-export function pickEndDay(values: DateFields, day: string): DateFields {
-  return { ...values, endDay: day, endTime: day && day === values.startDay ? LAST_SLOT : MIDNIGHT };
+/**
+ * Picking a start date keeps the chosen times. With no chosen start time, the start is 12:00 AM; with no chosen end
+ * time, a same-day event ends at 23:45.
+ */
+export function pickStartDay(values: DatePickFields, day: string): DateFields {
+  const next = { startDay: day, startTime: values.chosenStartTime || MIDNIGHT, endDay: values.endDay };
+  const endTime = values.chosenEndTime || (isOneDay(next) ? LAST_SLOT : values.endTime);
+  return fitEndTime({ ...next, endTime });
+}
+
+/** Picking an end date keeps the chosen end time. With none, the end is 12:00 AM, or 23:45 on the start's own day. */
+export function pickEndDay(values: DatePickFields, day: string): DateFields {
+  const next = { startDay: values.startDay, startTime: values.startTime, endDay: day };
+  const endTime = values.chosenEndTime || (isOneDay(next) ? LAST_SLOT : MIDNIGHT);
+  return fitEndTime({ ...next, endTime });
+}
+
+/** Picking a start time keeps it, and brings the chosen end back once it is after the start again. */
+export function pickStartTime(values: DatePickFields, time: string): DateFields {
+  return fitEndTime({ ...values, startTime: time, endTime: values.chosenEndTime || values.endTime });
+}
+
+/** The end shows another time than the chosen one, because on one day the chosen end is not after the start. */
+export function isEndTimeMoved(values: DatePickFields): boolean {
+  return !!values.chosenEndTime && isOneDay(values) && values.endTime !== values.chosenEndTime;
+}
+
+/** On one day, the end is not after the start, and no later end exists. */
+export function isEndNotAfterStart(values: DateFields): boolean {
+  return isOneDay(values) && values.endTime <= values.startTime;
 }
 
 /** On one day, a start at or after the end is not offered. */
@@ -398,7 +433,7 @@ export function checkEventForm(values: EventFormValues, mode: EventFormMode): Ev
 
   const instants = eventInstants(values);
   if (!values.startDay || !values.endDay) errors.dates = EVENT_FORM_TEXT.datesRequired;
-  else if (instants && new Date(instants.end).getTime() < new Date(instants.start).getTime())
+  else if (instants && new Date(instants.end).getTime() <= new Date(instants.start).getTime())
     errors.dates = EVENT_FORM_TEXT.endBeforeStart;
   if (!values.timezone) errors.timezone = EVENT_FORM_TEXT.timezoneRequired;
 

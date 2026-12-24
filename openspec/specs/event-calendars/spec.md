@@ -384,7 +384,7 @@ A custom calendar's title, description and share cards SHALL name and describe i
 
 ### Requirement: Share a calendar
 
-A calendar's page SHALL have All Events' Share menu at every width, saying "Opens the <title> page." "Copy link" SHALL copy the page's address. "Embed on a website" SHALL open the Embed dialog for the List with the calendar's focus areas, cities, hosts and topics, as All Events' embed writes them, and Past when that tab is on.
+A calendar's page SHALL have All Events' Share menu at every width, saying "Opens the <title> page." "Copy link" SHALL copy the page's address. "Embed on a website" SHALL open the Embed dialog for the List with the calendar's focus areas, cities, hosts and topics, as All Events' embed writes them, and Past when that tab is on. There Share SHALL have the size and look of Edit and Delete (the bordered neutral button, size s); All Events' own Share keeps its look (LAB-3680).
 
 A Private calendar's page SHALL have no Share, since only its owner can open it (LAB-3679). When the owner changes its visibility, Share SHALL show or go without a reload.
 

@@ -146,3 +146,26 @@ The Updates switch (All / Unread / Read) in the header panel and on the Home Rec
 - **WHEN** the member selects Save or Unsave on a Demo Day team card
 - **THEN** the control changes its label and bookmark icon but keeps its width
 - **AND** the icon-only job bookmark stays icon-only
+
+### Requirement: Reduced motion on shared surfaces
+
+For a visitor whose system asks for reduced motion (`prefers-reduced-motion: reduce`), these shared surfaces SHALL NOT move (LAB-3673). The Contact support dialog (Help > Contact support) SHALL show at once and close at once, with no fade or scale. In the search dialog (`application-search`) a section's chevron SHALL turn and its panel SHALL open and close at once, and the loading animation SHALL show its first frame, standing still. The PLAA banner carousel at the top of the alignment-asset pages SHALL stay on its first slide and SHALL NOT rotate by itself; its dots SHALL still change the slide. With reduced motion off, each surface SHALL move as before: the Contact support dialog fades and scales in and out over 200ms, a search section's chevron turns over 200ms and its panel over 300ms, the loading animation plays, and the carousel goes to the next slide every 8 s.
+
+#### Scenario: The PLAA carousel under reduced motion
+
+- **GIVEN** a viewer with reduced motion on, on an alignment-asset page with two banner slides
+- **WHEN** 8 s pass
+- **THEN** the first slide stays
+- **AND** when the viewer presses the second dot, the second slide shows and stays
+
+#### Scenario: Contact support under reduced motion
+
+- **GIVEN** a viewer with reduced motion on
+- **WHEN** they open Help > Contact support, then close it
+- **THEN** the dialog shows at once with no fade or scale, and goes at once
+
+#### Scenario: The search dialog under reduced motion
+
+- **GIVEN** a viewer with reduced motion on
+- **WHEN** the search is loading, then they open or close a result section
+- **THEN** the loading animation is still, and the panel and its chevron change at once

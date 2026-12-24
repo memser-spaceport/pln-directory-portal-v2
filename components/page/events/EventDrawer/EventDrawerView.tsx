@@ -111,6 +111,11 @@ export interface EventDrawerViewProps {
    * and slides 8px in from that side, while the panel stays still. Left out for an opened drawer and a keyboard step.
    */
   stepIn?: StepDirection | null;
+  /**
+   * The host stepped here with previous / next pressed with Enter or Space (LAB-3673): the toolbar puts focus on the
+   * same button, or on Close when that button is not there. Close holds it while the event loads.
+   */
+  focusStep?: StepDirection | null;
   onLinkCopied?: () => void;
   /** LAB-3639: a press on a matched host's profile link in "Hosted by". */
   onHostLink?: (kind: 'member' | 'team') => void;
@@ -187,6 +192,7 @@ export function EventDrawerView(props: EventDrawerViewProps) {
     onRetry,
     animateIn = true,
     stepIn = null,
+    focusStep = null,
     open = true,
     onExitComplete,
   } = props;
@@ -208,6 +214,15 @@ export function EventDrawerView(props: EventDrawerViewProps) {
     pendingStep.current = null;
     return direction;
   }, []);
+  // The keyboard step this drawer was opened by, until the event's toolbar takes it; the loading toolbar only holds
+  // focus on Close meanwhile.
+  const pendingFocus = useRef<StepDirection | null>(focusStep);
+  const takeFocus = useCallback(() => {
+    const direction = pendingFocus.current;
+    pendingFocus.current = null;
+    return direction;
+  }, []);
+  const holdFocus = useCallback(() => (pendingFocus.current ? ('close' as const) : null), []);
 
   return (
     <Drawer
@@ -229,9 +244,10 @@ export function EventDrawerView(props: EventDrawerViewProps) {
           drawerCloseRef={closeRef}
           scrollerRef={scrollerRef}
           takeStep={takeStep}
+          takeFocus={takeFocus}
         />
       ) : (
-        <DrawerStates status={status} onClose={onClose} onRetry={onRetry} takeStep={takeStep} />
+        <DrawerStates status={status} onClose={onClose} onRetry={onRetry} takeStep={takeStep} holdFocus={holdFocus} />
       )}
     </Drawer>
   );
@@ -243,14 +259,24 @@ function DrawerStates({
   onClose,
   onRetry,
   takeStep,
+  holdFocus,
 }: Pick<EventDrawerViewProps, 'status' | 'onClose' | 'onRetry'> & {
   takeStep: () => StepDirection | null;
+  holdFocus: () => 'close' | null;
 }) {
   const bodyRef = useRef<HTMLDivElement>(null);
   useStepIn(bodyRef, takeStep);
   return (
     <div className={e.root}>
-      <DrawerToolbar eventUid={null} prev={null} next={null} showStepper={false} onNavigate={NOOP} onClose={onClose} />
+      <DrawerToolbar
+        eventUid={null}
+        prev={null}
+        next={null}
+        showStepper={false}
+        onNavigate={NOOP}
+        onClose={onClose}
+        focusOnMount={holdFocus}
+      />
       {status === 'not-found' ? (
         <div className={e.state} role="status" ref={bodyRef}>
           <h2 className={e.stateTitle}>This event is no longer available</h2>
@@ -352,11 +378,13 @@ function EventFlow({
   drawerCloseRef,
   scrollerRef,
   takeStep,
+  takeFocus,
 }: EventDrawerViewProps & {
   event: EventDetail;
   drawerCloseRef: MutableRefObject<() => void>;
   scrollerRef: RefObject<HTMLDivElement | null>;
   takeStep: () => StepDirection | null;
+  takeFocus: () => StepDirection | null;
 }) {
   const gathering = event.gathering;
   // An event that is not approved shows its status to its submitter and a directory admin, and has no "I'm going".
@@ -572,6 +600,7 @@ function EventFlow({
             onNavigate={step}
             onClose={close}
             onCopied={onLinkCopied}
+            focusOnMount={takeFocus}
           />
 
           {view === 'event' && (

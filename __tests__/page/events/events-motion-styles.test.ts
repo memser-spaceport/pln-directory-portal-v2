@@ -84,6 +84,15 @@ describe('the view switch', () => {
     expect(rules(allEvents, '.viewBtn')).not.toContain('transition: all');
   });
 
+  // LAB-3673: a tap on a touch screen leaves no white behind; the focus ring stays for every device.
+  it('turns a tab white on hover only for a mouse', () => {
+    expect(rules(allEvents, '.viewBtn:hover')).toBe('');
+    expect(media(allEvents, '(hover: hover) and (pointer: fine)')).toContain(
+      '.viewBtn:hover { background: var(--background-base-white, #ffffff); }',
+    );
+    expect(rules(allEvents, '.viewBtn:focus-visible')).toContain('outline: 2px solid');
+  });
+
   it('puts the pill under every label, also while it slides across one, filling the tab', () => {
     expect(rules(pillSwitch, '.track')).toContain('isolation: isolate;');
     expect(rules(pillSwitch, '.option')).not.toContain('isolation');

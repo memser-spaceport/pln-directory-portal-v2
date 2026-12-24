@@ -156,6 +156,9 @@ export function toEditableEvent(raw: EventEditResponse): EditableEvent {
     startTime: start.time,
     endDay: end.day,
     endTime: end.time,
+    // The stored times count as picked, so a date change keeps them.
+    chosenStartTime: start.day ? start.time : undefined,
+    chosenEndTime: end.day ? end.time : undefined,
     description: raw.description ?? '',
     agenda: readAgenda(raw),
     tags: Array.from(new Set(tags.map(text).filter(Boolean))),

@@ -56,6 +56,8 @@ describe('toEditableEvent', () => {
       startTime: '18:00',
       endDay: '2030-01-30',
       endTime: '03:00',
+      chosenStartTime: '18:00',
+      chosenEndTime: '03:00',
       format: 'HYBRID',
       accessOption: 'INVITE',
       tags: ['Workshop', 'Demo Day'],

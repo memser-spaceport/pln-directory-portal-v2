@@ -31,19 +31,19 @@ beforeEach(() => mockModalProps.mockClear());
 describe('the Candidates launch modal and motion', () => {
   it('opens and closes at once for a member who prefers reduced motion', () => {
     mockReduceMotion = true;
-    render(<CandidatesAnnouncementModal isOpen onClose={() => {}} onBrowse={() => {}} />);
+    render(<CandidatesAnnouncementModal isOpen onClose={() => {}} onShow={() => {}} onBrowse={() => {}} />);
     expect(lastProps().instant).toBe(true);
   });
 
   it('fades and scales for everyone else', () => {
     mockReduceMotion = false;
-    render(<CandidatesAnnouncementModal isOpen onClose={() => {}} onBrowse={() => {}} />);
+    render(<CandidatesAnnouncementModal isOpen onClose={() => {}} onShow={() => {}} onBrowse={() => {}} />);
     expect(lastProps().instant).toBe(false);
   });
 
   it('treats "no answer yet" (null) as no preference', () => {
     mockReduceMotion = null;
-    render(<CandidatesAnnouncementModal isOpen onClose={() => {}} onBrowse={() => {}} />);
+    render(<CandidatesAnnouncementModal isOpen onClose={() => {}} onShow={() => {}} onBrowse={() => {}} />);
     expect(lastProps().instant).toBe(false);
   });
 });

@@ -254,6 +254,12 @@ Every flow that used the sign-in system before this change SHALL behave the same
 - **WHEN** the provider sends them back to LabOS with Privy's OAuth parameters in the address
 - **THEN** the sign-in completes and they are signed in, as before this change
 
+#### Scenario: A page that opens the sign-in on load waits for a Google or GitHub return
+
+- **GIVEN** a signed-out reader on a pitch invite link with `prefillEmail`, which opens the sign-in dialog on load
+- **WHEN** they choose Google or GitHub and the provider sends them back with `privy_oauth_*` in the address
+- **THEN** the page does not open the sign-in dialog again, the sign-in completes on the first try and they stay on the pitch (LAB-3315, as LAB-3308 on the digest)
+
 #### Scenario: Login link
 
 - **GIVEN** a visitor with no session who opens a one-time login link

@@ -202,6 +202,79 @@ describe('Submit Event checks', () => {
   });
 });
 
+describe('an end equal to the start (LAB-3793)', () => {
+  // Stored with its end equal to its start: Jan 28, 10:00 AM to 10:00 AM.
+  const sameTime: Partial<EventFormValues> = {
+    ...filled,
+    startTime: '10:00',
+    endTime: '10:00',
+    chosenStartTime: '10:00',
+    chosenEndTime: '10:00',
+  };
+
+  it('saves a stored equal-time event after a title-only edit', async () => {
+    const { run, onSend } = open({ variant: 'edit', values: sameTime });
+    fireEvent.change(screen.getByPlaceholderText('Enter Event Name'), { target: { value: 'Lisbon Meetup 2' } });
+    await run('submit');
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(onSend.mock.calls[0][0]).toMatchObject({
+      name: 'Lisbon Meetup 2',
+      startDay: '2030-01-28',
+      startTime: '10:00',
+      endDay: '2030-01-28',
+      endTime: '10:00',
+    });
+    expect(screen.queryByText('End date must be after start date')).toBeNull();
+  });
+
+  it('saves a stored equal-time event after a time zone change, which keeps the dates and times', async () => {
+    const { run, onSend } = open({ variant: 'edit', values: sameTime });
+    fireEvent.click(screen.getByRole('button', { name: /^Time zone:/ }));
+    fireEvent.change(screen.getByPlaceholderText('Search timezone'), { target: { value: 'Tokyo' } });
+    fireEvent.click(screen.getByRole('option', { name: /^Asia\/Tokyo/ }));
+    await run('submit');
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(onSend.mock.calls[0][0]).toMatchObject({ timezone: 'Asia/Tokyo', startTime: '10:00', endTime: '10:00' });
+  });
+
+  it('rejects an equal end on a new event', async () => {
+    const { run, onSend } = open({ values: sameTime });
+    await run('submit');
+    expect(screen.getByText('End date must be after start date')).toBeInTheDocument();
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it('rejects an equal end once the dates or times differ from the loaded event, and saves when they are back', async () => {
+    const { ref, run, onSend } = open({ variant: 'edit', values: sameTime });
+    const moved = (over: Partial<EventFormValues>) =>
+      act(() => ref.current?.reset(eventFormValues({ ...sameTime, ...over })));
+
+    moved({ startDay: '2030-01-29', endDay: '2030-01-29' });
+    await run('submit');
+    expect(screen.getByText('End date must be after start date')).toBeInTheDocument();
+
+    moved({ startTime: '11:00', endTime: '11:00' });
+    await run('draft');
+    expect(screen.getByText('End date must be after start date')).toBeInTheDocument();
+    expect(onSend).not.toHaveBeenCalled();
+
+    // Clear resets the form, but the loaded event stays the baseline.
+    act(() => ref.current?.reset(eventFormValues()));
+    moved({});
+    await run('submit');
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('End date must be after start date')).toBeNull();
+  });
+
+  it('rejects an end before the start, also when the event was stored so', async () => {
+    const before = { ...sameTime, endTime: '09:00', chosenEndTime: '09:00' };
+    const { run, onSend } = open({ variant: 'edit', values: before });
+    await run('submit');
+    expect(screen.getByText('End date must be after start date')).toBeInTheDocument();
+    expect(onSend).not.toHaveBeenCalled();
+  });
+});
+
 describe('Save as draft', () => {
   it('needs only the name, the dates and the time zone', async () => {
     const { run, onSend } = open({ values: { ...filled, hostName: '', tags: [] } });

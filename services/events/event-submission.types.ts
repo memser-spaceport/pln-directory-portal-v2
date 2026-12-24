@@ -231,6 +231,13 @@ export interface EventFormValues {
   startTime: string;
   endDay: string;
   endTime: string;
+  /**
+   * The start and end times the person picked, or the stored event's times on the edit page. A date change keeps
+   * them; while one is unset, that time takes its default. The end is kept apart from `endTime`: on one day the end
+   * may show 23:45 for a while, and the picked end comes back when the dates allow it.
+   */
+  chosenStartTime?: string;
+  chosenEndTime?: string;
   timezone: string;
   /** HTML from the editor. */
   description: string;

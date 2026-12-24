@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 
 import { DatesSection } from '@/components/page/events/event-form/DatesSection';
-import { renderSection } from '@/components/page/events/event-form/EventForm.fixtures';
+import { eventFormValues, renderSection } from '@/components/page/events/event-form/EventForm.fixtures';
 
 /*
  * The start and end pickers, the time lists and the time zone picker, against the form values they write.
@@ -58,8 +58,18 @@ function pickZone(search: string, zone: RegExp) {
   fireEvent.click(screen.getByRole('option', { name: zone }));
 }
 
+/* Dec 25, 4:00 PM to 5:00 PM, as the edit page loads it: the stored times count as picked. */
+const loaded = {
+  startDay: '2026-12-25',
+  startTime: '16:00',
+  endDay: '2026-12-25',
+  endTime: '17:00',
+  chosenStartTime: '16:00',
+  chosenEndTime: '17:00',
+};
+
 describe('DatesSection: dates and times', () => {
-  it('resets the start time to 12:00 AM when a start date is picked', () => {
+  it('sets the start time to 12:00 AM when a start date is picked and no start time is chosen', () => {
     const { form } = renderSection(<DatesSection />, {
       values: { startDay: '2026-12-03', startTime: '10:00', endDay: '2026-12-10', endTime: '18:00' },
     });
@@ -75,7 +85,7 @@ describe('DatesSection: dates and times', () => {
     expect(screen.getByLabelText('Start time')).toHaveValue('00:00');
   });
 
-  it('resets the end time to 12:00 AM when an end date is picked', () => {
+  it('sets the end time to 12:00 AM when an end date is picked and no end time is chosen', () => {
     const { form } = renderSection(<DatesSection />, {
       values: { startDay: '2026-12-03', startTime: '10:00', endDay: '2026-12-10', endTime: '18:00' },
     });
@@ -92,6 +102,139 @@ describe('DatesSection: dates and times', () => {
 
     expect(form.current.getValues()).toMatchObject({ endDay: '2026-12-03', endTime: '23:45' });
     expect(screen.getByRole('button', { name: 'End Date: Dec 3, 2026' })).toBeInTheDocument();
+  });
+
+  it('keeps the loaded times when an edited event moves to other days, end first', () => {
+    const { form } = renderSection(<DatesSection />, { values: loaded, variant: 'edit' });
+
+    pickDay('End Date', 'December 26, 2026');
+    pickDay('Start Date', 'December 26, 2026');
+
+    expect(form.current.getValues()).toMatchObject({
+      startDay: '2026-12-26',
+      startTime: '16:00',
+      endDay: '2026-12-26',
+      endTime: '17:00',
+    });
+    expect(screen.getByLabelText('Start time')).toHaveValue('16:00');
+    expect(screen.getByLabelText('End time')).toHaveValue('17:00');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('keeps the loaded times when only the start date or only the end date moves', () => {
+    const { form } = renderSection(<DatesSection />, { values: { ...loaded, endDay: '2026-12-27' } });
+
+    pickDay('Start Date', 'December 26, 2026');
+    expect(form.current.getValues()).toMatchObject({ startDay: '2026-12-26', startTime: '16:00', endTime: '17:00' });
+
+    pickDay('End Date', 'December 28, 2026');
+    expect(form.current.getValues()).toMatchObject({ endDay: '2026-12-28', endTime: '17:00' });
+  });
+
+  it('keeps the times a person picks on a new event when its dates change', () => {
+    const { form } = renderSection(<DatesSection />, {
+      values: { startDay: '2026-12-03', endDay: '2026-12-04', endTime: '00:00' },
+    });
+
+    fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '09:30' } });
+    fireEvent.change(screen.getByLabelText('End time'), { target: { value: '18:15' } });
+    pickDay('End Date', 'December 6, 2026');
+    pickDay('Start Date', 'December 5, 2026');
+
+    expect(form.current.getValues()).toMatchObject({ startTime: '09:30', endTime: '18:15' });
+  });
+
+  it('shows 23:45 with a note while an overnight event passes one day, then brings its end back', () => {
+    const { form } = renderSection(<DatesSection />, {
+      values: {
+        startDay: '2026-12-25',
+        startTime: '22:00',
+        endDay: '2026-12-26',
+        endTime: '02:00',
+        chosenStartTime: '22:00',
+        chosenEndTime: '02:00',
+      },
+    });
+
+    pickDay('Start Date', 'December 26, 2026');
+
+    expect(form.current.getValues()).toMatchObject({ startDay: '2026-12-26', startTime: '22:00', endTime: '23:45' });
+    expect(screen.getByLabelText('End time')).toHaveValue('23:45');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'End time changed to 11:45 PM so the event ends after it starts',
+    );
+
+    pickDay('End Date', 'December 27, 2026');
+
+    expect(form.current.getValues()).toMatchObject({ endDay: '2026-12-27', endTime: '02:00', chosenEndTime: '02:00' });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('shows the dates message and changes no start or date when a 23:45 start leaves no later end', async () => {
+    const { form } = renderSection(<DatesSection />, {
+      values: {
+        startDay: '2026-12-03',
+        startTime: '23:45',
+        endDay: '2026-12-04',
+        endTime: '00:00',
+        chosenStartTime: '23:45',
+        chosenEndTime: '00:00',
+      },
+    });
+
+    pickDay('End Date', 'December 3, 2026');
+
+    expect(form.current.getValues()).toMatchObject({
+      startDay: '2026-12-03',
+      startTime: '23:45',
+      endDay: '2026-12-03',
+      endTime: '00:00',
+    });
+    expect(await screen.findByText('End date must be after start date')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('keeps an edited event stored with an equal end when its end date comes back', () => {
+    const sameTime = { ...loaded, endTime: '16:00', chosenEndTime: '16:00' };
+    const storedDates = { startDay: '2026-12-25', startTime: '16:00', endDay: '2026-12-25', endTime: '16:00' };
+    const { form } = renderSection(<DatesSection />, { values: sameTime, variant: 'edit', storedDates });
+
+    pickDay('End Date', 'December 26, 2026');
+    pickDay('End Date', 'December 25, 2026');
+
+    expect(form.current.getValues()).toMatchObject(storedDates);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText('End date must be after start date')).not.toBeInTheDocument();
+  });
+
+  it('shows the dates message when an edit makes the end equal to the start on other dates or times', async () => {
+    const storedDates = { startDay: '2026-12-25', startTime: '16:00', endDay: '2026-12-25', endTime: '16:00' };
+    renderSection(<DatesSection />, {
+      values: {
+        startDay: '2026-12-25',
+        startTime: '23:45',
+        endDay: '2026-12-26',
+        endTime: '23:45',
+        chosenStartTime: '23:45',
+        chosenEndTime: '23:45',
+      },
+      variant: 'edit',
+      storedDates,
+    });
+
+    pickDay('End Date', 'December 25, 2026');
+
+    expect(await screen.findByText('End date must be after start date')).toBeInTheDocument();
+  });
+
+  it('forgets the picked times when the form is reset to the defaults', () => {
+    const { form } = renderSection(<DatesSection />, { values: loaded });
+
+    act(() => form.current.reset(eventFormValues({ startDay: '2026-12-01', endDay: '2026-12-10' })));
+    pickDay('Start Date', 'December 3, 2026');
+    pickDay('End Date', 'December 3, 2026');
+
+    expect(form.current.getValues()).toMatchObject({ startTime: '00:00', endTime: '23:45' });
   });
 
   it('disables days after the end in the start calendar and days before the start in the end calendar', () => {

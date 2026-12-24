@@ -300,7 +300,7 @@ With `NEXT_PUBLIC_SHOW_EVENT_CALENDARS` off, `/events/calendars`, `/events/calen
 
 ### Requirement: Focus areas on the Calendars page
 
-"Focus areas" SHALL show the four focus areas as cover cards: the area's cover, name, description, "N upcoming · next <Mon D>" (or "Nothing upcoming yet") and Subscribe / Subscribed. A press on the card SHALL open the focus area's page. Counts and dates SHALL be All Events' own filter over the same live and upcoming events.
+"Focus areas" SHALL show the four focus areas as cover cards, two rows of two at every width (the prototype; LAB-3683): the area's cover, name, description, "N upcoming · next <Mon D>" (or "Nothing upcoming yet") and Subscribe / Subscribed. A press on the card SHALL open the focus area's page. Counts and dates SHALL be All Events' own filter over the same live and upcoming events.
 
 #### Scenario: A focus area's count
 

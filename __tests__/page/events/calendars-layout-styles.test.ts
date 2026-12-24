@@ -64,3 +64,10 @@ it('a calendar page’s Share has Edit and Delete’s size and look: the border 
   expect(decls(page, '.share.share:hover')).toEqual(decls(button, '.border.neutral:hover:not(:disabled)'));
   expect(decls(page, '.share.share:active')).toEqual(decls(button, '.border.neutral:active:not(:disabled)'));
 });
+
+it('the focus areas are two rows of two at every width, as the prototype since 2026-12-16 (LAB-3683)', () => {
+  const css = compile('CalendarsPage/CalendarsPage.module.scss');
+  expect(decls(css, '.cards')).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
+  // No width puts them four across, which cut their descriptions.
+  expect(css).not.toMatch(/\.cards \{[^}]*repeat\(4/);
+});

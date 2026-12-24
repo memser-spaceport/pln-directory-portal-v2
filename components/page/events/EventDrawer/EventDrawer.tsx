@@ -64,8 +64,13 @@ export interface EventDrawerProps {
  */
 export function EventDrawer(props: EventDrawerProps) {
   // The event previous / next stepped to: its drawer replaces the last one in place instead of sliding in again. A
-  // step by pointer slides the new content in from its side (LAB-3649); a keyboard step is instant (`direction` null).
-  const [stepped, setStepped] = useState<{ uid: string; direction: StepDirection | null } | null>(null);
+  // step by pointer slides the new content in from its side (LAB-3649); a keyboard step is instant (`direction` null)
+  // and puts focus on the same button of the new drawer (`focus`, LAB-3673).
+  const [stepped, setStepped] = useState<{
+    uid: string;
+    direction: StepDirection | null;
+    focus: StepDirection | null;
+  } | null>(null);
   // LAB-3649: a host closes the drawer by dropping `eventUid`. The last event's drawer stays mounted, closed, until its
   // exit has played, then goes.
   const [leaving, setLeaving] = useState<string | null>(null);
@@ -93,10 +98,11 @@ export function EventDrawer(props: EventDrawerProps) {
       onExitComplete={() => setLeaving(null)}
       animateIn={!steppedHere}
       stepIn={steppedHere?.direction ?? null}
+      focusStep={steppedHere?.focus ?? null}
       onNavigate={
         onNavigate &&
         ((uid, direction, keyboard) => {
-          setStepped({ uid, direction: keyboard ? null : direction });
+          setStepped({ uid, direction: keyboard ? null : direction, focus: keyboard ? direction : null });
           onNavigate(uid);
         })
       }
@@ -117,6 +123,7 @@ function EventDrawerContainer({
   embed = false,
   animateIn,
   stepIn,
+  focusStep,
   open,
   onExitComplete,
 }: Omit<EventDrawerProps, 'onNavigate'> & {
@@ -125,6 +132,7 @@ function EventDrawerContainer({
   onExitComplete: () => void;
   animateIn: boolean;
   stepIn: StepDirection | null;
+  focusStep: StepDirection | null;
   onNavigate?: (uid: string, direction: StepDirection, keyboard: boolean) => void;
 }) {
   const { currentUser: signedInUser } = useCurrentUserStore();
@@ -316,6 +324,7 @@ function EventDrawerContainer({
       sequence={sequence}
       animateIn={animateIn}
       stepIn={stepIn}
+      focusStep={focusStep}
       open={open}
       onExitComplete={onExitComplete}
       onNavigate={

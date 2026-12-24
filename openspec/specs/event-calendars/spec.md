@@ -130,7 +130,7 @@ While calendars are known not to notify, the owner SHALL have no Subscribe. Whil
 
 - **GIVEN** the switch is off
 - **WHEN** the owner opens their calendar
-- **THEN** it has Edit, Delete and Share, no Subscribe and no line about it
+- **THEN** it has Edit, Delete and, unless it is Private, Share; no Subscribe and no line about it
 
 ### Requirement: Notices about calendar events
 
@@ -386,9 +386,18 @@ A custom calendar's title, description and share cards SHALL name and describe i
 
 A calendar's page SHALL have All Events' Share menu at every width, saying "Opens the <title> page." "Copy link" SHALL copy the page's address. "Embed on a website" SHALL open the Embed dialog for the List with the calendar's focus areas, cities, hosts and topics, as All Events' embed writes them, and Past when that tab is on.
 
+A Private calendar's page SHALL have no Share, since only its owner can open it (LAB-3679). When the owner changes its visibility, Share SHALL show or go without a reload.
+
 The Embed dialog's subtitle SHALL be "<title> · Live & upcoming events", or "<title> · Past events" on Past (the prototype's).
 
 The embed's title and that subtitle SHALL name the calendar only when its metadata may (a focus area, or a calendar open to anyone with the link); for a Private or Members calendar they SHALL put its filters, as All Events' embed lists them, in place of the title.
+
+#### Scenario: A Private calendar
+
+- **GIVEN** an owner on their Private calendar's page
+- **THEN** it has no Share
+- **WHEN** they make it Members in the calendar modal
+- **THEN** Share shows, with no reload
 
 #### Scenario: Embed a custom calendar
 

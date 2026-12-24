@@ -6,6 +6,7 @@ import { FormProvider, useForm, type Resolver } from 'react-hook-form';
 import { useCallback, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { yupResolver } from '@hookform/resolvers/yup';
+import { useReducedMotion } from 'framer-motion';
 
 import { useContactSupportStore } from '@/services/contact-support/store';
 import { useFeedbackDrawerStore } from '@/services/feedback/store';
@@ -107,6 +108,7 @@ export function ContactSupport(props: Props) {
   const { closeModal, updateTopic } = actions;
   const contactSupportMutation = useContactSupport();
   const analytics = useCommonAnalytics();
+  const reduceMotion = useReducedMotion();
   const { openDrawer: openFeedbackDrawer } = useFeedbackDrawerStore((state) => state.actions);
   const feedbackAnalytics = useFeedbackAnalytics();
   const pathname = usePathname() ?? '';
@@ -209,6 +211,8 @@ export function ContactSupport(props: Props) {
         titleIcon={<QuestionCircleIcon />}
         description={description}
         open={open}
+        // Reduced motion (LAB-3673): there at once and gone at once.
+        instant={!!reduceMotion}
         cancel={{
           onClick: () => {
             closeModal();

@@ -659,6 +659,30 @@ A member profile SHALL show "Similar member profiles" and a team profile "Teams 
 - **THEN** the card title and its accessible name are "Similar member profiles"
 - **AND** a team profile still shows "Teams you might like"
 
+### Requirement: Suggestion card events (LAB-3798)
+
+The app SHALL send `profile-suggestions-viewed` when 50% or more of a card with rows stays in the viewport for 1 second without a break. A drop below 50% or an unmount SHALL stop that second, and the next time in view SHALL start it again. Clicks SHALL NOT wait for it. Send it at most once per card kind per profile page on one page load. A hidden copy of the card for another screen width SHALL NOT send it. The app SHALL send `profile-suggestion-clicked` when the visitor opens a suggested name. A data attribute SHALL mark the name links, and no other link SHALL count.
+
+The view event SHALL send `kind` (`member` or `team`), `item_count` and `is_authenticated`. The click event SHALL also send `position`, which starts at 0. `is_authenticated` SHALL follow the `userInfo` cookie that the server reads, also before the client user store fills. The app SHALL NOT send the suggested uid, member fields or profile content. The links SHALL stay in the server HTML. A small client part SHALL only watch the card. The Follow button SHALL keep its own event and SHALL NOT send a suggestion click.
+
+#### Scenario: Card below the fold
+
+- **GIVEN** a profile with suggestions below the fold
+- **WHEN** the page opens
+- **THEN** no view event goes out
+- **AND** one view event goes out when the visitor scrolls the card into view
+
+#### Scenario: Card in view only while the page loads
+
+- **GIVEN** a member profile on a phone, where the card is in view at the start
+- **WHEN** the profile content moves the card out of view before 1 second
+- **THEN** no view event goes out
+
+#### Scenario: Name click
+
+- **WHEN** a visitor opens the second suggested name
+- **THEN** one click event goes out with `position: 1`
+
 ### Requirement: No suggestions, no card
 
 With an empty list, the profile SHALL render as it does without the card: no title, no empty box, and no right column opened for it. An error, an answer of another shape, or no answer in time SHALL count as an empty list, and SHALL NOT be cached. The page SHALL ask for the list beside its other server reads and stop waiting 1.5 seconds after the last of them, and 8 seconds after the start at the latest; it SHALL then end the request. A signed-in viewer's member page has no other server read, so it waits 1.5 seconds. When the profile itself cannot be read on the server, the page SHALL NOT wait for the list; a member page SHALL keep a list that has already arrived, because the browser may still load the profile.

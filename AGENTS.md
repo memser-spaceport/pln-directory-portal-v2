@@ -162,6 +162,7 @@ Use the shared `NewsImage` for Home, News and story detail. Check image results 
 - **Constants:** `ON_{DOMAIN}_{ACTION}` in `utils/constants.ts` (e.g., `ON_JOBS_PAGE_VIEWED: 'jobs-page-viewed'`)
 - **Analytics hooks:** Create in `analytics/{domain}.analytics.ts`, prefix handlers with `on` (e.g., `onJobClicked`), include user properties (`is_authenticated`, `loggedInUserUid`, etc.)
 - **Linear comments:** skill `posthog-linear-events` documents current-cycle tickets (past In Progress) with events from call sites. Requires Linear MCP. Dry-run supported.
+- **Profile suggestion events (LAB-3798):** `SuggestedRailTracker` watches the server-rendered card and counts only links with `data-suggestion-link`. Spec: “Suggestion card events” in `openspec/specs/profiles/spec.md`.
 
 ## Keep This File Current
 

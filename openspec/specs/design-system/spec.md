@@ -146,3 +146,14 @@ The Updates switch (All / Unread / Read) in the header panel and on the Home Rec
 - **WHEN** the member selects Save or Unsave on a Demo Day team card
 - **THEN** the control changes its label and bookmark icon but keeps its width
 - **AND** the icon-only job bookmark stays icon-only
+
+### Requirement: Reduced motion on shared surfaces
+
+For a visitor whose system asks for reduced motion (`prefers-reduced-motion: reduce`), these shared surfaces SHALL NOT move (LAB-3673). The PLAA banner carousel at the top of the alignment-asset pages SHALL stay on its first slide and SHALL NOT rotate by itself; its dots SHALL still change the slide. With reduced motion off, each surface SHALL move as before: the carousel goes to the next slide every 8 s.
+
+#### Scenario: The PLAA carousel under reduced motion
+
+- **GIVEN** a viewer with reduced motion on, on an alignment-asset page with two banner slides
+- **WHEN** 8 s pass
+- **THEN** the first slide stays
+- **AND** when the viewer presses the second dot, the second slide shows and stays

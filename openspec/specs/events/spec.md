@@ -2373,7 +2373,7 @@ The drawer SHALL take no scroll lock on the page, and SHALL move no focus on ope
 
 ### Requirement: The sliding pill of the view switches
 
-The white of the selected tab in All Events' view switch (List · Schedule · Map), in the Calendar's Week | Month (LAB-3660) and in the Event contributors' People | Teams switch SHALL be one pill that slides to the tab pressed, in 200ms ease-in-out like the line tabs' indicator (LAB-3481; a 0.25s spring before), moving only by transform (LAB-3648). Each switch SHALL keep its own pill, its roles, names, labels, sizes and colours. For a visitor who asks for reduced motion the pill SHALL jump.
+The white of the selected tab in All Events' view switch (List · Schedule · Map), in the Calendar's Week | Month (LAB-3660) and in the Event contributors' People | Teams switch SHALL be one pill that slides to the tab pressed, in 200ms ease-in-out like the line tabs' indicator (LAB-3481; a 0.25s spring before), moving only by transform (LAB-3648). Each switch SHALL keep its own pill, its roles, names, labels, sizes and colours. For a visitor who asks for reduced motion the pill SHALL jump. A tab of All Events' view switch and of People | Teams SHALL turn white on hover only for a mouse, so a tap on a touch screen leaves no white behind; the focus ring SHALL show on every device (LAB-3673).
 
 #### Scenario: Switch to Calendar
 

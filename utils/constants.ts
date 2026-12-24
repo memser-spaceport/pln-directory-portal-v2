@@ -163,6 +163,7 @@ export const JOBS_ANALYTICS = {
   ON_JOB_CANDIDATES_POOL_VIEWED: 'job-candidates-pool-viewed',
   ON_JOB_CANDIDATES_POOL_PROFILE_OPENED: 'job-candidates-pool-profile-opened',
   ON_JOB_CANDIDATES_POOL_CV_OPENED: 'job-candidates-pool-cv-opened',
+  ON_JOB_CANDIDATES_POOL_CV_FILTER_CHANGED: 'job-candidates-pool-cv-filter-changed',
   ON_JOB_CANDIDATES_POOL_REACH_OUT_SENT: 'job-candidates-pool-reach-out-sent',
 };
 

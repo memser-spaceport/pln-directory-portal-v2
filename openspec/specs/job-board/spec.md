@@ -970,6 +970,8 @@ The rail SHALL have a "CV" section with the options "With CV" and "No CV", on de
 
 Each option SHALL show how many people in the whole pool it covers, as the other sections do. The `cv` query field SHALL hold the picked options (`yes`, `no`, or both), so a reload or a shared link keeps them. Each picked option SHALL show as an applied filter that removes it, and Clear all SHALL clear them. The number of candidates in the heading, the list and the empty state SHALL follow the filter.
 
+For LAB-3798, the app SHALL send `job-candidates-pool-cv-filter-changed` only when the viewer picks or clears a CV option, removes a CV chip, or uses Clear all while a CV option is picked. The event SHALL send `action` (`applied` or `cleared`), `cv_option` (`yes`, `no` or `all`), `cv_filter_state` (`yes`, `no`, `both` or `none`) after the change, and `result_count`, the integer number of listed candidates after the change. Clear all sends `cleared`, `all` and `none`. A page load with `cv` in the address SHALL NOT send it. The event SHALL NOT have member fields, the search text or other filters.
+
 #### Scenario: Only people with a CV
 
 - **GIVEN** an eligible viewer on `/jobs/candidates`
@@ -988,6 +990,14 @@ Each option SHALL show how many people in the whole pool it covers, as the other
 - **GIVEN** a search that only people with a CV match
 - **WHEN** the viewer picks "No CV"
 - **THEN** the page says "No candidates found" and offers to clear the filters
+
+#### Scenario: CV filter event (LAB-3798)
+
+- **GIVEN** an eligible viewer on `/jobs/candidates` with no CV option picked
+- **WHEN** the viewer picks "With CV" and then "No CV"
+- **THEN** the app sends `job-candidates-pool-cv-filter-changed` two times
+- **AND** the events have `action: applied`, with `cv_option` `yes` then `no` and `cv_filter_state` `yes` then `both`
+- **AND** each event has `result_count`, the number of candidates in the list after the change
 
 ### Requirement: Candidate pool AI summary on the list
 

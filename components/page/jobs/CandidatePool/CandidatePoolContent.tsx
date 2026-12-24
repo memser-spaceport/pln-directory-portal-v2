@@ -19,7 +19,7 @@ import {
   roleKeywords,
   type CandidatePoolSort,
 } from '@/services/jobs/candidate-pool.logic';
-import { clearCandidatePoolFilters, useCandidatePoolFilterStore } from '@/services/jobs/candidatePoolStore';
+import { useCandidatePoolFilterStore } from '@/services/jobs/candidatePoolStore';
 import { useReachOutToCandidate } from '@/services/jobs/hooks/useCandidatePool';
 
 import { AppliedFilterChips, type AppliedChip } from './AppliedFilterChips';
@@ -27,6 +27,7 @@ import { CandidateCvModal } from './CandidateCvModal';
 import { CandidatePoolMobileFilters } from './CandidatePoolMobileFilters';
 import { CandidateRow } from './CandidateRow';
 import { ReachOutModal } from './ReachOutModal';
+import { useCvFilterTracking } from './useCvFilterTracking';
 import type { CandidatePoolLeadTeam } from '@/schema/candidate-pool';
 import s from './CandidatePoolContent.module.scss';
 
@@ -45,6 +46,7 @@ export function CandidatePoolContent({
   const [reachOut, setReachOut] = useState<CandidatePoolItem | null>(null);
   const reachOutMutation = useReachOutToCandidate();
   const analytics = useJobsAnalytics();
+  const { onCvChanged, clearAll } = useCvFilterTracking(candidates);
 
   const chips: AppliedChip[] = [];
   if (query.q) chips.push({ id: 'q', label: `“${query.q}”`, onRemove: () => setParam('q', undefined) });
@@ -66,6 +68,7 @@ export function CandidatePoolContent({
         onRemove: () => {
           const next = values.filter((item) => item !== value);
           setParam(key, next.length ? encodeFilterValues(next) : undefined);
+          if (key === 'cv') onCvChanged(values);
         },
       });
     }
@@ -113,7 +116,7 @@ export function CandidatePoolContent({
             network teams.
           </span>
         </p>
-        <AppliedFilterChips chips={chips} onClearAll={clearCandidatePoolFilters} />
+        <AppliedFilterChips chips={chips} onClearAll={clearAll} />
         {keywords.length > 0 && (
           <p className={s.roleKeywords}>
             Showing profiles or CVs that mention{' '}
@@ -134,7 +137,7 @@ export function CandidatePoolContent({
             {filtered && (
               <span className={s.emptyText}>
                 Try a different search or{' '}
-                <button type="button" className={s.emptyLink} onClick={clearCandidatePoolFilters}>
+                <button type="button" className={s.emptyLink} onClick={clearAll}>
                   clear the filters
                 </button>
                 .

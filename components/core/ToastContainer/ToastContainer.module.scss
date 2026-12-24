@@ -13,7 +13,8 @@
     bottom: 28px;
   }
 
-  min-width: var(--toast-default-width);
+  // Never wider than the screen: below 480px the container sits at the screen's left edge (LAB-3727).
+  min-width: min(var(--toast-default-width), 100vw);
   max-width: min(500px, 100vw);
   width: fit-content;
 

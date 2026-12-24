@@ -51,6 +51,22 @@ Once `/teams` has loaded in the browser, filtering, sorting, the All and Followi
 - **WHEN** the page hydrates
 - **THEN** the browser console shows no hydration mismatch error
 
+### Requirement: The focus area filter is in the URL
+
+A focus area picked in the Teams rail or sheet SHALL be written to the URL as `focusAreas`, the picked titles joined by `|` (a title with `&` is encoded), and read back from it on load and on Back/Forward. Unticking the last pick or Clear All SHALL take `focusAreas` off the URL. Ticking an area SHALL still drop its picked parents and children. A focus area pick SHALL count as an applied filter (LAB-3671).
+
+#### Scenario: Reload after a pick
+
+- **GIVEN** the visitor ticks "Neurotech" on `/teams`
+- **WHEN** the visitor reloads the page
+- **THEN** the URL has `focusAreas=Neurotech`, the "Neurotech" box is ticked and the list shows its teams
+
+#### Scenario: Back after a pick
+
+- **GIVEN** the visitor ticked "Neurotech" on `/teams`
+- **WHEN** the visitor presses Back
+- **THEN** the URL has no `focusAreas` and no focus area box is ticked
+
 ### Requirement: Teams filter loading
 
 From a filter change (rail, sheet, pill, search, sort, the All and Following tabs) until the browser's list for the new filters arrives, the page SHALL keep the previous filters' teams on screen at half opacity, from 100ms after the change, with the global progress bar. The toolbar, search, pills and the phone filter sheet SHALL stay on screen and usable. The filter rail and the sheet's filters SHALL keep their sections, with the last counts, while the counts for the new filters load: they SHALL NOT change to the rail skeleton or change height, and the new counts show when they arrive. When the list has not arrived 400ms after its request started (the request starts with the change), a skeleton of team-card tiles in the cards' grid SHALL stand in for the cards until it arrives, fading in over the dimmed cards and out over the new ones. The page skeleton SHALL show only before any list has loaded. The values are shared with Members and Projects. Under reduced motion nothing fades, and the 400ms wait still applies (LAB-3653). Under reduced motion the rail's focus-area chevrons and the cards' "N new posts" chips SHALL NOT animate either.

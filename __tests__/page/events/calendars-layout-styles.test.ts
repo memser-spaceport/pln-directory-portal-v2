@@ -33,3 +33,41 @@ it('on phones the intro holds one height over its steps, so Next stays put', () 
 it('the empty state’s text is balanced, so no word is left alone', () => {
   expect(compile('CalendarsPage/CalendarsPage.module.scss')).toMatch(/\.emptyText \{[^}]*text-wrap: balance;/);
 });
+
+/** The declarations of the rule with exactly this selector, e.g. `.border.neutral`, as "prop: value" strings. */
+const decls = (css: string, selector: string) => {
+  const at = css.indexOf(` ${selector} {`) >= 0 ? css.indexOf(` ${selector} {`) : css.indexOf(`${selector} {`);
+  expect(at).toBeGreaterThanOrEqual(0);
+  const body = css.slice(css.indexOf('{', at) + 1, css.indexOf('}', at));
+  return body
+    .split(';')
+    .map((d) => d.trim())
+    .filter(Boolean);
+};
+
+it('a calendar page’s Share has Edit and Delete’s size and look: the border neutral Button, size s (LAB-3680)', () => {
+  const button = sass
+    .compile(path.join(root, 'components/common/Button/Button.module.scss'), { loadPaths: [root] })
+    .css.replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\s+/g, ' ');
+  const page = compile('CalendarPage/CalendarPage.module.scss');
+  const share = decls(page, '.share.share');
+  // All Events' Filters look is 32px tall; the Button's height comes from its padding.
+  expect(share).toContain('height: auto');
+  const look = [
+    ...decls(button, '.small, .medium'),
+    ...decls(button, '.border').filter((d) => !d.startsWith('background')),
+    ...decls(button, '.border.neutral'),
+  ];
+  look.forEach((d) => expect(share).toContain(d));
+  expect(share).toContain('background: white');
+  expect(decls(page, '.share.share:hover')).toEqual(decls(button, '.border.neutral:hover:not(:disabled)'));
+  expect(decls(page, '.share.share:active')).toEqual(decls(button, '.border.neutral:active:not(:disabled)'));
+});
+
+it('the focus areas are two rows of two at every width, as the prototype since 2026-12-16 (LAB-3683)', () => {
+  const css = compile('CalendarsPage/CalendarsPage.module.scss');
+  expect(decls(css, '.cards')).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
+  // No width puts them four across, which cut their descriptions.
+  expect(css).not.toMatch(/\.cards \{[^}]*repeat\(4/);
+});

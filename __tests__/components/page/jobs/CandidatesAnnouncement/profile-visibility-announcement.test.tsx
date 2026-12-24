@@ -15,7 +15,22 @@ import { getUiFlag, setUiFlag } from '@/utils/uiFlags';
 
 jest.mock('@tanstack/react-query', () => jest.requireActual('@tanstack/react-query'));
 jest.mock('@/utils/uiFlags', () => ({ getUiFlag: jest.fn(), setUiFlag: jest.fn() }));
-jest.mock('@/components/page/jobs/JobApplyFlowDrawer/JobApplyFlowDrawer', () => ({ JobApplyFlowDrawer: () => null }));
+/* Closed, it reports its exit at once, as the real one does once its exit has played (LAB-3673). */
+jest.mock('@/components/page/jobs/JobApplyFlowDrawer/JobApplyFlowDrawer', () => ({
+  JobApplyFlowDrawer: function MockFlowDrawer({
+    open,
+    onExitComplete,
+  }: {
+    open: boolean;
+    onExitComplete?: () => void;
+  }) {
+    const { useEffect } = jest.requireActual('react');
+    useEffect(() => {
+      if (!open) onExitComplete?.();
+    }, [open, onExitComplete]);
+    return null;
+  },
+}));
 jest.mock('@/components/page/jobs/JobProfileDrawer/JobProfileDrawer', () => ({ JobProfileDrawer: () => null }));
 
 const mockCapture = jest.fn();

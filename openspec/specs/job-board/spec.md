@@ -255,6 +255,22 @@ Apply SHALL leave the site for the team's own posting when the team does not tak
 - **WHEN** the visitor presses Apply
 - **THEN** the role's own apply link (the team's posting) opens, not the in-app apply flow
 
+### Requirement: The apply drawer leaves with the shared exit
+
+When the apply flow closes (Back to roles, ✕, Escape, a sent application, or the account step handing off to sign-in), its drawer SHALL leave with the shared Drawer's exit: it slides out over 300ms ease-out while the page's dim fades (LAB-3673). While it leaves, the dim SHALL keep catching clicks and the drawer SHALL take no press, so a second click on "Back to roles" runs nothing and reaches nothing behind it. Each open SHALL be a new drawer: a role opened next, or the same one opened again while the last drawer leaves, SHALL show nothing typed or ticked in the last one. A closed drawer SHALL be gone at most 600ms after it closed. For a visitor who asks for reduced motion it SHALL be gone at once. The unsaved-edits hold and `?job=` SHALL work as before.
+
+#### Scenario: Double click on Back to roles
+
+- **GIVEN** the apply drawer open on a role's first step
+- **WHEN** the member double-clicks "Back to roles"
+- **THEN** the drawer slides out once, and nothing in the page header behind it is clicked
+
+#### Scenario: Next role after a close
+
+- **GIVEN** a signed-out visitor typed their name on the account step of role A and closed the drawer
+- **WHEN** they open role B and go to its account step
+- **THEN** the form is empty
+
 ### Requirement: Sign in after Apply keeps the Job Aspirant sign-up
 
 Sign in from Apply SHALL carry the role in `applySignIn`. The sign-up route SHALL accept only a canonical `/jobs` or a matching `/jobs/openings/<uid>` return path. With in-app Apply on, it SHALL route a guest to `/jobs/openings/<uid>?applySignUp=<uid>`. For an in-app role, that page SHALL open the Job Board sign-up modal (`JobSignUpModal`: LinkedIn profile and Job search status) for that role, without a second Apply click or a data write. For an external-only role, it SHALL open the review step, as before. Submit SHALL resume the same role with `applyTo`, and the modal's Sign in SHALL carry `applySignIn` again. All other visitors SHALL see the general wizard.
@@ -1153,7 +1169,7 @@ The banner slot of `/jobs` SHALL show one banner, "Teams can find you on Candida
 
 ### Requirement: The profile visibility modal shows once
 
-The app SHALL show the modal "How teams find your profile" once to a Job Aspirant whom the Candidates page lists and whose `profile_visibility_announcement` UI flag is not set. It SHALL show when the apply flow closes after they signed up on this visit, on any page with that flow, and otherwise on their first visit to `/jobs`. It SHALL follow the rules of the Candidates launch modal for other dialogs, focus and reduced motion, and SHALL also wait while the apply flow or the profile drawer is open.
+The app SHALL show the modal "How teams find your profile" once to a Job Aspirant whom the Candidates page lists and whose `profile_visibility_announcement` UI flag is not set. It SHALL show when the apply flow closes after they signed up on this visit, on any page with that flow, and otherwise on their first visit to `/jobs`. It SHALL follow the rules of the Candidates launch modal for other dialogs, focus and reduced motion, and SHALL also wait while the apply flow or the profile drawer is open, the flow's drawer exit included (LAB-3673).
 
 Not now, the ✕, Escape and a click on the backdrop SHALL close it and set the flag once. The other button SHALL do the same and open the profile drawer. The labels SHALL follow the banner's; the second step SHALL read "Add your CV" only when the member has no stored CV, and "Add more details" otherwise. The modal SHALL NOT mention an AI summary while summaries are not on for everyone.
 

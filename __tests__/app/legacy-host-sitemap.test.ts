@@ -10,7 +10,7 @@ import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server';
 import { GET } from '@/app/sitemaps/legacy-directory-plnetwork.xml/route';
 import { config } from '@/proxy';
 import { LEGACY_SITEMAP_PATH, legacyHostSitemapXml } from '@/services/seo/legacyHostSitemap';
-import { sitemapIndexXml } from '@/services/seo/sitemapSections';
+import { SITEMAP_SECTIONS, sitemapIndexXml, sitemapSection } from '@/services/seo/sitemapSections';
 
 const original = { base: process.env.APPLICATION_BASE_URL, api: process.env.DIRECTORY_API_URL };
 
@@ -95,5 +95,70 @@ describe(LEGACY_SITEMAP_PATH, () => {
 
   it('is skipped by the session proxy, so it carries no cookie headers', () => {
     expect(unstable_doesMiddlewareMatch({ config, url: LEGACY_SITEMAP_PATH })).toBe(false);
+  });
+
+  // LAB-3801: 202 of 268 listed jobs were created after the move, and Google indexed new jobs under an address they
+  // never had.
+  describe('pages created after the move on 2026-10-19', () => {
+    const BEFORE = 'cmvehmnzz0000abcdefghijkl'; // 2026-10-18T23:59:59.999Z
+    const AT = 'cmvehmo000000abcdefghijkl'; // 2026-10-19T00:00:00.000Z
+    const MANUAL = 'manual_mgw5yio0';
+    const FUTURE = 'czzzzzzzz0000abcdefghijkl'; // 2059: not a real creation time
+    const UIDS = [BEFORE, AT, MANUAL, FUTURE];
+    const KIND_PATHS = ['teams', 'members', 'projects', 'jobs/openings'];
+
+    beforeEach(() => {
+      // A recent `updatedAt` on every item: the last change says nothing about when the page was created.
+      const items = UIDS.map((uid) => ({ uid, updatedAt: '2026-12-01T00:00:00.000Z' }));
+      global.fetch = jest.fn().mockImplementation((url: string) => {
+        if (url.includes('select=uid,name')) {
+          // 201 names, so each browse index has a page 2.
+          const named = Array.from({ length: 201 }, (_, i) => ({ uid: `named-${i}`, name: `Name ${i}` }));
+          return jsonOk({ teams: named, members: named, projects: named });
+        }
+        if (url.includes('/v1/job-openings/crawl-index')) {
+          return jsonOk({ jobs: items.map(({ uid }) => ({ uid, lastModified: '2026-12-01T00:00:00.000Z' })) });
+        }
+        if (url.includes('/v1/projects')) return jsonOk({ projects: items });
+        if (url.includes('/v1/teams/crawl-index')) return jsonOk({ teams: items });
+        if (url.includes('/v1/members/crawl-index')) return jsonOk({ members: items });
+        return jsonOk({});
+      }) as unknown as typeof fetch;
+    });
+
+    it.each(KIND_PATHS)('lists /%s pages from before the move only, and those with no readable date', async (path) => {
+      const prefix = `https://directory.plnetwork.io/${path}/`;
+      const uids = locs(await (await GET()).text())
+        .filter((loc) => loc.startsWith(prefix) && !loc.includes('/browse'))
+        .map((loc) => loc.slice(prefix.length));
+
+      expect(uids).toEqual([BEFORE, MANUAL, FUTURE]);
+    });
+
+    it('lists the pages without a uid that the old host had, and no browse page', async () => {
+      const pages = locs(await (await GET()).text()).filter((loc) => !UIDS.some((uid) => loc.endsWith(uid)));
+
+      expect(pages.map((loc) => loc.replace('https://directory.plnetwork.io', ''))).toEqual([
+        '/',
+        '/home',
+        '/teams',
+        '/members',
+        '/projects',
+        '/jobs',
+        '/events/all',
+        '/demoday',
+      ]);
+    });
+
+    it('leaves the normal sections as they were', async () => {
+      const sections = await Promise.all(SITEMAP_SECTIONS.map((section) => sitemapSection(section)));
+      const [pages, ...kinds] = sections.map((entries) => entries.map((entry) => entry.url));
+
+      expect(kinds).toEqual(KIND_PATHS.map((path) => UIDS.map((uid) => `https://os.pl.xyz/${path}/${uid}`)));
+      for (const kind of ['teams', 'members', 'projects']) {
+        expect(pages).toContain(`https://os.pl.xyz/${kind}/browse`);
+      }
+      expect(pages).toContain('https://os.pl.xyz/projects/browse?page=2');
+    });
   });
 });

@@ -55,6 +55,18 @@ describe('MembersFilterUrlSync and the New this month pill', () => {
     expect(mockPush).toHaveBeenCalledWith('/members', { scroll: false });
   });
 
+  // LAB-3672: one list request, like any other filter change; the push alone renders the list again.
+  it('sends one push and no refresh on Clear All', () => {
+    setLocation('isRecent=true');
+    render(<MembersFilterUrlSync debounceTime={0}>{null}</MembersFilterUrlSync>);
+
+    act(() => useFilterStore.getState().clearParams());
+    act(() => jest.advanceTimersByTime(10));
+
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
   it('marks the filter store as read from the URL while it is mounted', () => {
     setLocation('isInvestor=true');
     act(() => useMembersFilterHydration.getState().setHydrated(false));

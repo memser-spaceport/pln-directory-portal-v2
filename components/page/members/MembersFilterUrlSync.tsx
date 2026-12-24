@@ -45,7 +45,6 @@ export function MembersFilterUrlSync({ children, fallback, debounceTime = 700 }:
       store={useFilterStore}
       trackedParams={MEMBERS_TRACKED_PARAMS}
       debounceTime={debounceTime}
-      refreshOnClear
       normalizeParams={dropUnofferedFilters}
       onUrlWrite={onUrlWrite}
       onUrlRead={onUrlRead}

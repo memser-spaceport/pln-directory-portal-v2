@@ -141,19 +141,8 @@ describe('FilterStoreUrlSync', () => {
     expect(mockPush).toHaveBeenCalledTimes(1);
   });
 
-  it('syncs a clear immediately, and refreshes only when asked', () => {
-    setLocation('search=matcher');
-    act(() => useTestStore.getState().setAllParams(new URLSearchParams({ search: 'matcher' })));
-    const { unmount } = render(<FilterStoreUrlSync store={useTestStore} debounceTime={700} refreshOnClear />);
-
-    act(() => useTestStore.getState().clearParams());
-    act(() => jest.advanceTimersByTime(0));
-
-    expect(mockPush).toHaveBeenCalledTimes(1);
-    expect(mockRefresh).toHaveBeenCalledTimes(1);
-
-    unmount();
-    jest.clearAllMocks();
+  // LAB-3672: a clear is one push, like any other change; the push renders the list again on the server.
+  it('syncs a clear immediately, with one push and no refresh', () => {
     setLocation('search=matcher');
     act(() => useTestStore.getState().setAllParams(new URLSearchParams({ search: 'matcher' })));
     render(<FilterStoreUrlSync store={useTestStore} debounceTime={700} />);
@@ -162,6 +151,17 @@ describe('FilterStoreUrlSync', () => {
     act(() => jest.advanceTimersByTime(0));
 
     expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing for a clear that leaves the URL as it is', () => {
+    setLocation('viewType=list');
+    render(<FilterStoreUrlSync store={useTestStore} debounceTime={700} />);
+
+    act(() => useTestStore.getState().clearParams());
+    act(() => jest.advanceTimersByTime(0));
+
+    expect(mockPush).not.toHaveBeenCalled();
     expect(mockRefresh).not.toHaveBeenCalled();
   });
 

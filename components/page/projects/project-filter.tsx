@@ -90,7 +90,6 @@ const ProjectFilter = (props: any) => {
       const query = search ? `?${search}` : '';
       analytics.onProjectFilterCleared(getAnalyticsUserInfo(userInfo));
       router.push(`${pathname}/${query}`);
-      router.refresh();
       requestListUrl(pathname, search);
     }
   };

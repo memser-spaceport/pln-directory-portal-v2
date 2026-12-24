@@ -78,6 +78,22 @@ describe('PointsChart', () => {
     expect(axisTexts.length).toBeGreaterThan(0);
   });
 
+  it('shortens counts of 1,000 or more to thousands, always with one decimal, so wide numbers fit above a bar', () => {
+    const large = entries.map((e, i) => ({ ...e, points: [999, 11220, 2000][i] }));
+    const { container } = render(<PointsChart entries={large} />);
+
+    const svgTexts = Array.from(container.querySelectorAll('svg text'));
+    const barLabelValues = svgTexts
+      .filter((el) => el.getAttribute('font-weight') === '600' && el.getAttribute('fill') === '#4f9eff')
+      .map((el) => el.textContent);
+    expect(barLabelValues).toEqual(['999', '11.2K', '2.0K']);
+
+    const axisValues = svgTexts
+      .filter((el) => el.getAttribute('fill') === '#4f9eff' && el.getAttribute('text-anchor') === 'end')
+      .map((el) => el.textContent);
+    expect(axisValues).toEqual(['20.0K', '15.0K', '10.0K', '5.0K', '0']);
+  });
+
   it('leaves the balance out: that story belongs to the Balance History tab', () => {
     const { container } = render(<PointsChart entries={entries} />);
 

@@ -265,4 +265,74 @@ describe('EventDrawer motion through its host (LAB-3649)', () => {
     expect(document.body.style.overflow).toBe('');
     expect(document.body.style.paddingRight).toBe('');
   });
+
+  // LAB-3673: Enter or Space on previous / next keeps focus in the drawer, on the same button of the next event.
+  describe('a keyboard step keeps focus in the drawer', () => {
+    const pressWithKeyboard = (name: string) => {
+      const button = screen.getByRole('button', { name });
+      button.focus();
+      fireEvent.click(button, { detail: 0 });
+    };
+
+    it('on the same button of the event stepped to', async () => {
+      render(<Host start="labweek-lisbon" />);
+      await wait(400);
+      pressWithKeyboard('Next event');
+      await act(async () => {});
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Next event' }));
+      pressWithKeyboard('Previous event');
+      await act(async () => {});
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Previous event' }));
+    });
+
+    it('on Close when that button is off at the end of the list', async () => {
+      render(<Host start="labweek-lisbon" />);
+      await wait(400);
+      queries.detail = { data: eventResponse({ uid: 'next-one' }), isError: false, refetch: jest.fn() };
+      pressWithKeyboard('Next event');
+      await act(async () => {});
+      expect(screen.getByRole('button', { name: 'Next event' })).toBeDisabled();
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }));
+    });
+
+    const stepWhileLoading = async () => {
+      render(<Host start="labweek-lisbon" />);
+      await wait(400);
+      queries.detail = { data: undefined, isError: false, refetch: jest.fn() };
+      pressWithKeyboard('Next event');
+      await act(async () => {});
+      expect(screen.getByTestId('event-drawer-skeleton')).toBeInTheDocument();
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }));
+      queries.detail = { data: eventResponse(), isError: false, refetch: jest.fn() };
+    };
+    // A re-render of the host, as the event's answer arriving would cause (`fireEvent.click` moves no focus).
+    const poke = () => fireEvent.click(screen.getByRole('button', { name: 'Poke the page' }));
+
+    it('on Close while the event loads, then on the button once the event shows', async () => {
+      await stepWhileLoading();
+      poke();
+      await act(async () => {});
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Next event' }));
+    });
+
+    it('not taken back once the member has moved focus elsewhere while it loads', async () => {
+      await stepWhileLoading();
+      const pageButton = screen.getByRole('button', { name: 'Poke the page' });
+      pageButton.focus();
+      poke();
+      await act(async () => {});
+      expect(screen.getByRole('button', { name: 'Next event' })).toBeInTheDocument();
+      expect(document.activeElement).toBe(pageButton);
+    });
+
+    it('a pointer step still leaves focus on the page, as before', async () => {
+      render(<Host start="labweek-lisbon" />);
+      await wait(400);
+      const next = screen.getByRole('button', { name: 'Next event' });
+      next.focus();
+      fireEvent.click(next, { detail: 1 });
+      await act(async () => {});
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
 });

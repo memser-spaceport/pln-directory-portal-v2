@@ -27,6 +27,12 @@ jest.mock('@/components/core/navbar/components/PlaaSnapshotBar/PlaaSnapshotBar',
   PlaaSnapshotBarBar: () => <div data-testid="snapshot-slide" />,
 }));
 
+let mockReduceMotion = false;
+jest.mock('framer-motion', () => ({
+  ...jest.requireActual('framer-motion'),
+  useReducedMotion: () => mockReduceMotion,
+}));
+
 import { PlaaTopBannerCarousel } from '@/components/core/navbar/components/PlaaTopBannerCarousel';
 
 const STATUS = {
@@ -55,6 +61,7 @@ describe('PlaaTopBannerCarousel', () => {
     mockUsePlaaAccess.mockReturnValue({ canView: true, isLoading: false, isError: false });
     mockUseCurrentSnapshotStatus.mockReturnValue(STATUS);
     mockUseBuybackBannerSlide.mockReturnValue(null);
+    mockReduceMotion = false;
   });
 
   afterEach(() => {
@@ -104,6 +111,26 @@ describe('PlaaTopBannerCarousel', () => {
     });
     expect(screen.getByTestId('snapshot-slide')).toBeInTheDocument();
     expect(screen.queryByTestId('buyback-slide')).not.toBeInTheDocument();
+  });
+
+  // LAB-3673: with reduced motion on the first slide stays; the dots still change it.
+  it('does not rotate with reduced motion on, and the dots still switch slides', () => {
+    mockReduceMotion = true;
+    mockUseBuybackBannerSlide.mockReturnValue(BUYBACK_SLIDE);
+    render(<PlaaTopBannerCarousel />);
+
+    act(() => {
+      jest.advanceTimersByTime(8000 * 3);
+    });
+    expect(screen.getByTestId('buyback-slide')).toBeInTheDocument();
+    expect(screen.queryByTestId('snapshot-slide')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /snapshot banner/i }));
+    expect(screen.getByTestId('snapshot-slide')).toBeInTheDocument();
+    act(() => {
+      jest.advanceTimersByTime(8000 * 3);
+    });
+    expect(screen.getByTestId('snapshot-slide')).toBeInTheDocument();
   });
 
   it('lets a dot jump straight to a slide', () => {

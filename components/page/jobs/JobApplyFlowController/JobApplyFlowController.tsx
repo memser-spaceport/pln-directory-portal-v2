@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLoginRedirect } from '@/components/core/login/utils';
 import { useQuery } from '@tanstack/react-query';
@@ -24,7 +24,7 @@ import { useFollowAnalytics } from '@/analytics/follow.analytics';
 import { withApplySignIn, withPendingApply, withPendingInterest } from '@/services/jobs/job-apply-resume';
 import type { IUserInfo } from '@/types/shared.types';
 
-import type { useJobApplyFlow } from '@/components/page/jobs/hooks/useJobApplyFlow';
+import type { ApplyFlowState, useJobApplyFlow } from '@/components/page/jobs/hooks/useJobApplyFlow';
 import { ProfileVisibilityAnnouncement } from '@/components/page/jobs/CandidatesAnnouncement/ProfileVisibilityAnnouncement';
 import type { JobBoardViewerResult } from '@/components/page/jobs/hooks/useJobBoardViewer';
 import { canSeeOriginalPosting, canShowJobInterest, shouldApplyGoExternal } from '@/services/jobs/job-board-viewer';
@@ -53,6 +53,9 @@ const JobApplyFlowDrawer = dynamic(
   { ssr: false },
 );
 
+/** The longest a closed flow drawer stays for its exit (the shared Drawer's is 300ms). */
+const LEAVING_FALLBACK_MS = 600;
+
 interface JobApplyFlowControllerProps {
   flow: ReturnType<typeof useJobApplyFlow>;
   viewer: JobBoardViewerResult;
@@ -72,6 +75,32 @@ interface JobApplyFlowControllerProps {
 export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
   const { flow, viewer, isLoggedIn, userInfo, source } = props;
   const { state } = flow;
+
+  /* LAB-3673: the flow drawer leaves with the shared Drawer's exit. When the flow closes, the drawer stays mounted,
+     closed, on what it last showed until the exit has played (`onExitComplete`). `opens` counts the opens: each is a
+     new drawer, so a role opened next (or the same one, during the exit) starts with nothing of the last. */
+  const [shown, setShown] = useState<{
+    flow: Extract<ApplyFlowState, { step: 'flow' }>;
+    open: boolean;
+    opens: number;
+  } | null>(null);
+  if (state.step === 'flow' && shown?.flow !== state) {
+    setShown({ flow: state, open: true, opens: (shown?.opens ?? 0) + (shown?.open ? 0 : 1) });
+  } else if (state.step !== 'flow' && shown?.open) {
+    setShown({ ...shown, open: false });
+  }
+  const shownFlow = shown?.flow ?? null;
+  const shownOpens = shown?.opens;
+  /* A drawer opened again during the exit is a new one (`key`), so the leaving one unmounts and never reports. */
+  const onDrawerExitComplete = () => setShown((current) => (current && !current.open ? null : current));
+  /* In case the exit never reports (framer once failed to on React 19, see `Modal`): a leaving drawer's overlay
+     still catches clicks, so it must not outstay its 300ms exit by much. */
+  const leaving = !!shown && !shown.open;
+  useEffect(() => {
+    if (!leaving) return;
+    const id = setTimeout(onDrawerExitComplete, LEAVING_FALLBACK_MS);
+    return () => clearTimeout(id);
+  }, [leaving]);
 
   /* Outlives the flow: the announcement below shows once the drawer of this very sign-up has closed. */
   const [signedUpHere, setSignedUpHere] = useState(false);
@@ -240,21 +269,22 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
   /* Where the review step's Apply will actually land. Computed here because the
      rule is `useJobApplyFlow`'s and the footer that has to say it is the
      drawer's — see `onApply`. */
+  /* From the drawer's own role, so a leaving drawer keeps its footer and rail. */
   const applyGoesExternal =
-    state.step === 'flow' &&
+    !!shownFlow &&
     shouldApplyGoExternal({
       viewer: viewer.viewer,
       verdict: viewer.verdict,
-      team: state.target.team,
-      isManual: state.target.role.isManual,
-      applyUrl: state.target.role.applyUrl,
+      team: shownFlow.target.team,
+      isManual: shownFlow.target.role.isManual,
+      applyUrl: shownFlow.target.role.applyUrl,
     });
   const { inactive } = useJobSubmissionActions();
   const router = useRouter();
   /* LAB-3593: the drawer keeps the role it opened with, so it reads the status
      the last write returned for that role. Keyed on the role uid, like `interestError`. */
   const [writtenStatus, setWrittenStatus] = useState<{ roleUid: string; status: JobSubmissionViewStatus } | null>(null);
-  const flowRoleForHide = state.step === 'flow' ? state.target.role : null;
+  const flowRoleForHide = shownFlow ? shownFlow.target.role : null;
   const hideStatus =
     writtenStatus && flowRoleForHide && writtenStatus.roleUid === flowRoleForHide.uid
       ? writtenStatus.status
@@ -266,7 +296,8 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
       hideStatus !== 'IN_REVIEW' &&
       hideStatus !== 'REJECTED' &&
       hideStatus !== 'CLOSED' &&
-      (isDirectoryAdmin(userInfo) || (userInfo?.leadingTeams ?? []).includes(state.step === 'flow' ? state.target.teamId : '')) &&
+      (isDirectoryAdmin(userInfo) ||
+        (userInfo?.leadingTeams ?? []).includes(shownFlow ? shownFlow.target.teamId : '')) &&
       (flowRoleForHide.listing ? flowRoleForHide.listing.canSetInactive : true),
   );
   const listingControl = canHideRole
@@ -292,7 +323,7 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
       }
     : undefined;
 
-  const flowRole = state.step === 'flow' ? state.target.role : null;
+  const flowRole = shownFlow ? shownFlow.target.role : null;
   const flowApplication = useRoleApplication(flowRole?.uid ?? '', {
     memberUid: viewer.memberUid,
     enabled: state.step === 'flow' && !!viewer.memberUid,
@@ -395,14 +426,16 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
 
   return (
     <>
-      {state.step === 'flow' && (
+      {shownFlow && (
         <JobApplyFlowDrawer
-          open
+          key={shownOpens}
+          open={!!shown?.open}
+          onExitComplete={onDrawerExitComplete}
           onClose={flow.close}
-          target={state.target}
-          at={state.at}
+          target={shownFlow.target}
+          at={shownFlow.at}
           onStepChange={flow.goToStep}
-          coverLetter={state.coverLetterDraft}
+          coverLetter={shownFlow.coverLetterDraft}
           onCoverLetterChange={flow.setCoverLetter}
           memberUid={viewer.memberUid}
           member={member ?? null}
@@ -426,10 +459,10 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
              person who just came back from Privy that the account exists —
              a sentence that would be false for the Job Aspirant and the
              pending member sitting in the same footer branch. */
-          justSignedUp={state.justSignedUp ?? false}
+          justSignedUp={shownFlow.justSignedUp ?? false}
           /* Straight through to the one gate. `onApply` replaces or advances the
              step itself, so the drawer needs no close of its own here. */
-          onApply={() => flow.onApply({ ...state.target }, 'detail')}
+          onApply={() => flow.onApply({ ...shownFlow.target }, 'detail')}
           listingControl={listingControl}
           onSignUp={handleSignUp}
           onSignIn={handleModalSignIn}
@@ -446,9 +479,9 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
               userInfo,
               viewer: viewer.viewer,
               verdict: viewer.verdict,
-              team: state.target.team,
-              isManual: state.target.role.isManual,
-              applyUrl: state.target.role.applyUrl,
+              team: shownFlow.target.team,
+              isManual: shownFlow.target.role.isManual,
+              applyUrl: shownFlow.target.role.applyUrl,
             })
               ? {
                   isInterested,
@@ -458,15 +491,15 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
                   onToggle: handleToggleInterest,
                   onComposerOpened: () =>
                     analytics.onJobInterestComposerOpened({
-                      job_id: state.target.role.uid,
-                      team_id: state.target.teamId,
+                      job_id: shownFlow.target.role.uid,
+                      team_id: shownFlow.target.teamId,
                       viewer_state: viewer.viewer,
                       source,
                     }),
                   onComposerCancelled: (hadNote) =>
                     analytics.onJobInterestComposerCancelled({
-                      job_id: state.target.role.uid,
-                      team_id: state.target.teamId,
+                      job_id: shownFlow.target.role.uid,
+                      team_id: shownFlow.target.teamId,
                       viewer_state: viewer.viewer,
                       source,
                       had_note: hadNote,
@@ -507,7 +540,8 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
           viewerState={viewer.viewer}
           source={source}
           justSignedUp={signedUpHere}
-          flowIsOpen={state.step !== 'idle'}
+          /* Also while the flow drawer is leaving, so the two never show together (LAB-3673). */
+          flowIsOpen={state.step !== 'idle' || !!shownFlow}
           onOpenProfile={() => flow.onUpdateProfile('candidates-modal')}
         />
       )}

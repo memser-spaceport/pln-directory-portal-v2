@@ -30,8 +30,6 @@ interface Props {
   trackedParams?: readonly string[];
   strategy?: FilterUrlStrategy;
   debounceTime?: number;
-  /** 'router' only: also `router.refresh()` on a clear, to re-run a server query that returns nothing new. */
-  refreshOnClear?: boolean;
   /**
    * Applied to every URL read into the store (first load and back/forward). When it changes the params, the URL is
    * replaced, not pushed, so Back does not return to the URL it rewrote.
@@ -76,7 +74,6 @@ export function FilterStoreUrlSync(props: Props) {
     trackedParams,
     strategy = 'router',
     debounceTime = 0,
-    refreshOnClear,
     normalizeParams,
     onUrlWrite,
     onUrlRead,
@@ -244,13 +241,9 @@ export function FilterStoreUrlSync(props: Props) {
       const onScreen = new URLSearchParams(window.location.search).toString();
       pendingWrites.current = nextString === onScreen ? [] : [...pendingWrites.current, nextString];
       router.push(url, { scroll: false });
-
-      if (_clearImmediate && refreshOnClear) {
-        router.refresh();
-      }
     }
     onUrlWrite?.(nextString);
-  }, [params, keys, strategy, refreshOnClear, _clearImmediate, router, onUrlWrite]);
+  }, [params, keys, strategy, router, onUrlWrite]);
 
   // Clearing is one deliberate action; it shouldn't wait out the typing debounce.
   useDebounce(

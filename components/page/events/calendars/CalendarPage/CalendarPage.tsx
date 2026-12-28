@@ -97,7 +97,8 @@ export function calendarEmbedPath(filters: CalendarFilters, past: boolean): stri
  *
  * Actions: a focus area is followed; another member's shared calendar is followed; the owner edits or deletes theirs,
  * and subscribes to it too unless calendars do not notify (LAB-3751).
- * Share copies the page's link or opens the Embed dialog with the calendar's filters.
+ * Share copies the page's link or opens the Embed dialog with the calendar's filters. A Private calendar has none: only
+ * its owner can open it (LAB-3679). The page reads the cached calendar, so Share comes and goes with an edit.
  */
 export function CalendarPage({
   subject,
@@ -306,19 +307,21 @@ export function CalendarPage({
           </Button>
         </>
       )}
-      <ShareMenu
-        getLink={() => {
-          analytics.onCalendarLinkCopied({ type: pageType });
-          return `${window.location.origin}${pageHref}`;
-        }}
-        onEmbed={() => {
-          setEmbedOpen(true);
-          analytics.onCalendarEmbedOpened({ type: pageType, ...filterCounts(filters) });
-        }}
-        viewLabel={`${title} page`}
-        filterLabels={[]}
-        triggerClassName={s.share}
-      />
+      {calendar?.visibility !== 'PRIVATE' && (
+        <ShareMenu
+          getLink={() => {
+            analytics.onCalendarLinkCopied({ type: pageType });
+            return `${window.location.origin}${pageHref}`;
+          }}
+          onEmbed={() => {
+            setEmbedOpen(true);
+            analytics.onCalendarEmbedOpened({ type: pageType, ...filterCounts(filters) });
+          }}
+          viewLabel={`${title} page`}
+          filterLabels={[]}
+          triggerClassName={s.share}
+        />
+      )}
     </>
   );
 

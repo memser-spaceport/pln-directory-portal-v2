@@ -712,20 +712,21 @@ describe('Calendars page', () => {
 
 /* ---------------------------------------------------------------- A calendar's page */
 
-function renderCalendar(over: Partial<React.ComponentProps<typeof CalendarPage>> = {}) {
-  return render(
-    withSwitch(
-      <CalendarPage
-        subject={{ type: 'focus', code: 'FA3' }}
-        result={{ ok: true, items: sample() }}
-        signedIn
-        viewerUid="m1"
-        serverNow={Date.now()}
-        serverTodayIso={SERVER_TODAY}
-        {...over}
-      />,
-    ),
+const calendarPage = (over: Partial<React.ComponentProps<typeof CalendarPage>> = {}) =>
+  withSwitch(
+    <CalendarPage
+      subject={{ type: 'focus', code: 'FA3' }}
+      result={{ ok: true, items: sample() }}
+      signedIn
+      viewerUid="m1"
+      serverNow={Date.now()}
+      serverTodayIso={SERVER_TODAY}
+      {...over}
+    />,
   );
+
+function renderCalendar(over: Partial<React.ComponentProps<typeof CalendarPage>> = {}) {
+  return render(calendarPage(over));
 }
 
 const header = () => screen.getByRole('region', { name: /./ });
@@ -753,7 +754,7 @@ describe('A calendar’s page, notifications on (LAB-3705)', () => {
   });
 
   it('the owner’s own has the note, and Subscribed before Edit, Delete and Share, which turns it off (LAB-3751)', async () => {
-    renderCalendar({ subject: { type: 'custom', calendar: calendar({ isFollowed: true }) } });
+    renderCalendar({ subject: { type: 'custom', calendar: calendar({ isFollowed: true, visibility: 'MEMBERS' }) } });
     expect(within(header()).getByText(NOTIFIED_LINE)).toBeInTheDocument();
     const buttons = within(header()).getAllByRole('button');
     expect(buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
@@ -928,6 +929,8 @@ describe('A custom calendar’s page', () => {
     expect(within(head).getByRole('button', { name: 'Edit' })).toBeInTheDocument();
     expect(within(head).getByRole('button', { name: 'Delete' })).toBeInTheDocument();
     expect(within(head).queryByRole('button', { name: /Follow|Subscri/ })).toBeNull();
+    // Only its owner can open a Private calendar, so it has no link or embed to share (LAB-3679).
+    expect(within(head).queryByRole('button', { name: 'Share' })).toBeNull();
     expect(head).not.toHaveTextContent('emails');
     expect(listed()).toEqual(['a2']);
     expect(calendarAnalytics.onCalendarViewed).toHaveBeenCalledTimes(1);
@@ -937,6 +940,18 @@ describe('A custom calendar’s page', () => {
       visibility: 'PRIVATE',
       is_owner: true,
     });
+  });
+
+  it('Share comes and goes with the visibility, without a reload (LAB-3679)', () => {
+    const view = renderCalendar({ subject: { type: 'custom', calendar: calendar() } });
+    expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
+    // The modal's save writes the calendar into the cache the page reads.
+    api.calendar = calendar({ visibility: 'MEMBERS' });
+    view.rerender(calendarPage({ subject: { type: 'custom', calendar: calendar() } }));
+    expect(within(header()).getByRole('button', { name: 'Share' })).toBeInTheDocument();
+    api.calendar = calendar({ visibility: 'PRIVATE' });
+    view.rerender(calendarPage({ subject: { type: 'custom', calendar: calendar() } }));
+    expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
   });
 
   it('labels a Members or Link calendar of the owner without the lock', () => {
@@ -1073,7 +1088,7 @@ describe('Share on a calendar’s page', () => {
   });
 
   it('Copy link copies the calendar page’s address', async () => {
-    renderCalendar({ subject: { type: 'custom', calendar: calendar() } });
+    renderCalendar({ subject: { type: 'custom', calendar: calendar({ visibility: 'MEMBERS' }) } });
     fireEvent.click(screen.getByRole('button', { name: 'Share' }));
     expect(screen.getByText(/Opens the/)).toHaveTextContent('Opens the Lisbon AI page.');
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Copy link' }));
@@ -1086,7 +1101,7 @@ describe('Share on a calendar’s page', () => {
   });
 
   it('Embed on a website opens the Embed dialog with the calendar’s filters in the List', async () => {
-    renderCalendar({ subject: { type: 'custom', calendar: calendar() } });
+    renderCalendar({ subject: { type: 'custom', calendar: calendar({ visibility: 'MEMBERS' }) } });
     fireEvent.click(screen.getByRole('button', { name: 'Share' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Embed on a website' }));
     const dialog = await screen.findByTestId('events-embed-dialog');
@@ -1127,7 +1142,8 @@ describe('Share on a calendar’s page', () => {
     return names;
   }
 
-  it.each(['PRIVATE', 'MEMBERS'] as const)(
+  // A Private calendar has no Share (LAB-3679), so only Members is left to check.
+  it.each(['MEMBERS'] as const)(
     'a %s calendar’s embed lists its filters as All Events does, never its name or description',
     async (visibility) => {
       const { dialog, subtitle, frameTitle } = await embedNames({ type: 'custom', calendar: calendar({ visibility }) });

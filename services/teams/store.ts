@@ -44,7 +44,7 @@ export const useTeamFilterStore = createFilterStore({
     'investmentFocus', // Investment focus areas
 
     // Focus areas (hierarchical)
-    'teamAncestorFocusAreas', // Focus area filter
+    'focusAreas', // Focus area titles, joined by | (LAB-3671)
 
     // Range filters
     'minTypicalCheckSize', // Minimum typical check size

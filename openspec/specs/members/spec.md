@@ -189,7 +189,7 @@ From the moment the viewer changes a pill, a collection card, a rail filter, the
 
 ### Requirement: Skeleton for a slow list
 
-When the list has not arrived 400ms after the filter sync writes the URL for the filters on screen (700ms after a change, at once for Clear), a skeleton without a toolbar row SHALL stand in for the results until the list arrives. The half opacity, the 400ms wait and the fades are shared with Teams and Projects, so a change to one applies to all three (LAB-3653). A newer change SHALL wait for its own URL write. The toolbar, search, pills and mobile filter bar SHALL stay on screen, so focus, typing and the mobile filter sheet survive a slow load (LAB-3650).
+When the list has not arrived 400ms after the filter sync writes the URL for the filters on screen (700ms after a change, at once for Clear), a skeleton without a toolbar row SHALL stand in for the results until the list arrives. The half opacity, the 400ms wait and the fades are shared with Teams and Projects, so a change to one applies to all three (LAB-3653). A newer change SHALL wait for its own URL write. Clear All, like every other change, SHALL be one URL push with no extra refresh, so it sends one list request (LAB-3672). The toolbar, search, pills and mobile filter bar SHALL stay on screen, so focus, typing and the mobile filter sheet survive a slow load (LAB-3650).
 
 #### Scenario: Slow connection
 

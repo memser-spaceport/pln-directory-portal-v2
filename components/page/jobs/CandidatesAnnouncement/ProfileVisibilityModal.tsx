@@ -6,7 +6,6 @@ import { useEffect } from 'react';
 import { Badge } from '@/components/common/Badge';
 import rc from '@/components/page/demo-day/ActiveView/components/TeamsList/components/ReferCompanyModal/ReferCompanyModal.module.scss';
 import type { ListedCandidate } from '@/components/page/jobs/hooks/useJobBoardViewer';
-import { CANDIDATES_VISIBILITY_SUMMARY } from '@/components/page/jobs/JobProfileDrawer/candidatesVisibility';
 import { useDefaultAvatar } from '@/hooks/useDefaultAvatar';
 import { profileActionLabel } from '@/services/members/hooks/useHasStoredCv';
 
@@ -106,7 +105,10 @@ export function ProfileVisibilityModal({
       }
     >
       {isOpen && <ModalImpression onShow={onShow} />}
-      <p className={rc.desc}>{CANDIDATES_VISIBILITY_SUMMARY}</p>
+      <p className={rc.desc}>
+        The Candidates page isn’t public. Eligible founders, team leads, and recruiters at PL Portfolio teams can see
+        your profile there.
+      </p>
       <ol className={v.steps}>
         {steps.map((step, index) => (
           <li key={step.title} className={v.step}>

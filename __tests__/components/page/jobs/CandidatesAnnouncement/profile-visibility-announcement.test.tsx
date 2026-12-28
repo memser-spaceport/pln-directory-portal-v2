@@ -15,7 +15,22 @@ import { getUiFlag, setUiFlag } from '@/utils/uiFlags';
 
 jest.mock('@tanstack/react-query', () => jest.requireActual('@tanstack/react-query'));
 jest.mock('@/utils/uiFlags', () => ({ getUiFlag: jest.fn(), setUiFlag: jest.fn() }));
-jest.mock('@/components/page/jobs/JobApplyFlowDrawer/JobApplyFlowDrawer', () => ({ JobApplyFlowDrawer: () => null }));
+/* Closed, it reports its exit at once, as the real one does once its exit has played (LAB-3673). */
+jest.mock('@/components/page/jobs/JobApplyFlowDrawer/JobApplyFlowDrawer', () => ({
+  JobApplyFlowDrawer: function MockFlowDrawer({
+    open,
+    onExitComplete,
+  }: {
+    open: boolean;
+    onExitComplete?: () => void;
+  }) {
+    const { useEffect } = jest.requireActual('react');
+    useEffect(() => {
+      if (!open) onExitComplete?.();
+    }, [open, onExitComplete]);
+    return null;
+  },
+}));
 jest.mock('@/components/page/jobs/JobProfileDrawer/JobProfileDrawer', () => ({ JobProfileDrawer: () => null }));
 
 const mockCapture = jest.fn();
@@ -124,7 +139,7 @@ afterEach(() => {
 
 describe('what it says', () => {
   const PARAGRAPH =
-    'Founders, team leads and recruiters see your profile among others on the Candidates page. We use AI to match you to their open roles.';
+    'The Candidates page isn’t public. Eligible founders, team leads, and recruiters at PL Portfolio teams can see your profile there.';
 
   it.each([
     ['no CV', async () => null, 'Add your CV', 'Add your CV', ''],

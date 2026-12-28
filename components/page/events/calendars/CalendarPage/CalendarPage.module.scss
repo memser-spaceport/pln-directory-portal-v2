@@ -21,8 +21,37 @@
 }
 
 // All Events shows Share from 1024px only; a calendar's page has nothing else to share it with, so at every width.
+// Beside Edit and Delete it takes their look (LAB-3680): the border neutral Button, size s (components/common/Button),
+// in place of All Events' 32px Filters look. All Events' own Share keeps that one.
 .share.share {
   display: inline-flex;
+  height: auto;
+  min-width: 72px;
+  padding: 8px 10px;
+  border: 1px solid;
+  border-color: rgba(14, 15, 17, 0.16);
+  background: white;
+  box-shadow:
+    0px 1px 2px 0px rgba(14, 15, 17, 0.08),
+    inset 0px -2px 8px 0px rgba(14, 15, 17, 0.02);
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+  color: #455468;
+
+  &:hover {
+    background: #f5f6f8;
+  }
+
+  &:active {
+    background: #eef0f3;
+  }
+
+  // The open menu's brand outline (ShareMenu's `.trigger[data-popup-open]`), over the colours above.
+  &[data-popup-open] {
+    border-color: var(--border-brand-subtle, #aebfff);
+    color: var(--foreground-brand-primary, #1b4dff);
+  }
 }
 
 // "See all events" under an empty calendar: a text link, as the side cards' "See all contributors" (NearYouCard `.link`).

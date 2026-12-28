@@ -2352,13 +2352,20 @@ Every other drawer SHALL keep 300ms ease-out both ways, and its dim SHALL keep c
 
 Previous / next pressed with a pointer SHALL keep the panel and the toolbar still and fade the content under them in, sliding 8px in from the side of travel, over 120ms; pressed with Enter or Space, the step SHALL be instant. A drawer opened again SHALL slide in afresh, whatever the last one stepped to. When the member says "Yes, I'm going" in the drawer, the check SHALL pop in from 80% with its opacity over 150ms; an event already marked going SHALL show it still. All of it SHALL move only by transform and opacity, and nothing SHALL move under reduced motion.
 
-The drawer SHALL take no scroll lock on the page, and SHALL move no focus on opening, stepping or closing: focus stays on what opened it, and a step or close that removes the focused button leaves focus on the page.
+The drawer SHALL take no scroll lock on the page, and SHALL move no focus on opening, stepping with a pointer or closing: focus stays on what opened it, and a pointer step or close that removes the focused button leaves focus on the page. Previous / next pressed with Enter or Space SHALL keep focus in the drawer (LAB-3673): on the same button of the event stepped to, or on Close when that button is off or not shown; while that event loads, on Close. Focus the member has moved elsewhere meanwhile SHALL stay there.
 
 #### Scenario: Next event
 
 - **GIVEN** the drawer open on an All Events card
 - **WHEN** the member clicks the next arrow
 - **THEN** the next event slides in from the right under a still toolbar
+
+#### Scenario: Next event with the keyboard
+
+- **GIVEN** the drawer open on an All Events card from a list of three events, focus on the next arrow
+- **WHEN** the member presses Enter
+- **THEN** the next event shows at once and focus is on its next arrow
+- **AND** on the last event of the list, where the next arrow is off, focus is on Close
 
 #### Scenario: Close
 
@@ -2373,7 +2380,7 @@ The drawer SHALL take no scroll lock on the page, and SHALL move no focus on ope
 
 ### Requirement: The sliding pill of the view switches
 
-The white of the selected tab in All Events' view switch (List · Schedule · Map), in the Calendar's Week | Month (LAB-3660) and in the Event contributors' People | Teams switch SHALL be one pill that slides to the tab pressed, in 200ms ease-in-out like the line tabs' indicator (LAB-3481; a 0.25s spring before), moving only by transform (LAB-3648). Each switch SHALL keep its own pill, its roles, names, labels, sizes and colours. For a visitor who asks for reduced motion the pill SHALL jump.
+The white of the selected tab in All Events' view switch (List · Schedule · Map), in the Calendar's Week | Month (LAB-3660) and in the Event contributors' People | Teams switch SHALL be one pill that slides to the tab pressed, in 200ms ease-in-out like the line tabs' indicator (LAB-3481; a 0.25s spring before), moving only by transform (LAB-3648). Each switch SHALL keep its own pill, its roles, names, labels, sizes and colours. For a visitor who asks for reduced motion the pill SHALL jump. A tab of All Events' view switch and of People | Teams SHALL turn white on hover only for a mouse, so a tap on a touch screen leaves no white behind; the focus ring SHALL show on every device (LAB-3673).
 
 #### Scenario: Switch to Calendar
 

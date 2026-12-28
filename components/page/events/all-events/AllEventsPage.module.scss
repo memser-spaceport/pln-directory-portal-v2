@@ -627,8 +627,11 @@
     transition: none;
   }
 
-  &:hover {
-    background: var(--background-base-white, #ffffff);
+  // A mouse only (LAB-3673): on a touch screen a tap would leave the white behind.
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--background-base-white, #ffffff);
+    }
   }
 
   &:focus-visible {

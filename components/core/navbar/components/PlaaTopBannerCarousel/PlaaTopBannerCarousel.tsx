@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { usePathname } from 'next/navigation';
 
 import { usePlaaAccess } from '@/services/rbac/hooks/usePlaaAccess';
@@ -48,12 +49,14 @@ function PlaaTopBannerCarouselContent() {
   const slideCount = slides.length;
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  // Reduced motion (LAB-3673): no rotation of its own; the dots still change the slide.
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    if (slideCount < 2 || paused) return;
+    if (slideCount < 2 || paused || reduceMotion) return;
     const id = setInterval(() => setActiveIndex((i) => (i + 1) % slideCount), ROTATE_INTERVAL_MS);
     return () => clearInterval(id);
-  }, [slideCount, paused]);
+  }, [slideCount, paused, reduceMotion]);
 
   if (slideCount === 0) {
     return null;

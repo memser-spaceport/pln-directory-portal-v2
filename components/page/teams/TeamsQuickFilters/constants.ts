@@ -43,6 +43,14 @@ export const PILL_PARAMS: PillParamsByKey = {
   recent: { isRecent: 'true' },
 };
 
+/** The `teamCollection` values the API knows on Members and Projects. */
+export const TEAM_COLLECTION_LABELS: Record<string, string> = {
+  startups: PILL_LABELS.startups,
+  funds: PILL_LABELS.funds,
+  research: PILL_LABELS.research,
+  recent: PILL_LABELS.recent,
+};
+
 export const COLLECTION_HEADINGS: Record<CollectionKey, SummaryHeading> = {
   startups: { title: 'Startups', description: 'Teams at Pre-seed to Series E, or Venture Investment teams' },
   funds: { title: 'Investment funds', description: 'Teams with an investment fund profile' },

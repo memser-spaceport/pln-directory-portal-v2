@@ -28,6 +28,20 @@ export const PILL_OWNED_PARAMS = [
   'teamCollection',
 ];
 
+/** The `collection` values the API knows. `plStaff` has no pill any more, but an old link still filters by it. */
+export const COLLECTION_FILTER_LABELS: Record<string, string> = {
+  founders: PILL_LABELS.founders,
+  investors: PILL_LABELS.investors,
+  researchers: PILL_LABELS.researchers,
+  plStaff: 'PL Staff',
+};
+
+/** The `memberCollection` values the API knows on Teams and Projects. */
+export const MEMBER_COLLECTION_LABELS: Record<string, string> = {
+  ...COLLECTION_FILTER_LABELS,
+  recent: PILL_LABELS.recent,
+};
+
 export const RECENT_PILL_PARAMS: PillParams = { isRecent: 'true' };
 
 export const MEMBERS_RECENT_MIN_TOTAL = 2;

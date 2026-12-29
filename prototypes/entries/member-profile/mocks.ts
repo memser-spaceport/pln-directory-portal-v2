@@ -63,6 +63,8 @@ export const MOCK_MEMBER = {
   role: 'Co-founder & CEO',
   locationLabel: 'Lisbon, Portugal',
   openToWork: true,
+  // Read by member-profile-edit and member-profile-visibility.
+  teamLead: true,
   email: 'maya@latticecompute.xyz',
   linkedinHandle: 'maya-okonkwo',
   githubHandle: 'mayaokonkwo',

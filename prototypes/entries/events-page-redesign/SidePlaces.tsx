@@ -248,7 +248,7 @@ export function SidePlaces({
       </Link>
     </>
   );
-  const nearBody = nearEvents && (
+  const nearBody = nearEvents && memberCity && (
     <>
       {nearEvents.length ? (
         <ul className={s.rows}>

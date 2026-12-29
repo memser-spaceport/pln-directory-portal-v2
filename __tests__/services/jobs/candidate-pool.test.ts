@@ -126,8 +126,13 @@ describe('candidate pool CV filter', () => {
     expect(uids('cv=no&q=storage')).toEqual([]);
   });
 
-  it('counts as one applied filter and clears with the rail', () => {
-    expect(poolFilterCount(new URLSearchParams('cv=yes|no&sort=newest'))).toBe(1);
+  it('counts each picked value and the search, not the sort', () => {
+    const query = 'q=ada|b&cv=yes|no&skill=Rust|Go|C%257CD&country=Spain&sort=newest&open=ada';
+    expect(poolFilterCount(new URLSearchParams(query))).toBe(7);
+    expect(poolFilterCount(new URLSearchParams('q=%20&sort=newest'))).toBe(0);
+  });
+
+  it('clears with the rail', () => {
     useCandidatePoolFilterStore.getState().setAllParams(new URLSearchParams('cv=yes&sort=newest'));
     clearCandidatePoolFilters();
     expect(useCandidatePoolFilterStore.getState().params.toString()).toBe('sort=newest');

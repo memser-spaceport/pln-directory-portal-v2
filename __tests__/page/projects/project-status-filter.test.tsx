@@ -146,6 +146,11 @@ describe('a toggle written as false in a link', () => {
       isRecent: true,
       lookingForFunding: 'true',
     });
+    // The API reads only 'true' as on.
+    expect(getProjectsFiltersFromQuery({ isRecent: '1', funding: '1' })).toMatchObject({
+      isRecent: true,
+      lookingForFunding: 'true',
+    });
 
     renderFilter({ isRecent: 'false', funding: 'false' });
     screen.getAllByRole('checkbox').forEach((box) => expect(box).not.toBeChecked());

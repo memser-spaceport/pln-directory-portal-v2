@@ -17,7 +17,7 @@ export const getProjectsFiltersFromQuery = (queryParams: any) => {
 
   return {
     status: getProjectStatusFromQuery(queryParams),
-    ...(isProjectToggleOn(funding) ? { lookingForFunding: funding } : {}),
+    ...(isProjectToggleOn(funding) ? { lookingForFunding: 'true' } : {}),
     ...(team ? { maintainingTeamUid: team } : {}),
     ...(searchBy ? { name__icontains: stringifyQueryValues(searchBy).trim() } : {}),
     ...(focusAreas ? { focusAreas: stringifyQueryValues(focusAreas) } : {}),

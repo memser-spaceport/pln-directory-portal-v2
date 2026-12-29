@@ -2,6 +2,7 @@ import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import ContentPage from '@/app/projects/(projects-page)/@content/page';
+import FiltersPage from '@/app/projects/(projects-page)/@filters/page';
 import { getAllProjects } from '@/app/actions/projects.actions';
 import ProjectFilter from '@/components/page/projects/project-filter';
 import ProjectlistWrapper from '@/components/page/projects/projectlist-wrapper';
@@ -10,6 +11,19 @@ import { getTeam } from '@/services/teams.service';
 import { EVENTS } from '@/utils/constants';
 
 const mockPush = jest.fn();
+// Outside a server render `cache` does nothing: here it answers once per argument, as it does for one page.
+jest.mock('react', () => ({
+  ...jest.requireActual('react'),
+  cache: (fn: (key: string) => unknown) => {
+    const answers = new Map<string, unknown>();
+    return (key: string) => {
+      if (!answers.has(key)) answers.set(key, fn(key));
+      return answers.get(key);
+    };
+  },
+}));
+jest.mock('@/services/common.service', () => ({ getFocusAreas: jest.fn().mockResolvedValue({ data: [] }) }));
+jest.mock('@/services/projects.service', () => ({ getProjectFilters: jest.fn().mockResolvedValue({ data: {} }) }));
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush, refresh: jest.fn(), replace: jest.fn() }),
   usePathname: () => '/projects',
@@ -19,12 +33,13 @@ const mockAnalytics = {
   onProjectFilterApplied: jest.fn(),
   onProjectFilterCleared: jest.fn(),
   onSorByClicked: jest.fn(),
+  onViewTypeClicked: jest.fn(),
+  onProjectSearchApplied: jest.fn(),
 };
 jest.mock('@/analytics/project.analytics', () => ({ useProjectAnalytics: () => mockAnalytics }));
 jest.mock('@/services/projects/hooks/useInfiniteProjectsList', () => ({
   useInfiniteProjectsList: () => ({ data: [], hasNextPage: false, fetchNextPage: jest.fn() }),
 }));
-jest.mock('@/components/page/projects/FiltersSearch', () => ({ FiltersSearch: () => null }));
 jest.mock('@/services/teams.service', () => ({
   searchTeamsByName: jest.fn().mockResolvedValue([]),
   getTeam: jest.fn(),
@@ -160,6 +175,82 @@ describe('Projects applied filters bar', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Z-A (Descending)' }));
     expect(pushes()).toEqual([{ tags: 'AI', sort: 'Name,desc' }]);
   });
+
+  it('switches Grid and List from the title row, keeping the filters', () => {
+    const { container } = render(page('tags=AI'));
+    const toggle = (view: string) =>
+      container.querySelector(`.titlesec .view-option-container__${view}`) as HTMLElement;
+    expect(toggle('grid')).toHaveClass('selected');
+
+    fireEvent.click(toggle('list'));
+
+    expect(pushes()).toEqual([{ tags: 'AI', viewType: 'List View' }]);
+    expect(toggle('list')).toHaveClass('selected');
+    expect(toggle('grid')).toHaveClass('not-selected');
+  });
+});
+
+describe('the search field of the panel', () => {
+  const field = () => screen.getByPlaceholderText('Search for a project');
+  const type = (text: string) => fireEvent.change(field(), { target: { value: text } });
+  const back = () => act(() => void window.dispatchEvent(new PopStateEvent('popstate')));
+
+  beforeEach(() => {
+    act(() => clearListUrlRequest());
+    jest.clearAllMocks();
+    jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1200);
+  });
+
+  it.each([
+    ['its chip', () => press('Remove filter “ada”')],
+    ['Clear all', () => press('Clear all')],
+    ['the panel’s Clear All', () => press('Clear All')],
+  ])('empties at the press of %s, also with text not searched for yet', (_name, clear) => {
+    render(page('searchBy=ada&tags=AI'));
+    expect(field()).toHaveValue('ada');
+    type('ada l');
+    clear();
+    expect(field()).toHaveValue('');
+  });
+
+  it('follows Back and Forward', () => {
+    const view = render(page('searchBy=ada'));
+    press('Remove filter “ada”');
+    back();
+    expect(field()).toHaveValue('ada');
+
+    view.rerender(page('searchBy=grace'));
+    expect(field()).toHaveValue('grace');
+    view.rerender(page(''));
+    expect(field()).toHaveValue('');
+  });
+
+  it('keeps what is typed while a list loads', () => {
+    const view = render(page('searchBy=ada'));
+    press('Remove filter “ada”');
+    type('gra');
+    view.rerender(page(''));
+    expect(field()).toHaveValue('gra');
+
+    // Back to a search, whose list lands after the viewer typed.
+    back();
+    type('grace');
+    view.rerender(page('searchBy=ada'));
+    expect(field()).toHaveValue('grace');
+  });
+
+  it('keeps text typed on after a search is sent, and when another filter is picked', () => {
+    const view = render(page('tags=AI'));
+    type('ada');
+    fireEvent.submit(screen.getByTestId('search-form'));
+    expect(pushes()).toEqual([{ tags: 'AI', searchBy: 'ada' }]);
+    type('ada l');
+    view.rerender(page('tags=AI&searchBy=ada'));
+    expect(field()).toHaveValue('ada l');
+
+    press('Remove filter AI');
+    expect(field()).toHaveValue('ada l');
+  });
 });
 
 describe('the team’s name on the server', () => {
@@ -167,17 +258,35 @@ describe('the team’s name on the server', () => {
     (getAllProjects as jest.Mock).mockResolvedValue({ data: { formattedData: [], totalProjects: 7 } });
   });
 
+  it('is one request for the panel and the list', async () => {
+    (getTeam as jest.Mock).mockClear();
+    (getTeam as jest.Mock).mockResolvedValue({ data: { formatedData: { id: 't0', name: 'Protocol Labs' } } });
+    const props = { searchParams: Promise.resolve({ team: 't0' }) };
+
+    const [panel, list] = await Promise.all([FiltersPage(props), ContentPage(props)]);
+    render(
+      <>
+        {panel}
+        {list}
+      </>,
+    );
+
+    expect(chips()).toEqual(['Maintained by Protocol Labs']);
+    expect(screen.getByDisplayValue('Protocol Labs')).toBeInTheDocument();
+    expect(getTeam).toHaveBeenCalledTimes(1);
+  });
+
   it('goes to the list, and a team that fails leaves the list as it is', async () => {
-    const open = async () =>
-      render(await ContentPage({ searchParams: Promise.resolve({ team: 't1' }) })).unmount.bind(null);
+    const open = async (team: string) =>
+      render(await ContentPage({ searchParams: Promise.resolve({ team }) })).unmount.bind(null);
 
     (getTeam as jest.Mock).mockResolvedValue({ data: { formatedData: { id: 't1', name: 'Protocol Labs' } } });
-    const close = await open();
+    const close = await open('t1');
     expect(chips()).toEqual(['Maintained by Protocol Labs']);
     close();
 
     (getTeam as jest.Mock).mockRejectedValue(new Error('network'));
-    await open();
+    await open('t2');
     expect(chips()).toEqual(['Maintained by one team']);
     expect(within(bar()).getByText('7 projects')).toBeInTheDocument();
   });

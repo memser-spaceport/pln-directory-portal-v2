@@ -59,6 +59,11 @@ describe('getActiveTeamFilters', () => {
   it('removes one value and keeps the rest of the list', () => {
     expect(remove('tags=AI|Web3|DeFi&sort=Name,desc', 'tags:Web3')).toEqual({ tags: 'AI|DeFi', sort: 'Name,desc' });
     expect(remove('tags=AI&searchBy=lab', 'tags:AI')).toEqual({ searchBy: 'lab' });
+
+    // The params belong to the filter store: they are copied, not changed.
+    const params = new URLSearchParams('tags=AI');
+    removeActiveFilter(params, read('tags=AI')[0]);
+    expect(params.get('tags')).toBe('AI');
   });
 
   it('keeps a "|" inside a value of a checkbox list', () => {

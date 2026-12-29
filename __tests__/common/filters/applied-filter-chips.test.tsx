@@ -49,6 +49,29 @@ describe('AppliedFilterChips', () => {
     expect(field).toHaveFocus();
   });
 
+  it('takes no focus on load, or when a viewer who pressed nothing sees a filter go', () => {
+    render(<Harness labels={['AI', 'DeFi']} />);
+    expect(document.body).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Drop first' }));
+    expect(document.body).toHaveFocus();
+  });
+
+  it('leaves the viewer where they went while the page was still removing the filter', () => {
+    const chips = ['AI', 'DeFi'].map((label) => ({ id: label, label, onRemove: jest.fn() }));
+    const row = (shown: typeof chips) => (
+      <>
+        <input aria-label="Other field" />
+        <AppliedFilterChips chips={shown} onClearAll={jest.fn()} />
+      </>
+    );
+    const { rerender } = render(row(chips));
+    press('AI');
+    const field = screen.getByRole('textbox', { name: 'Other field' });
+    field.focus();
+    rerender(row(chips.slice(1)));
+    expect(field).toHaveFocus();
+  });
+
   it('shows "Clear all" from the number of chips the page asks for', () => {
     const { unmount } = render(<Harness labels={['AI']} />);
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));

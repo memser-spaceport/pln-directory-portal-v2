@@ -106,8 +106,8 @@ export function ProfileVisibilityModal({
     >
       {isOpen && <ModalImpression onShow={onShow} />}
       <p className={rc.desc}>
-        The Candidates page isn’t public. Eligible founders, team leads, and recruiters at PL Portfolio teams can see
-        your profile there.
+        Only eligible founders, team leads and recruiters see your profile among others on the Candidates page. We use
+        AI to match you to their open roles.
       </p>
       <ol className={v.steps}>
         {steps.map((step, index) => (

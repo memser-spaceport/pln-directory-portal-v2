@@ -139,7 +139,7 @@ afterEach(() => {
 
 describe('what it says', () => {
   const PARAGRAPH =
-    'The Candidates page isn’t public. Eligible founders, team leads, and recruiters at PL Portfolio teams can see your profile there.';
+    'Only eligible founders, team leads and recruiters see your profile among others on the Candidates page. We use AI to match you to their open roles.';
 
   it.each([
     ['no CV', async () => null, 'Add your CV', 'Add your CV', ''],

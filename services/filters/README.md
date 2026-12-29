@@ -94,6 +94,14 @@ Automatically counts active filters.
 
 **Returns:** Number of active filters
 
+### `ActiveFilter` helpers (`activeFilters.ts`)
+
+A page describes the filters that narrow its list with one pure function: `getActiveTeamFilters`, `getActiveMemberFilters`, `getActiveProjectFilters`. Chips, the filter count and "Clear all" read that list.
+
+- `removeActiveFilter(params, filter)` - the params without one filter
+- `clearActiveFilters(params, filters)` - the params without all of them; sort, view and tabs stay
+- `countActiveFilters(filters)` - one per value
+
 ## Example: Migrating Existing Filters
 
 ### Before (Old Pattern)

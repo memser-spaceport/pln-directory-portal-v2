@@ -169,3 +169,17 @@ For a visitor whose system asks for reduced motion (`prefers-reduced-motion: red
 - **GIVEN** a viewer with reduced motion on
 - **WHEN** the search is loading, then they open or close a result section
 - **THEN** the loading animation is still, and the panel and its chevron change at once
+
+### Requirement: Applied filters are one row of removable chips
+
+A list that shows its applied filters SHALL use `AppliedFilterChips` (`components/common/filters`): one chip per filter, named "Remove filter <label>", in a group named "Applied filters", with "Clear all" from the number of chips the page sets. The Candidates page shows "Clear all" from two. After a chip is removed, the focus SHALL move to the chip in its place, or to the last chip when there is none, unless the viewer has moved the focus elsewhere (LAB-3819).
+
+#### Scenario: A keyboard user removes two filters
+
+- **WHEN** the applied filters are "AI", "DeFi" and "Web3" and the viewer presses Enter on "DeFi"
+- **THEN** "DeFi" leaves the row and "Web3" has the focus
+
+#### Scenario: The last chip in the row is removed
+
+- **WHEN** the viewer removes the last of several chips
+- **THEN** the chip before it has the focus

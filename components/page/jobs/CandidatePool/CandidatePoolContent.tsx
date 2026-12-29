@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 
+import { AppliedFilterChips, type AppliedChip } from '@/components/common/filters/AppliedFilterChips';
 import { SortDropdown } from '@/components/common/filters/SortDropdown/SortDropdown';
 import { toast } from '@/components/core/ToastContainer';
 import type { CandidatePoolItem } from '@/schema/candidate-pool';
@@ -22,7 +23,6 @@ import {
 import { clearCandidatePoolFilters, useCandidatePoolFilterStore } from '@/services/jobs/candidatePoolStore';
 import { useReachOutToCandidate } from '@/services/jobs/hooks/useCandidatePool';
 
-import { AppliedFilterChips, type AppliedChip } from './AppliedFilterChips';
 import { CandidateCvModal } from './CandidateCvModal';
 import { CandidatePoolMobileFilters } from './CandidatePoolMobileFilters';
 import { CandidateRow } from './CandidateRow';
@@ -113,7 +113,7 @@ export function CandidatePoolContent({
             network teams.
           </span>
         </p>
-        <AppliedFilterChips chips={chips} onClearAll={clearCandidatePoolFilters} />
+        <AppliedFilterChips chips={chips} onClearAll={clearCandidatePoolFilters} clearAllFrom={2} />
         {keywords.length > 0 && (
           <p className={s.roleKeywords}>
             Showing profiles or CVs that mention{' '}

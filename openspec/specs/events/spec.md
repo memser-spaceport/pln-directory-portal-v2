@@ -2192,7 +2192,7 @@ Each tile SHALL say what is in it:
 - "Calendars": how many calendars, focus areas and cities the card lists, or "None yet" with none and signed out. While the list loads, or when it failed to, it SHALL be a dash that a screen reader skips.
 - "Near you": how many live and upcoming events the city has, not only the 3 listed ("5 events", "0 events"), or "Set city" with no location.
 
-Every tile SHALL be closed when the page opens. A press SHALL open the card's content under the tiles, one at a time, and a second press SHALL close it. The content SHALL be the card's own without its title: "Create a calendar" is the first line of Calendars, and "Change" is at the foot of Near you. Its event and calendar rows SHALL be at least 44px high. A tile SHALL tell assistive technology whether it is open and what it controls. A subscription made in a tile SHALL still show its toast after another tile is opened. No tile's content SHALL ask for anything more from the network than the card did. From 1200px nothing changes.
+Every tile SHALL be closed when the page opens. A press SHALL open the card's content under the tiles, one at a time, and a second press SHALL close it. A tile that goes while it is open SHALL come back closed. The content SHALL be the card's own without its title: "Create a calendar" is the first line of Calendars, and "Change" is at the foot of Near you. Its event and calendar rows SHALL be at least 44px high. A tile SHALL tell assistive technology whether it is open and what it controls. A subscription made in a tile SHALL still show its toast after another tile is opened. No tile's content SHALL ask for anything more from the network than the card did. From 1200px nothing changes.
 
 #### Scenario: One tile at a time
 

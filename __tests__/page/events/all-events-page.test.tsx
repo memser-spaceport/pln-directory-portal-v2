@@ -886,6 +886,18 @@ describe('the tiles above the list below 1200px (LAB-3823)', () => {
     expect(analytics.onEventsSideTileOpened.mock.calls).toEqual([[{ card: 'going' }], [{ card: 'near-you' }]]);
   });
 
+  it('a tile that went while open comes back closed: "All Lisbon events", then the city cleared', () => {
+    going.uids = ['lis1'];
+    renderPage(signedIn('Lisbon'));
+    fireEvent.click(tile(/^Near you/));
+    const panel = within(strip()).getByRole('region', { name: 'Near you' });
+    fireEvent.click(within(panel).getByRole('button', { name: 'All Lisbon events' }));
+    expect(within(strip()).queryByRole('button', { name: /^Near you/ })).toBeNull();
+    fireEvent.click(within(chipRow()!).getByRole('button', { name: 'Clear all' }));
+    expect(tile(/^Near you/)).toHaveAttribute('aria-expanded', 'false');
+    expect(within(strip()).queryByRole('region')).toBeNull();
+  });
+
   it('is not there with nothing to show: signed out, with calendars off', () => {
     renderPage();
     expect(strip()).toBeNull();

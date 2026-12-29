@@ -90,4 +90,7 @@ it('shows the tiles above the list only below 1200px, and a closed panel not at 
   expect(tiles).toContain('@media (min-width: 1200px) { .strip { display: none; } }');
   // The panel's own `display` would beat the attribute's.
   expect(tiles).toContain('.panel[hidden] { display: none; }');
+  // An event's row in a tile is a finger's height; in the side column it is as it was.
+  expect(tiles).toContain('--side-row-height: 44px;');
+  expect(css('all-events/NearYouCard/NearYouCard.module.scss')).toContain('min-height: var(--side-row-height, 0);');
 });

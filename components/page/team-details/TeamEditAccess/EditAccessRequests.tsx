@@ -88,30 +88,34 @@ export function EditAccessRequests({ teamUid, teamName, members, linkedRequestUi
   }, [hasAnswer, linkedRequestUid]);
 
   const readPageAgain = useCallback(async () => {
-    await revalidateTeamDetail();
+    /* The answer is saved by now: a failure here only leaves the page as it was, so it must not read as an error. */
+    try {
+      await revalidateTeamDetail();
+    } catch (error) {
+      console.error('Could not revalidate the team page:', error);
+    }
     startTransition(() => router.refresh());
   }, [router]);
 
   const onDecide = async (request: TeamAdminRequest, decision: TeamAdminRequestDecision) => {
     try {
       await decide.mutateAsync({ requestUid: request.uid, decision });
-      analytics.onTeamAdminRequestDecided(decision, { teamUid });
-      setShownUid(null);
-      toast.success(decision === 'approve' ? REVIEW_COPY.approved(request, teamName) : REVIEW_COPY.declined(request));
-      /* The pressed button is gone. Stay in the block when it still has requests. */
-      sectionRef.current?.focus({ preventScroll: true });
-      if (decision === 'approve') await readPageAgain();
     } catch (error) {
       const status = error instanceof TeamAdminRequestError ? error.status : undefined;
       if (status === 409) {
         setShownUid(request.uid);
         await readPageAgain();
-        return;
-      }
-      if (status === 403) toast.error(REVIEW_COPY.forbidden);
+      } else if (status === 403) toast.error(REVIEW_COPY.forbidden);
       else if (status === 404) toast.error(REVIEW_COPY.notFound);
       else toast.error(REVIEW_COPY.decideFailed);
+      return;
     }
+    analytics.onTeamAdminRequestDecided(decision, { teamUid });
+    setShownUid(null);
+    toast.success(decision === 'approve' ? REVIEW_COPY.approved(request, teamName) : REVIEW_COPY.declined(request));
+    /* The pressed button is gone. Stay in the block when it still has requests. */
+    sectionRef.current?.focus({ preventScroll: true });
+    if (decision === 'approve') await readPageAgain();
   };
 
   if (rows.length === 0 && !note) return null;

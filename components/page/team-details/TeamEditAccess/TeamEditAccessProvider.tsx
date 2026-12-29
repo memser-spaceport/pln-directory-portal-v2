@@ -36,6 +36,9 @@ export function useEditControl(canEdit: boolean, action: () => void): (() => voi
   return canEdit ? action : askToEdit;
 }
 
+/** The approvals with which the API lets a member ask. */
+const APPROVED_STATUSES: readonly (string | undefined)[] = ['APPROVED', 'VERIFIED'];
+
 /** The answers with which the member sees the edit controls. With any other the page is as it is for a visitor. */
 const ASKABLE: readonly (TeamAdminRequestRefusal | null)[] = [null, 'ALREADY_ASKED', 'TOO_SOON'];
 
@@ -57,7 +60,7 @@ export function TeamEditAccessProvider({ teamUid, teamName, members, children }:
   const isOrdinaryMember =
     members.some((member) => member.id === viewerUid) &&
     knowsPermissions(currentUser) &&
-    currentUser?.rbac?.status === 'APPROVED' &&
+    APPROVED_STATUSES.includes(currentUser?.rbac?.status) &&
     !hasTeamRight(currentUser, teamUid, 'editTeam');
 
   const { data, refetch } = useMyTeamAdminRequest(teamUid, viewerUid, isOrdinaryMember);
@@ -75,10 +78,21 @@ export function TeamEditAccessProvider({ teamUid, teamName, members, children }:
     queryClient.invalidateQueries({ queryKey: [MembersQueryKeys.GET_MEMBER, viewerUid] });
   }, [reason, viewerUid, teamUid, queryClient]);
 
+  /* The shared Modal does not give the focus back. Its page behind is no longer inert when this runs: effects are
+     cleaned up before any new one starts. */
+  const isDialogOpen = isOpen && canAsk;
+  const pressed = useRef<Element | null>(null);
+  useEffect(() => {
+    if (isDialogOpen || !pressed.current) return;
+    if (pressed.current instanceof HTMLElement) pressed.current.focus({ preventScroll: true });
+    pressed.current = null;
+  }, [isDialogOpen]);
+
   const access = useMemo<EditAccess>(
     () => ({
       askToEdit: canAsk
         ? () => {
+            pressed.current = document.activeElement;
             setIsOpen(true);
             /* The day may have passed since the page was loaded. */
             if (reason === 'TOO_SOON') refetch();
@@ -109,7 +123,7 @@ export function TeamEditAccessProvider({ teamUid, teamName, members, children }:
     <EditAccessContext.Provider value={access}>
       {children}
       <EditAccessModal
-        isOpen={isOpen && canAsk}
+        isOpen={isDialogOpen}
         onClose={() => setIsOpen(false)}
         teamName={teamName}
         mine={mine ?? null}

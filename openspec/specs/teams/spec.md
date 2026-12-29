@@ -651,11 +651,11 @@ When the API refuses a team save with 403 or 409, the app SHALL show the API's m
 
 ### Requirement: A member may ask for edit access
 
-An approved, current member of the team without edit rights SHALL see these edit controls (LAB-3817): Edit in the header, Edit in Contact Details, Edit in Focus Areas, Add New, and the pencil on the rows that a Team Admin may edit. Each SHALL open the edit access dialog and no form. Other edit controls SHALL stay hidden for them: fund details, the "Add ..." pills, Invite team member, and a section that is hidden while it is empty.
+A current member of the team with the status APPROVED or VERIFIED and without edit rights SHALL see these edit controls (LAB-3817): Edit in the header, Edit in Contact Details, Edit in Focus Areas, Add New, and the pencil on the rows that a Team Admin may edit. Each SHALL open the edit access dialog and no form. Other edit controls SHALL stay hidden for them: fund details, the "Add ..." pills, Invite team member, and a section that is hidden while it is empty.
 
-The controls SHALL show only after `GET /v1/teams/{uid}/admin-requests/mine` answers that the member can ask, has asked, or can ask again later. The app SHALL NOT ask it for a visitor, a person who is not on the team, a member who is not approved, a Team Admin, a lead or a Directory Admin. While it loads, when it fails, and when the backend does not have it (404), the page SHALL be as it is for a visitor.
+The controls SHALL show only after `GET /v1/teams/{uid}/admin-requests/mine` answers that the member can ask, has asked, or can ask again later. The app SHALL NOT ask it for a visitor, a person who is not on the team, a member with another status, a Team Admin, a lead or a Directory Admin. While it loads, when it fails, and when the backend does not have it (404), the page SHALL be as it is for a visitor.
 
-The dialog SHALL say who can edit, and name the leads as the reviewers, or say that a directory admin reviews when the team has no lead. A reviewer without a name SHALL be left out. It SHALL NOT name Team Admins.
+The dialog SHALL say who can edit, and name the leads as the reviewers, or say that a directory admin reviews when the team has no lead. A reviewer without a name SHALL be left out. It SHALL NOT name Team Admins. When it closes, the focus SHALL go back to the pressed control.
 
 After sending, the dialog SHALL close, a toast SHALL say who reviews, and the header SHALL show "Edit access requested". When the API says that the member is a Team Admin and the page does not know it yet, the app SHALL read the member's user info again, with no sign-out.
 
@@ -682,7 +682,7 @@ After sending, the dialog SHALL close, a toast SHALL say who reviews, and the he
 
 The people who review the team's requests SHALL see "Edit access requests" above Members: a photo, a name, a role, "On the team since {month year}" only when the API gives the date, a caution, Decline and Make Team Admin. The API decides who reviews: the leads, or a Directory Admin while the team has no lead. With no open request, and for anyone the API refuses, the block SHALL NOT show.
 
-After an answer the request SHALL leave the block and a toast SHALL say the result. After an approval the member list SHALL load again. When somebody else answered first (409), the block SHALL say who and how.
+After an answer the request SHALL leave the block and a toast SHALL say the result. After an approval the member list SHALL load again. When somebody else answered first (409), the block SHALL say who and how. A failure to load the member list again SHALL NOT read as a failed answer.
 
 #### Scenario: Lead approves
 
@@ -698,7 +698,7 @@ After an answer the request SHALL leave the block and a toast SHALL say the resu
 
 ### Requirement: Edit access request from a link
 
-`/teams/{uid}?accessRequest={request uid}` SHALL go to that request. A signed-out visitor SHALL go to sign-in and come back to the same link. An answered request SHALL show who answered and how, a closed one "This request is no longer open.", and an unknown one "This request was not found." A person who may not review SHALL see "You can’t review requests of this team." The parameter SHALL stay in the address.
+`/teams/{uid}?accessRequest={request uid}` SHALL go to that request. A signed-out visitor SHALL go to sign-in and come back to the same link. An answered request SHALL show who answered and how, a closed one "This request is no longer open.", and an unknown one, or a value that is not a request uid, "This request was not found." A person who may not review SHALL see "You can’t review requests of this team." The parameter SHALL stay in the address.
 
 #### Scenario: Reviewer opens the email's link
 

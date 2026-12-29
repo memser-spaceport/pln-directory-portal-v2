@@ -4,6 +4,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const refresh = jest.fn();
+const revalidate = jest.fn();
 const customFetch = jest.fn();
 const capture = jest.fn();
 const toast = { success: jest.fn(), error: jest.fn(), info: jest.fn() };
@@ -15,7 +16,7 @@ jest.mock('next/navigation', () => {
 });
 jest.mock('posthog-js/react', () => ({ usePostHog: () => ({ capture }) }));
 jest.mock('@/utils/fetch-wrapper', () => ({ customFetch: (...args: unknown[]) => customFetch(...args) }));
-jest.mock('@/app/actions/teams.actions', () => ({ revalidateTeamDetail: jest.fn() }));
+jest.mock('@/app/actions/teams.actions', () => ({ revalidateTeamDetail: () => revalidate() }));
 jest.mock('@/components/core/ToastContainer', () => ({
   toast: {
     success: (text: string) => toast.success(text),
@@ -116,8 +117,23 @@ beforeEach(() => {
     const { status = 200, body = {} } = api[`${options.method} ${url.split('/admin-requests')[1]}`] ?? { status: 404 };
     return { ok: status < 400, status, json: async () => body };
   });
+  revalidate.mockResolvedValue(undefined);
   signIn('mia');
 });
+
+/** An answer that waits until the test lets it go. */
+const holdAnswer = (key: string, answer: { status?: number; body?: unknown }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const answerNow = customFetch.getMockImplementation()!;
+  customFetch.mockImplementation(async (url: string, options: { method: string }) => {
+    if (`${options.method} ${url.split('/admin-requests')[1]}` !== key) return answerNow(url, options);
+    await held;
+    api[key] = answer;
+    return answerNow(url, options);
+  });
+  return () => act(async () => release());
+};
 
 describe('a member without edit rights', () => {
   it('sees the edit controls, and a press opens the question with the reviewers that have a name', async () => {
@@ -222,10 +238,52 @@ describe('a member without edit rights', () => {
     expect(document.querySelectorAll('a button')).toHaveLength(0);
   });
 
+  it('sees the edit controls also with the status VERIFIED', async () => {
+    signIn('mia', {}, [], 'VERIFIED');
+    render(<Page />);
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument();
+  });
+
+  it('gets the focus back on the pressed control when the dialog closes', async () => {
+    render(<Page />);
+    const edit = await screen.findByRole('button', { name: 'Edit' });
+    await userEvent.click(edit);
+    await screen.findByRole('dialog');
+    /* What `inert` does to the page behind the dialog in a browser; jsdom does not. */
+    act(() => edit.blur());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(edit).toHaveFocus());
+  });
+
+  it('can ask from the same page once the wait is over', async () => {
+    const tooSoon = { ...MAY_ASK, canRequest: false, reason: 'TOO_SOON', nextRequestAt: '2026-12-31T00:00:00.000Z' };
+    api['GET /mine'] = { body: tooSoon };
+    render(<Page />);
+    const edit = await screen.findByRole('button', { name: 'Edit' });
+    api['GET /mine'] = { body: MAY_ASK };
+    await userEvent.click(edit);
+    expect(await screen.findByRole('button', { name: 'Request edit access' })).toBeInTheDocument();
+  });
+
+  it('does not see the answer of another member who used the same browser', async () => {
+    api['GET /mine'] = { body: ASKED };
+    render(<Page />);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/^requested$/));
+    holdAnswer('GET /mine', { body: MAY_ASK });
+    act(() => signIn('ben'));
+    expect(screen.getByRole('status')).toHaveTextContent(/^not requested$/);
+  });
+
   it('has their user info read again once the role is there', async () => {
     api['GET /mine'] = { body: { ...MAY_ASK, canRequest: false, reason: 'ALREADY_EDITS' } };
     const invalidate = jest.spyOn(client, 'invalidateQueries');
-    render(<Page />);
+    const { rerender } = render(<Page />);
+    await settle();
+    /* The info did not follow yet, and the page gets a new answer: it must not ask again and again. */
+    act(() => client.setQueryData(['GET_TEAM_ADMIN_REQUESTS', 't1', 'mia', 'mine'], MAY_ASK));
+    await settle();
+    act(() => client.setQueryData(['GET_TEAM_ADMIN_REQUESTS', 't1', 'mia', 'mine'], api['GET /mine'].body));
+    rerender(<Page />);
     await settle();
     expect(invalidate.mock.calls).toEqual([[{ queryKey: [MembersQueryKeys.GET_MEMBER, 'mia'] }]]);
   });
@@ -303,6 +361,7 @@ describe('a reviewer', () => {
     expect(await screen.findByText('Omar Second declined Mia Member’s request.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Make Team Admin: Mia Member' })).toBeNull();
     expect(capture.mock.calls.some(([name]) => name.startsWith('team-admin-request'))).toBe(false);
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
   });
 
   it('no longer sees a request from the link after answering it', async () => {
@@ -312,6 +371,42 @@ describe('a reviewer', () => {
     render(<Page linked="r1" />);
     await userEvent.click(await screen.findByRole('button', { name: 'Decline Mia Member' }));
     await waitFor(() => expect(screen.queryByText('Edit access requests')).toBeNull());
+  });
+
+  it.each([
+    ['saved', { body: MIA }, 'Mia Member is now a Team Admin and can edit Northfield.'],
+    ['too late', { status: 409, body: { reason: 'ALREADY_DECIDED' } }, null],
+  ])('reads no error when the answer was %s and only the page could not be read again', async (...row) => {
+    const [, answer, text] = row;
+    revalidate.mockRejectedValue(new Error('Failed to fetch'));
+    api['POST /r1/decision'] = answer;
+    render(<Page />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Make Team Admin: Mia Member' }));
+    await waitFor(() => expect(revalidate).toHaveBeenCalledTimes(1));
+    await settle();
+    expect(toast.success.mock.calls).toEqual(text ? [[text]] : []);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('can press nothing while an answer is being saved', async () => {
+    const release = holdAnswer('POST /r1/decision', { body: { ...MIA, status: 'DECLINED' } });
+    render(<Page />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Decline Mia Member' }));
+    const buttons = screen.getAllByRole('button', { name: /^(Decline|Make Team Admin)/ });
+    expect(buttons).toHaveLength(4);
+    buttons.forEach((button) => expect(button).toBeDisabled());
+    await release();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Decline Ben Builder' })).toBeEnabled());
+  });
+
+  it.each([
+    [403, 'You can’t review requests of this team.'],
+    [404, 'This request was not found.'],
+  ])('is told why an answer was refused with %s', async (status, text) => {
+    api['POST /r1/decision'] = { status };
+    render(<Page />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Decline Mia Member' }));
+    await waitFor(() => expect(toast.error.mock.calls).toEqual([[text]]));
   });
 
   it('keeps the request when the answer could not be saved', async () => {
@@ -341,6 +436,29 @@ describe('a reviewer', () => {
 });
 
 describe('the link from the email', () => {
+  it('shows an open request that is not in the list, once', async () => {
+    signIn('lena', { leadingTeams: ['t1'] });
+    api['GET '] = { body: { total: 1, items: [request('r1', 'Mia Member')] } };
+    api['GET /r2'] = { body: request('r2', 'Ben Builder') };
+    render(<Page linked="r2" />);
+    expect(await screen.findAllByRole('button', { name: 'Decline Ben Builder' })).toHaveLength(1);
+    expect(await screen.findAllByRole('button', { name: 'Decline Mia Member' })).toHaveLength(1);
+  });
+
+  it.each(['mine', '.', '..', 'r1/decision', 'r1?x=1'])('does not send "%s" to the API', async (uid) => {
+    signIn('lena', { leadingTeams: ['t1'] });
+    render(<Page linked={uid} />);
+    expect(await screen.findByText('This request was not found.')).toBeInTheDocument();
+    expect(calls()).toEqual(['GET ']);
+  });
+
+  it('does not take another answer for a request', async () => {
+    signIn('lena', { leadingTeams: ['t1'] });
+    api['GET /r2'] = { body: MAY_ASK };
+    render(<Page linked="r2" />);
+    expect(await screen.findByText('This request was not found.')).toBeInTheDocument();
+  });
+
   it('goes to the open request', async () => {
     signIn('lena', { leadingTeams: ['t1'] });
     api['GET '] = { body: { total: 1, items: [request('r2', 'Ben Builder')] } };

@@ -167,4 +167,10 @@ describe('Team profile ?accessRequest=<uid> on the server (LAB-3817)', () => {
     expect(mockRedirect).not.toHaveBeenCalled();
     expect(requests.props).toMatchObject({ teamUid: 'team-1', linkedRequestUid: 'req-1' });
   });
+
+  it('has no block for a signed-out visitor', async () => {
+    mockCookies.mockReturnValue(SIGNED_OUT);
+
+    expect(findAll(await open({}), EditAccessRequests)).toHaveLength(0);
+  });
 });

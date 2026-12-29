@@ -81,15 +81,20 @@ export type TeamAdminRequestLookup =
   | { kind: 'forbidden' }
   | { kind: 'not-found' };
 
-export const getTeamAdminRequest = (teamUid: string, requestUid: string): Promise<TeamAdminRequestLookup> =>
-  call<TeamAdminRequest>(teamUid, `/${encodeURIComponent(requestUid)}`).then(
-    (request) => ({ kind: 'found', request }),
+/** The uid comes from the address, so it can be anything: `mine` and `.` would ask another endpoint. */
+const isRequestUid = (value: string) => /^[\w-]+$/.test(value) && value !== 'mine';
+
+export const getTeamAdminRequest = async (teamUid: string, requestUid: string): Promise<TeamAdminRequestLookup> => {
+  if (!isRequestUid(requestUid)) return { kind: 'not-found' };
+  return call<TeamAdminRequest>(teamUid, `/${requestUid}`).then(
+    (request) => (request?.uid && request.member ? { kind: 'found', request } : { kind: 'not-found' }),
     (error) => {
       if (error?.status === 403) return { kind: 'forbidden' };
       if (error?.status === 404) return { kind: 'not-found' };
       throw error;
     },
   );
+};
 
 export const decideTeamAdminRequest = (teamUid: string, requestUid: string, decision: TeamAdminRequestDecision) =>
   call<TeamAdminRequest>(teamUid, `/${encodeURIComponent(requestUid)}/decision`, { decision });

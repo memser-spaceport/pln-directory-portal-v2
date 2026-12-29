@@ -2,6 +2,18 @@ import { toMembersListQuery } from '@/services/members/utils/toMembersListQuery'
 
 const query = (search: string) =>
   new URLSearchParams(toMembersListQuery(Object.fromEntries(new URLSearchParams(search))));
+import Page from '@/app/members/(members-page)/@content/page';
+import { getMemberListForQuery } from '@/app/actions/members.actions';
+
+jest.mock('@/app/actions/members.actions', () => ({
+  getMemberListForQuery: jest.fn().mockResolvedValue({ items: [], total: 0 }),
+}));
+jest.mock('@/utils/next-helpers', () => ({
+  getCookiesFromHeaders: jest.fn().mockResolvedValue({ isLoggedIn: false }),
+}));
+jest.mock('@/components/page/members/MemberInfiniteList', () => ({ __esModule: true, default: () => null }));
+jest.mock('@/components/page/members/members-toolbar', () => ({ __esModule: true, default: () => null }));
+jest.mock('@/components/page/members/MembersContentLoader', () => ({ MembersContentLoader: () => null }));
 
 describe('toMembersListQuery', () => {
   it.each(['topics', 'roles', 'researchFocusAreas', 'investmentFocus'])('sends each %s value on its own', (param) => {
@@ -35,5 +47,17 @@ describe('toMembersListQuery', () => {
       isRecent: 'true',
       sort: 'name:desc',
     });
+  });
+});
+
+describe('the first page of the members list', () => {
+  it('asks for the filters of the URL, each investment focus on its own', async () => {
+    await Page({ searchParams: Promise.resolve({ investmentFocus: 'AI|Web3', hasOfficeHours: 'false' }) });
+
+    const [query, page] = (getMemberListForQuery as jest.Mock).mock.calls[0];
+    const sent = new URLSearchParams(query);
+    expect(sent.getAll('investmentFocus')).toEqual(['AI', 'Web3']);
+    expect(sent.has('hasOfficeHours')).toBe(false);
+    expect(page).toBe(1);
   });
 });

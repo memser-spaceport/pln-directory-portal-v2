@@ -1,6 +1,5 @@
 'use client';
 
-import clsx from 'clsx';
 import { Fragment, type ReactNode } from 'react';
 import Link from 'next/link';
 
@@ -22,9 +21,8 @@ const CONTRIBUTOR_LINKS: { tab: ContributorsTab; href: string; one: string; many
 ];
 
 /**
- * The title, one line about the page and, on the description's line, "My Submissions" with an arrow for a signed-in
- * member with events submitted in LabOS (the prototype of 2026-12-08), then Share from 1024px (LAB-3750). "Submit an event" is in the sticky bars
- * (LAB-3576), not here. The page has no link to the PL events app (LAB-3420): the event data will move here soon.
+ * The title, one line about the page and Share (LAB-3750; on phones an icon beside the title, LAB-3823). Submitting an
+ * event and the member's submissions are in the sticky bars (`SubmissionsMenu`), not here. The page has no link to the PL events app (LAB-3420): the event data will move here soon.
  *
  * The description says who runs the events (LAB-3654, the prototype's lede of 2026-12-14): "run by N teams and N people"
  * with each count a link to the Event contributors page, the arrow on the last one. A count of 0 drops its part; with
@@ -35,11 +33,9 @@ const CONTRIBUTOR_LINKS: { tab: ContributorsTab; href: string; one: string; many
  * in once it answers. The embed renders no header, so it asks for nothing.
  */
 export function AllEventsHeader({
-  mySubmissionsHref,
   contributors: fromServer = null,
   share,
 }: {
-  mySubmissionsHref?: string;
   contributors?: ContributorCounts | null;
   /** The Share menu for the view on show and its filters (LAB-3540); none while there are no events to share. */
   share?: ReactNode;
@@ -82,17 +78,7 @@ export function AllEventsHeader({
           )}
         </p>
       </div>
-      {(mySubmissionsHref || share) && (
-        <div className={clsx(s.headerActions, !mySubmissionsHref && s.headerActionsWide)}>
-          {mySubmissionsHref && (
-            <Link href={mySubmissionsHref} className={s.textLink}>
-              My Submissions
-              <ArrowBackIcon aria-hidden className={s.textLinkIcon} />
-            </Link>
-          )}
-          {share && <div className={s.headerShare}>{share}</div>}
-        </div>
-      )}
+      {share && <div className={s.headerShare}>{share}</div>}
     </header>
   );
 }

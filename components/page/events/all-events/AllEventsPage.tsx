@@ -96,6 +96,7 @@ import { NearYouCard } from './NearYouCard/NearYouCard';
 import { GoingCard, HostsCard } from './SideCards/SideCards';
 import side from './SideCards/SideCards.module.scss';
 import { ShareMenu } from './ShareMenu';
+import { SubmissionsMenu } from './SubmissionsMenu';
 import { EventsEmpty, EventsError, EventsSkeleton } from './states';
 import { SubmitEventLink } from './SubmitEventLink';
 import { useStickyHead } from './useStickyHead/useStickyHead';
@@ -104,10 +105,9 @@ import { CalendarModalHost } from '@/components/page/events/calendars/CalendarMo
 import { hasAnyFilter } from '@/services/events/calendars';
 import { YourCalendarsCard } from './YourCalendarsCard/YourCalendarsCard';
 import { PAGE_MOTION, useFadeOnChange, useGlideOnChange } from './usePageMotion/usePageMotion';
-import type { AllEventsView } from './icons';
+import { ViewIcon, type AllEventsView } from './icons';
 import type { EventsWhen } from './WhenSwitch';
 import { YearPicker } from './YearPicker';
-import { EVENTS_MINE_PATH } from '@/utils/events-submit';
 
 import s from './AllEventsPage.module.scss';
 
@@ -330,7 +330,6 @@ export function AllEventsPage({
   const filterTimers = useRef(new Map<FilterParam, number>());
   // Share by the title, and below 1024px in the toolbar. The Embed dialog gives focus back to the one that opened it.
   const shareRef = useRef<HTMLButtonElement>(null);
-  const toolbarShareRef = useRef<HTMLButtonElement>(null);
   const embedOpener = useRef<HTMLButtonElement | null>(null);
   // The share tip: armed by the first filter the visitor applies on this page (from none to one or more), never by a
   // link that lands with filters. `ShareMenu` shows it once per visitor, and only from 1024px (a live media query), so
@@ -699,16 +698,15 @@ export function AllEventsPage({
     setParam('city', cities.length ? encodeFilterValues(cities) : undefined);
     if (cities.length === 1) analytics.onEventsCitySelected({ city: cities[0], from: 'pill' });
   };
-  // "Submit an event" (LAB-3576): a signed-in member only, in the sticky bars.
-  const submitLink = (className: string) =>
-    signedIn ? (
-      <SubmitEventLink
-        href={submitHref}
-        inApp={submitInApp}
-        className={className}
-        onClick={() => analytics.onSubmitEventButtonClicked()}
-      />
-    ) : null;
+  // A signed-in member only, in the sticky bars: the Submissions menu (LAB-3823), or without the LabOS form the link to
+  // the portal (LAB-3576).
+  const submissions = (className: string) => {
+    if (!signedIn) return null;
+    if (submitInApp) return <SubmissionsMenu submitHref={submitHref} className={className} />;
+    return (
+      <SubmitEventLink href={submitHref} className={className} onClick={() => analytics.onSubmitEventButtonClicked()} />
+    );
+  };
   const onCityPicked = (city: string) => analytics.onEventsCitySelected({ city, from: 'filter' });
   /** Clears the filters only: the view and an open drawer stay. Each filter that was set is recorded as emptied. */
   const clearFilters = () => clearFiltersAnd();
@@ -809,7 +807,16 @@ export function AllEventsPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const viewOptions = AVAILABLE_VIEWS.map((v) => ({ value: v, label: VIEW_LABEL[v] }));
+  // The view's icon says what the pill is, with no "View:" before it (LAB-3823).
+  const viewOptions = AVAILABLE_VIEWS.map((v) => ({
+    value: v,
+    label: (
+      <span className={s.mobileViewLabel}>
+        <ViewIcon view={v} />
+        {VIEW_LABEL[v]}
+      </span>
+    ),
+  }));
 
   /**
    * The side column's cards (LAB-3576): You're going (You went on Past), Your calendars (calendars on, LAB-3666), Near
@@ -985,7 +992,6 @@ export function AllEventsPage({
     <div className={s.page}>
       <div className={s.container} ref={containerRef}>
         <AllEventsHeader
-          mySubmissionsHref={submitInApp && signedIn ? EVENTS_MINE_PATH : undefined}
           contributors={contributors}
           share={
             result.ok ? (
@@ -1022,21 +1028,17 @@ export function AllEventsPage({
                 views={AVAILABLE_VIEWS}
                 view={view}
                 onViewChange={setView}
-                share={
-                  <ShareMenu {...shareMenu} onEmbed={openEmbedFrom(toolbarShareRef)} triggerRef={toolbarShareRef} />
-                }
-                submit={submitLink(s.toolbarSubmit)}
+                submit={submissions(s.toolbarSubmit)}
               />
 
               {/* Phones and tablets: the directory's Filters pill and bottom sheet (it hides itself from 1024px), then
-                  "Submit an event". Its count follows "More filters". */}
+                  Submissions. Its count follows "More filters". */}
               <div className={s.mobileFilters} {...{ [EVENTS_FILTERBAR_ATTR]: '' }}>
                 <div className={s.mobileBar}>
                   <MobileFilterWrapper
                     filterCount={moreFilterCount}
                     currentSort={view}
                     sortOptions={viewOptions}
-                    sortByLabel="View:"
                     onSortChange={(v) => setView(v as AllEventsView)}
                     onClearFilters={clearFilters}
                     renderFilter={(onClose) => (
@@ -1052,7 +1054,7 @@ export function AllEventsPage({
                     )}
                   />
                 </div>
-                {submitLink(s.mobileSubmit)}
+                {submissions(s.mobileSubmit)}
               </div>
 
               <FilterRow

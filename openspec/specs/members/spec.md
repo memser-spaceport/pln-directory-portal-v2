@@ -78,6 +78,29 @@ The API owns who is in each `collection`. Researchers match only members with a 
 - **WHEN** the viewer presses Clear All in the rail
 - **THEN** the pill params leave the URL and All is pressed
 
+### Requirement: Members applied filters bar
+
+When a filter narrows the members list, `AppliedFiltersBar` (see the design-system spec) SHALL head the list, below the pills and the collection header, and stick as on Teams (LAB-3821). It SHALL show the number of members on screen ("29 members", "1 member") and one chip per filter value: the collections, the search, the Teams collection a link sets, and each rail choice. An investment focus reads "Invests in AI", apart from the topic "AI". A pressed pill SHALL NOT be a chip: the count names it ("798 members in Founders"). When no pill shows the filter, it SHALL be a chip.
+
+The chips, the rail's badge, "Filters (n)", the cards at rest and every Clear SHALL read one description of the filters (`getActiveMemberFilters`), which leaves out params the API does not apply and a switch written as `false`. Topics ask for members with office hours, and an investor type asks for investors. So Office hours next to topics, and "All investors" next to an investor type, SHALL NOT be filters of their own: taking them out would change nothing. They SHALL show once the topics or the types are gone.
+
+Removing a chip, and Clear All in the rail, "Clear all" in the bar or the empty result's link, SHALL write the URL at once, not after the 700ms, with one push and one list request. A pick still waiting for the 700ms SHALL go in the same push. Clear SHALL keep the sort and the view. A removed collection SHALL take the filters only its rail offers with it. The chips SHALL change at the press; the count SHALL change with the list. From 640px to 1023px the page SHALL have the phone layout: one title, one Filters bar and this bar.
+
+The server's first page and the browser's next pages SHALL send the same query (`toMembersListQuery`): each investment focus on its own, and no `hasOfficeHours=false` or `isInvestor=false`, which the API reads as on.
+
+#### Scenario: Remove one filter
+
+- **GIVEN** the roles Founder and Engineer are picked
+- **WHEN** the viewer presses the Founder chip
+- **THEN** Founder leaves the chips, the rail and the URL at once, and one request is sent for the new list
+
+#### Scenario: Topics and office hours
+
+- **GIVEN** `/members?topics=AI&hasOfficeHours=true`
+- **THEN** the bar has one chip, AI, and "Filters" counts 1
+- **WHEN** the viewer removes AI
+- **THEN** the chip "Office hours" shows
+
 ### Requirement: Filters that fit each collection
 
 The filter rail (desktop and the mobile filter sheet) SHALL offer only the filters of the chosen collection (LAB-3630), in this order:
@@ -189,7 +212,7 @@ From the moment the viewer changes a pill, a collection card, a rail filter, the
 
 ### Requirement: Skeleton for a slow list
 
-When the list has not arrived 400ms after the filter sync writes the URL for the filters on screen (700ms after a change, at once for Clear), a skeleton without a toolbar row SHALL stand in for the results until the list arrives. The half opacity, the 400ms wait and the fades are shared with Teams and Projects, so a change to one applies to all three (LAB-3653). A newer change SHALL wait for its own URL write. Clear All, like every other change, SHALL be one URL push with no extra refresh, so it sends one list request (LAB-3672). The toolbar, search, pills and mobile filter bar SHALL stay on screen, so focus, typing and the mobile filter sheet survive a slow load (LAB-3650).
+When the list has not arrived 400ms after the filter sync writes the URL for the filters on screen (700ms after a change, at once for Clear and a removed chip), a skeleton without a toolbar row SHALL stand in for the results until the list arrives. The half opacity, the 400ms wait and the fades are shared with Teams and Projects, so a change to one applies to all three (LAB-3653). A newer change SHALL wait for its own URL write. Clear All, like every other change, SHALL be one URL push with no extra refresh, so it sends one list request (LAB-3672). The toolbar, search, pills and mobile filter bar SHALL stay on screen, so focus, typing and the mobile filter sheet survive a slow load (LAB-3650).
 
 #### Scenario: Slow connection
 

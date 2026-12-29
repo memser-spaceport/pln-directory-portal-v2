@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useFilterStore } from '@/services/members/store';
 import { useMembersFilterHydration } from '@/services/members/useMembersFilterHydration';
 import { MembersQuickFilters } from '@/components/page/members/MembersQuickFilters';
-import { countMembersFilters } from '@/components/page/members/utils/countMembersFilters';
+import { getActiveMemberFilters } from '@/components/page/members/utils/getActiveMemberFilters';
 
 const TOTALS: Record<string, number> = {
   'collection=founders': 12,
@@ -62,7 +62,7 @@ function QuickFilters() {
   return (
     <MembersQuickFilters
       totalMembers={27}
-      isListAtRest={countMembersFilters(params) === 0}
+      isListAtRest={getActiveMemberFilters(params).length === 0}
       listSearchParams={Object.fromEntries(params)}
     />
   );
@@ -74,7 +74,7 @@ const listAt = (listQuery: string, { total }: { total: number | undefined } = { 
   return (
     <MembersQuickFilters
       totalMembers={total}
-      isListAtRest={countMembersFilters(new URLSearchParams(listQuery)) === 0}
+      isListAtRest={getActiveMemberFilters(new URLSearchParams(listQuery)).length === 0}
       listSearchParams={listSearchParams}
     />
   );

@@ -2,7 +2,7 @@
 
 import { useSearchParams } from 'next/navigation';
 
-import { AppliedFiltersBar } from '@/components/common/filters/AppliedFiltersBar';
+import { DirectoryAppliedFilters } from '@/components/common/filters/DirectoryAppliedFilters';
 import { useTeamsFilterHydration } from '@/services/teams/useTeamsFilterHydration';
 import type { ITeamsSearchParams } from '@/types/teams.types';
 
@@ -10,7 +10,7 @@ import { useActiveTeamFilters } from '../hooks/useActiveTeamFilters';
 import { PILL_FILTER_IDS, PILL_LABELS } from '../TeamsQuickFilters/constants';
 import { usePressedTeamPills } from './hooks/usePressedTeamPills';
 
-import s from './TeamsAppliedFilters.module.scss';
+const TEAMS_NOUN = { one: 'team', other: 'teams' };
 
 interface Props {
   totalTeams: number;
@@ -34,19 +34,17 @@ export function TeamsAppliedFilters(props: Props) {
   const { filters, remove, clear } = useActiveTeamFilters(urlParams);
   const { pressedPill, shownPill } = usePressedTeamPills(shownSearchParams, urlParams);
 
-  // The pressed pill is on screen above, so it is no chip: the count names it.
-  const chipFilters = filters.filter((filter) => !pressedPill || filter.id !== PILL_FILTER_IDS[pressedPill]);
-  const noun = totalTeams === 1 ? 'team' : 'teams';
-
   return (
-    <AppliedFiltersBar
-      className={s.bar}
-      count={`${totalTeams} ${noun}${shownPill ? ` in ${PILL_LABELS[shownPill]}` : ''}`}
-      isCountStale={isListStale}
-      chips={chipFilters.map((filter) => ({ id: filter.id, label: filter.label, onRemove: () => remove(filter) }))}
+    <DirectoryAppliedFilters
+      total={totalTeams}
+      noun={TEAMS_NOUN}
+      isListStale={isListStale}
+      filters={filters}
+      pressedFilterId={pressedPill ? PILL_FILTER_IDS[pressedPill] : undefined}
+      shownPillLabel={shownPill ? PILL_LABELS[shownPill] : undefined}
+      onRemove={remove}
       onClearAll={clear}
       onEmptied={onEmptied}
-      isShown={filters.length > 0}
     />
   );
 }

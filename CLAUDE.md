@@ -82,6 +82,8 @@ Uses both **Zod** (`schema/`) and **Yup** for form validation, with **react-hook
 
 PostHog integration. Analytics event functions are in `analytics/*.analytics.ts`, organized by feature domain.
 
+Profile suggestion events (LAB-3798) live in `analytics/profile-suggestions.analytics.ts` and send no member fields. `SuggestedRailTracker` counts only links with `data-suggestion-link`. Spec: `openspec/specs/profiles/spec.md`.
+
 To comment current-cycle Linear issues with related PostHog events, run the `posthog-linear-events` skill (`.claude/skills/posthog-linear-events/`). Requires Linear MCP.
 
 ### Testing

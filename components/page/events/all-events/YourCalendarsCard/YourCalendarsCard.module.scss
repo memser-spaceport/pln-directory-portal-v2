@@ -47,7 +47,55 @@
   background: var(--background-brand-soft-surface, #f2f5ff);
 }
 
-/* Always at the card's foot, so creating a calendar is findable with nothing followed. */
+/* A focus area the member hasn't subscribed to (2026-12-29): the row opens its page, Subscribe sits outside the link. */
+.suggested {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 8px;
+
+  .row {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* "Let's do smaller subscribe button" (2026-12-29): under the DS Button's xs. Doubled to outrank the Button's own. */
+.subscribe.subscribe {
+  position: relative;
+  flex: none;
+  // The press area below stays a finger's height; the Button would clip it.
+  overflow: visible;
+  height: 24px;
+  padding: 0 7px;
+  gap: 4px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 16px;
+
+  svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  // 42px high; rows are at least 48px apart, so two never overlap.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -10px -4px;
+  }
+}
+
+/* The card's main button. */
+.browse.browse {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 4px;
+  text-decoration: none;
+}
+
+/* Beside the heading (2026-12-29; it was the card's foot), so it is findable with nothing followed. */
 .create {
   display: inline-flex;
   align-items: center;

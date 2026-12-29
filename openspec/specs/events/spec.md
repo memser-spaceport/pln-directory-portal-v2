@@ -691,7 +691,7 @@ From 1200px, the List's Live & upcoming tab SHALL show a compact "Near you" card
 
 ### Requirement: A chosen city has a header
 
-A city is picked with the location picker (LAB-3750; below 1024px a location pill), in the City filter or with "All <city> events" (LAB-3540 removed the Browse by city tiles; LAB-3576 added the pills). In List, a picked city SHALL have a header above the list (LAB-3540 section 5): the city's generated art with its three-letter code, "← All cities", the city's name, its event count ("3 live & upcoming events", LAB-3425), its date range and, when every event in the list shares one UTC offset, "Times in <city> time (UTC+1)" (none when the offsets differ; LAB-3418 design decision P13). Every view SHALL show only that city's events. Calendar and Map SHALL show no city header (LAB-3375): a picked city SHALL show there in the location picker and as a chip (LAB-3750), below 1024px as its location pill, on (LAB-3576). The word "Gatherings" SHALL NOT appear on the page. With event calendars on (LAB-3666, see "A view of focus areas and cities has a header"), the city header SHALL show only while the city is the one focus area or city picked, and SHALL have Subscribe beside the city's name.
+A city is picked with the location picker (LAB-3750; below 1024px a location pill), in the City filter or with "All <city> events" (LAB-3540 removed the Browse by city tiles; LAB-3576 added the pills). In List, a picked city SHALL have a header above the list (LAB-3540 section 5): the city's generated art with its three-letter code, "← All cities", the city's name, its event count ("3 live & upcoming events", LAB-3425), its date range and, when every event in the list shares one UTC offset, "Times in <city> time (UTC+1)" (none when the offsets differ; LAB-3418 design decision P13). Every view SHALL show only that city's events. Calendar and Map SHALL show no city header (LAB-3375): a picked city SHALL show there in the location picker and as a chip (LAB-3750), below 1024px as its location pill, on (LAB-3576). The word "Gatherings" SHALL NOT appear on the page. With event calendars on (LAB-3666, see "A view of focus areas and cities has a header"), the city header SHALL show only while the city is the one focus area or city picked, and SHALL have no Subscribe (LAB-3808): a city is subscribed to on the Calendars page.
 
 #### Scenario: Choosing a city
 
@@ -706,11 +706,11 @@ A city is picked with the location picker (LAB-3750; below 1024px a location pil
 - **WHEN** the visitor presses "← All cities"
 - **THEN** every city's events show again, the City filter is cleared and "All locations" is on
 
-#### Scenario: Subscribing to the city from its header
+#### Scenario: No Subscribe on the city's header
 
 - **GIVEN** a build with `NEXT_PUBLIC_SHOW_EVENT_CALENDARS=true` and a signed-in member
-- **WHEN** they pick Berlin alone and press "Subscribe" beside its name
-- **THEN** the button reads "Subscribed" and a toast says "You're subscribed to Berlin."
+- **WHEN** they pick Berlin alone
+- **THEN** the header shows Berlin with no "Subscribe" or "Subscribed", whether they subscribe to Berlin or not
 
 ### Requirement: The toolbar and filters
 
@@ -1398,7 +1398,7 @@ The page SHALL record these PostHog events:
 - `events-filters-applied` with the filter `key` (any of the page's filters: `search`, `focus`, `host`, `city`, `topic`, `mode`, `access`, `going` or `featured`) and its `values`, for every filter change whichever control made it (the rail, a chip, a focus area or location pill, the location picker, a Who hosts row, "Clear all"), once that filter has been still for 300ms; "Clear all" records each filter it empties, with no values;
 - `events-city-selected` with `city` and `from` (`tile`, `filter`, `near-you` or `pill`), in addition, whenever a single city is chosen; `pill` when a location pill (LAB-3576) or the location picker (LAB-3750) makes it the only city.
 - `events-past-unfolded` with `count` (the past events it shows), when the bar above the List unfolds the recent past on Live & upcoming (LAB-3576); folding records nothing;
-- `events-side-card-clicked` with `card` (`going`, `hosts` or `calendars`) and `action` (`event`, `profile`, `host` or `contributors`; for `calendars`: `browse`, `create`, `calendar`, `focus-area` or `city`), when a row or link of "You're going" / "You went", "Who hosts" or "Your calendars" (LAB-3666) is pressed (LAB-3576); a host row also records the Host filter change as `events-filters-applied` with `key` = `host`;
+- `events-side-card-clicked` with `card` (`going`, `hosts` or `calendars`) and `action` (`event`, `profile`, `host` or `contributors`; for `calendars`: `browse`, `create`, `calendar`, `focus-area`, `city` or, for an area the member has not subscribed to, `suggested-focus-area`, LAB-3808), when a row or link of "You're going" / "You went", "Who hosts" or "Your calendars" (LAB-3666) is pressed (LAB-3576); a host row also records the Host filter change as `events-filters-applied` with `key` = `host`;
 - `events-location-dialog-opened` with `from` (`add`, `change` or `no-events`), when a Near you row opens the "Your location" dialog, and `events-location-saved` with the same `from` when a location is saved there (LAB-3394);
 - `events-embed-link-copied` with `view`, `filters_count` (the applied values the link carries) and `details` (`embed`, or `labos` when ticked, LAB-3392), when Copy link in the Embed dialog copies the link (LAB-3352, LAB-3365);
 - `events-embed-code-copied` with `view`, `filters_count` and `details`, when Copy code copies the iframe code (LAB-3365);
@@ -2526,11 +2526,11 @@ The view header for one focus area SHALL also show the area's cover, what it cov
 
 - **GIVEN** `/events/all?focus=FA3` with calendars on
 - **WHEN** the page loads
-- **THEN** the header reads "AI & Robotics" with "Subscribe", its description, "2 live & upcoming events" and "Open AI & Robotics's page"
+- **THEN** the header reads "AI & Robotics" with no "Subscribe" (LAB-3808), its description, "2 live & upcoming events" and "Open AI & Robotics's page"
 
-### Requirement: Subscribe and Save as calendar on the headers
+### Requirement: Save as calendar on the headers
 
-With event calendars on, a header for one focus area or one city SHALL have "Subscribe". A header for two or more SHALL have "Save as calendar", or "Saved as <name>", a link to the calendar's page, when a calendar the member made has the same focus areas and cities (order and case ignored) and no hosts or topics. Signed out, "Subscribe" and "Save as calendar" SHALL open the sign-in prompt. The behaviour of Subscribe and of the calendar modal is in the event-calendars spec.
+With event calendars on, a header for one focus area or one city SHALL have neither "Subscribe" nor "Save as calendar" (LAB-3808): one subscribes in "Your calendars" or on the calendars pages, not beside the filters. A header for two or more SHALL have "Save as calendar", or "Saved as <name>", a link to the calendar's page, when a calendar the member made has the same focus areas and cities (order and case ignored) and no hosts or topics. Signed out, "Save as calendar" SHALL open the sign-in prompt. The behaviour of the calendar modal is in the event-calendars spec.
 
 #### Scenario: Already saved
 
@@ -2550,13 +2550,35 @@ With event calendars on, the List SHALL show a "Your calendars" card on both tab
 
 ### Requirement: Your calendars rows and links
 
-In "Your calendars", a calendar or focus area row SHALL open its page; a city row SHALL set the City filter to that city alone, marked while it is the only city picked. "Browse" SHALL lead to `/events/calendars`, and "Create a calendar" SHALL open the calendar modal. With nothing made or subscribed to, or signed out, the card SHALL say "No calendars yet. Subscribe to one to get notified about its new events and changes." while calendars notify, whether calendars email or not (LAB-3751, "Calendar notifications switch" in the event-calendars spec; unlike the other calendar texts, this line names no weekly email), else "Subscribe to a focus area or a city, or create your own calendar."; when the list fails to load, or the switch is unknown, it SHALL say the latter. Signed out, "Create a calendar" SHALL open the sign-in prompt.
+In "Your calendars", a calendar or focus area row SHALL open its page; a city row SHALL set the City filter to that city alone, marked while it is the only city picked. "Create" beside the card's title (named "Create a calendar" to assistive technology) SHALL open the calendar modal, and "Browse calendars", the card's main button at its foot, SHALL lead to `/events/calendars`; both SHALL show in every state (LAB-3808). With nothing made or subscribed to, or signed out, the card SHALL say "No calendars yet. Subscribe to one to get notified about its new events and changes." while calendars notify, whether calendars email or not (LAB-3751, "Calendar notifications switch" in the event-calendars spec; unlike the other calendar texts, this line names no weekly email), else "Subscribe to a focus area or a city, or create your own calendar."; when the list fails to load, or the switch is unknown, it SHALL say the latter. While the list loads, the card SHALL show no line; a list that loaded once SHALL stay when a later read fails. Signed out, "Create" SHALL open the sign-in prompt.
 
 #### Scenario: Signed out
 
 - **WHEN** a visitor opens `/events/all` signed out
-- **THEN** "Your calendars" shows the empty line, "Browse" and "Create a calendar", and "Create a calendar" opens the sign-in prompt
+- **THEN** "Your calendars" shows the empty line, the four focus areas, "Browse calendars" and "Create", and "Create" opens the sign-in prompt
 - **AND** the page does not call the calendars API
+
+### Requirement: Focus areas to subscribe to in Your calendars
+
+With nothing made or subscribed to, or signed out, "Your calendars" SHALL list the four focus areas under its line (LAB-3808), in the portal's order, each with its colour, its number of live and upcoming events (0 too), a link to its page and a small "Subscribe". They SHALL NOT show while the member's list loads, or when it fails to load, and SHALL go as soon as the member has one calendar. Signed out, "Subscribe" SHALL open the sign-in prompt and subscribe to nothing, then or after signing in.
+
+Since the pressed row goes at the press, a second click within 500ms and 24px of the first SHALL do nothing, wherever on the page it lands, nor SHALL a second key press within 500ms, or Enter held down, open the new row; and the focus SHALL move to the new row, or back to that area's "Subscribe" when the API refuses, unless the member moved it meanwhile.
+
+#### Scenario: The first subscription
+
+- **GIVEN** a signed-in member with no calendars
+- **WHEN** they press "Subscribe" on Neurotech in "Your calendars"
+- **THEN** the four areas go, "Your calendars" lists Neurotech, and a toast says "You're subscribed to Neurotech."
+
+#### Scenario: The API refuses
+
+- **WHEN** that subscription is refused
+- **THEN** the four areas are back and a toast says "Could not update your calendars. Try again."
+
+#### Scenario: A double press
+
+- **WHEN** the member double-clicks "Subscribe" on Neurotech, or presses Enter on it twice
+- **THEN** they are subscribed to Neurotech and stay on the page
 
 ### Requirement: Save as calendar beside the chips
 

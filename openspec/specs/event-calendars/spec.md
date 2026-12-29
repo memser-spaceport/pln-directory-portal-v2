@@ -172,14 +172,14 @@ The motion SHALL NOT hold up the API call or the toast, and the row's content SH
 
 #### Scenario: Subscribe on All Events
 
-- **GIVEN** a member on All Events filtered to Neurotech, with "Your calendars" in view
-- **WHEN** they click "Subscribe"
+- **GIVEN** a member with no calendars on All Events, with "Your calendars" in view
+- **WHEN** they click "Subscribe" on Neurotech in that card (LAB-3808)
 - **THEN** a "Neurotech" chip flies into "Your calendars", the card lights up, and the toast has "Show"
 
 #### Scenario: Your calendars is off screen
 
-- **GIVEN** a member on a phone, scrolled past "Your calendars"
-- **WHEN** they subscribe and press "Show" in the toast
+- **GIVEN** a member on a phone who subscribed in "Your calendars" and scrolled past it
+- **WHEN** they press "Show" in the toast
 - **THEN** the page scrolls to "Your calendars" and the new row lights up again
 
 #### Scenario: Reduced motion
@@ -261,7 +261,7 @@ The owner SHALL be able to edit a calendar in the same modal, search included, t
 
 ### Requirement: Event calendars analytics
 
-The page SHALL record `events-calendar-created` (`source`: `card`, `header`, `chips` or `calendars-page`; `visibility`; `focus_count`, `city_count`, `host_count`, `topic_count`), `events-calendar-edited` (`visibility` and the counts), `events-calendar-deleted`, `events-calendar-followed` and `events-calendar-unfollowed` (each with `type`: `FOCUS_AREA`, `CITY` or `EVENT_CALENDAR`), and `events-calendar-save-opened` (`from`: `header` or `chips`) for a signed-in member. Presses in "Your calendars" SHALL record `events-side-card-clicked` with `card` = `calendars`. No event SHALL carry a calendar's name or filter values.
+The page SHALL record `events-calendar-created` (`source`: `card`, `header`, `chips` or `calendars-page`; `visibility`; `focus_count`, `city_count`, `host_count`, `topic_count`), `events-calendar-edited` (`visibility` and the counts), `events-calendar-deleted`, `events-calendar-followed` and `events-calendar-unfollowed` (each with `type`: `FOCUS_AREA`, `CITY` or `EVENT_CALENDAR`), and `events-calendar-save-opened` (`from`: `header` or `chips`) for a signed-in member. Presses in "Your calendars" SHALL record `events-side-card-clicked` with `card` = `calendars`, but Subscribe there only `events-calendar-followed`. No event SHALL carry a calendar's name or filter values.
 
 #### Scenario: Save opened from the chips
 
@@ -407,7 +407,7 @@ The embed's title and that subtitle SHALL name the calendar only when its metada
 
 ### Requirement: Calendar pages analytics
 
-The pages SHALL record `events-calendars-page-viewed` (`signed_in`), `events-calendar-viewed` (`type`: `focus` or `custom`; `signed_in`; `visibility`; `is_owner`), `events-calendar-link-copied` (`type`) and `events-calendar-embed-opened` (`type` and the four filter counts). `events-calendar-followed` and `events-calendar-unfollowed` SHALL carry `source`: `all-events`, `calendars-page` or `calendar-page`. No event SHALL carry a name or a filter value.
+The pages SHALL record `events-calendars-page-viewed` (`signed_in`), `events-calendar-viewed` (`type`: `focus` or `custom`; `signed_in`; `visibility`; `is_owner`), `events-calendar-link-copied` (`type`) and `events-calendar-embed-opened` (`type` and the four filter counts). `events-calendar-followed` and `events-calendar-unfollowed` SHALL carry `source`: `card` ("Your calendars" on All Events), `calendars-page` or `calendar-page`; `all-events`, the headers' Subscribe, is no longer sent (LAB-3808). No event SHALL carry a name or a filter value.
 
 #### Scenario: Follow from the Calendars page
 

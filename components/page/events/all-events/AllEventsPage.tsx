@@ -74,7 +74,6 @@ import { usePastEvents } from '@/services/events/hooks/usePastEvents';
 import { useSeenEvents } from '@/services/events/hooks/useSeenEvents';
 import { EVENTS_LIST_PATH, PAGE_ROUTES } from '@/utils/constants';
 import { HAS_EVENTS_MAP, SHOW_EVENT_CALENDARS } from '@/utils/events-page';
-import { CalendarFollowButton } from '@/components/page/events/calendars/FollowButton/CalendarFollowButton';
 
 import { EventContributorsSection } from '@/components/page/events/contributors/EventContributorsSection';
 import { FocusPills } from '@/components/page/events/focus-areas/FocusPills';
@@ -945,7 +944,7 @@ export function AllEventsPage({
     );
 
   // Calendars on (LAB-3663): focus areas and cities picked show the view's header, except one city alone, which keeps
-  // its city header with Follow.
+  // its city header.
   const viewShown =
     SHOW_EVENT_CALENDARS && filters.focus.length + filters.city.length > 0 && !(scopedCity && !filters.focus.length);
   // A chosen city keeps its header, once its events are known.
@@ -977,15 +976,6 @@ export function AllEventsPage({
           zone={sharedZone(past ? pastMatching : visible)}
           pastAsOf={past ? todayIso : undefined}
           onBack={() => setCity(null, 'tile')}
-          follow={
-            SHOW_EVENT_CALENDARS ? (
-              <CalendarFollowButton
-                target={{ type: 'CITY', value: scopedCity }}
-                name={scopedCity}
-                signedIn={signedIn}
-              />
-            ) : undefined
-          }
         />
       </div>
     ) : null;

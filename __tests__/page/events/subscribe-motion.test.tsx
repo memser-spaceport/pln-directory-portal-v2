@@ -129,8 +129,17 @@ const renderPage = async (page: React.ReactElement) => {
   render(<QueryClientProvider client={client}>{page}</QueryClientProvider>);
   await waitFor(() => expect(client.isFetching()).toBe(0));
 };
-/** All Events in small: a Subscribe, the modal, and the card twice, one copy hidden by the breakpoint. */
-function openAllEvents(inApp = false) {
+/** A Subscribe that stays after its press, as on a calendar's own page. */
+const followButton = (
+  <CalendarFollowButton
+    target={{ type: 'FOCUS_AREA', value: 'FA4' }}
+    name="Neurotech"
+    signedIn
+    source="calendar-page"
+  />
+);
+/** All Events in small: the modal, and the card twice, one copy hidden by the breakpoint. */
+function openAllEvents(inApp = false, more?: React.ReactNode) {
   const copy = (
     <YourCalendarsCard signedIn liveItems={ITEMS} todayIso="2026-12-17" cities={[]} onPickCity={jest.fn()} />
   );
@@ -138,13 +147,16 @@ function openAllEvents(inApp = false) {
     <CalendarNotificationsProvider value={{ inApp, email: false }}>
       <div hidden>{copy}</div>
       <div data-testid="side">{copy}</div>
-      <CalendarFollowButton target={{ type: 'FOCUS_AREA', value: 'FA4' }} name="Neurotech" signedIn />
+      {more}
       <CalendarModalHost items={ITEMS} todayIso="2026-12-17" />
     </CalendarNotificationsProvider>,
   );
 }
+/** Each press on its own spot: a click where the last one was is ignored for 500ms, into the next test too. */
+let spot = 0;
+const nextSpot = () => ({ clientX: (spot += 100), clientY: 0 });
 const press = (detail = 1) =>
-  fireEvent.click(screen.getByRole('button', { name: 'Subscribe to Neurotech' }), { detail });
+  fireEvent.click(screen.getAllByRole('button', { name: 'Subscribe to Neurotech' })[0], { detail, ...nextSpot() });
 const side = () => screen.getByTestId('side');
 const card = () => side().firstElementChild as HTMLElement;
 const row = (key = 'focus:FA4') => side().querySelector<HTMLElement>(`[data-follow-key="${key}"]`);
@@ -153,7 +165,7 @@ async function createNeuro(opener: HTMLElement) {
   fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Neuro' } });
   const areas = within(screen.getByRole('group', { name: 'Focus areas' }));
   fireEvent.click(areas.getByRole('button', { name: 'Neurotech' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Create calendar' }), { detail: 1 });
+  fireEvent.click(screen.getByRole('button', { name: 'Create calendar' }), { detail: 1, ...nextSpot() });
 }
 const chip = () => document.querySelector<HTMLElement>('[data-fly-chip]');
 const frames = (n = 3) =>
@@ -320,7 +332,7 @@ describe('All Events', () => {
       mine = NOTHING;
       return { ...target, following: false } as CalendarFollowResult;
     });
-    await openAllEvents();
+    await openAllEvents(false, followButton);
     press(0);
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
     showToast();
@@ -381,14 +393,179 @@ describe('All Events', () => {
   });
 
   it('a second press takes it back: no chip, nothing marked', async () => {
-    await openAllEvents();
+    await openAllEvents(false, followButton);
     press();
     await frames();
     expect(chip()).not.toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Subscribed to Neurotech' }), { detail: 1 });
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribed to Neurotech' }), { detail: 1, ...nextSpot() });
     expect(chip()).toBeNull();
     await land();
     expect(card()).not.toHaveClass('cardPulse');
+  });
+});
+
+/*
+ * LAB-3808: on All Events one subscribes in the card itself. The real QueryClient matters here: the pressed row goes at
+ * the press, and React Query drops the callbacks of a component that is gone.
+ */
+describe('Subscribe in the card', () => {
+  const subscribe = (name: string) => within(side()).getByRole('button', { name: `Subscribe to ${name}` });
+  const areas = () => within(side()).queryAllByRole('button', { name: /^Subscribe to/ });
+
+  it('the four areas go at the press, the new row takes their place, and the toast still comes', async () => {
+    await openAllEvents();
+    expect(areas()).toHaveLength(4);
+    let answer = () => {};
+    api.followCalendarTarget.mockImplementation(
+      (target) =>
+        new Promise((resolve) => {
+          answer = () => {
+            mine = { ...NOTHING, followed: { ...NOTHING.followed, focusAreas: ['FA4'] } };
+            resolve({ ...target, following: true } as CalendarFollowResult);
+          };
+        }),
+    );
+    press();
+    await waitFor(() => expect(row()).not.toBeNull());
+    expect(areas()).toHaveLength(0);
+    expect(toast.success).not.toHaveBeenCalled();
+    await act(async () => answer());
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(api.followCalendarTarget).toHaveBeenCalledTimes(1);
+    expect(api.followCalendarTarget).toHaveBeenCalledWith({ type: 'FOCUS_AREA', value: 'FA4' });
+  });
+
+  it('refused, though the list then fails to load too: the areas come back with the error', async () => {
+    await openAllEvents(true);
+    api.followCalendarTarget.mockRejectedValue(new Error('down'));
+    api.getMyEventCalendars.mockRejectedValue(new service.CalendarApiError(400, 'down'));
+    press();
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Could not update your calendars. Try again.'));
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(areas()).toHaveLength(4);
+    expect(card()).toHaveTextContent('No calendars yet.');
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('a list that loaded once shows no empty line when a later read fails', async () => {
+    mine = { ...NOTHING, followed: { ...NOTHING.followed, focusAreas: ['FA4'] } };
+    await openAllEvents();
+    api.getMyEventCalendars.mockRejectedValue(new service.CalendarApiError(400, 'down'));
+    await act(async () => client.refetchQueries());
+    await waitFor(() =>
+      expect(
+        client
+          .getQueryCache()
+          .getAll()
+          .map((q) => q.state.status),
+      ).toContain('error'),
+    );
+    expect(row()).not.toBeNull();
+    expect(card().querySelector('p')).toBeNull();
+  });
+
+  describe('a second press', () => {
+    let column = 0;
+    beforeEach(() => (column -= 1000));
+    const at = (x: number, y: number, detail = 2) => ({ clientX: column + x, clientY: y, detail });
+    /** What moved up under the pointer: in the card, or under it. */
+    async function pressTwice(second: ReturnType<typeof at>, wait = 0) {
+      const opened = jest.fn((event: React.MouseEvent) => event.preventDefault());
+      await openAllEvents(false, <button type="button" onClick={opened} aria-label="An event" />);
+      fireEvent.click(subscribe('Neurotech'), at(300, 280, 1));
+      if (wait) await act(async () => new Promise((resolve) => setTimeout(resolve, wait)));
+      const browse = within(side()).getByRole('link', { name: 'Browse calendars' });
+      const browseLeft = fireEvent.click(browse, second);
+      fireEvent.click(screen.getByRole('button', { name: 'An event' }), second);
+      return { browseLeft, opened: opened.mock.calls.length };
+    }
+
+    it('right after, on the same spot: does nothing, in the card or under it', async () => {
+      expect(await pressTwice(at(304, 276))).toEqual({ browseLeft: false, opened: 0 });
+    });
+    it('somewhere else: works', async () => {
+      expect((await pressTwice(at(300, 320))).opened).toBe(1);
+    });
+    it('by a key: works', async () => {
+      expect((await pressTwice(at(300, 280, 0))).opened).toBe(1);
+    });
+    it('later on the same spot: works', async () => {
+      expect((await pressTwice(at(300, 280, 1), 550)).opened).toBe(1);
+    });
+  });
+
+  describe('a second Enter', () => {
+    /** Subscribe by Enter, then the new row's link, which has the focus by now. */
+    async function subscribeByKey() {
+      await openAllEvents();
+      subscribe('Neurotech').focus();
+      press(0);
+      await waitFor(() => expect(row()?.querySelector('a')).toHaveFocus());
+      return row()!.querySelector('a')!;
+    }
+    const later = () => act(async () => new Promise((resolve) => setTimeout(resolve, 550)));
+
+    it('right after: does not open the new row', async () => {
+      const link = await subscribeByKey();
+      expect(fireEvent.click(link, { detail: 0 })).toBe(false);
+      await later();
+    });
+    it('later: opens it', async () => {
+      const link = await subscribeByKey();
+      await later();
+      const opened = jest.fn((event: MouseEvent) => event.preventDefault());
+      link.addEventListener('click', opened);
+      fireEvent.click(link, { detail: 0 });
+      expect(opened).toHaveBeenCalledTimes(1);
+    });
+    it('held down: the repeats open nothing, however long, until the key is up', async () => {
+      const link = await subscribeByKey();
+      await later();
+      expect(fireEvent.keyDown(link, { key: 'Enter', repeat: true })).toBe(false);
+      fireEvent.keyUp(link, { key: 'Enter' });
+      expect(fireEvent.keyDown(link, { key: 'Enter', repeat: true })).toBe(true);
+    });
+  });
+
+  describe('the focus', () => {
+    const area = () => row()?.querySelector('a');
+
+    it('goes from the pressed Subscribe to the new row', async () => {
+      await openAllEvents();
+      expect(document.body).toHaveFocus();
+      subscribe('Neurotech').focus();
+      press(0);
+      await waitFor(() => expect(area()).toHaveFocus());
+    });
+
+    it('goes back to Subscribe when the API refuses', async () => {
+      await openAllEvents();
+      let refuse = () => {};
+      api.followCalendarTarget.mockImplementation(
+        () => new Promise((_, reject) => (refuse = () => reject(new Error('down')))),
+      );
+      subscribe('Neurotech').focus();
+      press(0);
+      await waitFor(() => expect(area()).toHaveFocus());
+      await act(async () => refuse());
+      await waitFor(() => expect(subscribe('Neurotech')).toHaveFocus());
+    });
+
+    it('stays where the member moved it before the API refused', async () => {
+      await openAllEvents(false, <input aria-label="Search" />);
+      let refuse = () => {};
+      api.followCalendarTarget.mockImplementation(
+        () => new Promise((_, reject) => (refuse = () => reject(new Error('down')))),
+      );
+      subscribe('Neurotech').focus();
+      press(0);
+      await waitFor(() => expect(area()).toHaveFocus());
+      screen.getByRole('textbox', { name: 'Search' }).focus();
+      await act(async () => refuse());
+      await waitFor(() => expect(areas()).toHaveLength(4));
+      expect(screen.getByRole('textbox', { name: 'Search' })).toHaveFocus();
+    });
   });
 });
 
@@ -426,7 +603,7 @@ describe('pages without the card', () => {
   });
 
   it('a calendar’s own page: Subscribe alone', async () => {
-    await renderPage(<CalendarFollowButton target={{ type: 'FOCUS_AREA', value: 'FA4' }} name="Neurotech" signedIn />);
+    await renderPage(followButton);
     press();
     await expectStill('Neurotech');
   });

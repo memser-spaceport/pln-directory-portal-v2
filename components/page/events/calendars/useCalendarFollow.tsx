@@ -1,7 +1,5 @@
 'use client';
 
-import type { MouseEvent } from 'react';
-
 import { useEventCalendarsAnalytics, type CalendarFollowSource } from '@/analytics/event-calendars.analytics';
 import { useLoginRedirect } from '@/components/core/login/utils/loginRedirect';
 import { toast } from '@/components/core/ToastContainer';
@@ -14,13 +12,7 @@ import {
 
 import { useSubscribedToastNotice } from './CalendarNotificationsContext';
 import { toastSubscribed } from './SubscribedToast';
-import {
-  cancelSubscribeMotion,
-  followKey,
-  launchSubscribeMotion,
-  pressBox,
-  showInYourCalendars,
-} from './subscribeMotion/subscribeMotion';
+import { showInYourCalendars } from './yourCalendarsOnPage';
 
 /** Whether "mine" follows the target: a city whatever its case, a calendar by its uid. */
 export function isFollowing(mine: MyEventCalendars | undefined, target: CalendarFollowTarget): boolean {
@@ -36,8 +28,7 @@ export function isFollowing(mine: MyEventCalendars | undefined, target: Calendar
 }
 
 /**
- * One subscription at the press: the call, the toast, the event and the flight into Your calendars. Apart from the
- * button, because All Events' card subscribes from rows that go at the press (LAB-3808), and React Query drops the
+ * One subscription at the press: the call, the toast and the event. Apart from the button, because All Events' card subscribes from rows that go at the press (LAB-3808), and React Query drops the
  * callbacks of a component that is gone: whoever stays on the page calls this.
  */
 export function useSubscribeToCalendar(source: CalendarFollowSource) {
@@ -45,23 +36,20 @@ export function useSubscribeToCalendar(source: CalendarFollowSource) {
   const notice = useSubscribedToastNotice();
   const follow = useFollowCalendarTarget();
 
-  return (
-    event: MouseEvent<HTMLElement>,
-    {
-      target,
-      name,
-      calendar,
-      own = false,
-      onRefused,
-    }: {
-      target: CalendarFollowTarget;
-      name: string;
-      calendar?: EventCalendar;
-      /** The member's own calendar: its notices turn on, with no toast and no flight. */
-      own?: boolean;
-      onRefused?: () => void;
-    },
-  ) => {
+  return ({
+    target,
+    name,
+    calendar,
+    own = false,
+    onRefused,
+  }: {
+    target: CalendarFollowTarget;
+    name: string;
+    calendar?: EventCalendar;
+    /** The member's own calendar: its notices turn on, with no toast. */
+    own?: boolean;
+    onRefused?: () => void;
+  }) => {
     follow.mutate(
       { target, calendar },
       {
@@ -69,30 +57,26 @@ export function useSubscribeToCalendar(source: CalendarFollowSource) {
           if (!own) toastSubscribed({ name, notice, onShow: showInYourCalendars(target) });
         },
         onError: () => {
-          toastRefused(target);
+          toastRefused();
           onRefused?.();
         },
       },
     );
     analytics.onCalendarFollowed({ type: target.type, source, ...(own && { is_owner: true as const }) });
-    if (own) return;
-    // Last: the row joins the list at the press, and the call and the toast wait for no motion.
-    launchSubscribeMotion({ from: pressBox(event), target, label: name, filters: calendar?.filters });
   };
 }
 
-function toastRefused(target: CalendarFollowTarget) {
-  cancelSubscribeMotion(followKey(target));
+function toastRefused() {
   toast.error('Could not update your calendars. Try again.');
 }
 
 /**
  * Follow and unfollow one focus area, city or shared calendar (LAB-3663). Signed out, a press opens the sign-in prompt
  * and follows nothing. A follow shows "You're subscribed to <name>.", and that they will be notified while calendars
- * notify, and flies into Your calendars (LAB-3705); a failed call puts the button back and says so.
+ * notify (LAB-3705); a failed call puts the button back and says so.
  *
  * On the member's own calendar it turns their notices on and off (LAB-3751). That calendar is in Your calendars either
- * way, so only the button changes: no toast and nothing flies.
+ * way, so only the button changes: no toast.
  */
 export function useCalendarFollow({
   target,
@@ -121,18 +105,17 @@ export function useCalendarFollow({
     ? own.isFollowed
     : isFollowing(mine, target) || (target.type === 'EVENT_CALENDAR' && !mine && !!calendar?.isFollowed);
 
-  const toggle = (event: MouseEvent<HTMLElement>) => {
+  const toggle = () => {
     if (!signedIn) {
       goToLogin();
       return;
     }
     if (following) {
-      cancelSubscribeMotion(followKey(target));
-      unfollow.mutate({ target }, { onError: () => toastRefused(target) });
+      unfollow.mutate({ target }, { onError: toastRefused });
       analytics.onCalendarUnfollowed({ type: target.type, source, ...(own && { is_owner: true as const }) });
       return;
     }
-    subscribe(event, { target, name, calendar, own: !!own });
+    subscribe({ target, name, calendar, own: !!own });
   };
 
   return { following, toggle };

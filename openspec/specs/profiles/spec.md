@@ -758,3 +758,37 @@ A suggested team's row SHALL have a Follow button; a suggested member's SHALL NO
 
 - **WHEN** a signed-out visitor presses Follow on a suggested team
 - **THEN** sign-in opens and the team is not followed
+
+### Requirement: Inactive teams are disabled items in the Teams section
+
+The Teams section of a member profile SHALL show each team of `inactiveTeamMemberRoles` after the active teams, muted, with its logo, name, role and an "Inactive" badge. The item SHALL have no link, no "Primary Team" badge and no edit button, and SHALL NOT take keyboard focus. The number in the section title SHALL count active and inactive teams. Who sees the section does not change: the owner and approved members.
+
+#### Scenario: A viewer tries to open an inactive team
+
+- **GIVEN** a profile with one active and one inactive team
+- **WHEN** an approved viewer clicks, taps or tabs through the Teams section
+- **THEN** the active team opens its team page
+- **AND** the inactive team stays visible, opens nothing and gets no focus
+
+#### Scenario: A member with only inactive teams
+
+- **GIVEN** a member whose only team is inactive
+- **WHEN** an approved viewer opens the profile
+- **THEN** the Teams section shows that team and does not show "Not provided"
+
+### Requirement: Inactive projects are disabled items in Project Contributions
+
+The Project Contributions section SHALL show a contribution to a project with status `INACTIVE` in its usual place, muted, with an "Inactive" badge and no link. The item itself SHALL NOT take keyboard focus. The owner and directory admins SHALL keep the edit button of the contribution. A deleted project SHALL stay hidden.
+
+#### Scenario: A viewer tries to open an inactive project
+
+- **GIVEN** a profile with contributions to one active and one inactive project
+- **WHEN** an approved viewer clicks, taps or tabs through the section
+- **THEN** the active project opens its project page
+- **AND** the inactive project stays visible, opens nothing and gets no focus
+
+#### Scenario: The owner edits a contribution to an inactive project
+
+- **GIVEN** the owner views their own profile with a contribution to an inactive project
+- **WHEN** they use the edit button of that item
+- **THEN** the contribution edit form opens

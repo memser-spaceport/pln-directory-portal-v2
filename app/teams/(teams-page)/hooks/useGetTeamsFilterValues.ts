@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { ITeamsSearchParams } from '@/types/teams.types';
 import {
@@ -26,7 +26,9 @@ export function useTeamsFilters(searchParams: ITeamsSearchParams) {
     gcTime: Infinity,
   });
 
-  // Fetch focus areas - using dynamic approach based on searchParams
+  // Fetch focus areas - using dynamic approach based on searchParams.
+  // The only key that changes with the filters: keep the last counts while the new ones load, so a filter change does
+  // not swap the rail and the phone sheet for the skeleton (LAB-3653). A first load with no data still shows it.
   const {
     data: focusAreasData,
     isLoading: isLoadingFocusAreas,
@@ -34,6 +36,7 @@ export function useTeamsFilters(searchParams: ITeamsSearchParams) {
   } = useQuery({
     queryKey: ['teams', 'focus-areas', searchParams],
     queryFn: () => fetchFocusAreas(searchParams),
+    placeholderData: keepPreviousData,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });

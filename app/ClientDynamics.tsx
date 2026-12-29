@@ -38,6 +38,14 @@ export const LabosAgentRoot = dynamic(
   },
   { ssr: false },
 );
+// LAB-3729: the Candidates launch modal. This is only its gate; the modal is a separate chunk, fetched when it will show.
+export const CandidatesAnnouncement = dynamic(
+  () =>
+    import('@/components/page/jobs/CandidatesAnnouncement/CandidatesAnnouncement').then(
+      (m) => m.CandidatesAnnouncement,
+    ),
+  { ssr: false },
+);
 // TODO(deprecated): the Botpress webchat is replaced by the activity chat. Remove this and components/core/botpress.
 // export const BotpressWebchat = dynamic(
 //   () => import('@/components/core/botpress/BotpressWebchat').then((m) => m.BotpressWebchat),

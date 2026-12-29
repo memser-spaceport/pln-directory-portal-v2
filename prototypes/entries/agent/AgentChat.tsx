@@ -12,7 +12,7 @@
  */
 
 import clsx from 'clsx';
-import { LockSimple, Plus, WarningCircle, X } from '@phosphor-icons/react';
+import { ArrowSquareOut, LockSimple, Plus, WarningCircle, X } from '@phosphor-icons/react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { CloseIcon } from '@/components/icons/CloseIcon';
@@ -85,6 +85,7 @@ export function AgentChat({
   placeholder,
   headTitle,
   headExtra,
+  singleMark = false,
   reading,
   page,
   pageReadable = true,
@@ -107,6 +108,9 @@ export function AgentChat({
   placeholder: string;
   headTitle: ReactNode;
   headExtra?: ReactNode;
+  /** The header title already wears the agent mark: the "AI agent chat" door gets an open-in-new arrow and the
+      empty state drops its 32px mark, so the mark shows once (ClickUp Brain / Asana AI side panels). */
+  singleMark?: boolean;
   /** The chips: what the agent reads. */
   reading: AgentItem[];
   /** The page the member is on. It always holds the first slot of the context row (LAB-3389). */
@@ -412,7 +416,7 @@ export function AgentChat({
                 <div key={key} className={p.followUps}>
                   {(b.prompts as unknown as Prompt[]).map((q) => (
                     <button key={q.text} type="button" className={p.followUp} onClick={() => send(q.text)}>
-                      <TopicLabel topic={q.topic} />
+                      {!q.noTopic && <TopicLabel topic={q.topic} />}
                       {q.text}
                     </button>
                   ))}
@@ -445,8 +449,9 @@ export function AgentChat({
                   : 'Ask something first, then continue in AI agent chat'
               }
             >
-              <AgentMark size={16} />
+              {!singleMark && <AgentMark size={16} />}
               <span className={s.aiSearchLabel}>AI agent chat</span>
+              {singleMark && <ArrowSquareOut size={14} weight="regular" aria-hidden />}
             </button>
           )}
           {headExtra}
@@ -487,7 +492,7 @@ export function AgentChat({
       <div ref={threadRef} className={p.thread}>
         {turns.length === 0 ? (
           <div className={p.empty}>
-            <AgentMark size={32} className={s.helloMark} />
+            {!singleMark && <AgentMark size={32} className={s.helloMark} />}
             <h2 className={p.hello}>{greeting}</h2>
             <p className={p.helloSub}>{intro}</p>
             <ul className={p.prompts}>
@@ -498,7 +503,7 @@ export function AgentChat({
                     className={clsx(p.prompt, q.primary && p.promptPrimary)}
                     onClick={() => send(q.text)}
                   >
-                    <TopicLabel topic={q.topic} />
+                    {!q.noTopic && <TopicLabel topic={q.topic} />}
                     {q.text}
                   </button>
                 </li>

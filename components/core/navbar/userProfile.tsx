@@ -176,7 +176,15 @@ export default function UserProfile(props: Readonly<IProfile>) {
           .profile__profileimagesection__ddown__settings:hover {
             background-color: #f1f5f9;
             border-radius: 4px;
-            transition: all 0.2s ease;
+            transition:
+              background-color 0.2s ease,
+              border-radius 0.2s ease;
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            .profile__profileimagesection__ddown__settings:hover {
+              transition: none;
+            }
           }
 
           .profile__profileimagesection__ddown__bl {
@@ -209,7 +217,15 @@ export default function UserProfile(props: Readonly<IProfile>) {
           .profile__profieimagesection__ddown__louts:hover {
             background-color: #f1f5f9;
             border-radius: 4px;
-            transition: all 0.2s ease;
+            transition:
+              background-color 0.2s ease,
+              border-radius 0.2s ease;
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            .profile__profieimagesection__ddown__louts:hover {
+              transition: none;
+            }
           }
 
           .profile__profieimagesection__ddown__louts__loutbtn {

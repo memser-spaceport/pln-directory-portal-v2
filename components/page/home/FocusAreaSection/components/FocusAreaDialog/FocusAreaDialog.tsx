@@ -40,10 +40,10 @@ export function FocusAreaDialog(props: Props) {
 
   const routeTo = (fa: IFocusArea, type: string) => {
     if (type === 'Team') {
-      window.open(`/teams?focusAreas=${fa.title}`, '_blank');
+      window.open(`/teams?focusAreas=${encodeURIComponent(fa.title)}`, '_blank');
       analytics.onFocusAreaTeamsClicked(getAnalyticsUserInfo(userInfo), getAnalyticsFocusAreaInfo(fa));
     } else {
-      window.open(`/projects?focusAreas=${fa.title}`, '_blank');
+      window.open(`/projects?focusAreas=${encodeURIComponent(fa.title)}`, '_blank');
       analytics.onFocusAreaProjectsClicked(getAnalyticsUserInfo(userInfo), getAnalyticsFocusAreaInfo(fa));
     }
   };

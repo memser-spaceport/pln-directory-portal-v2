@@ -68,7 +68,7 @@ export function TestingUsersRevealDialog({ items, onClose }: Props) {
             {items.map((item) => (
               <li key={item.uid} className={s.tokenRow}>
                 <span className={s.name}>{item.name}</span>
-                <code className={s.token}>{item.token}</code>
+                <code className={`${s.token} ph-no-capture`}>{item.token}</code>
                 <button
                   type="button"
                   className={s.linkBtn}

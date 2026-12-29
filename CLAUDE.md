@@ -100,6 +100,8 @@ Replaced intro drafts (LAB-3362, V0-R9): a newer draft for the same target in a 
 
 Job board role facts (LAB-3515): the row and the detail pane build meta from `roleSeniorityLabel`, `formatPay` and `getRoleListedDate` in `utils/jobs.utils.ts`. Do not print "Unknown" or fall back to `lastUpdated` there. `getJobDate` stays for sorting, new counts and JSON-LD. Spec: `openspec/specs/job-board/spec.md`.
 
+For Job Aspirant modal events or dismissal rules, read “The profile visibility modal shows once” in `openspec/specs/job-board/spec.md`.
+
 Job board private rows (LAB-3593): `toRole()` in `services/jobs/job-submissions.ts` uses only the dates the API sends, never a placeholder date. After Mark inactive or Bring back, `useJobSubmissionActions` writes the response item into the `job-submissions` cache with `upsertSubmission`, then refetches. The private list reads use `cache: 'no-store'`. Spec: `openspec/specs/job-board/spec.md`.
 
 Job board submit and In review (LAB-3603): only team, title, category and description are required; seniority and work mode go as `null` and location as `[]`. The form starts on `primaryTeamUid` from `submission-teams` (`defaultSubmissionTeamUid`). `useJobSubmissions` is the shared first page of 100 (as before); `useReviewSubmissions` sends `status=IN_REVIEW` (+ `teamUid` per team) and reads up to 50 pages, with the API `total` only when every row matched. Keys are `submissionsListKey(viewerUid, filter)` (viewer uid from the store); writes and invalidation touch only `submissionsViewerKey(viewerUid)`. Team page Open Jobs is published rows only; Rejected/Inactive/Closed go to "Other statuses". `canSeeTeamReview` (Directory Admin, or approved member by member-profile teams) gates the In review controls only; the API decides the rows, and `canSubmitRole` stays the submit rule. Params live in `services/jobs/reviewParam.ts`: `/teams/<uid>?jobs=in-review` (Telegram Asks target) and the admin board queue `/jobs?review=in-review`. `RoleReviewTabs` is the shared pill control. Spec: `openspec/specs/job-board/spec.md`.
@@ -123,6 +125,7 @@ Copy `.env.example` to `.env` for local setup. Key env vars: `DIRECTORY_API_URL`
 - React Query hooks follow the pattern: fetcher function + `useQuery`/`useMutation` wrapper with query keys from domain constants
 - All Events (LAB-3540): focus area colours and covers come from `services/events/focus-areas.ts`; the pills write `?focus=`, show all four areas (0 too) and stick with the toolbar (LAB-3550, `--events-controls-height`); Share holds Copy link and Embed; Past with no `year` shows the 10 most recent, `year=all` every year; the drawer cover needs `DrawerCoverProvider`. Spec: `openspec/specs/events/spec.md`
 - Copy controls use `useCopyToClipboard()` (`hooks/useCopyToClipboard.ts`) or `CopyButton` (`@/components/ui/CopyButton`), with `CopyStatus` as the live region. No hand-rolled copied timers, toasts or tooltips. Rule: `openspec/specs/design-system/spec.md` (LAB-3480)
+- Tab rows use `common/Tabs` and segmented pill switches use `ui/PillSwitch`; both slide in 200ms ease-in-out. Rule: `openspec/specs/design-system/spec.md` (LAB-3481)
 
 ## Agent skills
 

@@ -12,6 +12,10 @@
   }
 }
 
+.setupLayout {
+  display: contents;
+}
+
 /* The feedback drawer's Comments tab body: comment mode portals the list in here. */
 .commentsListSlot {
   display: flex;
@@ -401,25 +405,36 @@
   gap: 4px;
 }
 
-.envOn,
-.envOff {
+.envOption {
+  border: 1px solid transparent;
   border-radius: 6px;
+  background: transparent;
+  color: #475569;
   padding: 2px 8px;
   font-size: 12px;
   line-height: 16px;
   cursor: pointer;
+
+  // Keep the unselected border and fill below the shared pill.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -2;
+    border: 1px solid rgba(27, 56, 96, 0.16);
+    border-radius: inherit;
+    background: #fff;
+  }
 }
 
-.envOn {
-  border: 1px solid #1d4ed8;
-  background: #eff6ff;
+.envOptionActive {
   color: #1d4ed8;
 }
 
-.envOff {
-  border: 1px solid rgba(27, 56, 96, 0.16);
-  background: #fff;
-  color: #475569;
+.envSwitch .envPill {
+  inset: -1px;
+  border: 1px solid #1d4ed8;
+  background: #eff6ff;
 }
 
 .envMeta,

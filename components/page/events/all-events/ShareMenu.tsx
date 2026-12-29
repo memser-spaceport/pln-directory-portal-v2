@@ -9,6 +9,7 @@ import { useMedia } from 'react-use';
 import { CheckIcon, ShareIcon } from '@/components/icons';
 import { CopyStatus } from '@/components/ui/CopyStatus';
 import { copyStateLabel, useCopyToClipboard } from '@/hooks/useCopyToClipboard';
+import { useIsOnScreen } from '@/hooks/useIsOnScreen';
 import { useOneTimeCallout } from '@/hooks/useOneTimeCallout';
 // The product's callout tooltip, the brand-blue `highlight` variant, as the header's Help callout uses it (HelpMenu).
 import tip from '@/components/core/tooltip/tooltip.module.css';
@@ -21,8 +22,8 @@ import s from './ShareMenu.module.scss';
 export const SHARE_TIP_KEY = 'events_share_tip';
 export const SHARE_TIP_TEXT = 'Share these events with the filters you picked.';
 export const SHARE_TIP_DISMISS = 'Got it';
-/** Where Share shows (`.trigger`, `media.breakpoint-1024`): the tip is desktop-only. */
-const SHARE_SHOWN_QUERY = '(min-width: 1024px)';
+/** Where Share sits by the title: the tip is desktop-only. */
+const TIP_QUERY = '(min-width: 1024px)';
 
 /**
  * The menu's summary of what the link opens (Polina's design, LAB-3569): the view and the first applied filter, in dark
@@ -72,15 +73,16 @@ function LinkIcon() {
 }
 
 /**
- * "Share" after the view switch (LAB-3540 section 0.2): one bordered control, as Filters, that opens "Share this view",
- * a line on what the link opens ("Opens the List view, filtered to …"), "Copy link" and "Embed on a website". On Base
+ * "Share" (LAB-3540 section 0.2), by the page's title from 1024px (LAB-3750) and in the toolbar below it: one bordered
+ * control, as Filters, that opens "Share this view", a line on what the link opens ("Opens the List view, filtered to …"), "Copy link" and "Embed on a website". On Base
  * UI's Menu, as the Home news share menu (`NewsShareMenu`), with the jobs ReferMenu's popover look. A press outside or
  * Escape closes it. "Copy link" uses the shared copy hook: it reads "Link copied" for 2 s and keeps the menu open.
  * "Embed on a website" closes it and opens the Embed dialog.
  *
  * The share tip points at Share once per visitor, the header Help callout's look and behaviour: while the page wants it
- * (`tipWanted`), the screen is 1024px or wider (where Share shows) and the visitor has not dismissed it. "Got it", Escape
- * or opening the menu dismiss it for good; a press elsewhere leaves it, and a narrower screen only hides it.
+ * (`tipWanted`), the screen is 1024px or wider and the visitor has not dismissed it. "Got it", Escape
+ * or opening the menu dismiss it for good; a press elsewhere leaves it. A narrower screen, or Share scrolled out of view
+ * (LAB-3750), only hides it.
  */
 export function ShareMenu({
   getLink,
@@ -89,6 +91,7 @@ export function ShareMenu({
   tipWanted = false,
   viewLabel,
   filterLabels,
+  triggerClassName,
 }: {
   getLink: () => string;
   onEmbed: () => void;
@@ -96,10 +99,12 @@ export function ShareMenu({
   triggerRef?: Ref<HTMLButtonElement>;
   /** The page's moment for the share tip: the visitor's first filter is on and nothing covers the page. */
   tipWanted?: boolean;
-  /** The view on show, as the summary names it: "List view", "Calendar view", "Map view". */
+  /** The view on show, as the summary names it: "List view", "Schedule view", "Map view". */
   viewLabel: string;
   /** Every applied filter in the chips' order and words; the summary names the first and counts the rest. */
   filterLabels: string[];
+  /** Share's own extra class (a calendar's page, LAB-3667). */
+  triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const { state, copy } = useCopyToClipboard();
@@ -107,14 +112,17 @@ export function ShareMenu({
   const copyLabel = copyStateLabel(state, 'Copy link', 'Link copied');
   const { open: tipUnseen, dismiss: dismissTipFlag } = useOneTimeCallout(SHARE_TIP_KEY);
   // Live: a resize or rotation below 1024px hides it without marking it seen, and back above it shows again.
-  const wide = useMedia(SHARE_SHOWN_QUERY, false);
-  const tipOpen = tipWanted && wide && tipUnseen;
+  const wide = useMedia(TIP_QUERY, false);
+  // By the title since LAB-3750, Share scrolls away: the tip waits until Share is on screen, and is not marked seen.
+  const anchorRef = useRef<HTMLSpanElement>(null);
+  const tipReady = tipWanted && wide && tipUnseen;
+  const shareOnScreen = useIsOnScreen(anchorRef, tipReady);
+  const tipOpen = tipReady && shareOnScreen;
   // Only a tip on screen is dismissed: opening Share with no tip writes no flag.
   const dismissTip = () => {
     if (tipOpen) dismissTipFlag();
   };
   // "Got it" hands focus back to Share, as the tip's button is about to unmount. The anchor span holds only Share.
-  const anchorRef = useRef<HTMLSpanElement>(null);
   const dismissWithGotIt = () => {
     dismissTip();
     anchorRef.current?.querySelector('button')?.focus();
@@ -135,7 +143,7 @@ export function ShareMenu({
             <span ref={anchorRef} className={s.tipAnchor} aria-describedby={undefined}>
               <Menu.Trigger
                 ref={triggerRef}
-                className={clsx(page.filtersBtn, s.trigger)}
+                className={clsx(page.filtersBtn, s.trigger, triggerClassName)}
                 aria-describedby={tipOpen ? tipId : undefined}
               >
                 <ShareIcon width={16} height={16} aria-hidden />

@@ -38,6 +38,19 @@ describe('modal behaviour', () => {
     expect(typeButton(/New feature/)).toHaveFocus();
   });
 
+  it('slides one pill to the type pressed and keeps the toggle buttons (LAB-3481)', () => {
+    renderForm();
+    const group = screen.getByRole('group', { name: 'Feedback type' });
+    const pills = () => group.querySelectorAll('button > .fb-segmented__pill');
+    expect(pills()).toHaveLength(1);
+    expect(pills()[0].parentElement).toBe(typeButton(/New feature/));
+    fireEvent.click(typeButton(/^Bug$/));
+    expect(typeButton(/^Bug$/)).toHaveAttribute('aria-pressed', 'true');
+    expect(typeButton(/New feature/)).toHaveAttribute('aria-pressed', 'false');
+    expect(pills()).toHaveLength(1);
+    expect(pills()[0].parentElement).toBe(typeButton(/^Bug$/));
+  });
+
   it('closes on Escape when nothing has been typed', () => {
     const { onClose } = renderForm();
     pressEscape();

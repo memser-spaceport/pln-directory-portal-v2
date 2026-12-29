@@ -85,10 +85,11 @@ describe('AiAppsConnectPage when only ?session= changes', () => {
     expect(screen.queryByText(/Connected\./)).not.toBeInTheDocument();
 
     await act(async () => {
-      next.resolve(buildSession({ sessionId: 'session-new', userCode: 'NEW-CODE', status: 'pending' }));
+      next.resolve(buildSession({ sessionId: 'session-new', clientName: 'Cursor', status: 'pending' }));
     });
 
-    expect(screen.getByText('NEW-CODE')).toBeInTheDocument();
+    expect(screen.getByText('Cursor')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Enter the confirmation code shown by your agent/i)).toHaveValue('');
     expect(mockFetchConnectSession).toHaveBeenLastCalledWith('session-new');
   });
 
@@ -101,7 +102,7 @@ describe('AiAppsConnectPage when only ?session= changes', () => {
     mockSearch = new URLSearchParams({ session: 'session-new' });
     rerender(<AiAppsConnectPage />);
     await act(async () => {
-      next.resolve(buildSession({ sessionId: 'session-new', userCode: 'NEW-CODE', status: 'pending' }));
+      next.resolve(buildSession({ sessionId: 'session-new', status: 'pending' }));
     });
 
     expect(mockAnalytics.onConnectApproved).not.toHaveBeenCalledWith(
@@ -112,24 +113,26 @@ describe('AiAppsConnectPage when only ?session= changes', () => {
     );
   });
 
-  it('never shows the old userCode for the new session when the old one was pending', async () => {
+  it('resets the entered confirmation code when switching from one pending session to another', async () => {
     const { rerender } = await renderWithSession('session-old', buildSession({ status: 'pending' }));
-    expect(screen.getByText('OLD-CODE')).toBeInTheDocument();
+    const input = screen.getByLabelText(/Enter the confirmation code shown by your agent/i);
+    fireEvent.change(input, { target: { value: 'OLD-CODE' } });
+    expect(input).toHaveValue('OLD-CODE');
 
     const next = deferred<ConnectSession | null>();
     mockFetchConnectSession.mockReturnValueOnce(next.promise);
     mockSearch = new URLSearchParams({ session: 'session-new' });
     rerender(<AiAppsConnectPage />);
 
-    expect(screen.queryByText('OLD-CODE')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
 
     await act(async () => {
-      next.resolve(buildSession({ sessionId: 'session-new', userCode: 'NEW-CODE', status: 'pending' }));
+      next.resolve(buildSession({ sessionId: 'session-new', clientName: 'Codex', status: 'pending' }));
     });
 
-    expect(screen.queryByText('OLD-CODE')).not.toBeInTheDocument();
-    expect(screen.getByText('NEW-CODE')).toBeInTheDocument();
+    expect(screen.getByText('Codex')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Enter the confirmation code shown by your agent/i)).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
   });
 
   it('ignores an approval of the old session that finishes after the URL changed', async () => {
@@ -137,28 +140,53 @@ describe('AiAppsConnectPage when only ?session= changes', () => {
 
     const approval = deferred<{ status: 'approved' } | null>();
     mockApproveConnectSession.mockReturnValueOnce(approval.promise);
+    fireEvent.change(screen.getByLabelText(/Enter the confirmation code shown by your agent/i), {
+      target: { value: 'OLD-CODE' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(mockApproveConnectSession).toHaveBeenCalledWith('session-old', 'OLD-CODE');
     expect(screen.getByRole('button', { name: 'Approving…' })).toBeInTheDocument();
 
     mockFetchConnectSession.mockResolvedValueOnce(
-      buildSession({ sessionId: 'session-new', userCode: 'NEW-CODE', status: 'pending' }),
+      buildSession({ sessionId: 'session-new', clientName: 'Cursor', status: 'pending' }),
     );
     mockSearch = new URLSearchParams({ session: 'session-new' });
     rerender(<AiAppsConnectPage />);
     await act(async () => {});
 
-    expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
 
     await act(async () => {
       approval.resolve({ status: 'approved' });
     });
 
-    expect(screen.getByText('NEW-CODE')).toBeInTheDocument();
+    expect(screen.getByText('Cursor')).toBeInTheDocument();
     expect(screen.queryByText(/Connected\./)).not.toBeInTheDocument();
     expect(mockAnalytics.onConnectApproved).not.toHaveBeenCalled();
   });
 
-  it('keeps first-load behavior: "Loading…", then the session', async () => {
+  it('keeps the user on pending and displays an error when the confirmation code is invalid', async () => {
+    await renderWithSession('session-old', buildSession({ status: 'pending' }));
+
+    mockApproveConnectSession.mockResolvedValueOnce({
+      status: 'invalidCode',
+      message: 'The code does not match the one your agent showed.',
+    });
+
+    const input = screen.getByLabelText(/Enter the confirmation code shown by your agent/i);
+    fireEvent.change(input, { target: { value: 'WRONG-CODE' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    });
+
+    expect(mockApproveConnectSession).toHaveBeenCalledWith('session-old', 'WRONG-CODE');
+    expect(screen.getByRole('alert')).toHaveTextContent('The code does not match the one your agent showed.');
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled();
+    expect(mockAnalytics.onConnectDenied).not.toHaveBeenCalled();
+    expect(mockAnalytics.onConnectError).not.toHaveBeenCalled();
+  });
+
+  it('keeps first-load behavior: "Loading…", then the session without displaying the secret code', async () => {
     mockSearch = new URLSearchParams({ session: 'session-old' });
     const first = deferred<ConnectSession | null>();
     mockFetchConnectSession.mockReturnValueOnce(first.promise);
@@ -170,8 +198,8 @@ describe('AiAppsConnectPage when only ?session= changes', () => {
       first.resolve(buildSession({ status: 'pending' }));
     });
 
-    expect(screen.getByText('OLD-CODE')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+    expect(screen.queryByText('OLD-CODE')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
     expect(mockFetchConnectSession).toHaveBeenCalledTimes(1);
     expect(mockAnalytics.onConnectPageViewed).toHaveBeenCalledWith(
       expect.objectContaining({ sessionId: 'session-old', view: 'pending' }),

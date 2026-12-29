@@ -40,6 +40,10 @@
   &.mobile {
     margin: 12px;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 .Arrow {

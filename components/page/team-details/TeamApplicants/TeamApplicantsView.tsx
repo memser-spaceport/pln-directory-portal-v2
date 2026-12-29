@@ -701,6 +701,7 @@ export function TeamApplicantsView({
             <div className={s.tabs}>
               <Tabs
                 variant="secondary"
+                label="Applicants to show"
                 activeTab={tab}
                 onTabClick={switchTab}
                 tabs={[

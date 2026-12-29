@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { Tabs } from '@/components/common/Tabs';
 import { usePermissions } from '@/services/rbac/hooks/usePermissions';
 import { canAdminAgentSessions } from '@/services/rbac/utils/agentSessions/canAdminAgentSessions';
 import { useAgentSession } from '@/services/agent-sessions/hooks/useAgentSession';
@@ -97,26 +98,18 @@ export function AgentSessionDetailPage({ sessionId }: { sessionId: string }) {
           {/* Chat is admin-only: a message starts a new agent run, so a VIEW-only
               user gets no tab bar at all rather than a read-only thread. */}
           {canAdmin ? (
-            <div className={s.tabs} role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'overview'}
-                className={`${s.tab} ${activeTab === 'overview' ? s.tabActive : ''}`}
-                onClick={() => setActiveTab('overview')}
-              >
-                Overview
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'chat'}
-                className={`${s.tab} ${activeTab === 'chat' ? s.tabActive : ''}`}
-                onClick={() => setActiveTab('chat')}
-              >
-                Chat
-              </button>
-            </div>
+            /* The shared Tabs (LAB-3481): one indicator slides, and moves at once with reduced motion. */
+            <Tabs
+              ariaLabel="Agent session"
+              activateOnFocus={false}
+              value={activeTab}
+              onValueChange={(tab) => setActiveTab(tab as DetailTab)}
+              classes={{ root: s.tabs, tab: s.tab, indicator: s.tabIndicator }}
+              tabs={[
+                { value: 'overview', label: 'Overview' },
+                { value: 'chat', label: 'Chat' },
+              ]}
+            />
           ) : null}
         </div>
 

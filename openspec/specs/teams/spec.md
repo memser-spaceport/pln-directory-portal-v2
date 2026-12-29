@@ -51,6 +51,62 @@ Once `/teams` has loaded in the browser, filtering, sorting, the All and Followi
 - **WHEN** the page hydrates
 - **THEN** the browser console shows no hydration mismatch error
 
+### Requirement: The focus area filter is in the URL
+
+A focus area picked in the Teams rail or sheet SHALL be written to the URL as `focusAreas`, the picked titles joined by `|` (a title with `&` is encoded), and read back from it on load and on Back/Forward. Unticking the last pick or Clear All SHALL take `focusAreas` off the URL. Ticking an area SHALL still drop its picked parents and children. A focus area pick SHALL count as an applied filter (LAB-3671).
+
+#### Scenario: Reload after a pick
+
+- **GIVEN** the visitor ticks "Neurotech" on `/teams`
+- **WHEN** the visitor reloads the page
+- **THEN** the URL has `focusAreas=Neurotech`, the "Neurotech" box is ticked and the list shows its teams
+
+#### Scenario: Back after a pick
+
+- **GIVEN** the visitor ticked "Neurotech" on `/teams`
+- **WHEN** the visitor presses Back
+- **THEN** the URL has no `focusAreas` and no focus area box is ticked
+
+### Requirement: Teams filter loading
+
+From a filter change (rail, sheet, pill, search, sort, the All and Following tabs) until the browser's list for the new filters arrives, the page SHALL keep the previous filters' teams on screen at half opacity, from 100ms after the change, with the global progress bar. The toolbar, search, pills and the phone filter sheet SHALL stay on screen and usable. The filter rail and the sheet's filters SHALL keep their sections, with the last counts, while the counts for the new filters load: they SHALL NOT change to the rail skeleton or change height, and the new counts show when they arrive. When the list has not arrived 400ms after its request started (the request starts with the change), a skeleton of team-card tiles in the cards' grid SHALL stand in for the cards until it arrives, fading in over the dimmed cards and out over the new ones. The page skeleton SHALL show only before any list has loaded. The values are shared with Members and Projects. Under reduced motion nothing fades, and the 400ms wait still applies (LAB-3653). Under reduced motion the rail's focus-area chevrons and the cards' "N new posts" chips SHALL NOT animate either.
+
+While the previous list is on screen, what belongs to it SHALL stay as it was: the Add card and the empty result of the All list, or no Add card and the Following empty state of the Following list. They SHALL change to the new tab's only when its list arrives. A request that waits for the network (offline) SHALL count as started: the skeleton stands in after 400ms, and the new list shows when the connection is back.
+
+#### Scenario: Fast list
+
+- **GIVEN** a visitor on `/teams` with a list loaded
+- **WHEN** they turn on a filter and its list arrives within 400ms
+- **THEN** the old cards dim until it arrives, the new cards show, and no skeleton shows
+
+#### Scenario: Slow list
+
+- **GIVEN** a visitor on `/teams` on a slow connection
+- **WHEN** they turn on a filter
+- **THEN** the old cards dim, the skeleton tiles fade in over them 400ms after the request, and the new cards show when the list arrives
+
+#### Scenario: All to Following on a slow connection
+
+- **GIVEN** an approved member on the All tab, with the Add card first in the grid
+- **WHEN** they pick Following
+- **THEN** the dimmed All list keeps its Add card, and the Following list shows without it when it arrives
+
+#### Scenario: Phone filter sheet
+
+- **GIVEN** a visitor on a phone with the Teams filter sheet open
+- **WHEN** they tick a filter in it
+- **THEN** the sheet stays open while the list behind it dims and reloads, until they close it
+
+### Requirement: Teams page skeleton
+
+The teams page SHALL have one skeleton, shaped like the page, and use it in three places: the route's loading screen (and while the client loads the first list or the first filter values), the slow filter change, and the next page on scroll. On the loading screen it SHALL show the toolbar (the phone title row and filter bar below 1024px), the cards' grid with a first page of tiles, and the filter rail with the real sections at their heights and a few checkbox rows in each. Each tile SHALL be a team card's size (168px tall, 261px from 1024px) with bones where the logo, name, description and tags are. While the next page loads, six of the same tiles SHALL sit in the cards' grid below the cards. When the cards land nothing SHALL move: the tiles and the rail sections SHALL be within 2px of the real cards and sections. The rail waits in the browser for the URL before it shows; until then the server HTML SHALL hold the rail skeleton in the rail's column, so the cards do not paint full width and move right when the rail appears. The shimmer is the shared skeleton sweep (design-system) (LAB-3658).
+
+#### Scenario: First load on a slow connection
+
+- **GIVEN** a visitor opening `/teams` on a slow connection
+- **WHEN** the page is still loading
+- **THEN** the toolbar, the filter rail and team-card tiles show where the page will be, and the cards replace the tiles without moving
+
 ### Requirement: Teams sort
 
 The toolbar's sort dropdown SHALL offer Default, A-Z (Ascending) and Z-A (Descending), with Default selected when the URL has no `sort`; Default is the API's team priority order (no `sort` sent; `Name,default` sends `name:default`). The mobile Filters bar SHALL offer A-Z and Z-A as before LAB-3573. The URL's `Field,dir` SHALL be sent lowercased as `field:dir`. The server page and the browser SHALL build the same query (`buildTeamsListQuery`), so the server page stays the list's key, and the collection card previews and pill counts SHALL send the same sort as the list.
@@ -81,34 +137,34 @@ The Teams list SHALL have one search field, named "Search teams" with the placeh
 
 ### Requirement: Teams quick-filter pills
 
-A row of pills SHALL sit under the toolbar: All, Startups, Investment funds, Research teams, New this month. One pill at most is pressed. Each pill except All SHALL show its count: the `total` of `/v1/teams-search` for that pill's params, in the page's sort, with the viewer's token only when signed in. Each pill SHALL set existing list params:
+A row of pills SHALL sit under the toolbar: All, Startups, Investment funds, R&D focused, New this month. One pill at most is pressed. Each pill except All SHALL show its count: the `total` of `/v1/teams-search` for that pill's params, in the page's sort, with the viewer's token only when signed in. Each pill SHALL set existing list params:
 
-| Pill             | Params                                                                          |
-| ---------------- | ------------------------------------------------------------------------------- |
-| All              | none of the pill params                                                         |
+| Pill             | Params                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------ |
+| All              | none of the pill params                                                              |
 | Startups         | `startups=true` (Pre-seed through Series E, or membership source Venture Investment) |
-| Investment funds | `isFund=true`                                                                      |
-| Research teams   | `tags=DeSci\|BCI`                                                                  |
-| New this month   | `isRecent=true` (teams created in the last 30 days)                             |
+| Investment funds | `isFund=true`                                                                        |
+| R&D focused      | `tags=DeSci\|BCI`                                                                    |
+| New this month   | `isRecent=true` (teams created in the last 30 days)                                  |
 
-Choosing a pill SHALL first clear every pill param — `fundingStage`, `startups`, `isFund`, `investmentFocus`, `minTypicalCheckSize`, `maxTypicalCheckSize`, `tags`, `isRecent` — then set its own. `startups=true` keeps a team at Pre-seed, Seed, Series A, Series B, Series C, Series D or Series E, or a team whose membership source is Venture Investment, and the list's visibility rules still leave out an inactive or hidden team. A funding-stage choice in the rail stays the stages only and does not press Startups. Frontier Tech alone does not qualify a team for Research teams. Investment focus and check size are cleared because the rail applies them to funds only. `searchBy`, sort, the Following tab and the other rail filters SHALL stay. Pressing the pressed pill SHALL return to All. A pill is pressed when the set pill params are exactly its own (`fundingStage` and `tags` compared as sets, in any order); All is pressed when none is set; when some are set but match no pill, no pill is pressed. The pills and cards SHALL not show until the page's filters have been read from the URL. On the Following tab there are no pills, cards or header. New this month SHALL show only when its count is 2 or more, and SHALL stay hidden while its count is unknown (loading or failed), so it never flashes in and out. Hidden or unapproved teams do not count, because the count is the list total. With it hidden, an `isRecent=true` link still filters the list, but no pill is pressed and no header shows, as for params that match no pill.
+Choosing a pill SHALL first clear every pill param — `fundingStage`, `startups`, `isFund`, `investmentFocus`, `minTypicalCheckSize`, `maxTypicalCheckSize`, `tags`, `isRecent` — then set its own. `startups=true` keeps a team at Pre-seed, Seed, Series A, Series B, Series C, Series D or Series E, or a team whose membership source is Venture Investment, and the list's visibility rules still leave out an inactive or hidden team. A funding-stage choice in the rail stays the stages only and does not press Startups. Frontier Tech alone does not qualify a team for R&D focused. Investment focus and check size are cleared because the rail applies them to funds only. `searchBy`, sort, the Following tab and the other rail filters SHALL stay. Pressing the pressed pill SHALL return to All. A pill is pressed when the set pill params are exactly its own (`fundingStage` and `tags` compared as sets, in any order); All is pressed when none is set; when some are set but match no pill, no pill is pressed. The pills and cards SHALL not show until the page's filters have been read from the URL. On the Following tab there are no pills, cards or header. New this month SHALL show only when its count is 2 or more, and SHALL stay hidden while its count is unknown (loading or failed), so it never flashes in and out. Hidden or unapproved teams do not count, because the count is the list total. With it hidden, an `isRecent=true` link still filters the list, but no pill is pressed and no header shows, as for params that match no pill.
 
 #### Scenario: Switching pills
 
 - **GIVEN** `/teams?isFund=true&minTypicalCheckSize=10&searchBy=lab` with Investment funds pressed
-- **WHEN** the viewer presses Research teams
+- **WHEN** the viewer presses R&D focused
 - **THEN** the URL has `searchBy=lab&tags=DeSci|BCI` and no `isFund` or check size
 
 #### Scenario: Rail tags in another order
 
 - **GIVEN** the viewer checks BCI and DeSci in the rail's Tags
 - **WHEN** the pills render
-- **THEN** Research teams is pressed
+- **THEN** R&D focused is pressed
 
 #### Scenario: Few new teams
 
 - **GIVEN** fewer than 2 teams joined in the last 30 days
-- **WHEN** an admin opens `/teams?isRecent=true`
+- **WHEN** a viewer opens `/teams?isRecent=true`
 - **THEN** the list shows those teams, the New this month pill does not show, no pill is pressed and no header shows
 
 #### Scenario: Clear All
@@ -119,7 +175,7 @@ Choosing a pill SHALL first clear every pill param — `fundingStage`, `startups
 
 ### Requirement: Teams collection cards at rest
 
-When no list filter and no search is set (sort, page, the Following tab and URL params the list does not track do not count), the page SHALL show three cards above the list: Startups, Investment funds and Research teams, with the same cover, panel, count and "See all" as the Members cards. The card SHALL NOT show a subtitle. Each card SHALL list the first 3 teams from `/v1/teams-search` with the pill's params, `limit=3` and the page's sort, each with its logo (or the default team logo), name and its first two industry tags joined with " · ", linking to `/teams/<uid>`. "See all" and a press anywhere on the card outside a team link SHALL apply that card's pill. While a card's preview has not arrived, placeholders SHALL hold the count and the three rows, each row a rounded square and two lines in the row's own size. If the preview fails, the count and the rows SHALL stay empty; the title and See all stay. An "All teams N" heading (N = the list total) SHALL sit between the cards and the list, at rest only. Any filter, search or pill SHALL hide the cards. The team grid SHALL fill the content width so its edges line up with the pills and cards.
+When no list filter and no search is set (sort, page, the Following tab and URL params the list does not track do not count), the page SHALL show three cards above the list: Startups, Investment funds and R&D focused, with the same cover, panel, count and "See all" as the Members cards. The card SHALL NOT show a subtitle. Each card SHALL list the first 3 teams from `/v1/teams-search` with the pill's params, `limit=3` and the page's sort, each with its logo (or the default team logo), name and its first two industry tags joined with " · ", linking to `/teams/<uid>`. "See all" and a press anywhere on the card outside a team link SHALL apply that card's pill. While a card's preview has not arrived, placeholders SHALL hold the count and the three rows, each row a rounded square and two lines in the row's own size. If the preview fails, the count and the rows SHALL stay empty; the title and See all stay. An "All teams N" heading (N = the list total) SHALL sit between the cards and the list, at rest only. Any filter, search or pill SHALL hide the cards. The team grid SHALL fill the content width so its edges line up with the pills and cards.
 
 #### Scenario: See all
 
@@ -143,15 +199,15 @@ When a pill other than All is pressed, the page SHALL show that collection's hea
 - **WHEN** they press Investment funds and then search for "capital"
 - **THEN** the header reads "Investment funds" and the funds' totals, unchanged by the search
 
-### Requirement: Teams collections are for directory admins
+### Requirement: Teams collections are for every viewer
 
-The pills, the collection cards, the "All teams N" heading and the collection header SHALL show only to viewers with the `directory.admin.full` permission (`currentUser.rbac.effectivePermissions`), in every environment, while the groups roll out. Other viewers SHALL see the sort. They SHALL see no search field, pills, cards, "All teams" heading or collection header, and no pill count, card preview or stats request SHALL be made for them. An `isRecent=true` link SHALL still filter the list for every viewer.
+The pills, the collection cards, the "All teams N" heading and the collection header SHALL show to every viewer of `/teams`, signed in or not, except on the Following tab. Search SHALL stay under "Teams search sits by the page title": a viewer without `directory.admin.full` SHALL see no search field.
 
 #### Scenario: Viewer without admin access
 
 - **GIVEN** a signed-in viewer without `directory.admin.full`
 - **WHEN** they open `/teams`
-- **THEN** no search field, pills, cards, "All teams" heading or collection header show, and no preview or stats request is sent
+- **THEN** the pills and collection cards show, and no search field shows
 
 ### Requirement: Teams empty result under the pills
 
@@ -159,7 +215,7 @@ A search or pill with no match SHALL show the existing empty result under the se
 
 #### Scenario: No match
 
-- **GIVEN** the Research teams pill is pressed
+- **GIVEN** the R&D focused pill is pressed
 - **WHEN** the viewer searches for a name no research team has
 - **THEN** the pills stay and the list shows the empty result
 
@@ -449,3 +505,49 @@ When a signed-in member opens a team's profile page (`/teams/<uid>`), the browse
 - **GIVEN** a signed-in member
 - **WHEN** the view request fails (network error, 401, 404 or 5xx)
 - **THEN** the page looks and works the same, shows no error, does not retry, and keeps the member signed in
+
+### Requirement: Community affiliations on the team profile
+
+The team profile page (`/teams/<uid>`) SHALL show the "Community Affiliations" section to every viewer, signed in or not, when the team has at least one community affiliation. Whether the team has membership sources SHALL NOT matter. Only a Directory Admin (`directory.admin.full`) SHALL see the section's Edit button, because the API keeps the stored list when anyone else saves (LAB-3763). When the team has no affiliations, only a Directory Admin SHALL see the section, with "No community affiliations." and Edit. No other form SHALL offer the field to a person who is not a Directory Admin (LAB-3766).
+
+#### Scenario: Team lead who is not a Directory Admin
+
+- **GIVEN** a team with community affiliations and a signed-in lead of that team who is not a Directory Admin
+- **WHEN** they open the team's profile
+- **THEN** they see the affiliations and no Edit button in the section
+
+#### Scenario: Signed-out visitor or plain member
+
+- **GIVEN** a team with community affiliations and no membership sources
+- **WHEN** a signed-out visitor or a member outside the team opens the team's profile
+- **THEN** they see the affiliations and no Edit button in the section
+
+#### Scenario: Directory Admin edits the affiliations
+
+- **GIVEN** a signed-in Directory Admin on a team's profile
+- **WHEN** they choose Edit in the section, change the list and save
+- **THEN** the page saves the new list and leaves edit mode
+
+#### Scenario: Team with no affiliations
+
+- **GIVEN** a team with no community affiliations
+- **WHEN** a team lead who is not a Directory Admin, a member or a signed-out visitor opens the team's profile
+- **THEN** the page shows no Community Affiliations section
+- **AND** a Directory Admin sees the section with "No community affiliations." and Edit
+
+### Requirement: Team profile saves do not send the investor profile
+
+A save from a team profile form that uses the shared team save SHALL NOT send `investorProfile`. The investor profile SHALL change only from the fund details form, which uses the team investor-profile update. A team lead SHALL be able to save the other team fields when the team has an investor profile.
+
+#### Scenario: Team lead saves team details
+
+- **GIVEN** a team with an investor profile and a signed-in lead of that team
+- **WHEN** the lead edits the team details and saves
+- **THEN** the save request has no `investorProfile`
+- **AND** the other edited fields are saved
+
+#### Scenario: Team lead saves another team profile section
+
+- **GIVEN** a team with an investor profile and a signed-in lead of that team
+- **WHEN** the lead saves contact details, members, tags, or focus areas
+- **THEN** the save request has no `investorProfile`

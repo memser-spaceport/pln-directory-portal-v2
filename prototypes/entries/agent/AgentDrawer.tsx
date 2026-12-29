@@ -30,6 +30,7 @@ import { AgentChat } from './AgentChat';
 import { AgentHistory } from './AgentHistory';
 import { AgentMark } from './AgentMark';
 import s from './Agent.module.scss';
+import panel from '../home-v2-b/AgentPanel.module.scss';
 import type { AgentItem } from './items';
 import {
   createScript,
@@ -186,6 +187,8 @@ export function AgentDrawer({
   recentPages,
   catalog,
   pagePrompts = [],
+  pageOnly,
+  noTabs = false,
   pageReply,
   ask,
   send,
@@ -208,6 +211,13 @@ export function AgentDrawer({
   catalog: AgentItem[];
   /** Questions about the page itself, offered first while it's in context. */
   pagePrompts?: Prompt[];
+  /**
+   * Opt-in (job-board Candidates, 2026-12-22): while the page is in context, offer only its prompts and greet
+   * about it, with no role prompts beside them. Taking the page out of context brings the role prompts back.
+   */
+  pageOnly?: { greeting: string; intro: string };
+  /** Opt-in (job-board Candidates, 2026-12-22): the header says "Agent" instead of the Agent | Feedback switcher. */
+  noTabs?: boolean;
   /** Answers the page's own questions before the script; gets what the agent reads now. */
   pageReply?: (text: string, reading: AgentItem[]) => AgentReply | null;
   ask?: AskRequest | null;
@@ -344,9 +354,13 @@ export function AgentDrawer({
   /* What the empty state offers: questions about the newest thing in context, else the role's actions.
      No feedback prompt: Feedback is its own tab beside Agent. */
   const item = [...reading].reverse().find((r) => r.kind !== 'page');
+  const pageInContext = reading.some((r) => r.id === page.id);
+  const pageFocus = !item && pageInContext && pageOnly ? pageOnly : null;
   const prompts: Prompt[] = item
     ? itemPrompts(item)
-    : [...(reading.some((r) => r.id === page.id) ? pagePrompts : []), ...rolePrompts(viewer)].slice(0, 5);
+    : pageFocus
+      ? pagePrompts
+      : [...(pageInContext ? pagePrompts : []), ...rolePrompts(viewer)].slice(0, 5);
 
   return (
     <>
@@ -358,12 +372,29 @@ export function AgentDrawer({
         greeting={
           item
             ? `Ask about this ${item.kind === 'news' ? 'story' : item.kind}`
-            : `Hi ${viewer.firstName}, what can I do for you?`
+            : pageFocus
+              ? pageFocus.greeting
+              : `Hi ${viewer.firstName}, what can I do for you?`
         }
-        intro={item ? `I’m reading “${item.label}”. Ask me about it, or take it out below.` : intro(viewer)}
+        intro={
+          item
+            ? `I’m reading “${item.label}”. Ask me about it, or take it out below.`
+            : pageFocus
+              ? pageFocus.intro
+              : intro(viewer)
+        }
         prompts={prompts}
         placeholder={placeholder(viewer)}
-        headTitle={<SlotTabs active="agent" onSelect={selectTab} agentGlyph={<AgentMark />} />}
+        headTitle={
+          noTabs ? (
+            <span className={panel.headTitle}>
+              <AgentMark /> Agent
+            </span>
+          ) : (
+            <SlotTabs active="agent" onSelect={selectTab} agentGlyph={<AgentMark />} />
+          )
+        }
+        singleMark={noTabs}
         headExtra={<AgentHistory chats={history(viewer)} onOpenChat={openPastChat} />}
         reading={reading}
         page={page}

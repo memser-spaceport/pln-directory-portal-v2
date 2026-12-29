@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import { useCommonAnalytics } from '@/analytics/common.analytics';
+import { useCandidatePoolAccess } from '@/services/jobs/hooks/useCandidatePool';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { getAnalyticsUserInfo } from '@/utils/common.utils';
 
@@ -15,6 +16,8 @@ import {
   DEMO_DAY_ANALYTICS_LINK,
   FORUM_LINK,
   JOBS_LINK,
+  JOBS_MENU_LINK,
+  CANDIDATES_LINK,
   DEALS_LINK,
   FOUNDER_GUIDES_LINK,
   PLAA_LINK,
@@ -76,6 +79,8 @@ export function MobileBottomNav() {
   const bare = isBareRoute(pathname);
   const hidden = scrollDirection === 'down';
   const { hasAccess: hasDemoDayAnalyticsAccess } = useDemoDayAnalyticsAccess();
+  const { data: candidatePoolAccess } = useCandidatePoolAccess();
+  const canSeeCandidates = Boolean(candidatePoolAccess?.canAccess);
 
   const baseMoreItems = useMoreNavItems();
   const plInfraItems: ISubItem[] = useGetPlInfraNavItems();
@@ -112,11 +117,12 @@ export function MobileBottomNav() {
   // links, a top-level menu on desktop, are added here as flat entries.
   const hasPlInfra = plInfraItems.length > 0;
   const moreItems = useMemo(() => {
-    const items = hasPlInfra ? [...eventLinks, JOBS_LINK, ...baseMoreItems] : [...eventLinks, ...baseMoreItems];
+    const jobLinks = canSeeCandidates ? [JOBS_MENU_LINK, CANDIDATES_LINK] : [JOBS_LINK];
+    const items = hasPlInfra ? [...eventLinks, ...jobLinks, ...baseMoreItems] : [...eventLinks, ...baseMoreItems];
 
     // Stable sort, so the Events links keep their own relative order.
     return [...items].sort((a, b) => moreRank(a) - moreRank(b));
-  }, [hasPlInfra, eventLinks, baseMoreItems]);
+  }, [hasPlInfra, canSeeCandidates, eventLinks, baseMoreItems]);
 
   useEffect(() => {
     const style = document.documentElement.style;
@@ -161,6 +167,13 @@ export function MobileBottomNav() {
               icon={<StarFourIcon />}
               label="PL Infra"
               items={plInfraItems}
+              onNavItemClickHandler={onNavItemClickHandler}
+            />
+          ) : canSeeCandidates ? (
+            <MobileNavItemWithMenu
+              icon={<JobsIcon />}
+              label="Job Board"
+              items={[JOBS_MENU_LINK, CANDIDATES_LINK]}
               onNavItemClickHandler={onNavItemClickHandler}
             />
           ) : (

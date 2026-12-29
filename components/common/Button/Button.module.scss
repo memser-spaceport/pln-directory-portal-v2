@@ -1,6 +1,11 @@
 .root {
   cursor: pointer;
-  transition: all 0.2s ease;
+  // What the variants below change on hover, press and disable; nothing else moves (LAB-3650).
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    opacity 150ms ease;
 
   font-weight: 500;
   font-family: 'Inter', sans-serif;
@@ -12,6 +17,10 @@
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 

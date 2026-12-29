@@ -23,6 +23,17 @@ describe('getLatestOwnAiApp (LAB-3136)', () => {
     expect(getLatestOwnAiApp(apps, sessionUid)?.uid).toBe('c');
   });
 
+  it('counts an app the member co-owns', () => {
+    const coOwned = {
+      ...app('e', 'other', '2026-11-05T10:00:00Z'),
+      owners: [
+        { uid: 'other', name: 'other', image: null },
+        { uid: sessionUid, name: 'me', image: null },
+      ],
+    } as AiApp;
+    expect(getLatestOwnAiApp([coOwned, ...apps], sessionUid)?.uid).toBe('e');
+  });
+
   it('does not count apps by other members that the list shows', () => {
     const someoneElses = {
       ...app('b', 'other', '2026-11-04T10:00:00Z'),

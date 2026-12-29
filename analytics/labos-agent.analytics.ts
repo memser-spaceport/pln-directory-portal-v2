@@ -18,8 +18,8 @@ import { LABOS_AGENT_ANALYTICS_EVENTS } from '@/utils/constants';
  * `loggedInUserUid` comes from the capture helper, as in `intro-requests.analytics.ts`.
  */
 
-export type LabosAgentFlow = 'news' | 'profile' | 'team' | 'intro' | 'job' | 'other';
-export type LabosAgentPageType = 'news' | 'member' | 'team' | 'job' | 'profile' | 'other';
+export type LabosAgentFlow = 'news' | 'profile' | 'team' | 'intro' | 'job' | 'candidate' | 'other';
+export type LabosAgentPageType = 'news' | 'member' | 'team' | 'job' | 'profile' | 'candidate' | 'other';
 /** `job-draft` and `gap-fix` wait for S4 and later slices; v0 sends the other four. */
 export type LabosAgentActionType =
   | 'profile-field'
@@ -27,6 +27,7 @@ export type LabosAgentActionType =
   | 'team-field'
   | 'intro-draft'
   | 'job-draft'
+  | 'event-draft'
   | 'gap-fix';
 export type LabosAgentErrorType = 'timeout' | 'model-error' | 'http-4xx' | 'http-5xx' | 'network' | 'rate-limited';
 export type LabosAgentSourceType = 'labos' | 'web';
@@ -52,6 +53,8 @@ export function agentFlow(context: LabosAgentOpenContext | null): LabosAgentFlow
       return 'job';
     case 'profile':
       return 'profile';
+    case 'candidate':
+      return 'candidate';
     default:
       return 'other';
   }
@@ -68,6 +71,7 @@ export function agentPageType(context: LabosAgentOpenContext | null): LabosAgent
     case 'team':
     case 'job':
     case 'profile':
+    case 'candidate':
       return context.page;
     default:
       return 'other';
@@ -79,6 +83,8 @@ const ACTION_TYPES: Record<LabosAgentProposalTool, LabosAgentActionType> = {
   add_experience: 'experience',
   update_experience: 'experience',
   update_team: 'team-field',
+  submit_job: 'job-draft',
+  submit_event: 'event-draft',
 };
 
 /** The `actionType` of an S2 proposal tool. */

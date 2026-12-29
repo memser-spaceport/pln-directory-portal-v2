@@ -141,7 +141,11 @@ async function sendText(text: string) {
 }
 
 const lastRequest = () => chat.mock.calls[chat.mock.calls.length - 1][0];
-const stored = (uid = ME) => window.localStorage.getItem(panelThreadStorageKey(uid));
+/** LAB-3749: the stored value is the thread and the time of the last activity. */
+const stored = (uid = ME) =>
+  JSON.parse(window.localStorage.getItem(panelThreadStorageKey(uid)) ?? 'null')?.threadId ?? null;
+const store = (threadId: string, uid = ME) =>
+  window.localStorage.setItem(panelThreadStorageKey(uid), JSON.stringify({ threadId, activeAt: Date.now() }));
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -180,6 +184,9 @@ beforeEach(() => {
     chats: {},
     panelOwner: null,
     panelLoad: null,
+    panelActiveAt: null,
+    panelRestored: false,
+    panelDraft: null,
     sentIntroTargets: {},
     unreadablePages: {},
   });
@@ -270,7 +277,7 @@ describe('LAB-3471: a reload keeps the chat', () => {
   });
 
   it('loads the saved thread on the first open after a reload, and the chat goes on in it', async () => {
-    window.localStorage.setItem(panelThreadStorageKey(ME), 'th-saved');
+    store('th-saved');
     getThread.mockResolvedValue(savedThread('th-saved'));
     renderApp();
     await openAgent();
@@ -288,7 +295,7 @@ describe('LAB-3471: a reload keeps the chat', () => {
   });
 
   it("ignores another member's stored thread", async () => {
-    window.localStorage.setItem(panelThreadStorageKey('someone-else'), 'th-theirs');
+    store('th-theirs', 'someone-else');
     getThread.mockResolvedValue(savedThread('th-theirs', 'Their answer'));
     renderApp();
     await openAgent();
@@ -300,7 +307,7 @@ describe('LAB-3471: a reload keeps the chat', () => {
   });
 
   it('THREAD_NOT_FOUND starts an empty chat and forgets the stored id', async () => {
-    window.localStorage.setItem(panelThreadStorageKey(ME), 'th-gone');
+    store('th-gone');
     getThread.mockRejectedValue(new LabosAgentError(404, 'THREAD_NOT_FOUND', 'Not found'));
     renderApp();
     await openAgent();
@@ -315,7 +322,7 @@ describe('LAB-3471: a reload keeps the chat', () => {
   });
 
   it('another failure says so, and Try again loads the thread', async () => {
-    window.localStorage.setItem(panelThreadStorageKey(ME), 'th-saved');
+    store('th-saved');
     getThread
       .mockRejectedValueOnce(new LabosAgentError(503, 'UNKNOWN', 'Down'))
       .mockResolvedValueOnce(savedThread('th-saved'));
@@ -441,7 +448,7 @@ describe('LAB-3469 review: race, privacy and prefill guards', () => {
   };
 
   it("a load that started for one member never writes that member's chat into the next member's panel", async () => {
-    window.localStorage.setItem(panelThreadStorageKey(ME), 'th-saved');
+    store('th-saved');
     const load = deferred<LabosAgentThread>();
     getThread.mockReturnValue(load.promise);
     renderApp();
@@ -459,7 +466,7 @@ describe('LAB-3469 review: race, privacy and prefill guards', () => {
   });
 
   it('a message sent while the saved chat loads ends the load: the chat goes on, a late failure shows nothing', async () => {
-    window.localStorage.setItem(panelThreadStorageKey(ME), 'th-saved');
+    store('th-saved');
     const load = deferred<LabosAgentThread>();
     getThread.mockReturnValue(load.promise);
     renderApp();

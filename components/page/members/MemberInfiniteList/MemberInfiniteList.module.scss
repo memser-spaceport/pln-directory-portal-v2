@@ -46,6 +46,21 @@
   cursor: pointer;
 }
 
+// The next page's cards fade in, all at once; the first cards never do (LAB-3650).
+.appended {
+  animation: appendedFadeIn 150ms ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes appendedFadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
 // Columns fill the row (members prototype), so the grid's edges line up with the pills, the collection
 // cards and the "All members" heading: the same 16px sides, and 40px with the list column's own 16px from 1024.
 .grid {

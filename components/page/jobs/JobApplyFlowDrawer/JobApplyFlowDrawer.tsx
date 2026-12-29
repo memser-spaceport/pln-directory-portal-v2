@@ -151,8 +151,12 @@ function applyFailureMessage(error: unknown): string {
 }
 
 interface JobApplyFlowDrawerProps {
+  /** `false` while the drawer leaves (LAB-3673): it plays the shared Drawer's exit, takes no press, then calls
+   *  `onExitComplete`. */
   open: boolean;
   onClose: () => void;
+  /** After the exit has played, so the host can unmount the drawer it kept for it. */
+  onExitComplete?: () => void;
   target: JobDetailTarget;
   /** Which of the three is showing. Held by the flow, not here — the flow is
    *  what resumes onto a step after the Privy round trip, which happens while
@@ -312,6 +316,7 @@ export function JobApplyFlowDrawer(props: JobApplyFlowDrawerProps) {
   const {
     open,
     onClose,
+    onExitComplete,
     target,
     at,
     onStepChange,
@@ -360,6 +365,14 @@ export function JobApplyFlowDrawer(props: JobApplyFlowDrawerProps) {
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [at]);
+  /* Leaving (LAB-3673): the panel plays its exit under a still-blocking overlay and takes no press or focus, so a
+     second click on Back runs nothing and nothing behind the drawer gets it. The Drawer keeps showing the panel as it
+     was last drawn while it leaves, handlers included, so they read `open` from a ref. */
+  const openRef = useRef(open);
+  useEffect(() => {
+    openRef.current = open;
+    scrollRef.current?.toggleAttribute('inert', !open);
+  }, [open]);
   const submitMutation = useSubmitJobApplication(memberUid);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -488,6 +501,13 @@ export function JobApplyFlowDrawer(props: JobApplyFlowDrawerProps) {
     return true;
   };
 
+  /**
+   * LAB-3694: a submission in review (or a job that is rejected, hidden or closed) opens in this drawer for the people
+   * who manage it, but nobody can apply to it. No rail and no Apply; the footer says why.
+   */
+  const listingStatus = target.role.listing?.status;
+  const notOpen = !!listingStatus && listingStatus !== 'LIVE';
+
   /** Drawn only for someone whose press sends from this board and who does not
    *  already follow the team — a ticked-and-disabled box reporting a state you
    *  already have is a mark for the resting state. */
@@ -585,6 +605,7 @@ export function JobApplyFlowDrawer(props: JobApplyFlowDrawerProps) {
    * and none of them can drift on what "blocked" means.
    */
   const goTo = (next: ApplyFlowStepId) => {
+    if (!openRef.current) return;
     /* Refused, scrolled to, and pointed at. The person stays on the step,
        looking at their own edit, with the button that keeps it. */
     if (blockIfUnsaved(unsavedEdits)) return;
@@ -643,6 +664,8 @@ export function JobApplyFlowDrawer(props: JobApplyFlowDrawerProps) {
    * control invented for this one press.
    */
   const closeFlow = () => {
+    // Already closed and leaving (LAB-3673): a second press on Back or ✕ does nothing.
+    if (!openRef.current) return;
     if (blockIfUnsaved(unsavedEdits)) return;
     leaveProfileStep();
     onClose();
@@ -814,6 +837,15 @@ export function JobApplyFlowDrawer(props: JobApplyFlowDrawerProps) {
               Applied
             </button>
           ),
+        };
+      }
+      if (notOpen) {
+        return {
+          hint:
+            listingStatus === 'IN_REVIEW'
+              ? 'This job is in review. People can apply once a Directory Admin approves it.'
+              : 'This job is not open for applications.',
+          action: null,
         };
       }
       if (applyGoesExternal) {
@@ -1152,6 +1184,7 @@ export function JobApplyFlowDrawer(props: JobApplyFlowDrawerProps) {
       <SectionEditLockProvider value={sectionEditLock}>
         <Drawer
           isOpen={open}
+          onExitComplete={onExitComplete}
           onClose={closeFlow}
           fullScreen={isMobile}
           noBlur={isMobile}
@@ -1193,7 +1226,7 @@ export function JobApplyFlowDrawer(props: JobApplyFlowDrawerProps) {
               employer. There is no third stop to draw, so a rail promising one
               would be the flow lying about itself in the one state where the
               person has least reason to trust it. */}
-              {!applyGoesExternal && (
+              {!applyGoesExternal && !notOpen && (
                 <div className={d.stepBand}>
                   <ApplyFlowSteps steps={steps} onSelect={(id) => goTo(id as ApplyFlowStepId)} />
                 </div>

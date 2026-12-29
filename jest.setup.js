@@ -50,6 +50,7 @@ if (typeof global.IntersectionObserver === 'undefined') {
 jest.mock('next/cache', () => ({
   revalidatePath: jest.fn(),
   revalidateTag: jest.fn(),
+  updateTag: jest.fn(),
   unstable_cache: jest.fn((fn) => fn),
   unstable_noStore: jest.fn(),
 }));

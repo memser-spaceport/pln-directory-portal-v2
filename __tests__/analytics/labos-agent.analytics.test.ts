@@ -78,6 +78,8 @@ describe('LAB-3297: agent event helpers', () => {
     expect(agentActionType('add_experience')).toBe('experience');
     expect(agentActionType('update_experience')).toBe('experience');
     expect(agentActionType('update_team')).toBe('team-field');
+    expect(agentActionType('submit_job')).toBe('job-draft');
+    expect(agentActionType('submit_event')).toBe('event-draft');
   });
 
   it('maps each failure to an errorType', () => {

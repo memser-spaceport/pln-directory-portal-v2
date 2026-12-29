@@ -78,6 +78,7 @@ export const AsksSection: FC<Props> = ({ team, canEdit }) => {
       <div className={s.header}>
         <Tabs
           variant="secondary"
+          label="Asks to show"
           tabs={tabs}
           activeTab={activeTab}
           onTabClick={(item) => {

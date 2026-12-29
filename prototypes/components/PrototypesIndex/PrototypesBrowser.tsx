@@ -6,6 +6,7 @@ import clsx from 'clsx';
 // brand border on hover, filled brand when chosen.
 import sc from '@/components/core/application-search/components/SearchCategories/SearchCategories.module.scss';
 import type { PrototypeListGroup, PrototypeListItem, PrototypeStatus, PrototypeVersion } from '@/prototypes/types';
+import { ARCHIVE_GRACE_DAYS } from '@/prototypes/archive-shared';
 import { PrototypeCard, STATUS_LABELS } from './PrototypeCard';
 import s from './PrototypesIndex.module.scss';
 
@@ -64,7 +65,24 @@ export function PrototypesBrowser({ groups }: Props) {
   const [version, setVersion] = useState<PrototypeVersion | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const total = useMemo(() => groups.reduce((n, g) => n + g.items.length, 0), [groups]);
+  // Archived entries (not in work) leave the categories for one Archived section at the foot.
+  const activeGroups = useMemo(
+    () =>
+      groups
+        .map((group) => ({ category: group.category, items: group.items.filter((item) => !item.archivedOn) }))
+        .filter((group) => group.items.length > 0),
+    [groups],
+  );
+  const archivedItems = useMemo(
+    () =>
+      groups
+        .flatMap((group) => group.items)
+        .filter((item) => item.archivedOn)
+        .sort((a, b) => (a.deleteAfter ?? '').localeCompare(b.deleteAfter ?? '') || a.title.localeCompare(b.title)),
+    [groups],
+  );
+
+  const total = useMemo(() => activeGroups.reduce((n, g) => n + g.items.length, 0), [activeGroups]);
 
   // Search still reads the description, even though cards no longer show it.
   const matchesQuery = useMemo(() => {
@@ -78,6 +96,7 @@ export function PrototypesBrowser({ groups }: Props) {
     };
   }, [query]);
 
+  // Pills filter the Archived section too, so their counts include archived matches.
   const items = useMemo(() => groups.flatMap((g) => g.items).filter(matchesQuery), [groups, matchesQuery]);
 
   // Each group's counts honour the search and the *other* group's choice, so a count is what pressing it shows.
@@ -100,7 +119,7 @@ export function PrototypesBrowser({ groups }: Props) {
 
   const filtered = useMemo(
     () =>
-      groups
+      activeGroups
         .map((group) => ({
           category: group.category,
           items: group.items.filter(
@@ -109,7 +128,15 @@ export function PrototypesBrowser({ groups }: Props) {
           ),
         }))
         .filter((group) => group.items.length > 0),
-    [groups, matchesQuery, status, version],
+    [activeGroups, matchesQuery, status, version],
+  );
+
+  const archivedShown = useMemo(
+    () =>
+      archivedItems.filter(
+        (item) => matchesQuery(item) && (!status || item.status === status) && (!version || item.version === version),
+      ),
+    [archivedItems, matchesQuery, status, version],
   );
 
   const visible = useMemo(() => filtered.reduce((n, g) => n + g.items.length, 0), [filtered]);
@@ -178,10 +205,11 @@ export function PrototypesBrowser({ groups }: Props) {
       {narrowed && (
         <p className={s.resultsMeta} role="status" aria-live="polite">
           {visible} of {total} prototypes
+          {archivedShown.length > 0 && <> · {archivedShown.length} archived</>}
         </p>
       )}
 
-      {filtered.length === 0 ? (
+      {filtered.length === 0 && archivedShown.length === 0 ? (
         <div className={s.empty}>
           <p className={s.emptyTitle}>
             {searching ? <>No prototypes match “{query.trim()}”</> : 'No prototypes match these filters'}
@@ -203,6 +231,24 @@ export function PrototypesBrowser({ groups }: Props) {
             </div>
           </section>
         ))
+      )}
+
+      {archivedShown.length > 0 && (
+        // Closed by default; a search or filter opens it so archived matches are not hidden.
+        <details className={s.archive} open={narrowed || undefined}>
+          <summary className={clsx(s.sectionTitle, s.archiveSummary)}>
+            Archived <span className={s.archiveCount}>{archivedShown.length}</span>
+          </summary>
+          <p className={s.archiveHint}>
+            Not in work. Opening one keeps it {ARCHIVE_GRACE_DAYS} more days. One that nobody opens is deleted after the
+            date on its card.
+          </p>
+          <div className={s.grid}>
+            {archivedShown.map((entry) => (
+              <PrototypeCard key={entry.key} entry={entry} />
+            ))}
+          </div>
+        </details>
       )}
     </>
   );

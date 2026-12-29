@@ -24,6 +24,8 @@ interface ModalBaseProps {
     className?: string;
   };
   className?: string;
+  /** No fade or scale in or out (`Modal`'s `instant`), e.g. for reduced motion. */
+  instant?: boolean;
   classes?: {
     modal?: {
       className?: string;
@@ -32,10 +34,23 @@ interface ModalBaseProps {
 }
 
 export function ModalBase(props: PropsWithChildren<ModalBaseProps>) {
-  const { open, title, titleIcon, description, cancel, submit, footer, children, className, onClose, classes } = props;
+  const {
+    open,
+    title,
+    titleIcon,
+    description,
+    cancel,
+    submit,
+    footer,
+    children,
+    className,
+    onClose,
+    classes,
+    instant,
+  } = props;
 
   return (
-    <Modal isOpen={open} onClose={onClose} className={classes?.modal?.className}>
+    <Modal isOpen={open} onClose={onClose} className={classes?.modal?.className} instant={instant}>
       <div className={clsx(s.root, className)}>
         {onClose && (
           <button className={s.close} onClick={onClose} type="button">

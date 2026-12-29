@@ -51,8 +51,10 @@ const Toggle = (props: IToggle) => {
             left: 0;
             right: 0;
             bottom: 0;
-            -webkit-transition: 0.2s;
-            transition: 0.2s;
+            /* The track's colour (and its focus ring), as the old 'all 0.2s' animated them. */
+            transition:
+              background-color 0.2s ease,
+              box-shadow 0.2s ease;
           }
 
           .toogle__slider:before {
@@ -64,8 +66,7 @@ const Toggle = (props: IToggle) => {
             bottom: 2px;
             top: 2px;
             background-color: white;
-            -webkit-transition: 0.2s;
-            transition: 0.2s;
+            transition: transform 0.2s ease;
           }
 
           input:checked + .toogle__slider {
@@ -88,6 +89,13 @@ const Toggle = (props: IToggle) => {
 
           .toogle__slider.toogle__round:before {
             border-radius: 50%;
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            .toogle__slider,
+            .toogle__slider:before {
+              transition: none;
+            }
           }
         `}
       </style>

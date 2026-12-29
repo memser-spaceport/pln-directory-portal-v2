@@ -1,8 +1,18 @@
+import { archivedLoader } from './components/ArchivedNotice/archivedLoader';
 import type { PrototypeEntry, PrototypeGroup } from './types';
+
+/*
+ * Archiving: an entry not in work gets `archivedOn: 'YYYY-MM-DD'`. It moves to the
+ * Archived section of /prototypes; opening it on the dev server restarts a 30-day
+ * clock (prototypes/archive-opens.json). `node prototypes/scripts/archive-cleanup.mjs`
+ * lists the ones past the clock; `--apply` deletes them. Back in work: delete the
+ * `archivedOn` line.
+ */
 
 export const prototypeRegistry: PrototypeEntry[] = [
   {
     key: 'linkedin-verify-live',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'LinkedIn verification (live production component)',
@@ -50,6 +60,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'gantry-priority-support',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 1,
     title: 'Gantry priority support',
@@ -59,6 +70,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'gantry-impact-rating',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 1,
     title: 'Gantry — impact rating',
@@ -69,6 +81,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'gantry-saved-draft-item',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Gantry saved draft item',
@@ -78,6 +91,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'founder-db',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 1,
     title: 'Founder DB — ranking improvements',
@@ -88,6 +102,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'warm-intros-filter-update',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Warm intros update',
@@ -112,7 +127,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
     version: 3,
     title: 'Teams — ordered by impact',
     description:
-      'A finding tool for signed-in members. Two options, switched in a black review dock fixed to the bottom of the screen; B · Collections opens first as the recommendation. Dock conditions: Viewer (signed out drops the "like you" reasons) and Flagship (off removes the tier everywhere, with no boost in the order, pending sign-off from the owner of team priority). Both options are full width with a pill row under the toolbar (All, then tiers or collections, then Joined this month). A · Impact order: wide illustrated cards for Flagship and Portfolio teams (Flagship is PL priority, renamed so no internal ranking shows), then every team split into Flagship, Portfolio and Other, most active first inside each. B · Collections: illustrated cards for Founder-led startups, Investment funds, Research labs and Protocol Labs support, then all teams in impact order. "Find" plays three searches (a seed fund, help hiring, a neurotech lab) in the current option and says the path and the result. Collection cards carry their title and See all on frosted panels inside the cover. Each team card ends in one "why follow" line picked for a mocked viewer (a founder at Driftless Labs, Lisbon): close to you, then what they offer (hiring, raising, investing, asks), then momentum, then what they maintain; Flagship / Portfolio marks sit in the corner where no heading already says it. "Card line" in the review band switches back to the ranking facts. Mock data only.',
+      'A finding tool for signed-in members. Two options, switched in a black review dock fixed to the bottom of the screen; B · Collections opens first as the recommendation. Dock condition: Viewer (signed out drops the "like you" reasons). Both options are full width with a pill row under the toolbar (All, then tiers or collections, then New this month, shown only when it has 10 or more). A · Portfolio first: a wide illustrated card for Portfolio teams, then every team split into Portfolio and Other. B · Collections: illustrated cards for Startups (Pre-seed to Series E), Investment funds, Research teams (tagged DeSci, Frontier Tech or BCI) and Protocol Labs support, then all teams. Sort: Default (team priority, as on the live Teams page; never shown), Recently joined, A-Z, Z-A. "Find" plays three searches (a seed fund, help hiring, a neurotech lab) in the current option and says the path and the result. Collection cards carry their title and See all on frosted panels inside the cover. Each team card ends in one "why follow" line picked for a mocked viewer (a founder at Driftless Labs, Lisbon): close to you, then what they offer (hiring, raising, investing, asks), then momentum, then what they maintain; Portfolio marks sit in the corner where no heading already says it. Mock data only.',
     category: 'Teams',
     load: () => import('./entries/directory-impact/TeamsImpactPrototype'),
   },
@@ -128,6 +143,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'warm-intros-columns',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Warm intros — connection columns',
@@ -138,6 +154,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'warm-path-states',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Warm path — states reference',
@@ -148,6 +165,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'warm-intros-v2',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 2,
     title: 'Warm intros v2 — mocked clone',
@@ -158,6 +176,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'warm-intros-role-colors',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 3,
     title: 'Warm intros — role-coloured nodes',
@@ -168,6 +187,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'warm-intros-founders',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'Warm intros for founders',
@@ -178,6 +198,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'members',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Members — listing page',
@@ -192,12 +213,13 @@ export const prototypeRegistry: PrototypeEntry[] = [
     version: 3,
     title: 'Members — ordered by impact',
     description:
-      'A finding tool for signed-in members. Two options, switched in a black review dock fixed to the bottom of the screen; B · Collections opens first as the recommendation, with collections derived from existing fields (rules shown in each description; a member can be in several). Dock conditions: Viewer (signed out drops the "like you" reasons) and Flagship (off removes the tier everywhere, with no boost in the order, pending sign-off from the owner of team priority). Both options are full width with a pill row under the toolbar (All, then tiers or collections, then Joined this month). A · Impact order: wide illustrated cards for members in flagship (PL priority) and portfolio teams, then every member split by their team tier, most active first inside each. B · Collections: illustrated cards for Founders, Investors, Researchers and Protocol Labs support, then all members in impact order. "Find" plays three searches (a seed investor, legal help, a neurotech researcher) in the current option and says the path and the result. Collection cards carry their title and See all on frosted panels inside the cover. Each member card ends in one "why follow" line picked for a mocked viewer (a founder at Driftless Labs, Lisbon): your team, same city or event, then what they offer (invests, what to ask them about (the Available to connect badge already says they hold office hours), open to work), then momentum, then what they are known for; Speaker / Host marks sit in the corner. "Card line" in the review band switches back to the ranking facts. Mock data only.',
+      'A finding tool for signed-in members. Two options, switched in a black review dock fixed to the bottom of the screen; B · Collections opens first as the recommendation, with collections derived from existing fields (rules shown in each description; a member can be in several). Dock condition: Viewer (signed out drops the "like you" reasons). Both options are full width with a pill row under the toolbar (All, then tiers or collections, then New this month, shown only when it has 10 or more). A · Portfolio first: a wide illustrated card for members in portfolio teams, then every member split by their team tier (portfolio, then everyone else). B · Collections: illustrated cards for Founders, Investors, Researchers and Protocol Labs support, then all members. Sort: Default (their main team’s priority; never shown), Recently joined, A-Z, Z-A. "Find" plays three searches (a seed investor, legal help, a neurotech researcher) in the current option and says the path and the result. Collection cards carry their title and See all on frosted panels inside the cover. Each member card ends in one "why follow" line picked for a mocked viewer (a founder at Driftless Labs, Lisbon): your team, same city or event, then what they offer (invests, what to ask them about (the Available to connect badge already says they hold office hours), open to work), then momentum, then what they are known for; Speaker / Host marks sit in the corner. Mock data only.',
     category: 'Members',
     load: () => import('./entries/directory-impact/MembersImpactPrototype'),
   },
   {
     key: 'member-profile-visibility',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'Member profile — who can see what',
@@ -217,7 +239,18 @@ export const prototypeRegistry: PrototypeEntry[] = [
     load: () => import('./entries/member-profile/MemberProfilePrototype'),
   },
   {
+    key: 'group-office-hours',
+    status: 'progress',
+    version: 1,
+    title: 'Member profile — group office hours',
+    description:
+      'Talks a member hosts on Zoom or X Spaces, on their profile. One more option, "Group sessions", in the Meet <name> card after the 1:1 office hours: a row per upcoming session (the events\' date tile, topic, date · time · where, how often, an optional note) with one press. A signed-in member gets Add to calendar, or Join on Zoom / Join the Space while the session is live; a signed-out visitor sees the topic and time and Sign in to join; past sessions with a recording follow. No RSVP: Zoom and X own registration. On her own profile (Viewer: Maya) the host gets Add a session and Edit per row, opening a modal (topic, where, link, date, start, length, repeats, note) with Delete behind a confirm. Review band: sessions or none, first session live, visitor signed in or out. Profile only for now.',
+    category: 'Members',
+    load: () => import('./entries/group-office-hours/GroupOfficeHoursPrototype'),
+  },
+  {
     key: 'member-profile-edit',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Member profile — editing a section',
@@ -228,6 +261,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'status-bar-states',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Status bar — every state',
@@ -238,6 +272,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'person-city-calendar',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'Person city calendar',
@@ -248,6 +283,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'demoday-tag-placements',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'Demo Day tag — placement options',
@@ -258,6 +294,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'team-locations',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Team locations — primary and remove',
@@ -268,6 +305,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'onboarding',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 1,
     title: 'New member profile — first fill',
@@ -278,6 +316,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'member-ask-ai',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 3,
     title: 'Member profile — Ask AI as questions under the bio',
@@ -288,6 +327,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'member-follow',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 3,
     title: 'Member profile — Follow',
@@ -352,12 +392,13 @@ export const prototypeRegistry: PrototypeEntry[] = [
     version: 1,
     title: 'Job Board',
     description:
-      'Faithful mocked copy of the production /jobs page, carrying the apply flow. Logged out, one standing banner makes the offer — "Sign in to apply for N open roles with one click", counting whatever the rail is currently showing, with both Sign up and Sign in. Applying is ONE flow in ONE drawer with a step rail — Review job → Your profile → Application, and the last step\'s button is Apply. It replaced three surfaces (a description drawer, a profile drawer and a centred apply modal) that the board handed to each other through four pieces of state, one of which existed only to carry a half-written cover letter across the seams. Every role row opens that flow on its reading step, keeping the arrow beside it as the way out to the posting. **A visitor with no account walks a shorter flow, with no rail** (Figma “3-step Application Flow”, Job Aspirant rows): the posting opens with a “What your profile unlocks” card under the masthead and a footer offering both doors — *Apply on the team’s site* in the light button, *Create profile* in the primary, with a “What your profile unlocks?” popover link under it. Create profile is one form (email, name, LinkedIn, current role, the “I work at a PL network startup” tick and the job search status), and the press lands back on the same job as a **job aspirant**: an “I’m interested” strip under the masthead (press → an optional note for the team and Send interest → “The team will see it if you’re a match”, with Undo and the note quoted back) and one footer button to the team’s own site. Aspirants do not apply through the board; ticking the PL-startup box still makes a pending account that waits on the PL team. The logged-out banner is the Figma’s card too — “N PL network teams are hiring. Let them find you.” with a Sign up button and an “Already at a PL network team? Sign in” strip. The sign-up modal survives only for the role-less Sign up door in the header and banner, sharing one schema with the in-flow pane. **The profile step is skipped, not hidden**: a finished profile sends Apply straight to the letter and step 2 wears a check from the first frame, which is the evidence for "nothing to refill" and gives Edit profile somewhere on screen to go. On mobile the whole thing is a page rather than a sheet. The profile step is the member profile itself, card for card (header, Job search status, Experience, Project Contributions, Repositories) on production\'s own DetailsSection chrome. Two answers gate applying — your current role and a private "Job search status" (actively looking / open to the right role / not looking, marked PL Team only and shown nowhere on the profile); everything else is optional. Experience can be typed or brought: its empty state carries the door production drew a `.connectButton` slot for and never wired — "Upload your CV", which takes a PDF, DOC or DOCX (a LinkedIn "Save to PDF" export among them, since a handle can never be read into a work history). What comes back is shown as a review card — positions to tick or drop, a pencil on any one of them that opens its role, team, dates and location in place (one row at a time, and ticking it is never touched), a start date to supply when the document had none, skills as editable tags, and the role and location only when the profile is still missing them — never the name or email, which a signed-in board already has — before anything touches the profile. Once the section has entries the door goes and the offer survives as one line at the top of the Add Experience form. Save and the rail moves you on: the last step reads your profile back with an Edit escape, takes a required cover letter, and the row flips to "Applied" — with no fourth step confirming what the board behind it already shows. The rail is drawn from the design system\'s own horizontal Steps component, which had no consumer anywhere in the app until now. Nothing on the board is hidden from a logged-out visitor — the gate is on applying, not browsing. The earlier matching answer to the same question ("Matches you" badges, a "Best match for me" sort, the nudge strip, the preferences modal) is gone, as is the timed dwell prompt: with an Apply button on every row the ask is already made at the moment of intent. Refer is unchanged and still signed-in only: the referral modal searches live directory members and prefills the hiring team\'s leads as recipients, alongside the share popover for LinkedIn / X / copy link. **The owner side** (viewers `team-lead`, who leads Filecoin Foundation, and `directory-admin`): a "Submit a job" door in the toolbar wearing Submit a Deal\'s button, opening a Submit-a-Deal-chrome modal whose fields are the role row\'s own (title, category, seniority, work mode, location, description, an optional link to the team\'s posting; admins also pick the team) — the press files the listing as *in review* and a toast says where it went. There is no owner tab: the owner\'s own team card on All — tinted in the product\'s "yours" surface (soft brand background, subtle brand border) for a lead, not for an admin — shows its listings in every state (a status pill on the in-review and inactive rows; everything else reads exactly as it does to an candidate), and each of those rows shows no actions at rest: everything is in one ⋯ menu — headed by where the listing came from ("Submitted by you", "From <careers host>") — View job, Refer, a Share submenu (LinkedIn / X / copy link), then below a rule Mark inactive on a live one, Bring back on an inactive one (no confirm — the undo is the item it turns into), and a red Delete in every state behind production\'s confirm dialog. Opening an owned listing gives the drawer without the rail, the status pill in the masthead and the same switch in the footer. `?submit=<teamUid>` opens the form on arrival for that team — the link the team profile\'s Open roles door uses. A second lead view, "Team lead, has candidates" (`?viewer=team-lead-candidates`), is the same Filecoin Foundation lead once people have applied: the board\'s banner slot reads "3 new candidates for your roles at Filecoin Foundation" over the roles that drew them, with Review candidates. In that view and the admin\'s, an owner\'s row also carries the team profile\'s candidates line — faces, "N candidates", "● M new" — and the press opens the same team candidates page in the board\'s place, with "Back to job board": a second door to one page, for the people who manage the listing. Every row has a bookmark beside Share (saved roles collect in a Saved tab between All and Applied, with a "Saved. View saved roles" receipt; logged out, the press opens the sign-up door) — the `saving` entry\'s feature, on the same session store.',
+      'Faithful mocked copy of the production /jobs page, carrying the apply flow. Logged out, one standing banner makes the offer — "Sign in to apply for N open roles with one click", counting whatever the rail is currently showing, with both Sign up and Sign in. Applying is ONE flow in ONE drawer with a step rail — Review job → Your profile → Application, and the last step\'s button is Apply. It replaced three surfaces (a description drawer, a profile drawer and a centred apply modal) that the board handed to each other through four pieces of state, one of which existed only to carry a half-written cover letter across the seams. Every role row opens that flow on its reading step, keeping the arrow beside it as the way out to the posting. **A visitor with no account walks a shorter flow, with no rail** (Figma “3-step Application Flow”, Job Aspirant rows): the posting opens with a “What your profile unlocks” card under the masthead and a footer offering both doors — *Apply on the team’s site* in the light button, *Create profile* in the primary, with a “What your profile unlocks?” popover link under it. Create profile is one form (email, name, LinkedIn, current role, the “I work at a PL network startup” tick and the job search status), and the press lands back on the same job as a **job aspirant**: an “I’m interested” strip under the masthead (press → an optional note for the team and Send interest → “The team will see it if you’re a match”, with Undo and the note quoted back) and one footer button to the team’s own site. Aspirants do not apply through the board; ticking the PL-startup box still makes a pending account that waits on the PL team. The logged-out banner says “N PL network teams are hiring. Let them find you.” as one compact strip (2026-12-14: it read too big): a 16px title, one line under it, and Sign in beside a small Sign up on the right; the signed-in banners take the same size, and the empty-profile one says “Finish your profile to apply”. The sign-up modal survives only for the role-less Sign up door in the header and banner, sharing one schema with the in-flow pane. **The profile step is skipped, not hidden**: a finished profile sends Apply straight to the letter and step 2 wears a check from the first frame, which is the evidence for "nothing to refill" and gives Edit profile somewhere on screen to go. On mobile the whole thing is a page rather than a sheet. The profile step is the member profile itself, card for card (header, Job search status, Experience, Project Contributions, Repositories) on production\'s own DetailsSection chrome. Two answers gate applying — your current role and a private "Job search status" (actively looking / open to the right role / not looking, marked PL Team only and shown nowhere on the profile); everything else is optional. Experience can be typed or brought: its empty state carries the door production drew a `.connectButton` slot for and never wired — "Upload your CV", which takes a PDF, DOC or DOCX (a LinkedIn "Save to PDF" export among them, since a handle can never be read into a work history). What comes back is shown as a review card — positions to tick or drop, a pencil on any one of them that opens its role, team, dates and location in place (one row at a time, and ticking it is never touched), a start date to supply when the document had none, skills as editable tags, and the role and location only when the profile is still missing them — never the name or email, which a signed-in board already has — before anything touches the profile. Once the section has entries the door goes and the offer survives as one line at the top of the Add Experience form. Save and the rail moves you on: the last step reads your profile back with an Edit escape, takes a required cover letter, and the row flips to "Applied" — with no fourth step confirming what the board behind it already shows. The rail is drawn from the design system\'s own horizontal Steps component, which had no consumer anywhere in the app until now. Nothing on the board is hidden from a logged-out visitor — the gate is on applying, not browsing. The earlier matching answer to the same question ("Matches you" badges, a "Best match for me" sort, the nudge strip, the preferences modal) is gone, as is the timed dwell prompt: with an Apply button on every row the ask is already made at the moment of intent. Refer is unchanged and still signed-in only: the referral modal searches live directory members and prefills the hiring team\'s leads as recipients, alongside the share popover for LinkedIn / X / copy link. **The owner side** (viewers `team-lead`, who leads Filecoin Foundation, and `directory-admin`): a "Submit a job" door in the toolbar wearing Submit a Deal\'s button, opening a Submit-a-Deal-chrome modal whose fields are the role row\'s own (title, category, seniority, work mode, location, description, an optional link to the team\'s posting; admins also pick the team) — the press files the listing as *in review* and a toast says where it went. There is no owner tab: the owner\'s own team card on All — tinted in the product\'s "yours" surface (soft brand background, subtle brand border) for a lead, not for an admin — shows its listings in every state (a status pill on the in-review and inactive rows; everything else reads exactly as it does to an candidate), and each of those rows shows no actions at rest: everything is in one ⋯ menu — headed by where the listing came from ("Submitted by you", "From <careers host>") — View job, Refer, a Share submenu (LinkedIn / X / copy link), then below a rule Mark inactive on a live one, Bring back on an inactive one (no confirm — the undo is the item it turns into), and a red Delete in every state behind production\'s confirm dialog. Opening an owned listing gives the drawer without the rail, the status pill in the masthead and the same switch in the footer. `?submit=<teamUid>` opens the form on arrival for that team — the link the team profile\'s Open roles door uses. A second lead view, "Team lead, has candidates" (`?viewer=team-lead-candidates`), is the same Filecoin Foundation lead once people have applied: the board\'s banner slot reads "3 new candidates for your roles at Filecoin Foundation" over the roles that drew them, with Review candidates. In that view and the admin\'s, an owner\'s row also carries the team profile\'s candidates line — faces, "N candidates", "● M new" — and the press opens the same team candidates page in the board\'s place, with "Back to job board": a second door to one page, for the people who manage the listing. Every row has a bookmark beside Share (saved roles are a Saved filter in the rail, with a "Saved. View saved roles" receipt; logged out, the press opens the sign-up door) — the `saving` entry\'s feature, on the same session store. The rail has **Focus Area** second, under Search, and whatever the rail is narrowed to shows as removable chips above the list with Clear all. For every signed-in network member (not visitors, pending accounts or job aspirants) the strip under the toolbar is **Jobs | Candidates**. Candidates keeps the page frame, so the tabs never move: the rail becomes search (name, skill or CV text), job search status and location; a line says who these people are (not network members: they were interested in roles on the board and chose to be seen by PL network teams); the sort is Newest (joined) or Most complete profile, never “recently applied”. One person per row on Demo Day’s team card: photo, name, search status, role, years, location, what they’re looking for, top skills, when they joined, and two light buttons. **CV** opens a quick viewer (the stored-CV preview card with the PDF, previous / next and Reach out); **Reach out** is one message and a toast. A lead whose team has open roles gets **Match to role**, which narrows the list to people whose profile or CV mentions the role’s keywords and says which words: a filter, with no score. A row opens the person’s page, with Reach out as its one press. The Teams listing carries a “Hiring?” strip into the tab. `?viewer=team-lead&view=candidates` lands on the tab, and the browser’s Back moves between tabs.',
     category: 'Jobs',
     load: () => import('./entries/job-board/JobBoardPrototype'),
   },
   {
     key: 'job-board-profile-step',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 2,
     title: 'Job board — simplified profile step',
@@ -368,6 +409,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'job-board-apply-steps',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 3,
     title: 'Job board — apply in five steps',
@@ -378,6 +420,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'saving',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 1,
     title: 'Saving — jobs and news',
@@ -388,6 +431,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'for-you-levers',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'For You — explaining the levers',
@@ -408,6 +452,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'email-preferences',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Email Preferences — digest split',
@@ -418,6 +463,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'digest-topics',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 2,
     title: 'News preferences',
@@ -428,6 +474,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'settings-contact-details',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Settings — Email & accounts',
@@ -438,6 +485,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'demoday-past-teams',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Demo Day — past participating teams',
@@ -448,6 +496,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'ai-apps',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'AI Apps',
@@ -458,6 +507,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'ai-apps-comments',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'AI Apps — comments on elements',
@@ -468,6 +518,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'ai-apps-feedback-comments',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 2,
     title: 'AI Apps — production feedback + comments',
@@ -478,6 +529,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'ai-apps-feedback-polish',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 2,
     title: 'AI Apps — feedback popover polish',
@@ -488,6 +540,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'ai-apps-feedback-drawer',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 3,
     title: 'AI Apps — feedback drawer',
@@ -498,6 +551,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'agent-session-chat',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Agent session — chat & detail',
@@ -508,6 +562,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'ai-apps-feedback',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'AI Apps — feedback',
@@ -518,6 +573,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'ai-apps-secrets',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'AI Apps — stored secrets & re-deploy',
@@ -528,6 +584,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'input-interactions',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 1,
     title: 'Input interactions — autosave & dismissal',
@@ -538,6 +595,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'auth-copy-audit',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 1,
     title: 'Auth copy audit — “Log in” → “Sign in”',
@@ -548,6 +606,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'help-feedback-menu',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Help & feedback menu',
@@ -568,6 +627,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'labos-feedback-button',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Give feedback — on every LabOS page',
@@ -638,6 +698,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'pl-digest-redesign',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'PL Network Digest: issue page redesign (news-app front)',
@@ -652,7 +713,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
     version: 1,
     title: 'Events page redesign',
     description:
-      "A replacement for /events/all (production's Event Calendar header over the events app iframe). Nov 16 standup applied: Browse by city (the main cities as Luma-style tiles; \"Gatherings\" is gone) where a city scopes the page to a city header with the way back, its count, dates and local time zone (?city=Lisbon); on a plain landing, Near you in the member's profile city (?location=none for a member with no location). \"Coming up\" with List (default, Luma-style with a date column) · Calendar · Map (Tiles dropped 2026-11-18); Calendar has Week (default; the LabWeek 2023 board: a column per day, multi-day events spanning the top, one-day events stacked as cards in local time) and Month (the events app's grid with per-week bars, brought back, ?cal=month). The events app's filters in full (Show featured, Mode, Access type, Focus area, City, Host, plus Going) sit in the directory's left rail, closed by default: a Filters button with the applied count in the toolbar opens it (?filters=open), and applied filters show as removable chips while it is closed. ?event=<uid> lands with that event's drawer open and its tile, row, bar or block marked. Every event opens event-drawer-redesign's drawer. Everything mocked.",
+      "A replacement for /events/all (production's Event Calendar header over the events app iframe). Nov 16 standup applied: Browse by city (the main cities as Luma-style tiles; \"Gatherings\" is gone) where a city scopes the page to a city header with the way back, its count, dates and local time zone (?city=Lisbon); on a plain landing, Near you in the member's profile city (?location=none for a member with no location). \"Coming up\" with List (default, Luma-style with a date column) · Calendar · Map (Tiles dropped 2026-11-18); Calendar has Week (default; the LabWeek 2023 board: a column per day, multi-day events spanning the top, one-day events stacked as cards in local time) and Month (the events app's grid with per-week bars, brought back, ?cal=month). The events app's filters in full (Show featured, Mode, Access type, Focus area, City, Host, plus Going) sit in the directory's left rail, closed by default: a Filters button with the applied count in the toolbar opens it (?filters=open), and applied filters show as removable chips while it is closed. ?event=<uid> lands with that event's drawer open and its tile, row, bar or block marked. Every event opens event-drawer-redesign's drawer. Dec 14 standup: the Calendar view is now Schedule (?view=schedule), and what you follow is a calendar. ?page=calendars lists Your calendars (always shown, with Create a calendar), Curated calendars from admins (?viewer=admin adds New calendar), the four focus areas with what each covers, and cities. Create a calendar takes a name, a description, focus areas, cities and hosts, and a visibility: Private (default), Members or Anyone with the link. A combined view’s header and the chips row offer Save as calendar; a single focus area or city has a filled Follow. Each focus area and calendar has its own page (?page=area&focus=Neurotech, ?page=calendar&id=desci): nav, cover, description, Follow, Share, then its events and nothing else. The contributors section under the list is two tiles (People, Teams) into ?page=contributors, which has the directory’s left filter rail (search, Contributed as, Focus area, Region) with chips. Everything mocked.",
     category: 'Cross-product',
     load: () => import('./entries/events-page-redesign/EventsPageRedesignPrototype'),
   },
@@ -688,6 +749,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'profile-agent-actions',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'Profiles — requests through the Agent',
@@ -698,6 +760,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'digest-more-like-this',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'Digest — More / Less like this landing',
@@ -708,6 +771,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'for-you-starter-topics',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'For You — starter topics on first visit',
@@ -778,6 +842,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'home-post-news',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'Home — Post news for team leads (LAB-3316)',
@@ -799,6 +864,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'top-bars-inventory',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Top bars above the navbar — inventory',
@@ -819,6 +885,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'app-update-toast',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'App updates — the refresh toast',
@@ -839,6 +906,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'kudos-edit',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Kudos — edit states',
@@ -849,6 +917,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'plaa-top-banner-carousel',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Top banner carousel (Buyback + Snapshot)',
@@ -859,6 +928,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'pl-spotlight-table',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'PL Spotlight — back-office participants table',
@@ -869,6 +939,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'spv-spotlight',
+    archivedOn: '2026-12-18',
     status: 'progress',
     version: 1,
     title: 'SPV Spotlight — investor page',
@@ -879,6 +950,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'spv-spotlight-gated',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 2,
     title: 'SPV Spotlight — token-gated',
@@ -889,6 +961,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'explore-pl-network',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 1,
     title: 'Explore PL Network — editorial',
@@ -899,6 +972,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'explore-pl-network-visual',
+    archivedOn: '2026-12-18',
     status: 'ideation',
     version: 1,
     title: 'Explore PL Network — visual',
@@ -909,6 +983,7 @@ export const prototypeRegistry: PrototypeEntry[] = [
   },
   {
     key: 'explore-pl-network-sections',
+    archivedOn: '2026-12-18',
     status: 'dev',
     version: 2,
     title: 'Explore PL Network — section nav',
@@ -925,6 +1000,15 @@ export const prototypeRegistry: PrototypeEntry[] = [
     category: 'Agents',
     load: () => import('./entries/lab-3054-design-the-connect-step-tabs-o/DesignTheConnectStepTabsOPrototype'),
   },
+  {
+    key: 'lab-3038-design-the-long-tag-list-on-ne',
+    archivedOn: '2026-12-18',
+    title: 'News preferences: long tag list',
+    description:
+      'News preferences with 44 tags and "Show more" / "Show less". A switch shows two limits: the first 8 tags of each theme, or the first 20 tags of the whole list. Picked tags always show, and a search shows every match. LAB-3038.',
+    category: 'Newsfeed',
+    load: () => import('./entries/lab-3038-design-the-long-tag-list-on-ne/DesignTheLongTagListOnNePrototype'),
+  },
   // TODO: prototype not built yet — folder entries/warm-intros-side-drawer-improvements/ is missing.
   // Re-enable this entry once WarmIntrosSideDrawerPrototype.tsx exists (the import below breaks the build otherwise).
   // {
@@ -937,7 +1021,10 @@ export const prototypeRegistry: PrototypeEntry[] = [
 ];
 
 export function getPrototypeEntry(key: string): PrototypeEntry | undefined {
-  return prototypeRegistry.find((entry) => entry.key === key);
+  const entry = prototypeRegistry.find((item) => item.key === key);
+  if (!entry?.archivedOn) return entry;
+  // Archived: record the open (dev server) and show the archive notice above the prototype.
+  return { ...entry, load: archivedLoader({ ...entry, archivedOn: entry.archivedOn }) };
 }
 
 export function getPrototypeKeys(): string[] {

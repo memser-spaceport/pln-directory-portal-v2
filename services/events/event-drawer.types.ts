@@ -19,9 +19,36 @@ export interface EventPersonResponse {
   image: string | null;
 }
 
+/**
+ * LAB-3639: the directory member or team a host's name matches (BE `PLEventHostMatchSchema`, LAB-3637). Null when the
+ * name matches nobody, more than one member or team, or only hidden ones.
+ */
+export interface EventHostMatchResponse {
+  kind: 'member' | 'team';
+  uid: string;
+  /** The member's photo or the team's logo. */
+  image: string | null;
+}
+
 export interface EventDetailsPartyResponse {
   name: string;
   logo: string | null;
+  /** LAB-3639: only on the host and co-hosts. Absent on an older API, which reads as no match. */
+  match?: EventHostMatchResponse | null;
+  /**
+   * LAB-3655: the member or team the name was picked from, while that profile is visible. Only on the host and
+   * co-hosts; absent on an older API, which reads as no link.
+   */
+  link?: { kind: 'member' | 'team'; uid: string } | null;
+}
+
+/** A host's match, checked: a member or a team with a uid. */
+export type EventHostMatch = EventHostMatchResponse;
+
+/** A host or co-host as written, with the directory profile it matches (LAB-3639). */
+export interface EventHost {
+  name: string;
+  match: EventHostMatch | null;
 }
 
 /** `PLEvent.additionalInfo.details`, filled by the events sync (LAB-3214). Empty for an event never resynced. */
@@ -167,7 +194,8 @@ export interface EventDetail {
   focusAreas: string[];
   /** The topics: every tag that is not a focus area. */
   tags: EventTag[];
-  hosts: string[];
+  /** The host, then the co-hosts (LAB-3639: each with its directory match). */
+  hosts: EventHost[];
   /** May hold HTML from the events sync; rendered through `SafeHtml`. */
   description: string | null;
   agenda: EventAgendaDay[];

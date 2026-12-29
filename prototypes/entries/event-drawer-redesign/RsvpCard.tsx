@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import btn from '@/components/common/Button/Button.module.scss';
 import { Checkbox } from '@/components/common/Checkbox';
-import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
+import { memberAvatar } from '../events-shared/memberAvatar';
 import { ArrowUpRightIcon, CalendarBlankIcon, CaretRightIcon, SuccessCircleIcon } from '@/components/icons';
 
 import { markGoing, removeGoing, setShowOnProfile, useGoing, type GoingScope } from '../member-events-going/goingStore';
@@ -25,7 +25,7 @@ export function Facepile({ count }: { count: number }) {
   return (
     <span className={d.facepile} aria-hidden>
       {ATTENDEES.slice(0, Math.min(3, count)).map((a) => (
-        <img key={a.uid} src={getDefaultAvatar(a.name)} alt="" width={24} height={24} />
+        <img key={a.uid} src={memberAvatar(a.name)} alt="" width={24} height={24} />
       ))}
     </span>
   );

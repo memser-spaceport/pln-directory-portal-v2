@@ -17,6 +17,10 @@
   > div {
     background-color: #0c5259;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 @keyframes plaaBannerFade {

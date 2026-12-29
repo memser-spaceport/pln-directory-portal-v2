@@ -717,10 +717,11 @@
   gap: 6px;
   flex-wrap: wrap;
 }
+/* The buttons are see-through (the form is --fb-surface), so the pill shows under any label it slides across. */
 .fb-segmented__btn {
   appearance: none;
   border: 1px solid var(--fb-hairline);
-  background: var(--fb-surface);
+  background: transparent;
   border-radius: 8px;
   padding: 8px 14px;
   font-size: 14px;
@@ -729,9 +730,14 @@
   cursor: pointer;
 }
 .fb-segmented__btn--active {
-  border-color: var(--fb-brand);
-  background: #eef2ff;
+  border-color: transparent;
   color: var(--fb-brand);
+}
+/* LAB-3481: the selected type's look, on the pill that slides to it. It covers the button's border. */
+.fb-segmented .fb-segmented__pill {
+  inset: -1px;
+  border: 1px solid var(--fb-brand);
+  background: #eef2ff;
 }
 .fb-segmented__btn:focus-visible {
   outline: 2px solid var(--fb-brand);

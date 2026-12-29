@@ -10,6 +10,7 @@ import { FollowButton } from '@/components/ui/FollowButton';
 import { getTeamLogoFallback } from '@/components/page/home/TeamNews/utils/getTeamLogoFallback';
 import { EVENT_TYPE_LABEL } from '@/components/page/home/TeamNews/utils/getEventTypeConfig';
 import nc from '@/components/page/home/TeamNews/components/NewsCard/NewsCard.module.scss';
+import { ArrowMorph, arrowMorphHost } from '@/components/common/ArrowMorph';
 // Production Job Board "View all N …" expander, as the roles list ends on it.
 import jobsCss from '@/components/page/jobs/TeamGroupCard/TeamGroupCard.module.scss';
 
@@ -66,17 +67,9 @@ export function ThisWeekList({
         <h2 id="home-news-title" className={s.sideTitle}>
           This week in the network
         </h2>
-        <Link href={allHref} className={s.sideLink} onClick={onSeeAll}>
+        <Link href={allHref} className={clsx(s.sideLink, arrowMorphHost)} onClick={onSeeAll}>
           See all updates
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
-            <path
-              d="M3 8h10M9 4l4 4-4 4"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <ArrowMorph />
         </Link>
       </div>
       <div className={s.newsPreviewList}>
@@ -150,10 +143,12 @@ export function ThisWeekList({
             s.newsPreviewAll,
             cut && s.cutSeeAll,
             cut && s.cutSeeAllOnFade,
+            arrowMorphHost,
           )}
           onClick={onSeeAll}
         >
           {allCount ? `See all ${allCount} ${allCount === 1 ? 'update' : 'updates'}` : 'See all updates'}
+          <ArrowMorph />
         </Link>
       </div>
     </section>

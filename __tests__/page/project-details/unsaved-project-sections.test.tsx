@@ -27,7 +27,7 @@ jest.mock('@/components/ui/RichTextEditor/RichTextEditor', () => ({
 jest.mock('@/analytics/project.analytics', () => ({
   useProjectAnalytics: () => new Proxy({}, { get: () => jest.fn() }),
 }));
-jest.mock('@/services/projects.service', () => ({ updateProject: jest.fn() }));
+jest.mock('@/services/projects.service', () => ({ updateProjectText: jest.fn() }));
 
 /* The markdown editor, reduced to the same contract. It is loaded through
    `next/dynamic`, so the mock has to sit on the module it resolves to. */

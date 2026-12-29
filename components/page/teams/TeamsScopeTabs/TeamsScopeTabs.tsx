@@ -39,6 +39,7 @@ export function TeamsScopeTabs(props: TeamsScopeTabsProps) {
   return (
     <Tabs
       variant="secondary"
+      label="Teams to show"
       activeTab={activeTab}
       onTabClick={onTabClick}
       tabs={[{ name: ALL_TAB }, { name: FOLLOWING_TAB, count: followingTotal }]}

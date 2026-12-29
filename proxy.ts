@@ -170,7 +170,9 @@ export async function proxy(req: NextRequest) {
 
     if (!refreshTokenFromCookie) {
       const response = nextPage(requestHeaders);
-      clearSessionCookies(response);
+      // Only what the browser still holds: a signed-out visitor sends none, and a Set-Cookie on every request made
+      // Next refresh the page after each server action (LAB-3659).
+      clearSessionCookies(response, req.cookies);
       return response;
     }
 

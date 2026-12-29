@@ -4,6 +4,7 @@ import type { EventDetailResponse } from './event-drawer.types';
 import type {
   EventAgendaSession,
   EventWriteResult,
+  HostSuggestion,
   MyEventResponse,
   ParsedAgenda,
   PlaceSuggestion,
@@ -123,6 +124,44 @@ export async function searchPlaces(query: string): Promise<PlaceSuggestion[]> {
   );
   const items = Array.isArray(body) ? body : (body?.items ?? []);
   return items.filter((item) => item?.text && item?.placeId);
+}
+
+/** The fewest characters a host lookup asks for; the API answers `{ items: [] }` below it. */
+export const HOST_QUERY_MIN_LENGTH = 2;
+
+/** The length the API counts: characters (code points), so one emoji is one. */
+export const hostQueryLength = (text: string) => Array.from(text.trim()).length;
+
+const nonEmpty = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
+
+/** One item of the hosts answer, checked: a member or team with a uid and a name; anything else is dropped. */
+function toHostSuggestion(value: unknown): HostSuggestion | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const item = value as Record<string, unknown>;
+  if ((item.kind !== 'member' && item.kind !== 'team') || !nonEmpty(item.uid) || !nonEmpty(item.name)) return null;
+  return {
+    kind: item.kind,
+    uid: item.uid,
+    name: item.name,
+    image: nonEmpty(item.image) ? item.image : null,
+    team: item.kind === 'member' && nonEmpty(item.team) ? item.team.trim() : null,
+  };
+}
+
+/**
+ * `GET /v1/irl/events/hosts?query=` (LAB-3655): up to 8 directory members and teams whose name holds the text, ranked
+ * by the API. Text under 2 characters asks nothing.
+ */
+export async function searchHosts(query: string): Promise<HostSuggestion[]> {
+  const text = query.trim();
+  if (hostQueryLength(text) < HOST_QUERY_MIN_LENGTH) return [];
+  const body = await request<{ items?: unknown }>(
+    `/v1/irl/events/hosts?query=${encodeURIComponent(text)}`,
+    { method: 'GET' },
+    'Failed to look up hosts',
+  );
+  const items = Array.isArray(body?.items) ? body.items : [];
+  return items.flatMap((item) => toHostSuggestion(item) ?? []);
 }
 
 /** `GET /v1/irl/events/places/resolve`: a place by its id, or by the text a person typed. `null` for no match. */

@@ -34,3 +34,19 @@ Every interactive target on `/`, `/members`, `/jobs` and the team news rail SHAL
 
 - **WHEN** axe runs the image-alt, label, button-name, link-name and target-size rules on `/members`, `/jobs` and `/` at 1280px and 390px
 - **THEN** it reports no violations
+
+### Requirement: The header and navigation stay still under reduced motion
+
+With `prefers-reduced-motion: reduce`, nothing in the global header, its menus, launch bars, search dropdown and Updates panel, or the mobile bottom nav SHALL animate: no CSS transition, keyframe animation or framer-motion movement, opacity fades included, and the notification bell SHALL NOT shake. Without it they animate as before (LAB-3652).
+
+#### Scenario: Reduced motion
+
+- **GIVEN** a visitor with reduced motion on
+- **WHEN** they open a header menu or the Updates panel, or scroll so the mobile bottom nav hides
+- **THEN** it appears or disappears at once
+
+#### Scenario: A new notification
+
+- **GIVEN** a member with reduced motion on
+- **WHEN** their unread count rises
+- **THEN** the badge shows the new count and neither it nor the bell moves

@@ -5,8 +5,6 @@ import Link from 'next/link';
 import clsx from 'clsx';
 
 import { SortDropdown } from '@/components/common/filters/SortDropdown';
-import { FilterSection } from '@/components/common/filters/FilterSection';
-import { Checkbox } from '@/components/common/Checkbox';
 
 // Production members page shell + grid, and the members listing prototype's rail
 // and toolbar, so both directories share one frame (production's teams page is
@@ -18,6 +16,8 @@ import news from '@/components/page/home/TeamNews/TeamNews.module.scss';
 import mp from '../members/MembersPrototype.module.scss';
 // The review band other prototypes use (events-page-redesign, home-v2).
 import feed from '../newsfeed/Newsfeed.module.scss';
+import nf from '../newsfeed/Newsfeed.module.scss';
+import sortCss from '@/components/common/filters/SortDropdown/SortDropdown.module.scss';
 import v0 from '../newsfeed-v0/NewsfeedV0.module.scss';
 import home from '../home-v2/HomeV2Prototype.module.scss';
 import s from './DirectoryImpact.module.scss';
@@ -28,37 +28,35 @@ import {
   NEW_WINDOW_DAYS,
   TIERS,
   VIEWER,
-  tiersFor,
   type Collection,
   type Mark,
   type Reason,
   type Tier,
   type ViewCtx,
 } from './mocks';
-import { FactLine } from './ImpactMemberCard';
 import { CardMark, ReasonLine } from './WhyFollow';
+import type { FilterMatch } from './DirectoryFilters';
 
-type Sort = 'impact' | 'recent' | 'asc' | 'desc';
-type Option = 'impact' | 'collections';
+type Sort = 'default' | 'recent' | 'asc' | 'desc';
+type Option = 'tiers' | 'collections';
 
+// "Impact" is gone (Anuj, 2026-12-11): Default is production's order — teams by
+// priority, members by their team's priority. Activity points are out for now.
 const SORT_OPTIONS = [
-  { value: 'impact', label: 'Impact' },
+  { value: 'default', label: 'Default' },
   { value: 'recent', label: 'Recently joined' },
   { value: 'asc', label: 'A-Z (Ascending)' },
   { value: 'desc', label: 'Z-A (Descending)' },
 ];
 
-type CardLine = 'why' | 'facts';
-const CARD_LINES: { value: CardLine; label: string }[] = [
-  { value: 'why', label: 'Why follow' },
-  { value: 'facts', label: 'Ranking facts' },
-];
+/** "New this month" shows only when it has at least this many (Anuj, 2026-12-11). */
+const NEW_MIN = 10;
 
 // B leads: for a finding tool, a collection pill gets there in one press
 // (grill Q5/Q10, 2026-12-09). It opens by default and says it's the pick.
 const OPTIONS: { value: Option; label: string }[] = [
   { value: 'collections', label: 'B · Collections (recommended)' },
-  { value: 'impact', label: 'A · Impact order' },
+  { value: 'tiers', label: 'A · Portfolio first' },
 ];
 
 /** One row of the review dock: a label, a segmented switch, an optional note. */
@@ -114,23 +112,32 @@ export interface Scenario {
   collectionSearch?: string;
 }
 
+/**
+ * One figure in a chosen group's summary. Two of them act (Anuj's review,
+ * 2026-12-11): "N teams" opens the Teams page filtered to those teams ("Takes
+ * user to a filtered view of the teams page?"), and office hours applies the
+ * rail's office-hours filter ("Should this be a filter?").
+ */
+export interface Stat {
+  value: number;
+  label: string;
+  href?: string;
+  /** A rail param this figure turns on and off. */
+  filter?: string;
+}
+
 export interface Summary {
-  stats: string[];
-  groups: { title: string; items: { label: string; count: number }[] }[];
+  stats: Stat[];
+}
+
+/** A scope another page sent this one to ("Teams of Founders"), from the URL. */
+export interface LinkedScope {
+  label: string;
+  ids: Set<string>;
 }
 
 // No colour dots anywhere in the summary or rows (user, 2026-12-09): the
 // focus-area colours are an events-page convention, not design-system colours.
-
-/** Count values and return the most common first. */
-export function topCounts(values: string[], limit = 4) {
-  const m = new Map<string, number>();
-  values.filter(Boolean).forEach((v) => m.set(v, (m.get(v) ?? 0) + 1));
-  return [...m.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, limit)
-    .map(([label, count]) => ({ label, count }));
-}
 
 export interface DirectoryConfig<T> {
   title: 'Members' | 'Teams';
@@ -141,113 +148,107 @@ export interface DirectoryConfig<T> {
   idOf: (x: T) => string;
   nameOf: (x: T) => string;
   matches: (x: T, q: string) => boolean;
-  impact: (x: T, ctx: ViewCtx) => number;
+  /** Default order: lower first (a team's priority), then by name. */
+  rank: (x: T) => number;
   joinedDaysAgo: (x: T) => number;
-  facts: (x: T) => string[];
   /** One person or team inside a collection card. */
   /** `dot`: a colour leading the sub line (a team's focus area). */
   row: (x: T) => { image: string; name: string; sub: string; square?: boolean };
-  /** Option A: the impact tier, what each is called, and what the top two mean. */
+  /** Option A: the tier and what each is called. */
   tierOf: (x: T, ctx: ViewCtx) => Tier;
   tierTitle: Record<Tier, string>;
-  tierDescription: Record<'priority' | 'portfolio', string>;
-  /** Option A's rail filter (role / focus area). */
-  group: { title: string; options: readonly string[]; of: (x: T) => string };
   /** Option B: the collections. */
   collections: Collection[];
   inCollection: (x: T, key: string) => boolean;
-  /** A second, ordinary filter in both options. */
-  extraFilter: { title: string; options: string[]; of: (x: T) => string };
+  /** Production's filter rail for this page (DirectoryFilters.tsx), scoped to the chosen pill… */
+  filters: (scope: string) => ReactNode;
+  /** …and the hook that applies it to the list. Called once per render. */
+  useFilterMatch: () => FilterMatch<T>;
   scenarios: Scenario[];
   /** What a chosen pill's group is made of: totals, then the leading focus areas, tags, teams… */
-  summarize: (rows: T[]) => Summary;
+  summarize: (rows: T[], pick: string) => Summary;
+  /** A scope read from the page's URL on arrival (Teams: `?members=<group>`). */
+  scopeFromUrl?: (params: URLSearchParams) => LinkedScope | null;
   href: string;
   /** The card's "why follow" line, picked for the viewer, and its credibility mark. */
   reason: (x: T, ctx: ViewCtx) => Reason;
   mark: (x: T, ctx: ViewCtx) => Mark | null;
-  /** `line` is the card's bottom line: the reason, or the ranking facts. */
+  /** `line` is the card's bottom line: the "why follow" reason. */
   renderCard: (x: T, line: ReactNode) => ReactNode;
 }
 
 /**
- * Members and Teams, in impact order, with two options to compare:
+ * Members and Teams in the Default order, with two options to compare:
  *
- *  A · Impact order — pills and cards are the tiers (flagship = PL priority, portfolio); the
+ *  A · Portfolio first — pills and cards are the tiers (portfolio, then everyone else); the
  *      grid under them is split by tier.
  *  B · Collections — pills and cards are collections (founders, investors,
- *      researchers, Protocol Labs support); the grid is one ranked list.
+ *      researchers, Protocol Labs support); the grid is one list.
  *
  * In both, a pill row under the toolbar chooses what the page shows ("All", a
- * tier or collection, "Joined this month"). On "All" the cards sit above the
+ * tier or collection, "New this month" when it has 10+). On "All" the cards sit above the
  * grid: wide, with an illustrated header and three people across, so they read
  * as a different thing from the member cards under them. The pills replace the
  * rail checkboxes for the same choice — one control, not two.
  *
- * The order is never drawn as a number; each card's fact line gives the working.
+ * The order is never drawn: priority is PL's own ranking.
  */
 export function DirectoryPage<T>(cfg: DirectoryConfig<T>) {
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const [linked, setLinked] = useState<LinkedScope | null>(null);
+  useEffect(() => {
+    setMounted(true);
+    setLinked(cfg.scopeFromUrl?.(new URLSearchParams(window.location.search)) ?? null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [option, setOption] = useState<Option>('collections');
   const [scenario, setScenario] = useState<string | null>(null);
   const [pick, setPick] = useState<string>(ALL);
   const [search, setSearch] = useState('');
-  const [sort, setSort] = useState<Sort>('impact');
-  const [checked, setChecked] = useState<Record<string, boolean>>({});
-  const [cardLine, setCardLine] = useState<CardLine>('why');
-  // Review conditions: who's looking, and whether the Flagship tier may show.
+  const [sort, setSort] = useState<Sort>('default');
+  const filter = cfg.useFilterMatch();
+  // Review condition: who's looking.
   const [signedIn, setSignedIn] = useState(true);
-  const [flagship, setFlagship] = useState(true);
   // Below 1024 the dock folds to a one-line handle (user ask, 2026-12-09).
   const [dockOpen, setDockOpen] = useState(true);
-  // Phones only: the summary's breakdown lists fold under a toggle.
-  const [breakdownOpen, setBreakdownOpen] = useState(false);
-  const ctx = useMemo<ViewCtx>(() => ({ signedIn, flagship }), [signedIn, flagship]);
-  const tiers = tiersFor(ctx);
+  const ctx = useMemo<ViewCtx>(() => ({ signedIn }), [signedIn]);
+  const tiers = TIERS;
 
-  const groupKey = (g: string) => `group:${g}`;
-  const extraKey = (o: string) => `extra:${o}`;
-  const anyChecked = Object.values(checked).some(Boolean);
+  const anyChecked = filter.count > 0;
   const q = search.trim().toLowerCase();
-  const atRest = pick === ALL && !q && !anyChecked && sort === 'impact';
+  const atRest = pick === ALL && !q && !anyChecked && sort === 'default' && !linked;
 
-  const byImpact = (a: T, b: T) => cfg.impact(b, ctx) - cfg.impact(a, ctx);
+  const byDefault = (a: T, b: T) => cfg.rank(a) - cfg.rank(b) || cfg.nameOf(a).localeCompare(cfg.nameOf(b));
   const isRecent = (x: T) => cfg.joinedDaysAgo(x) <= NEW_WINDOW_DAYS;
 
   /** Does x belong to the pill `key` in the current option? */
   const inPick = (x: T, key: string) => {
     if (key === ALL) return true;
     if (key === RECENT) return isRecent(x);
-    return option === 'impact' ? cfg.tierOf(x, ctx) === key : cfg.inCollection(x, key);
+    return option === 'tiers' ? cfg.tierOf(x, ctx) === key : cfg.inCollection(x, key);
   };
 
   const list = useMemo(() => {
-    const groups = option === 'impact' ? cfg.group.options.filter((g) => checked[groupKey(g)]) : [];
-    const extras = cfg.extraFilter.options.filter((o) => checked[extraKey(o)]);
     const rows = cfg.items.filter(
-      (x) =>
-        inPick(x, pick) &&
-        (!q || cfg.matches(x, q)) &&
-        (!groups.length || groups.includes(cfg.group.of(x))) &&
-        (!extras.length || extras.includes(cfg.extraFilter.of(x))),
+      (x) => inPick(x, pick) && (!q || cfg.matches(x, q)) && filter.match(x) && (!linked || linked.ids.has(cfg.idOf(x))),
     );
     const cmp: Record<Sort, (a: T, b: T) => number> = {
-      impact: byImpact,
+      default: byDefault,
       recent: (a, b) => cfg.joinedDaysAgo(a) - cfg.joinedDaysAgo(b),
       asc: (a, b) => cfg.nameOf(a).localeCompare(cfg.nameOf(b)),
       desc: (a, b) => cfg.nameOf(b).localeCompare(cfg.nameOf(a)),
     };
-    return rows.sort(cmp[pick === RECENT && sort === 'impact' ? 'recent' : sort]);
+    return rows.sort(cmp[pick === RECENT && sort === 'default' ? 'recent' : sort]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, sort, checked, pick, option, ctx]);
+  }, [q, sort, filter, pick, option, ctx, linked]);
 
   if (!mounted) return <div className={shell.members} />;
 
   const reset = () => {
-    setChecked({});
+    filter.clear();
     setSearch('');
-    setSort('impact');
+    setSort('default');
     setPick(ALL);
   };
 
@@ -257,7 +258,7 @@ export function DirectoryPage<T>(cfg: DirectoryConfig<T>) {
     setScenario(key);
     const sc = cfg.scenarios.find((x) => x.key === key);
     if (!sc) return;
-    if (opt === 'impact') setSearch(sc.search);
+    if (opt === 'tiers') setSearch(sc.search);
     else {
       setPick(sc.collection);
       if (sc.collectionSearch) setSearch(sc.collectionSearch);
@@ -269,17 +270,17 @@ export function DirectoryPage<T>(cfg: DirectoryConfig<T>) {
     play(scenario, opt);
   };
 
-  // The pills: All, then the tiers (A) or collections (B), then Joined this month.
-  const pills: { key: string; label: string; description?: string }[] = [
+  // The pills: All, then the tiers (A) or collections (B), then New this month —
+  // hidden while it holds fewer than NEW_MIN, where it would read as a dead end.
+  const newCount = cfg.items.filter(isRecent).length;
+  // No sub-texts under the groups' titles for the first iteration (Anuj's review,
+  // 2026-12-11: "These sub-texts are still not great. Maybe we drop it").
+  const pills: { key: string; label: string }[] = [
     { key: ALL, label: 'All' },
-    ...(option === 'impact'
-      ? tiers.map((t) => ({
-          key: t,
-          label: cfg.tierTitle[t],
-          description: t === 'other' ? undefined : cfg.tierDescription[t],
-        }))
-      : cfg.collections.map((c) => ({ key: c.key, label: c.title, description: c.description }))),
-    { key: RECENT, label: 'Joined this month', description: `Who joined in the last ${NEW_WINDOW_DAYS} days` },
+    ...(option === 'tiers'
+      ? tiers.map((t) => ({ key: t, label: cfg.tierTitle[t] }))
+      : cfg.collections.map((c) => ({ key: c.key, label: c.title }))),
+    ...(newCount >= NEW_MIN ? [{ key: RECENT, label: 'New this month' }] : []),
   ];
   const pickedPill = pills.find((p) => p.key === pick);
   const countOf = (key: string) => cfg.items.filter((x) => inPick(x, key)).length;
@@ -289,7 +290,7 @@ export function DirectoryPage<T>(cfg: DirectoryConfig<T>) {
     if (!activeScenario) return 'Pick a search to see how a member finds someone in each option.';
     const coll = cfg.collections.find((c) => c.key === activeScenario.collection);
     const path =
-      option === 'impact'
+      option === 'tiers'
         ? `Types “${activeScenario.search}” in search`
         : `Presses ${coll?.title}${activeScenario.collectionSearch ? `, types “${activeScenario.collectionSearch}”` : ''}`;
     const first = list[0];
@@ -303,12 +304,12 @@ export function DirectoryPage<T>(cfg: DirectoryConfig<T>) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // A tier mark (Flagship, Portfolio) says nothing under a heading or pill
+  // A tier mark (Portfolio) says nothing under a heading or pill
   // that already names the tier, so it drops there.
-  const tierShown = option === 'impact' && (sort === 'impact' && pick === ALL ? true : TIERS.includes(pick as Tier));
+  const tierShown = option === 'tiers' && (sort === 'default' && pick === ALL ? true : TIERS.includes(pick as Tier));
   const cards = (rows: T[]) =>
     rows.map((x) => {
-      const mark = cardLine === 'why' ? cfg.mark(x, ctx) : null;
+      const mark = cfg.mark(x, ctx);
       // A mark drops where the page already says it: a tier under its heading
       // or pill, a collection mark (Investor) under its own collection pill.
       const showMark =
@@ -316,27 +317,16 @@ export function DirectoryPage<T>(cfg: DirectoryConfig<T>) {
       return (
         <Link key={cfg.idOf(x)} href={cfg.href} className={clsx(grid.member, s.cardLink)}>
           {showMark && <CardMark mark={mark} />}
-          {cfg.renderCard(
-            x,
-            cardLine === 'why' ? <ReasonLine reason={cfg.reason(x, ctx)} /> : <FactLine facts={cfg.facts(x)} />,
-          )}
+          {cfg.renderCard(x, <ReasonLine reason={cfg.reason(x, ctx)} />)}
         </Link>
       );
     });
 
-  // The cards above the grid on "All": every pill but All and Joined this month
+  // The cards above the grid on "All": every pill but All and New this month
   // (and A's "other", which is the rest rather than a list).
   const collectionCards = pills.filter((p) => p.key !== ALL && p.key !== RECENT && p.key !== 'other');
 
-  const filterRow = (key: string, label: string, count: number) => (
-    <label key={key} className={mp.filterRow}>
-      <Checkbox checked={!!checked[key]} onChange={(v) => setChecked((c) => ({ ...c, [key]: v }))} />
-      <span className={mp.filterRowLabel}>{label}</span>
-      <span className={s.filterCount}>{count}</span>
-    </label>
-  );
-
-  const grouped = option === 'impact' && sort === 'impact' && pick === ALL;
+  const grouped = option === 'tiers' && sort === 'default' && pick === ALL;
 
   return (
     <div className={clsx(s.root, !dockOpen && s.rootDockClosed)}>
@@ -377,9 +367,7 @@ export function DirectoryPage<T>(cfg: DirectoryConfig<T>) {
             onChange={(v) => play(scenario === v ? null : v, option)}
             note={scenarioNote()}
           />
-          <DockSwitch label="Card line" options={CARD_LINES} value={cardLine} onChange={setCardLine} />
-          <div className={s.dockPair}>
-            <DockSwitch
+          <DockSwitch
               label="Viewer"
               options={[
                 { value: 'in', label: 'Signed in' },
@@ -389,50 +377,14 @@ export function DirectoryPage<T>(cfg: DirectoryConfig<T>) {
               onChange={(v) => setSignedIn(v === 'in')}
               note={signedIn ? `Seen as ${VIEWER.label}` : 'Signed out — no “like you” reasons'}
             />
-            <DockSwitch
-              label="Flagship"
-              options={[
-                { value: 'on', label: 'On' },
-                { value: 'off', label: 'Off' },
-              ]}
-              value={flagship ? 'on' : 'off'}
-              onChange={(v) => {
-                setFlagship(v === 'on');
-                if (v === 'off' && pick === 'priority') setPick(ALL);
-              }}
-              note={
-                flagship ? 'Needs sign-off from the owner of team priority' : 'No tier, no mark, no boost in the order'
-              }
-            />
-          </div>
         </div>
       </div>
 
       <div className={shell.members}>
+        {/* Production's rail, as on the live Members / Teams pages (user ask,
+            2026-12-09). Collections stay in the pills, not the rail. */}
         <aside className={clsx(shell.members__left, shell.members__left__filterweb, s.rail)}>
-          <div className={clsx(mp.filters, s.railInner)}>
-            <div className={mp.filtersHeader}>
-              <span className={mp.filtersTitle}>Filters</span>
-              <button type="button" className={mp.clearAll} onClick={() => play(null, option)}>
-                Clear All
-              </button>
-            </div>
-            <div className={mp.filtersBody}>
-              {/* B's collections live in the pills, so the rail doesn't repeat them. */}
-              {option === 'impact' && (
-                <FilterSection title={cfg.group.title}>
-                  {cfg.group.options.map((g) =>
-                    filterRow(groupKey(g), g, cfg.items.filter((x) => cfg.group.of(x) === g).length),
-                  )}
-                </FilterSection>
-              )}
-              <FilterSection title={cfg.extraFilter.title}>
-                {cfg.extraFilter.options.map((o) =>
-                  filterRow(extraKey(o), o, cfg.items.filter((x) => cfg.extraFilter.of(x) === o).length),
-                )}
-              </FilterSection>
-            </div>
-          </div>
+          <div className={s.railInner}>{cfg.filters(pick)}</div>
         </aside>
 
         <div className={clsx(shell.members__right, s.shrink)}>
@@ -466,7 +418,32 @@ export function DirectoryPage<T>(cfg: DirectoryConfig<T>) {
             </div>
 
             <div className={clsx(shell.members__right__membersList, s.body)}>
-              <div className={s.pillRow} role="group" aria-label={option === 'impact' ? 'Tier' : 'Collection'}>
+              {/* Arrived from the other page's summary ("5 teams"): the scope it
+                  carried, in the feed's own Filter row, with ✕ to drop it. */}
+              {linked && (
+                <div className={clsx(home.tagScope, s.linkedScope)}>
+                  <span className={sortCss.sortByLabel}>Filter:</span>
+                  <span className={clsx(v0.savedView, v0.savedFilterChip, nf.scopeChip)}>
+                    <span className={clsx(v0.savedViewBody, nf.scopeChipLabel)}>
+                      <strong>{linked.label}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      className={v0.savedViewDelete}
+                      aria-label={`Stop filtering by ${linked.label}`}
+                      onClick={() => {
+                        setLinked(null);
+                        window.history.replaceState(null, '', window.location.pathname);
+                      }}
+                    >
+                      <svg viewBox="0 0 12 12" fill="none" aria-hidden>
+                        <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                      </svg>
+                    </button>
+                  </span>
+                </div>
+              )}
+              <div className={s.pillRow} role="group" aria-label={option === 'tiers' ? 'Tier' : 'Collection'}>
                 {pills.map((p) => {
                   const on = pick === p.key;
                   return (
@@ -486,16 +463,15 @@ export function DirectoryPage<T>(cfg: DirectoryConfig<T>) {
               </div>
 
               {atRest && (
-                <div className={clsx(s.collections, collectionCards.length >= 4 && s.collectionsFour)}>
+                <div className={s.collections}>
                   {collectionCards.map((c, i) => {
-                    const rows = cfg.items.filter((x) => inPick(x, c.key)).sort(byImpact);
+                    const rows = cfg.items.filter((x) => inPick(x, c.key)).sort(byDefault);
                     return (
                       <CollectionCard
                         key={c.key}
                         seed={`${cfg.noun}-${c.key}`}
                         tone={i}
                         title={c.label}
-                        description={c.description}
                         count={rows.length}
                         onSeeAll={() => choose(c.key)}
                       >
@@ -512,9 +488,7 @@ export function DirectoryPage<T>(cfg: DirectoryConfig<T>) {
                               />
                               <span className={s.personText}>
                                 <span className={s.personName}>{r.name}</span>
-                                <span className={s.personSub}>
-                                  {r.sub}
-                                </span>
+                                <span className={s.personSub}>{r.sub}</span>
                               </span>
                             </Link>
                           );
@@ -531,89 +505,61 @@ export function DirectoryPage<T>(cfg: DirectoryConfig<T>) {
               {pick !== ALL &&
                 pickedPill &&
                 (() => {
-                  const sum = cfg.summarize(cfg.items.filter((x) => inPick(x, pick)));
+                  const sum = cfg.summarize(
+                    cfg.items.filter((x) => inPick(x, pick)),
+                    pick,
+                  );
                   return (
                     <section className={s.summary} aria-label={`About ${pickedPill.label}`}>
                       {/* Redone 2026-12-09 from Mobbin references (Klaviyo's
                           overview, SoundCloud's stat strip, Copilot Money's
-                          category bars): totals as figures, not a sentence;
-                          breakdowns as short ranked lists with a share bar,
-                          not three runs of identical grey pills. */}
+                          category bars): totals as figures, not a sentence.
+                          The breakdown lists under them were removed
+                          (review, 2026-12-10). */}
                       <div className={s.summaryHead}>
                         <div className={s.cardHeading}>
                           <h2 className={s.cardTitle}>{pickedPill.label}</h2>
-                          {pickedPill.description && <p className={s.cardDescription}>{pickedPill.description}</p>}
                         </div>
-                        <dl className={s.summaryStats}>
+                        <div className={s.summaryStats}>
                           {/* A zero total says nothing, so it is left out. */}
                           {sum.stats
-                            .filter((t) => !t.startsWith('0 '))
+                            .filter((t) => t.value > 0)
                             .map((t) => {
-                              const at = t.indexOf(' ');
+                              const on = !!t.filter && filter.get(t.filter) === 'true';
+                              // The figure and its label are one press; the label wears
+                              // the brand so a figure that acts looks like it does.
+                              const body = (
+                                <>
+                                  <span className={clsx(s.summaryFigure, on && s.summaryFigureOn)}>{t.value}</span>
+                                  <span className={clsx(s.summaryStatLabel, (t.href || t.filter) && s.summaryStatAction)}>
+                                    {on && <CheckIcon />}
+                                    {t.label}
+                                    {t.href && <ArrowRight />}
+                                  </span>
+                                </>
+                              );
                               return (
-                                <div key={t} className={s.summaryStat}>
-                                  <dt className={s.summaryStatLabel}>{t.slice(at + 1)}</dt>
-                                  <dd className={s.summaryFigure}>{t.slice(0, at)}</dd>
+                                <div key={t.label} className={s.summaryStat}>
+                                  {t.href ? (
+                                    <Link href={t.href} className={s.summaryPress}>
+                                      {body}
+                                    </Link>
+                                  ) : t.filter ? (
+                                    <button
+                                      type="button"
+                                      aria-pressed={on}
+                                      className={s.summaryPress}
+                                      onClick={() => filter.set(t.filter!, on ? undefined : 'true')}
+                                    >
+                                      {body}
+                                    </button>
+                                  ) : (
+                                    body
+                                  )}
                                 </div>
                               );
                             })}
-                        </dl>
-                      </div>
-                      {/* Phones: the lists fold under one toggle (user,
-                          2026-12-09); from 640 they always show and the toggle
-                          is hidden. */}
-                      <button
-                        type="button"
-                        className={s.summaryToggle}
-                        aria-expanded={breakdownOpen}
-                        aria-controls="directory-summary-groups"
-                        onClick={() => setBreakdownOpen((v) => !v)}
-                      >
-                        {breakdownOpen ? 'Hide breakdown' : 'Show breakdown'}
-                        <svg
-                          className={clsx(s.summaryChevron, breakdownOpen && s.summaryChevronOpen)}
-                          width="16"
-                          height="16"
-                          viewBox="0 0 16 16"
-                          fill="none"
-                          aria-hidden="true"
-                        >
-                          <path
-                            d="m4 6 4 4 4-4"
-                            stroke="currentColor"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      </button>
-                      <div
-                        id="directory-summary-groups"
-                        className={clsx(s.summaryGroups, !breakdownOpen && s.summaryGroupsClosed)}
-                      >
-                        {sum.groups
-                          .filter((g) => g.items.length)
-                          .map((g) => {
-                            const max = Math.max(...g.items.map((it) => it.count));
-                            return (
-                              <div key={g.title} className={s.summaryGroup}>
-                                <h3 className={s.summaryLabel}>{g.title}</h3>
-                                <ol className={s.summaryList}>
-                                  {g.items.map((it) => (
-                                    <li key={it.label} className={s.summaryRow}>
-                                      <span className={s.summaryName}>
-                                        <span className={s.summaryText}>{it.label}</span>
-                                      </span>
-                                      <span className={s.summaryCount}>{it.count}</span>
-                                      <span className={s.summaryBar} aria-hidden="true">
-                                        <span style={{ width: `${(it.count / max) * 100}%` }} />
-                                      </span>
-                                    </li>
-                                  ))}
-                                </ol>
-                              </div>
-                            );
-                          })}
+                        </div>
                       </div>
                     </section>
                   );
@@ -659,7 +605,6 @@ function CollectionCard({
   seed,
   tone,
   title,
-  description,
   count,
   onSeeAll,
   children,
@@ -667,7 +612,6 @@ function CollectionCard({
   seed: string;
   tone: number;
   title: string;
-  description?: string;
   count: number;
   onSeeAll: () => void;
   children: ReactNode;
@@ -694,7 +638,6 @@ function CollectionCard({
             <h2 className={s.cardTitle}>
               {title} <span className={s.sectionCount}>{count}</span>
             </h2>
-            {description && <p className={s.cardDescription}>{description}</p>}
           </div>
           {/* The card's named target, for keyboard and screen readers. */}
           <button
@@ -724,6 +667,12 @@ const ArrowRight = () => (
       strokeLinecap="round"
       strokeLinejoin="round"
     />
+  </svg>
+);
+
+const CheckIcon = () => (
+  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <path d="m3 8.5 3 3 7-7" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 

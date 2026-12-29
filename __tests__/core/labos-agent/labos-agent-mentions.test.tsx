@@ -85,7 +85,14 @@ describe('LAB-3318: agent @mentions (S6 frontend)', () => {
     searchMentions.mockImplementation(async (query) => mockMentions(query));
     canRequestIntro.mockReturnValue(false);
     window.localStorage.clear();
-    useLabosAgentStore.setState({ isOpen: false, context: null, readsPage: true, chats: {}, unreadablePages: {} });
+    useLabosAgentStore.setState({
+      isOpen: false,
+      context: null,
+      readsPage: true,
+      chats: {},
+      unreadablePages: {},
+      panelDraft: null,
+    });
     useCurrentUserStore.setState({ currentUser: null, isHydrated: true });
   });
 

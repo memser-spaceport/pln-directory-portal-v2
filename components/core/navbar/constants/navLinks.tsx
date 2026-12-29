@@ -11,6 +11,7 @@ import {
   DemoDayIcon,
   AnalyticsIcon,
   JobsIcon,
+  CandidatesIcon,
   StarFourIcon,
   PlInfraOsIcon,
   ForumIcon,
@@ -20,6 +21,7 @@ import {
 } from '../components/icons';
 import { MagicSparklesIcon } from '@/components/icons';
 import { PL_INFRA_OS_PATH, publishedAiAppPath } from '@/services/ai-apps/constants';
+import { PAGE_ROUTES } from '@/utils/constants';
 import { publishedAiAppSegment, type PublishedAiApp } from '@/services/ai-apps/ai-apps.service';
 
 export const INVESTOR_DB_LINK: ISubItem = {
@@ -60,10 +62,26 @@ export const DIRECTORY_LINKS: ISubItem[] = [
 
 export const JOBS_LINK: ISubItem = {
   icon: <JobsIcon />,
-  href: '/jobs',
+  href: PAGE_ROUTES.JOBS,
   title: 'Job Board',
   description: 'Open roles across the Protocol Labs network',
 };
+
+export const JOBS_MENU_LINK: ISubItem = {
+  icon: <JobsIcon />,
+  href: PAGE_ROUTES.JOBS,
+  title: 'Jobs',
+  description: 'Open roles across the Protocol Labs network',
+};
+
+export const CANDIDATES_LINK: ISubItem = {
+  icon: <CandidatesIcon />,
+  href: PAGE_ROUTES.JOB_CANDIDATES,
+  title: 'Candidates',
+  description: 'Qualified candidates open to work',
+};
+
+export const JOB_BOARD_SUB_LINKS: ISubItem[] = [JOBS_MENU_LINK, CANDIDATES_LINK];
 
 export const IRL_GATHERING_LINK: ISubItem = {
   href: '/events/irl',

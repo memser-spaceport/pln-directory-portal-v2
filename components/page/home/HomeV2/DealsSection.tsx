@@ -6,10 +6,10 @@ import Link from 'next/link';
 import { useHomeAnalytics } from '@/analytics/home.analytics';
 import type { IDeal } from '@/types/deals.types';
 import { DEAL_ICONS } from '@/components/page/deals/dealsIcons';
+import { ArrowMorph, arrowMorphHost } from '@/components/common/ArrowMorph';
 import nc from '@/components/page/home/TeamNews/components/NewsCard/NewsCard.module.scss';
 
 import { DEALS_HREF } from './constants';
-import { ArrowRightIcon } from '@/components/icons';
 import s from './HomeV2.module.scss';
 
 const GiftIcon = () => (
@@ -77,9 +77,13 @@ export function DealsSection({ deals, total }: { deals: IDeal[]; total: number }
         })}
       </ul>
 
-      <Link href={DEALS_HREF} className={s.dealsAll} onClick={() => analytics.onSeeAllClicked({ section: 'deals' })}>
+      <Link
+        href={DEALS_HREF}
+        className={clsx(s.dealsAll, arrowMorphHost)}
+        onClick={() => analytics.onSeeAllClicked({ section: 'deals' })}
+      >
         See all {total} deals
-        <ArrowRightIcon />
+        <ArrowMorph />
       </Link>
     </section>
   );

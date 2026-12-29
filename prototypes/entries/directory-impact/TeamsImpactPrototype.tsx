@@ -1,22 +1,25 @@
 'use client';
 
 import { placeholderLogo } from '../teams/placeholderLogo';
-import { DirectoryPage, topCounts } from './DirectoryPage';
+import { DirectoryPage } from './DirectoryPage';
 import { ImpactTeamCard } from './ImpactTeamCard';
+import { TeamsFilters, useTeamsFilterMatch } from './DirectoryFilters';
 import {
-  FOCUS_AREAS,
+  IMPACT_MEMBERS,
   IMPACT_TEAMS,
+  MEMBER_COLLECTIONS,
+  NEW_WINDOW_DAYS,
   TEAM_COLLECTIONS,
-  teamFacts,
+  memberInCollection,
+  memberTier,
+  teamOf,
   teamMark,
   teamReason,
-  teamImpact,
+  teamRank,
+  teamInCollection,
   teamTier,
   type ImpactTeam,
 } from './mocks';
-
-// A short, real slice of the industry tags the cards carry.
-const TAGS = ['Infrastructure', 'Storage', 'AI', 'Neurotech', 'Public Goods'];
 
 export default function TeamsImpactPrototype() {
   return (
@@ -32,9 +35,8 @@ export default function TeamsImpactPrototype() {
         (x.shortDescription ?? '').toLowerCase().includes(q) ||
         (x.industryTags ?? []).some((tag) => tag.title.toLowerCase().includes(q))
       }
-      impact={teamImpact}
+      rank={teamRank}
       joinedDaysAgo={(x) => x.joinedDaysAgo}
-      facts={teamFacts}
       row={(x) => ({
         image: x.logo ?? placeholderLogo(x.name),
         name: x.name ?? '',
@@ -44,18 +46,11 @@ export default function TeamsImpactPrototype() {
         square: true,
       })}
       tierOf={teamTier}
-      tierTitle={{ priority: 'Flagship teams', portfolio: 'Portfolio teams', other: 'Other teams' }}
-      tierDescription={{ priority: 'The teams at the centre of the network', portfolio: 'Teams PL has backed' }}
-      group={{ title: 'Focus area', options: FOCUS_AREAS, of: (x) => x.focusArea }}
+      tierTitle={{ portfolio: 'Portfolio teams', other: 'Other teams' }}
       collections={TEAM_COLLECTIONS}
-      inCollection={(x, key) => (x.collections ?? []).includes(key)}
-      extraFilter={{
-        title: 'Tags',
-        options: TAGS,
-        // A team can carry several tags; the filter matches on its first one in
-        // this list, which is enough for a mock rail.
-        of: (x) => TAGS.find((tag) => (x.industryTags ?? []).some((it) => it.title === tag)) ?? '',
-      }}
+      inCollection={teamInCollection}
+      filters={(scope) => <TeamsFilters scope={scope} />}
+      useFilterMatch={useTeamsFilterMatch}
       scenarios={[
         { key: 'seed', label: 'A seed fund', search: 'seed', collection: 'funds' },
         { key: 'hiring', label: 'Help hiring', search: 'hiring', collection: 'pl-support' },
@@ -66,25 +61,40 @@ export default function TeamsImpactPrototype() {
         const recent = rows.filter((x) => x.joinedDaysAgo <= 30).length;
         return {
           stats: [
-            `${rows.length} teams`,
-            `${sum((x) => x.members)} members`,
-            `${sum((x) => x.projects)} projects`,
-            `${sum((x) => x.postsThisMonth)} posts this month`,
-            ...(recent ? [`${recent} joined this month`] : []),
-          ],
-          groups: [
-            { title: 'Focus areas', items: topCounts(rows.map((x) => x.focusArea)) },
-            { title: 'Top tags', items: topCounts(rows.flatMap((x) => (x.industryTags ?? []).map((t) => t.title)), 5) },
-            {
-              title: 'Most projects',
-              items: [...rows]
-                .filter((x) => x.projects > 0)
-                .sort((a, b) => b.projects - a.projects)
-                .slice(0, 3)
-                .map((x) => ({ label: x.name ?? '', count: x.projects })),
-            },
+            { value: rows.length, label: 'teams' },
+            { value: sum((x) => x.members), label: 'members' },
+            { value: sum((x) => x.projects), label: 'projects' },
+            { value: sum((x) => x.postsThisMonth), label: 'posts this month' },
+            { value: recent, label: 'joined this month' },
           ],
         };
+      }}
+      // Members' "N teams" figure lands here as ?members=<group>: the teams those
+      // members are on (Anuj's review, 2026-12-11).
+      scopeFromUrl={(params) => {
+        const key = params.get('members');
+        if (!key) return null;
+        const inGroup =
+          key === 'recent'
+            ? (x: (typeof IMPACT_MEMBERS)[number]) => x.joinedDaysAgo <= NEW_WINDOW_DAYS
+            : key === 'portfolio' || key === 'other'
+              ? (x: (typeof IMPACT_MEMBERS)[number]) => memberTier(x) === key
+              : (x: (typeof IMPACT_MEMBERS)[number]) => memberInCollection(x, key);
+        const name =
+          key === 'recent'
+            ? 'members new this month'
+            : key === 'portfolio'
+              ? 'members in portfolio teams'
+              : key === 'other'
+                ? 'everyone else'
+                : MEMBER_COLLECTIONS.find((c) => c.key === key)?.title;
+        if (!name) return null;
+        const ids = new Set(
+          IMPACT_MEMBERS.filter(inGroup)
+            .map((x) => teamOf(x)?.id)
+            .filter((id): id is string => !!id),
+        );
+        return { label: `Teams of ${name}`, ids };
       }}
       href="/prototypes/team-profile"
       reason={teamReason}

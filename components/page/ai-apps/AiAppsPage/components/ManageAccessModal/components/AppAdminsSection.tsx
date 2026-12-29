@@ -4,14 +4,20 @@ import { useEffect, useState } from 'react';
 
 import { CloseIcon } from '@/components/icons';
 import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
-import { AiAppAccessCandidate, AiAppAdminView, addAiAppAdmin, fetchAiAppAdmins, removeAiAppAdmin } from '@/services/ai-apps/ai-apps.service';
+import {
+  AiAppAccessCandidate,
+  AiAppAdminView,
+  addAiAppAdmin,
+  fetchAiAppAdmins,
+  removeAiAppAdmin,
+} from '@/services/ai-apps/ai-apps.service';
 
 import { AiAppMemberSearch } from './AiAppMemberSearch';
 
 import s from '../ManageAccessModal.module.scss';
 
-/** Grant and revoke app admins. Only the owner and directory admins see this section. */
-export function AppAdminsSection({ appUid }: { appUid: string }) {
+/** Grant and revoke app admins. Only an owner and directory admins see this section. */
+export function AppAdminsSection({ appUid, ownerUids = [] }: { appUid: string; ownerUids?: string[] }) {
   const [admins, setAdmins] = useState<AiAppAdminView[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
@@ -61,7 +67,7 @@ export function AppAdminsSection({ appUid }: { appUid: string }) {
       <p className={s.helpText}>They can manage access, the audience, and deploys. They cannot delete the app.</p>
       <AiAppMemberSearch
         appUid={appUid}
-        addedUids={admins.map((admin) => admin.memberUid)}
+        addedUids={[...ownerUids, ...admins.map((admin) => admin.memberUid)]}
         onAdd={add}
         disabled={isBusy}
       />

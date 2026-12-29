@@ -7,6 +7,7 @@ import { useAiAppsAnalytics } from '@/analytics/ai-apps.analytics';
 import { Modal } from '@/components/common/Modal/Modal';
 import { Button } from '@/components/common/Button/Button';
 import { CloseIcon } from '@/components/icons';
+import { PillSwitch } from '@/components/ui/PillSwitch';
 import {
   AiApp,
   AiAppLogEvent,
@@ -436,23 +437,23 @@ export function DeploymentLogsModal({ app, onClose }: Props) {
             </h2>
             <div className={s.metaRow}>
               <span className={s.appName}>{app.name}</span>
-              {(['prod', 'preview'] as const)
-                .filter((value) => value === 'prod' || app.canViewPreview)
-                .map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    className={s.appName}
-                    aria-pressed={environment === value}
-                    onClick={() => {
-                      if (environment === value) return;
-                      analytics.onEnvironmentSelected({ environment: value, surface: 'logs' });
-                      setEnvironment(value);
-                    }}
-                  >
-                    {value === 'prod' ? 'Production' : 'Preview'}
-                  </button>
-                ))}
+              <PillSwitch
+                kind="toggle"
+                label="Log environment"
+                options={(['prod', 'preview'] as const)
+                  .filter((value) => value === 'prod' || app.canViewPreview)
+                  .map((value) => ({ value, label: value === 'prod' ? 'Production' : 'Preview' }))}
+                value={environment}
+                onChange={(value) => {
+                  if (environment === value) return;
+                  analytics.onEnvironmentSelected({ environment: value, surface: 'logs' });
+                  setEnvironment(value);
+                }}
+                className={s.environment}
+                optionClassName={s.environmentOption}
+                activeOptionClassName={s.environmentOptionActive}
+                pillClassName={s.environmentPill}
+              />
               <span className={`${s.status} ${statusChip.className}`}>{statusChip.label}</span>
             </div>
           </div>

@@ -85,6 +85,20 @@ export function openCards(turns: LabosAgentTurn[], sentIntroTargets: Record<stri
 }
 
 /**
+ * LAB-3749: the panel chat has something that History would not give back, so it stays past the window: a running answer, a card that
+ * is being saved or sent, or a waiting intro card with the member's edits (they are only in this tab; T2 has the
+ * agent's text). Any other card is no reason to stay: from History an open intro card still sends (C5), and an action
+ * card expires on the server after 15 minutes.
+ */
+export const holdsPanelChat = (turns: LabosAgentTurn[], sentIntroTargets: Record<string, true>): boolean =>
+  turns.some(
+    (turn) =>
+      turn.status === 'working' ||
+      Object.values(turn.cards).some((card) => card.status === 'saving') ||
+      Object.values(turn.draftCards ?? {}).some((card) => card.status === 'sending'),
+  ) || openCards(turns, sentIntroTargets).some((card) => card.props.edited);
+
+/**
  * LAB-3362 (contract change 4, section 11): the `introDraft` of the next C1 message. It is the newest intro card that
  * still waits (the `openCards` rule), with the current card text and the member's edits. It is absent when no card
  * waits, or when the text is empty after trim. Only a `done` turn counts, as in `openCards`. Retry shows only on an

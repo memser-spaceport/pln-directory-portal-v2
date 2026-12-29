@@ -254,6 +254,12 @@ Every flow that used the sign-in system before this change SHALL behave the same
 - **WHEN** the provider sends them back to LabOS with Privy's OAuth parameters in the address
 - **THEN** the sign-in completes and they are signed in, as before this change
 
+#### Scenario: A page that opens the sign-in on load waits for a Google or GitHub return
+
+- **GIVEN** a signed-out reader on a pitch invite link with `prefillEmail`, which opens the sign-in dialog on load
+- **WHEN** they choose Google or GitHub and the provider sends them back with `privy_oauth_*` in the address
+- **THEN** the page does not open the sign-in dialog again, the sign-in completes on the first try and they stay on the pitch (LAB-3315, as LAB-3308 on the digest)
+
 #### Scenario: Login link
 
 - **GIVEN** a visitor with no session who opens a one-time login link
@@ -347,3 +353,20 @@ No analytics event or person property SHALL carry a login link's `loginToken` or
 - **GIVEN** a browser whose stored analytics state still holds an invite URL with a `loginToken`
 - **WHEN** analytics sends any event
 - **THEN** the event carries that URL without `loginToken` or `prefillEmail`
+
+### Requirement: A request without a session writes no cookies
+
+When a request carries no `refreshToken`, the proxy SHALL expire only the session cookies the request carries, on LabOS's host and on the shared `COOKIE_DOMAIN`. A request that carries none of them SHALL get no `Set-Cookie`. Next counts any cookie write on a server action's response as a change and refreshes the page, so a signed-out visitor's every action refreshed it (LAB-3659).
+
+#### Scenario: Signed-out server action
+
+- **GIVEN** a signed-out visitor with no session cookies
+- **WHEN** the page calls a server action
+- **THEN** the response has no `Set-Cookie` and no `x-action-revalidated`
+- **AND** the page does not refresh
+
+#### Scenario: Leftover access token
+
+- **GIVEN** a browser that holds an `authToken` but no `refreshToken`
+- **WHEN** it requests a page
+- **THEN** the `authToken` is expired on LabOS's host and on the shared `COOKIE_DOMAIN`

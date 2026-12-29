@@ -1,89 +1,54 @@
+import clsx from 'clsx';
 import React from 'react';
+
+import { Tabs as SharedTabs } from '@/components/common/Tabs';
+
+import s from './tabs.module.scss';
 
 interface TabsProps {
   tabs: any[];
   activeTab: string;
   errorInfo?: any;
   onTabClick: (item: string) => void;
+  /** The tab list's accessible name. */
+  ariaLabel?: string;
 }
 
-const Tabs: React.FC<TabsProps> = ({ tabs, errorInfo = {}, activeTab, onTabClick }) => {
+/**
+ * The settings form's step tabs (member settings, manage members, manage teams). Since LAB-3481 they are the shared
+ * `common/Tabs` row, so the line slides to the selected step and moves at once with reduced motion. The look, the
+ * count and the red error state stay as they were. The arrow keys move focus; Enter, Space or a click selects.
+ */
+const Tabs: React.FC<TabsProps> = ({
+  tabs,
+  errorInfo = {},
+  activeTab,
+  onTabClick,
+  ariaLabel = 'Settings sections',
+}) => {
+  const activeHasError = errorInfo[activeTab] === true;
   return (
-    <div className="tabs">
-      <div className="tabs__list">
-        {tabs.map((tab, index) => (
-          <div
-            key={`${tab.name}-${index}`}
-            className={`tabs__tab ${tab.name === activeTab ? 'tabs__tab--active' : ''} ${errorInfo[tab.name] === true && tab.name === activeTab ? 'tabs__tab--error' : ''}`}
-            onClick={() => onTabClick(tab.name)}
-          >
-            <p
-              className={`tabs__tab__text ${tab.name === activeTab ? 'tabs__tab__text--active' : ''} ${errorInfo[tab.name] === true ? 'tabs__tab__text--error' : ''}`}
-            >
-              {tab.name}
-            </p>
-            {tab.count > 0 && (
-              <div className={`tabs__tab__count ${tab.name === activeTab ? 'tabs__tab__count--active' : ''}`}>
-                {tab.count}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-      <style jsx>{`
-        .tabs__list {
-          display: flex;
-          width: 100%;
-          justify-content: space-between;
-        }
-        .tabs__tab {
-          padding: 10px 20px;
-          cursor: pointer;
-          background: none;
-          border: none;
-          border-bottom: 2px solid transparent;
-          flex: 1;
-          transition: border-bottom 0.3s ease;
-          display: flex;
-          justify-content: center;
-          gap: 5px;
-        }
-        .tabs__tab--active {
-          border-bottom: 2px solid #156ff7;
-        }
-        .tabs__tab__text {
-          font-size: 14px;
-          font-weight: 400;
-          text-transform: uppercase;
-          color: #94a3b8;
-          text-align: center;
-        }
-        .tabs__tab__text--active {
-          font-weight: 700;
-          color: #156ff7;
-        }
-        .tabs__tab__count {
-          font-size: 11px;
-          width: 28px;
-          height: 15px;
-          background-color: #94a3b8;
-          border-radius: 4px;
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          color: white;
-        }
-        .tabs__tab__count--active {
-          background-color: #156ff7;
-        }
-        .tabs__tab--error {
-          border-bottom: 2px solid red;
-        }
-        .tabs__tab__text--error {
-          color: red;
-        }
-      `}</style>
-    </div>
+    <SharedTabs
+      ariaLabel={ariaLabel}
+      activateOnFocus={false}
+      value={activeTab}
+      onValueChange={onTabClick}
+      /* The old row called onTabClick on the selected step too (its analytics count the press). */
+      onReselect={onTabClick}
+      classes={{
+        root: s.root,
+        list: s.list,
+        tab: s.tab,
+        label: s.label,
+        badge: s.count,
+        indicator: clsx(s.indicator, activeHasError && s.indicatorError),
+      }}
+      tabs={tabs.map((tab) => ({
+        value: tab.name,
+        label: <span className={clsx(errorInfo[tab.name] === true && s.labelError)}>{tab.name}</span>,
+        badge: tab.count > 0 ? <>{tab.count}</> : undefined,
+      }))}
+    />
   );
 };
 

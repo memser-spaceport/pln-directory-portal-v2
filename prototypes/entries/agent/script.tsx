@@ -146,7 +146,8 @@ export const VIEWER_NOTES: Record<ViewerKey, string> = {
 /* ---------- Prompts ---------- */
 
 export type Topic = 'intro' | 'team' | 'profile' | 'forum' | 'news' | 'feedback';
-export type Prompt = { text: string; topic: Topic; primary?: boolean };
+/** `noTopic`: show the question alone, without its topic tag (job-board Candidates, 2026-12-22). */
+export type Prompt = { text: string; topic: Topic; primary?: boolean; noTopic?: boolean };
 
 export const FEEDBACK_PROMPT: Prompt = { text: 'Report a problem or an idea about this page', topic: 'feedback' };
 

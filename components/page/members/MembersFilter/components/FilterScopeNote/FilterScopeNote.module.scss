@@ -1,0 +1,13 @@
+.root {
+  margin: 0;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-neutral-xsubtle, rgba(27, 56, 96, 0.06));
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.collection {
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-weight: 600;
+}

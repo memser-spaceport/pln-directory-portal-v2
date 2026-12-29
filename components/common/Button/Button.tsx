@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { HTMLAttributes } from 'react';
+import { HTMLAttributes, Ref } from 'react';
 
 import s from './Button.module.scss';
 
@@ -13,20 +13,20 @@ export interface ButtonProps extends Omit<HTMLAttributes<HTMLButtonElement>, 'st
   underline?: boolean;
   disabled?: boolean;
   type?: 'button' | 'submit' | 'reset';
+  ref?: Ref<HTMLButtonElement>;
 }
 
-export function Button(props: ButtonProps) {
-  const {
-    size = 'm',
-    style = 'fill',
-    variant = 'primary',
-    underline = false,
-    children,
-    className,
-    type = 'button',
-    ...rest
-  } = props;
-
+/**
+ * The classes of a Button, for a real link that must look like one (LAB-3481: a View job that leaves the page is an
+ * `<a>`, so it keeps the browser's own new-tab, copy-link and modifier-click behavior).
+ */
+export function buttonClassName({
+  size = 'm',
+  style = 'fill',
+  variant = 'primary',
+  underline = false,
+  className,
+}: Pick<ButtonProps, 'size' | 'style' | 'variant' | 'underline' | 'className'>) {
   const styleClass = clsx({
     [s.fill]: style === 'fill',
     [s.border]: style === 'border',
@@ -57,10 +57,14 @@ export function Button(props: ButtonProps) {
     [s.underline]: underline && style === 'link',
   });
 
-  const rootClass = clsx(s.root, sizeClass, styleClass, variantClass, underlineClass, className);
+  return clsx(s.root, sizeClass, styleClass, variantClass, underlineClass, className);
+}
+
+export function Button(props: ButtonProps) {
+  const { size, style, variant, underline, children, className, type = 'button', ...rest } = props;
 
   return (
-    <button type={type} {...rest} className={rootClass}>
+    <button type={type} {...rest} className={buttonClassName({ size, style, variant, underline, className })}>
       {children}
     </button>
   );

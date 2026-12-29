@@ -44,7 +44,8 @@
   line-height: 24px;
   letter-spacing: -0.2px;
 
-  transition: all 0.2s ease;
+  // The border on hover; the focus ring shows at once (LAB-3650).
+  transition: border-color 150ms ease;
 
   &::placeholder {
     color: var(--foreground-neutral-tertiary, #98a2b3);
@@ -64,5 +65,9 @@
     opacity: 0.5;
     cursor: not-allowed;
     background: var(--background-neutral-subtle, #f0f3f9);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }

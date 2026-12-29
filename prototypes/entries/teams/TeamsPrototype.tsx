@@ -23,6 +23,7 @@ import { TeamCardView, type TeamUpdatesMode } from './TeamCardView';
 // Shared with the job board, which opens the same modal from the same chip.
 import { TeamNewsModal } from '../news-shared/TeamNewsModal';
 import s from './TeamsPrototype.module.scss';
+import { HiringCandidatesCard } from './HiringCandidatesCard';
 
 function decodeMulti(raw: string | null): string[] {
   if (!raw) return [];
@@ -179,6 +180,8 @@ export default function TeamsPrototype() {
       <div className={s.mobileFiltersGutter}>
         <TeamsMobileFiltersView filterCount={filterCount} />
       </div>
+
+      <HiringCandidatesCard />
 
       {/* All / Following tabs (shared Tabs component), left-aligned under the header. */}
       <div className={s.tabsRow}>

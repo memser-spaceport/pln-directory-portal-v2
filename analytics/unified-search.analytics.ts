@@ -9,8 +9,6 @@ export type AiQueryEntryPoint = 'header-dialog' | 'ai-search-page' | 'home';
 /** `agent-handoff` (LAB-3429): a question the LabOS agent handed over to AI agent chat, asked again there. */
 export type AiQuerySubmitType = 'user-input' | 'prompt' | 'followup' | 'regenerate' | 'agent-handoff';
 
-const AI_QUERY_MAX_LENGTH = 500;
-
 /** The page URL without its query string and fragment, which can hold tokens or tracking ids. */
 function withoutQuery(link: string) {
   try {
@@ -73,11 +71,12 @@ export const useUnifiedSearchAnalytics = () => {
 
   /** The member-side ask: one event per accepted AI search submit, sent before the answer arrives. */
   function onAiQuerySubmitted(query: string, entryPoint: AiQueryEntryPoint, submitType: AiQuerySubmitType) {
-    const searchValue = query.trim().slice(0, AI_QUERY_MAX_LENGTH);
-    if (!searchValue) {
+    const queryLength = query.trim().length;
+    if (!queryLength) {
       return;
     }
-    captureEvent(UNIFIED_SEARCH_ANALYTICS_EVENTS.AI_QUERY_SUBMITTED, { searchValue, entryPoint, submitType });
+    // Length only, never the text: see the rule in intro-requests.analytics.ts.
+    captureEvent(UNIFIED_SEARCH_ANALYTICS_EVENTS.AI_QUERY_SUBMITTED, { queryLength, entryPoint, submitType });
   }
 
   /** One event per full search whose text looks like an email. It never carries the search text. */

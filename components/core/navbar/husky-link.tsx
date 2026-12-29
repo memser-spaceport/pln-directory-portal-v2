@@ -47,6 +47,12 @@ const HuskyLink = () => {
           z-index: 100;
         }
 
+        @media (prefers-reduced-motion: reduce) {
+          .chat-box {
+            animation: none;
+          }
+        }
+
         .chat-box:after {
           content: '';
           position: absolute;

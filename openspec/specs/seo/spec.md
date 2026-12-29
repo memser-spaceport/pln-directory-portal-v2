@@ -86,14 +86,23 @@ A member profile with no photo and no bio text SHALL have `robots` `noindex, fol
 
 ### Requirement: The old host's addresses have their own sitemap during the domain move
 
-`directory.plnetwork.io` answers every path with a 301 to the same path on `os.pl.xyz` (a Cloudflare rule). Until Search Console shows the move complete, production (`APPLICATION_BASE_URL` `https://os.pl.xyz`) SHALL serve `/sitemaps/legacy-directory-plnetwork.xml`: every address the section sitemaps list, the root `/` and the old homepage `/home`, on the old host, each once and with no `lastmod`. It is submitted in Search Console by hand; Google accepts it because one account has verified both hosts. `/sitemap.xml` and robots.txt SHALL NOT name it. Every other deployment SHALL answer it with 404, since its entity ids are not the old host's. It SHALL NOT be answered with session cookie headers.
+`directory.plnetwork.io` answers every path with a 301 to the same path on `os.pl.xyz` (a Cloudflare rule). Until Search Console shows the move complete, production (`APPLICATION_BASE_URL` `https://os.pl.xyz`) SHALL serve `/sitemaps/legacy-directory-plnetwork.xml`: every address the section sitemaps list for a page created before the move (2026-10-19T00:00:00Z), the root `/` and the old homepage `/home`, on the old host, each once and with no `lastmod`. It is submitted in Search Console by hand; Google accepts it because one account has verified both hosts. `/sitemap.xml` and robots.txt SHALL NOT name it. Every other deployment SHALL answer it with 404, since its entity ids are not the old host's. It SHALL NOT be answered with session cookie headers.
+
+A page created on or after the move never had an old address, so the file SHALL NOT list it (LAB-3801). The creation time of a team, member, project or job is read from its uid (a cuid v1 holds it); a page whose uid gives no time, or a time in the future, SHALL stay listed. The browse indexes (`/teams/browse`, `/members/browse`, `/projects/browse`, every `?page=`), first released on 2026-11-03, SHALL NOT be listed. `/sitemap.xml` and the section sitemaps SHALL list all these pages as before.
 
 #### Scenario: Crawler reads the old host's sitemap on production
 
-- **GIVEN** the team sitemap lists `https://os.pl.xyz/teams/T`
+- **GIVEN** the team sitemap lists `https://os.pl.xyz/teams/T`, and T was created before 2026-10-19
 - **WHEN** a crawler requests `https://os.pl.xyz/sitemaps/legacy-directory-plnetwork.xml`
 - **THEN** it lists `https://directory.plnetwork.io/teams/T`, `https://directory.plnetwork.io/` and `https://directory.plnetwork.io/home`
 - **AND** it lists no `os.pl.xyz` address and no `lastmod`
+
+#### Scenario: Job created after the move
+
+- **GIVEN** a job created on 2026-10-19 or later
+- **WHEN** a crawler requests the old host's sitemap and the jobs sitemap
+- **THEN** the old host's sitemap does not list the job
+- **AND** the jobs sitemap lists it on `os.pl.xyz`
 
 #### Scenario: Feature env
 

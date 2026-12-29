@@ -43,6 +43,10 @@
   [data-popup-open] > & {
     transform: rotate(180deg);
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 .positioner {
@@ -57,15 +61,29 @@
   overflow: hidden;
   min-width: 160px;
 
+  // Grows from the trigger and fades; Base UI keeps it mounted until the exit has run (LAB-3650).
   transform-origin: top right;
   transition:
-    transform 150ms,
-    opacity 150ms;
+    transform 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 150ms cubic-bezier(0.23, 1, 0.32, 1);
 
   &[data-starting-style],
   &[data-ending-style] {
     opacity: 0;
-    transform: scale(0.9);
+    transform: scale(0.95);
+  }
+
+  &[data-ending-style] {
+    transition-duration: 120ms;
+  }
+
+  // Opened from the keyboard or dismissed (Esc, a press outside): no motion.
+  &[data-instant] {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 

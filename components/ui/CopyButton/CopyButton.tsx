@@ -2,8 +2,9 @@
 
 import type { ReactNode } from 'react';
 
+import { TextSwap } from '@/components/common/TextSwap';
 import { CopyStatus } from '@/components/ui/CopyStatus';
-import { copyStateLabel, useCopyToClipboard } from '@/hooks/useCopyToClipboard';
+import { COPY_FAILED_LABEL, copyStateLabel, useCopyToClipboard } from '@/hooks/useCopyToClipboard';
 
 import s from './CopyButton.module.scss';
 
@@ -53,7 +54,13 @@ const CheckIcon = () => (
   </svg>
 );
 
-/** The shared copy control (LAB-3480): the button itself shows the copied or failed state for 2 s. */
+/** The order of the label swap: copied and failed come after the label, so they slide up, and the label slides back down. */
+const SWAP_INDEX = { idle: 0, copied: 1, failed: 2 } as const;
+
+/**
+ * The shared copy control (LAB-3480): the button itself shows the copied or failed state for 2 s. With a label, the
+ * label, the copied label and "Copy failed" share one cell (`TextSwap`, LAB-3481), so the button keeps its width.
+ */
 export function CopyButton({ text, label, copiedLabel = 'Copied', icon, className, onCopy }: Props) {
   const { state, copy } = useCopyToClipboard();
   const shownIcon = icon === undefined ? <CopyIcon /> : icon;
@@ -76,7 +83,7 @@ export function CopyButton({ text, label, copiedLabel = 'Copied', icon, classNam
         disabled={!text}
       >
         {shownIcon !== null && (state === 'copied' ? <CheckIcon /> : shownIcon)}
-        {label && <span>{name}</span>}
+        {label && <TextSwap labels={[label, copiedLabel, COPY_FAILED_LABEL]} active={SWAP_INDEX[state]} />}
       </button>
       <CopyStatus state={state} label={name} />
     </>

@@ -51,14 +51,31 @@ it.each([
 });
 
 it.each([
-  ['List | Calendar | Map', page, '.viewBtn', '.viewBtnActive'],
-  ['Week | Month', calendar, '.mode', '.modeActive'],
+  // LAB-3648: the view switch's white and shadow are its sliding pill's (PillSwitch); the active tab keeps its colour.
+  ['List | Calendar | Map', page, '.viewBtn', '.viewPill'],
+  // LAB-3660: Week | Month's too.
+  ['Week | Month', calendar, '.mode', '.modePill'],
 ])('%s: the active tab is white with a shadow, and focus shows', (_name, sheet, tab, active) => {
   expect(rules(sheet, active)).toContain('background: var(--background-base-white, #ffffff);');
   expect(rules(sheet, active)).toContain('box-shadow: var(--shadow-sm,');
   expect(rules(sheet, `${tab}:focus-visible`)).toContain(
     'outline: 2px solid var(--foreground-brand-primary, #1b4dff);',
   );
+});
+
+it.each([
+  ['LAB-3648', page, '.viewBtnActive'],
+  ['LAB-3660', calendar, '.modeActive'],
+])("%s: the switch's active tab keeps its dark label and paints no white of its own", (_ticket, sheet, active) => {
+  expect(rules(sheet, active)).toContain('color: var(--foreground-neutral-primary, #0a0c11);');
+  expect(rules(sheet, active)).not.toMatch(/background|box-shadow/);
+});
+
+// LAB-3660: the month pill reuses the toolbar's year pill, whose 8px bottom margin lifted it 4px above Today and the
+// arrows. This only proves the calendar's override is in the compiled sheet with three classes; whether it wins, and
+// that the row shares one centre line, is checked in the browser.
+it("LAB-3660: the calendar's month pill drops the year pill's bottom margin", () => {
+  expect(rules(calendar, '.nav .monthTrigger.monthTrigger')).toContain('margin-bottom: 0;');
 });
 
 it('keeps the pill in the flow of its line, so the time wraps beside it', () => {

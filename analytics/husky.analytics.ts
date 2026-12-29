@@ -49,6 +49,7 @@ export const useHuskyAnalytics = () => {
     husky_duplicate_thread_status: 'husky_duplicate_thread_status',
   };
 
+  // Free text (prompts, questions, answers) is never sent: send lengths only, per the rule in intro-requests.analytics.ts.
   const captureEvent = (eventName: string, eventParams = {}) => {
     try {
       if (postHogProps?.capture) {
@@ -87,44 +88,60 @@ export const useHuskyAnalytics = () => {
     captureEvent(events.husky_action_card_clicked, { ...action });
   }
 
-  function trackSharedBlog(blogId: string, mode: string, question: string) {
-    captureEvent(events.husky_open_shared_blog, { blogId, mode, question });
+  function trackSharedBlog(blogId: string, mode: string, question?: string) {
+    captureEvent(events.husky_open_shared_blog, { blogId, mode, questionLength: question?.length ?? 0 });
   }
 
-  function trackFollowupQuestionClick(mode: string, question: string, blogId?: string | null) {
-    captureEvent(events.husky_followup_ques_clicked, { ...(blogId && { blogId }), question, mode });
+  function trackFollowupQuestionClick(mode: string, question?: string, blogId?: string | null) {
+    captureEvent(events.husky_followup_ques_clicked, {
+      ...(blogId && { blogId }),
+      questionLength: question?.length ?? 0,
+      mode,
+    });
   }
 
   function trackCopyUrl(blogId: string) {
     captureEvent(events.husky_blog_url_copied, { blogId });
   }
 
-  function trackFeedbackClick(question: string, answer: string) {
-    captureEvent(events.husky_user_feedback_clicked, { question, answer });
+  function trackFeedbackClick(question?: string, answer?: string) {
+    captureEvent(events.husky_user_feedback_clicked, {
+      questionLength: question?.length ?? 0,
+      answerLength: answer?.length ?? 0,
+    });
   }
 
-  function trackFeedbackStatus(status: string, rating: string, question: string) {
-    captureEvent(events.husky_user_feedback_status, { feedbackStatus: status, rating, question });
+  function trackFeedbackStatus(status: string, rating: string, question?: string) {
+    captureEvent(events.husky_user_feedback_status, {
+      feedbackStatus: status,
+      rating,
+      questionLength: question?.length ?? 0,
+    });
   }
 
-  function trackAiResponse(status: string, mode: string, isBlog: boolean, question: string) {
-    captureEvent(events.husky_ai_response, { huskyResponse: status, mode, isBlog, question });
+  function trackAiResponse(status: string, mode: string, isBlog: boolean, question?: string) {
+    captureEvent(events.husky_ai_response, {
+      huskyResponse: status,
+      mode,
+      isBlog,
+      questionLength: question?.length ?? 0,
+    });
   }
 
   function trackRegenerate() {
     captureEvent(events.husky_user_regenerate_clicked);
   }
 
-  function trackQuestionEdit(question: string) {
-    captureEvent(events.husky_user_ques_edit_clicked, { question });
+  function trackQuestionEdit(question?: string) {
+    captureEvent(events.husky_user_ques_edit_clicked, { questionLength: question?.length ?? 0 });
   }
 
-  function trackAnswerCopy(answer: string) {
-    captureEvent(events.husky_user_answer_copy_clicked, { answer });
+  function trackAnswerCopy(answer?: string) {
+    captureEvent(events.husky_user_answer_copy_clicked, { answerLength: answer?.length ?? 0 });
   }
 
-  function trackUserPrompt(query: string) {
-    captureEvent(events.husky_user_prompt, { query });
+  function trackUserPrompt(query?: string) {
+    captureEvent(events.husky_user_prompt, { queryLength: query?.length ?? 0 });
   }
 
   function trackSourceChange(sourceSelected: string) {
@@ -147,8 +164,8 @@ export const useHuskyAnalytics = () => {
     captureEvent(events.husky_exploration_prompt_clicked, { prompt, from });
   }
 
-  function trackHuskyHomeSearch(prompt: string, from: string) {
-    captureEvent(events.husky_home_search_clicked, { prompt, from });
+  function trackHuskyHomeSearch(prompt: string | undefined, from: string) {
+    captureEvent(events.husky_home_search_clicked, { promptLength: prompt?.length ?? 0, from });
   }
 
   function trackLoginFromHuskyChat(from: string) {
@@ -159,12 +176,12 @@ export const useHuskyAnalytics = () => {
     captureEvent(events.husky_chat_info_strip_signup_clicked, { from });
   }
 
-  function trackHuskyChatStopBtnClicked(question: string) {
-    captureEvent(events.husky_chat_stop_response_clicked, { question });
+  function trackHuskyChatStopBtnClicked(question?: string) {
+    captureEvent(events.husky_chat_stop_response_clicked, { questionLength: question?.length ?? 0 });
   }
 
-  function trackDisoverHuskyChatStopBtnClicked(question: string) {
-    captureEvent(events.husky_discover_questions_stop_response_clicked, { question });
+  function trackDisoverHuskyChatStopBtnClicked(question?: string) {
+    captureEvent(events.husky_discover_questions_stop_response_clicked, { questionLength: question?.length ?? 0 });
   }
 
   function trackPageClicked() {

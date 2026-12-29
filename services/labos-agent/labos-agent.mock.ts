@@ -41,6 +41,10 @@ import { recordMockTurn } from './labos-agent.history.mock';
  * - A `memberUid`, `teamUid` or `jobUid` that starts with `missing`: C1 gets a 404 `MEMBER_NOT_FOUND`,
  *   `TEAM_NOT_FOUND` or `JOB_NOT_FOUND` before the stream.
  *
+ * Candidate context (LAB-3783):
+ * - Plain text about the person's CV or a draft message, with no sources. "link" adds a Markdown link and an image.
+ * - A `memberUid` that starts with `missing`: C1 gets a 404 `CANDIDATE_NOT_FOUND` before the stream.
+ *
  * @mentions (S6, contract 10.2 to 10.4):
  * - C4 searches a fixed list of mock members, teams and news (`MOCK_MENTIONS`). No real member data.
  * - The query "unavailable" gives a 503, so the picker shows its error text.
@@ -182,6 +186,9 @@ function missingPageError(request: LabosAgentChatRequest): LabosAgentError | nul
   if (c?.page === 'job' && c.jobUid?.startsWith('missing')) {
     return new LabosAgentError(404, 'JOB_NOT_FOUND', 'The job opening was not found.');
   }
+  if (c?.page === 'candidate' && c.memberUid.startsWith('missing')) {
+    return new LabosAgentError(404, 'CANDIDATE_NOT_FOUND', 'Candidate not found');
+  }
   return null;
 }
 
@@ -260,8 +267,33 @@ const mentionWords = (request: LabosAgentChatRequest): string =>
     .map((m, i) => `${i + 1}. ${m.type === 'page' ? `the ${m.page} page` : `${m.type} ${m.uid}`}`)
     .join('\n');
 
+/** LAB-3783: the mock answer about a candidate. No sources, actions or drafts, as the backend sends it. */
+function candidateBody(request: LabosAgentChatRequest): LabosAgentChatResponse {
+  const q = request.message.toLowerCase();
+  const isDraft = /draft|shorter/.test(q);
+  const content = isDraft
+    ? 'Here’s a short first message.\n\nHi, I lead hiring at Mock Labs. I saw your profile and I’d like to tell you about what we’re building. Would you have 20 minutes for a call next week?'
+    : 'This is a mock answer about the CV.\n\n- **Mock skill one**\n- Mock skill two';
+  return {
+    steps: ['Reading the profile', 'Writing the answer'],
+    content: /link/.test(q)
+      ? `${content}\n\n[Mock site](https://example.com/mock) ![pixel](https://example.com/mock.png)`
+      : content,
+    sources: [],
+    sourceRefs: [],
+    followUpQuestions: isDraft ? ['Make it shorter'] : ['What should I ask on a first call?', 'Draft a message'],
+    actions: [],
+    proposals: [],
+    drafts: [],
+    toolCount: 0,
+    usedWebSearch: false,
+    sourceCount: 0,
+  };
+}
+
 export function mockChatBody(request: LabosAgentChatRequest): LabosAgentChatResponse {
   if (request.context?.page === 'intro') return introBody(request);
+  if (request.context?.page === 'candidate') return candidateBody(request);
   const q = request.message.toLowerCase();
   const onStory = request.context?.page === 'news-story';
   const pageRead = request.context ? PAGE_READS[request.context.page] : undefined;

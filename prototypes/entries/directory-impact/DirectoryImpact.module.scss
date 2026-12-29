@@ -273,21 +273,8 @@
   }
 }
 
-/* Desktop and up (production's 1200 line; user asked for laptops too,
-   2026-12-09, tried two across on laptops and kept four): four collections go
-   four across, one row. Too narrow for three people side by side, so they
-   stack into a short list — avatar, name, sub line per row. A's two cards
-   don't get this class and stay two across. */
-.collectionsFour {
-  @include media.desktop {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-
-    .people {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 12px;
-    }
-  }
-}
+/* Collections sit two across from 1024 up, in a 2×2 grid (user, 2026-12-10;
+   four across on one row was tried 2026-12-09 and replaced). */
 
 /* A narrow card (four across on a laptop) can't hold the heading and See all
    on one glass line: they stack, and the cover grows to keep shapes showing
@@ -588,8 +575,8 @@
 }
 
 /* A chosen pill: what the group is made of, on the white card ground but
-   with no cover. Head: heading left, totals as figures right. Body: one
-   column per breakdown, each a short ranked list with a share bar. */
+   with no cover. Heading left, totals as figures right. The ranked
+   breakdown lists were removed (review, 2026-12-10). */
 .summary {
   display: flex;
   flex-direction: column;
@@ -684,135 +671,6 @@
   }
 }
 
-.summaryGroups {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
-
-  @include media.tablet-portrait {
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 20px 40px;
-  }
-}
-
-.summaryGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-
-.summaryLabel {
-  margin: 0;
-  color: var(--foreground-neutral-secondary, #455468);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
-}
-
-.summaryList {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* Name and count on one line, the share bar under both. */
-.summaryRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 12px;
-  row-gap: 4px;
-}
-
-/* Phones: one full-width row under the figures that opens the lists. */
-.summaryToggle {
-  display: none;
-
-  @include media.mobile-only {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    margin: 0;
-    padding: 12px 0 0;
-    border: 0;
-    border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
-    background: none;
-    color: var(--foreground-neutral-primary, #0a0c11);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 20px;
-    cursor: pointer;
-  }
-}
-
-.summaryChevron {
-  color: var(--foreground-neutral-tertiary, #8897ae);
-  transition: transform 0.15s ease;
-}
-
-.summaryChevronOpen {
-  transform: rotate(180deg);
-}
-
-@include media.mobile-only {
-  .summaryGroups.summaryGroups {
-    padding-top: 0;
-    border-top: 0;
-  }
-
-  .summaryGroupsClosed.summaryGroupsClosed {
-    display: none;
-  }
-}
-
-.summaryName {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  color: var(--foreground-neutral-primary, #0a0c11);
-  font-size: 14px;
-  line-height: 20px;
-}
-
-.summaryText {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.summaryCount {
-  color: var(--foreground-neutral-secondary, #455468);
-  font-size: 14px;
-  line-height: 20px;
-  font-variant-numeric: tabular-nums;
-}
-
-.summaryBar {
-  grid-column: 1 / -1;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--transparent-dark-6, rgba(14, 15, 17, 0.06));
-
-  > span {
-    display: block;
-    height: 100%;
-    border-radius: 2px;
-    // Solid brand blue: at partial opacity over the grey track it read as
-    // lavender (user, 2026-12-09: "blue instead of purple").
-    background: var(--foreground-brand-primary, #1b4dff);
-  }
-}
-
 .sectionCount {
   color: var(--foreground-neutral-tertiary, #8897ae);
   font-weight: 400;
@@ -870,15 +728,6 @@
   font-size: 16px;
   font-weight: 600;
   line-height: 24px;
-}
-
-/* ── Filter rail ─────────────────────────────────────────────────── */
-
-.filterCount {
-  margin-left: auto;
-  color: var(--foreground-neutral-tertiary, #8897ae);
-  font-size: 12px;
-  line-height: 18px;
 }
 
 /* ── Cards: the fact line ────────────────────────────────────────── */
@@ -962,6 +811,9 @@
    Softened to match, so the toolbar's two controls are one family. */
 .search.search {
   border-radius: 8px;
+  // Wide enough for "Search by Member Name, Team, or Project" whole (user,
+  // 2026-12-09: "don't crop this"); the toolbar still shrinks it on narrow screens.
+  max-width: 400px;
 }
 
 /* ── Why follow ── */
@@ -1066,4 +918,54 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* ---------- Figures that act (Anuj's review, 2026-12-11) ---------- */
+
+/* "N teams" opens the Teams page on those teams; office hours toggles the rail's filter.
+   The press is the whole figure; its label is brand ink so it reads as a control at rest. */
+.summaryPress {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover .summaryStatAction {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+}
+
+.summaryStatAction.summaryStatAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--foreground-brand-primary, #1b4dff);
+
+  svg {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+  }
+}
+
+.summaryFigureOn {
+  color: var(--foreground-brand-primary, #1b4dff);
+}
+
+/* The arriving scope's Filter row sits where the pills start. */
+.linkedScope {
+  margin-bottom: 16px;
 }

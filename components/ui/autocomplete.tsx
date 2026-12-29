@@ -202,7 +202,7 @@ export const Autocomplete = (props: Readonly<AutocompleteProps>) => {
             gap: 8px;
           }
 
-          .autocomplete__optns__lst ::-webkit-scrollbar {
+          .autocomplete__optns__lst::-webkit-scrollbar {
             width: 4px;
             border-radius: 5px;
           }

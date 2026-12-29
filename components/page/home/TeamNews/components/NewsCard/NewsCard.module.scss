@@ -106,7 +106,10 @@
     margin: 0;
   }
 
+  // The news page's front page (LAB-3607): a row's third story takes the row's width from 640 to 959px, with its image
+  // at the card's full width, as in the prototype.
   .cardStretch & {
+    max-width: none;
     margin-top: auto;
   }
 
@@ -449,4 +452,108 @@
   //line-height: 18px; /* 150% */
   letter-spacing: -0.2px;
   font-variant-numeric: tabular-nums;
+}
+
+// The news page's front page (LAB-3607), ported from the prototype's "Front page" layout (homepage, `?view=news`).
+// Kept at the end of the file: these override `.cardStretch` and `.cardMedia` at the same specificity.
+
+// The band's lead story. From 640px the text column sits beside the image, which takes the column's height; below
+// 640px the text column lets its children flow into the card and the meta line goes under the image, as on the plain
+// card.
+.cardLead {
+  .cardMedia {
+    margin-top: 0;
+  }
+
+  @include tablet-portrait {
+    flex-direction: row;
+    gap: 24px;
+
+    .headline {
+      font-size: 24px;
+      line-height: 32px;
+      letter-spacing: -0.6px;
+      -webkit-line-clamp: 3;
+    }
+
+    .summary {
+      -webkit-line-clamp: 4;
+      overflow: hidden;
+    }
+
+    .cardMedia {
+      flex: 1.2 1 0;
+      min-width: 0;
+      max-width: none;
+
+      > * {
+        aspect-ratio: auto;
+        height: 100%;
+        min-height: 240px;
+        margin-top: 0;
+      }
+    }
+  }
+}
+
+.leadText {
+  display: contents;
+
+  > :last-child {
+    order: 1;
+  }
+
+  @include tablet-portrait {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+
+    > :last-child {
+      order: 0;
+    }
+  }
+}
+
+// A story in the band's side column: no box of its own (the column is the box and draws the dividers), the compact
+// headline, brand blue on hover, and a focus ring inside the column.
+.cardBrief {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 0;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+
+  .head {
+    gap: 8px;
+  }
+
+  .headline {
+    font-size: 16px;
+    line-height: 22px;
+    letter-spacing: -0.3px;
+    transition: color 0.15s;
+  }
+
+  &:hover .headline {
+    color: var(--foreground-brand-primary, #1b4dff);
+  }
+
+  .summary {
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+
+  .metaLine {
+    gap: 8px;
+  }
+
+  &:focus-visible {
+    border-radius: 8px;
+    box-shadow: 0 0 0 2px var(--foreground-brand-primary, #1b4dff);
+  }
 }

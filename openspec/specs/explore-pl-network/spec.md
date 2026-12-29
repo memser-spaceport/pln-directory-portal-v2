@@ -1,7 +1,7 @@
 # explore-pl-network Specification
 
 > Seeded on 2026-10-23 (LAB-2968) for the top bar's section links only; correct me.
-> The rest of the page (statement, figures, portfolio map, logo wall) is not specified here yet.
+> This specification covers the top bar and the portfolio view switch.
 
 ## Purpose
 
@@ -64,3 +64,14 @@ A click on a section link SHALL send `explore-pl-network-section-link-clicked` w
 
 - **WHEN** a visitor on a desktop screen clicks "Portfolio"
 - **THEN** `explore-pl-network-section-link-clicked` is sent with `section: portfolio` and `source: header`
+
+### Requirement: Portfolio view switch
+
+The Map and List views SHALL use one `PillSwitch` (LAB-3481). The switch SHALL keep keyboard focus when the view changes. The pill SHALL slide to the selected view. With reduced motion on, the pill SHALL move at once.
+
+#### Scenario: Change the portfolio view
+
+- **GIVEN** Map is selected and List has keyboard focus
+- **WHEN** the visitor presses Enter
+- **THEN** the List view appears and List keeps focus
+- **AND** a second press does not send a view change event

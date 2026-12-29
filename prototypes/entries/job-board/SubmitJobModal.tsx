@@ -342,7 +342,7 @@ export function SubmitJobModal({ open, onClose, teams, initialTeamUid, onSubmit,
           <div className={dealModalStyles.header}>
             <div className={dealModalStyles.headerText}>
               <div className={ideaModalStyles.titleRow}>
-                <h2 className={dealModalStyles.title}>Submit a job</h2>
+                <h2 className={dealModalStyles.title}>Submit a role</h2>
                 <DraftSaveStatus status={saveStatus} />
               </div>
               {/* The two things the form cannot show: under whose name it goes

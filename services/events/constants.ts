@@ -28,4 +28,18 @@ export enum EventsQueryKeys {
   EVENT_FOR_EDIT = 'EVENT_FOR_EDIT',
   /** Venue suggestions for the submit form: `[EVENT_PLACES, query]`. */
   EVENT_PLACES = 'EVENT_PLACES',
+  /** Host and co-host name suggestions for the submit form (LAB-3655): `[EVENT_HOSTS, query]`. */
+  EVENT_HOSTS = 'EVENT_HOSTS',
+  /** The All Events "Event contributors" tiles (LAB-3646): `[CONTRIBUTORS_SUMMARY]`, the same for everyone. */
+  CONTRIBUTORS_SUMMARY = 'CONTRIBUTORS_SUMMARY',
+  /** The signed-in member's calendars and follows (LAB-3663): `[MY_EVENT_CALENDARS, viewerUid]`. */
+  MY_EVENT_CALENDARS = 'MY_EVENT_CALENDARS',
+  /** One calendar, as the viewer may see it (LAB-3663): `[EVENT_CALENDAR, calendarUid, viewerUid]`. */
+  EVENT_CALENDAR = 'EVENT_CALENDAR',
+  /** Every city and host of a visible event, for the calendar modal's search (LAB-3713): `[EVENT_FACETS]`, the same for everyone. */
+  EVENT_FACETS = 'EVENT_FACETS',
+  /** The calendar notifications switch, read by the browser only when the server could not (LAB-3751). */
+  CALENDAR_NOTIFICATIONS = 'CALENDAR_NOTIFICATIONS',
+  /** The mutation key of every calendar write (create, edit, delete, follow, unfollow): "mine" holds while one runs. */
+  EVENT_CALENDAR_WRITE = 'EVENT_CALENDAR_WRITE',
 }

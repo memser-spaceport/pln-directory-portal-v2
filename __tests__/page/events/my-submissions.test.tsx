@@ -240,8 +240,17 @@ describe('the Upcoming / Past switch', () => {
 
   it('shows past events on "Past"', () => {
     renderPage();
-    fireEvent.click(screen.getByRole('button', { name: 'Past' }));
-    expect(screen.getByRole('button', { name: 'Past' })).toHaveAttribute('aria-pressed', 'true');
+    const switchGroup = screen.getByRole('group', { name: 'Events to show' });
+    const upcoming = within(switchGroup).getByRole('button', { name: 'Upcoming', pressed: true });
+    const past = within(switchGroup).getByRole('button', { name: 'Past', pressed: false });
+    expect(upcoming.querySelector('[aria-hidden="true"]')).toBeInTheDocument();
+
+    fireEvent.click(past);
+
+    expect(past).toHaveAttribute('aria-pressed', 'true');
+    expect(upcoming).toHaveAttribute('aria-pressed', 'false');
+    expect(past.querySelector('[aria-hidden="true"]')).toBeInTheDocument();
+    expect(switchGroup.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1);
     expect(names()).toEqual(['Last Month']);
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('OCT 2026');
   });

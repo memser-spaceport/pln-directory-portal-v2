@@ -108,6 +108,9 @@
 }
 
 .optionActive {
-  background: var(--background-neutral-subtle, #f1f5f9);
   color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.periodPill {
+  background: var(--background-neutral-subtle, #f1f5f9);
 }

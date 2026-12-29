@@ -75,15 +75,15 @@ interface ExperienceImportPanelProps {
    * up waiting", which is the number that says whether the parse is too slow.
    */
   onCancelRead?: () => void;
+  /** "Try again" (`failed`) or "Try another file" (`nothing-found`) was pressed on a dead end. */
+  onLeaveDeadEnd?: (reason: 'failed' | 'nothing-found') => void;
   /** A file the host already collected — see `ResumeDropzone.externalFile`. */
   initialFile?: File | null;
   /**
    * What the person is told before handing over a document.
    *
-   * A prop because the honest sentence is not the same on every surface. The job
-   * board sharpens it to the promise its own reader is wondering about — "it
-   * isn't sent with your applications" — because there the file could plausibly
-   * be forwarded to a hiring team and nowhere else can it.
+   * A prop because the honest sentence is not the same on every surface. Every
+   * mount passes `cvUploadNote`, which says who can open the file.
    *
    * **The default used to say "The file itself is not kept", and that is false.**
    * `member-cv-imports.service` uploads the document to S3 and keeps the bucket
@@ -176,8 +176,9 @@ export function ExperienceImportPanel({
   onParsed,
   onAddManually,
   onCancelRead,
+  onLeaveDeadEnd,
   initialFile,
-  privacyNote = 'We read the file to fill in your profile. It is never shown on your profile or sent to anyone.',
+  privacyNote = 'We read the file to fill in your profile. The teams you apply to can open it.',
 }: ExperienceImportPanelProps) {
   const [file, setFile] = useState<File | null>(null);
   const [status, setStatus] = useState<Status>('idle');
@@ -350,7 +351,14 @@ export function ExperienceImportPanel({
               : 'Try a different file, or add your experience by hand — it’s five fields.'}
           </p>
           <div className={p.deadEndActions}>
-            <button type="button" className={e.connectButton} onClick={reset}>
+            <button
+              type="button"
+              className={e.connectButton}
+              onClick={() => {
+                onLeaveDeadEnd?.(status);
+                reset();
+              }}
+            >
               <span className={p.doorLabel}>{status === 'failed' ? 'Try again' : 'Try another file'}</span>
             </button>
             <button type="button" className={p.quietButton} onClick={onAddManually}>

@@ -23,9 +23,15 @@ import SelectedFocusAreas from '@/components/core/selected-focus-area';
 import TeamIrlContributions from '@/components/page/team-details/team-irl-contributions';
 import { TeamProfileEvents } from '@/components/page/team-details/TeamEventsSection';
 import { getTeamEventsPublic, type TeamEvents } from '@/services/events/profile-events.service';
+import {
+  startTeamSuggestions,
+  type SuggestedItem,
+  type SuggestionsRead,
+} from '@/services/profile-suggestions/profile-suggestions.service';
 import { SHOW_EVENT_DRAWER } from '@/utils/event-drawer';
 import { BackButton } from '@/components/ui/BackButton';
 import React from 'react';
+import clsx from 'clsx';
 import { TeamInvestorDetails } from '@/components/page/team-details/TeamInvestorDetails';
 import { TeamMembershipSource, TeamCommunitiesSection } from '@/components/page/team-details/TeamsTagsListSection';
 import { isAdminUser } from '@/utils/user/isAdminUser';
@@ -91,6 +97,7 @@ async function Page(props: {
     followers,
     openRoles,
     teamEvents,
+    suggestedTeams = [],
   } = await getPageData(teamId);
 
   if (redirectTeamUid) {
@@ -213,7 +220,8 @@ async function Page(props: {
     </UnsavedEditsPageGuard>
   );
 
-  if (showNewsRail) {
+  // Suggestions open the rail on their own; `TeamNewsRail` then draws only their card.
+  if (showNewsRail || suggestedTeams.length > 0) {
     const railData: ITeamNewsByTeamResponse = teamNews ?? {
       teamUid: teamId,
       teamName: team.name ?? 'This team',
@@ -224,7 +232,7 @@ async function Page(props: {
     };
 
     return (
-      <div className={layoutStyles.layout}>
+      <div className={clsx(layoutStyles.layout, suggestedTeams.length > 0 && layoutStyles.withSuggestions)}>
         <div className={`${styles?.teamDetail} ${layoutStyles.mainCol}`}>{teamDetailContent}</div>
         <TeamNewsRail
           teamUid={teamId}
@@ -235,6 +243,7 @@ async function Page(props: {
           teamStatus={team.status}
           memberUid={userInfo?.uid}
           openPostOnLoad={openPostOnLoad}
+          suggestedTeams={suggestedTeams}
         />
       </div>
     );
@@ -282,6 +291,7 @@ async function getPageData(teamId: string) {
   let followers: ITeamFollowersResponse | null = null;
   let openRoles: IJobTeamGroup | null = null;
   let teamEvents: TeamEvents | null = null;
+  let suggestions: SuggestionsRead | undefined;
 
   try {
     if (AIRTABLE_REGEX.test(teamId)) {
@@ -293,6 +303,9 @@ async function getPageData(teamId: string) {
       const redirectTeamUid = teamUidResponse[0]?.uid;
       return { redirectTeamUid, team, members, hasProjectsEditAccess, teamProjectList, userInfo };
     }
+
+    // "Teams you might like" (LAB-3731), without a token. Read beside everything below and taken last.
+    suggestions = startTeamSuggestions(teamId);
 
     const [
       teamResponse,
@@ -411,6 +424,8 @@ async function getPageData(teamId: string) {
     if (hasProjectsEditAccess) {
       team.logoUid = team.logoUid;
     }
+    // Only the wait beyond the reads above is limited; an empty list on any failure, never a throw.
+    const suggestedTeams = await suggestions.take();
     return {
       team,
       members,
@@ -424,12 +439,16 @@ async function getPageData(teamId: string) {
       followers,
       openRoles,
       teamEvents,
+      suggestedTeams,
     };
   } catch (error: any) {
     console.error(error);
     // A thrown lookup is a failure, not a missing team: it keeps the error page and its 200 (LAB-2922).
     isError = true;
     return { isError, team, isLoggedIn };
+  } finally {
+    // An error or a missing team returned above without the suggestions: end their request.
+    suggestions?.drop();
   }
 }
 

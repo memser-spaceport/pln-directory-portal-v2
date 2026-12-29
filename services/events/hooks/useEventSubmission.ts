@@ -8,6 +8,9 @@ import {
   deleteEvent,
   getEventForEdit,
   getMyEvents,
+  HOST_QUERY_MIN_LENGTH,
+  hostQueryLength,
+  searchHosts,
   searchPlaces,
   submitEvent,
   updateEvent,
@@ -92,6 +95,22 @@ export function usePlaceSuggestions(query: string) {
     queryKey: [EventsQueryKeys.EVENT_PLACES, text],
     queryFn: () => searchPlaces(text),
     enabled: text.length > 0,
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+/**
+ * Directory members and teams for a host or co-host name (LAB-3655). The caller debounces `query`; the key holds it,
+ * so an answer for an older text is never shown for a newer one. Off under 2 characters.
+ */
+export function useHostSuggestions(query: string) {
+  const text = query.trim();
+  return useQuery({
+    queryKey: [EventsQueryKeys.EVENT_HOSTS, text],
+    queryFn: () => searchHosts(text),
+    enabled: hostQueryLength(text) >= HOST_QUERY_MIN_LENGTH,
     placeholderData: keepPreviousData,
     staleTime: 60_000,
     retry: false,

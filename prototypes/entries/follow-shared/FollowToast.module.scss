@@ -6,6 +6,9 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
+  // `left: 50%` lets a shrink-to-fit box use only half the viewport, so a phone wrapped the
+  // sentence one word a line (2026-12-21): size to the content, capped by the max-width.
+  width: max-content;
   max-width: min(440px, calc(100vw - 32px));
   padding: 12px 16px;
   // Green success alert.
@@ -30,6 +33,33 @@
 
   strong {
     font-weight: 600;
+  }
+}
+
+.action {
+  flex: none;
+  align-self: center;
+  margin: -4px -6px -4px 4px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--foreground-success-primary, #0a9952);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--border-success-subtle, rgba(10, 153, 82, 0.24));
+  }
+}
+
+// Phones: above the mobile nav and the floating comment button, so Show stays pressable.
+@media (max-width: 639px) {
+  .toast {
+    bottom: 88px;
   }
 }
 

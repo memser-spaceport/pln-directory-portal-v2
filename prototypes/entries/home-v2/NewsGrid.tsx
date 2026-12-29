@@ -74,6 +74,7 @@ export function NewsGrid({
   onFollow,
   homeHref,
   onPersonalize,
+  layout = 'front',
 }: {
   stories: ITeamNewsItem[];
   likeCount: (uid: string) => number;
@@ -87,6 +88,8 @@ export function NewsGrid({
   homeHref: string;
   /** Signed out: no For You pill (nothing of the visitor to pick from); a sign-up ask to personalize sits under the filters instead. */
   onPersonalize?: () => void;
+  /** Review band "Layout": the front-page bands (default) or the two-column grid. */
+  layout?: 'front' | 'grid';
 }) {
   const [cat, setCat] = useState(ALL);
   const [sort, setSort] = useState<TeamNewsSort>('latest');
@@ -139,6 +142,210 @@ export function NewsGrid({
       }
       return new Date(b.eventDate).getTime() - new Date(a.eventDate).getTime();
     });
+
+  /*
+   * News-portal packing (2026-12-10). In the 2-column grid a story with no media sat
+   * beside one with an image and stretched to its height, leaving a tall empty card.
+   * Now a story with media takes a cell; stories without media pair up, two to a
+   * cell, stacked. A text story joins the open text cell only if that cell is at
+   * most two cells back, so nothing moves more than about a row out of date order. A text
+   * story left alone keeps its own height (newsGridSolo) instead of stretching.
+   */
+  const hasMedia = (s: ITeamNewsItem) => Boolean(VIDEO_BY_UID[s.uid] || IMAGE_BY_UID[s.uid]);
+  const cells: ITeamNewsItem[][] = [];
+  let openText = -1;
+  visible.forEach((s) => {
+    if (hasMedia(s)) {
+      cells.push([s]);
+    } else if (openText >= 0 && cells.length - openText <= 3) {
+      cells[openText].push(s);
+      openText = -1;
+    } else {
+      openText = cells.push([s]) - 1;
+    }
+  });
+
+  const renderCard = (item: ITeamNewsItem, lead = false) => {
+    const { label, dotClassName } = getEventTypeConfig(item.eventType);
+    const following = followedTeams.has(item.teamUid);
+    const video = VIDEO_BY_UID[item.uid];
+    const image = IMAGE_BY_UID[item.uid];
+    const text = (
+      <>
+        <div className={nc.head}>
+          {item.teamLogoUrl ? (
+            <img className={nc.logo} src={item.teamLogoUrl} alt="" loading="lazy" />
+          ) : (
+            <div className={nc.logoFallback}>{getTeamLogoFallback(item.teamName)}</div>
+          )}
+          <span className={nc.teamName}>{item.teamName}</span>
+          <FollowButton
+            following={following}
+            onClick={(e) => {
+              e.stopPropagation();
+              onFollow(item.teamUid);
+            }}
+            name={item.teamName}
+            size="compact"
+          />
+        </div>
+        <h3 className={clsx(nc.headline, local.newsGridHeadline, lead && local.frontLeadHeadline)}>{item.title}</h3>
+        {item.summary && (
+          <p className={clsx(nc.summary, local.newsGridSummary, lead && local.frontLeadSummary)}>{item.summary}</p>
+        )}
+        <TopicTags tags={item.tags} onSelect={toggleTopic} active={topics.length ? topics : undefined} />
+      </>
+    );
+    const media = (video || image) && (
+      <div className={clsx(local.newsGridMedia, lead && local.frontLeadMedia)}>
+        {video ? (
+          <VideoThumb video={video} title={item.title} onPlay={() => onOpen(item, true)} />
+        ) : (
+          image && <NewsImage src={image} variant="wide" />
+        )}
+      </div>
+    );
+    const meta = (
+      <div className={clsx(nc.metaLine, local.newsGridMeta)}>
+        <div className={nc.meta}>
+          <span className={nc.eventType}>
+            <span className={clsx(nc.eventDot, dotClassName)} aria-hidden="true" />
+            <span className={nc.eventLabel}>{label}</span>
+          </span>
+          <span className={nc.sep} aria-hidden="true" />
+          <span className={nc.time}>{formatTimeAgo(item.eventDate)}</span>
+        </div>
+        <span className={nc.actions} onClick={(e) => e.stopPropagation()}>
+          <ViewCount count={viewsFor(item.uid)} compact />
+          <LikeButton count={likeCount(item.uid)} liked={isLiked(item.uid)} onToggle={() => onLike(item.uid)} />
+          <CommentCount count={commentCount(item.uid)} onClick={() => onOpen(item)} />
+        </span>
+      </div>
+    );
+    return (
+      <div
+        role="button"
+        aria-haspopup="dialog"
+        tabIndex={0}
+        className={clsx(nc.card, local.newsGridCard, lead && local.frontLeadCard)}
+        onClick={() => onOpen(item)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onOpen(item);
+          }
+        }}
+      >
+        {lead ? (
+          /* The lead: the text column on one side, the media filling the other, so the
+             image takes up whatever height the stories beside it need. */
+          <>
+            <div className={local.frontLeadText}>
+              {text}
+              {meta}
+            </div>
+            {media}
+          </>
+        ) : (
+          <>
+            {text}
+            {media}
+            {meta}
+          </>
+        )}
+      </div>
+    );
+  };
+
+  /* A story in a headline list: team, headline, its description and the meta line
+     (NYT's and Mural's side columns carry the dek too); the hashtags wait for the story
+     itself. The whole item opens the story; Like and Comment stay pressable on top of it. */
+  const renderHeadline = (item: ITeamNewsItem) => {
+    const { label, dotClassName } = getEventTypeConfig(item.eventType);
+    return (
+      <li key={item.uid}>
+        <div
+          role="button"
+          aria-haspopup="dialog"
+          tabIndex={0}
+          className={local.frontListItem}
+          onClick={() => onOpen(item)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onOpen(item);
+            }
+          }}
+        >
+          <div className={clsx(nc.head, local.frontListHead)}>
+            {item.teamLogoUrl ? (
+              <img className={nc.logo} src={item.teamLogoUrl} alt="" loading="lazy" />
+            ) : (
+              <div className={nc.logoFallback}>{getTeamLogoFallback(item.teamName)}</div>
+            )}
+            <span className={nc.teamName}>{item.teamName}</span>
+          </div>
+          <h3 className={clsx(nc.headline, nc.headlineCompact, local.frontListHeadline)}>{item.title}</h3>
+          {item.summary && <p className={clsx(nc.summary, local.frontListSummary)}>{item.summary}</p>}
+          <div className={clsx(nc.metaLine, local.frontListMeta)}>
+            <div className={nc.meta}>
+              <span className={nc.eventType}>
+                <span className={clsx(nc.eventDot, dotClassName)} aria-hidden="true" />
+                <span className={nc.eventLabel}>{label}</span>
+              </span>
+              <span className={nc.sep} aria-hidden="true" />
+              <span className={nc.time}>{formatTimeAgo(item.eventDate)}</span>
+            </div>
+            <span className={nc.actions} onClick={(e) => e.stopPropagation()}>
+              <LikeButton count={likeCount(item.uid)} liked={isLiked(item.uid)} onToggle={() => onLike(item.uid)} />
+              <CommentCount count={commentCount(item.uid)} onClick={() => onOpen(item)} />
+            </span>
+          </div>
+        </div>
+      </li>
+    );
+  };
+
+  /*
+   * Front page (2026-12-10, from NYT, Mural, Farfetch and Perplexity Discover on
+   * Mobbin): the page reads in bands. A lead band puts one image story wide, text
+   * beside its media, next to a column of up to two stories without images; a row
+   * band follows with the next three image stories. The lead swaps sides each band.
+   * Stories without an image are a headline list (team, headline, description, meta)
+   * in one card beside the lead: two of them stand about as tall as the lead, so
+   * neither side has a hole, and the lead's image fills whatever difference is left.
+   * A last row of two image stories shares the row's width rather than leaving a gap. Each kind keeps the
+   * sort's order; the two kinds interleave by band, not strictly by date. When the
+   * image stories run out, the rest are one wide headline list; when the text stories
+   * run out, there is nothing to stand beside a lead, so the rest are rows of three.
+   */
+  type Band =
+    | { kind: 'lead'; lead: ITeamNewsItem; side: ITeamNewsItem[]; flip: boolean }
+    | { kind: 'row'; items: ITeamNewsItem[] }
+    | { kind: 'text'; items: ITeamNewsItem[] };
+  const mediaStories = visible.filter(hasMedia);
+  const textStories = visible.filter((st) => !hasMedia(st));
+  const bands: Band[] = [];
+  for (let mi = 0, ti = 0, flip = false; mi < mediaStories.length || ti < textStories.length; ) {
+    if (mi < mediaStories.length && ti < textStories.length) {
+      const side = textStories.slice(ti, ti + 2);
+      ti += side.length;
+      bands.push({ kind: 'lead', lead: mediaStories[mi++], side, flip });
+      flip = !flip;
+      if (mi < mediaStories.length) {
+        const items = mediaStories.slice(mi, mi + 3);
+        mi += items.length;
+        bands.push({ kind: 'row', items });
+      }
+    } else if (mi < mediaStories.length) {
+      const items = mediaStories.slice(mi, mi + 3);
+      mi += items.length;
+      bands.push({ kind: 'row', items });
+    } else {
+      bands.push({ kind: 'text', items: textStories.slice(ti) });
+      ti = textStories.length;
+    }
+  }
 
   return (
     <section className={local.newsPage} aria-labelledby="home-news-page-title">
@@ -257,80 +464,54 @@ export function NewsGrid({
         </div>
       )}
 
-      <ul className={local.newsGrid}>
-        {visible.map((item) => {
-          const { label, dotClassName } = getEventTypeConfig(item.eventType);
-          const following = followedTeams.has(item.teamUid);
-          const video = VIDEO_BY_UID[item.uid];
-          const image = IMAGE_BY_UID[item.uid];
-          return (
-            <li key={item.uid}>
+      {layout === 'front' ? (
+        <div className={local.front}>
+          {bands.map((band) =>
+            band.kind === 'lead' ? (
               <div
-                role="button"
-                aria-haspopup="dialog"
-                tabIndex={0}
-                className={clsx(nc.card, local.newsGridCard)}
-                onClick={() => onOpen(item)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onOpen(item);
-                  }
-                }}
+                key={band.lead.uid}
+                className={clsx(local.frontLeadBand, band.flip && local.frontLeadBandFlip)}
               >
-                <div className={nc.head}>
-                  {item.teamLogoUrl ? (
-                    <img className={nc.logo} src={item.teamLogoUrl} alt="" loading="lazy" />
-                  ) : (
-                    <div className={nc.logoFallback}>{getTeamLogoFallback(item.teamName)}</div>
-                  )}
-                  <span className={nc.teamName}>{item.teamName}</span>
-                  <FollowButton
-                    following={following}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onFollow(item.teamUid);
-                    }}
-                    name={item.teamName}
-                    size="compact"
-                  />
-                </div>
-                <h3 className={clsx(nc.headline, local.newsGridHeadline)}>{item.title}</h3>
-                {item.summary && <p className={clsx(nc.summary, local.newsGridSummary)}>{item.summary}</p>}
-                <TopicTags
-                  tags={item.tags}
-                  onSelect={toggleTopic}
-                  active={topics.length ? topics : undefined}
-                />
-                {(video || image) && (
-                  <div className={local.newsGridMedia}>
-                    {video ? (
-                      <VideoThumb video={video} title={item.title} onPlay={() => onOpen(item, true)} />
-                    ) : (
-                      image && <NewsImage src={image} variant="wide" />
-                    )}
-                  </div>
-                )}
-                <div className={clsx(nc.metaLine, local.newsGridMeta)}>
-                  <div className={nc.meta}>
-                    <span className={nc.eventType}>
-                      <span className={clsx(nc.eventDot, dotClassName)} aria-hidden="true" />
-                      <span className={nc.eventLabel}>{label}</span>
-                    </span>
-                    <span className={nc.sep} aria-hidden="true" />
-                    <span className={nc.time}>{formatTimeAgo(item.eventDate)}</span>
-                  </div>
-                  <span className={nc.actions} onClick={(e) => e.stopPropagation()}>
-                    <ViewCount count={viewsFor(item.uid)} compact />
-                    <LikeButton count={likeCount(item.uid)} liked={isLiked(item.uid)} onToggle={() => onLike(item.uid)} />
-                    <CommentCount count={commentCount(item.uid)} onClick={() => onOpen(item)} />
-                  </span>
-                </div>
+                <article className={local.frontLead}>{renderCard(band.lead, true)}</article>
+                {band.side.length > 0 && <ul className={local.frontList}>{band.side.map(renderHeadline)}</ul>}
               </div>
-            </li>
-          );
-        })}
-      </ul>
+            ) : band.kind === 'row' ? (
+              <div
+                key={band.items[0].uid}
+                className={clsx(local.frontRow, band.items.length === 2 && local.frontRowTwo)}
+              >
+                {band.items.map((item) => (
+                  <article key={item.uid}>{renderCard(item)}</article>
+                ))}
+              </div>
+            ) : (
+              <ul key={band.items[0].uid} className={clsx(local.frontList, local.frontListWide)}>
+                {band.items.map(renderHeadline)}
+              </ul>
+            ),
+          )}
+        </div>
+      ) : (
+        <ul className={local.newsGrid}>
+          {cells.map((cell) =>
+            cell.length === 2 ? (
+              /* Two stories with no media share one cell, stacked, so together they
+                 stand about as tall as an image card beside them instead of each stretching. */
+              <li key={cell[0].uid} className={local.newsGridStack}>
+                <ul className={local.newsGridStackList}>
+                  {cell.map((item) => (
+                    <li key={item.uid}>{renderCard(item)}</li>
+                  ))}
+                </ul>
+              </li>
+            ) : (
+              <li key={cell[0].uid} className={clsx(!hasMedia(cell[0]) && local.newsGridSolo)}>
+                {renderCard(cell[0])}
+              </li>
+            ),
+          )}
+        </ul>
+      )}
 
       {visible.length === 0 && q && (
         <p className={local.weekEmpty}>

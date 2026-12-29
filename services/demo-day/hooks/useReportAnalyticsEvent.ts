@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
-import { customFetch } from '@/utils/fetch-wrapper';
+import { customFetch, getUserCredentialsInfo } from '@/utils/fetch-wrapper';
+import { hasSession } from '@/utils/third-party.helper';
 
 /**
  * DTO for tracking a single analytics event
@@ -28,8 +29,18 @@ export interface AnalyticsEventProperties {
   [key: string]: any; // Allow additional custom properties
 }
 
+export async function resolveOptionalAnalyticsAuthHeader(): Promise<Record<string, string>> {
+  if (!hasSession()) {
+    return {};
+  }
+  const { newAuthToken } = await getUserCredentialsInfo();
+  const token = typeof newAuthToken === 'string' && newAuthToken.trim() ? newAuthToken.trim() : null;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 async function reportAnalyticsEvent(data: TrackEventDto): Promise<boolean> {
   const url = `${process.env.DIRECTORY_API_URL}/analytics/track`;
+  const authHeader = await resolveOptionalAnalyticsAuthHeader();
 
   const response = await customFetch(
     url,
@@ -37,10 +48,11 @@ async function reportAnalyticsEvent(data: TrackEventDto): Promise<boolean> {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        ...authHeader,
       },
       body: JSON.stringify(data),
     },
-    false, // Analytics events typically don't require authentication
+    false, // Optional auth: attach token when signed in without triggering guest sign-out
   );
 
   if (!response?.ok) {

@@ -1,17 +1,18 @@
 import type { BaseFilterItem } from '@/services/teams/utils/createFilterGetter';
 
-import type { AiApp } from '../ai-apps.service';
+import { getAiAppOwners, type AiApp } from '../ai-apps.service';
 
 export function getCreatorOptions(apps: AiApp[]): BaseFilterItem[] {
   const counts = new Map<string, number>();
   const wauByName = new Map<string, number>();
 
   apps.forEach((app) => {
-    const name = app.member?.name;
-    if (!name) return;
-
-    counts.set(name, (counts.get(name) ?? 0) + 1);
-    wauByName.set(name, (wauByName.get(name) ?? 0) + (app.weeklyActiveUsers ?? 0));
+    getAiAppOwners(app).forEach((owner) => {
+      const name = owner.name;
+      if (!name) return;
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+      wauByName.set(name, (wauByName.get(name) ?? 0) + (app.weeklyActiveUsers ?? 0));
+    });
   });
 
   return Array.from(counts.entries())

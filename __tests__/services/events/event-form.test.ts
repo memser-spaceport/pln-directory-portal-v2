@@ -7,11 +7,14 @@ import {
   fromInstant,
   groupAgendaByDay,
   isEndTimeDisabled,
+  isEndNotAfterStart,
+  isEndTimeMoved,
   isStartTimeDisabled,
   moveAgendaToTimezone,
   normalizeSocialHandle,
   pickEndDay,
   pickStartDay,
+  pickStartTime,
   TIME_OPTIONS,
   toEventBody,
   toInstant,
@@ -54,18 +57,126 @@ describe('dates and times', () => {
     expect(TIME_OPTIONS[95]).toEqual({ value: '23:45', label: '11:45 PM' });
   });
 
-  it('resets the time to 12:00 AM when a date is picked', () => {
+  it('sets the default times when a date is picked and no time is chosen yet', () => {
     const values = { startDay: '2030-12-01', startTime: '10:00', endDay: '2030-12-05', endTime: '17:00' };
     expect(pickStartDay(values, '2030-12-03')).toMatchObject({ startDay: '2030-12-03', startTime: '00:00' });
     expect(pickEndDay(values, '2030-12-04')).toMatchObject({ endDay: '2030-12-04', endTime: '00:00' });
   });
 
-  it('sets the end time to 23:45 when the end day is the start day', () => {
+  it('sets the end time to 23:45 when the end day is the start day and no end time is chosen', () => {
     const values = { startDay: '2030-12-03', startTime: '10:00', endDay: '', endTime: '00:00' };
     expect(pickEndDay(values, '2030-12-03')).toMatchObject({ endDay: '2030-12-03', endTime: '23:45' });
     expect(pickStartDay({ ...values, startDay: '', endDay: '2030-12-03' }, '2030-12-03')).toMatchObject({
       startTime: '00:00',
       endTime: '23:45',
+    });
+  });
+
+  describe('chosen times', () => {
+    // Dec 25, 4:00 PM to 5:00 PM, as the edit page loads it.
+    const event = {
+      startDay: '2030-12-25',
+      startTime: '16:00',
+      endDay: '2030-12-25',
+      endTime: '17:00',
+      chosenStartTime: '16:00',
+      chosenEndTime: '17:00',
+    };
+
+    it('keeps them when the start date moves', () => {
+      const moved = { ...event, endDay: '2030-12-27' };
+      expect(pickStartDay(moved, '2030-12-26')).toEqual({
+        startDay: '2030-12-26',
+        startTime: '16:00',
+        endDay: '2030-12-27',
+        endTime: '17:00',
+      });
+    });
+
+    it('keeps them when the end date moves', () => {
+      expect(pickEndDay(event, '2030-12-27')).toEqual({
+        startDay: '2030-12-25',
+        startTime: '16:00',
+        endDay: '2030-12-27',
+        endTime: '17:00',
+      });
+    });
+
+    it('keeps them when both dates move, end first', () => {
+      const end = { ...event, ...pickEndDay(event, '2030-12-26') };
+      expect(pickStartDay(end, '2030-12-26')).toEqual({
+        startDay: '2030-12-26',
+        startTime: '16:00',
+        endDay: '2030-12-26',
+        endTime: '17:00',
+      });
+    });
+
+    it('keeps them when both dates move back, start first', () => {
+      const start = { ...event, ...pickStartDay(event, '2030-12-24') };
+      expect(pickEndDay(start, '2030-12-24')).toMatchObject({ startTime: '16:00', endTime: '17:00' });
+    });
+
+    it('keeps an explicitly chosen 12:00 AM instead of the same-day 23:45', () => {
+      const values = { ...event, endDay: '2030-12-26', endTime: '00:00', chosenEndTime: '00:00' };
+      expect(pickEndDay(values, '2030-12-27')).toMatchObject({ endTime: '00:00' });
+      expect(pickStartDay({ ...values, chosenStartTime: '00:00' }, '2030-12-24')).toMatchObject({
+        startTime: '00:00',
+        endTime: '00:00',
+      });
+    });
+
+    it('moves an overnight event through a same-day conflict and brings the chosen end back', () => {
+      // Dec 25, 10:00 PM to Dec 26, 2:00 AM, moved to Dec 26 to Dec 27.
+      const overnight = {
+        startDay: '2030-12-25',
+        startTime: '22:00',
+        endDay: '2030-12-26',
+        endTime: '02:00',
+        chosenStartTime: '22:00',
+        chosenEndTime: '02:00',
+      };
+      const start = { ...overnight, ...pickStartDay(overnight, '2030-12-26') };
+      expect(start).toMatchObject({
+        startDay: '2030-12-26',
+        startTime: '22:00',
+        endDay: '2030-12-26',
+        endTime: '23:45',
+      });
+      expect(isEndTimeMoved(start)).toBe(true);
+      expect(isEndNotAfterStart(start)).toBe(false);
+
+      const end = { ...start, ...pickEndDay(start, '2030-12-27') };
+      expect(end).toMatchObject({ startTime: '22:00', endDay: '2030-12-27', endTime: '02:00', chosenEndTime: '02:00' });
+      expect(isEndTimeMoved(end)).toBe(false);
+    });
+
+    it('brings the chosen end back when an earlier start time makes it fit', () => {
+      const conflict = { ...event, startTime: '18:00', chosenStartTime: '18:00', endTime: '23:45' };
+      expect(isEndTimeMoved(conflict)).toBe(true);
+      expect(pickStartTime(conflict, '16:30')).toMatchObject({ startTime: '16:30', endTime: '17:00' });
+    });
+
+    it('changes neither the start nor a date when a 23:45 start leaves no later end', () => {
+      const late = { ...event, startTime: '23:45', chosenStartTime: '23:45', endDay: '2030-12-26' };
+      const next = pickEndDay(late, '2030-12-25');
+      expect(next).toEqual({ startDay: '2030-12-25', startTime: '23:45', endDay: '2030-12-25', endTime: '17:00' });
+      expect(isEndNotAfterStart(next)).toBe(true);
+      expect(isEndTimeMoved({ ...late, ...next })).toBe(false);
+      expect(isEndNotAfterStart(pickEndDay({ ...late, chosenEndTime: undefined }, '2030-12-25'))).toBe(true);
+    });
+
+    it('keeps an edited event stored with an equal end when its dates come back', () => {
+      const sameTime = { ...event, endTime: '16:00', chosenEndTime: '16:00' };
+      const stored = { startDay: '2030-12-25', startTime: '16:00', endDay: '2030-12-25', endTime: '16:00' };
+      const away = { ...sameTime, ...pickEndDay(sameTime, '2030-12-26', stored) };
+      const back = pickEndDay(away, '2030-12-25', stored);
+      expect(back).toEqual(stored);
+      expect(isEndNotAfterStart(back, stored)).toBe(false);
+      expect(isEndTimeMoved({ ...away, ...back })).toBe(false);
+      // A new event, or other dates, still move the equal end to 23:45.
+      expect(pickEndDay(away, '2030-12-25')).toMatchObject({ endTime: '23:45' });
+      expect(isEndNotAfterStart({ ...stored, startTime: '23:45', endTime: '23:45' }, stored)).toBe(true);
     });
   });
 
@@ -215,6 +326,28 @@ describe('checkEventForm', () => {
     expect(check({ startDay: '' }).dates).toBe('Start date and end date is required');
   });
 
+  it('says "End date must be after start date" when the end is not after the start', () => {
+    expect(check({ endTime: '08:45' }).dates).toBe('End date must be after start date');
+    expect(check({ startTime: '23:45', endTime: '23:45' }).dates).toBe('End date must be after start date');
+    expect(check({ startTime: '23:45', endDay: '2030-01-29', endTime: '00:00' }).dates).toBeUndefined();
+  });
+
+  it('passes an end equal to the start only on an edited event that keeps its stored dates and times', () => {
+    const stored = { startDay: '2030-01-28', startTime: '10:00', endDay: '2030-01-28', endTime: '10:00' };
+    const same = { startTime: '10:00', endTime: '10:00' };
+    const fails = (over: Partial<EventFormValues>) =>
+      checkEventForm(valid({ ...same, ...over }), 'submit', stored).dates;
+
+    expect(fails({})).toBeUndefined();
+    expect(fails({ timezone: 'Asia/Tokyo' })).toBeUndefined();
+    expect(check(same).dates).toBe('End date must be after start date');
+    expect(fails({ startDay: '2030-01-29', endDay: '2030-01-29' })).toBe('End date must be after start date');
+    expect(fails({ startTime: '11:00', endTime: '11:00' })).toBe('End date must be after start date');
+    expect(checkEventForm(valid({ endTime: '08:45' }), 'submit', { ...stored, endTime: '08:45' }).dates).toBe(
+      'End date must be after start date',
+    );
+  });
+
   it('says "Time zone is required"', () => {
     expect(check({ timezone: '' }).timezone).toBe('Time zone is required');
   });
@@ -230,8 +363,8 @@ describe('checkEventForm', () => {
   it('says "Co-host name is required" and "Enter a valid email" on the co-host row', () => {
     const errors = check({
       coHosts: [
-        { name: 'Ann', email: 'ann@example.com' },
-        { name: '', email: 'not-an-email' },
+        { name: 'Ann', email: 'ann@example.com', link: null },
+        { name: '', email: 'not-an-email', link: null },
       ],
     });
     expect(errors.coHosts).toEqual([undefined, { name: 'Co-host name is required', email: 'Enter a valid email' }]);
@@ -333,7 +466,7 @@ describe('toEventBody', () => {
         accessOption: 'PAID',
         tags: ['Workshop', 'Demo Day'],
         hostEmail: 'host@pl.xyz',
-        coHosts: [{ name: ' Ann ', email: '' }],
+        coHosts: [{ name: ' Ann ', email: '', link: null }],
         description: '<h1>Hello</h1>',
       }),
       'img-1',
@@ -379,6 +512,34 @@ describe('toEventBody', () => {
       locationInstructions: null,
     });
     expect(body.locationUrl).toBeNull();
+  });
+
+  it('LAB-3655: sends each host row’s link as kind and uid, and null for a typed name', () => {
+    const body = toEventBody(
+      valid({
+        hostName: ' Ada Lovelace ',
+        hostLink: { kind: 'member', uid: 'm1', image: 'https://img.test/ada.png' },
+        coHosts: [
+          { name: 'Protocol Labs', email: '', link: { kind: 'team', uid: 't1', image: null } },
+          { name: 'Typed', email: '', link: null },
+        ],
+      }),
+      null,
+    );
+    expect(body.hostName).toBe('Ada Lovelace');
+    expect(body.hostLink).toEqual({ kind: 'member', uid: 'm1' });
+    expect(body.coHosts).toEqual([
+      { name: 'Protocol Labs', email: null, link: { kind: 'team', uid: 't1' } },
+      { name: 'Typed', email: null, link: null },
+    ]);
+    expect(toEventBody(valid({ hostLink: null }), null).hostLink).toBeNull();
+  });
+
+  it('LAB-3655: leaves out the link of a row that is untouched and unknown', () => {
+    const body = toEventBody(valid({ hostLink: undefined, coHosts: [{ name: 'Ann', email: '' }] }), null);
+    expect('hostLink' in body).toBe(false);
+    expect(body.coHosts).toEqual([{ name: 'Ann', email: null }]);
+    expect('link' in body.coHosts![0]).toBe(false);
   });
 
   it('sends no address for an online event and no meeting link for an in-person one', () => {

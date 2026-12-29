@@ -8,7 +8,6 @@ import { useCurrentUserStore } from '@/services/auth/store';
 import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/common/Badge';
 import { FollowButton } from '@/components/ui/FollowButton';
-import { jobDetailPath } from '@/services/jobs/job-detail-link';
 import { ReferRoleRow } from '@/components/page/jobs/TeamGroupCard/component/ReferRoleRow';
 import { useTeamNewsAnalytics, type TeamNewsAnalyticsSource } from '@/analytics/team-news.analytics';
 import type { IJobRole, IJobTeamGroup } from '@/types/jobs.types';
@@ -107,13 +106,11 @@ export function HiringCard({
    * tab keeps the feed they were scanning exactly where it was, and lands them
    * on `/jobs/openings/<uid>`.
    *
-   * `window.open` rather than an `<a>` because the row's View job is a
-   * `<button>` — see `ReferRoleRow`, where the title and the button are
-   * deliberately one door with two handles.
+   * With `viewJobLeavesPage`, `ReferRoleRow` renders View job and the title as
+   * real `<a target="_blank">` links (LAB-3481), so this only records the click.
    */
-  const openOnBoard = (role: IJobRole, position: number) => {
+  const recordViewJob = (role: IJobRole, position: number) => {
     onRoleClick?.(group, role, position);
-    window.open(jobDetailPath(role.uid), '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -157,7 +154,9 @@ export function HiringCard({
               apply={{
                 onApply: NEVER_APPLIES_FROM_THE_FEED,
                 memberUid: currentUser?.uid,
-                onViewJob: (target) => openOnBoard(target.role, index),
+                onViewJob: (target) => recordViewJob(target.role, index),
+                /* View job is a link to the job page in a new tab, with the static chevron (LAB-3481). */
+                viewJobLeavesPage: true,
               }}
             />
           </li>

@@ -30,6 +30,7 @@ jest.mock('@/components/page/teams/TeamsToolbar', () => ({
 }));
 jest.mock('@/components/page/team-details/TeamNews', () => ({ TeamNewsModal: () => null }));
 jest.mock('@/components/core/ToastContainer', () => ({ toast: { error: jest.fn() } }));
+jest.mock('@/components/page/teams/TeamsQuickFilters', () => ({ TeamsQuickFilters: () => null }));
 
 import TeamsContent from '@/app/teams/(teams-page)/@content/TeamsContent';
 

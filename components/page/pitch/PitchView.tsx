@@ -20,6 +20,7 @@ import { useTimeOnPage } from '@/hooks/useTimeOnPage';
 import { useReportAnalyticsEvent } from '@/services/demo-day/hooks/useReportAnalyticsEvent';
 import { TEAM_PITCH_ANALYTICS } from '@/utils/constants';
 import { getTeamSpotlightPath } from '@/services/team-pitch/constants';
+import { isPrivyOAuthReturn } from '@/components/core/login/utils/privyOAuthReturn';
 
 type PitchViewProps = {
   initialAccess?: TeamPitchAccess | null;
@@ -104,6 +105,11 @@ export const PitchView = ({ initialAccess }: PitchViewProps) => {
     }
 
     if (window.location.hash === '#login') {
+      return;
+    }
+    // Back from Google or GitHub, still signed out while Privy finishes: opening the sign-in now would throw that one
+    // away (LAB-3315, as LAB-3308 on the digest).
+    if (isPrivyOAuthReturn()) {
       return;
     }
 

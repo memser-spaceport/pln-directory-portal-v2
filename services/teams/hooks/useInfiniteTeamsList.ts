@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { toast } from '@/components/core/ToastContainer';
-import { InfiniteData, useInfiniteQuery } from '@tanstack/react-query';
+import { InfiniteData, keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { ITEMS_PER_PAGE, TOAST_MESSAGES } from '@/utils/constants';
 import { TeamsListQueryParams } from '@/services/teams/types';
 import { TeamsQueryKeys } from '@/services/teams/constants';
@@ -47,6 +47,20 @@ export interface UseInfiniteTeamsListResult {
   status: 'pending' | 'error' | 'success';
   refetch: () => void;
   isRefetching: boolean;
+  /**
+   * The list on screen is the previous filters' list, kept while the new filters' list loads (LAB-3653). Never true
+   * for the server's page 1, which stands in only for its own filters.
+   */
+  isPreviousData: boolean;
+  /** A request for the list is in flight (any page). */
+  isFetching: boolean;
+  /** React Query's fetch status: `'paused'` while a request waits for the network to come back. */
+  fetchStatus: 'fetching' | 'paused' | 'idle';
+  /**
+   * The filters of the list on screen: the previous filters' while `isPreviousData`, else the current ones. Whatever
+   * depends on which list is shown (the Add card, the empty state) reads these, not the store (LAB-3653).
+   */
+  shownSearchParams: TeamsListQueryParams['searchParams'];
 }
 
 const subscribeToNothing = () => () => {};
@@ -59,7 +73,8 @@ const subscribeToNothing = () => () => {};
  *   - in the hydrating render, whatever the filter store holds: the store is still empty then (the URL sync fills it
  *     in a layout effect), and the HTML must match the server's;
  *   - afterwards, only while the list's own query is the one the server fetched, until the browser's fetch lands.
- * Any other set of filters gets no stand-in.
+ * Any other set of filters gets no stand-in from the server page. After a filter change the previous filters' list
+ * stays (`isPreviousData`) until the new one lands, so the page can dim it rather than blank it (LAB-3653).
  */
 export function useInfiniteTeamsList(
   queryParams: TeamsListQueryParams,
@@ -92,7 +107,10 @@ export function useInfiniteTeamsList(
     fetchNextPage,
     hasNextPage,
     isLoading,
+    isFetching,
     isFetchingNextPage,
+    isPlaceholderData,
+    fetchStatus,
     status,
     refetch,
   } = useInfiniteQuery({
@@ -104,7 +122,7 @@ export function useInfiniteTeamsList(
     getNextPageParam: (data, allPages, lastPageParam) => {
       return data.items.length < ITEMS_PER_PAGE ? undefined : lastPageParam + 1;
     },
-    placeholderData: usesServerPage ? serverPlaceholder : undefined,
+    placeholderData: usesServerPage ? serverPlaceholder : keepPreviousData,
     staleTime: 30000,
     refetchOnWindowFocus: false,
   });
@@ -114,6 +132,15 @@ export function useInfiniteTeamsList(
       toast.error(TOAST_MESSAGES.SOMETHING_WENT_WRONG);
     }
   }, [error, isError]);
+
+  const isPreviousData = isPlaceholderData && !usesServerPage;
+  // The filters of the last list that landed (or the server page): while the next filters' list loads, the one on
+  // screen is still theirs. Updated during render, so the shown list and its filters never disagree for a frame.
+  const listKey = JSON.stringify(queryParams.searchParams ?? {});
+  const [landed, setLanded] = useState({ key: listKey, searchParams: queryParams.searchParams });
+  if (!isPreviousData && landed.key !== listKey) {
+    setLanded({ key: listKey, searchParams: queryParams.searchParams });
+  }
 
   const items = useMemo<ITeam[]>(() => data?.pages?.flatMap((page) => page.items) ?? [], [data]);
 
@@ -130,5 +157,9 @@ export function useInfiniteTeamsList(
     status,
     refetch,
     isRefetching,
+    isPreviousData,
+    isFetching,
+    fetchStatus,
+    shownSearchParams: isPreviousData ? landed.searchParams : queryParams.searchParams,
   };
 }

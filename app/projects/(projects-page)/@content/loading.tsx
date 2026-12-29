@@ -1,8 +1,9 @@
-import React from 'react';
-import { ContentPanelSkeletonLoader } from '@/components/core/dashboard-pages-layout/ContentPanelSkeletonLoader';
+import { ProjectsPageSkeleton } from '@/components/page/projects/ProjectsSkeleton';
 
+// The page-shaped skeleton (LAB-3658): the same one the list shows on a slow filter change and below the cards on
+// scroll.
 const Loading = () => {
-  return <ContentPanelSkeletonLoader />;
+  return <ProjectsPageSkeleton />;
 };
 
 export default Loading;

@@ -30,6 +30,8 @@ export const PILL_OWNED_PARAMS = [
 
 export const RECENT_PILL_PARAMS: PillParams = { isRecent: 'true' };
 
+export const MEMBERS_RECENT_MIN_TOTAL = 2;
+
 /** Roles are a set: the rail's Roles checkboxes may write them in another order. */
 export const SET_PILL_PARAMS = ['roles'];
 
@@ -38,7 +40,7 @@ export const COLLECTION_HEADINGS: Record<CollectionKey, SummaryHeading> = {
   investors: { title: 'Investors', description: 'Members with an investor profile' },
   researchers: {
     title: 'Researchers',
-    description: 'Researchers, scientists, professors, and members of research teams',
+    description: 'People with a current researcher, scientist, or professor role',
   },
 };
 

@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
 import { AiAppDetailPage } from '@/components/page/ai-apps/AiAppDetailPage';
 import { AiApp, recordAiAppView } from '@/services/ai-apps/ai-apps.service';
@@ -279,9 +279,16 @@ describe('AiAppDetailPage', () => {
     render(<AiAppDetailPage uid="app-1" basePath={BASE_PATH} />);
 
     expect(screen.getByRole('link', { name: /^back$/i })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: 'Preview' }));
+    const environments = screen.getByRole('tablist', { name: 'App environment' });
+    const preview = within(environments).getByRole('tab', { name: 'Preview', selected: false });
+    fireEvent.click(preview);
 
     expect(mockAnalytics.onEnvironmentSelected).toHaveBeenCalledWith({ environment: 'preview', surface: 'detail' });
+    expect(screen.getByRole('tablist', { name: 'App environment' })).toBe(environments);
+    expect(preview).toHaveAttribute('aria-selected', 'true');
+    expect(preview.querySelector('[aria-hidden="true"]')).toBeInTheDocument();
+    fireEvent.click(preview);
+    expect(mockAnalytics.onEnvironmentSelected).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('link', { name: /^back$/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Production' })).toBeInTheDocument();
     expect(screen.getByText('AppActionsMenu')).toBeInTheDocument();
@@ -319,8 +326,8 @@ describe('AiAppDetailPage', () => {
       expect(screen.queryByRole('button', { name: /app details/i })).not.toBeInTheDocument();
     });
 
-    it('shows the manage menu only when canLikelyManage is true', () => {
-      mockUseAiAppReturn = { app: buildApp(), isLoading: false, isError: false };
+    it('hides the manage menu when neither canManage nor canLikelyManage is true', () => {
+      mockUseAiAppReturn = { app: buildApp({ canManage: false }), isLoading: false, isError: false };
       mockCanLikelyManage.mockReturnValue(false);
       render(<AiAppDetailPage uid="app-1" basePath={BASE_PATH} />);
 
@@ -874,6 +881,20 @@ describe('AiAppDetailPage', () => {
       expect(screen.getByText(/This app is not deployed yet\. Only Ada can provide/)).toBeInTheDocument();
       expect(screen.queryByText('AppSecretsPanel')).not.toBeInTheDocument();
       expect(screen.queryByText('App not found.')).not.toBeInTheDocument();
+    });
+
+    it('names every owner when a non-manager cannot deploy', () => {
+      renderApp(
+        buildUndeployedApp({
+          canManage: false,
+          owners: [
+            { uid: 'member-1', name: 'Ada', image: null },
+            { uid: 'member-2', name: 'Remi', image: null },
+          ],
+        }),
+      );
+
+      expect(screen.getByText(/This app is not deployed yet\. Only Ada and Remi can provide/)).toBeInTheDocument();
     });
 
     it('shows both statuses when Production and Preview are never-deployed drafts', () => {

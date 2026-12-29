@@ -252,7 +252,10 @@ export const getMember = async (
   };
 
   const hasEditAccess = isAdminUser(userInfo) || userInfo?.uid === member?.id;
+  // The API enforces directory visibility server-side and strips memberState/effectivePermissions
+  // for non-self/non-admin viewers, returning `isDirectoryVisible: true` (or 404 when hidden).
   const isDirectoryVisible =
+    result.isDirectoryVisible === true ||
     member?.rbac?.status === 'APPROVED' ||
     member?.rbac?.effectivePermissions?.some((p: { code: string }) => p.code === MEMBER_PROFILE_VISIBLE);
 

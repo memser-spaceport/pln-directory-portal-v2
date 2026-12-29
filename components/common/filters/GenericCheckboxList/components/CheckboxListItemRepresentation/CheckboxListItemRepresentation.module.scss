@@ -20,7 +20,9 @@
   align-items: center;
 }
 
-.checkbox {
+// Two classes (the Checkbox sits in .content), so the 16px size beats the Checkbox's own 20px .root whatever order
+// the CSS chunks load in: equal specificity left it to chunk order, which a new import elsewhere could flip.
+.content .checkbox {
   width: 16px;
   height: 16px;
   min-width: 16px;

@@ -58,12 +58,12 @@ export function FocusAreaSection(props: FocusAreaSectionProps) {
   };
 
   const onTeamClick = (focusArea: IFocusArea) => {
-    window.open(`/teams?focusAreas=${focusArea.title}`, '_blank');
+    window.open(`/teams?focusAreas=${encodeURIComponent(focusArea.title)}`, '_blank');
     analytics.onFocusAreaTeamsClicked(getAnalyticsUserInfo(userInfo), getAnalyticsFocusAreaInfo(focusArea));
   };
 
   const onProjectClick = (focusArea: IFocusArea) => {
-    window.open(`/projects?focusAreas=${focusArea.title}`, '_blank');
+    window.open(`/projects?focusAreas=${encodeURIComponent(focusArea.title)}`, '_blank');
     analytics.onFocusAreaProjectsClicked(getAnalyticsUserInfo(userInfo), getAnalyticsFocusAreaInfo(focusArea));
   };
 

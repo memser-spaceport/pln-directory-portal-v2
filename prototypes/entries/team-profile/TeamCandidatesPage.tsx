@@ -671,6 +671,7 @@ export function TeamCandidatesPage({
             </div>
             <div className={s.tabs}>
               <Tabs
+                label="Candidates to show"
                 variant="secondary"
                 activeTab={tab}
                 onTabClick={switchTab}

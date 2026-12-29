@@ -221,47 +221,36 @@ export function ApplyValueBullets({ className, doors }: { className?: string; do
 export function SignInBanner({ criteria, roleCount, teamCount, onSignIn, onSignUp }: SignInBannerProps) {
   const filtersApplied = hasCriteria(criteria);
 
+  /* **Compact strip (standup 2026-12-14: "the banner reads too big").** One row,
+     not a card with a body and a second strip: 16/24 title, one 14/20 line, and
+     both doors on the right: Sign in as text, Sign up as the one small button.
+     It was ~150px before the first role; now it is ~70px. The member's door
+     moved out of its own tinted strip into the cluster, so the card has one row. */
   return (
     <div className={clsx(s.slot, filtersApplied && s.pinned)}>
-      <section className={clsx(s.card, filtersApplied && s.cardCondensed)}>
-        <div className={s.cardBody}>
-          <div className={s.cardText}>
-            <p className={clsx(s.cardTitle, filtersApplied && s.oneLine)}>
-              {roleCount > 0 ? (
-                <>
-                  <span className={s.cardCount}>{teamCount}</span> PL network {teamCount === 1 ? 'team is' : 'teams are'}{' '}
-                  hiring. Let them find you.
-                </>
-              ) : (
-                /* Zero is a filter result, not a smaller network — "0 teams are
-                   hiring" is false, and the empty state below already says the
-                   rail found nothing. The count drops out; the claim stays. */
-                <>PL network teams are hiring. Let them find you.</>
-              )}
-            </p>
-            <p className={clsx(s.cardSub, filtersApplied && s.oneLine)}>
-              Founders reach out when your profile matches an open role.
-            </p>
-          </div>
-          <button type="button" className={clsx(welcome.cta, s.cardCta)} onClick={onSignUp}>
-            Sign up
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M5 12h14M13 6l6 6-6 6"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
+      <section className={clsx(s.card, s.strip)}>
+        <div className={s.stripText}>
+          <p className={clsx(s.stripTitle, filtersApplied && s.oneLine)}>
+            {roleCount > 0 ? (
+              <>
+                <span className={s.cardCount}>{teamCount}</span> PL network {teamCount === 1 ? 'team is' : 'teams are'}{' '}
+                hiring. Let them find you.
+              </>
+            ) : (
+              /* Zero is a filter result, not a smaller network. */
+              <>PL network teams are hiring. Let them find you.</>
+            )}
+          </p>
+          <p className={clsx(s.stripSub, s.oneLine)}>Founders reach out when they&apos;re hiring for what you do.</p>
         </div>
-        <p className={s.cardStrip}>
-          Already at a PL network team?{' '}
+        <div className={s.stripActions}>
           <button type="button" className={s.stripDoor} onClick={onSignIn}>
             Sign in
           </button>
-        </p>
+          <button type="button" className={clsx(welcome.cta, s.stripCta)} onClick={onSignUp}>
+            Sign up
+          </button>
+        </div>
       </section>
     </div>
   );

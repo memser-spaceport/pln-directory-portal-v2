@@ -39,6 +39,7 @@ import {
   RatingContainer,
   GlobalFeedback,
   LabosAgentRoot,
+  CandidatesAnnouncement,
 } from './ClientDynamics';
 import { ScrollTopOnNavigation } from '@/components/core/ScrollTopOnNavigation';
 
@@ -134,6 +135,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <RatingContainer userInfo={userInfo} isLoggedIn={isLoggedIn} authToken={authToken} />
                 </EmbedChromeGate>
                 <MemberRegisterDialog />
+                {/* TopNavGate: a full-page AI app (hide top navigation) has no site chrome, so no launch modal either. */}
+                <EmbedChromeGate>
+                  <AppChromeGate>
+                    <TopNavGate>
+                      <SignInPageGate>
+                        <CandidatesAnnouncement />
+                      </SignInPageGate>
+                    </TopNavGate>
+                  </AppChromeGate>
+                </EmbedChromeGate>
                 {/* <OnboardingFlowTrigger isLoggedIn={isLoggedIn} userInfo={userInfo} /> */}
                 <LoginFlowTrigger isLoggedIn={isLoggedIn} userInfo={userInfo} />
                 <PostLoginRedirectHandler isLoggedIn={isLoggedIn} />

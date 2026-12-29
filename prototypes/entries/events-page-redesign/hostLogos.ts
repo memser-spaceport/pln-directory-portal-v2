@@ -24,3 +24,6 @@ export const hostLogo = (name: string) => HOST_LOGOS[name]?.src ?? getDefaultAva
 
 /** A white mark that needs the inverted tile behind it. */
 export const hasRealLogo = (name: string) => !!HOST_LOGOS[name]?.dark;
+
+/** The host has a real logo on file (not the generated mark). */
+export const hasLogoFile = (name: string) => !!HOST_LOGOS[name];

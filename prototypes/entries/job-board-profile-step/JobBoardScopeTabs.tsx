@@ -67,6 +67,7 @@ export function JobBoardScopeTabs({ appliedCount }: Props) {
 
   return (
     <Tabs
+      label="Jobs to show"
       variant="secondary"
       activeTab={activeTab}
       onTabClick={onTabClick}

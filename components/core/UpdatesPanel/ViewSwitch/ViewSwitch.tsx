@@ -2,6 +2,8 @@
 
 import React from 'react';
 
+import { PillSwitch } from '@/components/ui/PillSwitch/PillSwitch';
+
 import s from './ViewSwitch.module.scss';
 
 export type UpdatesView = 'all' | 'unread' | 'read';
@@ -22,25 +24,29 @@ const OPTIONS: Array<{ value: UpdatesView; label: string }> = [
  * All / Unread / Read, transcribed from the notifications-hub prototype's
  * ViewSwitch. Read notifications become reachable without scrolling the
  * merged list, and a bulk mark-as-read stops feeling destructive — everything
- * it touched is one segment away.
+ * it touched is one segment away. The white pill slides to the view pressed
+ * (`PillSwitch`, LAB-3481).
  */
 export function ViewSwitch({ view, unreadCount, onChange }: Props) {
   return (
-    <div className={s.segmented} role="tablist" aria-label="Filter updates">
-      {OPTIONS.map((opt) => (
-        <button
-          key={opt.value}
-          type="button"
-          role="tab"
-          aria-selected={view === opt.value}
-          className={s.segmentedBtn}
-          onClick={() => onChange(opt.value)}
-        >
-          {opt.label}
-          {opt.value === 'unread' && unreadCount > 0 && <span className={s.segmentCount}>{unreadCount}</span>}
-        </button>
-      ))}
-    </div>
+    <PillSwitch
+      kind="tabs"
+      label="Filter updates"
+      options={OPTIONS.map((opt) => ({
+        value: opt.value,
+        label: (
+          <>
+            {opt.label}
+            {opt.value === 'unread' && unreadCount > 0 && <span className={s.segmentCount}>{unreadCount}</span>}
+          </>
+        ),
+      }))}
+      value={view}
+      onChange={onChange}
+      className={s.segmented}
+      optionClassName={s.segmentedBtn}
+      pillClassName={s.pill}
+    />
   );
 }
 

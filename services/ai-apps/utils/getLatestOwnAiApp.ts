@@ -1,4 +1,4 @@
-import type { AiApp } from '../ai-apps.service';
+import { getAiAppOwners, type AiApp } from '../ai-apps.service';
 
 /**
  * The member's own most recently updated app (LAB-3136), or null when they created none.
@@ -12,7 +12,7 @@ export function getLatestOwnAiApp(apps: AiApp[], sessionUid: string | null | und
   const time = (app: AiApp) => Date.parse(app.updatedAt) || 0;
   let latest: AiApp | null = null;
   for (const app of apps) {
-    if (app.member?.uid !== sessionUid) continue;
+    if (!getAiAppOwners(app).some((owner) => owner.uid === sessionUid)) continue;
     if (!latest || time(app) > time(latest)) latest = app;
   }
   return latest;

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 import type { JobDetailTarget, useJobApplyFlow } from '@/components/page/jobs/hooks/useJobApplyFlow';
+import { fetchSubmissions, mergePrivateRoles } from '@/services/jobs/job-submissions';
 import { fetchJobByUid } from '@/services/jobs/jobs.service';
 import { useJobsAnalytics } from '@/analytics/jobs.analytics';
 import {
@@ -13,6 +14,17 @@ import {
   writeJobDetailParam,
 } from '@/services/jobs/job-detail-link';
 import type { IJobTeamGroup } from '@/types/jobs.types';
+
+/**
+ * The role a link names, when the board has not loaded it. A job in review is in no public read, so a signed-in
+ * viewer's own review rows are checked next (LAB-3698); the API returns only the rows that viewer may see.
+ */
+async function findLinkedJob(jobUid: string, isLoggedIn: boolean) {
+  const group = await fetchJobByUid(jobUid);
+  const live = group ? findJobInGroups([group], jobUid) : null;
+  if (live || !isLoggedIn) return live;
+  return findJobInGroups(mergePrivateRoles([], await fetchSubmissions({ status: 'IN_REVIEW' })), jobUid);
+}
 
 /**
  * Keeps `?job=<uid>` in sync with the detail drawer, and opens that drawer
@@ -36,11 +48,13 @@ import type { IJobTeamGroup } from '@/types/jobs.types';
  */
 export function useJobDetailDeepLink({
   enabled,
+  isLoggedIn,
   groups,
   isLoading,
   flow,
 }: {
   enabled: boolean;
+  isLoggedIn: boolean;
   groups: IJobTeamGroup[];
   isLoading: boolean;
   flow: ReturnType<typeof useJobApplyFlow>;
@@ -113,8 +127,7 @@ export function useJobDetailDeepLink({
 
     (async () => {
       try {
-        const group = await fetchJobByUid(jobUid);
-        const found = group ? findJobInGroups([group], jobUid) : null;
+        const found = await findLinkedJob(jobUid, isLoggedIn);
         if (found) {
           openDetail({
             role: found.role,
@@ -130,10 +143,7 @@ export function useJobDetailDeepLink({
       }
     })();
     // Claimed before the fetch, so a later groups change must not re-open.
-  }, [enabled, isLoading, groups, searchParams, openDetail, analytics]);
+  }, [enabled, isLoggedIn, isLoading, groups, searchParams, openDetail, analytics]);
 
-  return useMemo(
-    () => (enabled ? { ...flow, onViewJob, close } : flow),
-    [enabled, flow, onViewJob, close],
-  );
+  return useMemo(() => (enabled ? { ...flow, onViewJob, close } : flow), [enabled, flow, onViewJob, close]);
 }

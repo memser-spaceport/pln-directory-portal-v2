@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useAuthAnalytics } from '@/analytics/auth.analytics';
 import { SignupWizard } from '@/components/page/sign-up/components/SignupWizard';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
 import s from './Signup.module.scss';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -17,6 +17,7 @@ export const Signup = () => {
   const [open, setOpen] = useState(false);
   const analytics = useAuthAnalytics();
   const searchParams = useSearchParams();
+  const reduceMotion = useReducedMotion();
 
   const handleSignUpClick = () => {
     analytics.onSignUpBtnClicked();
@@ -50,11 +51,11 @@ export const Signup = () => {
         {open && (
           <motion.div
             className="modal"
-            initial="hidden"
+            initial={reduceMotion ? false : 'hidden'}
             animate="visible"
             exit="exit"
             variants={fade}
-            transition={{ duration: 0.5 }}
+            transition={{ duration: reduceMotion ? 0 : 0.5 }}
             style={{ zIndex: 10, position: 'absolute' }}
           >
             <SignupWizard onClose={handleClose} />

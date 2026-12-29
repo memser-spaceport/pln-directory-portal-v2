@@ -81,6 +81,18 @@ const EVENT_LINKS = [IRL_GATHERING_LINK, ALL_EVENTS_LINK, EVENT_CONTRIBUTORS_LIN
  * `NavItemWithMenu`) with the real link constants, so the new item is judged
  * next to its actual neighbours rather than approximations.
  */
+/** One row of the Job Board menu (`jobsMenu`): production's SubItem anatomy. */
+export interface JobsMenuRow {
+  key: string;
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  href: string;
+  onSelect: () => void;
+  /** The page on screen now. */
+  current?: boolean;
+}
+
 interface PrototypeNavBarProps {
   /** Drives the unread dot on the News item. */
   hasUnreadNews: boolean;
@@ -190,6 +202,17 @@ interface PrototypeNavBarProps {
    */
   eventsInMore?: boolean;
   /**
+   * Job Board as a menu in the bar, with one row per page of the board
+   * (`job-board`, 2026-12-15: "candidates page as a subpage in the job board
+   * navigation"). Same place and arrangement as `jobsInBar` (Demo Day moves
+   * into Events), but the item opens the Directory-style menu instead of
+   * linking. Each row calls `onSelect`, because the board's pages are views of
+   * one prototype route, not routes of their own. The host passes only the
+   * rows this viewer can open; with one row or none it passes nothing, and the
+   * bar falls back to `jobsInBar`'s plain link. Off by default.
+   */
+  jobsMenu?: JobsMenuRow[];
+  /**
    * A labelled "Give feedback" button in the bar, before the (?)
    * (`labos-feedback-button`, 2026-10-16). It opens the host's feedback drawer.
    * With it, the (?) menu's Give feedback item opens the support form, as on
@@ -222,10 +245,13 @@ export function PrototypeNavBar({
   onAiSearchClick,
   searchField,
   bellDot = false,
-  jobsInBar = false,
+  jobsInBar: jobsInBarProp = false,
+  jobsMenu,
   eventsInMore = false,
   feedbackButton,
 }: PrototypeNavBarProps) {
+  const hasJobsMenu = !!jobsMenu && jobsMenu.length > 1;
+  const jobsInBar = jobsInBarProp || hasJobsMenu;
   const [internalOpen, setInternalOpen] = useState(false);
   /* Giving feedback is a mode of the page, not a form over it: the header's
      door switches on comment mode (feedback-shared/PageCommentMode) — point at
@@ -352,7 +378,46 @@ export function PrototypeNavBar({
 
           {/* Production's own link, icon and title, lifted out of More; the
               href is the prototypes' board, as HIRING_LINK's is. */}
-          {jobsInBar && (
+          {/* Job Board as a menu: NavItemWithMenu's own markup and SubItem's
+              row classes, with Base UI's Link so a press closes the menu.
+              Rows are views of the board, so they call `onSelect` rather than
+              navigating. */}
+          {hasJobsMenu && (
+            <NavigationMenu.Item className={s.menuItem}>
+              <NavigationMenu.Trigger className={s.Trigger}>
+                {JOBS_LINK.icon} {JOBS_LINK.title}
+                <NavigationMenu.Icon className={s.Icon}>
+                  <ChevronDownIcon />
+                </NavigationMenu.Icon>
+              </NavigationMenu.Trigger>
+              <NavigationMenu.Content className={s.Content}>
+                <ul className={s.GridLinkList}>
+                  {jobsMenu!.map((row) => (
+                    <li key={row.key}>
+                      <NavigationMenu.Link
+                        className={subItem.linkCard}
+                        href={row.href}
+                        active={row.current}
+                        aria-current={row.current ? 'page' : undefined}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          row.onSelect();
+                        }}
+                      >
+                        {row.icon}
+                        <div className={subItem.linkDetails}>
+                          <h3 className={subItem.linkTitle}>{row.title}</h3>
+                          <p className={subItem.linkDescription}>{row.description}</p>
+                        </div>
+                      </NavigationMenu.Link>
+                    </li>
+                  ))}
+                </ul>
+              </NavigationMenu.Content>
+            </NavigationMenu.Item>
+          )}
+
+          {jobsInBar && !hasJobsMenu && (
             <NavigationMenu.Item className={s.menuItem}>
               <a className={s.Trigger} href="/prototypes/job-board">
                 {JOBS_LINK.icon} {JOBS_LINK.title}

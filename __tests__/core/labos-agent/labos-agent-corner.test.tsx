@@ -151,6 +151,18 @@ describe('LAB-3302: agent corner, Ctrl/⌘ J and context chips', () => {
       expect(screen.queryByRole('group', { name: 'Agent and feedback' })).not.toBeInTheDocument();
     });
 
+    it('LAB-3783: a failed first check shows the feedback button at once, and the agent after a good retry', async () => {
+      getAccess.mockRejectedValueOnce(new Error('down')).mockResolvedValue({ enabled: true });
+      signIn();
+      renderApp();
+
+      expect(await screen.findByRole('button', { name: 'Give feedback' })).toBeInTheDocument();
+      expect(agentTab()).not.toBeInTheDocument();
+      expect(getAccess).toHaveBeenCalledTimes(1);
+      expect(await screen.findByRole('group', { name: 'Agent and feedback' }, { timeout: 3000 })).toBeInTheDocument();
+      expect(getAccess).toHaveBeenCalledTimes(2);
+    });
+
     it('a pilot member sees one corner with the Agent and Feedback tabs, and no second feedback button', async () => {
       window.localStorage.setItem('labos-agent', 'on');
       signIn();

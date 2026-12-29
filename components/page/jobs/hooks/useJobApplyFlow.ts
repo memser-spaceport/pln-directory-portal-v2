@@ -2,7 +2,12 @@
 
 import { useCallback, useReducer, useRef } from 'react';
 
-import { useJobsAnalytics, type JobApplyTrigger, type JobSurface } from '@/analytics/jobs.analytics';
+import {
+  useJobsAnalytics,
+  type JobApplyTrigger,
+  type JobSurface,
+  type ProfileOpenTrigger,
+} from '@/analytics/jobs.analytics';
 import { openExternalApply } from '@/components/page/jobs/TeamGroupCard/component/ReferRoleRow/constants';
 import { recordMemberSignal } from '@/services/member-signals/member-signals.service';
 import { shouldApplyGoExternal, type BoardViewerState, type JobsAccessVerdict } from '@/services/jobs/job-board-viewer';
@@ -367,14 +372,14 @@ export function useJobApplyFlow({ viewer, verdict, refreshVerdict, source }: Job
   const applyRejected = viewer === 'rejected' || verdict === 'rejected';
 
   /** The banner's update/complete-profile CTA, and the resume fallback. */
-  const onUpdateProfile = useCallback(() => {
+  const onUpdateProfile = useCallback((trigger?: ProfileOpenTrigger) => {
     /* "Update your profile to apply" is the one sentence this drawer is for, and
        for a rejected account it is not true. Unreachable from the banner, which
        renders nothing for them — reachable from the resume, which is why it is
        guarded here rather than at the caller. */
     if (applyRejected) return;
     dispatch({ type: 'OPEN_PROFILE_ONLY' });
-    analytics.onJobApplyDrawerOpened(applyBase(null));
+    analytics.onJobApplyDrawerOpened({ ...applyBase(null), ...(trigger ? { trigger } : {}) });
   }, [analytics, applyBase, applyRejected]);
 
   const close = useCallback(

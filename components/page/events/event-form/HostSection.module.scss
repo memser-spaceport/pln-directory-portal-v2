@@ -38,3 +38,22 @@
   flex: 0 0 40px;
   width: 40px;
 }
+
+/*
+ * A linked co-host's picture inside its name field (LAB-3655), where the host's sits: 12px in from the border, and the
+ * text 12px after it, as `FormField` places its icon.
+ */
+.picture {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 13px;
+  display: flex;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* `input.` outranks the form's `.input` padding whichever stylesheet loads last. */
+input.inputLinked {
+  padding-left: 44px;
+}

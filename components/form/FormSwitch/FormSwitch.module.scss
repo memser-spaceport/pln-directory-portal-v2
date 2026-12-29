@@ -94,6 +94,10 @@
       outline-offset: 2px;
     }
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 .Thumb {
@@ -115,6 +119,14 @@
   .checkIcon {
     opacity: 0;
     transition: opacity 100ms ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    .dot,
+    .checkIcon {
+      transition: none;
+    }
   }
 
   &[data-checked] {

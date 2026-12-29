@@ -42,6 +42,10 @@
   cursor: pointer;
   transition: border-color 0.2s ease;
 
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
   &.active {
     display: flex;
     padding: var(--spacing-5xs, 2px) var(--spacing-2xs, 8px);
@@ -87,6 +91,10 @@
   transition: border-color 0.2s ease;
 
   min-width: 50px;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 
   &.active {
     border-width: 0;

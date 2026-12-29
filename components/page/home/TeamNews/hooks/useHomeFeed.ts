@@ -784,9 +784,10 @@ export function useHomeFeed(
 
   // Single owner of a row click's consequences: analytics (card-clicked with
   // outcome 'modal', derived in the analytics module) + modal state + URL.
-  // Positions are entry-list indices now that forum posts interleave.
-  const handleStoryOpen = (item: ITeamNewsItem, via: TeamNewsCardClickVia = 'row') => {
-    const position = newsEntryIndex(item);
+  // Positions are entry-list indices now that forum posts interleave. A surface that lays the stories out in its own
+  // order (the news page's front page, LAB-3607) passes the card's place on the page as `renderedPosition`.
+  const handleStoryOpen = (item: ITeamNewsItem, via: TeamNewsCardClickVia = 'row', renderedPosition?: number) => {
+    const position = renderedPosition ?? newsEntryIndex(item);
     analytics.onTeamNewsCardClicked(item, position >= 0 ? position : 0, 'home', via);
     // One modal, one URL param at a time — closing the other side first keeps
     // ?news= and ?post= mutually exclusive (both writes are synchronous).
@@ -1037,7 +1038,12 @@ export function useHomeFeed(
   // `source` is a parameter, not the constant 'home' it used to be: this
   // handler serves the card AND the detail modal, so hardcoding it made the
   // dimension carry no information at all.
-  const handleUpvoteToggle = (item: ITeamNewsItem, source: TeamNewsAnalyticsSource = 'home') => {
+  // `renderedPosition`: as in handleStoryOpen, the card's place on a page that orders the stories itself.
+  const handleUpvoteToggle = (
+    item: ITeamNewsItem,
+    source: TeamNewsAnalyticsSource = 'home',
+    renderedPosition?: number,
+  ) => {
     const wasUpvoted = Boolean(item.viewerHasUpvoted);
     const nextUpvoted = !wasUpvoted;
     const prevCount = item.upvoteCount ?? 0;
@@ -1051,7 +1057,7 @@ export function useHomeFeed(
 
     // -1, not 0: a deep-linked modal item isn't in visibleEntries at all, and
     // reporting it as position 0 makes it indistinguishable from the top card.
-    const position = newsEntryIndex(item);
+    const position = renderedPosition ?? newsEntryIndex(item);
 
     upvoteMutate(
       { uid: item.uid, isUpvoted: nextUpvoted },

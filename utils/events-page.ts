@@ -15,3 +15,10 @@ export const GOOGLE_MAPS_MAP_ID: string = process.env.NEXT_PUBLIC_GOOGLE_MAPS_MA
 
 /** The Map view exists only with a key; without one the view switch has no Map and `?view=map` opens the List. */
 export const HAS_EVENTS_MAP: boolean = GOOGLE_MAPS_API_KEY.length > 0;
+
+/**
+ * Calendars on the events pages (LAB-3663): the "Your calendars" card, the focus area and city headers' Follow, "Save
+ * as calendar" and the calendar modal on All Events, and the Calendars pages. Build-time, like the flag above: off, All
+ * Events renders as before.
+ */
+export const SHOW_EVENT_CALENDARS: boolean = process.env.NEXT_PUBLIC_SHOW_EVENT_CALENDARS === 'true';

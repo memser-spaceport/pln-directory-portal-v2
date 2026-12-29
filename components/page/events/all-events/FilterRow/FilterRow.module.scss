@@ -1,0 +1,29 @@
+@use 'styles/media';
+
+// The one filter row (LAB-3750). Values from the prototype's `.focusRowCalm` (events-page-redesign, 2026-12-22).
+.row {
+  display: none;
+  align-items: center;
+  gap: 8px;
+
+  @include media.breakpoint-1024 {
+    display: flex;
+  }
+}
+
+// Place, then topic: two kinds of quick filter in one row.
+.divider {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 2px;
+  background: var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+}
+
+// At the row's end, at the pills' height. Doubled: it beats the Filters button's own 32px whatever the sheets' order.
+.moreFilters.moreFilters {
+  flex: none;
+  height: 28px;
+  margin-left: auto;
+  white-space: nowrap;
+}

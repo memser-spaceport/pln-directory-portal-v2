@@ -50,7 +50,7 @@ export function GlobalFeedback({ isLoggedIn }: Props) {
   const { data: preferences, isLoading } = useGetMemberPreferences(isLoggedIn ? uid : undefined);
   const setShowFeedbackButton = useSetShowFeedbackButton(uid);
   const [isFormHidden, setIsFormHidden] = useState(false);
-  const agentAccess = useLabosAgentAccessState();
+  const agentAccess = useLabosAgentAccessState({ offAtFirstFailure: true });
 
   /* Off until the preference loads, so a member who hid the button never sees it flash in. */
   const buttonOn = !isLoading && preferences?.memberPreferences?.showFeedbackButton !== false;

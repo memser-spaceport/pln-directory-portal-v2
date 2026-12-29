@@ -17,6 +17,17 @@
   }
 }
 
+// In the phone filter sheet (LAB-3653 review): the sheet scrolls and has the footer, so the panel's body takes its
+// content's height, with no scroller of its own and no room left for the panel's footer. Two classes, so it wins over
+// both bodies' rules whatever order the CSS chunks load in.
+.body.sheetBody {
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  overflow: visible;
+  padding-bottom: 20px;
+}
+
 .raisingFund {
   display: flex;
   align-items: center;

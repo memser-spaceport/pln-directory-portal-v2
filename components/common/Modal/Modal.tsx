@@ -6,8 +6,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import s from './Modal.module.scss';
 import clsx from 'clsx';
 
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
+
 /** Matches the `transition` on the overlay and container below. */
 const EXIT_ANIMATION_MS = 200;
+
+/** How many open modals hold each background element inert. */
+const inertHolds = new WeakMap<HTMLElement, number>();
 
 interface ModalProps {
   isOpen: boolean;
@@ -87,39 +92,10 @@ export const Modal: React.FC<ModalProps> = (props) => {
     return () => clearTimeout(id);
   }, [lingering]);
 
-  useEffect(() => {
-    if (!isOpen || !lockScroll) return;
-    // Hiding the viewport scrollbar widens the content area and the page
-    // shifts. `scrollbar-gutter: stable` on the root keeps the gutter reserved
-    // while overflow is hidden, so layout doesn't change at all — including
-    // centered max-width containers, which body-padding compensation would
-    // still nudge by half the scrollbar width (padding narrows the content box
-    // they re-center in). Both writes land in one synchronous effect, so the
-    // scrollbar disappears and the gutter appears in the same style recalc.
-    const root = document.documentElement;
-    const body = document.body;
-    const previousOverflow = root.style.overflow;
-    const previousGutter = root.style.scrollbarGutter;
-    const previousPaddingRight = body.style.paddingRight;
-    const supportsGutter = typeof CSS !== 'undefined' && CSS.supports?.('scrollbar-gutter: stable');
-    if (supportsGutter) {
-      root.style.scrollbarGutter = 'stable';
-    } else {
-      // Fallback (pre-2024 Safari): pad the body by the scrollbar's width.
-      // No-op with overlay scrollbars (measured width is 0).
-      const scrollbarWidth = window.innerWidth - root.clientWidth;
-      if (scrollbarWidth > 0) {
-        const computedPaddingRight = parseFloat(getComputedStyle(body).paddingRight) || 0;
-        body.style.paddingRight = `${computedPaddingRight + scrollbarWidth}px`;
-      }
-    }
-    root.style.overflow = 'hidden';
-    return () => {
-      root.style.overflow = previousOverflow;
-      root.style.scrollbarGutter = previousGutter;
-      body.style.paddingRight = previousPaddingRight;
-    };
-  }, [isOpen, lockScroll]);
+  // One shared, counted lock on body (the page's scroll container): stacked
+  // modals may close in any order, and the page scrolls again only after the
+  // last one closes.
+  useBodyScrollLock(isOpen && lockScroll);
 
   useEffect(() => {
     if (!isOpen || !inertBackground) return;
@@ -130,12 +106,19 @@ export const Modal: React.FC<ModalProps> = (props) => {
     const flipped: HTMLElement[] = [];
     for (const el of Array.from(document.body.children)) {
       if (!(el instanceof HTMLElement)) continue;
-      if (el === overlay || el.contains(overlay) || el.inert) continue;
+      if (el === overlay || el.contains(overlay)) continue;
+      const holds = inertHolds.get(el) ?? 0;
+      if (el.inert && holds === 0) continue;
+      inertHolds.set(el, holds + 1);
       el.inert = true;
       flipped.push(el);
     }
     return () => {
-      for (const el of flipped) el.inert = false;
+      for (const el of flipped) {
+        const holds = (inertHolds.get(el) ?? 1) - 1;
+        inertHolds.set(el, holds);
+        if (holds === 0) el.inert = false;
+      }
     };
   }, [isOpen, inertBackground]);
 

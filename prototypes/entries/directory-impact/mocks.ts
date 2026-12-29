@@ -1,11 +1,9 @@
-// Mock data for the impact-ordered Members and Teams pages.
+// Mock data for the Members and Teams pages with groups.
 //
 // Both lists start from the existing listing prototypes' mocks (members/, teams/)
 // and add only what this proposal needs: when someone joined, which group they
-// belong to, and the activity signals the order is built from. Every signal is a
-// field production already has or counts somewhere — office-hours bookings
-// (`scheduleMeetingCount`), project contributions, IRL gatherings, team lead,
-// a team's members / projects / news posts. Nothing here is a new "impact" field.
+// belong to, a team's production `priority` (the Default order), and the
+// counts the summaries and "why follow" lines use. Nothing here is a new field.
 
 import { MOCK_MEMBERS as BASE_MEMBERS, type MockListMember } from '../members/mocks';
 import { MOCK_TEAMS as BASE_TEAMS, type MockTeamCard } from '../teams/mocks';
@@ -128,29 +126,21 @@ export const IMPACT_MEMBERS: ImpactMember[] = [
 /* ───────────────────────── Tiers & collections ───────────────────────── */
 
 /**
- * Impact tiers, in order. A team's tier: PL's own `priority` ranking first, then
- * the portfolio (teams PL has backed), then everyone else. A member takes the
- * tier of their main team.
+ * Impact tiers, in order: the portfolio (teams PL has backed), then everyone
+ * else. A member takes the tier of their main team. Option A only: the Default
+ * order inside each tier is the team's `priority` (see teamRank).
  */
-export const TIERS = ['priority', 'portfolio', 'other'] as const;
+export const TIERS = ['portfolio', 'other'] as const;
 export type Tier = (typeof TIERS)[number];
 
 /**
- * The two review conditions (grill, 2026-12-09):
- * - `signedIn`: a signed-out visitor has no "you", so no closeness reasons.
- * - `flagship`: whether PL's priority tier may show at all. It needs sign-off
- *   from the owner of `team.priority`; off, the tier is gone everywhere — no
- *   pill, cover, heading or mark, and no boost in the order, which would leak
- *   the ranking without the label.
+ * The review condition: a signed-out visitor has no "you", so no closeness
+ * reasons.
  */
 export interface ViewCtx {
   signedIn: boolean;
-  flagship: boolean;
 }
-export const DEFAULT_CTX: ViewCtx = { signedIn: true, flagship: true };
-
-/** The tiers a page shows under this condition. */
-export const tiersFor = (ctx: ViewCtx): Tier[] => TIERS.filter((t) => ctx.flagship || t !== 'priority');
+export const DEFAULT_CTX: ViewCtx = { signedIn: true };
 
 /** Protocol Labs teams whose job is helping other members. */
 export const PL_SUPPORT_TEAMS = ['PL Talent', 'PL Legal', 'PL Launchpad', 'Protocol Labs'];
@@ -158,6 +148,11 @@ export const PL_SUPPORT_TEAMS = ['PL Talent', 'PL Legal', 'PL Launchpad', 'Proto
 export interface Collection {
   key: string;
   title: string;
+  /**
+   * The collection's rule, for the review. Not drawn on the page: Anuj's
+   * review (2026-12-11), "These sub-texts are still not great. Maybe we drop
+   * it in the first iteration?"
+   */
   description: string;
 }
 
@@ -165,20 +160,25 @@ export interface Collection {
  * Member collections, derived from fields production already has — nobody
  * fills anything in (grill Q6/Q11, 2026-12-09). An admin override would cover
  * edge cases; not modelled here. A member can be in several: a founder whose
- * startup is also a research lab is in both. Each description states its
+ * startup is also a research team is in both. Each description states its
  * rule, so the review can challenge it.
  */
 export const MEMBER_COLLECTIONS: Collection[] = [
   { key: 'founders', title: 'Founders', description: 'Startup team leads, and anyone with founder in their role' },
   { key: 'investors', title: 'Investors', description: 'Anyone with an investor profile, or working at a fund' },
-  { key: 'researchers', title: 'Researchers', description: 'Research in their role, or on a research lab team' },
-  { key: 'pl-support', title: 'Protocol Labs support', description: 'Operations people on Protocol Labs support teams' },
+  { key: 'researchers', title: 'Researchers', description: 'Research in their role, or on a research team' },
+  // "PL Staff" (Anuj's review, 2026-12-11, on "Protocol Labs support"): the
+  // people who work at Protocol Labs, so anyone whose main team is a PL team.
+  { key: 'pl-support', title: 'PL Staff', description: 'Anyone whose main team is a Protocol Labs team' },
 ];
 
 /** The member's main team in the directory, by name or alias. */
-const teamOf = (x: ImpactMember) =>
+export const teamOf = (x: ImpactMember) =>
   IMPACT_TEAMS.find((t) => t.name === x.mainTeam.name || t.alias === x.mainTeam.name);
-const teamIn = (x: ImpactMember, key: string) => (teamOf(x)?.collections ?? []).includes(key);
+const teamIn = (x: ImpactMember, key: string) => {
+  const team = teamOf(x);
+  return !!team && teamInCollection(team, key);
+};
 
 export function memberInCollection(x: ImpactMember, key: string): boolean {
   switch (key) {
@@ -189,32 +189,55 @@ export function memberInCollection(x: ImpactMember, key: string): boolean {
     case 'researchers':
       return /research/i.test(x.role) || teamIn(x, 'research');
     case 'pl-support':
-      return x.group === 'Operators' && PL_SUPPORT_TEAMS.includes(x.mainTeam.name);
+      return PL_SUPPORT_TEAMS.includes(x.mainTeam.name);
     default:
       return false;
   }
 }
 
 /**
- * The order. A weighted sum of things a member has *done for others* in the
- * network: office hours they've held, projects they contribute to, gatherings
- * they've attended, and leading a team. It sorts the list and is never drawn —
- * a number next to a person reads as a grade of the person (design lesson 26).
- * The card's fact line shows the working instead.
+ * Production's members "Investors" filter types (`investorType`): an angel has
+ * an investor profile of their own; a fund investor works at a fund team.
  */
-export function memberActivity(x: ImpactMember): number {
-  return x.scheduleMeetingCount * 2 + x.projects * 3 + x.gatherings + (x.teamLead ? 4 : 0);
+export function memberInvestorTypes(x: ImpactMember): string[] {
+  const types: string[] = [];
+  if (MEMBER_SIGNALS[x.id]?.invests) types.push('ANGEL');
+  if (teamIn(x, 'funds')) types.push('FUND');
+  return types;
 }
+
+/**
+ * Production's team `fundingStage` ("Company Stage" filter), for the mock
+ * teams that are companies. Foundations, labs, funds and PL support teams have
+ * none, as they would in the directory.
+ */
+export const TEAM_STAGE: Record<string, string> = {
+  'lattice-compute': 'Seed',
+  'synapse-bio': 'Pre-Seed',
+  'cortical-works': 'Seed',
+  oso: 'Series A',
+  'helia-systems': 'Series A',
+  'driftless-labs': 'Pre-Seed',
+  'spark-protocol': 'Seed',
+  'fil-builders': 'Seed',
+  'web3-storage': 'Series B',
+};
 
 /** The member's main team's tier. Teams outside the directory are "other". */
-export function memberTier(x: ImpactMember, ctx: ViewCtx = DEFAULT_CTX): Tier {
+export function memberTier(x: ImpactMember): Tier {
   const team = teamOf(x);
-  return team ? teamTier(team, ctx) : 'other';
+  return team ? teamTier(team) : 'other';
 }
 
-/** Tier first, then what the member has done. */
-export function memberImpact(x: ImpactMember, ctx: ViewCtx = DEFAULT_CTX): number {
-  return (2 - TIERS.indexOf(memberTier(x, ctx))) * 1000 + memberActivity(x);
+/** Unranked teams go last. */
+const UNRANKED = 99;
+
+/**
+ * Default order (Anuj, 2026-12-11): members by their main team's priority,
+ * then by name. Activity points are left out for now.
+ */
+export function memberRank(x: ImpactMember): number {
+  return teamOf(x)?.priority ?? UNRANKED;
 }
 
 /* ───────────────────────── Teams ───────────────────────── */
@@ -230,16 +253,14 @@ export interface ImpactTeam extends MockTeamCard {
   members: number;
   projects: number;
   postsThisMonth: number;
+  /** A team PL has backed. First tier in option A. */
+  portfolio?: boolean;
   /**
-   * Production's `ITeam.priority` — PL's own ranking, read behind the
-   * `team.priority.read` permission. It decides the order first and is never
-   * drawn: an internal tier on an audience's page would be a label nobody is
-   * meant to see. Lower = higher priority, missing = unranked.
+   * Production's `ITeam.priority`, PL's own ranking (lower first, missing last).
+   * It is the Default order, as on the live Teams page today, and is never drawn.
    */
   priority?: number;
-  /** A team PL has backed. Second tier, after priority teams. */
-  portfolio?: boolean;
-  /** Team collections it belongs to (see TEAM_COLLECTIONS). */
+  /** Hand-set collections: funds and Protocol Labs support (see TEAM_COLLECTIONS). */
   collections?: string[];
   /** Another name members' profiles use for the team ("OSO"). */
   alias?: string;
@@ -253,10 +274,10 @@ const TEAM_EXTRA: Record<string, TeamExtra> = {
   libp2p: { focusArea: 'Digital Human Rights', joinedDaysAgo: 1900, members: 31, projects: 6, postsThisMonth: 2, priority: 2 },
   'ipfs-collective': { focusArea: 'Digital Human Rights', joinedDaysAgo: 1950, members: 38, projects: 8, postsThisMonth: 4, priority: 2 },
   drand: { focusArea: 'Digital Human Rights', joinedDaysAgo: 1100, members: 9, projects: 2, postsThisMonth: 1, priority: 3 },
-  'fil-builders': { focusArea: 'Economies & Governance', joinedDaysAgo: 600, members: 14, projects: 3, postsThisMonth: 5, portfolio: true, collections: ['startups'] },
+  'fil-builders': { focusArea: 'Economies & Governance', joinedDaysAgo: 600, members: 14, projects: 3, postsThisMonth: 5, portfolio: true },
   fvm: { focusArea: 'Digital Human Rights', joinedDaysAgo: 800, members: 12, projects: 4, postsThisMonth: 1, priority: 3 },
   lotus: { focusArea: 'Digital Human Rights', joinedDaysAgo: 1700, members: 17, projects: 3, postsThisMonth: 0 },
-  'web3-storage': { focusArea: 'Digital Human Rights', joinedDaysAgo: 900, members: 11, projects: 2, postsThisMonth: 2, portfolio: true, collections: ['startups'] },
+  'web3-storage': { focusArea: 'Digital Human Rights', joinedDaysAgo: 900, members: 11, projects: 2, postsThisMonth: 2, portfolio: true },
   ipld: { focusArea: 'Digital Human Rights', joinedDaysAgo: 1800, members: 7, projects: 2, postsThisMonth: 0 },
 };
 
@@ -313,34 +334,34 @@ function t(
 
 const NEW_TEAMS: ImpactTeam[] = [
   t('lattice-compute', 'Lattice Compute', 'Verifiable GPU compute for training and serving open models, priced by the job rather than the hour.', ['AI', 'Compute', 'Infrastructure'], {
-    focusArea: 'AI & Robotics', joinedDaysAgo: 3, members: 6, projects: 1, postsThisMonth: 1, portfolio: true, collections: ['startups'],
+    focusArea: 'AI & Robotics', joinedDaysAgo: 3, members: 6, projects: 1, postsThisMonth: 1, portfolio: true,
   }),
-  t('synapse-bio', 'Synapse Bio', 'Open-hardware neural recording kits and a shared dataset for non-invasive brain–computer interface research.', ['Neurotech', 'Hardware', 'Open Science'], {
-    focusArea: 'Neurotech', joinedDaysAgo: 6, members: 4, projects: 1, postsThisMonth: 2, portfolio: true, collections: ['startups', 'research'],
+  t('synapse-bio', 'Synapse Bio', 'Open-hardware neural recording kits and a shared dataset for non-invasive brain–computer interface research.', ['Neurotech', 'BCI', 'Hardware', 'Open Science'], {
+    focusArea: 'Neurotech', joinedDaysAgo: 6, members: 4, projects: 1, postsThisMonth: 2, portfolio: true,
   }),
-  t('cortical-works', 'Cortical Works', 'Low-cost EEG headsets and signal-processing tools for neurofeedback clinics.', ['Neurotech', 'Medical Devices'], {
-    focusArea: 'Neurotech', joinedDaysAgo: 15, members: 5, projects: 0, postsThisMonth: 0, collections: ['startups'],
+  t('cortical-works', 'Cortical Works', 'Low-cost EEG headsets and signal-processing tools for neurofeedback clinics.', ['Neurotech', 'BCI', 'Medical Devices'], {
+    focusArea: 'Neurotech', joinedDaysAgo: 15, members: 5, projects: 0, postsThisMonth: 0,
   }),
   t('oso', 'Open Source Observer', 'Measures the impact of open-source projects so funders can reward what is actually used.', ['Data & Analytics', 'Public Goods'], {
-    focusArea: 'Economies & Governance', joinedDaysAgo: 25, members: 8, projects: 3, postsThisMonth: 3, portfolio: true, alias: 'OSO', collections: ['startups'],
+    focusArea: 'Economies & Governance', joinedDaysAgo: 25, members: 8, projects: 3, postsThisMonth: 3, portfolio: true, alias: 'OSO',
   }),
   t('helia-systems', 'Helia Systems', 'Edge inference for autonomous robots, with model updates distributed peer to peer.', ['Robotics', 'Edge Compute', 'AI'], {
-    focusArea: 'AI & Robotics', joinedDaysAgo: 260, members: 12, projects: 3, postsThisMonth: 2, portfolio: true, collections: ['startups'],
+    focusArea: 'AI & Robotics', joinedDaysAgo: 260, members: 12, projects: 3, postsThisMonth: 2, portfolio: true,
   }),
   t('driftless-labs', 'Driftless Labs', 'Agent memory that lives in content-addressed storage, so agents can share what they learn.', ['AI', 'Storage'], {
-    focusArea: 'AI & Robotics', joinedDaysAgo: 95, members: 3, projects: 1, postsThisMonth: 1, portfolio: true, collections: ['startups'],
+    focusArea: 'AI & Robotics', joinedDaysAgo: 95, members: 3, projects: 1, postsThisMonth: 1, portfolio: true,
   }),
   t('spark-protocol', 'Spark Protocol', 'Retrieval checks for Filecoin storage providers, paid out on-chain to the nodes that prove them.', ['DeFi', 'Storage', 'Incentives'], {
-    focusArea: 'Economies & Governance', joinedDaysAgo: 340, members: 10, projects: 2, postsThisMonth: 1, collections: ['startups'], priority: 3,
+    focusArea: 'Economies & Governance', joinedDaysAgo: 340, members: 10, projects: 2, postsThisMonth: 1, priority: 3,
   }),
   t('hypercerts', 'Hypercerts Foundation', 'A standard for recording and funding positive impact, used by retroactive public-goods rounds.', ['Public Goods', 'Governance'], {
     focusArea: 'Economies & Governance', joinedDaysAgo: 700, members: 9, projects: 2, postsThisMonth: 2, priority: 2,
   }),
-  t('cryptonet', 'CryptoNet', 'Research lab for the cryptography and verifiable computation behind Filecoin.', ['Cryptography', 'Research'], {
-    focusArea: 'Digital Human Rights', joinedDaysAgo: 1400, members: 21, projects: 7, postsThisMonth: 2, priority: 2, collections: ['research'],
+  t('cryptonet', 'CryptoNet', 'Research lab for the cryptography and verifiable computation behind Filecoin.', ['Cryptography', 'Frontier Tech', 'Research'], {
+    focusArea: 'Digital Human Rights', joinedDaysAgo: 1400, members: 21, projects: 7, postsThisMonth: 2, priority: 2,
   }),
-  t('pl-research-collective', 'PL Research Collective', 'Grants, fellowships and open problems for researchers working on the network.', ['Research', 'Public Goods'], {
-    focusArea: 'Economies & Governance', joinedDaysAgo: 520, members: 15, projects: 4, postsThisMonth: 1, collections: ['research'],
+  t('pl-research-collective', 'PL Research Collective', 'Grants, fellowships and open problems for researchers working on the network.', ['DeSci', 'Research', 'Public Goods'], {
+    focusArea: 'Economies & Governance', joinedDaysAgo: 520, members: 15, projects: 4, postsThisMonth: 1,
   }),
   t('meridian-ventures', 'Meridian Ventures', 'Seed fund for open-source infrastructure and AI teams across Africa and Europe.', ['Seed Investing', 'AI'], {
     focusArea: 'AI & Robotics', joinedDaysAgo: 300, members: 4, projects: 0, postsThisMonth: 1, collections: ['funds'],
@@ -359,18 +380,28 @@ const NEW_TEAMS: ImpactTeam[] = [
   }),
 ];
 
+/** Startups: a funding stage from Pre-seed to Series E (Anuj, 2026-12-11). */
+export const STARTUP_STAGES = ['Pre-Seed', 'Seed', 'Series A', 'Series B', 'Series C', 'Series D', 'Series E'];
+/** Research teams: any of these tags (Anuj, 2026-12-11). */
+export const RESEARCH_TAGS = ['DeSci', 'Frontier Tech', 'BCI'];
+
 /** Team collections. A team can be in several, or none. */
 export const TEAM_COLLECTIONS: Collection[] = [
-  { key: 'startups', title: 'Founder-led startups', description: 'Companies building products in the network' },
+  { key: 'startups', title: 'Startups', description: 'Teams from Pre-seed to Series E' },
   { key: 'funds', title: 'Investment funds', description: 'Funds backing network teams' },
-  { key: 'research', title: 'Research labs', description: 'Labs publishing open research' },
+  { key: 'research', title: 'Research teams', description: 'Teams tagged DeSci, Frontier Tech or BCI' },
   { key: 'pl-support', title: 'Protocol Labs support', description: 'Teams that help you hire, launch and stay legal' },
 ];
 
-export function teamTier(x: ImpactTeam, ctx: ViewCtx = DEFAULT_CTX): Tier {
-  if (x.priority && ctx.flagship) return 'priority';
-  if (x.portfolio) return 'portfolio';
-  return 'other';
+/** Startups and research teams come from stage and tags; the rest are hand-set. */
+export function teamInCollection(x: ImpactTeam, key: string): boolean {
+  if (key === 'startups') return STARTUP_STAGES.includes(TEAM_STAGE[x.id]);
+  if (key === 'research') return (x.industryTags ?? []).some((t) => RESEARCH_TAGS.includes(t.title));
+  return (x.collections ?? []).includes(key);
+}
+
+export function teamTier(x: ImpactTeam): Tier {
+  return x.portfolio ? 'portfolio' : 'other';
 }
 
 /**
@@ -383,11 +414,9 @@ export const IMPACT_TEAMS: ImpactTeam[] = [
   ...NEW_TEAMS,
 ].map((x) => (TEAM_LOGOS[x.id] ? { ...x, logo: TEAM_LOGOS[x.id] } : x));
 
-/** Priority teams first (by their rank), portfolio next, others last; activity inside each. */
-export function teamImpact(x: ImpactTeam, ctx: ViewCtx = DEFAULT_CTX): number {
-  // Flagship off: no priority boost at all, so the order can't leak the ranking.
-  const tier = x.priority && ctx.flagship ? 10000 + (4 - x.priority) * 1000 : x.portfolio ? 5000 : 0;
-  return tier + x.members + x.projects * 4 + x.postsThisMonth * 3;
+/** Default order: the team's priority, as on the live Teams page; then by name. */
+export function teamRank(x: ImpactTeam): number {
+  return x.priority ?? UNRANKED;
 }
 
 /* ───────────────────────── Shared ───────────────────────── */
@@ -407,29 +436,6 @@ export function joinedLabel(days: number): string {
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
-/**
- * The card's fact line: why this member sits where they do, in at most two
- * facts. A member who joined inside the window leads with that instead — on a
- * list ordered by what people have done, "new" is the reason a short record is
- * short.
- */
-export function memberFacts(x: ImpactMember): string[] {
-  if (x.joinedDaysAgo <= NEW_WINDOW_DAYS) return [joinedLabel(x.joinedDaysAgo)];
-  const facts: string[] = [];
-  if (x.scheduleMeetingCount > 0) facts.push(plural(x.scheduleMeetingCount, 'office hour') + ' held');
-  if (x.projects > 0) facts.push(plural(x.projects, 'project'));
-  if (x.gatherings > 0) facts.push(plural(x.gatherings, 'gathering'));
-  return facts.length ? facts.slice(0, 2) : [joinedLabel(x.joinedDaysAgo)];
-}
-
-export function teamFacts(x: ImpactTeam): string[] {
-  if (x.joinedDaysAgo <= NEW_WINDOW_DAYS) return [joinedLabel(x.joinedDaysAgo)];
-  const facts = [plural(x.members, 'member')];
-  if (x.projects > 0) facts.push(plural(x.projects, 'project'));
-  else if (x.postsThisMonth > 0) facts.push(`${plural(x.postsThisMonth, 'post')} this month`);
-  return facts;
-}
 
 /* ───────────────────────── Why follow ───────────────────────── */
 
@@ -601,10 +607,9 @@ export function teamReason(x: ImpactTeam, ctx: ViewCtx = DEFAULT_CTX): Reason {
   return { kind: 'known', text: `${plural(x.projects, 'project')} · ${plural(x.members, 'member')}` };
 }
 
-export function teamMark(x: ImpactTeam, ctx: ViewCtx = DEFAULT_CTX): Mark | null {
+export function teamMark(x: ImpactTeam): Mark | null {
   if ((x.collections ?? []).includes('funds')) return { label: 'Investor', collection: 'funds' };
-  const tier = teamTier(x, ctx);
-  if (tier === 'priority') return { label: 'Flagship', tier: true };
-  if (tier === 'portfolio') return { label: 'Portfolio', tier: true };
+  // No Portfolio corner mark: LAB-3560 ships no tier tags, and a reviewer asked
+  // why one team carries a tier label and another doesn't (2026-12-10).
   return null;
 }

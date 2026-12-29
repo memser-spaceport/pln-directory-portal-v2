@@ -3,7 +3,7 @@
 import { type KeyboardEvent, type ReactNode, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 
-import { checkEventForm, hasEventFormErrors } from '@/services/events/event-form';
+import { checkEventForm, hasEventFormErrors, type StoredEventDates } from '@/services/events/event-form';
 import type { EventFormMode, EventFormValues } from '@/services/events/event-submission.types';
 
 import { AccessSection } from './AccessSection';
@@ -59,6 +59,17 @@ export function EventForm({ variant, initialValues, onSend, onInvalid, renderAct
   const formRef = useRef<HTMLFormElement>(null);
   const running = useRef(false);
   const [busy, setBusy] = useState(false);
+  // The loaded event's dates and times from the first render: Clear and a refetch while editing do not move them.
+  const [storedDates] = useState<StoredEventDates | undefined>(() =>
+    variant === 'edit'
+      ? {
+          startDay: initialValues.startDay,
+          startTime: initialValues.startTime,
+          endDay: initialValues.endDay,
+          endTime: initialValues.endTime,
+        }
+      : undefined,
+  );
 
   const scrollToFirstError = () => {
     requestAnimationFrame(() => {
@@ -71,7 +82,7 @@ export function EventForm({ variant, initialValues, onSend, onInvalid, renderAct
     // A second press while the first is in flight sends nothing.
     if (running.current) return;
     const values = methods.getValues();
-    const errors = checkEventForm(values, mode);
+    const errors = checkEventForm(values, mode, storedDates);
     showEventFormErrors(errors, methods.setError, methods.clearErrors);
     if (hasEventFormErrors(errors)) {
       onInvalid?.();
@@ -96,7 +107,7 @@ export function EventForm({ variant, initialValues, onSend, onInvalid, renderAct
 
   return (
     <FormProvider {...methods}>
-      <EventFormProvider value={{ variant, busy }}>
+      <EventFormProvider value={{ variant, busy, storedDates }}>
         <form
           ref={formRef}
           className={s.form}

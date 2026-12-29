@@ -111,8 +111,15 @@ describe('PortfolioPanel', () => {
 
   it('switches to a list of every team grouped by island, cropped until Show all', async () => {
     const { user, onViewChanged, onShowAllToggled } = setup();
-    await user.click(screen.getByRole('button', { name: 'List' }));
+    const switchGroup = screen.getByRole('group', { name: 'Portfolio view' });
+    const list = within(switchGroup).getByRole('button', { name: 'List', pressed: false });
+    list.focus();
+    await user.keyboard('{Enter}');
     expect(onViewChanged).toHaveBeenCalledWith('list');
+    expect(screen.getByRole('group', { name: 'Portfolio view' })).toBe(switchGroup);
+    expect(list).toHaveFocus();
+    expect(list).toHaveAttribute('aria-pressed', 'true');
+    expect(list.querySelector('[aria-hidden="true"]')).toBeInTheDocument();
 
     expect(screen.getAllByRole('link')).toHaveLength(284);
     for (const island of ISLANDS) {

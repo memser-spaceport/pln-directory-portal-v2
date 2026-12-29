@@ -27,3 +27,29 @@
     padding-bottom: 40px;
   }
 }
+
+/* Suggestions open the rail for every visitor, and both columns only fit from 1264px. Below that the main column gives
+   up the difference; without this it keeps 900px and its left side runs off the screen. */
+.withSuggestions {
+  @include media.tablet-landscape {
+    padding-inline: 12px;
+    /* Under a rail longer than the profile. The profile keeps its 40px: 24px here and 16px of its own. */
+    padding-bottom: 24px;
+    /* The team name shows whole in the narrower header: up to two lines, the badges under it when they do not fit
+       beside it. A word breaks only when it is wider than the header; without that it pushes the buttons off the card. */
+    --team-name-lines: 2;
+    --team-name-break: anywhere;
+    --team-badges-wrap: wrap;
+
+    .mainCol {
+      flex-shrink: 1;
+      min-width: 0;
+      padding-bottom: 16px;
+    }
+  }
+
+  /* The admin's four header buttons stand two by two, so the tags beside them keep their width. */
+  @media (min-width: 960px) and (max-width: 1199.98px) {
+    --team-actions-max: 280px;
+  }
+}

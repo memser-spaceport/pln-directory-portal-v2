@@ -93,7 +93,7 @@ describe('TeamsQuickFilters', () => {
       within(group)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['All', 'Startups9', 'Investment funds2', 'Research teams3', 'New this month12']);
+    ).toEqual(['All', 'Startups9', 'Investment funds2', 'R&D focused3', 'New this month12']);
     expect(pill(/^All$/)).toHaveAttribute('aria-pressed', 'true');
   });
 
@@ -157,10 +157,10 @@ describe('TeamsQuickFilters', () => {
     expect(pill(/^Startups/)).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('Research teams sets the research tags; New this month sets isRecent', () => {
+  it('R&D focused sets the research tags; New this month sets isRecent', () => {
     render(<TeamsQuickFilters totalTeams={25} />);
 
-    fireEvent.click(pill(/^Research teams/));
+    fireEvent.click(pill(/^R&D focused/));
     expect(storeParams()).toEqual({ tags: 'DeSci|BCI' });
 
     fireEvent.click(pill(/^New this month/));
@@ -177,11 +177,11 @@ describe('TeamsQuickFilters', () => {
     expect(pill(/^All$/)).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('takes the research tags in another order for Research teams', () => {
+  it('takes the research tags in another order for R&D focused', () => {
     setUrlParams('tags=BCI|DeSci');
     render(<TeamsQuickFilters totalTeams={25} />);
 
-    expect(pill(/^Research teams/)).toHaveAttribute('aria-pressed', 'true');
+    expect(pill(/^R&D focused/)).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('presses no pill when a pill param is set that matches none of them', () => {
@@ -198,7 +198,7 @@ describe('TeamsQuickFilters', () => {
     expect(cards().map((card) => card.getAttribute('aria-label'))).toEqual([
       'Startups',
       'Investment funds',
-      'Research teams',
+      'R&D focused',
     ]);
     expect(allTeamsHeading()).toBeInTheDocument();
     expect(screen.queryByText('Teams with an investment fund profile')).not.toBeInTheDocument();
@@ -252,7 +252,7 @@ describe('TeamsQuickFilters', () => {
   it("a card's See all applies its pill and the cards go", () => {
     render(<TeamsQuickFilters totalTeams={25} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'See all Research teams' }));
+    fireEvent.click(screen.getByRole('button', { name: 'See all R&D focused' }));
 
     expect(storeParams()).toEqual({ tags: 'DeSci|BCI' });
     expect(cards()).toHaveLength(0);
@@ -275,7 +275,7 @@ describe('TeamsQuickFilters', () => {
     it.each([
       ['startups=true', 'Startups'],
       ['isFund=true', 'Investment funds'],
-      ['tags=DeSci|BCI', 'Research teams'],
+      ['tags=DeSci|BCI', 'R&D focused'],
       ['isRecent=true', 'New this month'],
     ])('shows the header for %s: %s', (query, title) => {
       setUrlParams(query);

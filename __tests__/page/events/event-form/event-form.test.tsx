@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { EventForm, type EventFormHandle, type EventFormProps } from '@/components/page/events/event-form/EventForm';
 import { eventFormValues } from '@/components/page/events/event-form/EventForm.fixtures';
+import { searchHosts } from '@/services/events/event-submission.service';
 import type { EventFormValues } from '@/services/events/event-submission.types';
 
 /* The assembled form: the old portal's order of sections, the Enter rule, the checks with their texts, one send. */
@@ -12,6 +13,11 @@ import type { EventFormValues } from '@/services/events/event-submission.types';
 jest.unmock('@tanstack/react-query');
 jest.mock('react-calendar', () => ({ __esModule: true, default: () => <div data-testid="calendar" /> }));
 jest.mock('@/components/form/FormEditor', () => ({ FormEditor: () => <div data-testid="editor" /> }));
+jest.mock('@/app/actions/events.actions', () => ({ revalidateAllEvents: jest.fn() }));
+jest.mock('@/services/events/event-submission.service', () => ({
+  ...jest.requireActual('@/services/events/event-submission.service'),
+  searchHosts: jest.fn(async () => []),
+}));
 
 const scrollIntoView = jest.fn();
 beforeAll(() => {
@@ -57,6 +63,7 @@ const filled: Partial<EventFormValues> = {
 };
 
 beforeEach(() => scrollIntoView.mockClear());
+afterEach(() => jest.useRealTimers());
 
 describe('sections', () => {
   it('keeps the old portal’s order on the submit page', () => {
@@ -133,7 +140,7 @@ describe('Submit Event checks', () => {
   });
 
   it('says "Co-host name is required" and "Enter a valid email" on the co-host row', async () => {
-    const { run } = open({ values: { ...filled, coHosts: [{ name: '', email: 'nope' }] } });
+    const { run } = open({ values: { ...filled, coHosts: [{ name: '', email: 'nope', link: null }] } });
     await run('submit');
     expect(screen.getByText('Co-host name is required')).toBeInTheDocument();
     expect(screen.getByText('Enter a valid email')).toBeInTheDocument();
@@ -173,6 +180,98 @@ describe('Submit Event checks', () => {
     expect(onSend).toHaveBeenCalledTimes(1);
     expect(onSend.mock.calls[0]).toEqual([expect.objectContaining({ name: 'Lisbon Meetup', venue: '' }), 'submit']);
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('sends a typed host name that matches no suggestion picked (LAB-3655)', async () => {
+    (searchHosts as jest.Mock).mockResolvedValue([
+      { kind: 'team', uid: 't1', name: 'Protocol Labs', image: null, team: null },
+    ]);
+    // LAB-3676: a fake clock, so a busy machine can't run the wait out: the suggestions come after a 300ms pause in
+    // typing and a lookup, and findByRole counts its time on the same clock. queueMicrotask stays real for React.
+    jest.useFakeTimers({ doNotFake: ['queueMicrotask'] });
+    const { run, onSend } = open({ values: { ...filled, hostName: '' } });
+    const host = screen.getByRole('combobox', { name: 'Host name' });
+    fireEvent.focus(host);
+    fireEvent.change(host, { target: { value: 'Proto Friends' } });
+    await act(() => jest.advanceTimersByTimeAsync(300));
+    expect(await screen.findByRole('option', { name: 'Protocol Labs Team' })).toBeInTheDocument();
+
+    await run('submit');
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(onSend.mock.calls[0][0]).toMatchObject({ hostName: 'Proto Friends', hostEmail: '' });
+  });
+});
+
+describe('an end equal to the start (LAB-3793)', () => {
+  // Stored with its end equal to its start: Jan 28, 10:00 AM to 10:00 AM.
+  const sameTime: Partial<EventFormValues> = {
+    ...filled,
+    startTime: '10:00',
+    endTime: '10:00',
+    chosenStartTime: '10:00',
+    chosenEndTime: '10:00',
+  };
+
+  it('saves a stored equal-time event after a title-only edit', async () => {
+    const { run, onSend } = open({ variant: 'edit', values: sameTime });
+    fireEvent.change(screen.getByPlaceholderText('Enter Event Name'), { target: { value: 'Lisbon Meetup 2' } });
+    await run('submit');
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(onSend.mock.calls[0][0]).toMatchObject({
+      name: 'Lisbon Meetup 2',
+      startDay: '2030-01-28',
+      startTime: '10:00',
+      endDay: '2030-01-28',
+      endTime: '10:00',
+    });
+    expect(screen.queryByText('End date must be after start date')).toBeNull();
+  });
+
+  it('saves a stored equal-time event after a time zone change, which keeps the dates and times', async () => {
+    const { run, onSend } = open({ variant: 'edit', values: sameTime });
+    fireEvent.click(screen.getByRole('button', { name: /^Time zone:/ }));
+    fireEvent.change(screen.getByPlaceholderText('Search timezone'), { target: { value: 'Tokyo' } });
+    fireEvent.click(screen.getByRole('option', { name: /^Asia\/Tokyo/ }));
+    await run('submit');
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(onSend.mock.calls[0][0]).toMatchObject({ timezone: 'Asia/Tokyo', startTime: '10:00', endTime: '10:00' });
+  });
+
+  it('rejects an equal end on a new event', async () => {
+    const { run, onSend } = open({ values: sameTime });
+    await run('submit');
+    expect(screen.getByText('End date must be after start date')).toBeInTheDocument();
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it('rejects an equal end once the dates or times differ from the loaded event, and saves when they are back', async () => {
+    const { ref, run, onSend } = open({ variant: 'edit', values: sameTime });
+    const moved = (over: Partial<EventFormValues>) =>
+      act(() => ref.current?.reset(eventFormValues({ ...sameTime, ...over })));
+
+    moved({ startDay: '2030-01-29', endDay: '2030-01-29' });
+    await run('submit');
+    expect(screen.getByText('End date must be after start date')).toBeInTheDocument();
+
+    moved({ startTime: '11:00', endTime: '11:00' });
+    await run('draft');
+    expect(screen.getByText('End date must be after start date')).toBeInTheDocument();
+    expect(onSend).not.toHaveBeenCalled();
+
+    // Clear resets the form, but the loaded event stays the baseline.
+    act(() => ref.current?.reset(eventFormValues()));
+    moved({});
+    await run('submit');
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('End date must be after start date')).toBeNull();
+  });
+
+  it('rejects an end before the start, also when the event was stored so', async () => {
+    const before = { ...sameTime, endTime: '09:00', chosenEndTime: '09:00' };
+    const { run, onSend } = open({ variant: 'edit', values: before });
+    await run('submit');
+    expect(screen.getByText('End date must be after start date')).toBeInTheDocument();
+    expect(onSend).not.toHaveBeenCalled();
   });
 });
 

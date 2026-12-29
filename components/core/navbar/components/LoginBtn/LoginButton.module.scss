@@ -18,7 +18,7 @@
   font-weight: 500;
   line-height: 16px; /* 133.333% */
   letter-spacing: -0.2px;
-  transition: all 0.2s ease;
+  transition: filter 0.2s ease;
 
   @include media.tablet-landscape {
     height: 40px;
@@ -28,6 +28,10 @@
     font-style: normal;
     font-weight: 600;
     line-height: 24px; /* 171.429% */
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 

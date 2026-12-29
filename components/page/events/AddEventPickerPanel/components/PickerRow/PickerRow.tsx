@@ -33,7 +33,9 @@ export function PickerRow(props: Props) {
         >
           {event.name}
         </button>
-        <span className={home.roleLocation}>{details}</span>
+        <span className={home.roleLocation} title={details}>
+          {details}
+        </span>
       </span>
     </li>
   );

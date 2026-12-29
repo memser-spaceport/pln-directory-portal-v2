@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { PushNotification } from '@/types/push-notifications.types';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { starterKitUpdateClick, useAiAppsAnalytics } from '@/analytics/ai-apps.analytics';
 import { useNotificationAnalytics } from '@/analytics/notification.analytics';
 import { CloseIcon, ArrowRightIcon } from './icons';
@@ -36,6 +36,7 @@ export function UpdatesPanel({
 }: UpdatesPanelProps) {
   const analytics = useNotificationAnalytics();
   const aiAppsAnalytics = useAiAppsAnalytics();
+  const reduceMotion = useReducedMotion();
 
   // aria-live announcement — the only feedback this flow has (no toast/undo
   // by design), and on failure the only signal a person gets at all.
@@ -166,19 +167,19 @@ export function UpdatesPanel({
           <motion.div
             className={s.overlay}
             onClick={onClose}
-            initial={{ opacity: 0 }}
+            initial={reduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
+            transition={{ duration: reduceMotion ? 0 : 0.15 }}
           />
           <motion.div
             ref={panelRef}
             className={s.panel}
             onClick={(e) => e.stopPropagation()}
-            initial={{ opacity: 0, scale: 0.95, y: -10 }}
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.95, y: -10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -10 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
+            transition={reduceMotion ? { duration: 0 } : { duration: 0.15, ease: 'easeOut' }}
           >
             <div className={s.header}>
               <div className={s.titleRow}>

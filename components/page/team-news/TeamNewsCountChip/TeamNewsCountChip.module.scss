@@ -60,6 +60,10 @@
     background 0.15s ease,
     border-color 0.15s ease,
     color 0.15s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 /* Production's unread dot verbatim (NavBar .newsDot / NotificationItem
@@ -74,6 +78,10 @@
   flex-shrink: 0;
   background: var(--foreground-brand-secondary_inverted, #4174ff);
   transition: background 0.15s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 /* Grey at rest, brand on hover — the chip states a fact until you reach for it,

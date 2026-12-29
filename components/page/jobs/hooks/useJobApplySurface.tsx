@@ -103,6 +103,7 @@ export function useJobApplySurface({
      than a wrapper that writes the param anyway. */
   const flow = useJobDetailDeepLink({
     enabled: enabled && deepLink,
+    isLoggedIn,
     groups,
     isLoading,
     flow: applyFlow,

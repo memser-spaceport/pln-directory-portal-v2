@@ -130,6 +130,20 @@ const IMAGE_OPTIONS: Option<'side' | 'below'>[] = [
   },
 ];
 
+/* See all news (2026-12-10): how stories with and without images share the page. */
+const NEWS_LAYOUT_OPTIONS: Option<'front' | 'grid'>[] = [
+  {
+    value: 'front',
+    label: 'Front page',
+    note: 'Default. Bands like a news front page: a wide lead story beside a column of stories without images, then a row of three image stories; the lead swaps sides each band.',
+  },
+  {
+    value: 'grid',
+    label: 'Grid',
+    note: 'Two columns; two stories without images stack in one cell beside an image story.',
+  },
+];
+
 /* LabOS Agent V0: who the member is decides what the agent offers. */
 const VIEWER_OPTIONS: Option<AgentViewer['key']>[] = [
   {
@@ -224,6 +238,7 @@ export default function HomeV2Prototype({
   const hasRepos = reposState === 'picks';
   const cue: 'fade' | 'jump' = searchParams.get('cue') === 'jump' ? 'jump' : 'fade';
   const imagePlacement: 'side' | 'below' = searchParams.get('image') === 'below' ? 'below' : 'side';
+  const newsLayout: 'front' | 'grid' = searchParams.get('layout') === 'grid' ? 'grid' : 'front';
 
   const setParam = (key: string, value: string, fallback: string) => {
     const next = new URLSearchParams(searchParams.toString());
@@ -419,6 +434,14 @@ export default function HomeV2Prototype({
               onChange={(v) => setParam('image', v, 'side')}
             />
           )}
+          {view === 'news' && (
+            <Switch
+              label="Layout"
+              options={NEWS_LAYOUT_OPTIONS}
+              value={newsLayout}
+              onChange={(v) => setParam('layout', v, 'front')}
+            />
+          )}
         </div>
       </div>
 
@@ -430,6 +453,7 @@ export default function HomeV2Prototype({
         <div className={home.home}>
           <div className={clsx(home.home__cn, s.memberPage)}>
             <NewsGrid
+              layout={newsLayout}
               stories={ALL_NEWS.map((i) => storyFor(i.uid))}
               likeCount={likeCount}
               isLiked={isLiked}

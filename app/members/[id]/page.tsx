@@ -7,7 +7,8 @@ import { buildMemberJsonLd } from '@/services/seo/entity-jsonld';
 import { MemberSignalViewTracker } from '@/components/core/MemberSignalViewTracker';
 import { MemberProfileViewRecorder } from '@/components/page/member-details/MemberProfileViewRecorder';
 import { MemberAgentFromLink } from '@/components/page/member-details/MemberAgentFromLink';
-import { getMemberEventsPublic } from '@/services/events/profile-events.service';
+import { getMemberEventsPublic, type MemberEvents } from '@/services/events/profile-events.service';
+import { startMemberSuggestions, type SuggestedItem } from '@/services/profile-suggestions/profile-suggestions.service';
 import { SHOW_EVENT_DRAWER } from '@/utils/event-drawer';
 
 /** The image behind the signed-out contact-details panel; `ContactDetails.module.scss` paints it. */
@@ -30,12 +31,14 @@ export default async function MemberPage({ params }: PageProps) {
   const { isLoggedIn } = await getCookiesFromHeaders();
 
   if (isLoggedIn) {
+    // The one thing a signed-in viewer gets from the server: the same public list as everyone (LAB-3731).
+    const suggestedMembers = await startMemberSuggestions(id).take();
     return (
       <>
         <MemberSignalViewTracker entityType="member" entityId={id} />
         <MemberProfileViewRecorder profileUid={id} />
         <MemberAgentFromLink profileUid={id} />
-        <MemberDetailsPage memberId={id} />
+        <MemberDetailsPage memberId={id} suggestedMembers={suggestedMembers} />
       </>
     );
   }
@@ -47,12 +50,23 @@ export default async function MemberPage({ params }: PageProps) {
 
   /* The Events section's past events, fetched without a token so the HTML carries no upcoming plans (LAB-3217,
      design D5). Behind the event drawer flag, like the section. */
-  const [result, serverMemberEvents] = await Promise.all([
-    getMember(id, { with: 'image,skills,location,teamMemberRoles.team' }, false, undefined, true, true),
-    SHOW_EVENT_DRAWER ? getMemberEventsPublic(id) : Promise.resolve(undefined),
-  ]);
-  const serverMember: ServerMemberResult | undefined =
-    'error' in result || !result.data?.formattedData ? undefined : result;
+  const suggestions = startMemberSuggestions(id);
+  let serverMember: ServerMemberResult | undefined;
+  let serverMemberEvents: MemberEvents | null | undefined;
+  let suggestedMembers: SuggestedItem[] = [];
+  try {
+    const [result, events] = await Promise.all([
+      getMember(id, { with: 'image,skills,location,teamMemberRoles.team' }, false, undefined, true, true),
+      SHOW_EVENT_DRAWER ? getMemberEventsPublic(id) : Promise.resolve(undefined),
+    ]);
+    serverMember = 'error' in result || !result.data?.formattedData ? undefined : result;
+    serverMemberEvents = events;
+    // Last, so only the wait beyond the reads above is limited (LAB-3731). Without the profile there is no wait, but a
+    // list that is already there is kept: the browser may still load the profile.
+    suggestedMembers = await (serverMember ? suggestions.take() : suggestions.take(0));
+  } finally {
+    suggestions.drop();
+  }
 
   /* Structured data from the same public member the page renders (LAB-3090); none when it could not be loaded.
      The view recorder sends the visit with the `plVisitorId` cookie in place of a token (LAB-3554, LAB-3572). */
@@ -60,7 +74,12 @@ export default async function MemberPage({ params }: PageProps) {
     <>
       {serverMember && <JsonLdScript data={buildMemberJsonLd(serverMember.data.formattedData)} />}
       <MemberProfileViewRecorder profileUid={id} />
-      <MemberDetailsPage memberId={id} serverMember={serverMember} serverMemberEvents={serverMemberEvents} />
+      <MemberDetailsPage
+        memberId={id}
+        serverMember={serverMember}
+        serverMemberEvents={serverMemberEvents}
+        suggestedMembers={suggestedMembers}
+      />
     </>
   );
 }

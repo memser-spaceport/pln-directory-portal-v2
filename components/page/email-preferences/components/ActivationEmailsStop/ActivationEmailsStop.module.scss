@@ -51,6 +51,8 @@
   gap: 16px;
   padding: 16px 60px 56px;
   text-align: center;
+  // A long word (a calendar name with no spaces) wraps instead of running out of the card.
+  overflow-wrap: anywhere;
 
   @include mobile-only {
     padding: 16px 24px 56px;

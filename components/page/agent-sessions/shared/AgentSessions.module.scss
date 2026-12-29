@@ -239,30 +239,37 @@
   background: #f1f5f9;
 }
 
+/* Overview | Chat: the shared Tabs (LAB-3481) with this page's sizes. The indicator slides; no border swaps. */
 .tabs {
-  display: flex;
-  gap: 4px;
   border-bottom: 1px solid #e2e8f0;
 }
 
-.tab {
+.tab.tab {
   padding: 10px 16px;
-  border: none;
-  border-bottom: 2px solid transparent;
-  background: none;
   font-size: 14px;
+  line-height: 20px;
   font-weight: 600;
   color: #64748b;
-  cursor: pointer;
 
-  &:hover {
-    color: #0a0c11;
+  @media (hover: hover) {
+    &:not([data-disabled]):hover {
+      color: #0a0c11;
+    }
+  }
+
+  &[data-selected],
+  &[data-selected]:hover {
+    color: #156ff7;
   }
 }
 
-.tabActive {
-  color: #156ff7;
-  border-bottom-color: #156ff7;
+.tabIndicator.tabIndicator {
+  top: auto;
+  bottom: 0;
+  translate: var(--active-tab-left) 0;
+  height: 2px;
+  border-radius: 0;
+  background-color: #156ff7;
 }
 
 .backLink {

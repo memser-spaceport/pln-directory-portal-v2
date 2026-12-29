@@ -1,13 +1,11 @@
 import { clsx } from 'clsx';
 import React, { ReactNode, useState } from 'react';
-import { useSwipeable } from 'react-swipeable';
 
 import { Menu } from '@base-ui-components/react/menu';
-import { Dialog } from '@base-ui-components/react/dialog';
 
-import { Button } from '@/components/common/Button';
-import { CloseIcon, PlusIcon, ChevronDownIcon } from '@/components/icons';
+import { PlusIcon, ChevronDownIcon } from '@/components/icons';
 
+import { MobileFilterSheet } from './MobileFilterSheet';
 import s from './MobileFilterWrapper.module.scss';
 
 export interface SortOption {
@@ -52,6 +50,11 @@ export interface MobileFilterWrapperProps {
   sortByLabel?: string;
 
   /**
+   * Extra class for that label, e.g. to hide it where a page's sort names are too long for a phone
+   */
+  sortByLabelClassName?: string;
+
+  /**
    * Optional callback when filter panel is closed via X button or swipe
    */
   onFilterClose?: () => void;
@@ -90,6 +93,7 @@ export function MobileFilterWrapper({
   renderFilter,
   onClearFilters,
   sortByLabel,
+  sortByLabelClassName,
   onFilterClose,
 }: MobileFilterWrapperProps) {
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
@@ -102,22 +106,6 @@ export function MobileFilterWrapper({
     setIsFilterDrawerOpen(false);
   };
 
-  const handleCloseWithCallback = () => {
-    if (onFilterClose) {
-      onFilterClose();
-    }
-    setIsFilterDrawerOpen(false);
-  };
-
-  const swipeHandlers = useSwipeable({
-    onSwipedDown: () => {
-      if (onFilterClose) {
-        onFilterClose();
-      }
-      setIsFilterDrawerOpen(false);
-    },
-  });
-
   return (
     <>
       <div className={s.root}>
@@ -127,7 +115,7 @@ export function MobileFilterWrapper({
             {filterCount > 0 && <span>&nbsp;({filterCount})</span>}
           </button>
           <div className={s.rightSection}>
-            {sortByLabel && <span className={s.sortByLabel}>{sortByLabel}</span>}
+            {sortByLabel && <span className={clsx(s.sortByLabel, sortByLabelClassName)}>{sortByLabel}</span>}
             {/* Sort Menu using base-ui */}
             <Menu.Root modal={false}>
               <Menu.Trigger className={s.filtersButton}>
@@ -155,33 +143,14 @@ export function MobileFilterWrapper({
         </div>
       </div>
 
-      <Dialog.Root open={isFilterDrawerOpen} onOpenChange={setIsFilterDrawerOpen}>
-        <Dialog.Portal>
-          <Dialog.Backdrop className={s.dialogBackdrop} />
-          <Dialog.Popup className={s.dialogPopup}>
-            <div className={s.dialogHandle} {...swipeHandlers} />
-            <div className={s.dialogHeader} {...swipeHandlers}>
-              <Dialog.Title className={s.dialogTitle}>Filters</Dialog.Title>
-              <button className={s.dialogClose} onClick={handleCloseWithCallback}>
-                <CloseIcon />
-              </button>
-            </div>
-            <div className={s.dialogContent}>{renderFilter(handleCloseFilterDrawer)}</div>
-            <div className={s.dialogFooter}>
-              <Button
-                style="border"
-                onClick={() => {
-                  onClearFilters?.();
-                }}
-              >
-                Clear filters
-              </Button>
-
-              <Button onClick={handleCloseFilterDrawer}>Apply filters</Button>
-            </div>
-          </Dialog.Popup>
-        </Dialog.Portal>
-      </Dialog.Root>
+      <MobileFilterSheet
+        open={isFilterDrawerOpen}
+        onOpenChange={setIsFilterDrawerOpen}
+        onDismiss={onFilterClose}
+        onClearFilters={onClearFilters}
+      >
+        {renderFilter(handleCloseFilterDrawer)}
+      </MobileFilterSheet>
     </>
   );
 }

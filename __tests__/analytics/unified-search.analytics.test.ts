@@ -30,7 +30,7 @@ describe('useUnifiedSearchAnalytics.onAiQuerySubmitted', () => {
     expect(UNIFIED_SEARCH_ANALYTICS_EVENTS.AI_QUERY_SUBMITTED).toBe('unified-search-ai-query-submitted');
     expect(capture).toHaveBeenCalledTimes(1);
     expect(capture).toHaveBeenCalledWith('unified-search-ai-query-submitted', {
-      searchValue: 'who works on zk?',
+      queryLength: 'who works on zk?'.length,
       entryPoint: 'header-dialog',
       submitType: 'user-input',
       loggedInUserUid: 'u1',
@@ -39,12 +39,13 @@ describe('useUnifiedSearchAnalytics.onAiQuerySubmitted', () => {
     });
   });
 
-  it('cuts the query to 500 characters', () => {
+  it('reports the full query length, never the text', () => {
     const { result } = renderHook(() => useUnifiedSearchAnalytics());
 
     result.current.onAiQuerySubmitted('a'.repeat(600), 'ai-search-page', 'followup');
 
-    expect(capture.mock.calls[0][1].searchValue).toHaveLength(500);
+    expect(capture.mock.calls[0][1].queryLength).toBe(600);
+    expect(capture.mock.calls[0][1]).not.toHaveProperty('searchValue');
   });
 
   it('sends nothing for an empty or whitespace-only query', () => {

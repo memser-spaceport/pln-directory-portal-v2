@@ -92,6 +92,10 @@ When Production has nothing deployed and no draft to set up, and the viewer may 
 - **WHEN** a viewer who may open its Preview opens the app page
 - **THEN** Production is selected
 
+### Requirement: The app feedback drawer uses the shared switch
+
+The app feedback drawer SHALL use `PillSwitch` for Feedback and Comments. The Comments tab SHALL keep its count when the count is greater than zero.
+
 ### Requirement: The manage menu follows canManage and canDelete
 
 The AI Apps grid and the app page SHALL show the manage menu when the app payload has `canManage` true, including when the viewer is an app admin. The menu SHALL hide Delete app when `canDelete` is false. Deployment settings SHALL hide Tear down when `canDelete` is false. When `canDelete` is absent, Delete app and Tear down SHALL stay available.
@@ -103,12 +107,37 @@ The AI Apps grid and the app page SHALL show the manage menu when the app payloa
 - **THEN** Manage access is available
 - **AND** Delete app is not shown
 
+### Requirement: Deployment logs use the shared environment switch
+
+The logs modal SHALL use `PillSwitch` for Production and Preview. Preview SHALL remain hidden when the existing app payload does not allow it.
+
 ### Requirement: Manage access edits the production audience
 
-On the Production tab, Manage access SHALL show policies, permissions, and named members, with its own Save. That Save SHALL send only those three lists. Preview SHALL NOT show that section. The App admins section SHALL show only when `canDelete` is true. App admin search SHALL use the same member search as the private list.
+The Deployment settings and Manage access environment rows SHALL use the shared `PillSwitch`. They SHALL keep their existing disabled states and environment callbacks.
+
+On the Production tab, Manage access SHALL show policies, permissions, and named members, with its own Save. That Save SHALL send only those three lists. Preview SHALL NOT show that section. The Owners section and the App admins section SHALL show only when `canDelete` is true. App admin search SHALL use the same member search as the private list.
+
+### Requirement: The UI shows every owner of an app
+
+The AI Apps card SHALL show every owner. One owner SHALL keep the current "by" line. Two owners SHALL read "by" and both names, joined with "and". Three or more owners SHALL read "by" the first name and a "+N" count. Each visible name SHALL link to that member's profile. Multiple owners SHALL use overlapping pictures. The private list in Manage access SHALL tag every owner as Owner. The Owners section SHALL hide the remove control when only one owner remains. An owner who removes themselves SHALL confirm, then the modal SHALL close. Search, the creator filter, and the latest-own-app helper SHALL match any owner. When the API omits `owners`, the UI SHALL treat `member` as the only owner. The app page SHALL name every owner in the messages that say who can retry or deploy.
+
+#### Scenario: A card with two owners
+
+- **GIVEN** an app whose payload lists two owners
+- **WHEN** a member views the AI Apps grid
+- **THEN** the card shows both names joined with "and"
+
+#### Scenario: An older API omits owners
+
+- **WHEN** the app payload has `member` and no `owners`
+- **THEN** the card shows that one member as the owner
 
 #### Scenario: Production audience save
 
 - **WHEN** a manager saves the audience section
 - **THEN** the request body has policy codes, permission codes, and member uids
 - **AND** the private-list save is a separate request
+
+### Requirement: Shared view switches on the app page and feedback form
+
+The app page SHALL use `PillSwitch` for Production and Preview (LAB-3481). The feedback form SHALL use `PillSwitch` for Rich and Markdown. Each switch SHALL use the shared slide and move at once with reduced motion. The switch SHALL NOT change access to Preview or the feedback draft.

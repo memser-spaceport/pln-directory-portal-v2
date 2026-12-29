@@ -181,7 +181,7 @@ export function TeamOpenRolesView({
           <Link href={submitHref} className={clsx(btn.root, btn.medium, btn.link, btn.primary, hab.root)}>
             {/* The board's door's own plus, shared with Post news — see `icons.tsx`. */}
             <SubmitPlusIcon size={14} />
-            Submit a job
+            Submit a role
           </Link>
         )}
       </DetailsSectionHeader>

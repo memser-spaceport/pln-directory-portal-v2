@@ -32,8 +32,8 @@
  *      with "Near <city>": the next events where the member lives (mock profile location,
  *      `?location=none` for a member without one: the slot asks for a location instead, with
  *      Add location → the profile editor; a review-band switch flips the two).
- *   4. Views: List (default) · Calendar · Map. Tiles was dropped 2026-11-18 (same events, same order, same facts as List).
- *   5. Calendar has two modes, Month (the events app's grid) and Schedule (LabWeek day).
+ *   4. Views: List (default) · Schedule (was Calendar until 2026-12-14) · Map. Tiles was dropped 2026-11-18.
+ *   5. Schedule has two modes, Month (the events app's grid) and Week (LabWeek board).
  *   6. Contrast pass: meta text is secondary ink (#455468, 7.9:1), never tertiary (3:1).
  *
  * 2026-12-03, after the PL Events mock (Discover / Calendars / People / Hosting) was shared:
@@ -58,6 +58,20 @@
  *      `?pastDoor=tab` keeps the earlier door (the bar switches to the Past tab). No "Full archive".
  *  18. Sticky head: toolbar, phone filter bar, focus row and location row stick as one measured block.
  *  17. My Submissions (`?page=mine`): production's /events/mine, transcribed; door in the page header.
+ *  20. Event contributors page (`?page=contributors`, `&tab=teams`, 2026-12-14): People | Teams cards
+ *      after the R&D mock's People view, with the directory's left filter rail. The section under the
+ *      list is two tiles (People, Teams) into it (the logo and face walls are gone, 2026-12-14 standup).
+ *  19. Calendars (`?page=calendars`, old `?page=follow`; 2026-12-14 standup). The Calendar view is now
+ *      Schedule (`?view=schedule`, `?view=calendar` still works), so what you follow is a calendar:
+ *      Your calendars (always shown, Create a calendar), Curated (admins' calendars, `?viewer=admin`
+ *      adds New calendar), Focus areas (each with its definition), Cities. BrowseFollows.tsx.
+ *  21. Create a calendar (CreateCalendarModal.tsx): name, description, focus areas, cities, hosts
+ *      (topics if picked), visibility Private (default) / Members / Anyone with the link. No hand-picked
+ *      events. Doors: the Calendars page, the side pane's Your calendars card, Save as calendar on a
+ *      combined view's header and beside the chips' Clear all.
+ *  22. A calendar's own page (`?page=area&focus=Neurotech`, `?page=calendar&id=desci`): global nav, a
+ *      cover, title, description, Follow, Share, then Live & upcoming | Past and the list. No rail,
+ *      pill rows, side pane or contributors (R&D: route people to one area and "see nothing else").
  *  15. Share: once filters are applied, the job board's filtered-view banner (JobAlertShell) says the
  *      view can be shared, with Copy link and Embed.
  *  16. Review band "Map": In the switch | Under More (`?mapDoor=more`), to compare.
@@ -68,7 +82,7 @@
  *   Month grid classes ..... event-drawer-redesign/EventsCalendarPage.module.scss.
  *   Events + details + thumbs  event-drawer-redesign/mocks (one list).
  *   Going store ............ member-events-going/goingStore ('owner').
- *   DS: Button, Badge; icons; getDefaultAvatar facepile; FilterCount (the rail's own badge).
+ *   DS: Button, Badge; icons; events-shared/memberAvatar facepile (one-slate DiceBear); FilterCount (the rail's own badge).
  *   Nav: PrototypeNavBar / PrototypeMobileNav; FollowToast for the "you're going" toast.
  *
  * Replaces on /events/all: the "Event Calendar" header with two ShadowButtons over an iframe
@@ -88,15 +102,19 @@ import { MobileFilterWrapper } from '@/components/common/filters/MobileFilterWra
 import DashboardPagesLayout from '@/components/core/dashboard-pages-layout/DashboardPagesLayout';
 import FilterCount from '@/components/ui/filter-count';
 import { SortDropdown } from '@/components/common/filters/SortDropdown';
+import sortMenu from '@/components/common/filters/SortDropdown/SortDropdown.module.scss';
+import { Menu } from '@base-ui-components/react/menu';
 // The product's "Live" status pill (AI Apps deploy logs), reused for events under way.
 import logs from '@/components/page/ai-apps/AiAppsPage/components/DeploymentLogsModal/DeploymentLogsModal.module.scss';
-import { ArrowBackIcon, ArrowUpRightIcon, CheckIcon, CloseIcon, GlobeIcon } from '@/components/icons';
-import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
-import { hasRealLogo, hostLogo } from './hostLogos';
+import { ArrowBackIcon, ArrowUpRightIcon, CheckIcon, CloseIcon, GlobeIcon, LockIcon, SearchIcon } from '@/components/icons';
+import searchField from '@/components/page/members/MembersFilter/FilterSearch/FilterSearch.module.scss';
+import { memberAvatar } from '../events-shared/memberAvatar';
+import { resolveHost } from '../event-drawer-redesign/hostDirectory';
 
 import { useHeaderSearch } from '../home-ai-ask/useHeaderSearch';
 import { FollowToast } from '../follow-shared/FollowToast';
 import { FollowButton } from '../follow-shared/FollowButton';
+import { Tooltip } from '@/components/core/tooltip/tooltip';
 // Production's news filter pills (Home's TeamNews row), sized up for this page in .focusPill.
 import news from '@/components/page/home/TeamNews/TeamNews.module.scss';
 import { PrototypeMobileNav } from '../nav-shared/PrototypeMobileNav';
@@ -110,6 +128,7 @@ import going_s from '../member-events-going/MemberEventsGoing.module.scss';
 import { EventDrawer, type EventNotice } from '../event-drawer-redesign/EventDrawer';
 import { AccessIcon, ACCESS_FACT } from '../event-drawer-redesign/AccessIcon';
 import { EventImage } from '../events-shared/EventImage';
+import { CoverArt } from '../events-shared/CoverArt';
 import { GoingTag } from '../events-shared/GoingTag';
 import { startTime, venueOf } from '../event-drawer-redesign/format';
 
@@ -119,6 +138,7 @@ import {
   FACETS,
   FOCUS_AREAS,
   FOCUS_COLORS,
+  FOCUS_PALETTES,
   MAIN_CITY_COUNT,
   MEMBER_LOCATION,
   at,
@@ -145,10 +165,28 @@ import bannerStyles from '@/prototypes/components/PrototypeBanner/PrototypeBanne
 import { CITY_TILE_STYLES, CityTile, toCityTileStyle, type CityTileStyle } from './CityTile';
 import { EmbedModal } from './EmbedModal';
 import { ShareViewMenu } from './ShareViewMenu';
-import { ShareViewBanner } from './ShareViewBanner';
 import { MoreViewsMenu } from './MoreViewsMenu';
 import { MySubmissions } from './MySubmissions';
-import { SidePlaces, type HostSummary } from './SidePlaces';
+import { BrowseFollows } from './BrowseFollows';
+import { flyToYourCalendars } from './followFlight';
+import {
+  CURATED_SEED,
+  FOCUS_DESCRIPTIONS,
+  MINE_SEED,
+  NO_FILTERS,
+  filtersSummary,
+  inCalendar,
+  slugify,
+  visibilityLabel,
+  type Calendar,
+  type CalendarFilters,
+} from './calendars';
+import { CreateCalendarModal, type CalendarDraft } from './CreateCalendarModal';
+import { CalendarHeader } from './CalendarHeader';
+import { ContributorsPage } from './ContributorsPage';
+import { SidePlaces } from './SidePlaces';
+import { EventContributors, withContributions } from './EventContributors';
+import { PEOPLE } from './contributorsMocks';
 import { EventsMap } from './EventsMap';
 import { FocusPreferProvider, FocusTags, useFocusPalette } from './FocusColor';
 import {
@@ -167,7 +205,8 @@ type View = 'list' | 'calendar' | 'map';
 
 const VIEW_OPTIONS: { value: View; label: string }[] = [
   { value: 'list', label: 'List' },
-  { value: 'calendar', label: 'Calendar' },
+  // Renamed Schedule (2026-12-14 standup) so "calendar" can name what you follow; the key stays.
+  { value: 'calendar', label: 'Schedule' },
   { value: 'map', label: 'Map' },
 ];
 
@@ -175,6 +214,15 @@ const VIEW_OPTIONS: { value: View; label: string }[] = [
    asked to log in again. IRL_SUBMIT_FORM_URL isn't readable client-side, so its value is passed in. */
 /** Past opens on this many of the latest events (2026-12-03, "the last 10 or so"). */
 const RECENT_PAST = 10;
+/** The mock's follows on landing: one area and one city (a combination is a calendar of your own). */
+const FOLLOWED_SEED: FollowView[] = [
+  { focus: ['AI & Robotics'], city: [] },
+  { focus: [], city: ['Berlin'] },
+];
+/* Curated calendars hidden for now (2026-12-22, Polina: "Hide Curated now"). Flip to true to bring back the
+   Calendars page's Curated section and the seeded Founders & investors subscription. */
+const SHOW_CURATED = false;
+const FOLLOWED_CURATED_SEED = SHOW_CURATED ? ['founders'] : [];
 
 const SUBMIT_HREF = getSubmitEventUrl('https://irl.os.pl.xyz/events');
 
@@ -204,8 +252,10 @@ export default function EventsPageRedesignPrototype() {
 
   const viewParam = searchParams.get('view');
   // List is the default (old ?view=tiles links land on it too).
-  const view: View = viewParam === 'calendar' || viewParam === 'map' ? viewParam : 'list';
-  const setView = (next: View) => setUrl({ view: next === 'list' ? null : next });
+  // `?view=schedule` (2026-12-14); old `?view=calendar` links still land on it.
+  const view: View =
+    viewParam === 'schedule' || viewParam === 'calendar' ? 'calendar' : viewParam === 'map' ? 'map' : 'list';
+  const setView = (next: View) => setUrl({ view: next === 'list' ? null : next === 'calendar' ? 'schedule' : next });
   // Month is the default on desktop (2026-11-20), Week on phones; `?cal=` overrides either way.
   const calParam = searchParams.get('cal');
   const calMode: CalMode = calParam === 'month' || calParam === 'week' ? calParam : wide ? 'month' : 'week';
@@ -256,8 +306,17 @@ export default function EventsPageRedesignPrototype() {
   // Where the bar's past goes (2026-12-08). Default since the user picked it: the mock as drawn,
   // unfolded above a Today rule on Live & upcoming. `?pastDoor=tab` keeps the Past-tab door to compare.
   const pastAboveToday = searchParams.get('pastDoor') !== 'tab';
-  // Review: the head's ground (2026-12-08). `?head=white`: title, toolbar and pill rows on white.
-  const headWhite = searchParams.get('head') === 'white';
+  // Review: the head's ground (2026-12-08). White by default since 2026-12-22 (Polina, "add white header");
+  // `?head=grey` puts the title, toolbar and pill rows back on the page's grey.
+  const headWhite = searchParams.get('head') !== 'grey';
+  /* 2026-12-22, "suggest how to improve those filters using mobbin" → "lets try": the calm bar.
+     Page actions leave the filters (Circle, TravelPerk, Luma put "New event" by the title): Share goes
+     to the header, Submit stays sticky but alone opposite the tabs (the 12-08 rule that it never scrolls
+     away), with the labelled view switch beside it. Filters are one row in decision order: place, topic,
+     then More filters at its end. No "All focus areas" pill: nothing picked means all, a
+     picked area wears its own colour, and the applied-filters row's Clear all undoes a pick (Meetup's Reset).
+     `?bar=current` keeps the bar as it was to compare. */
+  const calmBar = searchParams.get('bar') !== 'current';
 
   /* The sticky head (2026-12-08, "focus area tabs and location tabs should also be sticky"): the
      toolbar, the phone filter bar and both pill rows stick as one block. Its height changes (rows
@@ -349,6 +408,9 @@ export default function EventsPageRedesignPrototype() {
   const query = params.get('search') ?? '';
   // One city chosen (by a tile or in the rail) scopes the page to it.
   const city = filters.city.length === 1 ? filters.city[0] : null;
+  // The quick filters picked right now, as a followable view (2026-12-10 standup: follow a set of filters).
+  const currentView: FollowView = { focus: filters.focus, city: filters.city };
+  const hasView = currentView.focus.length + currentView.city.length > 0;
   const setCity = (name: string | null) => setParam('city', name ? encodeMulti([name]) : undefined);
 
   const [sequence, setSequence] = useState<string[]>([]);
@@ -361,25 +423,160 @@ export default function EventsPageRedesignPrototype() {
      needed, because the two groupings are things this page already filters by: a focus area and a
      city. So you follow those, the way the feed follows a hashtag (newsfeed: tag click = filter +
      Follow). Your follows sit behind one "Followed" pill, the personal read, first in the row.
-     Mock: nothing followed yet. */
-  const [followed, setFollowed] = useState<Set<string>>(() => new Set<string>());
+     2026-12-10, "let's do for focus areas as well; and we need to show this following list
+     somewhere": a focus area is followed from its own header (one area picked), like a city, and
+     your follows are listed in the side pane's Following card.
+     Same day, "didn't Anuj say that we should allow to subscribe to multiple filters view?" (standup:
+     follow a set of filters and get told when a new event matches, like job-board saved filters): what
+     you follow is a VIEW, the focus areas and cities picked together. One area or one city is just the
+     smallest view. Mock: one area, one city and one two-area view followed, so the card shows on landing. */
+  /* Review (2026-12-17): Your calendars empty, `?calendars=empty`: nothing made, nothing followed.
+     The switch resets the lists, so following or creating from the empty state fills them again. */
+  const calendarsEmpty = searchParams.get('calendars') === 'empty';
+  const [followed, setFollowed] = useState<FollowView[]>(() => (calendarsEmpty ? [] : FOLLOWED_SEED));
+  /* Calendars (2026-12-14 standup): what you follow is now called a calendar (the view became
+     Schedule). A focus area or a city followed above is the smallest one; a combination is saved
+     as a named calendar of your own (the two-area view the mock used to follow is now one), and
+     admins publish curated ones. calendars.ts. */
+  const [mine, setMine] = useState<Calendar[]>(() => (calendarsEmpty ? [] : MINE_SEED));
+  const [curated, setCurated] = useState<Calendar[]>(CURATED_SEED);
+  const [followedCurated, setFollowedCurated] = useState<string[]>(() => (calendarsEmpty ? [] : FOLLOWED_CURATED_SEED));
+  const lastCalendarsEmpty = useRef(calendarsEmpty);
+  useEffect(() => {
+    if (lastCalendarsEmpty.current === calendarsEmpty) return;
+    lastCalendarsEmpty.current = calendarsEmpty;
+    setFollowed(calendarsEmpty ? [] : FOLLOWED_SEED);
+    setMine(calendarsEmpty ? [] : MINE_SEED);
+    setFollowedCurated(calendarsEmpty ? [] : FOLLOWED_CURATED_SEED);
+  }, [calendarsEmpty]);
+  const calendarsSwitch = (
+    <>
+      <span className={v0.switchLabel}>Your calendars</span>
+      <div className={clsx(v0.switch, home.reviewSwitch)} role="tablist" aria-label="Your calendars">
+        {[
+          { value: false, label: 'Some' },
+          { value: true, label: 'Empty' },
+        ].map((o) => (
+          <button
+            key={o.label}
+            type="button"
+            role="tab"
+            aria-selected={calendarsEmpty === o.value}
+            className={clsx(v0.switchBtn, calendarsEmpty === o.value && v0.switchBtnActive)}
+            onClick={() => setUrl({ calendars: o.value ? 'empty' : null })}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+  // Create a calendar: open with the filters it starts from; `curated` is an admin's New calendar.
+  const [creating, setCreating] = useState<{ initial: CalendarFilters; curated: boolean } | null>(null);
   const [followToast, setFollowToast] = useState<string | null>(null);
-  const toggleFollow = (kind: 'focus' | 'city', name: string) => {
-    const key = `${kind}:${name}`;
-    const next = new Set(followed);
-    if (next.has(key)) next.delete(key);
-    else {
-      next.add(key);
-      setFollowToast(name);
+  /* Just followed (2026-12-21, "it's not obvious what happens when you follow a calendar, you can't
+     notice something changed in the right sidebar, especially on mobile"). The new row in Your
+     calendars animates in (SidePlaces `justAdded`), and the toast gets Show, which scrolls to the card
+     and plays it again: on phones the card sits above the list, usually off screen. */
+  const [justAdded, setJustAdded] = useState<{ key: string; n: number; landed?: boolean } | null>(null);
+  const justAddedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastAddedKey = useRef<string | null>(null);
+  const markAdded = (key: string, landed = false) => {
+    lastAddedKey.current = key;
+    setJustAdded({ key, n: Date.now(), landed });
+    if (justAddedTimer.current) clearTimeout(justAddedTimer.current);
+    justAddedTimer.current = setTimeout(() => setJustAdded(null), 2600);
+  };
+  /* "Make an animation where selected calendar is going to the list of all, like dropping there"
+     (2026-12-21): the follow flies from the pressed control into its row (followFlight.ts). The
+     press is read off the last pointerdown, so every Follow (headers, the modal's Save) can fly
+     without each passing its own element. A keyboard follow has no pointer box: it lands in place. */
+  const lastPress = useRef<{ rect: DOMRect; at: number } | null>(null);
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      const el = (e.target as Element | null)?.closest('button, a');
+      if (el) lastPress.current = { rect: el.getBoundingClientRect(), at: Date.now() };
+    };
+    window.addEventListener('pointerdown', onDown, true);
+    return () => window.removeEventListener('pointerdown', onDown, true);
+  }, []);
+  const [incoming, setIncoming] = useState<string | null>(null);
+  const launchFollow = (key: string, label: string, focus: string[], hasCity: boolean) => {
+    const press = lastPress.current && Date.now() - lastPress.current.at < 1500 ? lastPress.current.rect : null;
+    lastPress.current = null;
+    if (press) setIncoming(key);
+    flyToYourCalendars({
+      from: press,
+      key,
+      label,
+      dots: focus.map((a) => FOCUS_COLORS[a]).filter(Boolean),
+      city: hasCity,
+      onLand: (flew) => {
+        setIncoming(null);
+        markAdded(key, flew);
+      },
+    });
+  };
+  const showYourCalendars = () => {
+    // The pane renders twice (side column, and inline above the list below 1200px): pick the visible one.
+    const card = Array.from(document.querySelectorAll<HTMLElement>('[data-your-calendars]')).find(
+      (el) => el.offsetParent !== null,
+    );
+    if (!card) return;
+    setFollowToast(null);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    // Replay once the scroll has landed, so the change is seen, not missed mid-scroll.
+    setTimeout(() => lastAddedKey.current && markAdded(lastAddedKey.current), reduce ? 0 : 450);
+  };
+  const isFollowed = (v: FollowView) => followed.some((f) => viewKey(f) === viewKey(v));
+  const toggleFollow = (v: FollowView) => {
+    const next = isFollowed(v)
+      ? followed.filter((f) => viewKey(f) !== viewKey(v))
+      : [...followed, { focus: [...v.focus], city: [...v.city] }];
+    if (!isFollowed(v)) {
+      setFollowToast(followLabel(v));
       setTimeout(() => setFollowToast(null), 5000);
+      launchFollow(viewKey(v), followShortLabel(v), v.focus, v.city.length > 0);
     }
     setFollowed(next);
     // Unfollowing the last thing leaves the Following pill with nothing behind it.
-    if (!next.size) setParam('following', undefined);
+    if (!next.length) setParam('following', undefined);
   };
+  const isCuratedFollowed = (id: string) => followedCurated.includes(id);
+  const toggleCurated = (id: string) => {
+    const c = curated.find((x) => x.id === id);
+    if (c && !isCuratedFollowed(id)) {
+      setFollowToast(c.name);
+      setTimeout(() => setFollowToast(null), 5000);
+      launchFollow(`cal:${id}`, c.name, c.filters.focus, c.filters.city.length > 0);
+    }
+    setFollowedCurated((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
+  };
+  /** Save from the modal: yours joins Your calendars; an admin's is curated and followed by its maker. */
+  const saveCalendar = (draft: CalendarDraft, asCurated: boolean) => {
+    const taken = new Set([...mine, ...curated].map((c) => c.id));
+    let id = slugify(draft.name);
+    while (taken.has(id)) id = `${id}-2`;
+    const cal: Calendar = { id, ...draft, curated: asCurated, visibility: asCurated ? 'members' : draft.visibility };
+    if (asCurated) {
+      setCurated((list) => [...list, cal]);
+      setFollowedCurated((list) => [...list, id]);
+    } else setMine((list) => [...list, cal]);
+    setCreating(null);
+    setFollowToast(cal.name);
+    setTimeout(() => setFollowToast(null), 5000);
+    launchFollow(`cal:${id}`, cal.name, cal.filters.focus, cal.filters.city.length > 0);
+  };
+  /** The filters the page shows right now, as a calendar's starting point ("Save as calendar"). */
+  const currentCalendarFilters = (): CalendarFilters => ({
+    focus: decodeMulti(params.get('focus')),
+    city: decodeMulti(params.get('city')),
+    host: decodeMulti(params.get('host')),
+    topic: decodeMulti(params.get('topic')),
+  });
   const followingOnly = params.get('following') === 'true';
-  const inFollowed = (e: CalEvent) =>
-    followed.has(`city:${e.city}`) || focusAreasOf(e.uid).some((f) => followed.has(`focus:${f}`));
+  const inFollowed = (e: CalEvent) => followed.some((v) => inView(e, v));
 
   const visible = useMemo(
     () =>
@@ -442,10 +639,130 @@ export default function EventsPageRedesignPrototype() {
   if (!today) return <div className={s.mountShell} />;
 
   // My Submissions (2026-12-08): production's /events/mine, as a page of this prototype.
+  // Show only where the page has Your calendars: the List view, not a calendar's page or Calendars.
+  const calendarsCardOnPage = view === 'list' && !embed && !searchParams.get('page');
+  const followToastEl = followToast && !notice && (
+    <FollowToast action={calendarsCardOnPage ? { label: 'Show', onClick: showYourCalendars } : undefined}>
+      You&apos;re subscribed to <strong>{followToast}</strong>. You&apos;ll get notified about new events and changes.
+    </FollowToast>
+  );
+
+  const createModalEl = creating && (
+    <CreateCalendarModal
+      onClose={() => setCreating(null)}
+      onCreate={(draft) => saveCalendar(draft, creating.curated)}
+      initial={creating.initial}
+      cities={upcomingCities(todayIso).map((c) => c.city)}
+      todayIso={todayIso}
+      curated={creating.curated}
+    />
+  );
+  // Review: who is looking at Calendars (2026-12-14): admins can publish curated calendars. `?viewer=admin`.
+  const admin = searchParams.get('viewer') === 'admin';
+  const pageParam = searchParams.get('page');
+
+  // Calendars (2026-12-14; was Focus areas & cities, `?page=follow`): what you can follow. BrowseFollows.tsx.
+  if (pageParam === 'calendars' || pageParam === 'follow') {
+    return (
+      <>
+        <PrototypeNavBar
+          hasUnreadNews={false}
+          active
+          isLoggedIn
+          onSignIn={() => {}}
+          onSignUp={() => {}}
+          {...navExtras}
+        />
+        <PrototypeMobileNav hasUnreadNews={false} active />
+        <div className={feed.reviewBand}>
+          <div className={feed.reviewRow}>
+            <div className={v0.switchBar}>
+              <span className={v0.switchLabel}>Viewer</span>
+              <div className={clsx(v0.switch, home.reviewSwitch)} role="tablist" aria-label="Viewer">
+                {[
+                  { value: false, label: 'Member' },
+                  { value: true, label: 'Admin' },
+                ].map((o) => (
+                  <button
+                    key={o.label}
+                    type="button"
+                    role="tab"
+                    aria-selected={admin === o.value}
+                    className={clsx(v0.switchBtn, admin === o.value && v0.switchBtnActive)}
+                    onClick={() => setUrl({ viewer: o.value ? 'admin' : null })}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+              <span className={clsx(v0.switchNote, feed.reviewNote)}>
+                {admin ? 'Admins publish curated calendars for everyone.' : 'Members create calendars for themselves.'}
+              </span>
+              {calendarsSwitch}
+            </div>
+          </div>
+        </div>
+        <BrowseFollows
+          backHref={pathname}
+          todayIso={todayIso}
+          upcoming={CAL_EVENTS.filter((e) => isUpcoming(e, todayIso))}
+          followed={followed}
+          isFollowed={isFollowed}
+          onToggle={toggleFollow}
+          labelOf={followLabel}
+          tileStyle={cityTile}
+          memberCity={memberCity}
+          mine={mine}
+          curated={SHOW_CURATED ? curated : []}
+          isCuratedFollowed={isCuratedFollowed}
+          onToggleCurated={toggleCurated}
+          onCreate={(asCurated) => setCreating({ initial: NO_FILTERS, curated: asCurated })}
+          admin={admin}
+        />
+        {createModalEl}
+        {followToastEl}
+      </>
+    );
+  }
+
+  // Event contributors as a page (2026-12-14): People | Teams cards, the R&D mock's People view. ContributorsPage.tsx.
+  if (searchParams.get('page') === 'contributors') {
+    const since = `${Number(todayIso.slice(0, 4)) - 1}${todayIso.slice(4)}`;
+    const counts = new Map<string, number>();
+    CAL_EVENTS.filter((e) => e.startDate >= since).forEach((e) =>
+      DETAILS[e.uid].hosts.forEach((h) => counts.set(h, (counts.get(h) ?? 0) + 1)),
+    );
+    return (
+      <>
+        <PrototypeNavBar
+          hasUnreadNews={false}
+          active
+          isLoggedIn
+          onSignIn={() => {}}
+          onSignUp={() => {}}
+          {...navExtras}
+        />
+        <PrototypeMobileNav hasUnreadNews={false} active />
+        <ContributorsPage
+          backHref={pathname}
+          teams={withContributions(counts)}
+          initialTab={searchParams.get('tab') === 'teams' ? 'teams' : 'people'}
+        />
+      </>
+    );
+  }
+
   if (searchParams.get('page') === 'mine') {
     return (
       <>
-        <PrototypeNavBar hasUnreadNews={false} active isLoggedIn onSignIn={() => {}} onSignUp={() => {}} {...navExtras} />
+        <PrototypeNavBar
+          hasUnreadNews={false}
+          active
+          isLoggedIn
+          onSignIn={() => {}}
+          onSignUp={() => {}}
+          {...navExtras}
+        />
         <PrototypeMobileNav hasUnreadNews={false} active />
         <MySubmissions backHref={pathname} submitHref={SUBMIT_HREF} />
       </>
@@ -477,17 +794,15 @@ export default function EventsPageRedesignPrototype() {
   const wentTo = CAL_EVENTS.filter((e) => goingUids.has(e.uid) && !isUpcoming(e, todayIso)).sort((a, b) =>
     b.startDate.localeCompare(a.startDate),
   );
-  /* Who hosts (2026-12-08): teams by events hosted from a year ago on (past and coming up), the
-     most frequent first. The sync's open question was whether the data shows frequent hosts; this
-     is the shape the card takes if it does. */
+  /* Event contributors (2026-12-10; was the side pane's Who hosts card, 2026-12-08): teams by
+     events hosted from a year ago on (past and coming up). EventContributors adds what else each
+     team did and sorts them. */
   const yearAgo = `${Number(todayIso.slice(0, 4)) - 1}${todayIso.slice(4)}`;
   const hostCounts = new Map<string, number>();
   CAL_EVENTS.filter((e) => e.startDate >= yearAgo).forEach((e) =>
     DETAILS[e.uid].hosts.forEach((h) => hostCounts.set(h, (hostCounts.get(h) ?? 0) + 1)),
   );
-  const hosts: HostSummary[] = Array.from(hostCounts, ([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
-    .slice(0, 4);
+  const contributorTeams = withContributions(hostCounts);
   const cities = upcomingCities(todayIso);
   const citySummary = city ? cities.find((c) => c.city === city) : undefined;
   // The drawer steps through the list it was opened from; a link lands on the upcoming list.
@@ -516,7 +831,7 @@ export default function EventsPageRedesignPrototype() {
   // The embed link: this view and every applied filter, without the page around it.
   const embedQuery = () => {
     const p = new URLSearchParams();
-    if (view !== 'list') p.set('view', view);
+    if (view !== 'list') p.set('view', view === 'calendar' ? 'schedule' : view);
     if (view === 'calendar') p.set('cal', calMode);
     if (monthParam) p.set('month', monthParam);
     if (past) p.set('when', 'past');
@@ -537,12 +852,9 @@ export default function EventsPageRedesignPrototype() {
     return `${window.location.origin}${pathname}?${p.toString()}`;
   };
   const viewLabel = VIEW_OPTIONS.find((o) => o.value === view)!.label;
-  const embedFilters = [
-    ...(followingOnly ? ['Followed'] : []),
-    ...appliedChips(params, true).map((c) => c.label),
-  ];
+  const embedFilters = [...(followingOnly ? ['Subscribed'] : []), ...appliedChips(params, true).map((c) => c.label)];
   const embedScope = [
-    view === 'calendar' ? `${calMode === 'month' ? 'Month' : 'Week'} calendar` : `${viewLabel} view`,
+    view === 'calendar' ? `${calMode === 'month' ? 'Month' : 'Week'} schedule` : `${viewLabel} view`,
     ...embedFilters,
   ];
   const embedScopeLine =
@@ -573,11 +885,188 @@ export default function EventsPageRedesignPrototype() {
     past,
     onOpen: open,
     onPickCity: setCity,
+    /* Your calendars (2026-12-14): the ones you made, the curated ones you follow, then the focus areas
+       and cities you follow. A calendar or a focus area opens its own page; a city filters the list. */
+    following: [
+      ...[...mine, ...curated.filter((c) => isCuratedFollowed(c.id))].map((c) => ({
+        focus: c.filters.focus,
+        city: c.filters.city,
+        key: `cal:${c.id}`,
+        label: c.name,
+        fullLabel: c.name,
+        count: railEvents.filter((e) => inCalendar(e, c.filters)).length,
+        href: `${pathname}?page=calendar&id=${c.id}`,
+        locked: !c.curated && c.visibility === 'private',
+      })),
+      ...followed.map((v) => ({
+        ...v,
+        key: viewKey(v),
+        label: followShortLabel(v),
+        fullLabel: followLabel(v),
+        count: railEvents.filter((e) => inView(e, v)).length,
+        href:
+          v.focus.length === 1 && !v.city.length
+            ? `${pathname}?page=area&focus=${encodeURIComponent(v.focus[0])}`
+            : undefined,
+      })),
+    ],
+    activeFollow: hasView ? viewKey(currentView) : null,
+    justAdded,
+    incoming,
+    browseHref: `${pathname}?page=calendars`,
+    onCreate: () => setCreating({ initial: NO_FILTERS, curated: false }),
+    // A follow row is a shortcut to that view: it sets both quick filters to the view's own.
+    onPickFollow: (v: FollowView) => {
+      const next = new URLSearchParams(params.toString());
+      next.delete('focus');
+      next.delete('city');
+      if (v.focus.length) next.set('focus', encodeMulti(v.focus));
+      if (v.city.length) next.set('city', encodeMulti(v.city));
+      setAllParams(next);
+    },
   };
+  /* Who hosts (2026-12-17): the teams behind the list in view, most events first, top 5. Desktop
+     pane only; below 1200px the pane sits above the list and the contributors section covers it. */
+  const listHostCounts = new Map<string, number>();
+  scoped.forEach((e) => DETAILS[e.uid].hosts.forEach((h) => listHostCounts.set(h, (listHostCounts.get(h) ?? 0) + 1)));
+  const listHosts = Array.from(listHostCounts, ([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+    .slice(0, 5);
   const sidePlaces = (
-    <SidePlaces {...sideProps} hosts={hosts} onPickHost={(h) => setParam('host', encodeMulti([h]))} />
+    <SidePlaces
+      {...sideProps}
+      hosts={listHosts}
+      onPickHost={(h) => setParam('host', encodeMulti([h]))}
+      contributorsHref={`${pathname}?page=contributors`}
+    />
   );
   const sideInline = <SidePlaces {...sideProps} />;
+
+  /* A calendar's own page (2026-12-14 standup): `?page=area&focus=Neurotech` for a focus area,
+     `?page=calendar&id=` for a curated calendar or one of yours. R&D wants to send people to one
+     area's events "and see nothing else": the global nav stays, the events page's filters, pill rows,
+     side pane and contributors don't. Live & upcoming | Past, then the list. */
+  const pageArea = pageParam === 'area' ? searchParams.get('focus') : null;
+  const pageCal = pageParam === 'calendar' ? [...mine, ...curated].find((c) => c.id === searchParams.get('id')) : null;
+  if ((pageArea && FOCUS_AREAS.includes(pageArea)) || pageCal) {
+    const calFilters: CalendarFilters = pageArea ? { ...NO_FILTERS, focus: [pageArea] } : pageCal!.filters;
+    const title = pageArea ?? pageCal!.name;
+    const matching = CAL_EVENTS.filter((e) => inCalendar(e, calFilters));
+    const live = matching
+      .filter((e) => isUpcoming(e, todayIso))
+      .sort((a, b) => listDay(a, todayIso).localeCompare(listDay(b, todayIso)));
+    const gone = matching.filter((e) => !isUpcoming(e, todayIso)).sort((a, b) => b.startDate.localeCompare(a.startDate));
+    const shown = past ? gone : live;
+    const next = live[0] ? at(live[0].startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : null;
+    const areaView: FollowView = { focus: pageArea ? [pageArea] : [], city: [] };
+    const followingThis = pageArea ? isFollowed(areaView) : pageCal!.curated ? isCuratedFollowed(pageCal!.id) : true;
+    const calSrc = () => {
+      const p = new URLSearchParams();
+      if (calFilters.focus.length) p.set('focus', encodeMulti(calFilters.focus));
+      if (calFilters.city.length) p.set('city', encodeMulti(calFilters.city));
+      if (calFilters.host.length) p.set('host', encodeMulti(calFilters.host));
+      if (calFilters.topic.length) p.set('topic', encodeMulti(calFilters.topic));
+      p.set('embed', '1');
+      return `${window.location.origin}${pathname}?${p.toString()}`;
+    };
+    const kicker = pageArea ? (
+      'Focus area'
+    ) : pageCal!.curated ? (
+      'Curated calendar'
+    ) : (
+      <>
+        {pageCal!.visibility === 'private' && <LockIcon width={12} height={12} aria-hidden />}
+        Your calendar · {visibilityLabel(pageCal!.visibility)}
+      </>
+    );
+    return (
+      <FocusPreferProvider value={calFilters.focus}>
+        <PrototypeNavBar hasUnreadNews={false} active isLoggedIn onSignIn={() => {}} onSignUp={() => {}} {...navExtras} />
+        <PrototypeMobileNav hasUnreadNews={false} active />
+        <div className={s.page}>
+          <div className={s.container} style={{ '--events-stuck': '80px' } as CSSProperties}>
+            <CalendarHeader
+              backHref={pathname}
+              art={
+                <CoverArt
+                  seed={pageArea ?? pageCal!.id}
+                  palette={calFilters.focus.length === 1 ? FOCUS_PALETTES[calFilters.focus[0]] : undefined}
+                />
+              }
+              kicker={kicker}
+              title={title}
+              description={pageArea ? FOCUS_DESCRIPTIONS[pageArea] : pageCal!.description || undefined}
+              meta={[
+                pageCal ? filtersSummary(calFilters) : '',
+                `${live.length} live & upcoming${next ? ` · next ${next}` : ''}`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+              actions={
+                <>
+                  {/* Your own calendar is yours to keep, not to follow. */}
+                  {(pageArea || pageCal!.curated) && (
+                    <FollowButton verb="subscribe"
+                      following={followingThis}
+                      onClick={() => (pageArea ? toggleFollow(areaView) : toggleCurated(pageCal!.id))}
+                      name={title}
+                      size="s"
+                      bell
+                    />
+                  )}
+                  <ShareViewMenu
+                    href={() => window.location.href}
+                    onEmbed={() => setEmbedOpen(true)}
+                    viewName={`${title} page`}
+                    past={past}
+                    filters={[]}
+                  />
+                </>
+              }
+            />
+            <div className={s.calTabs} role="tablist" aria-label="When">
+              {[
+                { value: false, label: 'Live & upcoming', count: live.length },
+                { value: true, label: 'Past', count: gone.length },
+              ].map((o) => (
+                <button
+                  key={o.label}
+                  type="button"
+                  role="tab"
+                  aria-selected={past === o.value}
+                  className={clsx(s.scopeBtn, past === o.value && s.scopeBtnActive)}
+                  onClick={() => setUrl({ when: o.value ? 'past' : null })}
+                >
+                  {o.label}
+                  <span className={s.scopeCount}>{o.count}</span>
+                </button>
+              ))}
+            </div>
+            <ListView
+              events={shown}
+              past={past}
+              todayIso={todayIso}
+              goingUids={goingUids}
+              highlightUid={highlightUid}
+              onOpen={open}
+              onClear={() => router.push(pathname)}
+            />
+          </div>
+        </div>
+        {drawer}
+        {embedOpen && (
+          <EmbedModal
+            isOpen
+            onClose={() => setEmbedOpen(false)}
+            src={calSrc()}
+            scope={`${title} · ${past ? 'Past events' : 'Live & upcoming events'}`}
+            filterLabels={[title]}
+          />
+        )}
+        {followToastEl}
+      </FocusPreferProvider>
+    );
+  }
 
   const viewBody =
     view === 'list' ? (
@@ -654,7 +1143,7 @@ export default function EventsPageRedesignPrototype() {
 
   // List view's own top: a city header when scoped, else nothing (2026-12-04 review: Near you and the
   // cities moved from the top to the side pane under the calendar, smaller; see SidePlaces).
-  const listBands = !showTopBands ? null : city ? (
+  const listBands = !showTopBands ? null : city && !filters.focus.length ? (
     <div className={s.listBands}>
       <CityHeader
         city={city}
@@ -662,12 +1151,86 @@ export default function EventsPageRedesignPrototype() {
         events={scoped}
         past={past}
         onBack={() => setCity(null)}
-        following={followed.has(`city:${city}`)}
-        onFollow={() => toggleFollow('city', city)}
+        following={isFollowed(currentView)}
+        onFollow={() => toggleFollow(currentView)}
         tileStyle={cityTile}
       />
     </div>
+  ) : hasView ? (
+    <div className={s.listBands}>
+      <ViewHeader
+        view={currentView}
+        events={scoped}
+        past={past}
+        onBack={() => {
+          const next = new URLSearchParams(params.toString());
+          next.delete('focus');
+          next.delete('city');
+          setAllParams(next);
+        }}
+        following={isFollowed(currentView)}
+        onFollow={() => toggleFollow(currentView)}
+        pageHref={
+          currentView.focus.length === 1 && !currentView.city.length
+            ? `${pathname}?page=area&focus=${encodeURIComponent(currentView.focus[0])}`
+            : undefined
+        }
+        saved={(() => {
+          const c = mine.find((x) => viewKey(x.filters) === viewKey(currentView) && !x.filters.host.length && !x.filters.topic.length);
+          return c ? { name: c.name, href: `${pathname}?page=calendar&id=${c.id}` } : undefined;
+        })()}
+        onSave={() => setCreating({ initial: currentCalendarFilters(), curated: false })}
+      />
+    </div>
   ) : null;
+
+  /* The rail's door. Desktop only: phones have MobileFilterWrapper's pill below. */
+  const moreFiltersBtn = (
+    <button
+      type="button"
+      className={clsx(s.filtersBtn, railOpen && s.filtersBtnOpen)}
+      aria-pressed={railOpen}
+      aria-controls="events-filters"
+      onClick={() => setRailOpen(!railOpen)}
+    >
+      <SlidersIcon />
+      More filters
+      {moreFilterCount > 0 && <FilterCount count={moreFilterCount} />}
+    </button>
+  );
+  /* The view switch keeps its labels in both bars (2026-12-22, "tabs should still have labels": icons
+     alone made List / Schedule / Map a guess). */
+  const viewSwitch = (
+    <div className={s.viewSwitch} role="tablist" aria-label="View">
+      {VIEW_OPTIONS.filter((o) => !mapInMore || o.value !== 'map' || view === 'map').map(({ value: v, label }) => (
+        <button
+          key={v}
+          type="button"
+          role="tab"
+          aria-selected={view === v}
+          className={clsx(s.viewBtn, view === v && s.viewBtnActive)}
+          onClick={() => setView(v)}
+        >
+          <ViewIcon view={v} />
+          {label}
+        </button>
+      ))}
+      {mapInMore && view !== 'map' && (
+        <MoreViewsMenu items={[{ label: 'Map', icon: <ViewIcon view="map" />, onPick: () => setView('map') }]} />
+      )}
+    </div>
+  );
+  /* One Share button with two options, copy this view's link or embed it (2026-12-04 review: "Copy
+     view link isn't clear"). It replaced Copy view link and Embed. */
+  const shareMenu = (
+    <ShareViewMenu
+      href={pageHref}
+      onEmbed={() => setEmbedOpen(true)}
+      viewName={embedScope[0]}
+      past={past}
+      filters={embedFilters}
+    />
+  );
 
   const content = (
     <div className={clsx(s.page, headWhite && s.pageHeadWhite)}>
@@ -678,147 +1241,150 @@ export default function EventsPageRedesignPrototype() {
         <header className={s.header}>
           <div className={s.headerText}>
             <h1 className={s.title}>Events</h1>
-            <p className={s.lede}>Meetups, conferences and office hours across the Protocol Labs network.</p>
+            {/* Event contributors in the lede (2026-12-11, option 2 of "any other ideas?"): the rail card
+                sat below the fold, and the header button competed with My Submissions. The page's own
+                sentence says who makes the events, and the names scroll to the section. */}
+            <p className={s.lede}>
+              {/* Shorter (2026-12-11, "we need to make it shorter"): the site is the network, so the
+                  lede drops "across the Protocol Labs network". */}
+              Meetups, conferences and office hours, run by{' '}
+              {/* No faces (2026-12-11, "remove avatars from there"): plain text links in the sentence.
+                  2026-12-14, "we should have a link to this page from events page": each count opens the
+                  Event contributors page on its own tab (it used to scroll to the section below). */}
+              <Link href={`${pathname}?page=contributors&tab=teams`} className={s.ledeContributors}>
+                {contributorTeams.length} teams
+              </Link>{' '}
+              and{' '}
+              <Link href={`${pathname}?page=contributors`} className={s.ledeContributors}>
+                {PEOPLE.length} people
+                <ArrowBackIcon aria-hidden className={s.textLinkIcon} />
+              </Link>
+            </p>
           </div>
           {/* Submit an event lives in the sticky bar at every width (2026-12-08 sync: "if you scroll you
               won't see Submit an event … keep it as one of the key actions"): the toolbar from 1024px
               up, the filter bar below that. It used to sit opposite the title on phones and scroll away. */}
           {/* My Submissions (2026-12-08): production's AllEventsHeader link, in its place, at every width. */}
           <div className={s.headerActions}>
+            {/* The Event contributors header button (2026-12-10) is now the lede's "run by" link. */}
             <Link href={`${pathname}?page=mine`} className={s.textLink}>
               My Submissions
               <ArrowBackIcon aria-hidden className={s.textLinkIcon} />
             </Link>
+            {/* Calm bar: Share is a page action, so it sits by the title (desktop; phones keep the sheet). */}
+            {calmBar && <div className={s.headerShare}>{shareMenu}</div>}
           </div>
         </header>
 
         {/* The toolbar sits right under the header (2026-11-20): the city bands below it belong to
             List view, so switching views changes only what is under the switch and the switch never
             moves under the pointer (it used to sit below the bands and jump ~490px up). */}
-        <div
-          ref={setHeadEl}
-          className={clsx(s.stickyHead, headStuck && s.stickyHeadStuck)}
-          style={{ top: headTop }}
-        >
-        <div className={s.toolbar} data-events-toolbar>
-          <div className={s.toolbarStart}>
-            {
-              /* When (2026-11-25, after Luma's and Zoom's Upcoming | Past): the view switch's own
+        <div ref={setHeadEl} className={clsx(s.stickyHead, headStuck && s.stickyHeadStuck)} style={{ top: headTop }}>
+          <div className={s.toolbar} data-events-toolbar>
+            <div className={s.toolbarStart}>
+              {
+                /* When (2026-11-25, after Luma's and Zoom's Upcoming | Past): the view switch's own
                  segmented control, each segment carrying its count, then on Past a year pill at the
                  Filters button's height (Meetup's "Any day ▾", Reddit's "Upcoming Events ▾"). It
                  replaced title-size text tabs and a dropdown in grey text, which read as two styles.
                  Same tabs in every view (2026-11-26); in Calendar they follow the month on show, and
                  the year pill stays out (the calendar's own month picker jumps years). */
-              <>
-                {/* Redo (2026-12-07): the When choice is the DS line tabs, sitting on the toolbar's hairline.
+                <>
+                  {/* Redo (2026-12-07): the When choice is the DS line tabs, sitting on the toolbar's hairline.
                    As a second grey segmented control it read as a twin of List | Calendar | Map at the
                    other end of the bar; one is *which events*, the other *how they are shown*, so they
                    no longer wear one lineage. */}
-                <div className={s.scopeTabs} role="tablist" aria-label="When">
-                  {[
-                    /* "Live & upcoming": the tab always held events already under way; they now say
+                  <div className={s.scopeTabs} role="tablist" aria-label="When">
+                    {[
+                      /* "Live & upcoming": the tab always held events already under way; they now say
                        so with a Live pill, and the tab's name says it too. */
-                    { value: false, label: 'Live & upcoming', count: upcoming.length },
-                    { value: true, label: 'Past', count: pastMatching.length },
-                  ].map((o) => (
-                    <button
-                      key={o.label}
-                      type="button"
-                      role="tab"
-                      aria-selected={shownPast === o.value}
-                      className={clsx(s.scopeBtn, shownPast === o.value && s.scopeBtnActive)}
-                      onClick={() => setPast(o.value)}
-                    >
-                      {o.label}
-                      <span className={s.scopeCount}>{o.count}</span>
-                    </button>
-                  ))}
-                </div>
-                {past && (
-                  <SortDropdown
-                    options={[
-                      { value: 'recent', label: 'Most recent' },
-                      { value: 'all', label: 'All years' },
-                      ...pastYears.map((y) => ({ value: y, label: y })),
-                    ]}
-                    currentSort={year ?? 'recent'}
-                    onSortChange={setYear}
-                    className={s.yearPicker}
-                  />
-                )}
-              </>
-            }
-          </div>
-          <div className={s.toolbarEnd}>
-            {/* The rail's door. Desktop only: phones have MobileFilterWrapper's pill below. */}
-            <button
-              type="button"
-              className={clsx(s.filtersBtn, railOpen && s.filtersBtnOpen)}
-              aria-pressed={railOpen}
-              aria-controls="events-filters"
-              onClick={() => setRailOpen(!railOpen)}
-            >
-              <SlidersIcon />
-              More filters
-              {moreFilterCount > 0 && <FilterCount count={moreFilterCount} />}
-            </button>
-            <div className={s.viewSwitch} role="tablist" aria-label="View">
-              {VIEW_OPTIONS.filter((o) => !mapInMore || o.value !== 'map' || view === 'map').map(({ value: v, label }) => (
-                <button
-                  key={v}
-                  type="button"
-                  role="tab"
-                  aria-selected={view === v}
-                  className={clsx(s.viewBtn, view === v && s.viewBtnActive)}
-                  onClick={() => setView(v)}
-                >
-                  <ViewIcon view={v} />
-                  {label}
-                </button>
-              ))}
-              {mapInMore && view !== 'map' && (
-                <MoreViewsMenu items={[{ label: 'Map', icon: <ViewIcon view="map" />, onPick: () => setView('map') }]} />
-              )}
+                      { value: false, label: 'Live & upcoming', count: upcoming.length },
+                      { value: true, label: 'Past', count: pastMatching.length },
+                    ].map((o) => (
+                      <button
+                        key={o.label}
+                        type="button"
+                        role="tab"
+                        aria-selected={shownPast === o.value}
+                        className={clsx(s.scopeBtn, shownPast === o.value && s.scopeBtnActive)}
+                        onClick={() => setPast(o.value)}
+                      >
+                        {o.label}
+                        <span className={s.scopeCount}>{o.count}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {past && (
+                    <SortDropdown
+                      options={[
+                        { value: 'recent', label: 'Most recent' },
+                        { value: 'all', label: 'All years' },
+                        ...pastYears.map((y) => ({ value: y, label: y })),
+                      ]}
+                      currentSort={year ?? 'recent'}
+                      onSortChange={setYear}
+                      className={s.yearPicker}
+                    />
+                  )}
+                </>
+              }
             </div>
-            {/* One Share button with two options, copy this view's link or embed it (2026-12-04 review: "Copy
-                view link isn't clear"). It replaced Copy view link and Embed. */}
-            <ShareViewMenu href={pageHref} onEmbed={() => setEmbedOpen(true)} />
-            <SubmitEventLink className={s.toolbarSubmit} />
-          </div>
-        </div>
-
-        {/* Phones and tablets: the directory's "Filters" pill and bottom sheet (the wrapper hides
-              itself at 1024px and up). Its right-hand menu is the view switch. */}
-        <div className={s.mobileFilters} data-events-filterbar>
-          {/* display: contents, so the bar stays sticky to the page; only its ground is overridden. */}
-          <div className={s.mobileBar}>
-            <MobileFilterWrapper
-              filterCount={filterCount}
-              currentSort={view}
-              sortOptions={VIEW_OPTIONS}
-              sortByLabel="View:"
-              onSortChange={(v) => setView(v as View)}
-              onClearFilters={clearParams}
-              renderFilter={(onClose) => (
-                <EventsFilterView events={railEvents} goingCount={plans.length} onClose={onClose} />
+            <div className={s.toolbarEnd}>
+              {calmBar ? (
+                /* Calm bar: the labelled view switch fits only here ("tabs should still have labels"); it
+                   says how events are shown, so it sits with the tabs, not in the filter row. */
+                viewSwitch
+              ) : (
+                <>
+                  {moreFiltersBtn}
+                  {viewSwitch}
+                  {shareMenu}
+                </>
               )}
-            />
+              <SubmitEventLink className={s.toolbarSubmit} />
+            </div>
           </div>
-          <SubmitEventLink className={s.mobileSubmit} />
-        </div>
 
-        <FocusRow
-          events={railEvents}
-          selected={filters.focus}
-          followingOnly={followingOnly}
-          onPick={(next) => setParam('focus', next.length ? encodeMulti(next) : undefined)}
-          onFollowing={(on) => setParam('following', on ? 'true' : undefined)}
-        />
-        <LocationRow
-          events={railEvents}
-          selected={filters.city}
-          onPick={(next) => setParam('city', next.length ? encodeMulti(next) : undefined)}
-        />
+          {/* Phones and tablets: the directory's "Filters" pill and bottom sheet (the wrapper hides
+              itself at 1024px and up). Its right-hand menu is the view switch. */}
+          <div className={s.mobileFilters} data-events-filterbar>
+            {/* display: contents, so the bar stays sticky to the page; only its ground is overridden. */}
+            <div className={s.mobileBar}>
+              <MobileFilterWrapper
+                filterCount={filterCount}
+                currentSort={view}
+                sortOptions={VIEW_OPTIONS}
+                sortByLabel="View:"
+                onSortChange={(v) => setView(v as View)}
+                onClearFilters={clearParams}
+                renderFilter={(onClose) => (
+                  <EventsFilterView events={railEvents} goingCount={plans.length} onClose={onClose} />
+                )}
+              />
+            </div>
+            <SubmitEventLink className={s.mobileSubmit} />
+          </div>
+
+          <FocusRow
+            events={railEvents}
+            selected={filters.focus}
+            followingOnly={followingOnly}
+            onPick={(next) => setParam('focus', next.length ? encodeMulti(next) : undefined)}
+            onFollowing={(on) => setParam('following', on ? 'true' : undefined)}
+            calm={calmBar}
+            trailing={
+              calmBar ? (
+                <span className={s.focusRowEnd}>{moreFiltersBtn}</span>
+              ) : undefined
+            }
+            leading={
+              <LocationPicker
+                events={railEvents}
+                selected={filters.city}
+                onPick={(next) => setParam('city', next.length ? encodeMulti(next) : undefined)}
+              />
+            }
+          />
         </div>
 
         {chips.length > 0 && (
@@ -838,17 +1404,24 @@ export default function EventsPageRedesignPrototype() {
             <button type="button" className={s.clear} onClick={clearParams}>
               Clear all
             </button>
+            {/* 2026-12-14: any filters picked can become a calendar (the rail's hosts and topics included). */}
+            <button
+              type="button"
+              className={s.saveCalendar}
+              onClick={() => setCreating({ initial: currentCalendarFilters(), curated: false })}
+            >
+              Save as calendar
+            </button>
           </div>
-        )}
-
-        {embedFilters.length > 0 && (
-          <ShareViewBanner scope={embedFilters.join(' · ')} href={pageHref} onEmbed={() => setEmbedOpen(true)} />
         )}
 
         <div className={s.layout}>
           <div className={s.main}>
             {listBands}
             {viewBody}
+            {/* Event contributors (2026-12-10; two tiles since the 2026-12-14 standup): a section under
+                the List view, People and Teams, each opening the Event contributors page. */}
+            {view === 'list' && <EventContributors teams={contributorTeams} />}
           </div>
           {/* The Your plans rail was removed 2026-11-17; your events are the Going filter and your profile. */}
         </div>
@@ -891,6 +1464,7 @@ export default function EventsPageRedesignPrototype() {
                 ? `Near you shows the next events in ${memberCity}.`
                 : 'No location on the profile: the Near you slot asks for one.'}
             </span>
+            {calendarsSwitch}
             {/* 2026-12-08 sync: "hide the map view under More", to compare with Map in the switch. */}
             <span className={v0.switchLabel}>Map</span>
             <div className={clsx(v0.switch, home.reviewSwitch)} role="tablist" aria-label="Map placement">
@@ -940,8 +1514,8 @@ export default function EventsPageRedesignPrototype() {
             <span className={v0.switchLabel}>Header</span>
             <div className={clsx(v0.switch, home.reviewSwitch)} role="tablist" aria-label="Header ground">
               {[
-                { value: 'grey', label: 'Grey' },
                 { value: 'white', label: 'White' },
+                { value: 'grey', label: 'Grey' },
               ].map((o) => {
                 const active = (o.value === 'white') === headWhite;
                 return (
@@ -951,7 +1525,28 @@ export default function EventsPageRedesignPrototype() {
                     role="tab"
                     aria-selected={active}
                     className={clsx(v0.switchBtn, active && v0.switchBtnActive)}
-                    onClick={() => setUrl({ head: o.value === 'white' ? 'white' : null })}
+                    onClick={() => setUrl({ head: o.value === 'white' ? null : 'grey' })}
+                  >
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
+            <span className={v0.switchLabel}>Filter bar</span>
+            <div className={clsx(v0.switch, home.reviewSwitch)} role="tablist" aria-label="Filter bar">
+              {[
+                { value: 'calm', label: 'Calm' },
+                { value: 'current', label: 'Current' },
+              ].map((o) => {
+                const active = (o.value === 'calm') === calmBar;
+                return (
+                  <button
+                    key={o.value}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    className={clsx(v0.switchBtn, active && v0.switchBtnActive)}
+                    onClick={() => setUrl({ bar: o.value === 'calm' ? null : 'current' })}
                   >
                     {o.label}
                   </button>
@@ -1003,11 +1598,8 @@ export default function EventsPageRedesignPrototype() {
         />
       )}
 
-      {followToast && !notice && (
-        <FollowToast>
-          You&apos;re following <strong>{followToast}</strong>. Its events show under Followed.
-        </FollowToast>
-      )}
+      {createModalEl}
+      {followToastEl}
 
       {notice && (
         <FollowToast>
@@ -1092,17 +1684,184 @@ function CityHeader({
           <CityTile city={city} size={64} variant={tileStyle} nextDate={summary?.startDate ?? first} />
         </span>
         <div>
-          <h2 id="city-title" className={s.cityHeaderTitle}>
-            {city}
-          </h2>
+          <div className={s.cityHeaderName}>
+            <h2 id="city-title" className={s.cityHeaderTitle}>
+              {city}
+            </h2>
+            {/* Follow is a small link beside the name (2026-12-10, "follow should be small link next to the
+                focus area name and thumbnail"), in the city header too: one pattern for both.
+                2026-12-14, "following is too hidden": still beside the name, but the outlined button
+                Focus areas & cities uses, not a text link. */}
+            {/* 2026-12-14 standup ("make it more noticeable"): the filled primary until followed. */}
+            <FollowButton verb="subscribe" following={following} onClick={onFollow} name={city} size="s" bell />
+          </div>
           <p className={s.cityHeaderMeta}>
             {events.length} {past ? 'past' : 'live & upcoming'} {events.length === 1 ? 'event' : 'events'}
             {first && ` · ${spanLabel(first, last)}`}
             {zone && ` · Times in ${city} time (${zone})`}
           </p>
         </div>
-        <div className={s.cityHeaderFollow}>
-          <FollowButton following={following} onClick={onFollow} name={city} size="s" secondary bell />
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Following a view ----------
+   What you follow is the set of quick filters picked together (2026-12-10 standup, "allow to
+   subscribe to multiple filters view"): focus areas (any of them) and cities (any of them). One area
+   or one city is the smallest view. */
+export type FollowView = { focus: string[]; city: string[] };
+
+/** The same view however its filters were picked. */
+const viewKey = (v: FollowView) => `${[...v.focus].sort().join('|')}@${[...v.city].sort().join('|')}`;
+
+/** Where a view's cities read after its areas: "in Berlin", but "online" (2026-12-10: "in Online"). */
+const cityPhrase = (city: string) => (city === 'Online' ? 'online' : `in ${city}`);
+
+/** The full name, for toasts and labels: "Digital Human Rights + Economies & Governance in Berlin, Paris". */
+const followLabel = (v: FollowView) => {
+  const focus = v.focus.join(' + ');
+  const city = v.city.join(', ');
+  if (focus && city) return v.city.length === 1 ? `${focus} ${cityPhrase(city)}` : `${focus} in ${city}`;
+  return focus || city;
+};
+
+/**
+ * The short name (2026-12-10, "+n with hover maybe?", on a three-area title that ran the width of
+ * the page): the first area and the first city, each with "+N" for the rest.
+ */
+export const followShortLabel = (v: FollowView) => {
+  const more = (list: string[]) => (list.length > 1 ? ` +${list.length - 1}` : '');
+  const focus = v.focus.length ? `${v.focus[0]}${more(v.focus)}` : '';
+  const city = v.city.length ? `${v.focus.length ? cityPhrase(v.city[0]) : v.city[0]}${more(v.city)}` : '';
+  return [focus, city].filter(Boolean).join(' ');
+};
+
+/** "+N" in a view's title; hover or focus lists the rest. */
+function MoreNames({ names }: { names: string[] }) {
+  return (
+    <Tooltip
+      asChild
+      // Below: above, the sticky filter bar covers it.
+      side="bottom"
+      align="center"
+      trigger={
+        <span className={s.moreNames} tabIndex={0} aria-label={`and ${names.join(', ')}`}>
+          +{names.length}
+        </span>
+      }
+      content={
+        <div className={s.moreNamesTip}>
+          {names.map((n) => (
+            <div key={n}>{n}</div>
+          ))}
+        </div>
+      }
+    />
+  );
+}
+
+const inView = (e: CalEvent, v: FollowView) =>
+  (!v.focus.length || focusAreasOf(e.uid).some((f) => v.focus.includes(f))) &&
+  (!v.city.length || v.city.includes(e.city));
+
+/**
+ * The picked view, when it isn't one city (that keeps its city header). 2026-12-10: first for one
+ * focus area ("let's do for focus areas as well"), the city header's pattern with the area's cover
+ * art; then for any set of focus areas and cities, so a combination is followed the same way as one
+ * area. The tile shows only for a single area; a combination is named by its title.
+ */
+function ViewHeader({
+  view,
+  events,
+  past = false,
+  onBack,
+  following,
+  onFollow,
+  pageHref,
+  saved,
+  onSave,
+}: {
+  view: FollowView;
+  events: CalEvent[];
+  past?: boolean;
+  onBack: () => void;
+  following: boolean;
+  onFollow: () => void;
+  /** One focus area: its own page. */
+  pageHref?: string;
+  /** A combination you already saved as a calendar. */
+  saved?: { name: string; href: string };
+  /** A combination: save it as a named calendar. */
+  onSave: () => void;
+}) {
+  /* 2026-12-14 standup: one focus area is already a calendar, so it is followed; a combination gets a
+     name first ("Save as calendar" opens Create a calendar with these filters). */
+  const single = view.focus.length + view.city.length === 1;
+  const first = events.reduce((m, e) => (e.startDate < m ? e.startDate : m), events[0]?.startDate ?? '');
+  const last = events.reduce((m, e) => (e.endDate > m ? e.endDate : m), first);
+  const label = followLabel(view);
+  const area = view.focus.length === 1 ? view.focus[0] : null;
+  const back = !view.city.length ? 'All focus areas' : !view.focus.length ? 'All cities' : 'All events';
+  return (
+    <section className={s.cityHeader} aria-labelledby="view-title">
+      <button type="button" className={s.back} onClick={onBack}>
+        <ArrowBackIcon width={16} height={16} />
+        {back}
+      </button>
+      <div className={s.cityHeaderRow}>
+        {area && (
+          <span className={clsx(s.cityThumb, s.cityThumbLarge)} aria-hidden>
+            <CoverArt seed={area} palette={FOCUS_PALETTES[area]} className={s.focusThumbArt} />
+          </span>
+        )}
+        <div>
+          <div className={s.cityHeaderName}>
+            {/* The first area and city, "+N" for the rest (hover lists them); the full name is the label. */}
+            {/* A flex row of pieces: the Tooltip wraps each +N in its own (flex) div, which would break a
+                line of running text (reference-tooltip-wraps-trigger). */}
+            <h2 id="view-title" className={clsx(s.cityHeaderTitle, s.viewTitle)} aria-label={label}>
+              {view.focus.length > 0 && <span>{view.focus[0]}</span>}
+              {view.focus.length > 1 && <MoreNames names={view.focus.slice(1)} />}
+              {view.city.length > 0 && <span>{view.focus.length ? cityPhrase(view.city[0]) : view.city[0]}</span>}
+              {view.city.length > 1 && <MoreNames names={view.city.slice(1)} />}
+            </h2>
+            {/* Follow is a small link beside the name (2026-12-10, "follow should be small link next to the
+                focus area name and thumbnail"), in the city header too: one pattern for both.
+                2026-12-14, "following is too hidden": still beside the name, but the outlined button
+                Focus areas & cities uses, not a text link. */}
+            {single ? (
+              <FollowButton verb="subscribe" following={following} onClick={onFollow} name={label} size="s" bell />
+            ) : saved ? (
+              <Link href={saved.href} className={s.savedAs}>
+                <CheckIcon width={14} height={14} aria-hidden />
+                Saved as {saved.name}
+              </Link>
+            ) : (
+              <Button style="fill" variant="primary" size="s" onClick={onSave} className={s.btn}>
+                <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden>
+                  <path d="M9 3.75V14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                  <path d="M3.75 9H14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+                Save as calendar
+              </Button>
+            )}
+          </div>
+          {/* No focus-area definition here (2026-12-17, "make it smaller or even remove"): in the filtered
+              list the header is a filter's caption, and the definition lives on the area's own page
+              (Open X's page) and its Calendars card. */}
+          <p className={s.cityHeaderMeta}>
+            {events.length} {past ? 'past' : 'live & upcoming'} {events.length === 1 ? 'event' : 'events'}
+            {first && ` · ${spanLabel(first, last)}`}
+            {pageHref && (
+              <>
+                {' · '}
+                <Link href={pageHref} className={s.viewPageLink}>
+                  Open {area}’s page
+                </Link>
+              </>
+            )}
+          </p>
         </div>
       </div>
     </section>
@@ -1185,7 +1944,7 @@ function EventFoot({
       >
         <span className={s.facepile} aria-hidden>
           {ATTENDEES.slice(seed, seed + 3).map((a) => (
-            <img key={a.uid} src={getDefaultAvatar(a.name)} alt="" width={20} height={20} />
+            <img key={a.uid} src={memberAvatar(a.name)} alt="" width={20} height={20} />
           ))}
         </span>
         <span className={s.cardCount}>
@@ -1239,6 +1998,9 @@ function TodayRule({ todayIso, onHidePast }: { todayIso: string; onHidePast?: ()
   );
 }
 
+/** The live list opens on this many events and grows by as many per "Show more events". */
+const LIST_STEP = 20;
+
 function ListView({
   events,
   past = false,
@@ -1286,6 +2048,13 @@ function ListView({
   onPastInView?: (inPast: boolean) => void;
 }) {
   const [showPast, setShowPast] = useState(false);
+  /* Show more events (2026-12-10, "If there are more events? Should we add Show more?"): the live
+     list opens on its first LIST_STEP events, cut at the end of a day so no day is split, and each
+     press adds LIST_STEP more. A new filter starts over. Past keeps its own "Show all N past events". */
+  const [limit, setLimit] = useState(LIST_STEP);
+  const eventsKey = events.map((e) => e.uid).join(',');
+  useEffect(() => setLimit(LIST_STEP), [eventsKey]);
+  const pendingDay = useRef<string | null>(null);
   /* Opening the past lands the Today rule mid-screen (2026-12-08, "live events should still be
      partly available below in the middle of the viewport"): the newest past just above, what's
      coming just below, so opening the past never loses your place in the live list. */
@@ -1336,6 +2105,24 @@ function ListView({
     }, []);
   const days = groupByDay(events, past);
   const dayKeys = days.map((d) => d.day).join(',');
+  /* The days the cut keeps: whole days, until at least `limit` events are in. */
+  const shownDays = past
+    ? days
+    : days.reduce<{ list: typeof days; n: number }>(
+        (acc, d) => (acc.n >= limit ? acc : { list: [...acc.list, d], n: acc.n + d.events.length }),
+        { list: [], n: 0 },
+      ).list;
+  const hiddenCount = events.length - shownDays.reduce((n, d) => n + d.events.length, 0);
+  const shownKey = shownDays.map((d) => d.day).join(',');
+  /* A day picked on the side calendar beyond the cut: the list grows to it, then scrolls there. */
+  useEffect(() => {
+    const day = pendingDay.current;
+    if (!day) return;
+    pendingDay.current = null;
+    requestAnimationFrame(() =>
+      document.querySelector(`[data-list-day="${day}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    );
+  }, [shownKey]);
 
   /* The day at the top of the list, so the side calendar can mark where you are. The body
      scrolls in portal-v2, not the window, so the listener captures every scroll. */
@@ -1358,8 +2145,17 @@ function ListView({
 
   if (!events.length) return <Empty past={past} onClear={onClear} />;
 
-  const goTo = (day: string) =>
+  const goTo = (day: string) => {
+    if (!shownDays.some((d) => d.day === day)) {
+      const upTo = days.findIndex((d) => d.day === day);
+      if (upTo >= 0) {
+        pendingDay.current = day;
+        setLimit(days.slice(0, upTo + 1).reduce((n, d) => n + d.events.length, 0));
+        return;
+      }
+    }
     document.querySelector(`[data-list-day="${day}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   /** The dated timeline. On Past every event is greyed (2026-12-08: "all past events should be
       grayed out"): it is a record you look back at, not something you can still go to. */
@@ -1439,8 +2235,15 @@ function ListView({
         {/* On the Past tab the same rule heads the list: it runs back from today. */}
         {past && <TodayRule todayIso={todayIso} />}
         <div ref={liveRef} data-live-start style={{ scrollMarginTop: 'calc(var(--events-stuck, 141px) + 16px)' }}>
-          {timeline(days, events, past)}
+          {timeline(shownDays, events, past)}
         </div>
+        {hiddenCount > 0 && (
+          <div className={s.listMore}>
+            <Button style="border" variant="neutral" size="s" onClick={() => setLimit((n) => n + LIST_STEP)}>
+              Show more events ({hiddenCount})
+            </Button>
+          </div>
+        )}
         {moreCount > 0 && onShowAll && (
           <div className={s.listMore}>
             <Button style="border" variant="neutral" size="s" onClick={onShowAll}>
@@ -1589,13 +2392,22 @@ function FocusRow({
   followingOnly,
   onPick,
   onFollowing,
+  leading,
+  trailing,
+  calm = false,
 }: {
+  /** Calm bar (2026-12-22): no "All focus areas" pill, and a picked area wears its own colour. */
+  calm?: boolean;
+  /** More filters and the view switch, pushed to the row's end (calm bar). */
+  trailing?: ReactNode;
   /** Counts are over the events in scope (upcoming or past), before any filter. */
   events: CalEvent[];
   selected: string[];
   followingOnly: boolean;
   onPick: (next: string[]) => void;
   onFollowing: (on: boolean) => void;
+  /** The location picker, first in the row (2026-12-21), then a divider. */
+  leading?: ReactNode;
 }) {
   const areas = FOCUS_AREAS.map((name) => ({
     name,
@@ -1604,19 +2416,24 @@ function FocusRow({
   const all = !selected.length && !followingOnly;
 
   return (
-    <div className={s.focusRow} role="group" aria-label="Focus area">
-      {/* No Followed pill (2026-12-04, "remove followed"). */}
-      <button
-        type="button"
-        aria-pressed={all}
-        className={clsx(news.cat, s.focusPill, all && news.catActive)}
-        onClick={() => {
-          onPick([]);
-          onFollowing(false);
-        }}
-      >
-        All focus areas
-      </button>
+    <div className={clsx(s.focusRow, calm && s.focusRowCalm)} role="group" aria-label="Focus area">
+      {leading}
+      {leading && <span className={s.rowDivider} aria-hidden />}
+      {/* No Followed pill (2026-12-04, "remove followed"). The calm bar has no All pill: nothing
+          picked already means all, and the applied-filters row's Clear all undoes a pick. */}
+      {!calm && (
+        <button
+          type="button"
+          aria-pressed={all}
+          className={clsx(news.cat, s.focusPill, all && news.catActive)}
+          onClick={() => {
+            onPick([]);
+            onFollowing(false);
+          }}
+        >
+          All focus areas
+        </button>
+      )}
       {areas.map(({ name, count }) => {
         const on = selected.includes(name);
         return (
@@ -1624,7 +2441,8 @@ function FocusRow({
             key={name}
             type="button"
             aria-pressed={on}
-            className={clsx(news.cat, s.focusPill, on && news.catActive)}
+            className={clsx(news.cat, s.focusPill, on && news.catActive, calm && s.focusPillTint)}
+            style={calm ? ({ '--focus-c': FOCUS_COLORS[name] } as CSSProperties) : undefined}
             onClick={() => onPick(on ? selected.filter((v) => v !== name) : [...selected, name])}
           >
             {/* The key to the colour coding on every view (2026-12-04). */}
@@ -1635,20 +2453,27 @@ function FocusRow({
         );
       })}
       {/* No Follow here (2026-12-04, "remove Follow"): a city is still followed from its header. */}
+      {trailing}
     </div>
   );
 }
 
-/* ---------- Location, up top (2026-12-08) ----------
-   From the R&D mock's location strip ("clean and very quick and doesn't take too much space on the
-   top"): the second quick filter, under focus areas, the same pills. Cities with events in scope,
-   the busiest first; the first six show and "+N cities" opens the rest in place (Browse by city's
-   old "All N cities"). Online events have no city, so they are under the rail's Mode. A pill and the
-   rail's City checkbox are one selection; exactly one city scopes the List view to its header. */
+/* ---------- Location, up top (2026-12-08; one picker since 2026-12-21) ----------
+   2026-12-08: a second pill row from the R&D mock's location strip ("clean and very quick and
+   doesn't take too much space on the top"), six cities and "+N cities".
+   2026-12-21, "improve this using mobbin": two rows, each led by a filled "All", made the resting
+   state the loudest thing on the page. Event sites (Spotify Live Events, SeatGeek, Meetup,
+   Care.com) put location in ONE pin pill that opens a city picker, so the strip is now that pill,
+   first in the focus row (first so a phone's sideways-scrolling row shows it), then a divider.
+   The menu is production's SortDropdown menu (base-ui Menu + its stylesheet); cities are checkbox
+   items, busiest first, with counts, and the menu stays open while you tick. Online events have no
+   city, so they are under the rail's Mode. The picker and the rail's City checkbox are one
+   selection; exactly one city scopes the List view to its header.
+   2026-12-21 standup: "Search by your city" on top of the menu (the rail's production FilterSearch
+   field), so a member types their city instead of scrolling the list. Typing narrows the cities;
+   Anywhere stays. No match reads "No events in <city> yet". */
 
-const LOCATION_PILLS = 6;
-
-function LocationRow({
+function LocationPicker({
   events,
   selected,
   onPick,
@@ -1657,7 +2482,6 @@ function LocationRow({
   selected: string[];
   onPick: (next: string[]) => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const counts = new Map<string, number>();
   events
     .filter((e) => DETAILS[e.uid].mode !== 'Virtual')
@@ -1665,48 +2489,97 @@ function LocationRow({
   const cities = Array.from(counts, ([name, count]) => ({ name, count })).sort(
     (a, b) => b.count - a.count || a.name.localeCompare(b.name),
   );
-  // A picked city never hides behind "+N": it stays among the shown ones.
-  const shown = expanded
-    ? cities
-    : [
-        ...cities.slice(0, LOCATION_PILLS),
-        ...cities.slice(LOCATION_PILLS).filter((c) => selected.includes(c.name)),
-      ];
-  const hidden = cities.length - shown.length;
-  const all = !selected.length;
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const shown = q ? cities.filter((c) => c.name.toLowerCase().includes(q)) : cities;
+  const picked = selected.length > 0;
+  const label = !picked ? 'Anywhere' : selected.length === 1 ? selected[0] : `${selected[0]} +${selected.length - 1}`;
 
   return (
-    <div className={clsx(s.focusRow, s.locationRow)} role="group" aria-label="Location">
-      <button
-        type="button"
-        aria-pressed={all}
-        className={clsx(news.cat, s.focusPill, all && news.catActive)}
-        onClick={() => onPick([])}
+    <Menu.Root modal={false} onOpenChange={(open) => !open && setQuery('')}>
+      <Menu.Trigger
+        className={clsx(news.cat, s.focusPill, s.locationTrigger, picked && s.locationPicked)}
+        aria-label={picked ? `Location: ${selected.join(', ')}` : 'Location: anywhere'}
       >
         <PinIcon />
-        All locations
-      </button>
-      {shown.map(({ name, count }) => {
-        const on = selected.includes(name);
-        return (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={on}
-            className={clsx(news.cat, s.focusPill, on && news.catActive)}
-            onClick={() => onPick(on ? selected.filter((v) => v !== name) : [...selected, name])}
-          >
-            {name}
-            <span className={s.focusCount}>{count}</span>
-          </button>
-        );
-      })}
-      {hidden > 0 && (
-        <button type="button" className={s.locationMore} onClick={() => setExpanded(true)}>
-          +{hidden} {hidden === 1 ? 'city' : 'cities'}
-        </button>
-      )}
-    </div>
+        {label}
+        <svg className={s.locationCaret} width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
+          <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner className={sortMenu.positioner} align="start" sideOffset={6}>
+          <Menu.Popup className={clsx(sortMenu.menu, sortMenu.menuStart, s.locationMenu)}>
+            <div className={clsx(searchField.inputContainer, s.locationSearch)}>
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                // The menu's typeahead and arrow keys would take the letters; keep them in the field.
+                onKeyDown={(e) => e.stopPropagation()}
+                placeholder="Search by your city"
+                aria-label="Search by your city"
+                className={searchField.input}
+              />
+              {query ? (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  className={searchField.clearButton}
+                  aria-label="Clear city search"
+                >
+                  <CloseIcon />
+                </button>
+              ) : (
+                <div className={searchField.inputPrefix}>
+                  <SearchIcon />
+                </div>
+              )}
+            </div>
+            <Menu.Item
+              className={clsx(sortMenu.option, s.locationOption, !picked && sortMenu.optionActive)}
+              onClick={() => onPick([])}
+            >
+              <span className={s.locationCheck} aria-hidden>
+                {!picked && <CheckMark />}
+              </span>
+              Anywhere
+              <span className={s.locationCount}>{cities.reduce((n, c) => n + c.count, 0)}</span>
+            </Menu.Item>
+            <div className={s.locationSep} role="separator" />
+            {q && !shown.length && <p className={s.locationNone}>No events in {query.trim()} yet</p>}
+            {shown.map(({ name, count }) => {
+              const on = selected.includes(name);
+              return (
+                <Menu.CheckboxItem
+                  key={name}
+                  checked={on}
+                  closeOnClick={false}
+                  onCheckedChange={(next) =>
+                    onPick(next ? [...selected, name] : selected.filter((v) => v !== name))
+                  }
+                  className={clsx(sortMenu.option, s.locationOption, on && sortMenu.optionActive)}
+                >
+                  <span className={clsx(s.locationCheck, s.locationBox, on && s.locationBoxOn)} aria-hidden>
+                    {on && <CheckMark />}
+                  </span>
+                  {name}
+                  <span className={s.locationCount}>{count}</span>
+                </Menu.CheckboxItem>
+              );
+            })}
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+}
+
+function CheckMark() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden>
+      <path d="M3.5 8.5l3 3 6-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
@@ -1754,9 +2627,21 @@ function EventCard({
         <FocusTags uid={event.uid} className={s.cardTags} />
         <span className={s.cardMeta}>
           <span className={s.hostFaces} aria-hidden>
-            {detail.hosts.slice(0, 2).map((h) => (
-              <img key={h} src={hostLogo(h)} alt="" width={16} height={16} className={clsx(hasRealLogo(h) && s.hostOnDark)} />
-            ))}
+            {/* Only hosts found in the directory have a picture (the drawer's resolveHost). */}
+            {detail.hosts
+              .map((h) => resolveHost(h))
+              .filter((m) => m !== null)
+              .slice(0, 2)
+              .map((m, i) => (
+                <img
+                  key={i}
+                  src={m.image}
+                  alt=""
+                  width={16}
+                  height={16}
+                  className={clsx(m.dark && s.hostOnDark, m.kind === 'member' && s.hostMember)}
+                />
+              ))}
           </span>
           By {detail.hosts.join(' & ')}
         </span>

@@ -45,4 +45,20 @@ describe('event drawer analytics (LAB-3216)', () => {
     expect(last()).toEqual([name, params]);
     expect(capture.mock.calls[0][1].loggedInUserUid).toBe('me');
   });
+
+  it('onEventHostLinkClicked sends the kind and where, never the host (LAB-3639)', () => {
+    const analytics = run();
+    analytics.onEventHostLinkClicked({ surface: 'drawer', kind: 'team', eventUid: 'e', source: 'embed' });
+    expect(last()).toEqual([
+      'events-host-link-clicked',
+      { kind: 'team', surface: 'drawer', event_uid: 'e', source: 'embed' },
+    ]);
+    analytics.onEventHostLinkClicked({ surface: 'who-hosts', kind: 'member' });
+    expect(last()).toEqual(['events-host-link-clicked', { kind: 'member', surface: 'who-hosts' }]);
+    // Only these keys and the signed-in viewer: no host name, uid or link.
+    const keys = capture.mock.calls.flatMap(([, params]) => Object.keys(params)).sort();
+    expect(Array.from(new Set(keys))).toEqual(
+      ['event_uid', 'kind', 'loggedInUserEmail', 'loggedInUserName', 'loggedInUserUid', 'source', 'surface'].sort(),
+    );
+  });
 });

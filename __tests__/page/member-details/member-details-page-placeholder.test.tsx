@@ -39,7 +39,12 @@ function mockPassthrough({ children }: any) {
 }
 jest.mock('@/components/common/profile/UnsavedEdits', () => ({ UnsavedEditsPageGuard: mockPassthrough }));
 jest.mock('@/components/common/profile/SectionEditLock', () => ({
-  ProfileSection: mockPassthrough,
+  ProfileSection: ({ name, visibility, children }: any) => (
+    <section aria-label={name}>
+      {visibility && <span>{`${visibility.label}. ${visibility.description}`}</span>}
+      {children}
+    </section>
+  ),
   SectionEditLockProvider: mockPassthrough,
   SectionStatusBar: () => null,
   useSectionEditLockRegistry: () => ({}),
@@ -130,4 +135,35 @@ it('keeps the owner on the public view until their own profile lands, then hands
   await act(async () => resolveMember(OWNERS_OWN));
 
   expect(await screen.findByText(/ada@example.com \| signed in \| member-1/)).toBeInTheDocument();
+});
+
+describe('who sees the status and the CV, on your own profile (LAB-3776)', () => {
+  const openOwnProfile = async (over: Record<string, unknown>) => {
+    useCurrentUserStore.setState({ currentUser: { uid: 'member-1', roles: [] } as never });
+    renderPage();
+    await act(async () => resolveMember({ data: { formattedData: member({ email: 'ada@example.com', ...over }) } }));
+    await screen.findByText(/signed in/);
+  };
+
+  it('tells a Job Aspirant that Candidates shows both', async () => {
+    await openOwnProfile({ rbac: { status: 'PENDING', policies: [{ code: 'job_aspirant', role: 'Job Aspirant' }] } });
+
+    expect(screen.getByRole('region', { name: 'Job Search Status' })).toHaveTextContent(
+      'Shown on Candidates. Founders and hiring leads of PL network teams see this on the Candidates page.',
+    );
+    expect(screen.getByRole('region', { name: 'Your CV' })).toHaveTextContent(
+      'Shown on Candidates. Founders and hiring leads can open it on the Candidates page. The teams you apply to can open it too.',
+    );
+  });
+
+  it('keeps the texts for every other member', async () => {
+    await openOwnProfile({});
+
+    expect(screen.getByRole('region', { name: 'Job Search Status' })).toHaveTextContent(
+      'Only visible to you. Nobody else in the network can see your job search status.',
+    );
+    expect(screen.getByRole('region', { name: 'Your CV' })).toHaveTextContent(
+      'Shared when you apply. Hidden on your profile from other members. The teams you apply to can open it.',
+    );
+  });
 });

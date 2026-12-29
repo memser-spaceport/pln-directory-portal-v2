@@ -1,0 +1,159 @@
+@use 'styles/media';
+
+/* The Event contributors page (LAB-3646), ported from Polina's prototypes/entries/events-page-redesign/
+   ContributorsPage.module.scss: the directory's frame (DashboardPagesLayout + the filter rail), content capped at
+   1200px. The switch and chip classes are All Events' own (AllEventsPage.module.scss); the cards are in
+   ContributorCard.module.scss. */
+
+/* The frame's bluish grey, as All Events (its `.shell` without the rail's slide: this rail is always open). */
+.shell {
+  background: var(--background-neutral-subtle, #f1f5f9);
+
+  > section,
+  > section > main {
+    background: var(--background-neutral-subtle, #f1f5f9);
+  }
+
+  > section > main {
+    @include media.breakpoint-1024 {
+      padding: 0;
+    }
+  }
+}
+
+.content {
+  width: 100%;
+  max-width: 1200px;
+  padding: 24px 16px 48px;
+
+  /* The events shell zeroes the frame's content padding; this page puts the frame's own back
+     (DashboardPagesLayout: 30px 24px 40px). */
+  @include media.breakpoint-1024 {
+    padding: 30px 24px 40px;
+  }
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 20px;
+}
+
+.lede {
+  max-width: 720px;
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+/* The segmented People | Teams switch: from 1024px up. Below, the filter bar's menu holds it. */
+.tabs.tabs {
+  display: none;
+
+  @include media.breakpoint-1024 {
+    display: inline-flex;
+  }
+}
+
+.tabCount {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}
+
+/* Phones and tablets: production's Filters pill + sheet (it hides itself at 1024px and up). */
+.mobileFilters {
+  > div {
+    position: static;
+    margin-bottom: 0;
+    padding-inline: 0;
+    background: transparent;
+  }
+
+  @include media.breakpoint-1024 {
+    display: none;
+  }
+}
+
+/* DebouncedInput's root is flex: 1; in the rail the field is full width. */
+.railSearch.railSearch.railSearch {
+  width: 100%;
+}
+
+.chips.chips {
+  position: relative; // a chip that leaves is popped out (position: absolute) against the row
+  margin-top: 16px;
+}
+
+.resultLine {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 12px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.clear {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.empty {
+  margin: 32px 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+  animation: fadeIn 150ms ease-out both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* The cards' entrance (LAB-3648): the first 12 rise 8px and fade in, 25ms apart (the delay is on each card). */
+.cardEnter {
+  animation: cardRise 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes cardRise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include media.mobile-only {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

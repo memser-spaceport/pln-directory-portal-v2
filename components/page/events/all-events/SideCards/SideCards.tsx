@@ -2,11 +2,14 @@ import clsx from 'clsx';
 import Link from 'next/link';
 import { useId } from 'react';
 
+import { ArrowUpRightIcon } from '@/components/icons';
 import tile from '@/components/page/events/EventCards/EventCards.module.scss';
 import { prefetchIntent } from '@/components/page/events/prefetchIntent';
 import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
 import { SIDE_EVENTS_SHOWN, type HostSummary } from '@/services/events/all-events.side';
 import type { AllEventsItem } from '@/services/events/all-events.types';
+import type { EventHostMatch } from '@/services/events/event-drawer.types';
+import { hostHref } from '@/services/events/event-hosts';
 import { eventTile } from '@/services/events/event-labels/eventTile';
 
 import { placeText } from '../EventCard';
@@ -136,45 +139,71 @@ export function GoingCard({
 /**
  * "Who hosts" (LAB-3576, the 2026-12-08 sync): the event contributors folded into this page. The hosts with the most
  * events from a year ago on, each with its logo (a generated mark without one), name and count. A row filters the list
- * by that host; "See all contributors" goes to the contributors page. Teams only: the event data names no people as
- * hosts, so the prototype's "N members hosted or spoke" line is left out.
+ * by that host; "See all contributors" goes to the contributors page. The prototype's "N members hosted or spoke" line
+ * is left out.
+ *
+ * LAB-3639: a host the directory matches shows its match picture (a member's photo round, a team's logo square) and ends
+ * with an arrow that opens its profile in a new tab. The arrow sits over the row's end, beside the row's button (a link
+ * can't be inside a button), so the row still filters. Once one row has it, every row keeps room for it, so the counts
+ * line up.
  */
 export function HostsCard({
   hosts,
   onPickHost,
   onContributors,
+  onHostProfile,
 }: {
   hosts: HostSummary[];
   onPickHost: (name: string) => void;
   onContributors: () => void;
+  /** LAB-3639: a press on a matched host's arrow, for analytics. */
+  onHostProfile?: (kind: EventHostMatch['kind']) => void;
 }) {
   const id = useId();
   if (!hosts.length) return null;
+  const withArrows = hosts.some((host) => host.match);
   return (
     <section className={card.card} aria-labelledby={id}>
       <h2 id={id} className={card.title}>
         Who hosts
       </h2>
-      <ul className={card.rows}>
-        {hosts.map((host) => (
-          <li key={host.name}>
-            <button type="button" className={clsx(card.row, s.hostRow)} onClick={() => onPickHost(host.name)}>
-              {/* A team's mark: the rounded square every team list in the product uses. */}
-              <img
-                className={s.teamLogo}
-                src={host.logo || getDefaultAvatar(host.name)}
-                alt=""
-                width={28}
-                height={28}
-                loading="lazy"
-              />
-              <span className={clsx(card.name, s.hostName)}>{host.name}</span>
-              <span className={s.count}>
-                {host.count} {host.count === 1 ? 'event' : 'events'}
-              </span>
-            </button>
-          </li>
-        ))}
+      <ul className={clsx(card.rows, withArrows && s.withArrows)}>
+        {hosts.map((host) => {
+          const match = host.match;
+          return (
+            // Namesakes linked to two profiles are two rows (LAB-3655): key by the profile when there is one.
+            <li key={match ? `${match.kind}:${match.uid}` : `name:${host.name}`} className={s.hostItem}>
+              <button type="button" className={clsx(card.row, s.hostRow)} onClick={() => onPickHost(host.name)}>
+                {/* A team's mark: the rounded square every team list in the product uses; a member's photo is round. */}
+                <img
+                  className={clsx(s.teamLogo, match?.kind === 'member' && s.memberPhoto)}
+                  src={match?.image || host.logo || getDefaultAvatar(host.name)}
+                  alt=""
+                  width={28}
+                  height={28}
+                  loading="lazy"
+                />
+                <span className={clsx(card.name, s.hostName)}>{host.name}</span>
+                <span className={s.count}>
+                  {host.count} {host.count === 1 ? 'event' : 'events'}
+                </span>
+              </button>
+              {match && (
+                <a
+                  className={s.profileLink}
+                  href={hostHref(match)}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Open ${host.name} profile`}
+                  title={`Open ${host.name} profile`}
+                  onClick={() => onHostProfile?.(match.kind)}
+                >
+                  <ArrowUpRightIcon width={16} height={16} aria-hidden />
+                </a>
+              )}
+            </li>
+          );
+        })}
       </ul>
       <Link href={EVENTS_CONTRIBUTORS_PATH} className={card.link} onClick={onContributors}>
         See all contributors

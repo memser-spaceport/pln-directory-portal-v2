@@ -1,0 +1,180 @@
+@use 'styles/media';
+
+// The Event contributors page while the list loads (LAB-3668). These are the page's boxes, copied rule by rule from
+// ContributorsPage, AllEventsPage, MySubmissionsPage and ContributorCard (each rule names its source). The skeleton must
+// not import those modules: they pulled ~700 events rules into the Members, Teams and Projects CSS. The copies are
+// pinned to their sources in __tests__/common/skeleton/skeleton-styles.test.ts, so a change there fails until it is
+// made here too.
+
+// ContributorsPage .shell
+.shell {
+  background: var(--background-neutral-subtle, #f1f5f9);
+
+  > section,
+  > section > main {
+    background: var(--background-neutral-subtle, #f1f5f9);
+  }
+
+  > section > main {
+    @include media.breakpoint-1024 {
+      padding: 0;
+    }
+  }
+}
+
+// AllEventsPage .railWrap
+.railWrap {
+  height: 100%;
+}
+
+// ContributorsPage .content
+.content {
+  width: 100%;
+  max-width: 1200px;
+  padding: 24px 16px 48px;
+
+  @include media.breakpoint-1024 {
+    padding: 30px 24px 40px;
+  }
+}
+
+// MySubmissionsPage .back (on the real BackButton)
+.back.back {
+  display: flex;
+  height: auto;
+  padding: 0 0 12px;
+}
+
+// ContributorsPage .header
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 20px;
+}
+
+// MySubmissionsPage .title
+.title {
+  margin: 0;
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 600;
+
+  @include media.mobile-only {
+    font-size: 24px;
+    line-height: 32px;
+  }
+}
+
+// ContributorsPage .lede
+.lede {
+  max-width: 720px;
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+// AllEventsPage .viewSwitch with ContributorsPage .tabs: from 1024px only.
+.tabs {
+  display: none;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--transparent-dark-6, rgba(14, 15, 17, 0.06));
+
+  @include media.breakpoint-1024 {
+    display: inline-flex;
+  }
+}
+
+// The switch's options: the 24px buttons with their 6px corners (AllEventsPage .viewBtn).
+.option {
+  border-radius: 6px;
+}
+
+// ContributorsPage .mobileFilters: the phone bar in the flow, below 1024px only.
+.mobileFilters {
+  > div {
+    position: static;
+    margin-bottom: 0;
+    padding-inline: 0;
+    background: transparent;
+  }
+
+  @include media.breakpoint-1024 {
+    display: none;
+  }
+}
+
+// ContributorsPage .resultLine ("134 people"): one 20px line of text.
+.resultLine {
+  display: flex;
+  align-items: center;
+  height: 20px;
+  margin: 16px 0 12px;
+}
+
+// ContributorsPage .grid
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include media.mobile-only {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// ContributorCard .card, in shape only: no hover or press.
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 12px;
+  background: var(--background-base-white, #ffffff);
+  pointer-events: none;
+}
+
+// ContributorCard .top
+.top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+// ContributorCard .who
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+// ContributorCard .roles: pushed to the card's foot.
+.roles {
+  margin-top: auto;
+}
+
+// ContributorCard .foot
+.foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+}
+
+// One line of text: its bones centred in the line's height (set on the element).
+.line {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}

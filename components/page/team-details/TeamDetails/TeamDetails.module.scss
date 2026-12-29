@@ -49,6 +49,12 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 12px;
+
+  /* All four buttons fit in 60% of a 900px column. In one narrowed by the rail they wrap, or "Delete" leaves the
+     card; the page layout sets the variable there. */
+  @include media.tablet-landscape {
+    max-width: var(--team-actions-max, 60%);
+  }
 }
 
 .nameAndActions {
@@ -58,16 +64,20 @@
   @include media.mobile-only {
     flex-wrap: wrap;
   }
+
+  /* The page layout sets --team-badges-wrap, and the name's two variables below, where the rail narrows the header. */
+  @include media.tablet-portrait {
+    flex-wrap: var(--team-badges-wrap, nowrap);
+    gap: 6px 8px;
+  }
 }
 
 .statusBadge {
   display: inline-flex;
-  margin-left: 8px;
   flex-shrink: 0;
 
   @include media.mobile-only {
     flex-basis: 100%;
-    margin-left: 0;
     margin-top: 6px;
   }
 }
@@ -79,9 +89,10 @@
   overflow: hidden;
   display: -webkit-box;
   width: fit-content;
-  -webkit-line-clamp: 1;
+  -webkit-line-clamp: var(--team-name-lines, 1);
   -webkit-box-orient: vertical;
   text-overflow: ellipsis;
+  overflow-wrap: var(--team-name-break, normal);
 
   @include media.breakpoint-1024 {
     font-size: 24px;
@@ -198,6 +209,11 @@
   display: flex;
   gap: 12px;
   align-items: center;
+
+  @include media.tablet-landscape {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
 }
 
 .headerActionSlot .actions:not(.adminCorner) {

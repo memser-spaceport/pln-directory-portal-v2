@@ -33,6 +33,10 @@
     border-color: #5e718d;
     color: var(--foreground-neutral-primary, #0a0c11);
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 .searchToggleHidden {
@@ -43,6 +47,10 @@
   flex: 1 1 auto;
   min-width: 0;
   animation: searchFieldIn 0.16s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 @keyframes searchFieldIn {

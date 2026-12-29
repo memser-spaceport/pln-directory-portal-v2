@@ -7,6 +7,7 @@ jest.mock('@/components/page/members/member-grid-view', () => () => null);
 jest.mock('@/components/page/members/member-list-view', () => () => null);
 jest.mock('@/components/core/empty-result', () => () => null);
 jest.mock('@/analytics/members.analytics', () => ({ useMemberAnalytics: () => ({}) }));
+jest.mock('@/components/page/members/MembersQuickFilters', () => ({ MembersQuickFilters: () => null }));
 jest.mock('@/services/members/hooks/useInfiniteMembersList', () => ({ useInfiniteMembersList: () => ({ data: [] }) }));
 
 // LAB-3398 R6: a Members search with no results offers "Invite them." to a signed-in viewer.

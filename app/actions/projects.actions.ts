@@ -1,8 +1,16 @@
 'use server';
 
-import { revalidateTag } from 'next/cache';
+import { revalidateTag, updateTag } from 'next/cache';
 
 const projectsAPI = `${process.env.DIRECTORY_API_URL}/v1/projects`;
+
+/**
+ * After a project save, the next read of the project waits for the new values. `revalidateTag(tag, 'max')` would serve
+ * the old ones once more (LAB-3772).
+ */
+export const expireProjectDetail = async () => {
+  updateTag('project-detail');
+};
 
 export const removeContributingTeamFromProject = async (
   projectUid: string,

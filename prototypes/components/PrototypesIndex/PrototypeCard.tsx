@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Badge, type BadgeProps } from '@/components/common/Badge';
+import { formatArchiveDate } from '@/prototypes/archive-shared';
 import type { PrototypeListItem, PrototypeStatus } from '@/prototypes/types';
 import s from './PrototypesIndex.module.scss';
 
@@ -30,6 +31,9 @@ export function PrototypeCard({ entry }: Props) {
           {entry.status && <Badge variant={STATUS_VARIANTS[entry.status]}>{STATUS_LABELS[entry.status]}</Badge>}
           {entry.version && <Badge>V{entry.version}</Badge>}
         </div>
+      )}
+      {entry.deleteAfter && (
+        <span className={s.cardMeta}>Deleted after {formatArchiveDate(entry.deleteAfter)} unless opened</span>
       )}
     </Link>
   );

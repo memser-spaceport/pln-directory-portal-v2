@@ -15,9 +15,10 @@ import { Signup } from './components/Signup';
 import { NavigationMenu } from '@base-ui-components/react';
 import { HelpMenu } from '@/components/core/navbar/components/HelpMenu';
 
-import { DIRECTORY_LINKS, JOBS_LINK, DEMO_DAY_LINK, DEMO_DAY_ANALYTICS_LINK } from './constants/navLinks';
+import { DIRECTORY_LINKS, JOBS_LINK, JOB_BOARD_SUB_LINKS, DEMO_DAY_LINK, DEMO_DAY_ANALYTICS_LINK } from './constants/navLinks';
 
 import { useDemoDayAnalyticsAccess } from '@/services/rbac/hooks/useDemoDayAnalyticsAccess';
+import { useCandidatePoolAccess } from '@/services/jobs/hooks/useCandidatePool';
 import { useGetEventMenuItemLinks } from './hooks/useGetEventMenuItemLinks';
 
 import { NavLink } from './components/NavLink';
@@ -43,6 +44,8 @@ function Navbar(props: Readonly<INavbar>) {
   const authToken = props?.authToken;
   const [showNotifications, setShowNotifications] = useState(false);
   const hasNewNews = useHasNewNews();
+  const { data: candidatePoolAccess } = useCandidatePoolAccess();
+  const canSeeCandidates = Boolean(candidatePoolAccess?.canAccess);
 
   const closeNavigationMenu = () => {
     setTimeout(() => {
@@ -148,16 +151,26 @@ function Navbar(props: Readonly<INavbar>) {
           onNavItemClickHandler={onNavItemClickHandler}
         />
 
-        {/* LAB-3172: Job Board and Events swapped places. Then Events and Forum swapped: Events is here, Forum is in More. */}
-        <NavigationMenu.Item className={s.menuItem}>
-          <NavLink
-            className={s.Trigger}
-            href={JOBS_LINK.href}
-            onClick={() => onNavItemClickHandler(JOBS_LINK.href, JOBS_LINK.title)}
-          >
-            <JobsIcon /> {JOBS_LINK.title}
-          </NavLink>
-        </NavigationMenu.Item>
+        {/* LAB-3172: Job Board and Events swapped places. Then Events and Forum swapped: Events is here, Forum is in More.
+            LAB-3604: eligible viewers get Jobs and Candidates. Everyone else keeps the plain Job Board link. */}
+        {canSeeCandidates ? (
+          <NavItemWithMenu
+            icon={<JobsIcon />}
+            label="Job Board"
+            items={JOB_BOARD_SUB_LINKS}
+            onNavItemClickHandler={onNavItemClickHandler}
+          />
+        ) : (
+          <NavigationMenu.Item className={s.menuItem}>
+            <NavLink
+              className={s.Trigger}
+              href={JOBS_LINK.href}
+              onClick={() => onNavItemClickHandler(JOBS_LINK.href, JOBS_LINK.title)}
+            >
+              <JobsIcon /> {JOBS_LINK.title}
+            </NavLink>
+          </NavigationMenu.Item>
+        )}
 
         <NavItemWithMenu
           icon={<EventsIcon />}

@@ -15,12 +15,15 @@ import {
   aiAppTarget,
   checkAiAppLive,
   deployFailureKind,
+  formatAiAppOwnerNames,
+  getAiAppOwners,
   hasPrd,
   isPrivateAiApp,
   recordAiAppView,
 } from '@/services/ai-apps/ai-apps.service';
 import { DocumentIcon } from '@/components/icons';
 import { Button } from '@/components/common/Button';
+import { PillSwitch } from '@/components/ui/PillSwitch';
 import { AppActionsMenu } from '@/components/page/ai-apps/AiAppsPage/components/AppActionsMenu';
 import {
   EditAiAppModal,
@@ -581,8 +584,8 @@ export function AiAppDetailPage(props: Props) {
           ) : (
             <p className={s.setupInfo}>
               {deployFailed
-                ? `The last deploy of this app failed. Only ${app.member?.name ?? 'its creator'} or an admin can retry it.`
-                : `This app is not deployed yet. Only ${app.member?.name ?? 'its creator'} can provide the required values and deploy it.`}
+                ? `The last deploy of this app failed. Only ${formatAiAppOwnerNames(getAiAppOwners(app))} or an admin can retry it.`
+                : `This app is not deployed yet. Only ${formatAiAppOwnerNames(getAiAppOwners(app))} can provide the required values and deploy it.`}
             </p>
           )}
         </div>
@@ -696,34 +699,24 @@ export function AiAppDetailPage(props: Props) {
       </Link>
       <div className={s.topBarActions}>
         {canOpenPreview && (
-          <div className={s.envSwitch} role="tablist" aria-label="App environment">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={selectedEnv === 'prod'}
-              className={selectedEnv === 'prod' ? s.envOn : s.envOff}
-              onClick={() => {
-                if (selectedEnv === 'prod') return;
-                analytics.onEnvironmentSelected({ environment: 'prod', surface: 'detail' });
-                setChosenEnv('prod');
-              }}
-            >
-              Production
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={selectedEnv === 'preview'}
-              className={selectedEnv === 'preview' ? s.envOn : s.envOff}
-              onClick={() => {
-                if (selectedEnv === 'preview') return;
-                analytics.onEnvironmentSelected({ environment: 'preview', surface: 'detail' });
-                setChosenEnv('preview');
-              }}
-            >
-              Preview
-            </button>
-          </div>
+          <PillSwitch<AiAppTargetEnvironment>
+            kind="tabs"
+            label="App environment"
+            options={[
+              { value: 'prod', label: 'Production' },
+              { value: 'preview', label: 'Preview' },
+            ]}
+            value={selectedEnv}
+            onChange={(environment) => {
+              if (environment === selectedEnv) return;
+              analytics.onEnvironmentSelected({ environment, surface: 'detail' });
+              setChosenEnv(environment);
+            }}
+            className={s.envSwitch}
+            optionClassName={s.envOption}
+            activeOptionClassName={s.envOptionActive}
+            pillClassName={s.envPill}
+          />
         )}
         <span className={s.envMeta}>{aiAppStatusLabel(previewTarget?.status ?? '')}</span>
         {isPrivateAiApp(app) && (
@@ -767,9 +760,8 @@ export function AiAppDetailPage(props: Props) {
     </div>
   );
 
-  const normalLayout = (
-    <div className={s.root}>
-      {appHeader}
+  const normalBody = (
+    <>
       {/* The previous revision still serves — the app below works, only its
           creator needs to know the latest change didn't ship. Hidden during the
           creator's own redeploy (the frame area shows that story). */}
@@ -782,22 +774,17 @@ export function AiAppDetailPage(props: Props) {
         </div>
       )}
       {renderFrameArea()}
-    </div>
+    </>
   );
 
-  // One return for both page states, with every modal AFTER the branch in a
-  // stable tree position: a status flip (normal ↔ setup card, e.g. a redeploy
-  // settling warning → danger) must never unmount an open modal mid-result.
+  // Keep the header mounted if both states show it. The environment pill can then slide between those states.
+  // Keep the modals after the page body so a status change does not close an open modal.
   return (
     <>
-      {showSetupCard ? (
-        <>
-          {canOpenPreview && appHeader}
-          {setupCard}
-        </>
-      ) : (
-        normalLayout
-      )}
+      <div className={showSetupCard ? s.setupLayout : s.root}>
+        {(!showSetupCard || canOpenPreview) && appHeader}
+        {showSetupCard ? setupCard : normalBody}
+      </div>
       {/* Floats over both branches, for the same reason the modals sit here: it
           owns an open dialog, and a status flip must not unmount it mid-typing.
           It also gives the setup / deploying / failed states a feedback door —

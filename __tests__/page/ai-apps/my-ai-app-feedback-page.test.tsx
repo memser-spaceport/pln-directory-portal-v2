@@ -176,10 +176,8 @@ describe('MyAiAppFeedbackPage', () => {
 
     render(<MyAiAppFeedbackPage />);
 
-    expect(screen.getByRole('button', { name: 'Received 1' })).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Given 2' }).querySelector('[class*="activeIndicator"]'),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Received 1' })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('tab', { name: 'Given 2' })).toHaveAttribute('aria-selected', 'true');
     mockUseAiAppFeedbackReviewAccess.mockReturnValue({ canReview: false, isDirectoryAdmin: false, isLoading: false });
   });
 

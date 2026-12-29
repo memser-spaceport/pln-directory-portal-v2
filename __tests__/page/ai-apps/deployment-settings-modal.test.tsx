@@ -12,15 +12,22 @@ const mockAnalytics = {
   onPublicEndpointsSaved: jest.fn(),
   onPublicEndpointsSaveFailed: jest.fn(),
   onPublicEndpointsRedeployClicked: jest.fn(),
+  onDeployKeyCreated: jest.fn(),
+  onDeployKeyCreateFailed: jest.fn(),
+  onDeployKeyCopied: jest.fn(),
 };
 jest.mock('@/analytics/ai-apps.analytics', () => ({
   useAiAppsAnalytics: () => mockAnalytics,
 }));
 
 const mockDeployAiApp = jest.fn();
+const mockCreateKey = jest.fn();
+const mockFetchKeys = jest.fn().mockResolvedValue([]);
 jest.mock('@/services/ai-apps/ai-apps.service', () => ({
   ...jest.requireActual('@/services/ai-apps/ai-apps.service'),
   deployAiApp: (...args: unknown[]) => mockDeployAiApp(...args),
+  createAiAppDeployKey: (...args: unknown[]) => mockCreateKey(...args),
+  fetchAiAppDeployKeys: (...args: unknown[]) => mockFetchKeys(...args),
 }));
 
 let mockUseAiAppReturn: { app: AiApp | null };
@@ -116,5 +123,18 @@ describe('DeploymentSettingsModal — onDeployingChange', () => {
 
     expect(screen.getByRole('button', { name: /^deploy$/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^redeploy$/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('DeploymentSettingsModal — one-time deploy key', () => {
+  it('marks the revealed key ph-no-capture so session replay never records it', async () => {
+    mockCreateKey.mockResolvedValue({ token: 'plndeploy_test_key' });
+    const app = buildApp({ canManage: true });
+    mockUseAiAppReturn = { app };
+
+    render(<DeploymentSettingsModal app={app} onClose={jest.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /generate key/i }));
+
+    expect((await screen.findByText('plndeploy_test_key')).className).toContain('ph-no-capture');
   });
 });

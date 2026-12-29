@@ -71,6 +71,12 @@
   align-self: center;
 }
 
+// The phone title row's two doors: Browse candidates, then Submit a job.
+
+// "Browse candidates": the DS bordered neutral small button at the height of
+// Submit a job beside it (Submit is 9px/16px + 1px border = 40px; DS small is
+// 8px/10px = 38px).
+
 // The switch chrome itself is newsfeed-v0's (.switchBar / .switch / .switchBtn /
 // .switchNote); only the row is local, because v0's own .versionRow reserves a
 // 312px right rail this page doesn't have.
@@ -160,23 +166,6 @@
   }
 }
 
-// The All / Applied scope strip, on its own row above the list.
-//
-// Its own row rather than production's placement beside the title: this board
-// renders two title rows (mobile header + desktop toolbar) and hides one, which
-// is fine for a heading and wrong for a live control — see the note in the
-// component. One row, visible at every width, and the strip keeps its left edge
-// with the list it scopes.
-.scopeTabs {
-  // The list's own inset on mobile, flush from 1024 up, matching `JobsContent`'s
-  // `.list` so the tabs line up with the cards under them rather than with the
-  // toolbar above.
-  padding: 0 8px;
-
-  @include media.breakpoint-1024 {
-    padding: 0;
-  }
-}
 
 // The way back out of an empty Applied tab. A text button, not a filled one:
 // the empty state is a sentence, and the action is the last clause of it.

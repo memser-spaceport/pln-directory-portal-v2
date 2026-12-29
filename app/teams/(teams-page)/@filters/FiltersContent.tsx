@@ -4,7 +4,7 @@ import { ITeamsSearchParams } from '@/types/teams.types';
 import { IUserInfo } from '@/types/shared.types';
 import Error from '../../../../components/core/error';
 import { TeamsFilterWrapper } from '../../../../components/page/teams/TeamsFilterWrapper';
-import { FiltersPanelSkeletonLoader } from '@/components/core/dashboard-pages-layout';
+import { TeamsFiltersSkeleton } from '@/components/page/teams/TeamsSkeleton';
 import { useTeamsFilters } from '../hooks/useGetTeamsFilterValues';
 
 interface FiltersContentProps {
@@ -20,7 +20,7 @@ export default function FiltersContent({ searchParams, userInfo }: FiltersConten
   }
 
   if (isLoading) {
-    return <FiltersPanelSkeletonLoader />;
+    return <TeamsFiltersSkeleton />;
   }
 
   if (!filterValues) {

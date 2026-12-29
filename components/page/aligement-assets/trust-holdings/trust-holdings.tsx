@@ -15,6 +15,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { PillSwitch } from '@/components/ui/PillSwitch';
 import { useAlignmentAssetsAnalytics } from '@/analytics/alignment-assets.analytics';
 import { useScrollDepthTracking } from '@/hooks/useScrollDepthTracking';
 import { BuybackMetric, DonutSlice, NavPoint, TrustHoldingsData } from '@/services/plaa/trust-holdings.service';
@@ -767,19 +768,18 @@ export default function TrustHoldings({ data, buybacks = [] }: { data: TrustHold
 
           {/* Controls */}
           <div className="th-controls">
-            <div className="th-toggle" role="group" aria-label="NAV view">
-              {VIEW_OPTIONS.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  aria-pressed={view === option.id}
-                  className={`th-toggle__btn ${view === option.id ? 'th-toggle__btn--active' : ''}`}
-                  onClick={() => setView(option.id)}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
+            {/* LAB-3481: one white pill slides to the view pressed (PillSwitch). */}
+            <PillSwitch
+              kind="toggle"
+              label="NAV view"
+              options={VIEW_OPTIONS.map((option) => ({ value: option.id, label: option.label }))}
+              value={view}
+              onChange={setView}
+              className="th-toggle"
+              optionClassName="th-toggle__btn"
+              activeOptionClassName="th-toggle__btn--active"
+              pillClassName="th-toggle__pill"
+            />
 
             <ul className="th-key" aria-label="Chart key">
               {KEY_ITEMS.map((item) => {
@@ -1065,14 +1065,15 @@ export default function TrustHoldings({ data, buybacks = [] }: { data: TrustHold
           font-weight: 600;
           color: rgb(69, 84, 104);
           cursor: pointer;
-          transition:
-            background-color 0.15s ease,
-            color 0.15s ease;
+          transition: color 0.15s ease;
         }
 
         .th-toggle__btn--active {
-          background-color: #ffffff;
           color: rgb(10, 12, 17);
+        }
+
+        .th-toggle__pill {
+          background-color: #ffffff;
           box-shadow:
             inset 0 0 0 1px rgba(27, 56, 96, 0.12),
             0 1px 2px rgba(15, 23, 42, 0.06);

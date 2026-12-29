@@ -38,6 +38,8 @@ interface UseLabosAgentComposerOptions {
   currentPageLabel?: string | null;
   /** The member picked "the page under the panel" in the picker (panel only). */
   onRestorePage?: () => void;
+  /** LAB-3749: the mention chips to start with (panel only: those of the unsent message). */
+  initialChips?: LabosAgentMentionChip[];
 }
 
 /**
@@ -55,8 +57,9 @@ export function useLabosAgentComposer({
   pageKey = null,
   currentPageLabel = null,
   onRestorePage,
+  initialChips = [],
 }: UseLabosAgentComposerOptions) {
-  const [chips, setChips] = useState<LabosAgentMentionChip[]>([]);
+  const [chips, setChips] = useState<LabosAgentMentionChip[]>(initialChips);
   const [picker, setPicker] = useState<LabosAgentPickerState | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const pickerRef = useRef(picker);

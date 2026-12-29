@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { GiveCommunityKudosModal } from '@/components/page/aligement-assets/kudos-board/give-kudos-modal';
+import { Modal } from '@/components/common/Modal/Modal';
 import type { CommunityKudosLimits } from '@/schema/kudos-forms';
 
 const mutateAsync = jest.fn().mockResolvedValue({});
@@ -148,5 +149,56 @@ describe('GiveCommunityKudosModal — recipients still loading', () => {
     expect(select).toBeEnabled();
     expect(select).toHaveDisplayValue(/select a network contributor/i);
     expect(screen.getByRole('option', { name: 'Alice' })).toBeInTheDocument();
+  });
+});
+
+/**
+ * The kudos modal locks page scroll through the shared counted body lock, so it
+ * can close before or after a lockScroll Modal and the page scrolls again only
+ * after the last one closes.
+ */
+describe('GiveCommunityKudosModal scroll lock, mixed with a lockScroll Modal', () => {
+  const onClose = jest.fn();
+  const Pair = ({ kudos, modal }: { kudos: boolean; modal: boolean }) => (
+    <>
+      <GiveCommunityKudosModal
+        open={kudos}
+        onClose={onClose}
+        recipients={recipients}
+        poolRemaining={100}
+        limits={LIMITS}
+      />
+      <Modal isOpen={modal} lockScroll>
+        <p>other dialog</p>
+      </Modal>
+    </>
+  );
+
+  beforeEach(() => {
+    document.body.style.overflow = 'auto';
+  });
+
+  afterEach(() => {
+    document.body.removeAttribute('style');
+  });
+
+  test('kudos opens first and closes first: the page stays locked until the Modal closes', () => {
+    const { rerender } = render(<Pair kudos modal={false} />);
+    rerender(<Pair kudos modal />);
+    rerender(<Pair kudos={false} modal />);
+    expect(document.body.style.overflow).toBe('hidden');
+
+    rerender(<Pair kudos={false} modal={false} />);
+    expect(document.body.style.overflow).toBe('auto');
+  });
+
+  test('Modal opens first and closes first: the page stays locked until kudos closes', () => {
+    const { rerender } = render(<Pair kudos={false} modal />);
+    rerender(<Pair kudos modal />);
+    rerender(<Pair kudos modal={false} />);
+    expect(document.body.style.overflow).toBe('hidden');
+
+    rerender(<Pair kudos={false} modal={false} />);
+    expect(document.body.style.overflow).toBe('auto');
   });
 });

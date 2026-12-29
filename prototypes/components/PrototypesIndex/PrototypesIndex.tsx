@@ -1,3 +1,4 @@
+import { archiveDeleteAfter, readArchiveOpens } from '@/prototypes/archive';
 import { PrototypeBanner } from '@/prototypes/components/PrototypeBanner/PrototypeBanner';
 import { getPrototypesByCategory } from '@/prototypes/registry';
 import type { PrototypeListGroup } from '@/prototypes/types';
@@ -7,9 +8,12 @@ import s from './PrototypesIndex.module.scss';
 export function PrototypesIndex() {
   // Strip the non-serializable `load` function before handing the list to the
   // client-side search/browse component.
+  const opens = readArchiveOpens();
   const groups: PrototypeListGroup[] = getPrototypesByCategory().map((group) => ({
     category: group.category,
-    items: group.items.map(({ load, ...item }) => item),
+    items: group.items.map(({ load, ...item }) =>
+      item.archivedOn ? { ...item, deleteAfter: archiveDeleteAfter(item.archivedOn, opens[item.key]) } : item,
+    ),
   }));
 
   return (

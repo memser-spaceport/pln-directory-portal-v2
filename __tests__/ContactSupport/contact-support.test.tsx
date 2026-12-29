@@ -134,6 +134,23 @@ describe('ContactSupport', () => {
     );
   });
 
+  it('sends the page without its link token (email stop pages)', async () => {
+    window.history.replaceState(null, '', '/settings/email/calendar-updates/stop?token=eyJ.sig&utm_source=email');
+    try {
+      render(<ContactSupport userInfo={userInfo} />);
+      fireEvent.change(screen.getByLabelText('support-message'), { target: { value: '<p>The link is broken</p>' } });
+      const submit = screen.getByRole('button', { name: 'Submit' });
+      await waitFor(() => expect(submit).toBeEnabled());
+      fireEvent.click(submit);
+      await waitFor(() => expect(mockMutate).toHaveBeenCalled());
+      expect(mockMutate.mock.lastCall[0].metadata.page).toBe(
+        `${window.location.origin}/settings/email/calendar-updates/stop?utm_source=email`,
+      );
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
   it('submits HTML from the editor', async () => {
     render(<ContactSupport />);
 

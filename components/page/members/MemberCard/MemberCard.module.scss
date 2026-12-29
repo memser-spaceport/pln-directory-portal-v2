@@ -11,10 +11,23 @@
   border-radius: 12px;
   background: var(--background-base-white, #fff);
   box-shadow: 0 1px 2px 0 var(--transparent-dark-6, rgba(14, 15, 17, 0.06));
-  transition: box-shadow 0.3s ease;
+  transition:
+    box-shadow 150ms ease,
+    transform 100ms ease-out;
 
-  &:hover {
-    box-shadow: 0 0 0 2px #156ff740;
+  // Mouse only: a tap on a phone would leave the ring on (LAB-3650).
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      box-shadow: 0 0 0 2px #156ff740;
+    }
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 
   @include media.breakpoint-1024 {

@@ -342,3 +342,49 @@ describe('the profile step’s job search options', () => {
     expect(screen.getAllByRole('radio')).toHaveLength(3);
   });
 });
+
+/* LAB-3776: the Candidates page shows a listed Job Aspirant's status to founders. */
+describe('the pill beside the job search status', () => {
+  const ASPIRANT = {
+    ...COMPLETE,
+    name: 'Ada Example',
+    rbac: { status: 'PENDING', policies: [{ code: 'job_aspirant' }] },
+  };
+
+  it('says "Shown on Candidates" to a Job Aspirant', () => {
+    renderDrawer(ASPIRANT);
+
+    expect(screen.getByText('Shown on Candidates')).toBeInTheDocument();
+    expect(screen.queryByText('Only visible to you')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['another member', COMPLETE],
+    ['a Job Aspirant who is not looking', { ...ASPIRANT, jobSearchStatus: 'not-looking' }],
+  ])('stays "Only visible to you" for %s', (_name, viewer) => {
+    renderDrawer(viewer);
+
+    expect(screen.getByText('Only visible to you')).toBeInTheDocument();
+    expect(screen.queryByText('Shown on Candidates')).not.toBeInTheDocument();
+  });
+
+  const JOB_ASPIRANT_LINE =
+    'Used to decide whether to show your profile to founders and hiring leads on the Candidates page.';
+  const MEMBER_LINE = 'Used to decide whether we suggest you to hiring teams by email.';
+
+  it.each([
+    ['a Job Aspirant', ASPIRANT, JOB_ASPIRANT_LINE, MEMBER_LINE],
+    [
+      'a Job Aspirant who is not looking',
+      { ...ASPIRANT, jobSearchStatus: 'not-looking' },
+      JOB_ASPIRANT_LINE,
+      MEMBER_LINE,
+    ],
+    ['another member', COMPLETE, MEMBER_LINE, JOB_ASPIRANT_LINE],
+  ])('says under the question what the status is used for, to %s', (_name, viewer, line, otherLine) => {
+    renderDrawer(viewer);
+
+    expect(screen.getByText(line)).toBeInTheDocument();
+    expect(screen.queryByText(otherLine)).not.toBeInTheDocument();
+  });
+});

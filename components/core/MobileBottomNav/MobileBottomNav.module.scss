@@ -18,6 +18,10 @@
   @include media.tablet-landscape {
     display: none;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 .hidden {
@@ -93,6 +97,10 @@
     width: 20px;
     height: 20px;
     flex-shrink: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 

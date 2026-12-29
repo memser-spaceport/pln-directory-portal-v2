@@ -11,6 +11,7 @@ import { usePostHog } from 'posthog-js/react';
 import { IUpcomingEvents } from '@/types/irl.types';
 import { UpcomingEvent } from '@/services/events/hooks/useUpcomingEvents';
 import type { FilterParam } from '@/services/events/all-events.filters';
+import type { ContributorFilterKey, ContributorsTab } from '@/services/events/contributors';
 
 /** Where the event drawer was opened from. */
 export type EventDrawerSource =
@@ -20,7 +21,9 @@ export type EventDrawerSource =
   | 'add-event'
   | 'digest'
   | 'all-events'
-  | 'embed';
+  | 'embed'
+  /** A calendar's own page (LAB-3667). */
+  | 'calendar-page';
 
 /** Where the embed opens an event's details (LAB-3392): its own drawer, or LabOS in a new tab. */
 export type EmbedDetails = 'embed' | 'labos';
@@ -118,18 +121,6 @@ export const useEventsAnalytics = () => {
     captureEvent(EVENTS_ANALYTICS.EVENTS_PAGE_CONTRIBUTOR_LIST_CLICKED, params);
   }
 
-  function onContributtonModalCloseClicked() {
-    captureEvent(EVENTS_ANALYTICS.EVENTS_PAGE_CONTRIBUTOR_LIST_CLOSE_CLICKED);
-  }
-
-  function onContributtonModalOpenClicked() {
-    captureEvent(EVENTS_ANALYTICS.EVENTS_PAGE_CONTRIBUTOR_LIST_OPEN_CLICKED);
-  }
-
-  function onContributorListSearchChanged(params: { searchQuery: string; resultsCount: number; totalCount: number }) {
-    captureEvent(EVENTS_ANALYTICS.EVENTS_PAGE_CONTRIBUTOR_LIST_SEARCH_CHANGED, params);
-  }
-
   function onViewAllGatheringsClicked() {
     captureEvent(EVENTS_ANALYTICS.EVENTS_PAGE_VIEW_ALL_GATHERINGS_CLICKED);
   }
@@ -165,20 +156,8 @@ export const useEventsAnalytics = () => {
     captureEvent(EVENTS_ANALYTICS.EVENTS_PAGE_ASK_HUSKY_BUTTON_CLICKED);
   }
 
-  function onContributeButtonClicked() {
-    captureEvent(EVENTS_ANALYTICS.EVENTS_PAGE_CONTRIBUTE_BUTTON_CLICKED);
-  }
-
-  function onContributeModalIRLProceedButtonClicked() {
-    captureEvent(EVENTS_ANALYTICS.EVENTS_PAGE_CONTRIBUTE_MODAL_IRL_PROCEED_BUTTON_CLICKED);
-  }
-
   function onContributingTeamClicked(contributor: any) {
     captureEvent(EVENTS_ANALYTICS.EVENTS_PAGE_CONTRIBUTING_TEAM_CLICKED, contributor);
-  }
-
-  function onContributingMembersClicked(contributor: any) {
-    captureEvent(EVENTS_ANALYTICS.EVENTS_PAGE_CONTRIBUTING_MEMBERS_CLICKED, contributor);
   }
 
   function onUpcomingEventsWidgetShowAllClicked() {
@@ -193,47 +172,16 @@ export const useEventsAnalytics = () => {
     captureEvent(EVENTS_ANALYTICS.UPCOMING_EVENTS_WIDGET_ITEM_CLICKED, item);
   }
 
-  function onContributorsSearchInputChanged(params: {
-    searchQuery: string;
-    previousQuery?: string;
-    membersCount: number;
-    teamsCount: number;
-  }) {
-    captureEvent(EVENTS_ANALYTICS.EVENTS_PAGE_CONTRIBUTORS_SEARCH_INPUT_CHANGED, params);
-  }
-
-  function onContributorsFilterSelected(params: {
-    filterValue: 'all' | 'host' | 'speaker' | 'sponsor';
-    previousFilter?: 'all' | 'host' | 'speaker' | 'sponsor';
-    membersCount: number;
-    teamsCount: number;
-    resultsCount: number;
-  }) {
-    captureEvent(EVENTS_ANALYTICS.EVENTS_PAGE_CONTRIBUTORS_FILTER_SELECTED, params);
-  }
-
-  function onContributorsTeamTreemapClicked(params: {
-    teamName: string;
-    teamUid: string;
-    hostsCount: number;
-    speakersCount: number;
-    sponsorsCount: number;
-    size: number;
-  }) {
-    captureEvent(EVENTS_ANALYTICS.EVENTS_PAGE_CONTRIBUTORS_TEAM_TREEMAP_CLICKED, params);
-  }
-
-  function onContributorsViewMoreClicked(params: { remainingCount: number; totalCount: number; visibleCount: number }) {
-    captureEvent(EVENTS_ANALYTICS.EVENTS_PAGE_CONTRIBUTORS_VIEW_MORE_CLICKED, params);
-  }
-
   /* The event drawer (LAB-3216). */
 
   function onEventDrawerOpened(params: { eventUid: string; source: EventDrawerSource }) {
     captureEvent(EVENT_DRAWER_ANALYTICS.ON_EVENT_DRAWER_OPENED, { event_uid: params.eventUid, source: params.source });
   }
 
-  /** All Events (LAB-3247): the member switched view; `mode` only for the calendar. */
+  /**
+   * All Events (LAB-3247): the member switched view; `mode` only for the calendar. In every All Events event, `calendar`
+   * is the Schedule view: the value outlived its rename (LAB-3665), so the PostHog series stay one.
+   */
   function onEventsViewChanged(params: { view: 'list' | 'calendar' | 'map'; mode?: 'week' | 'month' }) {
     captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_VIEW_CHANGED, params);
   }
@@ -301,6 +249,35 @@ export const useEventsAnalytics = () => {
     captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_SIDE_CARD_CLICKED, params);
   }
 
+  /** Event contributors (LAB-3646): People | Teams, from the switch or the phone's Show menu. */
+  function onEventsContributorsTabChanged(params: { tab: ContributorsTab }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_CONTRIBUTORS_TAB_CHANGED, params);
+  }
+
+  /** Event contributors: one filter changed, with how many values it now holds (0 when cleared). Never the search text. */
+  function onEventsContributorsFilterApplied(params: {
+    key: ContributorFilterKey;
+    count: number;
+    tab: ContributorsTab;
+  }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_CONTRIBUTORS_FILTER_APPLIED, params);
+  }
+
+  /** Event contributors: a person's or a team's card opened its profile. */
+  function onEventsContributorsCardClicked(params: { tab: ContributorsTab }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_CONTRIBUTORS_CARD_CLICKED, params);
+  }
+
+  /** All Events: the People or Teams tile under the List opened the Event contributors page. */
+  function onEventsContributorsTileClicked(params: { tile: ContributorsTab }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_CONTRIBUTORS_TILE_CLICKED, params);
+  }
+
+  /** All Events (LAB-3654): "N teams" or "N people" in the header's description opened the Event contributors page. */
+  function onEventsLedeContributorsClicked(params: { tab: ContributorsTab }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_LEDE_CONTRIBUTORS_CLICKED, params);
+  }
+
   /** All Events (LAB-3394): the location dialog opened from Near you's rows, and a location saved there. */
   function onEventsLocationDialogOpened(params: { from: 'add' | 'change' | 'no-events' }) {
     captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_LOCATION_DIALOG_OPENED, params);
@@ -331,6 +308,23 @@ export const useEventsAnalytics = () => {
 
   function onEventAttendeesOpened(params: { eventUid: string }) {
     captureEvent(EVENT_DRAWER_ANALYTICS.ON_EVENT_ATTENDEES_OPENED, { event_uid: params.eventUid });
+  }
+
+  /**
+   * LAB-3639: a matched host's profile link, in the drawer's "Hosted by" (with the event and where the drawer opened)
+   * or the arrow on a Who hosts row. Never the host's name or uid.
+   */
+  function onEventHostLinkClicked(
+    params:
+      | { surface: 'drawer'; kind: 'member' | 'team'; eventUid: string; source: EventDrawerSource }
+      | { surface: 'who-hosts'; kind: 'member' | 'team' },
+  ) {
+    captureEvent(
+      EVENT_DRAWER_ANALYTICS.ON_EVENTS_HOST_LINK_CLICKED,
+      params.surface === 'drawer'
+        ? { kind: params.kind, surface: params.surface, event_uid: params.eventUid, source: params.source }
+        : { kind: params.kind, surface: params.surface },
+    );
   }
 
   /** LAB-3361: the drawer's Copy link (the `/events/all?event=<uid>` address). */
@@ -383,6 +377,11 @@ export const useEventsAnalytics = () => {
     onEventsCitySelected,
     onEventsPastUnfolded,
     onEventsSideCardClicked,
+    onEventsContributorsTabChanged,
+    onEventsContributorsFilterApplied,
+    onEventsContributorsCardClicked,
+    onEventsContributorsTileClicked,
+    onEventsLedeContributorsClicked,
     onEventsLocationDialogOpened,
     onEventsLocationSaved,
     onEventGoingMarked,
@@ -390,6 +389,7 @@ export const useEventsAnalytics = () => {
     onEventPlansSaved,
     onEventAttendeesOpened,
     onEventLinkCopied,
+    onEventHostLinkClicked,
     onEventEventsAppOpened,
     onEventDrawerStepped,
     onProfileEventAddClicked,
@@ -398,9 +398,6 @@ export const useEventsAnalytics = () => {
     onEventCardClicked,
     onContributorClicked,
     onContributorListClicked,
-    onContributtonModalCloseClicked,
-    onContributtonModalOpenClicked,
-    onContributorListSearchChanged,
     onViewAllGatheringsClicked,
     onViewAllEventsClicked,
     onCarouselLeftClicked,
@@ -409,16 +406,9 @@ export const useEventsAnalytics = () => {
     onGoToEventsButtonClicked,
     onAskHuskyButtonClicked,
     onSubscribeForUpdatesButtonClicked,
-    onContributeButtonClicked,
-    onContributeModalIRLProceedButtonClicked,
     onContributingTeamClicked,
-    onContributingMembersClicked,
     onUpcomingEventsWidgetShowAllClicked,
     onUpcomingEventsWidgetDismissClicked,
     onUpcomingEventsItemClicked,
-    onContributorsSearchInputChanged,
-    onContributorsFilterSelected,
-    onContributorsTeamTreemapClicked,
-    onContributorsViewMoreClicked,
   };
 };

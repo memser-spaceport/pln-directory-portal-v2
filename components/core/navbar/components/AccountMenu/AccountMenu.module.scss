@@ -39,6 +39,10 @@
     opacity: 0;
     transform: scale(0.9);
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 .Arrow {

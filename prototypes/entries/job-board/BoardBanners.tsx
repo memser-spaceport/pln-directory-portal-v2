@@ -14,7 +14,6 @@ import welcome from '@/components/page/home/Welcome/Welcome.module.scss';
 // text and its icon copied in.
 import a from '@/components/page/demo-day/FounderPendingView/components/Alert/Alert.module.scss';
 
-import { ApplyValueBullets } from './SignInBanner';
 import s from './SignInBanner.module.scss';
 
 /**
@@ -58,21 +57,16 @@ export function ProfileNudgeBanner({ onUpdateProfile }: { onUpdateProfile: () =>
     <div className={s.slot}>
       <section className={clsx(welcome.welcome, s.brandSurface)}>
         <div className={welcome.text}>
-          <p className={clsx(welcome.title, s.bannerTitle)}>Update your profile to apply</p>
-          <ApplyValueBullets className={s.bannerSub} />
+          {/* "Finish", not "Update": the profile is incomplete (copy rule). One line
+              under it, not the two bullets: the compact strip (2026-12-14). */}
+          <p className={clsx(welcome.title, s.bannerTitle)}>Finish your profile to apply</p>
+          <p className={clsx(welcome.sub, s.bannerSub)}>
+            One profile applies to every role, and founders hiring for what you do can find you.
+          </p>
         </div>
         <div className={s.ctaGroup}>
           <button type="button" className={welcome.cta} onClick={onUpdateProfile}>
-            Update profile
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M5 12h14M13 6l6 6-6 6"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            Finish profile
           </button>
         </div>
       </section>
@@ -126,15 +120,6 @@ export function NewCandidatesBanner({
         <div className={s.ctaGroup}>
           <button type="button" className={welcome.cta} onClick={onReview}>
             Review candidates
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M5 12h14M13 6l6 6-6 6"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
           </button>
         </div>
       </section>
@@ -207,15 +192,6 @@ export function PendingApprovalBanner({
           <div className={s.ctaGroup}>
             <button type="button" className={welcome.cta} onClick={onUpdateProfile}>
               Complete profile
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M5 12h14M13 6l6 6-6 6"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
             </button>
           </div>
         </section>

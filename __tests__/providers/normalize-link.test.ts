@@ -26,4 +26,13 @@ describe('normalizeLink', () => {
     expect(normalizeLink('/home/anything')).toBe('/home/anything');
     expect(normalizeLink('/homepage')).toBe('/homepage');
   });
+
+  // LAB-3751: a notice about one event is not read just because All Events is open.
+  it('keeps which event a link to All Events opens', () => {
+    expect(normalizeLink('/events/all?event=e-1')).toBe('/events/all?event=e-1');
+    expect(normalizeLink('https://os.pl.xyz/events/all?utm_source=email&event=e-1#top')).toBe('/events/all?event=e-1');
+    expect(normalizeLink('/events/all?focus=FA3')).toBe('/events/all');
+    expect(normalizeLink('/events/calendars')).toBe('/events/calendars');
+    expect(normalizeLink('/teams/t-1?event=e-1')).toBe('/teams/t-1');
+  });
 });

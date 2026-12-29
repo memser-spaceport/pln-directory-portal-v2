@@ -62,6 +62,45 @@
   color: #0f172a;
 }
 
+.codeField {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.codeLabel {
+  font-size: 13px;
+  color: #475569;
+}
+
+.codeInput {
+  width: 220px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-align: center;
+  text-transform: uppercase;
+  color: #0f172a;
+
+  &:focus {
+    outline: none;
+    border-color: #156ff7;
+    background: #ffffff;
+  }
+}
+
+.codeError {
+  margin: 0;
+  font-size: 13px;
+  color: #b91c1c;
+}
+
 .actions {
   display: flex;
   justify-content: center;

@@ -274,6 +274,7 @@ describe('Testing users section in Manage access', () => {
 
     expect(await screen.findByText('tok-one')).toBeInTheDocument();
     expect(mockMint).toHaveBeenCalledWith('app-1', undefined);
+    expect(screen.getByText('tok-one').className).toContain('ph-no-capture');
     expect(screen.getByText(/shown only once/i)).toBeInTheDocument();
     expect(screen.getByText(/24 hours/i)).toBeInTheDocument();
 

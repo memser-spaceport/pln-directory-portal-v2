@@ -14,14 +14,20 @@
     background: none;
     border: none;
     border-bottom: 2px solid transparent;
-    transition: border-bottom 0.3s ease;
+    font: inherit;
     display: flex;
     justify-content: center;
     align-items: center;
     gap: 5px;
     white-space: nowrap;
 
+    &:focus-visible {
+      outline: 2px solid #156ff7;
+      outline-offset: 2px;
+    }
+
     .text {
+      display: block;
       font-size: 14px;
       font-weight: 400;
       text-transform: uppercase;
@@ -42,8 +48,6 @@
     }
 
     &.active {
-      border-bottom: 2px solid #156ff7;
-
       .text {
         font-weight: 700;
         color: #156ff7;
@@ -55,7 +59,9 @@
     }
 
     &.error {
-      border-bottom: 2px solid red;
+      .indicator {
+        background: red;
+      }
 
       .text {
         color: red;
@@ -96,4 +102,14 @@
 
 .tabsList {
   display: flex;
+}
+
+/* LAB-3481: the active tab's 2px underline, over its transparent bottom border. It is PillSwitch's pill, so it slides
+   to the tab pressed. The doubled class wins over the pill's own fill. */
+.indicator.indicator {
+  top: auto;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 0;
+  background: #156ff7;
 }

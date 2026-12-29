@@ -26,7 +26,9 @@ export function EventSummary(props: Props) {
       </span>
       <span className={home.jobText}>
         <span className={clsx(home.roleTitle, home.jobTitle)}>{event.name}</span>
-        <span className={home.roleLocation}>{details}</span>
+        <span className={home.roleLocation} title={details}>
+          {details}
+        </span>
       </span>
     </div>
   );

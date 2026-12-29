@@ -17,6 +17,12 @@ export type PrototypeEntry = {
   category: string;
   status?: PrototypeStatus;
   version?: PrototypeVersion;
+  /**
+   * ISO date (YYYY-MM-DD) the entry was archived: it leaves the main index for the Archived section
+   * and is deleted by `node prototypes/scripts/archive-cleanup.mjs --apply` once it goes
+   * ARCHIVE_GRACE_DAYS without being opened (see prototypes/archive.ts).
+   */
+  archivedOn?: string;
   load: () => Promise<{ default: ComponentType }>;
 };
 
@@ -31,8 +37,11 @@ export type PrototypeGroup = {
  */
 export type PrototypeListItem = Pick<
   PrototypeEntry,
-  'key' | 'title' | 'description' | 'category' | 'status' | 'version'
->;
+  'key' | 'title' | 'description' | 'category' | 'status' | 'version' | 'archivedOn'
+> & {
+  /** For archived entries: the ISO date the cleanup may delete it (last open or archive date + grace). */
+  deleteAfter?: string;
+};
 
 export type PrototypeListGroup = {
   category: string;

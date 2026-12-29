@@ -17,17 +17,30 @@ interface Props {
   onRemove: (filter: ActiveFilter) => void;
   onClearAll: () => void;
   onEmptied: () => void;
+  /** Where the bar sticks and how far it reaches, for a list column that is not as wide as Teams' and Members'. */
+  className?: string;
 }
 
-/** The count and the filter chips that head a directory list (Teams, Members), under its pills. */
+/** The count and the filter chips that head a directory list (Teams, Members, Projects). */
 export function DirectoryAppliedFilters(props: Props) {
-  const { total, noun, isListStale, filters, pressedFilterId, shownPillLabel, onRemove, onClearAll, onEmptied } = props;
+  const {
+    total,
+    noun,
+    isListStale,
+    filters,
+    pressedFilterId,
+    shownPillLabel,
+    onRemove,
+    onClearAll,
+    onEmptied,
+    className = s.bar,
+  } = props;
 
   const count = `${total} ${total === 1 ? noun.one : noun.other}`;
 
   return (
     <AppliedFiltersBar
-      className={s.bar}
+      className={className}
       count={shownPillLabel ? `${count} in ${shownPillLabel}` : count}
       isCountStale={isListStale}
       chips={filters

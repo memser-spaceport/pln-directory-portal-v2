@@ -1,4 +1,4 @@
-import { getFilterCount, getQuery, getSortFromQuery, stringifyQueryValues } from './common.utils';
+import { getSortFromQuery, stringifyQueryValues } from './common.utils';
 
 /** The `status` value of the `/projects` URL that shows the inactive projects. */
 export const INACTIVE_PROJECTS_QUERY = 'inactive';
@@ -7,9 +7,8 @@ export const INACTIVE_PROJECTS_QUERY = 'inactive';
 export const getProjectStatusFromQuery = (queryParams: any): 'ACTIVE' | 'INACTIVE' =>
   queryParams?.status === INACTIVE_PROJECTS_QUERY ? 'INACTIVE' : 'ACTIVE';
 
-/** Filters applied on the projects page. `getQuery` is shared with pages that have a `status` of their own. */
-export const getProjectFilterCount = (queryParams: any) =>
-  getFilterCount(getQuery(queryParams)) + (getProjectStatusFromQuery(queryParams) === 'INACTIVE' ? 1 : 0);
+/** Whether a toggle of the `/projects` URL is on: one written as 'false' is off. */
+export const isProjectToggleOn = (value: string | undefined): boolean => !!value && value !== 'false';
 
 export const getProjectsFiltersFromQuery = (queryParams: any) => {
   const { sort, funding, team, searchBy, focusAreas, isRecent, tags, memberCollection, teamCollection } = queryParams;
@@ -18,11 +17,11 @@ export const getProjectsFiltersFromQuery = (queryParams: any) => {
 
   return {
     status: getProjectStatusFromQuery(queryParams),
-    ...(funding ? { lookingForFunding: funding } : {}),
+    ...(isProjectToggleOn(funding) ? { lookingForFunding: funding } : {}),
     ...(team ? { maintainingTeamUid: team } : {}),
     ...(searchBy ? { name__icontains: stringifyQueryValues(searchBy).trim() } : {}),
     ...(focusAreas ? { focusAreas: stringifyQueryValues(focusAreas) } : {}),
-    ...(isRecent ? { isRecent: true } : {}),
+    ...(isProjectToggleOn(isRecent) ? { isRecent: true } : {}),
     ...(tags ? { tags: stringifyQueryValues(tags) } : {}),
     ...(memberCollection ? { memberCollection: stringifyQueryValues(memberCollection) } : {}),
     ...(teamCollection ? { teamCollection: stringifyQueryValues(teamCollection) } : {}),

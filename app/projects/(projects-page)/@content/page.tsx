@@ -3,15 +3,15 @@ import { getCookiesFromHeaders } from '@/utils/next-helpers';
 import { getProjectSelectOptions, getProjectsFiltersFromQuery } from '@/utils/projects.utils';
 import ProjectsToolbar from '@/components/page/projects/project-toolbar';
 import Error from '@/components/core/error';
-import EmptyResult from '@/components/core/empty-result';
 import ProjectlistWrapper from '@/components/page/projects/projectlist-wrapper';
 import { INITIAL_ITEMS_PER_PAGE } from '@/utils/constants';
 import { getAllProjects } from '@/app/actions/projects.actions';
+import { getMaintainingTeam } from '@/services/projects/getMaintainingTeam';
 import { BrowseAllLink } from '@/components/page/browse/BrowseIndexPage';
 
 export default async function Page(props: any) {
   const searchParams = await props.searchParams;
-  const { projects, isError, totalProjects, userInfo, isLoggedIn } = await getPageData(searchParams);
+  const { projects, isError, totalProjects, userInfo, isLoggedIn, maintainingTeam } = await getPageData(searchParams);
 
   if (isError) {
     return <Error />;
@@ -29,7 +29,7 @@ export default async function Page(props: any) {
           projects={projects}
           userInfo={userInfo}
           isLoggedIn={isLoggedIn}
-          emptyState={totalProjects === 0 && <EmptyResult isLoggedIn={isLoggedIn} />}
+          maintainingTeam={maintainingTeam}
         />
         {/* The list shows 50 projects to a crawler; the index links every one (LAB-3093). */}
         <BrowseAllLink kind="projects" />
@@ -45,16 +45,20 @@ const getPageData = async (searchParams: any) => {
     const { userInfo, isLoggedIn } = await getCookiesFromHeaders();
     const filterFromQuery = getProjectsFiltersFromQuery(searchParams);
     const selectOptions = getProjectSelectOptions(filterFromQuery);
-    const projectsResponse = await getAllProjects(
-      {
-        ...selectOptions,
-        isDeleted: false,
-        select:
-          'uid,name,tagline,tags,logo.url,description,lookingForFunding,maintainingTeam.name,maintainingTeam.logo.url',
-      },
-      1,
-      INITIAL_ITEMS_PER_PAGE,
-    );
+    const [projectsResponse, maintainingTeam] = await Promise.all([
+      getAllProjects(
+        {
+          ...selectOptions,
+          isDeleted: false,
+          select:
+            'uid,name,tagline,tags,logo.url,description,lookingForFunding,maintainingTeam.name,maintainingTeam.logo.url',
+        },
+        1,
+        INITIAL_ITEMS_PER_PAGE,
+      ),
+      // Only names its filter: the list does not wait on a team that fails.
+      searchParams.team ? getMaintainingTeam(searchParams.team).catch(() => undefined) : undefined,
+    ]);
 
     if (projectsResponse?.error) {
       isError = true;
@@ -66,6 +70,7 @@ const getPageData = async (searchParams: any) => {
       totalProjects: projectsResponse.data?.totalProjects ?? 0,
       userInfo,
       isLoggedIn,
+      maintainingTeam: maintainingTeam && { uid: maintainingTeam.uid, name: maintainingTeam.name },
     };
   } catch (error) {
     isError = true;

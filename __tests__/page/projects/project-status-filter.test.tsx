@@ -4,12 +4,10 @@ import { ReactNode } from 'react';
 
 import FiltersPage from '@/app/projects/(projects-page)/@filters/page';
 import ProjectFilter from '@/components/page/projects/project-filter';
-import ProjectsToolbar from '@/components/page/projects/project-toolbar';
 import { getFocusAreas } from '@/services/common.service';
 import { clearListUrlRequest } from '@/services/filters/listUrlRequest';
 import { getProjectFilters } from '@/services/projects.service';
-import { getFilterCount, getQuery } from '@/utils/common.utils';
-import { getProjectFilterCount, getProjectsFiltersFromQuery } from '@/utils/projects.utils';
+import { getProjectsFiltersFromQuery } from '@/utils/projects.utils';
 
 const mockPush = jest.fn();
 const mockFilterApplied = jest.fn();
@@ -34,10 +32,6 @@ jest.mock('@/components/common/filters/FiltersSidePanel', () => ({
   ),
 }));
 jest.mock('@/components/page/projects/FiltersSearch', () => ({ FiltersSearch: () => null }));
-jest.mock('@/components/ui/filter-count', () => ({
-  __esModule: true,
-  default: ({ count }: { count: number }) => <span data-testid="toolbar-count">{count}</span>,
-}));
 jest.mock('@/analytics/project.analytics', () => ({
   useProjectAnalytics: () =>
     new Proxy({}, { get: (_, name) => (name === 'onProjectFilterApplied' ? mockFilterApplied : jest.fn()) }),
@@ -137,15 +131,24 @@ describe('the inactive projects toggle', () => {
 });
 
 describe('the applied filter count', () => {
-  it('counts the inactive view as one filter on the panel and on the toolbar', () => {
-    renderFilter({ status: 'inactive', tags: 'AI' });
-    expect(screen.getByTestId('count')).toHaveTextContent('2');
-    render(<ProjectsToolbar searchParams={{ status: 'inactive', tags: 'AI' }} totalProjects={3} userInfo={{}} />);
-    expect(screen.getAllByTestId('toolbar-count')[0]).toHaveTextContent('2');
+  it('counts each value, the inactive view and the collections only a link sets', () => {
+    renderFilter({ status: 'inactive', tags: 'AI,DeFi', teamCollection: 'startups', sort: 'Name,desc' });
+    expect(screen.getByTestId('count')).toHaveTextContent('4');
   });
+});
 
-  it('leaves the count other pages use alone', () => {
-    expect(getFilterCount(getQuery({ status: 'inactive', tags: 'AI' }))).toBe(1);
-    expect(getProjectFilterCount({ status: 'inactive', tags: 'AI' })).toBe(2);
+describe('a toggle written as false in a link', () => {
+  it('is off in the list request and in the panel', () => {
+    const sent = getProjectsFiltersFromQuery({ isRecent: 'false', funding: 'false' });
+    expect(sent).not.toHaveProperty('isRecent');
+    expect(sent).not.toHaveProperty('lookingForFunding');
+    expect(getProjectsFiltersFromQuery({ isRecent: 'true', funding: 'true' })).toMatchObject({
+      isRecent: true,
+      lookingForFunding: 'true',
+    });
+
+    renderFilter({ isRecent: 'false', funding: 'false' });
+    screen.getAllByRole('checkbox').forEach((box) => expect(box).not.toBeChecked());
+    expect(screen.getByTestId('count')).toHaveTextContent('0');
   });
 });

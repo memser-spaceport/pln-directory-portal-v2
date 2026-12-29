@@ -50,7 +50,7 @@ The Grid/List toggle SHALL switch the layout at once, before the server's render
 
 ### Requirement: Projects page skeleton
 
-The projects page SHALL have one skeleton, shaped like the page, and use it in three places: the route's loading screen, the slow filter change, and the next page on scroll. On the loading screen it SHALL show the toolbar (the 72px phone toolbar and the title row below 1024px), the results in the cards' own grid or list (the URL's view) with a first page of tiles, and the filter rail with each control of the flat rail in its place. The cards and the skeleton SHALL share one layout for the grid and the list. Each grid tile SHALL be a project card's size (167.5 × 173px, 289 × 285px from 1024px) and each list tile a row's height (158px, 112px from 768px). List rows, real and skeleton, SHALL sit 16px in from the list's sides below 1024px, and full width from 1024px. While the next page loads, six of the same tiles SHALL sit in the cards' grid or list below the cards. When the cards land nothing SHALL move: the tiles SHALL be within 2px of the real cards. The shimmer is the shared skeleton sweep (design-system) (LAB-3658).
+The projects page SHALL have one skeleton, shaped like the page, and use it in three places: the route's loading screen, the slow filter change, and the next page on scroll. On the loading screen it SHALL show the toolbar (the title row and the Filters bar below 1024px), the results in the cards' own grid or list (the URL's view) with a first page of tiles, and the filter rail with each control of the flat rail in its place. The cards and the skeleton SHALL share one layout for the grid and the list. Each grid tile SHALL be a project card's size (167.5 × 173px, 289 × 285px from 1024px) and each list tile a row's height (158px, 112px from 768px). List rows, real and skeleton, SHALL sit 16px in from the list's sides below 1024px, and full width from 1024px. While the next page loads, six of the same tiles SHALL sit in the cards' grid or list below the cards. When the cards land nothing SHALL move: the tiles SHALL be within 2px of the real cards. The shimmer is the shared skeleton sweep (design-system) (LAB-3658).
 
 #### Scenario: First load on a slow connection
 
@@ -60,7 +60,7 @@ The projects page SHALL have one skeleton, shaped like the page, and use it in t
 
 ### Requirement: Projects filters on phones and tablets
 
-Below 1024px the toolbar's Filters button SHALL open the projects filters in the shared mobile filter sheet, with its backdrop, motion and page scroll lock (a centred dialog from 768px). The sheet SHALL have one footer, its own: "Clear filters" SHALL clear every filter as the panel's Clear did, with the same analytics, and "Apply filters" SHALL send the show-results event the panel's "View" sent and close the sheet. The panel inside the sheet SHALL have no footer and no scroller of its own; the sheet scrolls. Filter changes inside the sheet SHALL keep it open; "Apply filters", the ✕, the backdrop, Escape and a swipe down SHALL close it. From 1024px the filter rail is unchanged (LAB-3653).
+Below 1024px the page SHALL have the title row, with the Grid and List toggle, then the Filters bar of Teams and Members: "Filters (n)" and the sort, stuck under the site header (LAB-3822). Its Filters button SHALL open the projects filters in the shared mobile filter sheet, with its backdrop, motion and page scroll lock (a centred dialog from 768px). The sheet SHALL have one footer, its own: "Clear filters" SHALL clear every filter as the panel's Clear did, with the same analytics, and "Apply filters" SHALL send the show-results event the panel's "View" sent and close the sheet. The panel inside the sheet SHALL have no footer and no scroller of its own; the sheet scrolls. Filter changes inside the sheet SHALL keep it open; "Apply filters", the ✕, the backdrop, Escape and a swipe down SHALL close it. From 1024px the filter rail is unchanged (LAB-3653).
 
 #### Scenario: Filtering in the sheet
 
@@ -90,6 +90,25 @@ Each time the list shows, on load, on coming back to `/projects` (Back included)
 - **WHEN** they scroll to the bottom of the list
 - **THEN** the browser fetches page 2 once and its projects show below the first page
 
+### Requirement: Projects applied filters bar
+
+The projects list SHALL be headed by the applied filters bar of the design-system spec: "46 projects", then one chip per filter, in this order: the collections a link sets ("Teams: Startups", "Members: Founders"), the search, New projects, Inactive projects, focus areas, Raising funds, the maintaining team, tags. A collection the API does not know is no filter. The team's chip SHALL hold the team's name, or "Maintained by one team" while the name is not known, never its uid; the panel and the list SHALL share one request for it. The panel's badge and the phone's "Filters (n)" SHALL count the same filters as the chips.
+
+Removing a chip and every Clear (the bar's, the panel's, the sheet's, and "clear all the criteria" on an empty result) SHALL be one push and one list request, built on the URL last asked for, so two quick presses both hold. Every Clear SHALL remove every filter, the collections too, and keep the sort and the view; with nothing to clear it SHALL ask for nothing. The chips SHALL change at the press; the count stays, dimmed, until the new list lands. `isRecent=false` and `funding=false` in a link SHALL mean off, in the list and in the panel (LAB-3822).
+
+#### Scenario: A link from a team collection
+
+- **GIVEN** a visitor on `/projects?teamCollection=startups&sort=Name,desc`
+- **THEN** the bar has the chip "Teams: Startups" and the panel's badge is 1
+- **WHEN** they press Clear All in the panel
+- **THEN** every active project is listed, still sorted Z-A
+
+#### Scenario: Back while a removal loads
+
+- **GIVEN** a visitor on `/projects?tags=AI,DeFi` who has just removed "AI"
+- **WHEN** they press Back before the new list lands
+- **THEN** the chips and the count are those of the list on screen, not dimmed
+
 ### Requirement: Active projects by default
 
 `/projects` SHALL list only active projects, for every viewer. The total, the tag options and the focus-area counts SHALL cover the same projects as the list, on the first page and on every page loaded on scroll (LAB-3709).
@@ -102,7 +121,7 @@ Each time the list shows, on load, on coming back to `/projects` (Back included)
 
 ### Requirement: Inactive projects view
 
-The filter panel SHALL have an "Inactive projects only" toggle under "New Projects", for every viewer. On, the page SHALL list only inactive projects and the URL SHALL have `status=inactive`. It SHALL work together with the search, the sort and every other filter, count as one applied filter on the panel and the toolbar, and be reset by the panel's clear. Any other `status` in the URL SHALL show the active projects, with the toggle off (LAB-3709).
+The filter panel SHALL have an "Inactive projects only" toggle under "New Projects", for every viewer. On, the page SHALL list only inactive projects and the URL SHALL have `status=inactive`. It SHALL work together with the search, the sort and every other filter, count as one applied filter on the panel and the phone's Filters button, and be reset by the panel's clear. Any other `status` in the URL SHALL show the active projects, with the toggle off (LAB-3709).
 
 #### Scenario: Turn the view on
 

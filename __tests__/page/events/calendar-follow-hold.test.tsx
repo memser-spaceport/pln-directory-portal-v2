@@ -51,11 +51,11 @@ function Page() {
   return (
     <>
       <div data-testid="card">
-        <CalendarFollowButton target={TARGET} name="AI & Robotics" signedIn />
+        <CalendarFollowButton target={TARGET} name="AI & Robotics" signedIn source="calendars-page" />
       </div>
       {isFollowing(data, TARGET) && (
         <div data-testid="your-calendars">
-          <CalendarFollowButton target={TARGET} name="AI & Robotics" signedIn size="xs" />
+          <CalendarFollowButton target={TARGET} name="AI & Robotics" signedIn source="calendars-page" size="xs" />
         </div>
       )}
     </>

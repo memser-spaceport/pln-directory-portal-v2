@@ -128,6 +128,12 @@ jest.mock('@/services/events/hooks/useContributorsSummary', () => ({
     return { data: enabled ? summaryQuery.data : undefined };
   },
 }));
+/** The chips from 1024px; below it the sticky head has its own row (LAB-3823). CSS shows one of them. */
+const chipRow = () =>
+  screen
+    .queryAllByRole('group', { name: 'Applied filters' })
+    .find((row) => !row.closest('[data-testid="events-sticky-controls"]')) ?? null;
+
 beforeEach(() => {
   summaryQuery.enabled = [];
   summaryQuery.data = undefined;
@@ -794,6 +800,46 @@ describe('the Schedule view (LAB-3665)', () => {
   );
 });
 
+describe('the applied filters in the sticky head below 1024px (LAB-3823)', () => {
+  const head = () => screen.getByTestId('events-sticky-controls');
+  const row = () => within(head()).queryByRole('group', { name: 'Applied filters' });
+  const line = () => document.querySelector('.stickyChips') as HTMLElement;
+  const texts = () =>
+    within(row()!)
+      .getAllByRole('button')
+      .map((button) => button.textContent);
+
+  it('reads the count, then every filter with focus areas and cities, then "Clear all"', () => {
+    renderPage({}, '/events/all?focus=FA4&city=Lisbon&mode=Online');
+    expect(line().firstElementChild).toHaveTextContent(/^0 events$/);
+    expect(texts()).toEqual(['Neurotech', 'Lisbon', 'Online', 'Clear all']);
+  });
+
+  it('follows the removed chip, and hands the focus to the next one, then to "Filters"', () => {
+    renderPage({}, '/events/all?city=Dubai&mode=Hybrid');
+    const chip = (name: string) => within(row()!).getByRole('button', { name: `Remove filter ${name}` });
+    chip('Dubai').focus();
+    fireEvent.click(chip('Dubai'));
+    expect(storeParams().toString()).toBe('mode=Hybrid');
+    expect(line().firstElementChild).toHaveTextContent(/^1 event$/);
+    expect(chip('Hybrid')).toHaveFocus();
+    fireEvent.click(chip('Hybrid'));
+    expect(row()).toBeNull();
+    expect(
+      within(head().querySelector('[data-events-filterbar]') as HTMLElement).getAllByRole('button')[0],
+    ).toHaveFocus();
+  });
+
+  it('with one filter has "Clear all" too, which keeps the view and leaves no row', () => {
+    renderPage({}, '/events/all?view=schedule&focus=FA4');
+    fireEvent.click(within(row()!).getByRole('button', { name: 'Clear all' }));
+    expect(storeParams().toString()).toBe('view=schedule');
+    expect(row()).toBeNull();
+    expect(line()).toHaveClass('stickyChipsNone');
+    expect(line().textContent).toBe('');
+  });
+});
+
 describe('the tiles above the list below 1200px (LAB-3823)', () => {
   const strip = () => document.querySelector('.strip') as HTMLElement;
   const tile = (name: RegExp) => within(strip()).getByRole('button', { name });
@@ -1012,7 +1058,7 @@ describe('filters', () => {
     renderPage({}, '/events/all?host=Protocol Labs');
     expect(toolbarCount()).toBe('Live & upcoming 1');
     expect(screen.getByText('DAI Summit')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove filter Protocol Labs' }));
+    fireEvent.click(within(chipRow()!).getByRole('button', { name: 'Remove filter Protocol Labs' }));
     expect(storeParams().get('host')).toBeNull();
   });
 
@@ -1021,7 +1067,7 @@ describe('filters', () => {
     renderPage({ result: { ok: true, items } }, '/events/all?access=Free');
     expect(toolbarCount()).toBe('Live & upcoming 1');
     expect(screen.getByText('Open night')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Remove filter RSVP' })).toBeInTheDocument();
+    expect(within(chipRow()!).getByRole('button', { name: 'Remove filter RSVP' })).toBeInTheDocument();
     // The card names how you get in only when it isn't the usual RSVP.
     expect(screen.queryByText('RSVP to save your spot')).toBeNull();
     const rail = openRail();
@@ -1047,7 +1093,7 @@ describe('filters', () => {
   it('removes one chip and the count follows', () => {
     renderPage({}, '/events/all?mode=Hybrid&host=Protocol Labs|Filecoin Foundation');
     expect(within(filtersDoor()).getByText('3')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove filter Protocol Labs' }));
+    fireEvent.click(within(chipRow()!).getByRole('button', { name: 'Remove filter Protocol Labs' }));
     expect(storeParams().get('host')).toBe('Filecoin Foundation');
     expect(within(filtersDoor()).getByText('2')).toBeInTheDocument();
   });
@@ -1055,7 +1101,7 @@ describe('filters', () => {
   it('"More filters" counts neither Focus area nor City, in the filter row and the phone bar alike (LAB-3576)', () => {
     renderPage({}, '/events/all?mode=Hybrid&city=Dubai|Lisbon&focus=FA4');
     expect(filtersDoor()).toHaveTextContent('More filters1');
-    expect(screen.getByRole('button', { name: 'Remove filter Hybrid' })).toBeInTheDocument();
+    expect(within(chipRow()!).getByRole('button', { name: 'Remove filter Hybrid' })).toBeInTheDocument();
   });
 
   it('the location pills are the City filter: in-person and hybrid cities of the tab, busiest first (LAB-3576)', () => {
@@ -1080,16 +1126,10 @@ describe('filters', () => {
     expect(within(filtersDoor()).queryByText('1')).toBeNull();
   });
 
-  it('every applied filter is a chip; focus areas and cities from 1024px only: ?focus=FA4&city=Lisbon&mode=Online (LAB-3750)', () => {
+  it('every applied filter is a chip, focus areas and cities too: ?focus=FA4&city=Lisbon&mode=Online (LAB-3750)', () => {
     renderPage({}, '/events/all?focus=FA4&city=Lisbon&mode=Online');
-    const chips = screen.getAllByRole('button', { name: /^Remove filter/ });
-    // `.wideOnly` is what hides them below 1024px, where their pill rows show them.
-    expect(chips.map((b) => [b.textContent, b.classList.contains('wideOnly')])).toEqual([
-      ['Neurotech', true],
-      ['Lisbon', true],
-      ['Online', false],
-    ]);
-    expect(screen.getByRole('group', { name: 'Applied filters' })).not.toHaveClass('wideOnly');
+    const chips = within(chipRow()!).getAllByRole('button', { name: /^Remove filter/ });
+    expect(chips.map((b) => b.textContent)).toEqual(['Neurotech', 'Lisbon', 'Online']);
     expect(within(filtersDoor()).getByText('1')).toBeInTheDocument();
     // The rail's City follows the pill.
     expect(within(openRail()).getByRole('checkbox', { name: /Lisbon/ })).toBeChecked();
@@ -1106,7 +1146,6 @@ describe('filters', () => {
     const row = () => screen.getByTestId('events-filter-row');
     const picker = () => within(row()).getByRole('button', { name: /^Location:/ });
     const option = (name: RegExp | string) => screen.getByRole('option', { name });
-    const chipRow = () => screen.queryByRole('group', { name: 'Applied filters' });
 
     it('has the picker, the four areas with counts and More filters last, and no "All" pill', () => {
       renderPage();
@@ -1153,7 +1192,7 @@ describe('filters', () => {
       expect(storeParams().get('city')).toBe('Dubai');
       expect(toolbarCount()).toBe('Live & upcoming 1');
       expect(analytics.onEventsCitySelected.mock.calls).toEqual([[{ city: 'Dubai', from: 'pill' }]]);
-      expect(screen.getByRole('button', { name: 'Remove filter Dubai' })).toBeInTheDocument();
+      expect(within(chipRow()!).getByRole('button', { name: 'Remove filter Dubai' })).toBeInTheDocument();
       // It stays open for a second one, which is no single city: no second event.
       fireEvent.click(option(/^Paris/));
       expect(storeParams().get('city')).toBe('Dubai|Paris');
@@ -1174,16 +1213,14 @@ describe('filters', () => {
       expect(analytics.onEventsCitySelected).not.toHaveBeenCalled();
     });
 
-    it('a focus area alone has its chip and "Clear all", from 1024px only, and they undo it', () => {
+    it('a focus area alone has its chip and "Clear all", and they undo it', () => {
       renderPage({}, '/events/all?view=schedule');
       expect(chipRow()).toBeNull();
       const area = within(row()).getByRole('button', { name: /^Neurotech/ });
       fireEvent.click(area);
       expect(storeParams().get('focus')).toBe('FA4');
       expect(area).toHaveAttribute('aria-pressed', 'true');
-      // Below 1024px the row hides whole: the pill rows' "All" pills undo a pick there.
-      expect(chipRow()).toHaveClass('wideOnly');
-      fireEvent.click(screen.getByRole('button', { name: 'Remove filter Neurotech' }));
+      fireEvent.click(within(chipRow()!).getByRole('button', { name: 'Remove filter Neurotech' }));
       expect(storeParams().get('focus')).toBeNull();
       expect(chipRow()).toBeNull();
       fireEvent.click(area);
@@ -1615,7 +1652,7 @@ describe('review fixes', () => {
 
   it('records each cleared filter by its own key', () => {
     renderPage({}, '/events/all?mode=Hybrid&city=Dubai');
-    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    fireEvent.click(within(chipRow()!).getByRole('button', { name: 'Clear all' }));
     expect(analytics.onEventsFiltersApplied).toHaveBeenCalledWith({ key: 'mode', values: [] });
     expect(analytics.onEventsFiltersApplied).toHaveBeenCalledWith({ key: 'city', values: [] });
     expect(analytics.onEventsFiltersApplied).not.toHaveBeenCalledWith(expect.objectContaining({ key: 'all' }));
@@ -2309,7 +2346,9 @@ describe('LAB-3540', () => {
     it('a signed-out visitor on that link sees no event and the chip to remove, as before', () => {
       renderFocus('/events/all?going=true&focus=FA3');
       expect(screen.getByText('No live or upcoming events match')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /Remove filter Events I'm going to/i })).toBeInTheDocument();
+      expect(
+        within(chipRow()!).getByRole('button', { name: /Remove filter Events I'm going to/i }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -2469,7 +2508,7 @@ describe('the share tip', () => {
     pill('Location', /^Lisbon/);
     expect(gotIt()).toBeNull();
     // From none to one: Clear all, then a filter.
-    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    fireEvent.click(within(chipRow()!).getByRole('button', { name: 'Clear all' }));
     neurotech();
     expect(gotIt()).toBeInTheDocument();
   });

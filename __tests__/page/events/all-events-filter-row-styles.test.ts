@@ -50,9 +50,10 @@ it('gives Filters, the view and Submissions room on phones: 32px high, a plus be
   expect(menu).toContain('@media (max-width: 429px) { .label { display: none; } .plus { display: block; }');
 });
 
-it('hides the chips of areas and cities below 1024px', () => {
-  // Doubled, to beat `.chip` and `.chips`.
-  expect(page).toContain(`${BELOW_1024} { .wideOnly.wideOnly { display: none; } }`);
+it('shows one chip row per width: in the sticky head below 1024px, under it from there (LAB-3823)', () => {
+  expect(page).toContain(`${BELOW_1024} { .chips { display: none; } }`);
+  expect(page).toContain('@media (min-width: 1024px) { .stickyChips { display: none; } }');
+  expect(page).toContain('.stickyChipsNone { display: none; }');
 });
 
 it('never wraps: the areas shrink and scroll, More filters keeps its size at the far right', () => {

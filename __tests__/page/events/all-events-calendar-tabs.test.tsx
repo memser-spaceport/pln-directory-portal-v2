@@ -194,6 +194,12 @@ async function openPicker() {
   return screen.getByRole('dialog', { name: 'Go to a month' });
 }
 
+/** The chips from 1024px; below it the sticky head has its own row (LAB-3823). CSS shows one of them. */
+const chipRow = () =>
+  screen
+    .queryAllByRole('group', { name: 'Applied filters' })
+    .find((row) => !row.closest('[data-testid="events-sticky-controls"]')) ?? null;
+
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW });
   useAllEventsFilterStore.setState({ params: new URLSearchParams(), _clearImmediate: false });
@@ -647,7 +653,7 @@ describe('a city chosen after a move', () => {
     press('Next month');
     settle();
     expect(month()).toBe('2031-04');
-    fireEvent.click(within(screen.getByLabelText('Applied filters')).getByRole('button', { name: 'Clear all' }));
+    fireEvent.click(within(chipRow()!).getByRole('button', { name: 'Clear all' }));
     settle();
     expect(label()).toBe('November 2030');
     expect(month()).toBeNull();
@@ -671,8 +677,7 @@ describe('"Events I\'m going to" in Calendar (P14)', () => {
   it('keeps its words on a past month: the tab follows the calendar, the label does not', () => {
     going.uids = ['dec'];
     renderPage(`${MONTH}&going=true`, { signedIn: true, viewerUid: 'm1' });
-    const chip = () =>
-      within(screen.getByLabelText('Applied filters')).getByRole('button', { name: /^Remove filter Events I/ });
+    const chip = () => within(chipRow()!).getByRole('button', { name: /^Remove filter Events I/ });
     expect(chip()).toHaveAccessibleName("Remove filter Events I'm going to");
     press('Previous month');
     settle();

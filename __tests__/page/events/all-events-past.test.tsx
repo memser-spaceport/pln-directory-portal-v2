@@ -235,6 +235,12 @@ const sideRegion = (name: string | RegExp) => within(sidePane()).getByRole('regi
 const sideRegionOrNull = (name: string | RegExp) =>
   sidePane() ? within(sidePane()).queryByRole('region', { name }) : null;
 
+/** The chips from 1024px; below it the sticky head has its own row (LAB-3823). CSS shows one of them. */
+const chipRow = () =>
+  screen
+    .queryAllByRole('group', { name: 'Applied filters' })
+    .find((row) => !row.closest('[data-testid="events-sticky-controls"]')) ?? null;
+
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW });
   useAllEventsFilterStore.setState({ params: new URLSearchParams(), _clearImmediate: false });
@@ -573,6 +579,17 @@ describe('loading past events', () => {
   it('waits for the page, then asks once, also when Past is not shown', () => {
     renderPage();
     expect(new Set(pastEvents.enabled)).toEqual(new Set([true]));
+  });
+
+  it("while it loads, the sticky head's chips have no count, not 0 (LAB-3823)", () => {
+    const count = () => document.querySelector('.stickyChips')?.firstElementChild?.textContent;
+    pastEvents.state = query({ isFetching: true });
+    const { unmount } = renderPage({}, '/events/all?when=past&mode=Hybrid');
+    expect(count()).toBe('');
+    unmount();
+    pastEvents.state = query({ data: [] });
+    renderPage({}, '/events/all?when=past&mode=Hybrid');
+    expect(count()).toBe('0 events');
   });
 
   it('while it loads: Live as ever, no count on Past yet but its room kept, and a skeleton under it', () => {
@@ -940,7 +957,7 @@ describe('"Went"', () => {
     went.state = query({ data: ['p-jan', 'p-dec'] });
     going.uids = ['dec'];
     renderPage(MEMBER, '/events/all?when=past&going=true');
-    const chips = () => screen.getByLabelText('Applied filters');
+    const chips = () => chipRow()!;
     expect(within(chips()).getByRole('button', { name: 'Remove filter Events I went to' })).toBeInTheDocument();
     fireEvent.click(liveTab());
     expect(within(chips()).getByRole('button', { name: "Remove filter Events I'm going to" })).toBeInTheDocument();
@@ -1419,7 +1436,7 @@ describe('the year', () => {
   it('is no applied filter: not counted, and kept by Clear filters', () => {
     renderPage({}, '/events/all?when=past&year=2029&mode=Online');
     expect(within(filtersDoor()).getByText('1')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    fireEvent.click(within(chipRow()!).getByRole('button', { name: 'Clear all' }));
     expect(storeParams().toString()).toBe('when=past&year=2029');
     expect(listed()).toEqual(['p-newyear', 'p-dec']);
   });
@@ -1730,7 +1747,9 @@ describe('a link to Past is Past from its first paint', () => {
     const drawn = () => [
       screen.getByRole('tab', { name: 'Map' }).getAttribute('aria-selected'),
       within(filtersDoor()).getByText('2').textContent,
-      screen.getAllByRole('button', { name: /^Remove filter/ }).map((el) => el.textContent),
+      within(chipRow()!)
+        .getAllByRole('button', { name: /^Remove filter/ })
+        .map((el) => el.textContent),
       screen.getByRole('button', { name: /^Location:/ }).textContent,
       within(screen.getByRole('group', { name: 'Location' }))
         .getAllByRole('button', { pressed: true })

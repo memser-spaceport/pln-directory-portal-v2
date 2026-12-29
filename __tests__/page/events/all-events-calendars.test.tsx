@@ -212,6 +212,12 @@ function renderPage(
 const viewHeader = () => document.querySelector('section[aria-labelledby="view-title"]') as HTMLElement | null;
 const cityHeader = () => document.querySelector('section[aria-labelledby="city-title"]') as HTMLElement | null;
 
+/** The chips from 1024px; below it the sticky head has its own row (LAB-3823). CSS shows one of them. */
+const chipRow = () =>
+  screen
+    .queryAllByRole('group', { name: 'Applied filters' })
+    .find((row) => !row.closest('[data-testid="events-sticky-controls"]')) ?? null;
+
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2030-12-01T10:00:00') });
   flags.calendars = true;
@@ -645,7 +651,7 @@ describe('the "Your calendars" card', () => {
 });
 
 describe('"Save as calendar" beside the chips, and the modal on the page', () => {
-  const chips = () => screen.queryByLabelText('Applied filters');
+  const chips = chipRow;
 
   it('shows after "Clear all" for a host or topic, and opens the page\'s modal with every calendar filter', () => {
     renderPage('/events/all?focus=FA4&host=PL%20Venture&topic=bci');
@@ -661,6 +667,18 @@ describe('"Save as calendar" beside the chips, and the modal on the page', () =>
     ).toHaveAttribute('aria-pressed', 'true');
     expect(within(modal).getByRole('button', { name: 'Neurotech' })).toHaveAttribute('aria-pressed', 'true');
     expect(within(modal).getByRole('button', { name: 'PL Venture' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it("is last in the sticky head's chips too, by the same rule (LAB-3823)", () => {
+    renderPage('/events/all?focus=FA4&host=PL%20Venture');
+    const last = () => {
+      const head = screen.getByTestId('events-sticky-controls');
+      const row = within(head).getByRole('group', { name: 'Applied filters' });
+      return within(row).getAllByRole('button').at(-1)?.textContent;
+    };
+    expect(last()).toBe('Save as calendar');
+    act(() => useAllEventsFilterStore.getState().setParam('host', undefined));
+    expect(last()).toBe('Clear all');
   });
 
   it('is not there with focus areas and cities alone, whose view header has it (LAB-3750)', () => {

@@ -127,6 +127,43 @@
   flex-wrap: wrap;
 }
 
+// One line that scrolls sideways (the events-page-redesign prototype's phone row). `--applied-chips-bleed` takes it on to
+// the screen's edge, past the page's gutter.
+.scrolling {
+  flex: 1;
+  flex-wrap: nowrap;
+  min-width: 0;
+  // Room for the focus rings, which the scroller would cut off (the first chip's on the left too).
+  margin-block: -4px;
+  padding-block: 4px;
+  margin-left: -4px;
+  padding-left: 4px;
+  margin-right: calc(-1 * var(--applied-chips-bleed, 0px));
+  padding-right: var(--applied-chips-bleed, 0px);
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  > * {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .chip:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+
+  // After the last chip.
+  > .chip + :not(.chip),
+  > .clear + * {
+    margin-left: 4px;
+  }
+}
+
 // The server's HTML holds every chip: cut the row off at its end until the fit is known, rather than squeeze them all.
 .unmeasured {
   overflow: hidden;

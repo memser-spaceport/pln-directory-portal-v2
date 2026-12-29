@@ -65,6 +65,7 @@ jest.mock('@/components/page/teams/TeamList/components/TeamGridView', () => ({
 }));
 
 import TeamsContent from '@/app/teams/(teams-page)/@content/TeamsContent';
+import { TeamsAppliedFilters } from '@/components/page/teams/TeamsAppliedFilters';
 import { TeamsFilter } from '@/components/page/teams/TeamsFilter';
 
 const flush = () => act(async () => void jest.advanceTimersByTime(0));
@@ -104,12 +105,41 @@ const press = async (name: string) => {
   fireEvent.click(button);
   await flush();
 };
-const count = () => screen.queryByRole('status')?.textContent;
+const bar = () => document.querySelector<HTMLElement>('[data-stuck]')!;
+const count = () => (bar().hidden ? undefined : bar().querySelector('p')?.textContent);
+const announced = () => screen.getByRole('status').textContent;
+
+// The bar watches a mark that leaves the top of the screen when it sticks.
+let observers: { callback: IntersectionObserverCallback; targets: Element[] }[] = [];
+class FakeIntersectionObserver {
+  private entry: (typeof observers)[number];
+  constructor(callback: IntersectionObserverCallback) {
+    this.entry = { callback, targets: [] };
+    observers.push(this.entry);
+  }
+  observe(target: Element) {
+    this.entry.targets.push(target);
+  }
+  unobserve() {}
+  disconnect() {
+    observers = observers.filter((observer) => observer !== this.entry);
+  }
+}
+const scrollPast = (isPast: boolean) =>
+  act(() => {
+    const mark = bar().previousElementSibling!.firstElementChild!;
+    const entry = { isIntersecting: !isPast, boundingClientRect: { top: isPast ? -10 : 200 } };
+    observers
+      .filter(({ targets }) => targets.includes(mark))
+      .forEach(({ callback }) => callback([entry as IntersectionObserverEntry], {} as IntersectionObserver));
+  });
 
 describe('Teams applied filters bar', () => {
   beforeAll(() => notifyManager.setScheduler((callback) => callback()));
   beforeEach(() => {
     jest.useFakeTimers();
+    window.IntersectionObserver = FakeIntersectionObserver as unknown as typeof IntersectionObserver;
+    observers = [];
     pending.length = 0;
     mockRecentTotal = 12;
     mockFiltersChange.mockClear();
@@ -173,10 +203,12 @@ describe('Teams applied filters bar', () => {
     fireEvent.click(rail().getByText('AI'));
     await flush();
     expect(count()).toBe('5 teams in Startups');
+    expect(announced()).toBe('');
 
     pending.splice(0, pending.length - 1);
     await answer(1);
     expect(count()).toBe('1 team');
+    expect(announced()).toBe('1 team');
   });
 
   it('names the pressed pill in the count, not as a chip, unless no pill shows it', async () => {
@@ -222,6 +254,80 @@ describe('Teams applied filters bar', () => {
     await open('followingOnly=true&tags=AI|Web3', 3);
     await press('Clear all');
     expect(url()).toEqual({ followingOnly: 'true' });
+  });
+
+  it('brings the list back to its start for a press while the bar is stuck, not for one at rest', async () => {
+    await open('tags=AI|Web3|BCI', 3);
+    const start = bar().previousElementSibling;
+    const scrolled = () => (Element.prototype.scrollIntoView as jest.Mock).mock.contexts.filter((el) => el === start);
+
+    await press('Remove filter AI');
+    expect(scrolled()).toHaveLength(0);
+
+    scrollPast(true);
+    await press('Remove filter Web3');
+    expect(scrolled()).toHaveLength(1);
+  });
+
+  it('says the count when the list changes, not when the bar comes in on scroll', async () => {
+    await open('startups=true', 5);
+    const region = screen.getByRole('status');
+    expect(bar()).not.toContainElement(region);
+    expect(region).toHaveTextContent('5 teams in Startups');
+    const changes = jest.fn();
+    const observer = new MutationObserver(changes);
+    observer.observe(region, { childList: true, characterData: true, subtree: true });
+    scrollPast(true);
+    await flush();
+    expect(observer.takeRecords()).toHaveLength(0);
+    expect(changes).not.toHaveBeenCalled();
+    observer.disconnect();
+  });
+
+  it('is one line on a phone only while it is stuck: the count and the number of filters', async () => {
+    const isPhone = (query: string) => query.includes('639');
+    jest.spyOn(window, 'matchMedia').mockImplementation(
+      (query) =>
+        ({
+          matches: isPhone(query),
+          addEventListener: jest.fn(),
+          removeEventListener: jest.fn(),
+          addListener: jest.fn(),
+          removeListener: jest.fn(),
+        }) as unknown as MediaQueryList,
+    );
+    jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(90);
+    jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(80);
+    await open('tags=AI|Web3', 3);
+    expect(chips()).toEqual(['AI']);
+
+    scrollPast(true);
+    expect(chips()).toEqual([]);
+    expect(screen.getByRole('button', { name: 'Show 2 filters' })).toHaveTextContent('+2 filters');
+
+    scrollPast(false);
+    expect(chips()).toEqual(['AI']);
+  });
+
+  it('counts each value on the phone button too', async () => {
+    await open('tags=AI|Web3&priorities=1&sort=Name,desc', 3);
+    expect(screen.getByRole('button', { name: /^Filters/ })).toHaveTextContent('3');
+  });
+
+  it('shows no chip for a team status the API would ignore', async () => {
+    await open('status=INACTIVE&tags=AI', 3);
+    expect(chips()).toEqual(['AI']);
+  });
+
+  it('reads the filters from the URL until the store has them, as on the server', () => {
+    window.history.replaceState(null, '', '/teams?startups=true&focusAreas=Neurotech');
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TeamsAppliedFilters totalTeams={7} shownSearchParams={{} as never} isListStale={false} onEmptied={jest.fn()} />
+      </QueryClientProvider>,
+    );
+    expect(count()).toBe('7 teams in Startups');
+    expect(chips()).toEqual(['Neurotech']);
   });
 
   it('hands the focus to the list when the last chip goes', async () => {

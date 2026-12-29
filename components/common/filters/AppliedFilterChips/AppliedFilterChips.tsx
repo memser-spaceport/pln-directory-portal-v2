@@ -18,7 +18,7 @@ export interface AppliedChip {
 interface Props {
   chips: AppliedChip[];
   onClearAll: () => void;
-  /** "Clear all" shows from this many chips. */
+  /** "Clear all" shows from this many chips, below 1024px: from there the filter rail has its own. */
   clearAllFrom?: number;
   /** Keeps the chips on one line: long labels shorten, and the chips that do not fit fold into "+N". */
   isFolding?: boolean;

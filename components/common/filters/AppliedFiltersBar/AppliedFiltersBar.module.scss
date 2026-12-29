@@ -19,14 +19,20 @@
   pointer-events: none;
 }
 
+.live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .bar {
   position: sticky;
   top: var(--applied-bar-top, 0px);
   z-index: 3;
   margin: 0 calc(var(--applied-bar-bleed, 0px) * -1) 8px;
-  padding: 8px var(--applied-bar-gutter, 16px);
-  // The page's own grey, so cards pass under it.
-  background: #f1f5f9;
 
   &[hidden] {
     display: none;
@@ -41,12 +47,22 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 8px var(--applied-bar-gutter, 16px);
+  // The page's own grey, so cards pass under it.
+  background: #f1f5f9;
 
   @include media.tablet-portrait {
     flex-direction: row;
     align-items: flex-start;
     gap: 16px;
   }
+}
+
+// Unfolded on a short screen (400% zoom) the chips scroll, so "Show less" can be reached.
+.open {
+  max-height: max(88px, calc(100dvh - var(--applied-bar-top, 0px) - var(--mobile-bottom-nav-offset, 0px)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 // The list's heading, at the rank of "All teams 22".
@@ -97,10 +113,7 @@
 .quiet {
   height: 0;
   margin-bottom: 0;
-  padding-top: 0;
-  padding-bottom: 0;
   box-shadow: none;
-  background: none;
 
   .inner {
     display: none;
@@ -108,9 +121,6 @@
 
   &.stuck .inner {
     display: flex;
-    margin: 0 calc(var(--applied-bar-gutter, 16px) * -1);
-    padding: 8px var(--applied-bar-gutter, 16px);
-    background: #f1f5f9;
     box-shadow: 0 1px 0 var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
   }
 }

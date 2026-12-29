@@ -1,6 +1,9 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
+
 import { AppliedFiltersBar } from '@/components/common/filters/AppliedFiltersBar';
+import { useTeamsFilterHydration } from '@/services/teams/useTeamsFilterHydration';
 import type { ITeamsSearchParams } from '@/types/teams.types';
 
 import { useActiveTeamFilters } from '../hooks/useActiveTeamFilters';
@@ -22,8 +25,14 @@ interface Props {
 export function TeamsAppliedFilters(props: Props) {
   const { totalTeams, shownSearchParams, isListStale, onEmptied } = props;
 
-  const { filters, remove, clear } = useActiveTeamFilters();
-  const { pressedPill, shownPill } = usePressedTeamPills(shownSearchParams);
+  // The server and the first render show the URL's own filters, so the bar does not push the list down once the URL is
+  // read into the store.
+  const isHydrated = useTeamsFilterHydration((state) => state.isHydrated);
+  const searchParams = useSearchParams();
+  const urlParams = isHydrated ? undefined : searchParams;
+
+  const { filters, remove, clear } = useActiveTeamFilters(urlParams);
+  const { pressedPill, shownPill } = usePressedTeamPills(shownSearchParams, urlParams);
 
   // The pressed pill is on screen above, so it is no chip: the count names it.
   const chipFilters = filters.filter((filter) => !pressedPill || filter.id !== PILL_FILTER_IDS[pressedPill]);

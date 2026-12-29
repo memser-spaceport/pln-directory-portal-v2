@@ -1,5 +1,5 @@
 import { getActiveTeamFilters } from '@/components/page/teams/utils/getActiveTeamFilters';
-import { clearActiveFilters, countActiveFilters, removeActiveFilter } from '@/services/filters/activeFilters';
+import { clearActiveFilters, removeActiveFilter } from '@/services/filters/activeFilters';
 
 const read = (query: string, isDirectoryAdmin = false) =>
   getActiveTeamFilters(new URLSearchParams(query), { isDirectoryAdmin });
@@ -111,11 +111,15 @@ describe('getActiveTeamFilters', () => {
     expect(remove(query, 'investmentFocus:AI').investmentFocus).toBe('Web3');
   });
 
+  it('names an investment focus apart from the tag of the same name', () => {
+    expect(read('tags=AI&investmentFocus=AI').map(({ label }) => label)).toEqual(['AI', 'Invests in AI']);
+  });
+
   it('clears every filter it lists and keeps sort and the Following tab', () => {
     const query =
       'startups=true&memberCollection=founders&searchBy=lab&tags=AI|Web3&minTypicalCheckSize=5&sort=Name,desc&followingOnly=true';
     const params = new URLSearchParams(query);
-    expect(countActiveFilters(read(query))).toBe(6);
+    expect(read(query)).toHaveLength(6);
     expect(Object.fromEntries(clearActiveFilters(params, read(query)))).toEqual({
       sort: 'Name,desc',
       followingOnly: 'true',

@@ -7,7 +7,7 @@ const MIN_CHIP_WIDTH = 88;
 interface Input {
   /** The row the chips sit on. */
   rowRef: RefObject<HTMLElement | null>;
-  /** Hidden copies at full width, in order: every chip, "+N", "Clear all". */
+  /** Hidden copies at full width, in order: every chip, "+N", "Clear all" (0 wide where the styles hide it). */
   rulerRef: RefObject<HTMLElement | null>;
   labels: string[];
   hasClearAll: boolean;

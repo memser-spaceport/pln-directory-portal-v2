@@ -184,6 +184,28 @@ describe('AppliedFilterChips', () => {
       expect(screen.queryByRole('button', { name: 'Show fewer filters' })).not.toBeInTheDocument();
     });
 
+    // From 1024px the styles hide it, in the row and in the copy the fit is measured on.
+    it('gives the chips the room of a hidden "Clear all"', () => {
+      setRoom(260);
+      jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+        if (this.textContent === 'Clear all') return 0;
+        return this.querySelector('svg') ? 80 : 60;
+      });
+      render(<Harness labels={['AI', 'DeFi', 'Web3']} isFolding />);
+      expect(chip('Web3')).toBeInTheDocument();
+    });
+
+    it('waits for the new fit before it moves the focus, so not to a chip that folds away', () => {
+      jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+        if (!this.querySelector('svg')) return 60;
+        return this.textContent === 'A long one' ? 200 : 80;
+      });
+      render(<Harness labels={['AI', 'DeFi', 'A long one', 'IPFS']} isFolding />);
+      press('DeFi');
+      expect(screen.queryByRole('button', { name: 'Remove filter A long one' })).not.toBeInTheDocument();
+      expect(chip('AI')).toHaveFocus();
+    });
+
     it('moves the focus to a chip that was folded, once it is on the row', () => {
       render(<Harness labels={['AI', 'DeFi', 'Web3', 'IPFS']} isFolding />);
       press('DeFi');

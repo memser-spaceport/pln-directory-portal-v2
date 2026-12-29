@@ -55,6 +55,10 @@ export function AppliedFiltersBar(props: Props) {
     <>
       <div ref={startRef} className={clsx(s.start, className)}>
         <span ref={sentinelRef} className={s.sentinel} aria-hidden="true" />
+        {/* Out of the bar, which can be hidden until it sticks: read out when the list changes, not on scroll. */}
+        <span className={s.live} role="status">
+          {isShown && !isCountStale && count}
+        </span>
       </div>
       <div
         className={clsx(
@@ -67,8 +71,8 @@ export function AppliedFiltersBar(props: Props) {
         data-stuck={isStuck}
         hidden={!isShown}
       >
-        <div className={s.inner}>
-          <p className={clsx(s.count, isCountStale && s.stale)} role="status">
+        <div className={clsx(s.inner, isExpanded && s.open)}>
+          <p className={clsx(s.count, isCountStale && s.stale)} aria-hidden="true">
             {isShown && count}
           </p>
           <AppliedFilterChips

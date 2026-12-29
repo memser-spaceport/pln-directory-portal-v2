@@ -13,9 +13,13 @@ const teamFilterStore: FilterStoreHook = useTeamFilterStore;
 
 const FILTER_PARAMS = (teamFilterStore.trackedParams ?? []).filter((param) => !TEAMS_NON_FILTER_PARAMS.includes(param));
 
-/** The filters that narrow the teams list: the chips, the "Filters (n)" badges and every Clear read this one list. */
-export function useActiveTeamFilters() {
-  const { params, setAllParams } = useTeamFilterStore();
+/**
+ * The filters that narrow the teams list: the chips, the "Filters (n)" badges and every Clear read this one list.
+ * `urlParams` stand in for the store's while the store has not read the URL yet.
+ */
+export function useActiveTeamFilters(urlParams?: URLSearchParams) {
+  const { params: storeParams, setAllParams } = useTeamFilterStore();
+  const params = urlParams ?? storeParams;
   const { onTeamsFiltersChange } = useTeamAnalytics();
   const isDirectoryAdmin = useCurrentUserStore(
     (state) => !!state.currentUser?.rbac?.effectivePermissions?.some((p) => p.code === 'directory.admin.full'),

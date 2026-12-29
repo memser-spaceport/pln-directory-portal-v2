@@ -64,7 +64,8 @@ export function getActiveTeamFilters(params: URLSearchParams, options: Options):
     ...(isResearch ? [] : listFilters({ params, param: 'tags' })),
     ...listFilters({ params, param: 'fundingStage' }),
     ...checkSizeFilter(params),
-    ...listFilters({ params, param: 'investmentFocus', format: 'raw' }),
+    // Named apart from the tags: a team can be tagged "AI" and invest in it.
+    ...listFilters({ params, param: 'investmentFocus', format: 'raw', getLabel: (value) => `Invests in ${value}` }),
   ];
 }
 

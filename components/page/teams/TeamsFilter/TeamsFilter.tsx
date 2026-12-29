@@ -7,7 +7,6 @@ import { IAnalyticsUserInfo, IUserInfo } from '@/types/shared.types';
 import { ITeamFilterSelectedItems } from '@/types/teams.types';
 import { triggerLoader } from '@/utils/common.utils';
 
-import { countActiveFilters } from '@/services/filters/activeFilters';
 import { createFilterGetter } from '@/services/teams/utils/createFilterGetter';
 import Image from 'next/image';
 import { useTeamFilterStore } from '@/services/teams';
@@ -46,7 +45,7 @@ export function TeamsFilter(props: TeamsFilterProps) {
   const { currentUser } = useCurrentUserStore();
   const { params } = useTeamFilterStore();
   const { filters, clear } = useActiveTeamFilters();
-  const appliedFiltersCount = countActiveFilters(filters);
+  const appliedFiltersCount = filters.length;
   const analytics = useTeamAnalytics();
 
   const canSearch = currentUser?.rbac?.effectivePermissions.some((p) => p.code === 'team.search.read');

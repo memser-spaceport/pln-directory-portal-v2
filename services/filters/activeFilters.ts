@@ -14,9 +14,6 @@ export interface ActiveFilter {
   removes: { params: string[] } | { param: string; value: string; format: FilterListFormat };
 }
 
-/** Params "Clear all" resets on top of the filters. Empty: sort, view and the Following tab stay. */
-const ALSO_CLEARED_PARAMS: string[] = [];
-
 /** The params without this filter, in one step, so the list is asked for once. */
 export function removeActiveFilter(params: URLSearchParams, filter: ActiveFilter): URLSearchParams {
   const next = new URLSearchParams(params);
@@ -38,17 +35,9 @@ export function removeActiveFilter(params: URLSearchParams, filter: ActiveFilter
   return next;
 }
 
-/** The params without any of these filters. Whatever is not a filter stays. */
+/** The params without any of these filters. Whatever is not a filter stays: sort, view and the Following tab. */
 export function clearActiveFilters(params: URLSearchParams, filters: ActiveFilter[]): URLSearchParams {
-  const next = filters.reduce(removeActiveFilter, new URLSearchParams(params));
-  ALSO_CLEARED_PARAMS.forEach((param) => next.delete(param));
-
-  return next;
-}
-
-/** The number for "Filters (n)": one per value, so it equals the number of chips. */
-export function countActiveFilters(filters: ActiveFilter[]): number {
-  return filters.length;
+  return filters.reduce(removeActiveFilter, new URLSearchParams(params));
 }
 
 /** Whether a param is set: a toggle written as 'false' is off. */

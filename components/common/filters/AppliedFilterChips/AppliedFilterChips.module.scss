@@ -1,3 +1,5 @@
+@use 'styles/media';
+
 .chips {
   display: flex;
   align-items: center;
@@ -27,6 +29,8 @@
   }
 }
 
+// From 1024px the filter rail is on screen, with its own Clear All. Hidden here in CSS, so it takes no room in the first
+// paint or in the fit (its copy in the ruler measures 0).
 .clear {
   padding: 0;
   border: none;
@@ -40,6 +44,16 @@
 
   &:hover {
     text-decoration: underline;
+  }
+
+  &:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+
+  @include media.breakpoint-1024 {
+    display: none;
   }
 }
 

@@ -984,7 +984,7 @@ A profile address with no UTM values that shows the profile SHALL send neither `
 
 The rail SHALL have a "CV" section with the options "With CV" and "No CV", on desktop and in the mobile filter sheet. The section SHALL come after the open roles and before Skills. "With CV" SHALL keep the people who have a stored CV, and "No CV" the people who do not. With both options picked, or neither, the filter SHALL keep everybody. It SHALL combine with search, the other filters and the sort.
 
-Each option SHALL show how many people in the whole pool it covers, as the other sections do. The `cv` query field SHALL hold the picked options (`yes`, `no`, or both), so a reload or a shared link keeps them. Each picked option SHALL show as an applied filter that removes it, and Clear all SHALL clear them. The number of candidates in the heading, the list and the empty state SHALL follow the filter.
+Each option SHALL show how many people in the whole pool it covers, as the other sections do. The `cv` query field SHALL hold the picked options (`yes`, `no`, or both), so a reload or a shared link keeps them. Each picked option SHALL show as an applied filter that removes it, and Clear all SHALL clear them (from 1024px the one in the filter rail; below, the one after the chips). The number of candidates in the heading, the list and the empty state SHALL follow the filter.
 
 #### Scenario: Only people with a CV
 

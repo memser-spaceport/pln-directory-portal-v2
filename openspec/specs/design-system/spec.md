@@ -184,7 +184,6 @@ Below 640px the bar SHALL be two lines at rest (the count, then the chips) and o
 - **WHEN** the viewer scrolls down the list
 - **THEN** the stuck bar is one line with the count, the chips that fit and "+N", and the list has not moved
 
-
 #### Scenario: A keyboard user removes two filters
 
 - **WHEN** the applied filters are "AI", "DeFi" and "Web3" and the viewer presses Enter on "DeFi"

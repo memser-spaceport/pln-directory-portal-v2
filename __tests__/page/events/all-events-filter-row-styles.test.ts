@@ -83,3 +83,10 @@ it('cuts a very long city short with an ellipsis', () => {
   const picker = css('all-events/LocationPicker/LocationPicker.module.scss');
   expect(picker).toContain('.city { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }');
 });
+
+it('shows the tiles above the list only below 1200px, and a closed panel not at all (LAB-3823)', () => {
+  const tiles = css('all-events/SideTiles/SideTiles.module.scss');
+  expect(tiles).toContain('@media (min-width: 1200px) { .strip { display: none; } }');
+  // The panel's own `display` would beat the attribute's.
+  expect(tiles).toContain('.panel[hidden] { display: none; }');
+});

@@ -630,7 +630,7 @@ The header SHALL show Share at the right of the title (LAB-3750), at every width
 
 ### Requirement: Near you shows events in the member's city
 
-From 1200px, the List's Live & upcoming tab SHALL show a compact "Near you" card in the side column under the side calendar, in the List's fifth column, after "You're going" (LAB-3540 section 0.1; LAB-3576). Below 1200px, where there is no side column, the same card SHALL sit above the list, after "You're going" (LAB-3576). It SHALL show for a signed-in member only, while no city is picked; other filters SHALL NOT hide it. It SHALL NOT show on Past, in Calendar, in Map or in the embed. There SHALL be no "Browse by city" tiles or list heading above the list. The location's most specific part is used: its city, else its metro area, region or country (a location may hold no city; a city-state such as Singapore is saved as a country only).
+From 1200px, the List's Live & upcoming tab SHALL show a compact "Near you" card in the side column under the side calendar, in the List's fifth column, after "You're going" (LAB-3540 section 0.1; LAB-3576). Below 1200px, where there is no side column, it SHALL be the Near you tile above the list (LAB-3823, see "Side cards are tiles below 1200px"). It SHALL show for a signed-in member only, while no city is picked; other filters SHALL NOT hide it. It SHALL NOT show on Past, in Calendar, in Map or in the embed. There SHALL be no "Browse by city" tiles or list heading above the list. The location's most specific part is used: its city, else its metro area, region or country (a location may hold no city; a city-state such as Singapore is saved as a country only).
 
 - With upcoming events in that place: the heading "Near you in <city>", led by a pin icon (LAB-3576), with "Change", up to 3 rows, soonest first, and "All <city> events", which picks that city. A row SHALL have the team profile's date tile (month over day), the event name and the place under it, and no picture or tags. A press on a row SHALL open the event.
 - With no upcoming event there: "Near you in <city>" with the pin, "Nothing coming up in <city> yet." and "Change location".
@@ -693,7 +693,7 @@ From 1200px, the List's Live & upcoming tab SHALL show a compact "Near you" card
 
 - **GIVEN** a signed-in member in Lisbon with upcoming Lisbon events
 - **WHEN** they open `/events/all` on a 390px screen
-- **THEN** the "Near you in Lisbon" card, with its pin, sits above the list
+- **THEN** a closed "Near you" tile, with its pin, sits above the list and reads how many Lisbon events there are (LAB-3823)
 
 ### Requirement: A chosen city has a header
 
@@ -1079,7 +1079,7 @@ When past events span more than one year, Past SHALL show a dropdown right after
 
 ### Requirement: The List view
 
-The List view SHALL be the default. On Live & upcoming it SHALL group events by start day, soonest first. Each day SHALL have a date label (for example "Dec 3 / Thursday"), at the size of a card's time line, that stays in view while its events scroll. From 1200px the side column SHALL be 320px wide, 24px from the cards, which SHALL take the rest (LAB-3576); below 1200px there is no side calendar and the cards SHALL fill the width (LAB-3425). The side calendar SHALL show one month, Monday first, with "‹ ›" to step months, today marked, and each day of the list as a button. A press on a day SHALL scroll the list to it. The day at the top of the list SHALL be marked as current, and the month SHALL follow the list as it scrolls. Under the month it SHALL say "N days with events this month". It SHALL stay in view under the sticky head, scrolling on its own when its cards are taller than the screen, with the side column's cards under it, in this order: "You're going" (or "You went"), "Your calendars" (with event calendars on, LAB-3666), Near you, "Who hosts" (LAB-3576), and SHALL NOT show in the embed. Below 1200px "You're going", "Your calendars" and Near you SHALL sit above the list instead, and "Who hosts" SHALL NOT show; a link with `?event=<uid>` SHALL still scroll to the event's card in the list, not to its row in those cards. The loading state SHALL have the same width, and its dates SHALL be as tall as the list's, on phones too. Each card SHALL show: the start time in the event's time zone with its UTC offset, and "Day n of m" for a multi-day event, where n SHALL always be from 1 to m, also when the viewer's day is already past the event's last day; the title; its focus area tags; the host when known; the place ("Online" for an online event, the city with "also online" for a hybrid one); the going count with up to 3 faces when the event shows attendance; and the picture, or the generated cover. Its photos (the picture, the hosts' and the faces) SHALL load only near the screen, in room kept for them, as they SHALL on Week cards and the map's lists (LAB-3418). On phones the date SHALL sit above its cards.
+The List view SHALL be the default. On Live & upcoming it SHALL group events by start day, soonest first. Each day SHALL have a date label (for example "Dec 3 / Thursday"), at the size of a card's time line, that stays in view while its events scroll. From 1200px the side column SHALL be 320px wide, 24px from the cards, which SHALL take the rest (LAB-3576); below 1200px there is no side calendar and the cards SHALL fill the width (LAB-3425). The side calendar SHALL show one month, Monday first, with "‹ ›" to step months, today marked, and each day of the list as a button. A press on a day SHALL scroll the list to it. The day at the top of the list SHALL be marked as current, and the month SHALL follow the list as it scrolls. Under the month it SHALL say "N days with events this month". It SHALL stay in view under the sticky head, scrolling on its own when its cards are taller than the screen, with the side column's cards under it, in this order: "You're going" (or "You went"), "Your calendars" (with event calendars on, LAB-3666), Near you, "Who hosts" (LAB-3576), and SHALL NOT show in the embed. Below 1200px "You're going", "Your calendars" and Near you SHALL be tiles above the list instead (LAB-3823), and "Who hosts" SHALL NOT show; a link with `?event=<uid>` SHALL still scroll to the event's card in the list, not to its row in those tiles. The loading state SHALL have the same width, and its dates SHALL be as tall as the list's, on phones too. Each card SHALL show: the start time in the event's time zone with its UTC offset, and "Day n of m" for a multi-day event, where n SHALL always be from 1 to m, also when the viewer's day is already past the event's last day; the title; its focus area tags; the host when known; the place ("Online" for an online event, the city with "also online" for a hybrid one); the going count with up to 3 faces when the event shows attendance; and the picture, or the generated cover. Its photos (the picture, the hosts' and the faces) SHALL load only near the screen, in room kept for them, as they SHALL on Week cards and the map's lists (LAB-3418). On phones the date SHALL sit above its cards.
 
 #### Scenario: Multi-day event
 
@@ -1404,6 +1404,7 @@ The page SHALL record these PostHog events:
 - `events-filters-applied` with the filter `key` (any of the page's filters: `search`, `focus`, `host`, `city`, `topic`, `mode`, `access`, `going` or `featured`) and its `values`, for every filter change whichever control made it (the rail, a chip, a focus area or location pill, the location picker, a Who hosts row, "Clear all"), once that filter has been still for 300ms; "Clear all" records each filter it empties, with no values;
 - `events-city-selected` with `city` and `from` (`tile`, `filter`, `near-you` or `pill`), in addition, whenever a single city is chosen; `pill` when a location pill (LAB-3576) or the location picker (LAB-3750) makes it the only city.
 - `events-past-unfolded` with `count` (the past events it shows), when the bar above the List unfolds the recent past on Live & upcoming (LAB-3576); folding records nothing;
+- `events-side-tile-opened` with `card` (`going`, `calendars` or `near-you`) when a press opens a tile above the list below 1200px (LAB-3823); closing one, and "Show" in a subscription's toast, record nothing;
 - `events-submissions-menu-opened` when the Submissions menu opens, and `events-my-submissions-clicked` when "My submissions" in it is pressed (LAB-3823); its "Submit an event" records the event the button recorded before;
 - `events-side-card-clicked` with `card` (`going`, `hosts` or `calendars`) and `action` (`event`, `profile`, `host` or `contributors`; for `calendars`: `browse`, `create`, `calendar`, `focus-area`, `city` or, for an area the member has not subscribed to, `suggested-focus-area`, LAB-3808), when a row or link of "You're going" / "You went", "Who hosts" or "Your calendars" (LAB-3666) is pressed (LAB-3576); a host row also records the Host filter change as `events-filters-applied` with `key` = `host`;
 - `events-location-dialog-opened` with `from` (`add`, `change` or `no-events`), when a Near you row opens the "Your location" dialog, and `events-location-saved` with the same `from` when a location is saved there (LAB-3394);
@@ -2166,9 +2167,38 @@ A past event on Live & upcoming, and every event on the Past tab, SHALL be drawn
 - **WHEN** the visitor opens the List
 - **THEN** there is no bar above the list
 
+### Requirement: Side cards are tiles below 1200px
+
+Below 1200px the List's side cards SHALL be one short card above the list, with a tile each, side by side: "You're going" ("You went" on Past), "Calendars" and "Near you" (LAB-3823). A tile SHALL be there only when its card would show, and the card SHALL NOT show with no tile. Signed out, "Calendars" SHALL be the only tile, across the whole width.
+
+Each tile SHALL say what is in it:
+
+- "You're going": the next date, then how many more events there are ("Jan 14 +2"). The next date is the first of the member's events that starts today or later, on its own day; when all of them are under way, it is today. "You went" reads "2 events".
+- "Calendars": how many calendars, focus areas and cities the card lists, or "None yet" with none and signed out. While the list loads, or when it failed to, it SHALL be a dash that a screen reader skips.
+- "Near you": how many live and upcoming events the city has, not only the 3 listed ("5 events", "0 events"), or "Set city" with no location.
+
+Every tile SHALL be closed when the page opens. A press SHALL open the card's content under the tiles, one at a time, and a second press SHALL close it. The content SHALL be the card's own without its title: "Create a calendar" is the first line of Calendars, and "Change" is at the foot of Near you. Its event and calendar rows SHALL be at least 44px high. A tile SHALL tell assistive technology whether it is open and what it controls. A subscription made in a tile SHALL still show its toast after another tile is opened. No tile's content SHALL ask for anything more from the network than the card did. From 1200px nothing changes.
+
+#### Scenario: One tile at a time
+
+- **GIVEN** a signed-in member going to an event, on a 390px screen
+- **WHEN** they press "You're going" and then "Near you"
+- **THEN** only the Near you content shows, and a second press on "Near you" closes it
+
+#### Scenario: The calendars fail to load
+
+- **WHEN** the member's calendars cannot be loaded
+- **THEN** the Calendars tile shows a dash, not "None yet"
+
+#### Scenario: A long event already under way
+
+- **GIVEN** today is Dec 29, and a member going to an event that started on Sep 4 and is still on, and to one on Jan 14
+- **WHEN** they open `/events/all` on a phone
+- **THEN** the "You're going" tile reads "Jan 14 +1"
+
 ### Requirement: You're going on the page
 
-For a signed-in member going to at least one live or upcoming event, the List's Live & upcoming tab SHALL show a "You're going" card, led by a black tick, at the top of the side column from 1200px and above the list below 1200px (LAB-3576). It SHALL list up to 3 of those events, soonest first, each row with the date tile (month over day), the event name and its place as on the event's card ("Online" for an online event); a press on a row SHALL open the event. Under them a link SHALL read "See on your profile", or "All N on your profile" when there are more than 3, and lead to the member's own profile (`/members/<uid>`), where their events are listed. On Past the same card SHALL read "You went" and list the past events the member went to, most recent first. The card SHALL follow the member's "Yes, I'm going" and "Not going" made on the page. It SHALL NOT show signed out, with no such event, in Calendar, in Map or in the embed. It SHALL NOT be affected by the filters.
+For a signed-in member going to at least one live or upcoming event, the List's Live & upcoming tab SHALL show a "You're going" card, led by a black tick, at the top of the side column from 1200px, and as a tile above the list below 1200px (LAB-3576, LAB-3823). It SHALL list up to 3 of those events, soonest first, each row with the date tile (month over day), the event name and its place as on the event's card ("Online" for an online event); a press on a row SHALL open the event. Under them a link SHALL read "See on your profile", or "All N on your profile" when there are more than 3, and lead to the member's own profile (`/members/<uid>`), where their events are listed. On Past the same card SHALL read "You went" and list the past events the member went to, most recent first. The card SHALL follow the member's "Yes, I'm going" and "Not going" made on the page. It SHALL NOT show signed out, with no such event, in Calendar, in Map or in the embed. It SHALL NOT be affected by the filters.
 
 #### Scenario: Going to four events
 
@@ -2547,7 +2577,7 @@ With event calendars on, a header for one focus area or one city SHALL have neit
 
 ### Requirement: Your calendars on the page
 
-With event calendars on, the List SHALL show a "Your calendars" card on both tabs, after "You're going", in the side column from 1200px and above the list below. It SHALL NOT show in the embed. It SHALL list the calendars the member made (newest first, a lock on a Private one), then the focus areas, the cities and other members' calendars they subscribe to, each with its number of live and upcoming events ("1 event", "3 events"), counted as All Events counts them.
+With event calendars on, the List SHALL show a "Your calendars" card on both tabs, after "You're going", in the side column from 1200px, and as the "Calendars" tile above the list below (LAB-3823). It SHALL NOT show in the embed. It SHALL list the calendars the member made (newest first, a lock on a Private one), then the focus areas, the cities and other members' calendars they subscribe to, each with its number of live and upcoming events ("1 event", "3 events"), counted as All Events counts them.
 
 #### Scenario: Rows in order
 

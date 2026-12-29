@@ -259,6 +259,11 @@ export const useEventsAnalytics = () => {
     captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_SIDE_CARD_CLICKED, params);
   }
 
+  /** All Events below 1200px (LAB-3823): a tile above the list opened; closing one records nothing. */
+  function onEventsSideTileOpened(params: { card: 'going' | 'calendars' | 'near-you' }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_SIDE_TILE_OPENED, params);
+  }
+
   /** Event contributors (LAB-3646): People | Teams, from the switch or the phone's Show menu. */
   function onEventsContributorsTabChanged(params: { tab: ContributorsTab }) {
     captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_CONTRIBUTORS_TAB_CHANGED, params);
@@ -389,6 +394,7 @@ export const useEventsAnalytics = () => {
     onEventsMySubmissionsClicked,
     onEventsPastUnfolded,
     onEventsSideCardClicked,
+    onEventsSideTileOpened,
     onEventsContributorsTabChanged,
     onEventsContributorsFilterApplied,
     onEventsContributorsCardClicked,

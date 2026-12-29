@@ -1,6 +1,11 @@
 // What "Your calendars" adds to the side cards' styles (NearYouCard, SideCards). Values from the prototype's
 // SidePlaces.module.scss (events-page-redesign, 2026-12-14).
 
+/* What is under the heading, spaced as the card or the tile's panel spaces it. */
+.body {
+  display: contents;
+}
+
 /* A row: its kind's mark, the name, a lock for a Private calendar, the count. */
 .row.row {
   gap: 10px;

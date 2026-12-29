@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { toast as toastify } from 'react-toastify';
 
+import { SideTiles } from '@/components/page/events/all-events/SideTiles/SideTiles';
 import { YourCalendarsCard } from '@/components/page/events/all-events/YourCalendarsCard/YourCalendarsCard';
 import { CalendarNotificationsProvider } from '@/components/page/events/calendars/CalendarNotificationsContext';
 import { CalendarModalHost } from '@/components/page/events/calendars/CalendarModal/CalendarModal';
@@ -356,6 +357,74 @@ describe('Subscribe in the card', () => {
       await waitFor(() => expect(areas()).toHaveLength(4));
       expect(screen.getByRole('textbox', { name: 'Search' })).toHaveFocus();
     });
+  });
+});
+
+/* LAB-3823: below 1200px the card's content is in a tile, closed until it is pressed. */
+describe('in the Calendars tile', () => {
+  const opened = jest.fn();
+  const openTiles = () =>
+    renderPage(
+      <>
+        <SideTiles
+          onOpenTile={opened}
+          tiles={[
+            { id: 'going', glyph: null, label: "You're going", value: '1', body: 'Going body' },
+            {
+              id: 'calendars',
+              glyph: null,
+              label: 'Calendars',
+              value: '0',
+              body: (
+                <YourCalendarsCard
+                  signedIn
+                  inTile
+                  liveItems={ITEMS}
+                  todayIso="2026-12-17"
+                  cities={[]}
+                  onPickCity={jest.fn()}
+                />
+              ),
+            },
+          ]}
+        />
+        {followButton}
+      </>,
+    );
+  const tile = (name: RegExp) => screen.getByRole('button', { name });
+
+  it('a Subscribe still shows its toast after another tile is opened', async () => {
+    let answer = () => {};
+    api.followCalendarTarget.mockImplementation(
+      (target) =>
+        new Promise((resolve) => (answer = () => resolve({ ...target, following: true } as CalendarFollowResult))),
+    );
+    await openTiles();
+    fireEvent.click(tile(/^Calendars/));
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'Calendars' })).getByRole('button', { name: 'Subscribe to Neurotech' }),
+      { detail: 1, ...nextSpot() },
+    );
+    await waitFor(() => expect(api.followCalendarTarget).toHaveBeenCalled());
+    fireEvent.click(tile(/^You're going/));
+    expect(screen.queryByRole('region', { name: 'Calendars' })).toBeNull();
+    await act(async () => answer());
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+  });
+
+  it('the toast’s Show opens the closed tile first, then scrolls to it, and is no tile press', async () => {
+    await openTiles();
+    fireEvent.click(tile(/^Subscribe to Neurotech/), { detail: 1, ...nextSpot() });
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    showToast();
+    const expandedAtScroll: (string | null)[] = [];
+    jest
+      .spyOn(Element.prototype, 'scrollIntoView')
+      .mockImplementation(() => void expandedAtScroll.push(tile(/^Calendars/).getAttribute('aria-expanded')));
+    expect(tile(/^Calendars/)).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    expect(expandedAtScroll).toEqual(['true']);
+    expect(opened).not.toHaveBeenCalled();
   });
 });
 

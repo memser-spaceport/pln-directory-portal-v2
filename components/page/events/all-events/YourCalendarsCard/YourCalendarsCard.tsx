@@ -22,6 +22,7 @@ import { FOCUS_AREA_CODES, FOCUS_AREA_COLORS, focusAreaName } from '@/services/e
 import { useMyEventCalendars } from '@/services/events/hooks/useEventCalendars';
 
 import card from '../NearYouCard/NearYouCard.module.scss';
+import { PlusGlyph } from '../icons';
 import side from '../SideCards/SideCards.module.scss';
 import { PinGlyph } from '../SideCards/SideCards';
 import s from './YourCalendarsCard.module.scss';
@@ -52,7 +53,7 @@ function calendarMarks(f: CalendarFilters) {
 }
 
 /** Following's bell, drawn to the side cards' pair rules (14px box, 1.5 stroke, heading ink). */
-function BellGlyph() {
+export function BellGlyph() {
   return (
     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden className={side.titleGlyph}>
       <path d="M4 11.5V7.5a4 4 0 1 1 8 0v4l1 1H3l1-1Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
@@ -70,6 +71,9 @@ function BellGlyph() {
  *
  * With no calendars, and signed out, it lists the four focus areas, each with Subscribe: on All Events this is the only
  * place to subscribe (LAB-3808, the prototype of 2026-12-29). They go with the first calendar.
+ *
+ * Below 1200px it is the content of the Calendars tile (`inTile`, LAB-3823): no heading, and "Create a calendar" in full
+ * as its first line.
  */
 export function YourCalendarsCard({
   signedIn,
@@ -77,6 +81,7 @@ export function YourCalendarsCard({
   todayIso,
   cities,
   onPickCity,
+  inTile = false,
 }: {
   signedIn: boolean;
   /** Every live and upcoming event the page has: the counts are over these. */
@@ -85,6 +90,7 @@ export function YourCalendarsCard({
   /** The City filter now, for the row the page is filtered to. */
   cities: string[];
   onPickCity: (city: string) => void;
+  inTile?: boolean;
 }) {
   // The card renders twice (side column, and above the list below 1200px): ids must differ.
   const id = useId();
@@ -145,7 +151,7 @@ export function YourCalendarsCard({
   };
 
   // The pressed Subscribe goes, so the focus goes to the new row, and back to Subscribe when the API refuses it.
-  const cardRef = useRef<HTMLElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const [handoff, setHandoff] = useState<{ target: CalendarFollowTarget; to: 'row' | 'subscribe' } | null>(null);
   const handedOff = useRef<typeof handoff>(null);
   // After every render: the row comes a render or more after the press.
@@ -177,21 +183,14 @@ export function YourCalendarsCard({
     });
   };
 
-  return (
-    <section ref={cardRef} {...YOUR_CALENDARS_PROPS} className={card.card} aria-labelledby={id} data-side-card>
-      <div className={card.head}>
-        <h2 id={id} className={clsx(card.title, side.titleIcon)}>
-          <BellGlyph />
-          Your calendars
-        </h2>
-        <button type="button" className={s.create} onClick={create} aria-label="Create a calendar">
-          <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden>
-            <path d="M9 3.75V14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            <path d="M3.75 9H14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-          Create
-        </button>
-      </div>
+  const createButton = (
+    <button type="button" className={s.create} onClick={create} aria-label="Create a calendar">
+      <PlusGlyph size={14} />
+      {inTile ? 'Create a calendar' : 'Create'}
+    </button>
+  );
+  const body = (
+    <div ref={cardRef} className={s.body}>
       {(none || failed) && <p className={card.empty}>{emptyLine}</p>}
       {rows.length > 0 && (
         <ul className={card.rows}>
@@ -285,6 +284,38 @@ export function YourCalendarsCard({
       >
         Browse calendars
       </Link>
+    </div>
+  );
+  if (inTile) {
+    return (
+      <>
+        {createButton}
+        {body}
+      </>
+    );
+  }
+  return (
+    <section {...YOUR_CALENDARS_PROPS} className={card.card} aria-labelledby={id} data-side-card>
+      <div className={card.head}>
+        <h2 id={id} className={clsx(card.title, side.titleIcon)}>
+          <BellGlyph />
+          Your calendars
+        </h2>
+        {createButton}
+      </div>
+      {body}
     </section>
   );
+}
+
+/**
+ * The Calendars tile's value (LAB-3823): how many calendars the card lists, or "None yet". While the list loads, or when
+ * it failed to, a dash that a screen reader skips: "None yet" would be a guess.
+ */
+export function YourCalendarsCount({ signedIn }: { signedIn: boolean }) {
+  const { data: mine } = useMyEventCalendars(signedIn);
+  if (!signedIn) return 'None yet';
+  if (!mine) return <span aria-hidden>–</span>;
+  const { focusAreas, cities, calendars } = mine.followed;
+  return mine.created.length + focusAreas.length + cities.length + calendars.length || 'None yet';
 }

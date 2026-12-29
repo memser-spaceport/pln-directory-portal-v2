@@ -70,6 +70,7 @@ const analytics = {
   onEventsCitySelected: jest.fn(),
   onEventsPastUnfolded: jest.fn(),
   onEventsSideCardClicked: jest.fn(),
+  onEventsSideTileOpened: jest.fn(),
   onSubmitEventButtonClicked: jest.fn(),
   onEventsSubmissionsMenuOpened: jest.fn(),
   onEventsMySubmissionsClicked: jest.fn(),
@@ -791,6 +792,58 @@ describe('the Schedule view (LAB-3665)', () => {
       expect(footLink()).toHaveAttribute('href', '/events/all?view=schedule&cal=week&mode=Online');
     },
   );
+});
+
+describe('the tiles above the list below 1200px (LAB-3823)', () => {
+  const strip = () => document.querySelector('.strip') as HTMLElement;
+  const tile = (name: RegExp) => within(strip()).getByRole('button', { name });
+
+  it('counts every event near you, though it lists 3; "Change" is at the foot', () => {
+    renderPage(signedIn('Lisbon'));
+    fireEvent.click(tile(/^Near you 4 events$/));
+    const panel = within(within(strip()).getByRole('region', { name: 'Near you' }));
+    expect(panel.getAllByRole('listitem')).toHaveLength(3);
+    // The tile is the heading.
+    expect(panel.queryByRole('heading')).toBeNull();
+    expect(panel.getByRole('button', { name: 'All Lisbon events' })).toBeInTheDocument();
+    fireEvent.click(panel.getByRole('button', { name: 'Change your location' }));
+    expect(analytics.onEventsLocationDialogOpened).toHaveBeenCalledWith({ from: 'change' });
+  });
+
+  it.each([
+    ['Reykjavik', /^Near you 0 events$/, 'Nothing coming up in Reykjavik yet.'],
+    [null, /^Near you Set city$/, "Add your location to your profile and we'll show what's coming up nearby."],
+  ])('with the location %s it reads so', (city, name, text) => {
+    renderPage(signedIn(city));
+    fireEvent.click(tile(name));
+    expect(within(within(strip()).getByRole('region', { name: 'Near you' })).getByText(text)).toBeInTheDocument();
+  });
+
+  it('is closed on load, opens one at a time and records only an opening', () => {
+    going.uids = ['lis1'];
+    renderPage(signedIn('Lisbon'));
+    const [goingTile, near] = [tile(/^You're going/), tile(/^Near you/)];
+    const open = () => [goingTile, near].map((button) => button.getAttribute('aria-expanded'));
+    const panels = () =>
+      within(strip())
+        .queryAllByRole('region')
+        .map((region) => region.id);
+    expect(open()).toEqual(['false', 'false']);
+    expect(panels()).toEqual([]);
+    fireEvent.click(goingTile);
+    expect(panels()).toEqual([goingTile.getAttribute('aria-controls')]);
+    fireEvent.click(near);
+    expect(open()).toEqual(['false', 'true']);
+    expect(panels()).toEqual([near.getAttribute('aria-controls')]);
+    fireEvent.click(near);
+    expect(panels()).toEqual([]);
+    expect(analytics.onEventsSideTileOpened.mock.calls).toEqual([[{ card: 'going' }], [{ card: 'near-you' }]]);
+  });
+
+  it('is not there with nothing to show: signed out, with calendars off', () => {
+    renderPage();
+    expect(strip()).toBeNull();
+  });
 });
 
 describe('Near you (LAB-3540 section 0.1)', () => {

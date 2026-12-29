@@ -113,7 +113,7 @@ export function CandidatePoolContent({
             network teams.
           </span>
         </p>
-        <AppliedFilterChips chips={chips} onClearAll={clearCandidatePoolFilters} clearAllFrom={2} />
+        <AppliedFilterChips chips={chips} onClearAll={clearCandidatePoolFilters} />
         {keywords.length > 0 && (
           <p className={s.roleKeywords}>
             Showing profiles or CVs that mention{' '}

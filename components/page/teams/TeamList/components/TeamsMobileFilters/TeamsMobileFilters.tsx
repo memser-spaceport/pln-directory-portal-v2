@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { SORT_OPTIONS } from '@/utils/constants';
-import { useTeamFilterStore, useTeamFilterCount } from '@/services/teams';
+import { useTeamFilterStore } from '@/services/teams';
 import { TeamsFilter } from '@/components/page/teams/TeamsFilter';
 import { MobileFilterWrapper } from '@/components/common/filters/MobileFilterWrapper';
 import { IUserInfo } from '@/types/shared.types';
@@ -9,6 +9,7 @@ import { ITeamFilterSelectedItems, ITeamsSearchParams } from '@/types/teams.type
 import { useTeamAnalytics } from '@/analytics/teams.analytics';
 
 import { TEAMS_SORT_OPTIONS } from '../../../constants';
+import { useActiveTeamFilters } from '../../../hooks/useActiveTeamFilters';
 
 interface TeamsMobileFiltersProps {
   filterValues?: ITeamFilterSelectedItems;
@@ -26,7 +27,8 @@ interface TeamsMobileFiltersProps {
 export const TeamsMobileFilters = ({ filterValues, userInfo, searchParams }: TeamsMobileFiltersProps) => {
   const { params, setParam } = useTeamFilterStore();
   const currentSort = params.get('sort') || SORT_OPTIONS.DEFAULT;
-  const filterCount = useTeamFilterCount();
+  const { filters } = useActiveTeamFilters();
+  const filterCount = filters.length;
   const analytics = useTeamAnalytics();
 
   const handleSortChange = (sortOption: string) => {

@@ -18,8 +18,13 @@ jest.mock('@/analytics/teams.analytics', () => ({
 jest.mock(
   '@/components/page/team-details/TeamMembers/components/TeamMembersView/components/TeamMembersViewCard',
   () => ({
-    TeamMembersViewCard: ({ hasEditAccess }: { hasEditAccess: boolean }) => (
-      <div data-testid="member-card" data-edit={String(hasEditAccess)} />
+    TeamMembersViewCard: (props: { member: { id: string }; hasEditAccess: boolean; showTeamAdminBadge: boolean }) => (
+      <div
+        data-testid="member-card"
+        data-id={props.member.id}
+        data-edit={String(props.hasEditAccess)}
+        data-badge={String(props.showTeamAdminBadge)}
+      />
     ),
   }),
 );
@@ -38,6 +43,7 @@ const VIEWERS: Record<string, IUserInfo> = {
   lead: { uid: 'u1', leadingTeams: ['t1'] } as IUserInfo,
   admin: { uid: 'u2', leadingTeams: [], rbac: { effectivePermissions: [{ code: 'directory.admin.full' }] } } as never,
   member: { uid: 'u3', leadingTeams: [] } as IUserInfo,
+  teamAdmin: { uid: 'u5', leadingTeams: [], adminTeams: ['t1'] } as IUserInfo,
   otherLead: { uid: 'u4', leadingTeams: ['t2'] } as IUserInfo,
 };
 
@@ -55,21 +61,24 @@ const renderAs = (viewer: keyof typeof VIEWERS, toggleIsEditMode = jest.fn()) =>
 beforeEach(() => mockPush.mockReset());
 
 describe('TeamMembersView invite (LAB-3398)', () => {
-  it.each(['lead', 'admin'] as const)('shows a %s Add New and Invite team member, with no tabs', (viewer) => {
-    const toggle = jest.fn();
-    renderAs(viewer, toggle);
+  it.each(['lead', 'admin', 'teamAdmin'] as const)(
+    'shows a %s Add New and Invite team member, with no tabs',
+    (viewer) => {
+      const toggle = jest.fn();
+      renderAs(viewer, toggle);
 
-    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+      expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+      expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
 
-    const actions = within(screen.getByTestId('team-members-actions'));
-    fireEvent.click(actions.getByRole('button', { name: /Add New/ }));
-    expect(toggle).toHaveBeenCalledTimes(1);
+      const actions = within(screen.getByTestId('team-members-actions'));
+      fireEvent.click(actions.getByRole('button', { name: /Add New/ }));
+      expect(toggle).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(actions.getByRole('button', { name: /Invite team member/ }));
-    expect(mockPush).toHaveBeenCalledWith('/settings/invite');
-    screen.getAllByTestId('member-card').forEach((card) => expect(card).toHaveAttribute('data-edit', 'true'));
-  });
+      fireEvent.click(actions.getByRole('button', { name: /Invite team member/ }));
+      expect(mockPush).toHaveBeenCalledWith('/settings/invite');
+      screen.getAllByTestId('member-card').forEach((card) => expect(card).toHaveAttribute('data-edit', 'true'));
+    },
+  );
 
   it.each(['member', 'otherLead'] as const)('shows a %s no tabs, no Add New and no invite', (viewer) => {
     renderAs(viewer);
@@ -78,5 +87,41 @@ describe('TeamMembersView invite (LAB-3398)', () => {
     expect(screen.queryByRole('button', { name: /Add New/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Invite team member/ })).not.toBeInTheDocument();
     screen.getAllByTestId('member-card').forEach((card) => expect(card).toHaveAttribute('data-edit', 'false'));
+  });
+});
+
+describe('TeamMembersView roles (LAB-3816)', () => {
+  const row = (id: string, marks: object) => ({ id, name: id, teams: [{ id: 't1', ...marks }] });
+  const team3 = [
+    row('lead', { teamLead: true, teamAdmin: false }),
+    row('admin', { teamLead: false, teamAdmin: true }),
+    row('ordinary', { teamLead: false, teamAdmin: false }),
+  ] as never;
+  const cards = (viewer: keyof typeof VIEWERS) => {
+    render(
+      <TeamMembersView
+        team={team}
+        members={team3}
+        userInfo={VIEWERS[viewer]}
+        toggleIsEditMode={jest.fn()}
+        onEditMember={jest.fn()}
+      />,
+    );
+    const all = screen.getAllByTestId('member-card');
+    const having = (name: string) =>
+      all.filter((card) => card.getAttribute(name) === 'true').map((card) => card.getAttribute('data-id'));
+    return { editable: having('data-edit'), badged: having('data-badge') };
+  };
+
+  it('lets a Team Admin edit ordinary members only, and see who is a Team Admin', () => {
+    expect(cards('teamAdmin')).toEqual({ editable: ['ordinary'], badged: ['admin'] });
+  });
+
+  it.each(['lead', 'admin'] as const)('lets a %s edit everyone, and see who is a Team Admin', (viewer) => {
+    expect(cards(viewer)).toEqual({ editable: ['lead', 'admin', 'ordinary'], badged: ['admin'] });
+  });
+
+  it.each(['member', 'otherLead'] as const)('never shows a %s who is a Team Admin', (viewer) => {
+    expect(cards(viewer)).toEqual({ editable: [], badged: [] });
   });
 });

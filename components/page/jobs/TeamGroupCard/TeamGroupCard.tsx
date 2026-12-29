@@ -31,6 +31,7 @@ import {
 import s from './TeamGroupCard.module.scss';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { jobOpeningPath } from '@/services/jobs/job-detail-link';
+import { teamRoleOpens } from '@/utils/team/teamRights';
 
 const INITIAL_ROLES_SHOWN = 3;
 const MAX_FOCUS_CHIPS = 100;
@@ -100,7 +101,7 @@ function TeamGroupCardImpl({
   const [reviewTab, setReviewTab] = useState<RoleReviewTab>(ROLE_REVIEW_TAB_ALL);
   const { team, roles: groupRoles, totalRoles } = group;
   const currentUser = useCurrentUserStore((state) => state.currentUser);
-  const managesTeam = isDirectoryAdmin(currentUser) || (currentUser?.leadingTeams ?? []).includes(team.uid);
+  const managesTeam = isDirectoryAdmin(currentUser) || teamRoleOpens(currentUser, team.uid, 'manageJobs');
   /* LAB-3603 R12: a viewer who can neither review nor manage this team sees published rows only, even when a
      stale or wrong payload holds private rows. The host also filters them out before the merge. */
   const allRoles =

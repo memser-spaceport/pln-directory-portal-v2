@@ -4,7 +4,7 @@ import { ITeam } from '@/types/teams.types';
 import { IUserInfo } from '@/types/shared.types';
 import { FocusAreasMap } from '@/components/page/team-details/TeamFocusAreas/hooks/useGetFocusAreasToDisplay';
 
-import { isTeamLeaderOrAdmin } from '@/components/page/team-details/utils/isTeamLeaderOrAdmin';
+import { hasTeamRight } from '@/utils/team/teamRights';
 
 import {
   NoDataBlock,
@@ -25,7 +25,7 @@ interface Props {
 export function TeamFocusAreasView(props: Props) {
   const { team, userInfo, focusAreas, toggleIsEditMode } = props;
 
-  const canEdit = isTeamLeaderOrAdmin(userInfo, team?.id);
+  const canEdit = hasTeamRight(userInfo, team?.id, 'editTeam');
   const focusAreaEntries = Object.values(focusAreas);
 
   return (

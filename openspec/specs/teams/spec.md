@@ -343,11 +343,11 @@ The viewers page SHALL show a "Missing from your team profile" card that lists o
 
 ### Requirement: Missing card only for viewers who may edit the team
 
-The "Missing from your team profile" card and its button SHALL show only to a viewer who may edit the team: its leads and directory admins, the same rule as `?edit=profile`. Other team members SHALL see the viewers with no card.
+The "Missing from your team profile" card and its button SHALL show only to a viewer who may edit the team: its leads, its Team Admins and directory admins, the same rule as `?edit=profile`. Other team members SHALL see the viewers with no card.
 
-#### Scenario: Team member who is not a lead
+#### Scenario: Team member who may not edit the team
 
-- **GIVEN** a signed-in member of Acme who does not lead it, and something is missing
+- **GIVEN** a signed-in member of Acme who is neither a lead nor a Team Admin of it, and something is missing
 - **WHEN** they open the viewers page
 - **THEN** they see the viewers
 - **AND** there is no "Missing from your team profile" card and no "Keep your team profile up to date" button
@@ -405,7 +405,7 @@ The viewers page SHALL send `team-viewers-page-viewed` once per load when the li
 
 ### Requirement: Team profile opens in edit mode from a link
 
-`/teams/{uid}?edit=profile` SHALL open the team's main edit form for the team's leads and directory admins. A signed-out visitor SHALL go to sign-in and come back to the edit form with the same `utm_*` parameters. Anyone else SHALL see the normal profile. Once handled, `edit` SHALL leave the address (the `utm_*` parameters stay), so a reload shows the normal profile. This SHALL NOT depend on the viewers page flag.
+`/teams/{uid}?edit=profile` SHALL open the team's main edit form for the team's leads, its Team Admins and directory admins. A signed-out visitor SHALL go to sign-in and come back to the edit form with the same `utm_*` parameters. Anyone else SHALL see the normal profile. Once handled, `edit` SHALL leave the address (the `utm_*` parameters stay), so a reload shows the normal profile. This SHALL NOT depend on the viewers page flag.
 
 #### Scenario: Lead clicks the email button
 
@@ -429,7 +429,7 @@ The viewers page SHALL send `team-viewers-page-viewed` once per load when the li
 
 #### Scenario: Member without edit rights
 
-- **GIVEN** a signed-in member who is not a lead of Acme and not an admin
+- **GIVEN** a signed-in member who is not a lead or a Team Admin of Acme and not a directory admin
 - **WHEN** they open `/teams/acme?edit=profile`
 - **THEN** they see Acme's normal profile with no edit form
 - **AND** `edit` is removed from the address
@@ -551,3 +551,94 @@ A save from a team profile form that uses the shared team save SHALL NOT send `i
 - **GIVEN** a team with an investor profile and a signed-in lead of that team
 - **WHEN** the lead saves contact details, members, tags, or focus areas
 - **THEN** the save request has no `investorProfile`
+
+### Requirement: What a Team Admin may do on the team page
+
+A person SHALL have one role on a team: Member, Team Admin or Team Lead (LAB-3816). The frontend SHALL ask one helper for a right on a team (`hasTeamRight`), with the backend's names. `editTeam`, `manageMembers`, `manageAttendance` and `manageJobs` SHALL be open to a lead, a Team Admin of that team and a Directory Admin. `changeRoles` and `setApplicantEmail` SHALL be open to a lead and a Directory Admin only. A Team Admin SHALL get no other lead access: no applicants, no suggested candidates and no Settings > Manage Teams. The right SHALL hold only for the team the mark is on.
+
+The teams a person administers come from `adminTeams` in the signed-in user's data, and the app SHALL keep them up to date with `leadingTeams` on its regular user check. A missing `adminTeams` SHALL mean none.
+
+#### Scenario: Team Admin opens the team page
+
+- **GIVEN** a signed-in Team Admin of Acme
+- **WHEN** they open Acme's profile
+- **THEN** they can edit the team details, contact details, focus areas, fund details and projects, add and invite members, and add events
+
+#### Scenario: Team Admin of another team
+
+- **GIVEN** a signed-in Team Admin of Lighthouse who is not on Acme
+- **WHEN** they open Acme's profile
+- **THEN** they see it with no edit controls
+
+#### Scenario: Application address is for leads
+
+- **GIVEN** Acme has a job referral address and a signed-in Team Admin
+- **WHEN** they open and save the contact details
+- **THEN** neither the section nor the form shows the address
+- **AND** the save request does not have `jobReferEmail`
+
+#### Scenario: Team Admin opens Manage Teams
+
+- **GIVEN** a signed-in Team Admin who leads no team
+- **WHEN** they open the settings, or `/settings/teams` from a link
+- **THEN** there is no "Manage Teams" item, and the link takes them to the home page, as for a member
+
+### Requirement: Choosing a member's role on the team
+
+Edit member and add member on the team page, and the member list and the add members dialog in Settings > Manage Teams, SHALL have a "Team role" dropdown in place of the Team Lead switch. It SHALL offer "Member" ("Is listed on the team. Can't edit it."), "Team Admin" ("Edits the team page, members, events and jobs.") and "Team Lead" ("Leads the team. Also sees applicants and candidates."). A member added without a choice SHALL be a Member. In Manage Teams the dropdown SHALL be off for a member who is not verified.
+
+The save SHALL send both marks (`teamLead`, `teamAdmin`) only on the row whose role was edited or added. Every other row SHALL go without a change, so a stored role is not lost.
+
+#### Scenario: Lead makes a member a Team Admin
+
+- **GIVEN** a lead of Acme edits an ordinary member
+- **WHEN** they choose "Team Admin" and save
+- **THEN** that member's row is sent with `teamAdmin` true and `teamLead` false
+- **AND** no other row is marked as changed
+
+#### Scenario: Team Admin edits a member
+
+- **GIVEN** a signed-in Team Admin of Acme
+- **WHEN** they edit an ordinary member
+- **THEN** the role shows but can't be changed, with "Only a team lead or a directory admin can change roles."
+- **AND** they can remove the member
+
+#### Scenario: Team Admin adds a member
+
+- **GIVEN** a signed-in Team Admin of Acme
+- **WHEN** they add a member
+- **THEN** there is no role dropdown, and the person is added as a Member
+
+#### Scenario: Leads and Team Admins are not for a Team Admin to edit
+
+- **GIVEN** a signed-in Team Admin of Acme
+- **WHEN** they read the member list
+- **THEN** a lead, another Team Admin and their own row have no edit control, so no "Remove Team Member"
+
+#### Scenario: The backend does not know the Team Admin role
+
+- **GIVEN** the team's member rows come without `teamAdmin`
+- **WHEN** a lead opens the dropdown and saves
+- **THEN** it offers "Member" and "Team Lead" only
+- **AND** the save request does not have `teamAdmin`
+
+### Requirement: Who sees the Team Admin mark
+
+A member row on the team page SHALL show a "Team Admin" badge only to a viewer who may manage that team's members. A member who may not, and a signed-out visitor, SHALL NOT see it. The Team Lead badge SHALL stay public.
+
+#### Scenario: Visitor opens the team page
+
+- **GIVEN** Acme has a Team Admin
+- **WHEN** a signed-out visitor or an ordinary member opens Acme's profile
+- **THEN** no row reads "Team Admin"
+
+### Requirement: A refused team save says why
+
+When the API refuses a team save with 403 or 409, the app SHALL show the API's message. After a 409 it SHALL also load the member list again and keep the form open with the person's unsaved choice, so the next save is against the current list.
+
+#### Scenario: The members changed in the meantime
+
+- **GIVEN** a lead changes a member's role while somebody else changes the team's members
+- **WHEN** they save and the API answers 409
+- **THEN** the API's message shows and the form stays open with the chosen role
+- **AND** the next save sends the current members with that one change

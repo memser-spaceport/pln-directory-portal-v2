@@ -1,24 +1,32 @@
 import { Tooltip } from '@/components/core/tooltip/tooltip';
-import Toggle from '@/components/ui/toogle';
+import { TeamRoleSelect } from '@/components/page/team-details/TeamMembers/components/TeamRoleSelect';
+import { teamRoleOf, type TeamRole } from '@/utils/team/teamRoles';
 import { Fragment, useState } from 'react';
 import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
 
 const AddTeamMemberDetail = (props: any) => {
   const selectedMembers = props?.selectedMembers;
   const handleBackClick = props?.handleBackClick;
-  const handleNewMemberTeamLeadToggle = props?.handleNewMemberTeamLeadToggle;
+  const handleTeamRoleChange = props?.handleTeamRoleChange;
   const handleAddMember = props?.handleAddMember;
   const handleRoleChange = props?.handleRoleChange;
 
   const [searchData, setSearchData] = useState<string>('');
 
-  const handleTeamLeadClick = (memberUid: string) => {
-    handleNewMemberTeamLeadToggle(memberUid);
-  };
-
   const onRoleUpdate = (memberUid: string, newRole: string) => {
     handleRoleChange(memberUid, newRole);
   };
+
+  const teamRole = (member: any, id = `new-team-role-${member.id}`) => (
+    <TeamRoleSelect
+      id={id}
+      ariaLabel={`Team role of ${member.name}`}
+      value={teamRoleOf(member.teams)}
+      onChange={(role: TeamRole) => handleTeamRoleChange(member.id, role)}
+      offerTeamAdmin={props?.offerTeamAdmin}
+      disabled={!member.isVerified}
+    />
+  );
 
   return (
     <>
@@ -85,39 +93,24 @@ const AddTeamMemberDetail = (props: any) => {
                         </div>
                         <div className="cpt__cnt__cptr__dtls">
                           <div className="cpt__cnt__cptr__dtls__name">{member?.name}</div>
-                          {member.isVerified ? (
-                            <div className="cpt__cnt__cptr__team__lead__toggle">
-                              <p className="cpt__cnt__cptr__team__lead__toggle__label">Team Lead</p>
-                              <div className="cpt__cnt__cptr__team__lead__toggle__wrapper">
-                                <Toggle
-                                  height="16px"
-                                  width="28px"
-                                  callback={() => handleTeamLeadClick(member.id)}
-                                  isChecked={member?.teams?.teamLead}
-                                />
-                              </div>
-                            </div>
-                          ) : (
-                            <Tooltip
-                              side="top"
-                              asChild
-                              trigger={
-                                <div className="cpt__cnt__cptr__team__lead__toggle">
-                                  <p className="cpt__cnt__cptr__team__lead__toggle__label">Team Lead</p>
-                                  <div className="cpt__cnt__cptr__team__lead__toggle__wrapper">
-                                    <Toggle
-                                      height="16px"
-                                      width="28px"
-                                      callback={() => handleTeamLeadClick(member.id)}
-                                      isChecked={false}
-                                      disabled={true}
-                                    />
+                          <div className="cpt__cnt__cptr__team__role">
+                            {member.isVerified ? (
+                              teamRole(member)
+                            ) : (
+                              /* `Tooltip` renders its trigger twice, one copy per width, so each copy has its own id. */
+                              <Tooltip
+                                side="top"
+                                asChild
+                                trigger={<div style={{ width: '100%' }}>{teamRole(member)}</div>}
+                                mobileTrigger={
+                                  <div style={{ width: '100%' }}>
+                                    {teamRole(member, `new-team-role-${member.id}-mobile`)}
                                   </div>
-                                </div>
-                              }
-                              content={'Member has limited access. Please contact admin'}
-                            />
-                          )}
+                                }
+                                content={'Member has limited access. Please contact admin'}
+                              />
+                            )}
+                          </div>
                         </div>
                       </div>
                       <div>
@@ -312,16 +305,8 @@ const AddTeamMemberDetail = (props: any) => {
             line-height: 20px;
           }
 
-          .cpt__cnt__cptr__team__lead__toggle {
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            font-size: 14px;
-            font-weight: 400;
-          }
-
-          .cpt__cnt__cptr__team__lead__toggle__wrapper {
-            margin-top: 1px;
+          .cpt__cnt__cptr__team__role {
+            width: 220px;
           }
 
           .cpt__cnt__cptr__dtls {

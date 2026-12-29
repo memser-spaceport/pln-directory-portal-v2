@@ -87,10 +87,10 @@ export function MobileFormSelectView(props: Props) {
   return (
     <div className={s.root}>
       <div className={s.header}>
-        <button className={s.backWrapper} onClick={toggleOpen}>
+        <button type="button" className={s.backWrapper} onClick={toggleOpen}>
           <ArrowBackIcon className={s.backIcon} /> {backLabel}
         </button>
-        <button onClick={toggleOpen}>
+        <button type="button" onClick={toggleOpen}>
           <CloseIcon className={s.closeIcon} />
         </button>
       </div>

@@ -109,6 +109,7 @@ export const updateTeam = async (payload: any, authToken: string, teamUid: strin
       isError: true,
       status: result.status,
       errorMessage: result.statusText,
+      message: await readErrorMessage(result),
     };
   }
 

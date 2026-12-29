@@ -1,14 +1,15 @@
 import { useRef, useState } from 'react';
 import { Tooltip } from '@/components/core/tooltip/tooltip';
 import useClickedOutside from '@/hooks/useClickedOutside';
-import Toggle from '@/components/ui/toogle';
+import { TeamRoleSelect } from '@/components/page/team-details/TeamMembers/components/TeamRoleSelect';
+import { teamRoleOf, type TeamRole } from '@/utils/team/teamRoles';
 import Image from 'next/image';
 import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
 
 const TeamMemberCard = (props: any) => {
   //props
   const member = props?.member ?? {};
-  const handleTeamLeadToggle = props?.handleTeamLeadToggle;
+  const handleRoleChange = props?.handleRoleChange;
   const handleRemoveMember = props?.handleRemoveMember;
 
   //variable
@@ -22,17 +23,23 @@ const TeamMemberCard = (props: any) => {
   //   setIsMenuOpen(!isMenuOpen);
   // };
 
-  const handleTeamLeadClick = () => {
-    // setIsMenuOpen(false);
-    handleTeamLeadToggle(member.id);
-  };
-
   const handleRemoveClick = () => {
     handleRemoveMember(member.id);
   };
 
   const isMemberRemovedChanges = member?.teams?.status === 'Delete';
-  const isMemberTeamLeadChanges = member?.teams?.status === 'Update';
+  const isRoleChanged = member?.teams?.status === 'Update';
+
+  const teamRole = (id = `team-role-${member.id}`) => (
+    <TeamRoleSelect
+      id={id}
+      ariaLabel={`Team role of ${member.name}`}
+      value={teamRoleOf(member.teams)}
+      onChange={(role: TeamRole) => handleRoleChange(member.id, role)}
+      offerTeamAdmin={props?.offerTeamAdmin}
+      disabled={!member.isVerified}
+    />
+  );
 
   return (
     <>
@@ -104,34 +111,20 @@ const TeamMemberCard = (props: any) => {
         </div> */}
         {!isMemberRemovedChanges ? (
           <div className="memberCard__btn__actions">
-            {member.isVerified == true ? (
-              <div
-                className={`memberCard__btn__actions__team__lead__toggle ${isMemberTeamLeadChanges && 'toggle-changes'}`}
-              >
-                <p className="memberCard__btn__actions__team__lead__toggle__label">Team Lead</p>
-                <Toggle height="16px" width="28px" callback={handleTeamLeadClick} isChecked={member?.teams?.teamLead} />
-              </div>
-            ) : (
-              <Tooltip
-                side="top"
-                asChild
-                trigger={
-                  <div
-                    className={`memberCard__btn__actions__team__lead__toggle ${isMemberTeamLeadChanges && 'toggle-changes'} ${member?.isVerified ? '' : 'disabled-bg'} `}
-                  >
-                    <p className="memberCard__btn__actions__team__lead__toggle__label">Team Lead</p>
-                    <Toggle
-                      height="16px"
-                      width="28px"
-                      callback={handleTeamLeadClick}
-                      isChecked={false}
-                      disabled={true}
-                    />
-                  </div>
-                }
-                content={'Member has limited access. Please contact admin'}
-              />
-            )}
+            <div className={`memberCard__btn__actions__role ${isRoleChanged ? 'role-changed' : ''}`}>
+              {member.isVerified ? (
+                teamRole()
+              ) : (
+                /* `Tooltip` renders its trigger twice, one copy per width, so each copy has its own id. */
+                <Tooltip
+                  side="top"
+                  asChild
+                  trigger={<div style={{ width: '100%' }}>{teamRole()}</div>}
+                  mobileTrigger={<div style={{ width: '100%' }}>{teamRole(`team-role-${member.id}-mobile`)}</div>}
+                  content={'Member has limited access. Please contact admin'}
+                />
+              )}
+            </div>
 
             <button className="memberCard__btn__actions__delete__btn" type="button" onClick={handleRemoveClick}>
               <Image src="/icons/delete-grey-outline.svg" alt="remove" width={16} height={16} />
@@ -282,22 +275,14 @@ const TeamMemberCard = (props: any) => {
             display: flex;
             gap: 8px;
           }
-          .memberCard__btn__actions__team__lead__toggle {
-            display: flex;
-            align-items: center;
-            border: 1px solid #e2e8f0;
-            padding: 8px;
-            border-radius: 4px;
-            gap: 4px;
-            background-color: white;
+          .memberCard__btn__actions__role {
+            width: 184px;
+            flex-shrink: 0;
+            border-radius: 8px;
           }
-          .memberCard__btn__actions__team__lead__toggle.toggle-changes {
-            border: 1px solid #ff820e;
+          .memberCard__btn__actions__role.role-changed {
+            outline: 1px solid #ff820e;
           }
-          .memberCard__btn__actions__team__lead__toggle.disabled-bg {
-            background-color: #f1f5f9 !important;
-          }
-          .memberCard__btn__actions__team__lead__toggle__label,
           .memberCard__btn__actions__delete__btn__text {
             font-size: 14px;
             font-weight: 400;

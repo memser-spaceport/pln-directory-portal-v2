@@ -127,6 +127,15 @@
   flex-wrap: wrap;
 }
 
+// The server's HTML holds every chip: cut the row off at its end until the fit is known, rather than squeeze them all.
+.unmeasured {
+  overflow: hidden;
+
+  .chip {
+    flex-shrink: 0;
+  }
+}
+
 .label {
   overflow: hidden;
   text-overflow: ellipsis;

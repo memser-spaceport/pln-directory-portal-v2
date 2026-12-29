@@ -108,7 +108,12 @@ export function AppliedFilterChips(props: Props) {
   const row = (
     <div
       ref={rowRef}
-      className={clsx(s.chips, isFolding && s.folding, isFolding && isExpanded && s.expanded)}
+      className={clsx(
+        s.chips,
+        isFolding && s.folding,
+        isFolding && isExpanded && s.expanded,
+        !isMeasured && s.unmeasured,
+      )}
       role="group"
       aria-label="Applied filters"
     >

@@ -3,7 +3,11 @@
  */
 /** LAB-3820: styles jsdom never applies. */
 import path from 'path';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
 import * as sass from 'sass';
+
+import { AppliedFilterChips } from '@/components/common/filters/AppliedFilterChips';
 
 const root = path.resolve(__dirname, '../../..');
 const css = (name: string) =>
@@ -22,6 +26,13 @@ const inMedia = (source: string, media: string, selector: string) =>
 describe('applied filters styles', () => {
   it('takes "Clear all" out of the row from 1024px, where the filter rail has its own', () => {
     expect(inMedia(css('AppliedFilterChips'), '(min-width: 1024px)', '.clear')).toBe('display: none;');
+  });
+
+  it('cuts the row off in the server HTML, where the fit is not known, rather than squeeze the chips', () => {
+    const chips = ['AI', 'DeFi'].map((label) => ({ id: label, label, onRemove: () => {} }));
+    const html = renderToString(createElement(AppliedFilterChips, { chips, onClearAll: () => {}, isFolding: true }));
+    expect(html).toMatch(/class="chips folding unmeasured"/);
+    expect(css('AppliedFilterChips')).toMatch(/\.unmeasured \.chip \{\s+flex-shrink: 0;/);
   });
 
   it('moves nothing under reduced motion', () => {

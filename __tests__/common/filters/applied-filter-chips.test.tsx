@@ -133,6 +133,8 @@ describe('AppliedFilterChips', () => {
     it('folds the chips that do not fit into "+N", which unfolds them in place', () => {
       render(<Harness labels={['AI', 'DeFi', 'Web3', 'IPFS']} isFolding />);
       expect(names()).toEqual([null, 'Remove filter AI', 'Remove filter DeFi', 'Show 2 more filters', null]);
+      // Clipping the row is for the server's HTML only: it would cut the focus ring.
+      expect(screen.getByRole('group', { name: 'Applied filters' })).not.toHaveClass('unmeasured');
 
       fireEvent.click(screen.getByRole('button', { name: 'Show 2 more filters' }));
       expect(chip('IPFS')).toBeInTheDocument();

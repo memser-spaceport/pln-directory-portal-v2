@@ -80,7 +80,6 @@
 .open {
   max-height: max(88px, calc(100dvh - var(--applied-bar-top, 0px) - var(--mobile-bottom-nav-offset, 0px)));
   overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 // The list's heading, at the rank of "All teams 22".

@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
+import { useJobsAnalytics } from '@/analytics/jobs.analytics';
 import { useOneTimeCallout } from '@/hooks/useOneTimeCallout';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { CANDIDATES_ANNOUNCEMENT_LINK } from '@/services/jobs/candidate-pool.logic';
@@ -16,6 +17,9 @@ import { useAnnouncement } from './useAnnouncement';
 
 /** The key in `Member.uiFlags`. The backend reads the same key. */
 export const CANDIDATES_ANNOUNCEMENT_FLAG = 'candidates_announcement';
+
+// The root layout keeps this mounted across client navigation, but a remount must not count a second view either.
+const recordedImpressions = new Set<string>();
 
 /** Its own chunk, fetched when it is about to show. If the fetch fails, nothing shows and nothing breaks. */
 const CandidatesAnnouncementModal = dynamic(
@@ -38,6 +42,7 @@ export function CandidatesAnnouncement() {
   const uid = useCurrentUserStore((state) => state.currentUser?.uid);
   const { open: unseen, dismiss } = useOneTimeCallout(CANDIDATES_ANNOUNCEMENT_FLAG);
   const { data } = useCandidatesAnnouncement(uid, unseen && !isBareRoute(pathname));
+  const { onJobCandidatesAnnouncementModalViewed, onJobCandidatesAnnouncementModalDismissed } = useJobsAnalytics();
 
   const due = Boolean(uid) && unseen && data?.show === true;
   const onCandidatesPage = pathname === PAGE_ROUTES.JOB_CANDIDATES;
@@ -58,7 +63,16 @@ export function CandidatesAnnouncement() {
   return (
     <CandidatesAnnouncementModal
       isOpen={isOpen}
-      onClose={markSeen}
+      onShow={() => {
+        if (!uid || recordedImpressions.has(uid)) return;
+        recordedImpressions.add(uid);
+        onJobCandidatesAnnouncementModalViewed();
+      }}
+      onClose={(dismiss_method) => {
+        if (markSeen() && uid && recordedImpressions.has(uid)) {
+          onJobCandidatesAnnouncementModalDismissed({ dismiss_method });
+        }
+      }}
       onBrowse={() => {
         if (markSeen()) router.push(CANDIDATES_ANNOUNCEMENT_LINK);
       }}

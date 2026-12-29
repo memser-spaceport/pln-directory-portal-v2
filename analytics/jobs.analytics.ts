@@ -664,6 +664,19 @@ export const useJobsAnalytics = () => {
     captureCandidatesEvent(JOBS_ANALYTICS.ON_JOB_PROFILE_VISIBILITY_MODAL_DISMISSED, { ...args }, false);
   };
 
+  // LAB-3798: no member fields. PostHog links the event to the person.
+  const onJobCandidatesAnnouncementModalViewed = () => {
+    captureCandidatesEvent(JOBS_ANALYTICS.ON_JOB_CANDIDATES_ANNOUNCEMENT_MODAL_VIEWED, {}, false);
+  };
+
+  const onJobCandidatesAnnouncementModalDismissed = (args: { dismiss_method: ProfileVisibilityDismissMethod }) => {
+    captureCandidatesEvent(
+      JOBS_ANALYTICS.ON_JOB_CANDIDATES_ANNOUNCEMENT_MODAL_DISMISSED,
+      { dismiss_method: args.dismiss_method },
+      false,
+    );
+  };
+
   const onJobCandidatesPoolViewed = (args: CandidatePoolArrival & { candidate_count: number }) => {
     captureCandidatesEvent(JOBS_ANALYTICS.ON_JOB_CANDIDATES_POOL_VIEWED, { ...args });
   };
@@ -756,6 +769,8 @@ export const useJobsAnalytics = () => {
     onJobCandidatesPoolLanded,
     onJobProfileVisibilityModalViewed,
     onJobProfileVisibilityModalDismissed,
+    onJobCandidatesAnnouncementModalViewed,
+    onJobCandidatesAnnouncementModalDismissed,
     onJobCandidatesPoolViewed,
     onJobCandidatesPoolProfileOpened,
     onJobCandidatesPoolCvOpened,

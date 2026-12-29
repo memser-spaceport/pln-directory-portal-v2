@@ -1,21 +1,31 @@
 'use client';
 
+import { useEffect } from 'react';
+
 import { Badge } from '@/components/common/Badge';
 import rc from '@/components/page/demo-day/ActiveView/components/TeamsList/components/ReferCompanyModal/ReferCompanyModal.module.scss';
 
-import { AnnouncementModal } from './AnnouncementModal';
+import { AnnouncementModal, type AnnouncementCloseMethod } from './AnnouncementModal';
 import { ANNOUNCEMENT_TITLE_ID } from './openDialogs';
 import { PREVIEW_PEOPLE } from './previewPeople';
 import s from './CandidatesAnnouncementModal.module.scss';
+
+// Mount inside the portal so a pending chunk or a dialog that is not open cannot count as a view.
+function ModalImpression({ onShow }: { onShow: () => void }) {
+  useEffect(onShow, [onShow]);
+  return null;
+}
 
 /** The Candidates launch announcement (LAB-3729), ported from the job-board prototype. */
 export function CandidatesAnnouncementModal({
   isOpen,
   onClose,
+  onShow,
   onBrowse,
 }: {
   isOpen: boolean;
-  onClose: () => void;
+  onClose: (method: AnnouncementCloseMethod) => void;
+  onShow: () => void;
   onBrowse: () => void;
 }) {
   return (
@@ -45,6 +55,7 @@ export function CandidatesAnnouncementModal({
         </div>
       }
     >
+      {isOpen && <ModalImpression onShow={onShow} />}
       <p className={rc.desc}>
         The Job Board has a new Candidates page. It lists job seekers from outside the PL network. Each person created a
         job profile and is open to hearing from network teams. You can filter by your open roles, read their CVs and

@@ -1,9 +1,11 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import clsx from 'clsx';
 
+import { Badge } from '@/components/common/Badge';
 import { ITeam } from '@/types/teams.types';
-import { IMember } from '@/types/members.types';
+import { IMember, IMemberInactiveTeam } from '@/types/members.types';
 import { IUserInfo } from '@/types/shared.types';
 
 import s from './TeamsList.module.scss';
@@ -15,39 +17,46 @@ interface Props {
   userInfo: IUserInfo;
 }
 
+type TeamItem = { isInactive: false; team: ITeam } | { isInactive: true; team: IMemberInactiveTeam };
+
 export const TeamsList = (props: Props) => {
   const { isEditable, onEdit, member } = props;
+  const items: TeamItem[] = [
+    ...(member.teams ?? []).map((team) => ({ isInactive: false as const, team })),
+    ...(member.inactiveTeams ?? []).map((team) => ({ isInactive: true as const, team })),
+  ];
 
   return (
     <div className={s.root}>
-      {!!member.teams?.length && (
+      {items.length > 0 && (
         <ul className={s.list}>
-          {member.teams?.map((item) => (
-            <li key={item.id} className={s.expItem}>
-              {item.logo ? (
-                <Image
-                  src={item.logo ?? '/icons/default-project.svg'}
-                  alt={item.name ?? ''}
-                  width={40}
-                  height={40}
-                  className={s.logo}
-                />
+          {items.map((item) => (
+            <li key={item.team.id} className={clsx(s.expItem, item.isInactive && s.inactive)}>
+              {item.team.logo ? (
+                <Image src={item.team.logo} alt={item.team.name ?? ''} width={40} height={40} className={s.logo} />
               ) : (
                 <ExpIcon />
               )}
               <div className={s.details}>
                 <div className={s.row}>
-                  <Link href={`/teams/${item.id}`} className={s.primaryLabel}>
-                    {item.name}
-                  </Link>
+                  {item.isInactive ? (
+                    <span className={s.primaryLabel}>{item.team.name}</span>
+                  ) : (
+                    <Link href={`/teams/${item.team.id}`} className={s.primaryLabel}>
+                      {item.team.name}
+                    </Link>
+                  )}
                 </div>
                 <div className={s.row}>
-                  <div className={s.secondaryLabel}>{item.role}</div>
+                  <div className={s.secondaryLabel}>{item.team.role}</div>
                 </div>
               </div>
-              <div className={s.tags}>{item.mainTeam && <div className={s.primaryTeamBadge}>Primary Team</div>}</div>
-              {isEditable && (
-                <button className={s.editBtn} onClick={() => onEdit(item)}>
+              <div className={s.tags}>
+                {item.isInactive && <Badge>Inactive</Badge>}
+                {!item.isInactive && item.team.mainTeam && <div className={s.primaryTeamBadge}>Primary Team</div>}
+              </div>
+              {isEditable && !item.isInactive && (
+                <button className={s.editBtn} onClick={() => onEdit(item.team)}>
                   <EditIcon />
                 </button>
               )}
@@ -55,7 +64,7 @@ export const TeamsList = (props: Props) => {
           ))}
         </ul>
       )}
-      {!member.teams?.length && (
+      {items.length === 0 && (
         <div className={s.emptyData}>
           <span className={s.label}>{isEditable ? 'Add your team' : 'Not provided'}</span>
           {/*<button className={s.connectButton}>*/}

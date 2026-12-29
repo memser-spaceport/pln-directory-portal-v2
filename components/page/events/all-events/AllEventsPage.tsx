@@ -328,7 +328,7 @@ export function AllEventsPage({
     analyticsRef.current = analytics;
   });
   const filterTimers = useRef(new Map<FilterParam, number>());
-  // Share by the title, and below 1024px in the toolbar. The Embed dialog gives focus back to the one that opened it.
+  // Share is by the title at every width. The Embed dialog gives focus back to the button that opened it.
   const shareRef = useRef<HTMLButtonElement>(null);
   const embedOpener = useRef<HTMLButtonElement | null>(null);
   // The share tip: armed by the first filter the visitor applies on this page (from none to one or more), never by a

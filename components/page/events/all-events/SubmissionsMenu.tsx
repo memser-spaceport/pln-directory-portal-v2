@@ -3,6 +3,7 @@
 import clsx from 'clsx';
 import { Menu } from '@base-ui-components/react/menu';
 import Link from 'next/link';
+import type { ComponentProps } from 'react';
 
 import { useEventsAnalytics } from '@/analytics/events.analytics';
 import btn from '@/components/common/Button/Button.module.scss';
@@ -13,6 +14,16 @@ import page from './AllEventsPage.module.scss';
 import { ListIcon, PlusGlyph } from './icons';
 import menu from './ShareMenu.module.scss';
 import s from './SubmissionsMenu.module.scss';
+
+/**
+ * On Space, Base UI runs an item's `onClick` without a click on its link: the menu would close and open nothing. A real
+ * click does both.
+ */
+const followOnSpace: ComponentProps<typeof Menu.Item>['onKeyUp'] = (event) => {
+  if (event.key !== ' ') return;
+  event.preventBaseUIHandler();
+  event.currentTarget.click();
+};
 
 /**
  * "Submissions" (LAB-3823, the prototype of 2026-12-29): the page's one filled primary button, in the sticky bars, for
@@ -38,6 +49,7 @@ export function SubmissionsMenu({ submitHref, className }: { submitHref: string;
             <Menu.Item
               className={clsx(menu.item, s.item)}
               onClick={() => analytics.onSubmitEventButtonClicked()}
+              onKeyUp={followOnSpace}
               render={<a href={submitHref} />}
             >
               <PlusGlyph />
@@ -46,6 +58,7 @@ export function SubmissionsMenu({ submitHref, className }: { submitHref: string;
             <Menu.Item
               className={clsx(menu.item, s.item)}
               onClick={() => analytics.onEventsMySubmissionsClicked()}
+              onKeyUp={followOnSpace}
               render={<Link href={EVENTS_MINE_PATH} prefetch={false} />}
             >
               <ListIcon />

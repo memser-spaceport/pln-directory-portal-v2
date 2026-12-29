@@ -66,10 +66,11 @@ describe('PortfolioPanel', () => {
     setup();
     const map = screen.getByRole('group', { name: 'PL Network portfolio map' });
     const drawn = teams.filter((_, i) => on2026.has(i));
-    expect(within(map).getAllByRole('button')).toHaveLength(drawn.length);
-    for (const t of drawn) {
-      expect(within(map).getByRole('button', { name: t.name })).toBeInTheDocument();
-    }
+    // One query for all: a getByRole per team walks the whole map each time, 20 s in total.
+    const names = within(map)
+      .getAllByRole('button')
+      .map((tile) => tile.getAttribute('aria-label'));
+    expect(names.sort()).toEqual(drawn.map((t) => t.name).sort());
   });
 
   it('keeps the category filter without the year control', async () => {

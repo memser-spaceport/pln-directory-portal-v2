@@ -1,4 +1,3 @@
-import { countMembersFilters } from '@/components/page/members/utils/countMembersFilters';
 import { applyPill } from '@/components/page/members/MembersQuickFilters/utils/applyPill';
 import { getActivePill } from '@/components/page/members/MembersQuickFilters/utils/getActivePill';
 import { getPillParams } from '@/components/page/members/MembersQuickFilters/utils/getPillParams';
@@ -60,20 +59,6 @@ describe('members-search array encoding', () => {
 
     expect(params.getAll('roles')).toEqual(roles);
     expect(query).not.toMatch(/%5B|\[/);
-  });
-});
-
-describe('countMembersFilters', () => {
-  it('counts tracked filters only, not sort, view type, a false toggle or unrelated params', () => {
-    const params = new URLSearchParams(
-      'roles=Founder&isInvestor=true&search=ada&isRecent=true&sort=Name,desc&viewType=list&isPortCoFounder=false&utm_source=x&searchBy=old&dialog=y',
-    );
-
-    expect(countMembersFilters(params)).toBe(4);
-  });
-
-  it('counts a collection', () => {
-    expect(countMembersFilters(new URLSearchParams('collection=founders'))).toBe(1);
   });
 });
 

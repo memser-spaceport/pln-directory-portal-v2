@@ -245,7 +245,7 @@ export function FilterStoreUrlSync(props: Props) {
     onUrlWrite?.(nextString);
   }, [params, keys, strategy, router, onUrlWrite]);
 
-  // Clearing is one deliberate action; it shouldn't wait out the typing debounce.
+  // Clearing, or removing one applied filter, is one deliberate action; it shouldn't wait out the typing debounce.
   useDebounce(
     () => {
       if (!isHydrated) return;

@@ -50,7 +50,8 @@ export function createFilterStore(config: FilterStoreConfig) {
     _clearImmediate: false,
 
     setParam: (key: string, value?: string) => {
-      const next = new URLSearchParams(get().params);
+      const current = get().params;
+      const next = new URLSearchParams(current);
 
       if (value === undefined) {
         next.delete(key);
@@ -58,7 +59,11 @@ export function createFilterStore(config: FilterStoreConfig) {
         next.set(key, value);
       }
 
-      set({ params: next, _clearImmediate: false });
+      // A control that writes back the value it was just given changes nothing. Taken as a change, it would put an
+      // immediate write back behind the debounce.
+      if ((value ?? null) !== current.get(key)) {
+        set({ params: next, _clearImmediate: false });
+      }
 
       // Call analytics callback with debounce
       callAnalyticsDebounced(key, value, next);
@@ -77,8 +82,8 @@ export function createFilterStore(config: FilterStoreConfig) {
       }
     },
 
-    setAllParams: (params: URLSearchParams) => {
-      set({ params, _clearImmediate: false });
+    setAllParams: (params, options) => {
+      set({ params, _clearImmediate: !!options?.isImmediate });
     },
   }));
 

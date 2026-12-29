@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import { useTeamAnalytics } from '@/analytics/teams.analytics';
 import { useCurrentUserStore } from '@/services/auth/store';
-import { type ActiveFilter, clearActiveFilters, removeActiveFilter } from '@/services/filters/activeFilters';
+import { createFilterActions } from '@/services/filters/createFilterActions';
 import type { FilterStoreHook } from '@/services/filters/types';
 import { useTeamFilterStore } from '@/services/teams';
 
@@ -18,7 +18,7 @@ const FILTER_PARAMS = (teamFilterStore.trackedParams ?? []).filter((param) => !T
  * `urlParams` stand in for the store's while the store has not read the URL yet.
  */
 export function useActiveTeamFilters(urlParams?: URLSearchParams) {
-  const { params: storeParams, setAllParams } = useTeamFilterStore();
+  const storeParams = useTeamFilterStore((state) => state.params);
   const params = urlParams ?? storeParams;
   const { onTeamsFiltersChange } = useTeamAnalytics();
   const isDirectoryAdmin = useCurrentUserStore(
@@ -26,22 +26,13 @@ export function useActiveTeamFilters(urlParams?: URLSearchParams) {
   );
   const filters = useMemo(() => getActiveTeamFilters(params, { isDirectoryAdmin }), [params, isDirectoryAdmin]);
 
-  // From the store's params, not this render's: two quick presses must both hold.
-  const change = (toNext: (params: URLSearchParams) => URLSearchParams) => {
-    const next = toNext(useTeamFilterStore.getState().params);
-    setAllParams(next);
-    onTeamsFiltersChange(next);
-  };
-
   return {
     filters,
-    remove: (filter: ActiveFilter) => change((current) => removeActiveFilter(current, filter)),
-    /** Keeps sort and the Following tab. Takes the filter params that change nothing now, too: one could start to. */
-    clear: () =>
-      change((current) => {
-        const next = clearActiveFilters(current, filters);
-        FILTER_PARAMS.forEach((param) => next.delete(param));
-        return next;
-      }),
+    ...createFilterActions({
+      store: useTeamFilterStore,
+      filters,
+      filterParams: FILTER_PARAMS,
+      onChange: onTeamsFiltersChange,
+    }),
   };
 }

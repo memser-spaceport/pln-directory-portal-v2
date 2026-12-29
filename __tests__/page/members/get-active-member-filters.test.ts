@@ -1,8 +1,7 @@
 import { getActiveMemberFilters } from '@/components/page/members/utils/getActiveMemberFilters';
 import { clearActiveFilters, removeActiveFilter } from '@/services/filters/activeFilters';
 
-const read = (query: string, investorTypeLabels?: Record<string, string>) =>
-  getActiveMemberFilters(new URLSearchParams(query), { investorTypeLabels });
+const read = (query: string) => getActiveMemberFilters(new URLSearchParams(query));
 const ids = (query: string) => read(query).map((filter) => filter.id);
 const remove = (query: string, id: string) => {
   const filter = read(query).find((item) => item.id === id);
@@ -15,6 +14,12 @@ describe('getActiveMemberFilters', () => {
     ['one filter per list value', 'topics=AI|DeFi&roles=Founder', ['topics:AI', 'topics:DeFi', 'roles:Founder']],
     ['topics without an office hours filter', 'topics=AI', ['topics:AI']],
     ['office hours when chosen', 'hasOfficeHours=true', ['hasOfficeHours']],
+    ['no office hours beside topics, which ask for them anyway', 'topics=AI&hasOfficeHours=true', ['topics:AI']],
+    [
+      'no "All investors" beside an investor type, which asks for them anyway',
+      'isInvestor=true&investorType=FUND',
+      ['investorType:FUND'],
+    ],
     ['the other toggles', 'isPortCoFounder=true&isInvestor=true', ['isPortCoFounder', 'isInvestor']],
     [
       'collections, a retired one included',
@@ -43,19 +48,21 @@ describe('getActiveMemberFilters', () => {
     expect(remove(query, 'investmentFocus:C').investmentFocus).toBe('A%7CB');
   });
 
-  it('names investor types once their names load', () => {
-    expect(read('investorType=ANGEL')[0].label).toBe('ANGEL');
-    expect(read('investorType=ANGEL', { ANGEL: 'Angel Investor' })[0].label).toBe('Angel Investor');
+  it('names investor types as the rail does, and shows an unknown one as it is', () => {
+    expect(read('investorType=ANGEL|FUND|X').map(({ label }) => label)).toEqual([
+      'Angel Investor',
+      'Invest through fund(s)',
+      'X',
+    ]);
   });
 
   it('removes one investor filter and leaves the others, which work on their own here', () => {
-    const query = 'isInvestor=true&investorType=ANGEL|FUND&minTypicalCheckSize=1000&investmentFocus=AI';
-    expect(remove(query, 'isInvestor')).toEqual({
-      investorType: 'ANGEL|FUND',
+    const details = 'minTypicalCheckSize=1000&investmentFocus=AI';
+    expect(remove(`isInvestor=true&${details}`, 'isInvestor')).toEqual({
       minTypicalCheckSize: '1000',
       investmentFocus: 'AI',
     });
-    expect(remove(query, 'investorType:ANGEL').investorType).toBe('FUND');
+    expect(remove(`investorType=ANGEL|FUND&${details}`, 'investorType:ANGEL').investorType).toBe('FUND');
   });
 
   it('clears the collections and every filter, and keeps sort', () => {

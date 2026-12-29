@@ -80,7 +80,7 @@ Creates a Zustand store for filter management.
 - `params` - URLSearchParams instance
 - `setParam(key, value?)` - Set or delete a parameter
 - `clearParams()` - Clear all parameters
-- `setAllParams(params)` - Replace all parameters
+- `setAllParams(params, { isImmediate })` - Replace all parameters; `isImmediate` writes the URL without the debounce
 
 ### `useFilterCount(store, config)`
 

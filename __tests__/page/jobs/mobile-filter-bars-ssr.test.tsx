@@ -21,7 +21,9 @@ jest.mock('@/analytics/members.analytics', () => ({ useMemberAnalytics: () => ({
 jest.mock('@/services/members/store', () => ({
   useFilterStore: () => ({ params: new URLSearchParams(), setParam: jest.fn() }),
 }));
-jest.mock('@/components/page/members/hooks/useGetMembersFilterCount', () => ({ useGetMembersFilterCount: () => 0 }));
+jest.mock('@/components/page/members/hooks/useActiveMemberFilters', () => ({
+  useActiveMemberFilters: () => ({ filters: [], remove: jest.fn(), clear: jest.fn() }),
+}));
 jest.mock('@/components/page/members/MembersFilter', () => ({ MembersFilter: () => null }));
 
 import { useIsClient } from '@/hooks/useIsClient';

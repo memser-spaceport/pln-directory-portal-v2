@@ -12,3 +12,9 @@ export function pickLabelIndices(length: number, maxLabels: number): Set<number>
   }
   return indices;
 }
+
+const compactCount = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+
+export function formatCompactCount(value: number): string {
+  return compactCount.format(value);
+}

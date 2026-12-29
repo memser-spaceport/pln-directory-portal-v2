@@ -78,6 +78,30 @@ describe('PointsChart', () => {
     expect(axisTexts.length).toBeGreaterThan(0);
   });
 
+  const barLabels = (container: HTMLElement) =>
+    Array.from(container.querySelectorAll('svg text'))
+      .filter((el) => el.getAttribute('font-weight') === '600' && el.getAttribute('fill') === '#4f9eff')
+      .map((el) => el.textContent);
+
+  it('shortens counts of 1,000 or more to compact form, so wide numbers fit above a bar', () => {
+    const large = entries.map((e, i) => ({ ...e, points: [999, 11220, 2000][i] }));
+    const { container } = render(<PointsChart entries={large} />);
+
+    expect(barLabels(container)).toEqual(['999', '11.2K', '2K']);
+
+    const axisValues = Array.from(container.querySelectorAll('svg text'))
+      .filter((el) => el.getAttribute('fill') === '#4f9eff' && el.getAttribute('text-anchor') === 'end')
+      .map((el) => el.textContent);
+    expect(axisValues).toEqual(['20K', '15K', '10K', '5K', '0']);
+  });
+
+  it('shortens counts of a million or more to millions', () => {
+    const huge = entries.map((e, i) => ({ ...e, points: [999, 1_240_000, 2000][i] }));
+    const { container } = render(<PointsChart entries={huge} />);
+
+    expect(barLabels(container)).toEqual(['999', '1.2M', '2K']);
+  });
+
   it('leaves the balance out: that story belongs to the Balance History tab', () => {
     const { container } = render(<PointsChart entries={entries} />);
 

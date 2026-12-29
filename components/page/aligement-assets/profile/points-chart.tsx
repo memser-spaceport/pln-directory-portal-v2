@@ -2,7 +2,7 @@
 
 import type { ContributionHistoryEntry } from '@/services/plaa/hooks/useProfileData';
 
-import { niceMax, pickLabelIndices } from './chart-scale';
+import { formatCompactCount, niceMax, pickLabelIndices } from './chart-scale';
 import styles from './chart.module.css';
 
 interface PointsChartProps {
@@ -74,7 +74,7 @@ export default function PointsChart({ entries }: PointsChartProps) {
         ))}
         {chart.axisTicks.map((t, i) => (
           <text key={i} x={PLOT_LEFT - 10} y={t.y + 4} textAnchor="end" fontSize="10" fill={POINTS_COLOR}>
-            {t.label.toLocaleString()}
+            {formatCompactCount(t.label)}
           </text>
         ))}
         {chart.bars.map((b, i) => (
@@ -90,7 +90,7 @@ export default function PointsChart({ entries }: PointsChartProps) {
             fontWeight="600"
             fill={POINTS_COLOR}
           >
-            {b.value.toLocaleString()}
+            {formatCompactCount(b.value)}
           </text>
         ))}
         {chart.labels.map((l, i) => (

@@ -10,6 +10,7 @@ import { hasTeamRight } from '@/utils/team/teamRights';
 import { getAnalyticsTeamInfo, getAnalyticsUserInfo, getProfileFromURL } from '@/utils/common.utils';
 
 import { useTeamAnalytics } from '@/analytics/teams.analytics';
+import { useEditControl } from '@/components/page/team-details/TeamEditAccess';
 
 import { ContactMethod } from './components/ContactMethod';
 import { Divider } from '@/components/common/profile/Divider';
@@ -39,15 +40,13 @@ export function TeamContactInfoView(props: Props) {
     if (team?.id) recordMemberSignal({ action: 'team-contact-click', entityType: 'team', entityId: team.id });
   };
 
-  const canEdit = hasTeamRight(userInfo, team?.id, 'editTeam');
+  const onEdit = useEditControl(hasTeamRight(userInfo, team?.id, 'editTeam'), toggleIsEditMode);
   // Applications go to this address, so a Team Admin does not get it (LAB-3816).
   const canSetApplicantEmail = hasTeamRight(userInfo, team?.id, 'setApplicantEmail');
 
   return (
     <>
-      <DetailsSectionHeader title="Contact Details">
-        {canEdit && <EditButton onClick={toggleIsEditMode} />}
-      </DetailsSectionHeader>
+      <DetailsSectionHeader title="Contact Details">{onEdit && <EditButton onClick={onEdit} />}</DetailsSectionHeader>
       <DetailsSectionGreyContentContainer className={s.contacts}>
         {canSetApplicantEmail && jobReferEmail && (
           <>

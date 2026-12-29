@@ -72,6 +72,19 @@
   }
 }
 
+/* "Edit access requested" (LAB-3817): beside Edit, or beside the name on a phone, where the corner holds one icon. */
+.requestedByEdit {
+  @include media.mobile-only {
+    display: none;
+  }
+}
+
+.requestedByName {
+  @include media.tablet-portrait {
+    display: none !important;
+  }
+}
+
 .statusBadge {
   display: inline-flex;
   flex-shrink: 0;

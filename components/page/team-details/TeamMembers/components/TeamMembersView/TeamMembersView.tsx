@@ -26,6 +26,8 @@ import { canEditTeamMember, hasTeamRight } from '@/utils/team/teamRights';
 
 import { teamRoleOf } from '@/utils/team/teamRoles';
 
+import { useEditControl, useTeamEditAccess } from '@/components/page/team-details/TeamEditAccess';
+
 import { AllMembers } from './components/AllMembers';
 import { TeamMembersViewCard } from './components/TeamMembersViewCard';
 
@@ -54,14 +56,20 @@ export function TeamMembersView(props: Props) {
 
   // LAB-3398 R7, LAB-3816: team leads, Team Admins and directory admins see Add New and Invite team member.
   const canManageMembers = hasTeamRight(userInfo, teamId, 'manageMembers');
+  const { askToEdit } = useTeamEditAccess();
+  const onAddNew = useEditControl(canManageMembers, toggleIsEditMode);
   const showsTeamAdmins = hasTeamRight(userInfo, teamId, 'editTeam');
   const cardAccess = (member: IMember) => {
     const marks = member.teams?.find((t) => t.id === teamId);
+    /* A member who may ask for access gets the pencils that a Team Admin would get (LAB-3817). */
+    const mayAskAbout = !!askToEdit && member.id !== userInfo?.uid && teamRoleOf(marks) === 'member';
     return {
-      hasEditAccess: canEditTeamMember(userInfo, teamId, marks),
+      hasEditAccess: canEditTeamMember(userInfo, teamId, marks) || mayAskAbout,
       showTeamAdminBadge: showsTeamAdmins && teamRoleOf(marks) === 'admin',
     };
   };
+
+  const onEditClickHandler = (member: IMember) => (askToEdit ? askToEdit() : onEditMember(member));
 
   const onSeeAllClickHandler = () => {
     allMembersRef?.current?.showModal();
@@ -86,16 +94,18 @@ export function TeamMembersView(props: Props) {
   return (
     <>
       <DetailsSectionHeader title={noMembers ? 'Members' : `Members (${membersCount})`}>
-        {canManageMembers && (
+        {onAddNew && (
           <div className={s.headerActions} data-testid="team-members-actions">
-            <HeaderActionBtn onClick={toggleIsEditMode}>
+            <HeaderActionBtn onClick={onAddNew}>
               <Image loading="lazy" alt="add" src="/icons/add-blue.svg" height={16} width={16} />
               Add New
             </HeaderActionBtn>
-            <HeaderActionBtn onClick={() => router.push(INVITE_SETTINGS_URL)}>
-              <Image loading="lazy" alt="" src="/icons/add-user-blue.svg" height={16} width={17} />
-              Invite team member
-            </HeaderActionBtn>
+            {canManageMembers && (
+              <HeaderActionBtn onClick={() => router.push(INVITE_SETTINGS_URL)}>
+                <Image loading="lazy" alt="" src="/icons/add-user-blue.svg" height={16} width={17} />
+                Invite team member
+              </HeaderActionBtn>
+            )}
           </div>
         )}
       </DetailsSectionHeader>
@@ -114,7 +124,7 @@ export function TeamMembersView(props: Props) {
               showBorder={index < MEMBERS_TO_SHOW - 1}
               {...cardAccess(member)}
               onClick={onMemberClickHandler}
-              onEdit={onEditMember}
+              onEdit={onEditClickHandler}
             />
           ))}
         </div>
@@ -133,11 +143,8 @@ export function TeamMembersView(props: Props) {
           cardAccess={cardAccess}
           onCardClick={onMemberClickHandler}
           onEditMember={(member: IMember) => {
-            onEditMember(member);
-
-            if (allMembersRef?.current) {
-              allMembersRef?.current?.close();
-            }
+            allMembersRef?.current?.close();
+            onEditClickHandler(member);
           }}
         />
       </Modal>

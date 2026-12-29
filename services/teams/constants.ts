@@ -5,6 +5,7 @@ export enum TeamsQueryKeys {
   GET_TEAM = 'GET_TEAM',
   GET_TEAMS_PREVIEW = 'GET_TEAMS_PREVIEW',
   GET_TEAMS_STATS = 'GET_TEAMS_STATS',
+  GET_TEAM_ADMIN_REQUESTS = 'GET_TEAM_ADMIN_REQUESTS',
 }
 
 /** The team viewers page, `/teams/{uid}/viewers` (LAB-3504). Off: the route is a 404. */

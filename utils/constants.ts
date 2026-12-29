@@ -530,6 +530,9 @@ export const TEAMS_ANALYTICS_EVENTS = {
   TEAM_DETAIL_JOB_REFER_EMAIL_SAVED: 'team-detail-job-refer-email-saved',
   TEAM_DETAIL_ENRICHMENT_REVIEWED: 'team-detail-enrichment-reviewed',
   TEAM_DETAIL_STATUS_CHANGED: 'team-detail-status-changed',
+  TEAM_ADMIN_REQUEST_SENT: 'team-admin-request-sent',
+  TEAM_ADMIN_REQUEST_APPROVED: 'team-admin-request-approved',
+  TEAM_ADMIN_REQUEST_DECLINED: 'team-admin-request-declined',
   TEAMS_STATUS_FILTER_SELECTED: 'team-status-filter-selected',
 };
 

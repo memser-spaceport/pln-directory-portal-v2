@@ -30,6 +30,8 @@ export const TeamsDetails = ({ isLoggedIn, userInfo, member }: Props) => {
   const isEditable = canEditMemberProfile(userInfo, member);
   const isApprovedUser = userInfo?.rbac?.status === 'APPROVED';
 
+  const teamsCount = (member.teams?.length ?? 0) + (member.inactiveTeams?.length ?? 0);
+
   useMobileNavVisibility(view !== 'view');
 
   if (!isLoggedIn || (!isApprovedUser && !isOwner)) {
@@ -40,7 +42,7 @@ export const TeamsDetails = ({ isLoggedIn, userInfo, member }: Props) => {
     <DetailsSection editView={view !== 'view'}>
       {view === 'view' && (
         <>
-          <DetailsSectionHeader title={`Teams ${member.teams?.length ? `(${member.teams.length})` : ''}`}>
+          <DetailsSectionHeader title={`Teams ${teamsCount ? `(${teamsCount})` : ''}`}>
             {isEditable && (
               <AddButton
                 onClick={() => {

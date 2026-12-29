@@ -82,6 +82,9 @@ describe('candidate pool list', () => {
     render(<CandidatePoolContent candidates={[ada, bob]} leadTeams={[]} />);
     expect(screen.getByRole('link', { name: 'Ada Lovelace' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Bob' })).not.toBeInTheDocument();
+    // One filter has its own ✕; "Clear all" comes with the second.
+    expect(screen.getByRole('button', { name: 'Remove filter Rust' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument();
   });
 });
 

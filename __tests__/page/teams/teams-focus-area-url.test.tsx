@@ -8,7 +8,6 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useTeamFilterStore } from '@/services/teams';
 import { FilterStoreUrlSync } from '@/components/common/filters/FilterStoreUrlSync';
 import { TeamsFocusAreaFilter } from '@/components/page/teams/TeamsFilter/components/TeamsFocusAreaFilter';
-import { countTeamsFilters } from '@/components/page/teams/TeamsQuickFilters/utils/countTeamsFilters';
 import type { IFocusArea } from '@/types/shared.types';
 
 jest.mock('next/navigation', () => ({
@@ -119,9 +118,5 @@ describe('Teams focus area filter and the address (LAB-3671)', () => {
 
     tick('Privacy & Identity');
     expect(urlFocusAreas()).toBe('Privacy & Identity');
-  });
-
-  it('counts a focus area pick as an applied filter', () => {
-    expect(countTeamsFilters(new URLSearchParams('focusAreas=Neurotech'))).toBe(1);
   });
 });

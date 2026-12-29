@@ -157,19 +157,7 @@
   gap: 8px;
 }
 
-// The page above the cards. Phones and tablets: a white bar with the filter button, the sort and the view toggle,
-// then the title row. From 1024px: the title on the left, the sort and the toggle on the right.
-.toolbarPhone {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 100%;
-
-  @include media.breakpoint-1024 {
-    display: none;
-  }
-}
-
+// The page above the cards. From 1024px: the title on the left, the sort and the toggle on the right.
 .toolbarWide {
   display: none;
 

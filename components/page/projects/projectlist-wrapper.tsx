@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { VIEW_TYPE_OPTIONS } from '@/utils/constants';
 import ProjectGridView from './project-grid-view';
@@ -12,11 +12,19 @@ import ProjectAddCard from './project-add-card';
 import InfiniteScroll from 'react-infinite-scroll-component';
 import { useInfiniteProjectsList } from '@/services/projects/hooks/useInfiniteProjectsList';
 import { useCurrentUserStore } from '@/services/auth/store';
+import EmptyResult from '@/components/core/empty-result';
+import ViewType from '@/components/ui/view-type';
+import { DirectoryAppliedFilters } from '@/components/common/filters/DirectoryAppliedFilters';
 import { FilterResults, FilterResultsLoadProvider } from '@/components/common/filters/FilterResultsLoader';
 
 import { useProjectsListLoad, useProjectsViewType } from './useProjectsListLoad';
 import { PROJECTS_NEXT_PAGE_TILES, ProjectTiles, ProjectsResultsSkeleton } from './ProjectsSkeleton';
+import { useActiveProjectFilters } from './hooks/useActiveProjectFilters';
+import { useProjectsSortAndView } from './hooks/useProjectsSortAndView';
+import { ProjectsMobileFilters } from './ProjectsMobileFilters';
 import l from './ProjectsList.module.scss';
+
+const PROJECTS_NOUN = { one: 'project', other: 'projects' };
 
 const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
@@ -25,13 +33,17 @@ const ProjectlistWrapper = (props: any) => {
   // The view just picked shows at once, before the server's render for its URL (LAB-3653).
   const viewType = useProjectsViewType(searchParams);
   const { isStale, requestKey } = useProjectsListLoad(searchParams);
-  /** Shown under the list when no project matches; it dims with the list while a filter change loads. */
-  const emptyState: ReactNode = props?.emptyState;
   const projects = props?.projects ?? [];
   const userInfo = props?.userInfo;
   const totalProjects = props?.totalProjects;
   const isLoggedIn = props?.isLoggedIn;
   const { currentUser } = useCurrentUserStore();
+  const { filters, remove, clear } = useActiveProjectFilters({ searchParams, team: props?.maintainingTeam, userInfo });
+  const { sort, onSortChange, onViewChange } = useProjectsSortAndView({ searchParams, userInfo });
+
+  // Where the focus goes when the last filter chip leaves the page with it.
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const focusResults = useCallback(() => resultsRef.current?.focus({ preventScroll: true }), []);
 
   const analytics = useProjectAnalytics();
 
@@ -86,72 +98,88 @@ const ProjectlistWrapper = (props: any) => {
             Projects
           </p>{' '}
           <div className={`project-list__title__count ${l.count}`}>({totalProjects})</div>
+          <div className={l.view}>
+            <ViewType callback={onViewChange} view={viewType} />
+          </div>
         </div>
+        <ProjectsMobileFilters filterCount={filters.length} sort={sort} onSortChange={onSortChange} />
+        <DirectoryAppliedFilters
+          className={l.appliedFilters}
+          total={totalProjects}
+          noun={PROJECTS_NOUN}
+          isListStale={isStale}
+          filters={filters}
+          onRemove={remove}
+          onClearAll={clear}
+          onEmptied={focusResults}
+        />
         {/* The cards and the empty result dim while a filter change loads, and a skeleton stands in when it is slow
             (LAB-3653); the toolbar and the filters stay usable. */}
         {/* The page's one skeleton (LAB-3658), as on the first load and below the cards on scroll. */}
-        <FilterResults skeleton={<ProjectsResultsSkeleton view={viewType} />}>
-          <div className="project-list__views">
-            {/* The layout on screen and, for 150 ms after Grid ⇄ List, the one being left, fading out on top of it. Keyed
+        <div ref={resultsRef} tabIndex={-1} role="group" aria-label="Projects list" className={l.results}>
+          <FilterResults skeleton={<ProjectsResultsSkeleton view={viewType} />}>
+            <div className="project-list__views">
+              {/* The layout on screen and, for 150 ms after Grid ⇄ List, the one being left, fading out on top of it. Keyed
                 by view and in a fixed order, so the old layout's cards stay mounted while it fades (no second render). */}
-            {[VIEW_TYPE_OPTIONS.GRID, VIEW_TYPE_OPTIONS.LIST].map((view) => {
-              const isLeaving = view !== viewType && view === leavingView;
-              if (view !== viewType && !isLeaving) return null;
-              return (
-                <div
-                  key={view}
-                  ref={isLeaving ? leavingRef : undefined}
-                  className={isLeaving ? 'project-list__leaving' : 'project-list__layout'}
-                  data-testid={isLeaving ? 'projects-leaving-view' : undefined}
-                  aria-hidden={isLeaving || undefined}
-                  inert={isLeaving || undefined}
-                  onAnimationEnd={isLeaving ? onLeavingDone : undefined}
-                >
-                  <InfiniteScroll
-                    scrollableTarget="body"
-                    loader={null}
-                    hasMore={!isLeaving && hasNextPage}
-                    dataLength={data.length}
-                    next={fetchNextPage}
-                    style={{ overflow: 'unset' }}
+              {[VIEW_TYPE_OPTIONS.GRID, VIEW_TYPE_OPTIONS.LIST].map((view) => {
+                const isLeaving = view !== viewType && view === leavingView;
+                if (view !== viewType && !isLeaving) return null;
+                return (
+                  <div
+                    key={view}
+                    ref={isLeaving ? leavingRef : undefined}
+                    className={isLeaving ? 'project-list__leaving' : 'project-list__layout'}
+                    data-testid={isLeaving ? 'projects-leaving-view' : undefined}
+                    aria-hidden={isLeaving || undefined}
+                    inert={isLeaving || undefined}
+                    onAnimationEnd={isLeaving ? onLeavingDone : undefined}
                   >
-                    <div
-                      className={
-                        VIEW_TYPE_OPTIONS.GRID === view
-                          ? `project-list__grid ${l.grid}`
-                          : `project-list__list ${l.list}`
-                      }
+                    <InfiniteScroll
+                      scrollableTarget="body"
+                      loader={null}
+                      hasMore={!isLeaving && hasNextPage}
+                      dataLength={data.length}
+                      next={fetchNextPage}
+                      style={{ overflow: 'unset' }}
                     >
-                      {isLoggedIn && currentUser?.rbac?.status === 'APPROVED' && totalProjects > 0 && (
-                        <ProjectAddCard userInfo={userInfo} viewType={view} />
-                      )}
-                      {data?.map((project: any, index: number) => (
-                        <Link
-                          href={`/projects/${project.id}`}
-                          key={`projectitem-${project.id}-${index}`}
-                          prefetch={false}
-                          className={
-                            VIEW_TYPE_OPTIONS.GRID === view
-                              ? 'project-list__project project-list__grid__project'
-                              : `project-list__project project-list__list__project ${l.listItem}`
-                          }
-                          onClick={(e) => onNavigateToProject(e, project)}
-                        >
-                          {VIEW_TYPE_OPTIONS.GRID === view && <ProjectGridView project={project} viewType={view} />}
-                          {VIEW_TYPE_OPTIONS.LIST === view && <ProjectListView project={project} viewType={view} />}
-                        </Link>
-                      ))}
-                      {!isLeaving && isFetchingNextPage && (
-                        <ProjectTiles view={view} count={PROJECTS_NEXT_PAGE_TILES} />
-                      )}
-                    </div>
-                  </InfiniteScroll>
-                </div>
-              );
-            })}
-          </div>
-          {emptyState}
-        </FilterResults>
+                      <div
+                        className={
+                          VIEW_TYPE_OPTIONS.GRID === view
+                            ? `project-list__grid ${l.grid}`
+                            : `project-list__list ${l.list}`
+                        }
+                      >
+                        {isLoggedIn && currentUser?.rbac?.status === 'APPROVED' && totalProjects > 0 && (
+                          <ProjectAddCard userInfo={userInfo} viewType={view} />
+                        )}
+                        {data?.map((project: any, index: number) => (
+                          <Link
+                            href={`/projects/${project.id}`}
+                            key={`projectitem-${project.id}-${index}`}
+                            prefetch={false}
+                            className={
+                              VIEW_TYPE_OPTIONS.GRID === view
+                                ? 'project-list__project project-list__grid__project'
+                                : `project-list__project project-list__list__project ${l.listItem}`
+                            }
+                            onClick={(e) => onNavigateToProject(e, project)}
+                          >
+                            {VIEW_TYPE_OPTIONS.GRID === view && <ProjectGridView project={project} viewType={view} />}
+                            {VIEW_TYPE_OPTIONS.LIST === view && <ProjectListView project={project} viewType={view} />}
+                          </Link>
+                        ))}
+                        {!isLeaving && isFetchingNextPage && (
+                          <ProjectTiles view={view} count={PROJECTS_NEXT_PAGE_TILES} />
+                        )}
+                      </div>
+                    </InfiniteScroll>
+                  </div>
+                );
+              })}
+            </div>
+            {totalProjects === 0 && <EmptyResult isLoggedIn={isLoggedIn} onClearAll={clear} />}
+          </FilterResults>
+        </div>
       </div>
 
       <style jsx>{`

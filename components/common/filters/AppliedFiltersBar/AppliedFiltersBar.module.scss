@@ -1,0 +1,170 @@
+@use 'styles/media';
+@use '../appliedMotion' as motion;
+
+// The page sets, on its class:
+//   --applied-bar-top: what is already stuck above the bar (the site header, a phone's Filters bar);
+//   --applied-bar-bleed: how far the bar reaches past its column, to cover the cards' edges and shadows;
+//   --applied-bar-gutter: its side padding, so the count lines up with the cards.
+.start {
+  position: relative;
+  height: 0;
+  scroll-margin-top: var(--applied-bar-top, 0px);
+}
+
+// Held above the bar by the sticky offset: it leaves the top of the screen exactly when the bar sticks.
+.sentinel {
+  position: absolute;
+  top: calc(var(--applied-bar-top, 0px) * -1);
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.bar {
+  position: sticky;
+  top: var(--applied-bar-top, 0px);
+  z-index: 3;
+  margin: 0 calc(var(--applied-bar-bleed, 0px) * -1) 8px;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.bar::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  content: '';
+  opacity: 0;
+}
+
+.stuck::after {
+  opacity: 1;
+}
+
+.moving::after {
+  transition: opacity motion.$colour;
+
+  @include motion.none-if-reduced;
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px var(--applied-bar-gutter, 16px);
+  // The page's own grey, so cards pass under it.
+  background: #f1f5f9;
+
+  @include media.tablet-portrait {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 16px;
+  }
+}
+
+// Unfolded on a short screen (400% zoom) the chips scroll, so "Show less" can be reached.
+.open {
+  max-height: max(88px, calc(100dvh - var(--applied-bar-top, 0px) - var(--mobile-bottom-nav-offset, 0px)));
+  overflow-y: auto;
+}
+
+// The list's heading, at the rank of "All teams 22".
+.count {
+  flex-shrink: 0;
+  margin: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 28px;
+  font-variant-numeric: tabular-nums;
+  transition: opacity 150ms ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+// A phone's stuck bar: the count, then the chips that fit. The line it gives up stays as margin under it, so the list
+// does not move. The count shortens before the "+N filters" button does.
+.tight {
+  margin-bottom: 44px;
+
+  .inner {
+    flex-direction: row;
+    gap: 12px;
+
+    > :last-child {
+      min-width: 88px;
+    }
+  }
+
+  .count {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// Dims with the old results, after the same 100ms.
+.stale {
+  opacity: 0.5;
+  transition-delay: 100ms;
+}
+
+.quiet {
+  height: 0;
+  margin-bottom: 0;
+
+  // The line comes with the bar here.
+  &::after {
+    display: none;
+  }
+
+  // On the inner box: a transform on the bar would move what sticks. Transitions, so a quick scroll back over the edge
+  // turns round from where it is.
+  .inner {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-#{motion.$drop});
+  }
+
+  &.moving .inner {
+    transition:
+      opacity motion.$leave,
+      transform motion.$leave,
+      visibility motion.$leave;
+
+    @include motion.none-if-reduced;
+  }
+
+  &.stuck .inner {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    box-shadow: 0 1px 0 var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  }
+
+  &.stuck.moving .inner {
+    transition:
+      opacity motion.$enter,
+      transform motion.$enter;
+
+    @include motion.none-if-reduced;
+  }
+}

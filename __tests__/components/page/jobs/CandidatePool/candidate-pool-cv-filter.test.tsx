@@ -8,11 +8,13 @@ import { useCandidatePoolFilterStore } from '@/services/jobs/candidatePoolStore'
 const pool: { candidates: CandidatePoolItem[]; leadTeams: CandidatePoolLeadTeam[] } = { candidates: [], leadTeams: [] };
 
 jest.mock('next/dynamic', () => () => () => null);
+const mockCvFilterChanged = jest.fn();
 jest.mock('@/analytics/jobs.analytics', () => ({
   useJobsAnalytics: () => ({
     onJobCandidatesPoolLanded: jest.fn(),
     onJobCandidatesPoolViewed: jest.fn(),
     onJobCandidatesPoolCvOpened: jest.fn(),
+    onJobCandidatesPoolCvFilterChanged: mockCvFilterChanged,
   }),
 }));
 jest.mock('@/services/jobs/hooks/useCandidatePool', () => ({
@@ -75,6 +77,7 @@ const names = () => ['Ada', 'Bob', 'Cleo'].filter((name) => list().queryByRole('
 const heading = () => list().getAllByRole('heading', { level: 1 })[1];
 
 beforeEach(() => {
+  mockCvFilterChanged.mockClear();
   useCandidatePoolFilterStore.getState().setAllParams(new URLSearchParams());
   pool.leadTeams = [];
   pool.candidates = [
@@ -173,5 +176,106 @@ describe('candidate pool CV filter', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(names()).toEqual(['Bob']);
     expect(list().getByRole('button', { name: /^Filters/ })).toHaveTextContent('(1)');
+  });
+});
+
+// LAB-3798: `job-candidates-pool-cv-filter-changed`, one event for each press, never for the address.
+describe('the CV filter event', () => {
+  const events = () => mockCvFilterChanged.mock.calls.map(([payload]) => payload);
+  const event = (
+    action: 'applied' | 'cleared',
+    cv_option: 'yes' | 'no' | 'all',
+    cv_filter_state: 'yes' | 'no' | 'both' | 'none',
+    result_count: number,
+  ) => ({ action, cv_option, cv_filter_state, result_count });
+
+  it('sends one event for each option set, with the state and the count after the press', () => {
+    open();
+    fireEvent.click(rail().getByRole('checkbox', { name: 'With CV' }));
+    expect(events()).toEqual([event('applied', 'yes', 'yes', 2)]);
+
+    fireEvent.click(rail().getByRole('checkbox', { name: 'No CV' }));
+    expect(events()).toEqual([event('applied', 'yes', 'yes', 2), event('applied', 'no', 'both', 3)]);
+  });
+
+  it('counts the list after the press, with the other filters and the search', () => {
+    open('?skill=Go&q=cleo');
+    fireEvent.click(rail().getByRole('checkbox', { name: 'With CV' }));
+    expect(events()).toEqual([event('applied', 'yes', 'yes', 1)]);
+  });
+
+  it('sends one cleared event when an option is taken off in the rail', () => {
+    open('?cv=yes|no');
+    fireEvent.click(rail().getByRole('checkbox', { name: 'With CV' }));
+    expect(events()).toEqual([event('cleared', 'yes', 'no', 1)]);
+  });
+
+  it('sends one cleared event when a CV chip is removed', () => {
+    open('?cv=yes&skill=Go');
+    fireEvent.click(list().getByRole('button', { name: 'Remove filter With CV' }));
+    expect(events()).toEqual([event('cleared', 'yes', 'none', 2)]);
+  });
+
+  it('sends nothing for a chip that is not a CV option', () => {
+    open('?cv=yes&skill=Go');
+    fireEvent.click(list().getByRole('button', { name: 'Remove filter Go' }));
+    expect(events()).toEqual([]);
+  });
+
+  it.each<[string, () => void]>([
+    ['the Clear all chip', () => fireEvent.click(list().getByRole('button', { name: 'Clear all' }))],
+    ['Clear All in the rail', () => fireEvent.click(rail().getByRole('button', { name: 'Clear All' }))],
+  ])('sends one cleared event for %s while a CV option is set', (_, clear) => {
+    open('?cv=no&skill=Go');
+    clear();
+    expect(names()).toEqual(['Ada', 'Bob', 'Cleo']);
+    expect(events()).toEqual([event('cleared', 'all', 'none', 3)]);
+  });
+
+  it('sends one cleared event for the empty state link while a CV option is set', () => {
+    open('?skill=Rust&cv=no');
+    fireEvent.click(list().getByRole('button', { name: 'clear the filters' }));
+    expect(events()).toEqual([event('cleared', 'all', 'none', 3)]);
+  });
+
+  it('sends one cleared event for Clear filters in the mobile sheet', async () => {
+    open('?cv=yes');
+    await act(async () => {
+      fireEvent.click(list().getByRole('button', { name: /^Filters/ }));
+    });
+    const sheet = within(await screen.findByRole('dialog'));
+    fireEvent.click(sheet.getByRole('button', { name: 'Clear filters' }));
+    expect(events()).toEqual([event('cleared', 'all', 'none', 3)]);
+  });
+
+  it('sends nothing for Clear all when no CV option is set', () => {
+    open('?skill=Go&status=actively-looking');
+    fireEvent.click(list().getByRole('button', { name: 'Clear all' }));
+    expect(names()).toEqual(['Ada', 'Bob', 'Cleo']);
+    expect(events()).toEqual([]);
+  });
+
+  it('sends nothing for other filters', () => {
+    open();
+    fireEvent.click(rail().getByRole('checkbox', { name: 'Go' }));
+    expect(events()).toEqual([]);
+  });
+
+  it('sends nothing on a page load with ?cv= in the address', async () => {
+    open('?cv=yes');
+    await waitFor(() => expect(window.location.search).toBe('?cv=yes'));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 350)));
+    expect(names()).toEqual(['Ada', 'Cleo']);
+    expect(events()).toEqual([]);
+  });
+
+  it('sends one event for a press in the mobile sheet, not one for each copy of the rail', async () => {
+    open();
+    await act(async () => {
+      fireEvent.click(list().getByRole('button', { name: 'Filters' }));
+    });
+    const sheet = within(await screen.findByRole('dialog'));
+    fireEvent.click(sheet.getByRole('checkbox', { name: 'No CV' }));
+    expect(events()).toEqual([event('applied', 'no', 'no', 1)]);
   });
 });

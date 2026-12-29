@@ -66,23 +66,4 @@ describe('MembersToolbar search', () => {
     expect(screen.queryByLabelText('Search members')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Members' })).toBeInTheDocument();
   });
-
-  it('counts the URL filters in server HTML: roles, isInvestor, search and isRecent, not sort or other params', () => {
-    render(
-      <MembersToolbar
-        searchParams={{
-          roles: 'Founder|CTO',
-          isInvestor: 'true',
-          search: 'ada',
-          isRecent: 'true',
-          sort: 'Name,desc',
-          utm_source: 'x',
-        }}
-        totalMembers={42}
-        userInfo={undefined}
-      />,
-    );
-
-    expect(document.querySelector('.filter-count')).toHaveTextContent('4');
-  });
 });

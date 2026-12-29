@@ -48,6 +48,7 @@ jest.mock('@/services/events/profile-events.service', () => ({
 
 import TeamPage from '@/app/teams/[id]/page';
 import { TeamDetails } from '@/components/page/team-details/TeamDetails';
+import { EditAccessRequests } from '@/components/page/team-details/TeamEditAccess';
 import { TeamNewsRail } from '@/components/page/team-details/TeamNews/TeamNewsRail';
 
 const SIGNED_OUT = { userInfo: {}, isLoggedIn: '', authToken: '' };
@@ -144,5 +145,26 @@ describe('Team profile ?post=news on the server (LAB-3534)', () => {
 
     expect(other.props).toMatchObject({ openPostOnLoad: false });
     expect(plain.props).toMatchObject({ openPostOnLoad: false });
+  });
+});
+
+describe('Team profile ?accessRequest=<uid> on the server (LAB-3817)', () => {
+  it('sends a signed-out visitor to sign-in, back to the same request', async () => {
+    mockCookies.mockReturnValue(SIGNED_OUT);
+
+    await expect(open({ accessRequest: 'req-1', backTo: '/x' })).rejects.toThrow('NEXT_REDIRECT');
+
+    expect(mockRedirect).toHaveBeenCalledWith(
+      `/members?backlink=${encodeURIComponent('/teams/team-1?accessRequest=req-1')}#login`,
+    );
+  });
+
+  it('hands the request to the block above Members for a signed-in visitor', async () => {
+    mockCookies.mockReturnValue(SIGNED_IN);
+
+    const [requests] = findAll(await open({ accessRequest: 'req-1' }), EditAccessRequests);
+
+    expect(mockRedirect).not.toHaveBeenCalled();
+    expect(requests.props).toMatchObject({ teamUid: 'team-1', linkedRequestUid: 'req-1' });
   });
 });

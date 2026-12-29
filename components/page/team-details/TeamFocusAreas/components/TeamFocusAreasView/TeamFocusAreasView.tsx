@@ -6,6 +6,8 @@ import { FocusAreasMap } from '@/components/page/team-details/TeamFocusAreas/hoo
 
 import { hasTeamRight } from '@/utils/team/teamRights';
 
+import { useEditControl } from '@/components/page/team-details/TeamEditAccess';
+
 import {
   NoDataBlock,
   DetailsSectionHeader,
@@ -25,14 +27,12 @@ interface Props {
 export function TeamFocusAreasView(props: Props) {
   const { team, userInfo, focusAreas, toggleIsEditMode } = props;
 
-  const canEdit = hasTeamRight(userInfo, team?.id, 'editTeam');
+  const onEdit = useEditControl(hasTeamRight(userInfo, team?.id, 'editTeam'), toggleIsEditMode);
   const focusAreaEntries = Object.values(focusAreas);
 
   return (
     <>
-      <DetailsSectionHeader title="Focus Areas">
-        {canEdit && <EditButton onClick={toggleIsEditMode} />}
-      </DetailsSectionHeader>
+      <DetailsSectionHeader title="Focus Areas">{onEdit && <EditButton onClick={onEdit} />}</DetailsSectionHeader>
       <DetailsSectionGreyContentContainer>
         {isEmpty(focusAreaEntries) ? (
           <NoDataBlock>No focus area added.</NoDataBlock>

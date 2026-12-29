@@ -1,0 +1,211 @@
+@use 'styles/media';
+
+/* The dialog: the Submit a Deal shell, narrower. */
+.modal {
+  display: flex;
+  flex-direction: column;
+  width: 440px;
+  max-width: calc(100vw - 32px);
+  max-height: min(98dvh, 800px);
+  margin: 0 auto;
+  border-radius: 24px;
+  background: var(--background-base-white, #fff);
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-shrink: 0;
+  padding: 20px 16px;
+  border-bottom: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+}
+
+.title {
+  min-width: 0;
+  margin: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 27px;
+  letter-spacing: -0.4px;
+  overflow-wrap: anywhere;
+}
+
+.closeButton {
+  display: flex;
+  flex-shrink: 0;
+  padding: 6px;
+  border: none;
+  border-radius: 9999px;
+  background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(14, 15, 17, 0.08);
+  }
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 16px;
+  overflow-y: auto;
+}
+
+.text {
+  margin: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.label {
+  margin: 0 0 8px;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.reviewers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reviewer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.photo {
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.reviewerName {
+  flex: 1;
+  min-width: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 16px;
+  border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+
+  @include media.mobile-only {
+    > * {
+      flex: 1 1 auto;
+      white-space: nowrap;
+    }
+  }
+}
+
+/* The reviewers' block above Members. */
+.section {
+  outline: none;
+}
+
+.note {
+  margin: 0;
+  padding: 12px 0;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.requests {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.request {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--background-neutral-subtle, #f8fafc);
+}
+
+.requestMain {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  @include media.mobile-only {
+    flex-wrap: wrap;
+  }
+}
+
+.person {
+  flex: 1;
+  min-width: 0;
+
+  @include media.mobile-only {
+    /* The photo and its gap stay on this line, and the buttons go under it. */
+    flex-basis: calc(100% - 52px);
+  }
+}
+
+.personName {
+  margin: 0;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  letter-spacing: -0.3px;
+  overflow-wrap: anywhere;
+}
+
+.personLine {
+  margin: 0;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 12px;
+  line-height: 18px;
+  letter-spacing: -0.2px;
+  overflow-wrap: anywhere;
+}
+
+.requestActions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+
+  @include media.mobile-only {
+    width: 100%;
+
+    > * {
+      flex: 1 1 auto;
+      white-space: nowrap;
+    }
+  }
+}
+
+.caution {
+  margin: 0;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 12px;
+  line-height: 18px;
+}

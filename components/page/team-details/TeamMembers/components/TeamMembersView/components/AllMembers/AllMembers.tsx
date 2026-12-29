@@ -20,23 +20,18 @@ interface Props {
 export function AllMembers(props: Props) {
   const { teamId, members = [], cardAccess, onCardClick, onEditMember } = props;
 
-  const [allMembers, setAllMembers] = useState(members);
   const [searchValue, setSearchValue] = useState('');
+  /* Not a copy in state: the list also changes while this view stays, on an approved request (LAB-3817). */
+  const allMembers = searchValue
+    ? members.filter((member) => member?.name?.toLowerCase()?.includes(searchValue))
+    : members;
 
   const onInputChangeHandler = (e: ChangeEvent<HTMLInputElement>) => {
-    const name = e?.target?.value?.toLowerCase();
-    setSearchValue(name);
-    if (name) {
-      const filteredMembers = allMembers?.filter((member: IMember) => member?.name?.toLowerCase()?.includes(name));
-      setAllMembers(filteredMembers);
-    } else {
-      setAllMembers(members);
-    }
+    setSearchValue(e?.target?.value?.toLowerCase());
   };
 
   useEffect(() => {
     document.addEventListener(EVENTS.TEAM_DETAIL_ALL_MEMBERS_CLOSE, (e: any) => {
-      setAllMembers(members);
       setSearchValue('');
     });
     document.removeEventListener(EVENTS.TRIGGER_LOADER, () => {});

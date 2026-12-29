@@ -492,6 +492,19 @@ export const useTeamAnalytics = () => {
     captureEvent(TEAMS_ANALYTICS_EVENTS.TEAM_DETAIL_STATUS_CHANGED, params);
   }
 
+  function onTeamAdminRequestSent(params: { teamUid: string }) {
+    captureEvent(TEAMS_ANALYTICS_EVENTS.TEAM_ADMIN_REQUEST_SENT, params);
+  }
+
+  function onTeamAdminRequestDecided(decision: 'approve' | 'decline', params: { teamUid: string }) {
+    captureEvent(
+      decision === 'approve'
+        ? TEAMS_ANALYTICS_EVENTS.TEAM_ADMIN_REQUEST_APPROVED
+        : TEAMS_ANALYTICS_EVENTS.TEAM_ADMIN_REQUEST_DECLINED,
+      params,
+    );
+  }
+
   return {
     onOfficeHoursSelected,
     onFriendsOfProtocolSelected,
@@ -565,5 +578,7 @@ export const useTeamAnalytics = () => {
     onTeamsStatusFilterSelected,
     onTeamDetailEnrichmentReviewed,
     onTeamDetailStatusChanged,
+    onTeamAdminRequestSent,
+    onTeamAdminRequestDecided,
   };
 };

@@ -648,3 +648,76 @@ When the API refuses a team save with 403 or 409, the app SHALL show the API's m
 - **WHEN** they save and the API answers 409
 - **THEN** the API's message shows and the page stays open with the current members and the other role change
 - **AND** the next save sends the current members with that one change
+
+### Requirement: A member may ask for edit access
+
+An approved, current member of the team without edit rights SHALL see these edit controls (LAB-3817): Edit in the header, Edit in Contact Details, Edit in Focus Areas, Add New, and the pencil on the rows that a Team Admin may edit. Each SHALL open the edit access dialog and no form. Other edit controls SHALL stay hidden for them: fund details, the "Add ..." pills, Invite team member, and a section that is hidden while it is empty.
+
+The controls SHALL show only after `GET /v1/teams/{uid}/admin-requests/mine` answers that the member can ask, has asked, or can ask again later. The app SHALL NOT ask it for a visitor, a person who is not on the team, a member who is not approved, a Team Admin, a lead or a Directory Admin. While it loads, when it fails, and when the backend does not have it (404), the page SHALL be as it is for a visitor.
+
+The dialog SHALL say who can edit, and name the leads as the reviewers, or say that a directory admin reviews when the team has no lead. A reviewer without a name SHALL be left out. It SHALL NOT name Team Admins.
+
+After sending, the dialog SHALL close, a toast SHALL say who reviews, and the header SHALL show "Edit access requested". When the API says that the member is a Team Admin and the page does not know it yet, the app SHALL read the member's user info again, with no sign-out.
+
+#### Scenario: Member asks for access
+
+- **GIVEN** a signed-in, approved member of Acme, which has a lead
+- **WHEN** they press Edit and then "Request edit access"
+- **THEN** the toast says "Request sent. A team lead will review it." and the header says "Edit access requested"
+- **AND** the next press of an edit control opens the dialog with "Waiting for a team lead to approve your request." and no button to ask
+
+#### Scenario: Asking again too soon
+
+- **GIVEN** the member's request was declined less than 24 hours ago
+- **WHEN** they press an edit control
+- **THEN** the dialog says when they can ask again, and has no button to ask
+
+#### Scenario: Request sent from another tab
+
+- **GIVEN** the dialog is open and the member has already asked in another tab
+- **WHEN** they press "Request edit access"
+- **THEN** the dialog stays open and shows that the request waits
+
+### Requirement: Reviewing edit access requests
+
+The people who review the team's requests SHALL see "Edit access requests" above Members: a photo, a name, a role, "On the team since {month year}" only when the API gives the date, a caution, Decline and Make Team Admin. The API decides who reviews: the leads, or a Directory Admin while the team has no lead. With no open request, and for anyone the API refuses, the block SHALL NOT show.
+
+After an answer the request SHALL leave the block and a toast SHALL say the result. After an approval the member list SHALL load again. When somebody else answered first (409), the block SHALL say who and how.
+
+#### Scenario: Lead approves
+
+- **GIVEN** Mia asked for access to Acme
+- **WHEN** Acme's lead presses "Make Team Admin"
+- **THEN** the request goes, the toast says that Mia is now a Team Admin, and her row has the "Team Admin" badge
+
+#### Scenario: Another lead was faster
+
+- **GIVEN** two leads have the page open and one declines the request
+- **WHEN** the other presses "Make Team Admin"
+- **THEN** the block says who declined it, and the request has no buttons
+
+### Requirement: Edit access request from a link
+
+`/teams/{uid}?accessRequest={request uid}` SHALL go to that request. A signed-out visitor SHALL go to sign-in and come back to the same link. An answered request SHALL show who answered and how, a closed one "This request is no longer open.", and an unknown one "This request was not found." A person who may not review SHALL see "You can’t review requests of this team." The parameter SHALL stay in the address.
+
+#### Scenario: Reviewer opens the email's link
+
+- **GIVEN** an open request and a signed-in lead of Acme
+- **WHEN** they open the link
+- **THEN** the page scrolls to that request
+
+#### Scenario: The request is already answered
+
+- **GIVEN** Omar approved Mia's request
+- **WHEN** another lead opens the link
+- **THEN** the block says "Omar approved Mia's request."
+
+### Requirement: Edit access analytics
+
+The app SHALL send `team-admin-request-sent`, `team-admin-request-approved` and `team-admin-request-declined`, each only after the API accepted it. Beside the signed-in user, which every event has, the only property SHALL be the team uid.
+
+#### Scenario: Lead declines a request
+
+- **GIVEN** an open request
+- **WHEN** a lead presses Decline and the API accepts it
+- **THEN** one `team-admin-request-declined` goes with the team uid, and nothing about the member who asked

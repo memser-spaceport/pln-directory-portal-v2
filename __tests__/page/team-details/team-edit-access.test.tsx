@@ -1,0 +1,398 @@
+/** LAB-3817: a member asks for Team Admin access on the team page, and a reviewer answers. */
+import '@testing-library/jest-dom';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+const refresh = jest.fn();
+const customFetch = jest.fn();
+const capture = jest.fn();
+const toast = { success: jest.fn(), error: jest.fn(), info: jest.fn() };
+jest.mock('@tanstack/react-query', () => jest.requireActual('@tanstack/react-query'));
+jest.mock('next/navigation', () => {
+  const router = { refresh: () => refresh(), push: jest.fn() };
+  const search = new URLSearchParams();
+  return { useRouter: () => router, usePathname: () => '/teams/t1', useSearchParams: () => search };
+});
+jest.mock('posthog-js/react', () => ({ usePostHog: () => ({ capture }) }));
+jest.mock('@/utils/fetch-wrapper', () => ({ customFetch: (...args: unknown[]) => customFetch(...args) }));
+jest.mock('@/app/actions/teams.actions', () => ({ revalidateTeamDetail: jest.fn() }));
+jest.mock('@/components/core/ToastContainer', () => ({
+  toast: {
+    success: (text: string) => toast.success(text),
+    error: (text: string) => toast.error(text),
+    info: (text: string) => toast.info(text),
+  },
+}));
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  EditAccessRequests,
+  TeamEditAccessProvider,
+  useTeamEditAccess,
+} from '@/components/page/team-details/TeamEditAccess';
+import { TeamContactInfoView } from '@/components/page/team-details/TeamContactInfo/components/TeamContactInfoView';
+import { TeamMembersView } from '@/components/page/team-details/TeamMembers/components/TeamMembersView';
+import { useCurrentUserStore } from '@/services/auth/store';
+import { MembersQueryKeys } from '@/services/members/constants';
+import type { IMember } from '@/types/members.types';
+import type { ITeam } from '@/types/teams.types';
+
+const team = { id: 't1', name: 'Northfield' } as ITeam;
+const member = (id: string, name: string, marks = {}) =>
+  ({ id, name, skills: [], teams: [{ id: 't1', role: 'Engineer', ...marks }] }) as unknown as IMember;
+const MEMBERS = [
+  member('mia', 'Mia Member'),
+  member('ben', 'Ben Builder'),
+  member('lena', 'Lena Lead', { teamLead: true }),
+  member('adam', 'Adam Admin', { teamAdmin: true }),
+];
+
+const MAY_ASK = {
+  canRequest: true,
+  reason: null,
+  nextRequestAt: null,
+  reviewedBy: 'TEAM_LEADS',
+  reviewers: [
+    { uid: 'lena', name: 'Lena Lead' },
+    { uid: 'gone', name: null },
+  ],
+};
+const ASKED = { ...MAY_ASK, canRequest: false, reason: 'ALREADY_ASKED' };
+const request = (uid: string, name: string | null, more = {}) => ({
+  uid,
+  status: 'OPEN',
+  decidedBy: null,
+  member: { uid: `m-${uid}`, name, imageUrl: null, role: 'Engineer', joinedAt: null },
+  ...more,
+});
+
+/** Answers by "METHOD path-after-admin-requests"; a missing one is the 404 of a backend without the endpoint. */
+let api: Record<string, { status?: number; body?: unknown }>;
+const calls = () =>
+  customFetch.mock.calls.map(([url, options]) => `${options.method} ${String(url).split('/admin-requests')[1]}`);
+
+let client: QueryClient;
+const signIn = (uid: string, user = {}, permissions: { code: string }[] = [], status = 'APPROVED') =>
+  useCurrentUserStore.setState({
+    currentUser: {
+      uid,
+      leadingTeams: [],
+      adminTeams: [],
+      rbac: { status, policies: [], effectivePermissions: permissions },
+      ...user,
+    } as never,
+  });
+
+function Page({ members = MEMBERS, linked = null }: { members?: IMember[]; linked?: string | null }) {
+  const { currentUser } = useCurrentUserStore();
+  return (
+    <QueryClientProvider client={client}>
+      <TeamEditAccessProvider teamUid="t1" teamName="Northfield" members={members}>
+        <Badge />
+        <TeamContactInfoView team={team} userInfo={currentUser} toggleIsEditMode={jest.fn()} />
+        <EditAccessRequests teamUid="t1" teamName="Northfield" members={members} linkedRequestUid={linked} />
+        <TeamMembersView
+          team={team}
+          members={members}
+          userInfo={currentUser}
+          toggleIsEditMode={jest.fn()}
+          onEditMember={jest.fn()}
+        />
+      </TeamEditAccessProvider>
+    </QueryClientProvider>
+  );
+}
+const Badge = () => <output>{useTeamEditAccess().isRequested ? 'requested' : 'not requested'}</output>;
+
+const settle = (ms = 20) => act(async () => void (await new Promise((resolve) => setTimeout(resolve, ms))));
+const editButton = () => screen.queryByRole('button', { name: 'Edit' });
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  Element.prototype.scrollIntoView = jest.fn();
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  api = { 'GET /mine': { body: MAY_ASK } };
+  customFetch.mockImplementation(async (url: string, options: { method: string }) => {
+    const { status = 200, body = {} } = api[`${options.method} ${url.split('/admin-requests')[1]}`] ?? { status: 404 };
+    return { ok: status < 400, status, json: async () => body };
+  });
+  signIn('mia');
+});
+
+describe('a member without edit rights', () => {
+  it('sees the edit controls, and a press opens the question with the reviewers that have a name', async () => {
+    render(<Page />);
+    expect(editButton()).toBeNull();
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'You can’t edit Northfield yet' });
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(dialog).getByRole('listitem')).toHaveTextContent('Lena Lead');
+    expect(within(dialog).getByText('A team lead needs to approve your request.')).toBeInTheDocument();
+    expect(screen.getByText('Add New')).toBeInTheDocument();
+    expect(screen.queryByText('Invite team member')).toBeNull();
+  });
+
+  it('gets pencils on the rows that a Team Admin may edit, and they open the question', async () => {
+    render(<Page />);
+    await screen.findByRole('button', { name: 'Edit' });
+    const pencils = document.querySelectorAll<HTMLButtonElement>('a button');
+    const rows = [...pencils].map((pencil) => pencil.closest('a')?.getAttribute('href'));
+    expect(new Set(rows)).toEqual(new Set(['/members/ben']));
+
+    await userEvent.click(pencils[0]);
+    expect(await screen.findByRole('dialog', { name: /can’t edit/ })).toBeInTheDocument();
+  });
+
+  it('sends the request once, closes the dialog and shows that it waits', async () => {
+    api['POST '] = { status: 201, body: ASKED };
+    render(<Page />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Request edit access' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const [, options] = customFetch.mock.calls.find(([, o]) => o.method === 'POST')!;
+    expect(options.body).toBe('{}');
+    expect(options.headers['Content-Type']).toBe('application/json');
+    expect(toast.success).toHaveBeenCalledWith('Request sent. A team lead will review it.');
+    expect(screen.getByRole('status')).toHaveTextContent(/^requested$/);
+    const [event, properties] = capture.mock.calls.find(([name]) => name === 'team-admin-request-sent')!;
+    expect(event).toBe('team-admin-request-sent');
+    expect(Object.keys(properties).filter((key) => !key.startsWith('loggedInUser'))).toEqual(['teamUid']);
+
+    await userEvent.click(screen.getByText('Add New'));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit access requested' });
+    expect(within(dialog).queryByRole('button', { name: 'Request edit access' })).toBeNull();
+  });
+
+  it('keeps the dialog open and says so when the request is already there', async () => {
+    api['POST '] = { status: 409, body: { message: 'x', reason: 'ALREADY_ASKED' } };
+    render(<Page />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    api['GET /mine'] = { body: ASKED };
+    await userEvent.click(await screen.findByRole('button', { name: 'Request edit access' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Edit access requested' })).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('keeps the dialog open when the request could not be sent', async () => {
+    api['POST '] = { status: 500 };
+    render(<Page />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Request edit access' }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('We couldn’t send your request. Try again.'));
+    /* Longer than the dialog takes to leave. */
+    await settle(600);
+    expect(screen.getByRole('button', { name: 'Request edit access' })).toBeEnabled();
+  });
+
+  it('is told when they can ask again', async () => {
+    const next = new Date(2026, 11, 31, 15, 12);
+    api['GET /mine'] = {
+      body: { ...MAY_ASK, canRequest: false, reason: 'TOO_SOON', nextRequestAt: next.toISOString() },
+    };
+    render(<Page />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+
+    expect(await screen.findByText(/You can ask again on Dec 31 at 3:12\sPM\./)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Request edit access' })).toBeNull();
+  });
+
+  it('is told that Directory Admins review when the team has no lead', async () => {
+    api['GET /mine'] = { body: { ...MAY_ASK, reviewedBy: 'DIRECTORY_ADMINS', reviewers: [] } };
+    render(<Page />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+
+    expect(await screen.findByText(/This team has no lead yet. A directory admin needs to/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['the backend has no requests yet', { status: 404 }],
+    ['the read fails', { status: 500 }],
+    ['the API says that they are not approved', { body: { ...MAY_ASK, canRequest: false, reason: 'NOT_APPROVED' } }],
+  ])('sees the page as before when %s', async (_case, answer) => {
+    api['GET /mine'] = answer;
+    render(<Page />);
+    await settle();
+    expect(calls()).toEqual(['GET /mine']);
+    expect(editButton()).toBeNull();
+    expect(screen.queryByText('Add New')).toBeNull();
+    expect(document.querySelectorAll('a button')).toHaveLength(0);
+  });
+
+  it('has their user info read again once the role is there', async () => {
+    api['GET /mine'] = { body: { ...MAY_ASK, canRequest: false, reason: 'ALREADY_EDITS' } };
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    render(<Page />);
+    await settle();
+    expect(invalidate.mock.calls).toEqual([[{ queryKey: [MembersQueryKeys.GET_MEMBER, 'mia'] }]]);
+  });
+});
+
+it.each([
+  ['a visitor', () => useCurrentUserStore.setState({ currentUser: null })],
+  ['a member of another team', () => signIn('nora')],
+  ['a member who is not approved', () => signIn('mia', {}, [], 'PENDING')],
+  ['a Team Admin', () => signIn('adam', { adminTeams: ['t1'] })],
+  ['a lead', () => signIn('lena', { leadingTeams: ['t1'] })],
+  ['a Directory Admin on the team', () => signIn('mia', {}, [{ code: 'directory.admin.full' }])],
+  ['someone whose permissions are not known yet', () => signIn('mia', { rbac: { status: 'APPROVED' } })],
+])('does not ask the API whether %s can request access', async (_who, signInAs) => {
+  signInAs();
+  render(<Page />);
+  await settle();
+  expect(calls()).not.toContain('GET /mine');
+});
+
+describe('a reviewer', () => {
+  const MIA = request('r1', 'Mia Member', {
+    member: { uid: 'mia', name: 'Mia Member', imageUrl: null, role: 'Engineer', joinedAt: '2026-10-01T00:00:00.000Z' },
+  });
+  const BEN = request('r2', 'Ben Builder');
+
+  beforeEach(() => {
+    signIn('lena', { leadingTeams: ['t1'] });
+    api['GET '] = { body: { total: 2, items: [MIA, BEN] } };
+  });
+
+  it('sees who asks, and since when they are on the team only when it is known', async () => {
+    render(<Page />);
+    const row = (await screen.findByRole('button', { name: 'Decline Mia Member' })).closest('li')!;
+    expect(row).toHaveTextContent('On the team since October 2026');
+    expect(row).toHaveTextContent('Approve only if you know Mia works with you.');
+    const other = screen.getByRole('button', { name: 'Decline Ben Builder' }).closest('li')!;
+    expect(other).not.toHaveTextContent('On the team since');
+  });
+
+  it.each([
+    ['approve', 'Make Team Admin: Mia Member', 'Mia Member is now a Team Admin and can edit Northfield.', 1],
+    ['decline', 'Decline Mia Member', 'Request declined. Mia Member can ask again later.', 0],
+  ])('can %s: the request goes, and the member list is read again when it changed', async (...row) => {
+    const [decision, button, text, refreshes] = row;
+    api['POST /r1/decision'] = { body: { ...MIA, status: decision === 'approve' ? 'APPROVED' : 'DECLINED' } };
+    render(<Page />);
+    await userEvent.click(await screen.findByRole('button', { name: button }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(text));
+    await settle();
+    const [, options] = customFetch.mock.calls.find(([, o]) => o.method === 'POST')!;
+    expect(JSON.parse(options.body)).toEqual({ decision });
+    expect(screen.queryByRole('button', { name: button })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Decline Ben Builder' })).toBeEnabled();
+    expect(refresh).toHaveBeenCalledTimes(refreshes);
+    const sent = capture.mock.calls.filter(([name]) => name.startsWith('team-admin-request'));
+    expect(sent).toHaveLength(1);
+    expect(sent[0][0]).toBe(`team-admin-request-${decision === 'approve' ? 'approved' : 'declined'}`);
+    expect(Object.keys(sent[0][1]).filter((key) => !key.startsWith('loggedInUser'))).toEqual(['teamUid']);
+  });
+
+  it.each([
+    ['the link', 'r1'],
+    ['the list', null],
+  ])('is told who answered a request from %s first', async (_from, linked) => {
+    api['GET /r1'] = { body: MIA };
+    api['POST /r1/decision'] = { status: 409, body: { reason: 'ALREADY_DECIDED' } };
+    render(<Page linked={linked} />);
+    const approve = await screen.findByRole('button', { name: 'Make Team Admin: Mia Member' });
+    api['GET /r1'] = { body: { ...MIA, status: 'DECLINED', decidedBy: { uid: 'omar', name: 'Omar Second' } } };
+    api['GET '] = { body: { total: 1, items: [BEN] } };
+    await userEvent.click(approve);
+
+    expect(await screen.findByText('Omar Second declined Mia Member’s request.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Make Team Admin: Mia Member' })).toBeNull();
+    expect(capture.mock.calls.some(([name]) => name.startsWith('team-admin-request'))).toBe(false);
+  });
+
+  it('no longer sees a request from the link after answering it', async () => {
+    api['GET '] = { body: { total: 1, items: [MIA] } };
+    api['GET /r1'] = { body: MIA };
+    api['POST /r1/decision'] = { body: { ...MIA, status: 'DECLINED' } };
+    render(<Page linked="r1" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Decline Mia Member' }));
+    await waitFor(() => expect(screen.queryByText('Edit access requests')).toBeNull());
+  });
+
+  it('keeps the request when the answer could not be saved', async () => {
+    api['POST /r1/decision'] = { status: 500 };
+    render(<Page />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Decline Mia Member' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('We couldn’t save your answer. Try again.'));
+    expect(screen.getByRole('button', { name: 'Decline Mia Member' })).toBeEnabled();
+  });
+
+  it('reads the requests again when the member list changes', async () => {
+    const { rerender } = render(<Page />);
+    await screen.findByRole('button', { name: 'Decline Mia Member' });
+    api['GET '] = { body: { total: 1, items: [BEN] } };
+    rerender(<Page members={[...MEMBERS]} />);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Decline Mia Member' })).toBeNull());
+  });
+
+  it('sees a new role in the list of all members without opening the page again', async () => {
+    const { rerender } = render(<Page />);
+    await settle();
+    const dialog = document.querySelector('dialog')!;
+    expect(within(dialog).getAllByText('Team Admin')).toHaveLength(1);
+    rerender(<Page members={MEMBERS.map((m) => (m.id === 'ben' ? member('ben', m.name, { teamAdmin: true }) : m))} />);
+    expect(within(dialog).getAllByText('Team Admin')).toHaveLength(2);
+  });
+});
+
+describe('the link from the email', () => {
+  it('goes to the open request', async () => {
+    signIn('lena', { leadingTeams: ['t1'] });
+    api['GET '] = { body: { total: 1, items: [request('r2', 'Ben Builder')] } };
+    api['GET /r2'] = { body: request('r2', 'Ben Builder') };
+    render(<Page linked="r2" />);
+    await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1));
+    const [target] = (Element.prototype.scrollIntoView as jest.Mock).mock.contexts;
+    expect(target).toHaveTextContent('Ben Builder');
+  });
+
+  it.each([
+    [
+      'was approved',
+      { body: request('r2', 'Ben Builder', { status: 'APPROVED', decidedBy: { uid: 'x', name: 'Omar' } }) },
+      'Omar approved Ben Builder’s request.',
+    ],
+    [
+      'was answered by the reader',
+      { body: request('r2', 'Ben Builder', { status: 'DECLINED', decidedBy: { uid: 'lena', name: 'Lena' } }) },
+      'You declined Ben Builder’s request.',
+    ],
+    [
+      'was answered by someone with no name',
+      { body: request('r2', null, { status: 'APPROVED' }) },
+      'This request was approved.',
+    ],
+    ['is closed', { body: request('r2', 'Ben Builder', { status: 'CLOSED' }) }, 'This request is no longer open.'],
+    ['is not for the reader', { status: 403 }, 'You can’t review requests of this team.'],
+    ['is not there', { status: 404 }, 'This request was not found.'],
+    ['could not be read', { status: 500 }, 'We couldn’t load this request. Reload the page to try again.'],
+  ])('says so when the request %s', async (_case, answer, text) => {
+    signIn('lena', { leadingTeams: ['t1'] });
+    api['GET /r2'] = answer;
+    render(<Page linked="r2" />);
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Make Team Admin/ })).toBeNull();
+  });
+});
+
+it('shows no requests to a Directory Admin while the team has a lead', async () => {
+  signIn('dora', {}, [{ code: 'directory.admin.full' }]);
+  client = new QueryClient({ defaultOptions: { queries: { retry: 2, retryDelay: 1 } } });
+  api['GET '] = { status: 403 };
+  render(<Page />);
+  await settle();
+  expect(calls()).toEqual(['GET ']);
+  expect(screen.queryByText('Edit access requests')).toBeNull();
+});
+
+it('does not ask for the requests as a Team Admin', async () => {
+  signIn('adam', { adminTeams: ['t1'] });
+  render(<Page />);
+  await settle();
+  expect(calls()).toEqual([]);
+});

@@ -71,6 +71,8 @@ const analytics = {
   onEventsPastUnfolded: jest.fn(),
   onEventsSideCardClicked: jest.fn(),
   onSubmitEventButtonClicked: jest.fn(),
+  onEventsSubmissionsMenuOpened: jest.fn(),
+  onEventsMySubmissionsClicked: jest.fn(),
   onGoToEventsButtonClicked: jest.fn(),
   onEventsEmbedLinkCopied: jest.fn(),
   onEventsEmbedCodeCopied: jest.fn(),
@@ -367,7 +369,7 @@ describe('header and List', () => {
       expect(lede(container).querySelector('svg')).toBeNull();
     });
 
-    it('is the same for a signed-in member, beside "My Submissions"', () => {
+    it('is the same for a signed-in member; My Submissions left the header (LAB-3823)', () => {
       const { container } = renderPage({
         ...signedIn('Berlin'),
         submitInApp: true,
@@ -375,8 +377,7 @@ describe('header and List', () => {
       });
       expect(lede(container)).toHaveTextContent(/^Meetups, conferences and workshops, run by 67 teams and 130 people$/);
       const header = container.querySelector('header') as HTMLElement;
-      expect(within(header).getByRole('link', { name: 'My Submissions' })).toHaveAttribute('href', '/events/mine');
-      expect(within(header).getAllByRole('link')).toHaveLength(3);
+      expect(within(header).getAllByRole('link')).toHaveLength(2);
     });
 
     it('never shows in the embed, which has no header', () => {
@@ -407,15 +408,47 @@ describe('header and List', () => {
     expect(analytics.onSubmitEventButtonClicked).toHaveBeenCalledTimes(1);
   });
 
-  it('opens the LabOS form in the same tab, with "My Submissions" in the header (LAB-3576)', () => {
-    const { container } = renderPage({ ...signedIn('Berlin'), submitHref: '/events/submit', submitInApp: true });
-    const header = container.querySelector('header') as HTMLElement;
-    expect(within(header).getByRole('link', { name: 'My Submissions' })).toHaveAttribute('href', '/events/mine');
-    const link = within(screen.getByTestId('events-sticky-controls')).getAllByRole('link', {
-      name: 'Submit an event',
-    })[0];
-    expect(link).toHaveAttribute('href', '/events/submit');
-    expect(link).not.toHaveAttribute('target');
+  describe('the Submissions menu, with events submitted in LabOS (LAB-3823)', () => {
+    const inLabOS = () => ({ ...signedIn('Berlin'), submitHref: '/events/submit', submitInApp: true });
+    const triggers = () => screen.getAllByRole('button', { name: 'Submissions' });
+
+    it('takes the place of "Submit an event" in the toolbar and the Filters bar; both items open in the same tab', () => {
+      renderPage(inLabOS());
+      // One for 1024px and up, one below it; CSS shows one.
+      expect(triggers().map((button) => !!button.closest('[data-events-toolbar]'))).toEqual([true, false]);
+      expect(triggers()[1].closest('[data-events-filterbar]')).not.toBeNull();
+      expect(screen.queryByRole('link', { name: 'Submit an event' })).toBeNull();
+
+      fireEvent.click(triggers()[1]);
+      expect(analytics.onEventsSubmissionsMenuOpened).toHaveBeenCalledTimes(1);
+      const items = screen.getAllByRole('menuitem');
+      expect(items.map((item) => [item.textContent, item.getAttribute('href')])).toEqual([
+        ['Submit an event', '/events/submit'],
+        ['My submissions', '/events/mine'],
+      ]);
+      items.forEach((item) => expect(item).not.toHaveAttribute('target'));
+    });
+
+    it.each([
+      ['Submit an event', 'onSubmitEventButtonClicked'],
+      ['My submissions', 'onEventsMySubmissionsClicked'],
+    ] as const)('"%s" records its press', (name, event) => {
+      renderPage(inLabOS());
+      fireEvent.click(triggers()[0]);
+      const item = screen.getByRole('menuitem', { name });
+      // jsdom does not navigate.
+      item.addEventListener('click', (e) => e.preventDefault());
+      fireEvent.click(item);
+      expect(analytics[event]).toHaveBeenCalledTimes(1);
+      const other =
+        event === 'onSubmitEventButtonClicked' ? 'onEventsMySubmissionsClicked' : 'onSubmitEventButtonClicked';
+      expect(analytics[other]).not.toHaveBeenCalled();
+    });
+
+    it('is not there for a signed-out visitor', () => {
+      renderPage({ submitHref: '/events/submit', submitInApp: true });
+      expect(screen.queryByRole('button', { name: 'Submissions' })).toBeNull();
+    });
   });
 
   it('reads a multi-day card in its own zone, with host, place and faces', () => {
@@ -1036,7 +1069,7 @@ describe('filters', () => {
         'Neurotech 0',
         'More filters',
       ]);
-      // More filters left the toolbar for this row; Share is by the title too (the toolbar's is for below 1024px).
+      // More filters left the toolbar for this row; Share is by the title too.
       const toolbar = document.querySelector('[data-events-toolbar]') as HTMLElement;
       expect(within(toolbar).queryByRole('button', { name: /More filters/ })).toBeNull();
       expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' })).toBeInTheDocument();
@@ -1105,28 +1138,18 @@ describe('filters', () => {
       expect(storeParams().toString()).toBe('view=schedule');
     });
 
-    describe('Share below 1024px, in the toolbar as before', () => {
-      const toolbarShare = () =>
-        within(document.querySelector('[data-events-toolbar]') as HTMLElement).getByRole('button', { name: 'Share' });
-
-      it('is one of two, the other by the title; the stylesheet shows one', () => {
-        renderPage();
-        expect(screen.getAllByRole('button', { name: 'Share' })).toHaveLength(2);
-        expect(toolbarShare().closest('.toolbarShare')).not.toBeNull();
-        expect(toolbarShare().closest('.headerShare')).toBeNull();
-      });
-
-      it('says what the link opens, and gets the focus back from the Embed dialog it opened', () => {
-        renderPage({}, '/events/all?mode=Hybrid');
-        fireEvent.click(toolbarShare());
-        expect(screen.getByText(/^Opens the/)).toHaveTextContent('Opens the List view, filtered to Hybrid.');
-        fireEvent.click(screen.getByRole('menuitem', { name: 'Embed on a website' }));
-        act(() => void jest.advanceTimersByTime(500));
-        expect(screen.getByRole('dialog', { name: 'Embed these events' })).toBeInTheDocument();
-        fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
-        act(() => void jest.advanceTimersByTime(500));
-        expect(toolbarShare()).toHaveFocus();
-      });
+    it('has one Share, by the title at every width (LAB-3823); it gets the focus back from the Embed dialog', () => {
+      renderPage({}, '/events/all?mode=Hybrid');
+      const share = screen.getByRole('button', { name: 'Share' });
+      expect(screen.getByRole('banner')).toContainElement(share);
+      fireEvent.click(share);
+      expect(screen.getByText(/^Opens the/)).toHaveTextContent('Opens the List view, filtered to Hybrid.');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Embed on a website' }));
+      act(() => void jest.advanceTimersByTime(500));
+      expect(screen.getByRole('dialog', { name: 'Embed these events' })).toBeInTheDocument();
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+      act(() => void jest.advanceTimersByTime(500));
+      expect(share).toHaveFocus();
     });
 
     describe('short of room', () => {
@@ -1182,23 +1205,6 @@ describe('filters', () => {
       renderPage({ result: { ok: false } as AllEventsPageProps['result'] });
       expect(screen.getByRole('heading', { level: 1, name: 'Events' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
-    });
-
-    it('signed out the header holds Share alone, hidden with its column below 1024px; My Submissions keeps it', () => {
-      const out = renderPage();
-      const actions = () =>
-        within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }).closest('.headerActions');
-      expect(
-        within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }).closest('.headerShare'),
-      ).not.toBeNull();
-      expect(actions()).toHaveClass('headerActionsWide');
-      out.unmount();
-      renderPage({ ...signedIn('Lisbon'), submitInApp: true });
-      expect(actions()).not.toHaveClass('headerActionsWide');
-      const mine = screen.getByRole('link', { name: 'My Submissions' });
-      expect(
-        mine.compareDocumentPosition(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' })),
-      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
   });
 
@@ -2294,8 +2300,6 @@ describe('the share tip', () => {
     fireEvent.click(within(screen.getByRole('group', { name: group })).getByRole('button', { name }));
   const neurotech = () => pill('Focus areas', /^Neurotech/);
   const share = () => within(screen.getByRole('banner')).getByRole('button', { name: 'Share' });
-  const toolbarShare = () =>
-    within(document.querySelector('[data-events-toolbar]') as HTMLElement).getByRole('button', { name: 'Share' });
   // Radix measures the tip's arrow with a ResizeObserver, which jsdom lacks.
   const hadResizeObserver = 'ResizeObserver' in global;
   beforeAll(() => {
@@ -2527,15 +2531,15 @@ describe('the share tip', () => {
     renderPage();
     neurotech();
     expect(gotIt()).toBeNull();
-    // Opening Share there, in the toolbar, writes no flag.
-    fireEvent.click(toolbarShare());
+    // Opening Share there writes no flag.
+    fireEvent.click(share());
     expect(mockShareTipDismiss).not.toHaveBeenCalled();
     fireEvent.keyDown(document.body, { key: 'Escape' });
     setWide(true);
     expect(gotIt()).toBeInTheDocument();
   });
 
-  it('arms on a first filter even where Share is display:none (below 1024px in the stylesheet)', () => {
+  it('arms on a first filter even where Share is display:none', () => {
     media.wide = false;
     renderPage();
     const button = share();

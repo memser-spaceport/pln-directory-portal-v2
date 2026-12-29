@@ -73,7 +73,7 @@ function LinkIcon() {
 }
 
 /**
- * "Share" (LAB-3540 section 0.2), by the page's title from 1024px (LAB-3750) and in the toolbar below it: one bordered
+ * "Share" (LAB-3540 section 0.2), by the page's title (LAB-3750), an icon alone on phones (LAB-3823): one bordered
  * control, as Filters, that opens "Share this view", a line on what the link opens ("Opens the List view, filtered to …"), "Copy link" and "Embed on a website". On Base
  * UI's Menu, as the Home news share menu (`NewsShareMenu`), with the jobs ReferMenu's popover look. A press outside or
  * Escape closes it. "Copy link" uses the shared copy hook: it reads "Link copied" for 2 s and keeps the menu open.
@@ -144,10 +144,12 @@ export function ShareMenu({
               <Menu.Trigger
                 ref={triggerRef}
                 className={clsx(page.filtersBtn, s.trigger, triggerClassName)}
+                // On phones All Events hides the word.
+                aria-label="Share"
                 aria-describedby={tipOpen ? tipId : undefined}
               >
                 <ShareIcon width={16} height={16} aria-hidden />
-                Share
+                <span className={page.shareLabel}>Share</span>
               </Menu.Trigger>
             </span>
           </TooltipPrimitive.Trigger>

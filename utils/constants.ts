@@ -947,6 +947,9 @@ export const ALL_EVENTS_ANALYTICS = {
   // LAB-3394: setting the location from Near you.
   ON_EVENTS_LOCATION_DIALOG_OPENED: 'events-location-dialog-opened',
   ON_EVENTS_LOCATION_SAVED: 'events-location-saved',
+  // LAB-3823: the Submissions menu in the sticky bars, and "My submissions" in it.
+  ON_EVENTS_SUBMISSIONS_MENU_OPENED: 'events-submissions-menu-opened',
+  ON_EVENTS_MY_SUBMISSIONS_CLICKED: 'events-my-submissions-clicked',
   // LAB-3576: the recent past unfolded above Today, and the side column's cards.
   ON_EVENTS_PAST_UNFOLDED: 'events-past-unfolded',
   ON_EVENTS_SIDE_CARD_CLICKED: 'events-side-card-clicked',

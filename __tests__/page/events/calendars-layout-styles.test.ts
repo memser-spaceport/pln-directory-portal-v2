@@ -34,6 +34,13 @@ it('the empty state’s text is balanced, so no word is left alone', () => {
   expect(compile('CalendarsPage/CalendarsPage.module.scss')).toMatch(/\.emptyText \{[^}]*text-wrap: balance;/);
 });
 
+it('the empty state is low: its text takes the width of the block, with 24px around (LAB-3807)', () => {
+  const css = compile('CalendarsPage/CalendarsPage.module.scss');
+  expect(css).toMatch(/\.empty \{[^}]*gap: 4px; padding: var\(--spacing-xl, 24px\);/);
+  expect(css).toMatch(/\.emptyIcon \{[^}]*height: 40px;/);
+  expect(css).not.toMatch(/\.emptyText \{[^}]*max-width/);
+});
+
 /** The declarations of the rule with exactly this selector, e.g. `.border.neutral`, as "prop: value" strings. */
 const decls = (css: string, selector: string) => {
   const at = css.indexOf(` ${selector} {`) >= 0 ? css.indexOf(` ${selector} {`) : css.indexOf(`${selector} {`);

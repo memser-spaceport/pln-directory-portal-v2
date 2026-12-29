@@ -1,0 +1,178 @@
+@use 'styles/media';
+
+.root {
+  min-height: 100dvh;
+  background: var(--background-neutral-subtle, #f1f5f9);
+}
+
+/* Review band: same look as the other entries' bars (lab-2948, gantry-impact-rating). Not design. */
+.protoBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 12px 16px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+  background: var(--transparent-dark-4, rgba(14, 15, 17, 0.04));
+}
+
+.protoTag {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: var(--foreground-brand-primary, #1b4dff);
+  background: var(--background-brand-subtle, rgba(27, 77, 255, 0.08));
+}
+
+.protoGroup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--background-base-white, #fff);
+}
+
+.protoOption {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.protoOptionActive {
+  background: var(--background-brand-soft-surface, #f2f5ff);
+  color: var(--foreground-brand-primary, #1b4dff);
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* Request row: the production member card, on its own fill (MemberCardBase .root). */
+.requestRow {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: var(--background-neutral-subtle, #f8fafc);
+}
+
+.requestActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.requestResult {
+  margin: 0;
+  padding: 12px 0;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Edit Team Member: the Team Admin switch's label with its one-line explanation. */
+.toggleText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.toggleHint {
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* Keeps the switch at its full 28px when the line beside it wraps on phones. */
+.toggleSlot {
+  flex-shrink: 0;
+}
+
+/* The modal a member without edit rights gets from any Edit: Submit a Deal's shell, narrower. */
+.accessModal.accessModal {
+  width: 440px;
+  margin: 0 auto;
+}
+
+.accessBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 16px;
+  overflow-y: auto;
+}
+
+.accessLabel {
+  margin: 0 0 8px;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.accessText {
+  margin: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.editors {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.editor {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.editorPhoto {
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.editorName {
+  flex: 1;
+  min-width: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.accessFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px;
+  border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+
+  @include media.mobile-only {
+    > * {
+      flex: 1;
+    }
+  }
+}

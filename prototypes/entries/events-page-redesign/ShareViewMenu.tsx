@@ -83,13 +83,14 @@ export function ShareViewMenu({
               className={page.filtersBtn}
               aria-haspopup="menu"
               aria-expanded={open}
+              aria-label="Share"
               onClick={() => {
                 setOpen((v) => !v);
                 dismissHint();
               }}
             >
               <ShareIcon width={16} height={16} />
-              Share
+              <span className={page.shareLabel}>Share</span>
             </button>
           </TooltipPrimitive.Trigger>
           <TooltipPrimitive.Portal>

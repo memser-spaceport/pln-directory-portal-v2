@@ -26,8 +26,12 @@
   flex-wrap: wrap;
 
   @include media.mobile-only {
+    /* Two even rows (2026-12-29; they wrapped raggedly): how it's shown and Today, then the month and
+       its steppers. The week's range, when there is one, closes the bar. */
+    display: grid;
+    grid-template-columns: 1fr auto auto;
     padding: 12px;
-    gap: 8px;
+    gap: 8px 4px;
   }
 }
 
@@ -40,6 +44,10 @@
   padding: 4px;
   border-radius: 8px;
   background: var(--background-neutral-subtle, #f1f5f9);
+
+  @include media.mobile-only {
+    justify-self: start;
+  }
 }
 
 .mode {
@@ -76,8 +84,8 @@
   color: var(--foreground-neutral-primary, #0a0c11);
 
   @include media.mobile-only {
-    order: 3;
-    width: 100%;
+    grid-column: 1 / -1;
+    grid-row: 3;
   }
 }
 
@@ -86,6 +94,10 @@
   align-items: center;
   gap: 4px;
   margin-left: auto;
+
+  @include media.mobile-only {
+    display: contents;
+  }
 }
 
 .iconBtn {
@@ -110,9 +122,15 @@
 
 // The trigger is the toolbar's year pill (SortDropdown .trigger + page .yearPicker); this only
 // keeps its label from wrapping on phones.
-.monthTrigger {
+.monthTrigger.monthTrigger.monthTrigger {
   min-width: 0;
+  margin-bottom: 0; // the year pill's 8px is for the tabs' hairline; here it sat the pill above Today
   white-space: nowrap;
+
+  @include media.mobile-only {
+    grid-row: 2;
+    justify-self: start;
+  }
 }
 
 // Today beside it: the DS Button (size s is 38px) brought to the bar's 32px pill height and
@@ -121,6 +139,12 @@
   height: 32px;
   padding: 0 12px;
   border-color: var(--border-neutral-muted, rgba(27, 56, 96, 0.24));
+
+  @include media.mobile-only {
+    grid-column: 2 / -1;
+    grid-row: 1;
+    justify-self: end;
+  }
 }
 
 .monthPositioner {

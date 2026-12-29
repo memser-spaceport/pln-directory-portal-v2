@@ -65,6 +65,10 @@ const PAST: PastItem[] = [
   })).sort((a, b) => monthKey(b.date) - monthKey(a.date)),
 ];
 
+/** Everything the section lists, for a tab that names it with a count. */
+export const TEAM_EVENTS_COUNT =
+  TEAM_UPCOMING.filter((t) => GOING_EVENTS.some((e) => e.uid === t.eventUid)).length + PAST.length;
+
 /**
  * The team profile's Events section, copied from the member profile's stacked
  * layout and adapted:
@@ -80,12 +84,12 @@ const PAST: PastItem[] = [
  * - Past is production's Contributions (this page's old tile grid and +N
  *   modal) as the member profile's past cards, with Demo Day leading, highlighted.
  */
-export function TeamEventsSection({ teamName }: { teamName: string }) {
+export function TeamEventsSection({ teamName, showAll = false }: { teamName: string; showAll?: boolean }) {
   const readerGoing = useGoing('visitor');
   const [target, setTarget] = useState<GatheringTarget | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [allUpcoming, setAllUpcoming] = useState(false);
-  const [allPast, setAllPast] = useState(false);
+  const [allUpcoming, setAllUpcoming] = useState(showAll);
+  const [allPast, setAllPast] = useState(showAll);
 
   const upcoming = TEAM_UPCOMING.map((t) => ({ ...t, event: GOING_EVENTS.find((e) => e.uid === t.eventUid)! }))
     .filter((t) => t.event)

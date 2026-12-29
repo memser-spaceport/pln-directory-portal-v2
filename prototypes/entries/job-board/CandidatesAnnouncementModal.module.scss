@@ -15,18 +15,31 @@
   }
 }
 
-// Sits on the picture band, so it takes a white disc instead of the grey one.
+// Sits inside the inset band's top corner, so it takes a white disc instead
+// of the grey one. The band's 32px top padding keeps it clear of the first row.
 .close.close {
   z-index: 1;
+  top: 28px;
+  right: 28px;
   background: var(--background-neutral-primary, #fff);
+
+  @include media.mobile-only {
+    top: 24px;
+    right: 24px;
+  }
 }
 
 /* A peek at the pool: three rows on the brand tint, the last cut off by a
-   fade, so it reads as "and more" without a number in the picture. */
+   fade, so it reads as "and more" without a number in the picture.
+   2026-12-23: matches the C1b launch email (Figma 13635:976): an inset,
+   rounded band 284px tall, each row with its ✦ line. The email's 40px side
+   padding drops to 24px here, because the modal is 480px, not 640px. */
 .preview {
   position: relative;
-  height: 196px;
-  padding: 24px 40px 0;
+  height: 284px;
+  margin: 24px 24px 0;
+  padding: 32px 24px 0;
+  border-radius: 12px;
   background: var(--background-brand-soft-surface, #f2f5ff);
   overflow: hidden;
 
@@ -39,7 +52,8 @@
   }
 
   @include media.mobile-only {
-    padding: 20px 20px 0;
+    margin: 20px 20px 0;
+    padding: 32px 16px 0;
   }
 }
 
@@ -54,7 +68,7 @@
 
 .row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   padding: 10px 12px;
   background: var(--background-neutral-primary, #fff);
@@ -94,6 +108,22 @@
   text-overflow: ellipsis;
 }
 
+// The ✦ line under the role, as in the email: 12/18 secondary, brand spark.
+.line {
+  display: flex;
+  gap: 6px;
+  padding-top: 4px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.spark {
+  flex-shrink: 0;
+  font-weight: 600;
+  color: var(--foreground-brand-primary, #1b4dff);
+}
+
 .cv {
   flex-shrink: 0;
 }
@@ -112,6 +142,38 @@
 
 .badge {
   margin-bottom: 4px;
+}
+
+.strong {
+  font-weight: 600;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+/* 8px between every line, bullets included, so the last sentence doesn't read
+   as part of the second bullet. */
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 0 20px;
+  list-style: disc;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 14px;
+  line-height: 22px;
+  letter-spacing: -0.2px;
+
+  li::marker {
+    color: var(--foreground-brand-primary, #1b4dff);
+  }
+}
+
+.note {
+  margin: 0;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
 }
 
 .actions.actions {

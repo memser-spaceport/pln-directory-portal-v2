@@ -63,7 +63,6 @@ export const MOCK_MEMBER = {
   role: 'Co-founder & CEO',
   locationLabel: 'Lisbon, Portugal',
   openToWork: true,
-  teamLead: true,
   email: 'maya@latticecompute.xyz',
   linkedinHandle: 'maya-okonkwo',
   githubHandle: 'mayaokonkwo',

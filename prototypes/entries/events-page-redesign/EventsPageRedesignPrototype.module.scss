@@ -105,7 +105,12 @@
   align-items: last baseline;
   justify-content: space-between;
   gap: 16px;
-  flex-wrap: wrap;
+}
+
+/* The lede wraps before the actions drop under it (tablet, once Share joined them). */
+.headerText {
+  flex: 1;
+  min-width: 0;
 }
 
 .title {
@@ -164,9 +169,10 @@
 
 .headerActions {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 16px;
-  /* Holds only My Submissions now (2026-12-08), at every width: Submit is in the sticky bars. */
+  /* Holds only Share (2026-12-29): submissions are in the sticky bars. */
 }
 
 /* Submit at the toolbar's height (the Filters button is 32px). */
@@ -202,8 +208,7 @@
     grid-row: 2;
   }
 
-  /* My Submissions alone again (2026-12-11, the contributors link moved into the lede): back
-     beside the title. */
+  /* Beside the title. */
   .headerActions {
     grid-column: 2;
     grid-row: 1;
@@ -889,6 +894,60 @@
   line-height: 20px;
 }
 
+/* A view's glyph before its name, in the phone bar's view pill and its menu. */
+.mobileViewLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Phones (2026-12-29): one 32px height for the pills, Filters, the view and Submissions. */
+@include media.mobile-only {
+  .mobileSubmit.mobileSubmit,
+  .mobileBar > div button,
+  .focusPill.focusPill {
+    height: 32px;
+  }
+
+  .mobileBar > div button {
+    padding-inline: 10px;
+  }
+}
+
+/* The Submissions menu (SubmissionsMenu.tsx). */
+.submissionsPlus {
+  display: none;
+}
+
+.submissionsChevron {
+  flex: none;
+}
+
+.submissionsPopover {
+  min-width: 190px;
+
+  a {
+    text-decoration: none;
+  }
+}
+
+/* Phones where "Filters (2)" and "Schedule" leave no room for the word: a plus and the chevron. */
+@media (max-width: 429px) {
+  .submissionsLabel {
+    display: none;
+  }
+
+  .submissionsPlus {
+    display: block;
+  }
+
+  .mobileSubmit.mobileSubmit {
+    min-width: 0;
+    gap: 2px;
+    padding: 0 8px;
+  }
+}
+
 /* The view switch's "⋯" segment (Map under More, a review option): a square tab. */
 .moreViewsBtn.moreViewsBtn {
   width: 28px;
@@ -913,6 +972,14 @@
   max-width: 250px;
   overflow: visible;
   z-index: 30;
+}
+
+/* Desktop only: below 1024px the header has usually scrolled away when a filter is applied, so the
+   callout would open off its button or over the list (2026-12-29). */
+@media (max-width: 1023px) {
+  .shareTip.shareTip {
+    display: none;
+  }
 }
 
 .shareTipText {
@@ -1237,12 +1304,20 @@
   }
 }
 
-// Share by the title (calm bar), desktop only like the toolbar it left.
+// Share by the title (calm bar). Phones: a 32px icon beside the title (2026-12-29).
 .headerShare {
   display: contents;
 
-  @media (max-width: 1023px) {
-    display: none;
+  @include media.mobile-only {
+    .filtersBtn {
+      justify-content: center;
+      width: 32px;
+      padding: 0;
+    }
+
+    .shareLabel {
+      display: none;
+    }
   }
 }
 
@@ -1330,6 +1405,64 @@
   gap: 8px;
   flex-wrap: wrap;
   margin-top: 16px;
+}
+
+/* Below 1024px the sticky block carries this row instead (.phoneApplied). */
+.chips {
+  @media (max-width: 1023px) {
+    display: none;
+  }
+}
+
+/* The result count, held at the left, then the chips on one line that scrolls sideways under the
+   page's edge. Last in the sticky block, so it stays with the Filters bar when the pills slide away. */
+.phoneApplied {
+  display: none;
+
+  @media (max-width: 1023px) {
+    display: flex;
+    order: 3;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+  }
+}
+
+.phoneCount {
+  flex: none;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.phoneChips {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  > * {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  > .clear,
+  > .saveCalendar {
+    margin-left: 4px;
+  }
+
+  @include media.mobile-only {
+    margin-right: -16px;
+    padding-right: 16px;
+  }
 }
 
 /* With the rail open on desktop, the rail itself shows what is applied. */
@@ -1679,7 +1812,7 @@
 
 /* Near you above the list where the side column is hidden (under 1200px). */
 .sideInline {
-  margin: -12px 0 16px; // cancels SidePlaces' own 12px top margin (it sits under the calendar there)
+  margin: 0 0 16px;
 
   @include media.desktop {
     display: none;
@@ -1965,9 +2098,24 @@
     outline-offset: 2px;
   }
 
+  // Phones (2026-12-29): more air at the edge, less between the lines, so more events fit a screen.
   @include media.mobile-only {
-    padding: 12px;
+    padding: 16px;
     gap: 12px;
+
+    .cardBody {
+      gap: 4px;
+    }
+
+    .cardTitle {
+      margin-bottom: 2px;
+      font-size: 16px;
+      line-height: 22px;
+    }
+
+    .cardTags {
+      margin: 2px 0 4px;
+    }
   }
 }
 
@@ -2171,6 +2319,7 @@
   .mobileSubmit.mobileSubmit,
   .textLink,
   .todayHide,
+  .headerShare .filtersBtn,
   .mobileBar button {
     position: relative;
 
@@ -2227,9 +2376,23 @@
     margin-top: -32px; // covers the page's top padding, so the white starts under the nav
     padding-top: 32px;
     padding-bottom: 28px; // the gap that was the sticky block's top margin
-    background: var(--head-ground);
-    box-shadow: 0 0 0 100vmax var(--head-ground);
-    clip-path: inset(0 -100vmax);
+    /* A full-width layer behind, not a clipped box-shadow: the clip cut off the Share menu, which opens
+       below the header (2026-12-29). */
+    position: relative;
+    isolation: isolate;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 -100vmax;
+      z-index: -1;
+      background: var(--head-ground);
+    }
+
+    // The open Share menu passes over the sticky block (z 5).
+    &:has([aria-expanded='true']) {
+      z-index: 6;
+    }
 
     @include media.mobile-only {
       margin-top: -20px;
@@ -2244,6 +2407,12 @@
     padding-bottom: 16px;
     background: var(--head-ground);
     box-shadow: none;
+
+    // The Filters bar ends the block here and has its own 8px, so the stuck bar is even top and bottom.
+    @media (max-width: 1023px) {
+      margin-bottom: 16px;
+      padding-bottom: 1px; // the band's hairline, which the bar's own ground covered
+    }
 
     // The full-width white, behind the block's content (the block is its own stacking context).
     &::before {

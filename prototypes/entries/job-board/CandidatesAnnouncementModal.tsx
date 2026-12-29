@@ -18,6 +18,17 @@ import s from './CandidatesAnnouncementModal.module.scss';
 const PREVIEW = CANDIDATE_POOL.slice(0, 3);
 
 /**
+ * One ✦ line per row, word for word from the C1b launch email (Figma
+ * "Email templates", node 13635:976), so the modal and the email show the same
+ * picture. Shorter than the board's `AiBrief`, because the band shows three rows.
+ */
+const PREVIEW_LINES: Record<string, string> = {
+  'pool-lena-hoffmann': 'Go payments backends at N26; built a libp2p peer-sync side project.',
+  'pool-arjun-mehta': '14 public audits, two critical bridge bugs; shipped a gas fix to FEVM.',
+  'pool-maria-gonzalez': 'Ran Typeform’s 180-component design system; researches developer users.',
+};
+
+/**
  * **One-time announcement of the Candidates page** (2026-12-18), shown on the
  * board to a lead of a portfolio team, the people who can open the pool. It
  * goes with the launch email and says the same thing.
@@ -41,13 +52,7 @@ export function CandidatesAnnouncementModal({
   onBrowse: () => void;
 }) {
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      lockScroll
-      inertBackground
-      ariaLabelledBy="candidates-announcement-title"
-    >
+    <Modal isOpen={isOpen} onClose={onClose} lockScroll inertBackground ariaLabelledBy="candidates-announcement-title">
       <div className={clsx(rc.modal, s.card)}>
         <button type="button" className={clsx(rc.closeButton, s.close)} onClick={onClose} aria-label="Close">
           <CloseIcon />
@@ -63,6 +68,12 @@ export function CandidatesAnnouncementModal({
                   <span className={s.meta}>
                     {c.title} · {c.location}
                   </span>
+                  {PREVIEW_LINES[c.id] && (
+                    <span className={s.line}>
+                      <span className={s.spark}>✦</span>
+                      <span>{PREVIEW_LINES[c.id]}</span>
+                    </span>
+                  )}
                 </span>
                 {c.cv && <Badge className={s.cv}>CV</Badge>}
               </li>
@@ -77,11 +88,16 @@ export function CandidatesAnnouncementModal({
           <h2 id="candidates-announcement-title" className={rc.title}>
             Find candidates for your roles
           </h2>
+          {/* The two-bullet version picked at the 2026-12-28 standup. */}
           <p className={rc.desc}>
-            The Job Board has a new Candidates page. It lists people from outside the network who are looking
-            for work and open to hearing from portfolio teams. You can filter by your open roles, read their CVs and
-            reach out with one message.
+            Meet the <strong className={s.strong}>Candidates page</strong>.
           </p>
+          <ul className={s.points}>
+            <li>The page shows job seekers from outside the PL network.</li>
+            <li>Each person created a job profile and is open to messages from network teams.</li>
+          </ul>
+          <p className={rc.desc}>Filter by role, read CVs, and send a short message.</p>
+          <p className={s.note}>Only founders, team admins and recruiters can open this page.</p>
         </div>
 
         <div className={clsx(rc.actions, s.actions)}>

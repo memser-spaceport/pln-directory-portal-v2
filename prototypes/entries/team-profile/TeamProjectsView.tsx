@@ -19,6 +19,8 @@ import s from '@/components/page/team-details/TeamProjects/components/TeamProjec
 interface Props {
   team: ITeam;
   projects: IFormatedTeamProject[];
+  /** Full height: production caps the list at 300px and scrolls it, which cuts the last card mid-row. */
+  showAll?: boolean;
 }
 
 /**
@@ -27,7 +29,7 @@ interface Props {
  * "Show All" Modal. Stripped down to the read view fed mock projects, importing
  * the clean `TeamProjectCard` leaf and production scss. Edit access hardcoded false.
  */
-export function TeamProjectsView({ team, projects }: Props) {
+export function TeamProjectsView({ team, projects, showAll = false }: Props) {
   const projectsNum = projects?.length ?? 0;
   const noProjects = isEmpty(projects);
 
@@ -40,7 +42,7 @@ export function TeamProjectsView({ team, projects }: Props) {
           Add projects associated with this team.
         </DetailsSectionGreyContentContainer>
       ) : (
-        <div className={s.projects}>
+        <div className={s.projects} style={showAll ? { maxHeight: 'none' } : undefined}>
           {projects.map((project, index) => (
             <TeamProjectCard
               key={`${project.uid} + ${index}`}

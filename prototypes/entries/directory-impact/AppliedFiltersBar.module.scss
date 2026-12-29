@@ -1,0 +1,152 @@
+@use 'styles/media';
+
+.sentinel {
+  height: 1px;
+  margin-bottom: -1px;
+}
+
+/* The page's own grey (the members shell's #f1f5f9), so cards pass under it.
+   It reaches past the column's padding to cover the cards' edges and shadows. */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: 0 -8px 8px;
+  padding: 8px;
+  background: #f1f5f9;
+
+  @include media.breakpoint-1024 {
+    margin: 0 -40px 8px;
+    padding: 8px 40px;
+  }
+}
+
+.stuck {
+  box-shadow: 0 1px 0 var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  @include media.tablet-portrait {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 16px;
+  }
+}
+
+/* The list's heading, at the rank of "All teams 22" (.tierTitle). */
+.count {
+  flex-shrink: 0;
+  margin: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chips {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+}
+
+.chipsOpen {
+  flex-wrap: wrap;
+}
+
+.chip.chip {
+  min-width: 0;
+  max-width: 240px;
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+}
+
+.chipLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.more.more {
+  flex-shrink: 0;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+
+.clear.clear {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* No chips beside it: on the count's line on every screen. */
+.inner:has(> .clearAlone) {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Phones: the chips that join once the pills are gone add a second line. The
+   bar covers the cards with it instead of pushing them down. */
+.grown {
+  margin-bottom: -28px;
+
+  @include media.tablet-portrait {
+    margin-bottom: 8px;
+  }
+}
+
+.ruler {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+
+  > * {
+    flex-shrink: 0;
+  }
+}
+
+/* A pill and nothing else: no height at rest; drops in over the list once the
+   summary has scrolled away. */
+.quiet {
+  height: 0;
+  margin-bottom: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  box-shadow: none;
+  background: none;
+
+  .inner {
+    display: none;
+  }
+
+  &.stuck .inner {
+    display: flex;
+    margin: 0 -8px;
+    padding: 8px;
+    background: #f1f5f9;
+    box-shadow: 0 1px 0 var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+
+    @include media.breakpoint-1024 {
+      margin: 0 -40px;
+      padding: 8px 40px;
+    }
+  }
+}

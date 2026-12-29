@@ -155,8 +155,22 @@ export function memberAiSearchUrl(question?: string, hasOfficeHours = true): str
   return `/prototypes/ai-search-page?${params.toString()}`;
 }
 
-export default function MemberProfilePrototype() {
-  return <MemberProfilePage askAi="header" suggestions={<SuggestedRail kind="member" items={SUGGESTED_MEMBERS} />} />;
+/** `hideReviewBand` and `isOwner` are for a host with its own switches (profile-simplified). */
+export default function MemberProfilePrototype({
+  hideReviewBand = false,
+  isOwner = false,
+}: {
+  hideReviewBand?: boolean;
+  isOwner?: boolean;
+} = {}) {
+  return (
+    <MemberProfilePage
+      askAi="header"
+      hideReviewBand={hideReviewBand}
+      isOwner={isOwner}
+      suggestions={<SuggestedRail kind="member" items={SUGGESTED_MEMBERS} />}
+    />
+  );
 }
 
 /**
@@ -179,6 +193,7 @@ export function MemberProfilePage({
   follow = false,
   aiOpens = 'view',
   reviewBand,
+  hideReviewBand = false,
   isOwner = false,
   eventsSection,
   eventsHigh = false,
@@ -194,6 +209,8 @@ export function MemberProfilePage({
   aiOpens?: AskAiOpens;
   /** Replaces this page's review band, and drops the PL-internal rail cards it reviews. */
   reviewBand?: ReactNode;
+  /** Draws no review band and leaves the page itself as it is by default. */
+  hideReviewBand?: boolean;
   /** The member's own profile: Edit instead of the visitor's actions. */
   isOwner?: boolean;
   /** Events card (`member-events-going`). Production's slot is after Contributions. */
@@ -331,7 +348,7 @@ export function MemberProfilePage({
     <div className={s.pageBackdrop}>
       {reviewBand !== undefined ? (
         reviewBand
-      ) : (
+      ) : hideReviewBand ? null : (
         <div className={s.demoSwitch}>
           {/* Review band trimmed 2026-11-25: office hours (with a booking link,
             or without one and Request time instead), the intro beside office
@@ -666,7 +683,6 @@ export function ProfileHeaderCard({
   const roles = [
     'Founder',
     ...(MOCK_MEMBER.openToWork ? ['Open to Collaborate'] : []),
-    ...(MOCK_MEMBER.teamLead ? ['Team lead'] : []),
   ];
   const tagsFit = useTagsThatFit(roles.length + MOCK_MEMBER.skills.length);
   const shownRoles = underBadges ? roles.slice(0, tagsFit.shown) : roles;
@@ -1269,7 +1285,9 @@ export function MeetCard({
             timeRequested ? (
               <>We emailed {first} your request. They&apos;ll reply to you directly.</>
             ) : (
-              <>{first} hasn&apos;t set up office hours yet. Ask for a time, and we&apos;ll email {first} your note.</>
+              <>
+                {first} hasn&apos;t set up office hours yet. Ask for a time, and we&apos;ll email {first} your note.
+              </>
             )
           }
           press={

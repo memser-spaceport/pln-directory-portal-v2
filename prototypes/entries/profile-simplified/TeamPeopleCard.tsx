@@ -39,6 +39,8 @@ export function TeamPeopleCard({
   footer,
   intro,
   size,
+  title = 'Members',
+  action,
 }: {
   teamId: string;
   teamName: string;
@@ -51,10 +53,14 @@ export function TeamPeopleCard({
   /** Left out when the intro lives in the rail's Get in touch card. */
   intro?: { requested: boolean; onRequest: () => void };
   size: 'xs' | 's';
+  /** Before the count, when the card holds only some of the team. */
+  title?: string;
+  /** The header's action slot (Add New, for someone on the team). */
+  action?: React.ReactNode;
 }) {
   return (
     <DetailsSection>
-      <DetailsSectionHeader title={`Members (${total})`} />
+      <DetailsSectionHeader title={`${title} (${total})`}>{action}</DetailsSectionHeader>
       <div className={list.membersList}>
         {members.map((member, index) => {
           const hasOh = officeHours.has(member.name);

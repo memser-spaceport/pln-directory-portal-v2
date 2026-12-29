@@ -79,7 +79,6 @@ export interface RoleCandidate {
 export interface CandidateMemberRecord {
   bio?: string;
   openToWork?: boolean;
-  teamLead?: boolean;
   linkedinHandle?: string;
   githubHandle?: string;
   twitter?: string;
@@ -183,7 +182,6 @@ export const MOCK_CANDIDATES: Record<string, RoleCandidate[]> = {
       ],
       profile: {
         bio: '<p>Staff engineer on distributed storage. I wrote the Textile side of the Saturn integration and ran on-call for a 400-node network, so I care as much about operating systems as building them.</p>',
-        teamLead: true,
         linkedinHandle: 'linasuarez',
         githubHandle: 'lsuarez',
         blueskyHandle: 'lina.bsky.social',

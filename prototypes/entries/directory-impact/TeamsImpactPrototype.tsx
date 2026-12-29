@@ -3,7 +3,8 @@
 import { placeholderLogo } from '../teams/placeholderLogo';
 import { DirectoryPage } from './DirectoryPage';
 import { ImpactTeamCard } from './ImpactTeamCard';
-import { TeamsFilters, useTeamsFilterMatch } from './DirectoryFilters';
+import { TeamNewsRow } from './TeamNewsRow';
+import { QUICK_AREAS, TeamsFilters, useTeamsFilterMatch } from './DirectoryFilters';
 import {
   IMPACT_MEMBERS,
   IMPACT_TEAMS,
@@ -42,14 +43,19 @@ export default function TeamsImpactPrototype() {
         name: x.name ?? '',
         // Focus area first (user ask, 2026-12-09), as plain text: its events-page
         // colour dot came out the same day — not a design-system colour.
-        sub: `${x.focusArea} · ${x.members} members`,
+        sub: [x.focusArea, `${x.members} members`].filter(Boolean).join(' · '),
         square: true,
       })}
       tierOf={teamTier}
       tierTitle={{ portfolio: 'Portfolio teams', other: 'Other teams' }}
       collections={TEAM_COLLECTIONS}
       inCollection={teamInCollection}
-      filters={(scope) => <TeamsFilters scope={scope} />}
+      // Startups are the longest collection, so they read by focus area (standup 2026-12-21),
+      // in the quick filter's order.
+      groupsFor={(pick) =>
+        pick === 'startups' ? { titles: QUICK_AREAS, of: (x) => x.focusArea, filter: 'focusAreas' } : null
+      }
+      filters={(scope, onClose) => <TeamsFilters scope={scope} onClose={onClose} />}
       useFilterMatch={useTeamsFilterMatch}
       scenarios={[
         { key: 'seed', label: 'A seed fund', search: 'seed', collection: 'funds' },
@@ -99,6 +105,7 @@ export default function TeamsImpactPrototype() {
       href="/prototypes/team-profile"
       reason={teamReason}
       mark={teamMark}
+      renderNews={(rows) => <TeamNewsRow teams={rows} teamHref="/prototypes/team-profile" />}
       renderCard={(x, line) => <ImpactTeamCard team={x} line={line} />}
     />
   );

@@ -2,15 +2,18 @@
 
 import clsx from 'clsx';
 import Link from 'next/link';
-import { LockIcon } from '@/components/icons';
+import { useId, useState, type ReactNode } from 'react';
+import { buttonClassName } from '@/components/common/Button';
+import { ChevronDownIcon, LockIcon } from '@/components/icons';
 
 import { DETAILS } from '../event-drawer-redesign/mocks';
 import { venueOf } from '../event-drawer-redesign/format';
+import { FollowButton } from '../follow-shared/FollowButton';
 import local from '../home-refactor/HomeRefactorPrototype.module.scss';
 import { day, month } from '../member-events-going/EventRow';
 
 import { hasRealLogo, hostLogo } from './hostLogos';
-import { FOCUS_COLORS, type CalEvent } from './mocks';
+import { at, FOCUS_COLORS, type CalEvent } from './mocks';
 import s from './SidePlaces.module.scss';
 
 /**
@@ -33,7 +36,20 @@ import s from './SidePlaces.module.scss';
  *
  * 2026-12-14: Browse beside the heading opens Focus areas & cities (BrowseFollows.tsx), the list of
  * everything you can follow. The card now shows with nothing followed too, so the door is always there.
+ *
+ * 2026-12-29, phones and tablets (`collapsible`): above the list these cards pushed the first event a
+ * screen down. There they are one short card: a tile each, side by side, saying what is in it (your next
+ * date, how many calendars, what's nearby); a tap opens it underneath, one at a time. First built as three
+ * stacked rows of label and count; redone the same day after Mobbin (Qantas's label-over-value card,
+ * Meetup's and Timeleft's next event). The subscribe toast's Show opens Calendars.
+ *
+ * 2026-12-29, "allow subscribing only from calendars rail": the list's focus-area and city headers lost
+ * their Subscribe. The empty state lists the focus areas instead, each with Subscribe ("should we show
+ * them only on empty state?"); with the first calendar they go, the card is your list, and Browse calendars, its main button, finds more.
+ * Create moved up beside the heading (same day).
  */
+type SectionId = 'going' | 'calendars' | 'near';
+
 export interface FollowItem {
   /** A followed view: the focus areas and cities picked together (one of either is the smallest). */
   focus: string[];
@@ -48,6 +64,13 @@ export interface FollowItem {
   href?: string;
   /** One of your calendars that only you can see. */
   locked?: boolean;
+}
+
+/** A focus area's calendar you haven't subscribed to. */
+export interface SuggestedCalendar {
+  area: string;
+  count: number;
+  href: string;
 }
 
 /** A team in Who hosts: how many of the events in view it hosts. */
@@ -65,15 +88,17 @@ export function SidePlaces({
   onOpen,
   onPickCity,
   following,
+  suggested,
+  onSubscribe,
   activeFollow,
   onPickFollow,
-  justAdded = null,
-  incoming = null,
+  calendarsShown = 0,
   browseHref,
   onCreate,
   hosts,
   onPickHost,
   contributorsHref,
+  collapsible = false,
 }: {
   memberCity: string | null;
   /** The next events in the member's city; null when Near you doesn't apply. */
@@ -86,13 +111,14 @@ export function SidePlaces({
   onOpen: (uid: string, from: CalEvent[]) => void;
   onPickCity: (city: string) => void;
   following: FollowItem[];
+  /** The empty state's focus areas; none once you have calendars. */
+  suggested: SuggestedCalendar[];
+  onSubscribe: (area: string) => void;
   /** The follow the page is filtered to right now (`focus:AI & Robotics`, `city:Berlin`). */
   activeFollow: string | null;
   onPickFollow: (view: { focus: string[]; city: string[] }) => void;
-  /** The calendar just followed or made (its `key`), and a nonce that replays the animation (the toast's Show). */
-  justAdded?: { key: string; n: number; landed?: boolean } | null;
-  /** A row the follow chip is flying to (followFlight.ts): it opens to make room, content hidden. */
-  incoming?: string | null;
+  /** Goes up each time the toast's Show is pressed: opens Your calendars where the cards are tiles. */
+  calendarsShown?: number;
   /** The Calendars page, the list of what you can follow. */
   browseHref: string;
   /** Opens Create a calendar. */
@@ -102,140 +128,252 @@ export function SidePlaces({
   onPickHost?: (name: string) => void;
   /** The Event contributors page. */
   contributorsHref?: string;
+  /** Above the list (phones, tablets): one row of tiles instead of open cards. */
+  collapsible?: boolean;
 }) {
   const goingShown = goingEvents.slice(0, 3);
+  const uid = useId();
+  const [picked, setPicked] = useState<SectionId | null>(null);
+  const [shownSeen, setShownSeen] = useState(calendarsShown);
+  if (shownSeen !== calendarsShown) {
+    setShownSeen(calendarsShown);
+    setPicked('calendars');
+  }
+  const heading = (id: SectionId, glyph: ReactNode, text: string) => (
+    <h2 id={`${uid}-${id}`} className={clsx(s.title, s.titleIcon)}>
+      {glyph}
+      {text}
+    </h2>
+  );
+  // Always here (2026-12-14, Anuj: "how would you know you can create a view for yourself?"). Beside the
+  // heading there is room for one word; phones open it as the section's first line, in full.
+  const create = (
+    <button type="button" className={s.create} onClick={onCreate} aria-label="Create a calendar">
+      <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden>
+        <path d="M9 3.75V14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        <path d="M3.75 9H14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+      {collapsible ? 'Create a calendar' : 'Create'}
+    </button>
+  );
+  const goingBody = (
+    <>
+      <ul className={s.rows}>
+        {goingShown.map((e) => (
+          <li key={e.uid}>
+            <EventRow event={e} withCity onOpen={() => onOpen(e.uid, goingEvents)} />
+          </li>
+        ))}
+      </ul>
+      <Link href="/prototypes/member-events-going" className={s.link}>
+        {goingEvents.length > goingShown.length ? `All ${goingEvents.length} on your profile` : 'See on your profile'}
+      </Link>
+    </>
+  );
+  const calendarsBody = (
+    <>
+      {collapsible && create}
+      {following.length === 0 && (
+        /* Empty (2026-12-17): one line; since 2026-12-29 the focus areas' calendars follow it. */
+        <p className={s.empty}>No calendars yet. Subscribe to one to get notified about its new events and changes.</p>
+      )}
+      <ul className={s.rows}>
+        {following.map((f) => {
+          const active = activeFollow === f.key;
+          const body = (
+            <>
+              {/* A view's marks: each area's dot, then the pin when it has cities; a lock for a private one. */}
+              <span className={s.followMark} aria-hidden>
+                {f.focus.map((area) => (
+                  <span key={area} className={s.followDot} style={{ background: FOCUS_COLORS[area] }} />
+                ))}
+                {f.city.length > 0 && <PinIcon />}
+                {!f.focus.length && !f.city.length && <span className={s.followDot} />}
+              </span>
+              <span className={clsx(s.name, s.followName)}>{f.label}</span>
+              {f.locked && <LockIcon width={12} height={12} aria-label="Private" className={s.lock} />}
+              <span className={s.count}>
+                {f.count} {f.count === 1 ? 'event' : 'events'}
+              </span>
+            </>
+          );
+          const label = `${f.fullLabel}, ${f.count} ${f.count === 1 ? 'event' : 'events'}`;
+          return (
+            <li key={f.key}>
+              {f.href ? (
+                <Link href={f.href} className={clsx(s.row, s.hostRow)} title={f.fullLabel} aria-label={label}>
+                  {body}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  aria-current={active || undefined}
+                  className={clsx(s.row, s.hostRow, active && s.rowActive)}
+                  onClick={() => onPickFollow(f)}
+                  title={f.fullLabel}
+                  aria-label={label}
+                >
+                  {body}
+                </button>
+              )}
+            </li>
+          );
+        })}
+        {suggested.map(({ area, count, href }) => (
+          <li key={`suggested-${area}`} className={s.suggested}>
+            <Link href={href} className={clsx(s.row, s.hostRow)}>
+              <span className={s.followMark} aria-hidden>
+                <span className={s.followDot} style={{ background: FOCUS_COLORS[area] }} />
+              </span>
+              <span className={s.nearText}>
+                <span className={clsx(s.name, s.followName)}>{area}</span>
+                <span className={s.meta}>
+                  {count} {count === 1 ? 'event' : 'events'}
+                </span>
+              </span>
+            </Link>
+            <FollowButton
+              verb="subscribe"
+              following={false}
+              onClick={() => onSubscribe(area)}
+              name={area}
+              size="xs"
+              secondary
+            />
+          </li>
+        ))}
+      </ul>
+      <Link href={browseHref} className={clsx(buttonClassName({ size: 's' }), s.browse)}>
+        Browse calendars
+      </Link>
+    </>
+  );
+  const nearBody = nearEvents && (
+    <>
+      {nearEvents.length ? (
+        <ul className={s.rows}>
+          {nearEvents.map((e) => (
+            <li key={e.uid}>
+              <EventRow event={e} onOpen={() => onOpen(e.uid, nearEvents)} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className={s.empty}>Nothing coming up in {memberCity} yet.</p>
+      )}
+      {nearEvents.length > 0 && (
+        <button type="button" className={s.link} onClick={() => onPickCity(memberCity)}>
+          All {memberCity} events
+        </button>
+      )}
+    </>
+  );
+  const askBody = (
+    <>
+      <p className={s.empty}>Add your location to your profile and we&apos;ll show what&apos;s coming up nearby.</p>
+      <Link href="/prototypes/member-profile-edit" className={s.link}>
+        Add location
+      </Link>
+    </>
+  );
+
+  if (collapsible) {
+    const eventsText = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`;
+    // The soonest event you're going to, not a bare count (Meetup's Incoming, Timeleft's "You're in!").
+    const next = goingEvents[0];
+    const tiles: { id: SectionId; glyph: ReactNode; label: string; value: string; body: ReactNode }[] = [
+      ...(next
+        ? [
+            {
+              id: 'going' as const,
+              glyph: <CheckGlyph />,
+              label: past ? 'You went' : "You're going",
+              value: past
+                ? eventsText(goingEvents.length)
+                : `${at(next.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}${goingEvents.length > 1 ? ` +${goingEvents.length - 1}` : ''}`,
+              body: goingBody,
+            },
+          ]
+        : []),
+      {
+        id: 'calendars',
+        glyph: <BellGlyph />,
+        label: 'Calendars',
+        value: following.length ? String(following.length) : 'None yet',
+        body: calendarsBody,
+      },
+      ...(nearEvents && memberCity
+        ? [
+            {
+              id: 'near' as const,
+              label: 'Near you',
+              glyph: <PinIcon />,
+              value: eventsText(nearEvents.length),
+              body: nearBody,
+            },
+          ]
+        : askLocation
+          ? [{ id: 'near' as const, label: 'Near you', glyph: <PinIcon />, value: 'Set city', body: askBody }]
+          : []),
+    ];
+    const open = tiles.find((tile) => tile.id === picked);
+    return (
+      <div className={s.strip} data-your-calendars>
+        <div className={s.tiles}>
+          {tiles.map((tile) => (
+            <button
+              key={tile.id}
+              type="button"
+              className={clsx(s.tile, open === tile && s.tileOpen)}
+              aria-expanded={open === tile}
+              aria-controls={open === tile ? `${uid}-panel` : undefined}
+              onClick={() => setPicked(open === tile ? null : tile.id)}
+            >
+              <span className={s.tileLabel}>
+                {tile.glyph}
+                <span className={s.tileLabelText}>{tile.label}</span>
+              </span>
+              <span className={s.tileValue}>
+                <span className={s.tileValueText}>{tile.value}</span>
+                <ChevronDownIcon aria-hidden className={clsx(s.chevron, open === tile && s.chevronOpen)} />
+              </span>
+            </button>
+          ))}
+        </div>
+        {open && (
+          <section id={`${uid}-panel`} className={s.panel} aria-label={open.label}>
+            {open.body}
+          </section>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className={s.root}>
       {goingEvents.length > 0 && (
-        <section className={s.card} aria-labelledby="side-going">
+        <section className={s.card} aria-labelledby={`${uid}-going`}>
           {/* 2026-12-08, "they should feel different": each heading leads with its own mark, a tick for
               your plans and a pin for Near you. Plain heading text and a black tick ("make it simple
               text, just keep the checkmark but make it black"); the date tiles stay neutral. */}
-          <h2 id="side-going" className={clsx(s.title, s.titleIcon)}>
-            <CheckGlyph />
-            {past ? 'You went' : "You're going"}
-          </h2>
-          <ul className={s.rows}>
-            {goingShown.map((e) => (
-              <li key={e.uid}>
-                <EventRow event={e} withCity onOpen={() => onOpen(e.uid, goingEvents)} />
-              </li>
-            ))}
-          </ul>
-          <Link href="/prototypes/member-events-going" className={s.link}>
-            {goingEvents.length > goingShown.length
-              ? `All ${goingEvents.length} on your profile`
-              : 'See on your profile'}
-          </Link>
+          {heading('going', <CheckGlyph />, past ? 'You went' : "You're going")}
+          {goingBody}
         </section>
       )}
 
-      {/* 2026-12-21, "not obvious what happens when you follow, especially on mobile": the whole card
-          lights up in brand and fades back, the new row grows in (white on the tint), and the bell rings. The nonce in the key replays it when the toast's Show scrolls here. */}
-      <section
-        key={justAdded ? `pulse-${justAdded.n}` : 'card'}
-        className={clsx(s.card, justAdded && s.cardPulse)}
-        aria-labelledby="side-following"
-        data-your-calendars
-      >
+      <section className={s.card} aria-labelledby={`${uid}-calendars`} data-your-calendars>
+        {/* "Your calendars" (2026-12-14 standup: the view became Schedule, so follows are calendars). */}
         <div className={s.titleRow}>
-          <h2 id="side-following" className={clsx(s.title, s.titleIcon)}>
-            <BellGlyph ring={!!justAdded} />
-            {/* "Your calendars" (2026-12-14 standup: the view became Schedule, so follows are calendars). */}
-            Your calendars
-          </h2>
-          <Link href={browseHref} className={s.link}>
-            Browse
-          </Link>
+          {heading('calendars', <BellGlyph />, 'Your calendars')}
+          {create}
         </div>
-        {following.length === 0 && (
-          /* Empty (2026-12-17): one line, as the card's other empties; Browse and Create a calendar are its doors. */
-          <p className={s.empty}>No calendars yet. Subscribe to one to get notified about its new events and changes.</p>
-        )}
-        <ul className={s.rows}>
-          {following.map((f) => {
-            const active = activeFollow === f.key;
-            const isNew = justAdded?.key === f.key;
-            const body = (
-              <>
-                {/* A view's marks: each area's dot, then the pin when it has cities; a lock for a private one. */}
-                <span className={s.followMark} aria-hidden>
-                  {f.focus.map((area) => (
-                    <span key={area} className={s.followDot} style={{ background: FOCUS_COLORS[area] }} />
-                  ))}
-                  {f.city.length > 0 && <PinIcon />}
-                  {!f.focus.length && !f.city.length && <span className={s.followDot} />}
-                </span>
-                <span className={clsx(s.name, s.followName)}>{f.label}</span>
-                {f.locked && <LockIcon width={12} height={12} aria-label="Private" className={s.lock} />}
-                <span className={s.count}>
-                  {f.count} {f.count === 1 ? 'event' : 'events'}
-                </span>
-              </>
-            );
-            const label = `${f.fullLabel}, ${f.count} ${f.count === 1 ? 'event' : 'events'}`;
-            return (
-              <li
-                key={f.key}
-                data-follow-key={f.key}
-                className={clsx(
-                  incoming === f.key && s.rowIncoming,
-                  // After a flight the row is already open: it only glows, it doesn't grow again.
-                  isNew && (justAdded?.landed ? s.rowLanded : s.rowNew),
-                )}
-              >
-                {f.href ? (
-                  <Link href={f.href} className={clsx(s.row, s.hostRow)} title={f.fullLabel} aria-label={label}>
-                    {body}
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    aria-current={active || undefined}
-                    className={clsx(s.row, s.hostRow, active && s.rowActive)}
-                    onClick={() => onPickFollow(f)}
-                    title={f.fullLabel}
-                    aria-label={label}
-                  >
-                    {body}
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        {/* Always here (2026-12-14, Anuj: "how would you know you can create a view for yourself?"). */}
-        <button type="button" className={s.create} onClick={onCreate}>
-          <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden>
-            <path d="M9 3.75V14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            <path d="M3.75 9H14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-          Create a calendar
-        </button>
+        {calendarsBody}
       </section>
 
       {nearEvents && memberCity && (
-        <section className={s.card} aria-labelledby="side-near">
-          <h2 id="side-near" className={clsx(s.title, s.titleIcon)}>
-            <PinIcon />
-            Near you in {memberCity}
-          </h2>
-          {nearEvents.length ? (
-            <ul className={s.rows}>
-              {nearEvents.map((e) => (
-                <li key={e.uid}>
-                  <EventRow event={e} onOpen={() => onOpen(e.uid, nearEvents)} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className={s.empty}>Nothing coming up in {memberCity} yet.</p>
-          )}
-          {nearEvents.length > 0 && (
-            <button type="button" className={s.link} onClick={() => onPickCity(memberCity)}>
-              All {memberCity} events
-            </button>
-          )}
+        <section className={s.card} aria-labelledby={`${uid}-near`}>
+          {heading('near', <PinIcon />, `Near you in ${memberCity}`)}
+          {nearBody}
         </section>
       )}
 
@@ -284,10 +422,7 @@ export function SidePlaces({
       {askLocation && (
         <section className={s.card} aria-label="Events near you">
           <h2 className={s.title}>See events near you</h2>
-          <p className={s.empty}>Add your location to your profile and we&apos;ll show what&apos;s coming up nearby.</p>
-          <Link href="/prototypes/member-profile-edit" className={s.link}>
-            Add location
-          </Link>
+          {askBody}
         </section>
       )}
     </div>
@@ -333,19 +468,11 @@ function PinIcon() {
   );
 }
 
-/** Following's bell, drawn to the pair's rules (14px box, 1.5 stroke, heading ink). It rings on a new
- *  follow. (A bookmark was tried on 2026-12-21 and reverted the same day: the bell stays, the
- *  Follow buttons keep their plus.) */
-function BellGlyph({ ring = false }: { ring?: boolean }) {
+/** Following's bell, drawn to the pair's rules (14px box, 1.5 stroke, heading ink). (A bookmark
+ *  was tried on 2026-12-21 and reverted the same day.) */
+function BellGlyph() {
   return (
-    <svg
-      width="14"
-      height="14"
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden
-      className={clsx(s.titleGlyph, ring && s.bellRing)}
-    >
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden className={s.titleGlyph}>
       <path d="M4 11.5V7.5a4 4 0 1 1 8 0v4l1 1H3l1-1Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
       <path d="M6.5 14h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>

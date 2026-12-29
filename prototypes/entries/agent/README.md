@@ -10,7 +10,7 @@ The LabOS Agent and Feedback as two tabs of one floating button. It's a separate
 - **Ask AI on news cards** (exploration; `?askai=off` hides it). It's a control at the end of each card's action row. It starts a new chat reading Home plus that story, offering: Summarize this story, Who at {team} should I talk to?, and Draft a comment on it. The comment is a card that posts only on Post.
 - **Role-aware** (`?viewer=`). The empty state's line says what this member can do.
   - Portfolio founder (default): intros through the PL Venture team, plus everything a lead can do.
-  - Team lead: their own profile, the team profile from a URL, and team news (type pills, headline, summary, **Post to {team} news**).
+  - Team admin: their own profile, the team profile from a URL, and team news (type pills, headline, summary, **Post to {team} news**).
   - Member: their own profile and forum drafts. Team profile changes and team news become a suggestion addressed to the lead (**Send all 3 to Sam**). Intro requests get the "portfolio founders only" answer.
 - `?page=profile`: the same drawer on a member profile, with profile questions first.
 

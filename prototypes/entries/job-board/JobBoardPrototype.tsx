@@ -255,6 +255,7 @@ import {
 } from './boardCandidates';
 import { SubmitJobModal, type SubmittedJob } from './SubmitJobModal';
 import { CandidatesAnnouncementModal } from './CandidatesAnnouncementModal';
+import { CandidatesVisibilityModal } from './CandidatesVisibilityModal';
 import { PoolAgentHost } from './poolAgent';
 import {
   canManageTeam,
@@ -268,7 +269,12 @@ import {
 } from './listings';
 import { VIEWER_NAME } from './profile/viewerIdentity';
 import { SignInBanner } from './SignInBanner';
-import { ProfileNudgeBanner, PendingApprovalBanner, NewCandidatesBanner } from './BoardBanners';
+import {
+  ProfileNudgeBanner,
+  PendingApprovalBanner,
+  NewCandidatesBanner,
+  CandidatesVisibilityBanner,
+} from './BoardBanners';
 import { JobApplyFlowDrawer, type ApplyFlowStepId } from './JobApplyFlowDrawer';
 import { JobSignUpModal, type JobSignUpDetails } from './JobSignUpModal';
 // DELETE WITH: the `design-canvas/` folder.
@@ -366,10 +372,10 @@ const VIEWER_OPTIONS: Array<{ value: BoardViewer; label: string }> = [
   /* After the sequence, not in it: these two are not later moments of the same
      person, they are the board seen by someone who owns listings on it. See
      `BoardViewer`. */
-  { value: 'team-lead', label: 'Team lead' },
+  { value: 'team-lead', label: 'Team admin' },
   /* The same lead once people have applied — the next thing that happens to
      them, the way `applied` follows `profile-ready`. */
-  { value: 'team-lead-candidates', label: 'Team lead, has candidates' },
+  { value: 'team-lead-candidates', label: 'Team admin, has candidates' },
   { value: 'directory-admin', label: 'Directory admin' },
 ];
 
@@ -387,9 +393,9 @@ const VIEWER_NOTE: Record<BoardViewer, string> = {
   applied:
     'The returning member: two applications already sent. The Applied tab has a count and a list, and each row reads “Applied Nd ago” in its clock — an application has one state, applied, and wears no pill. The rest of the board carries on as normal.',
   'team-lead':
-    'Leads Filecoin Foundation. Two things change and nothing else: “Submit a role” in the toolbar (the Submit a Deal door — a modal, then review by the PL team before it goes live), and their own team’s card showing its listings in every state — one in review, the live ones, one taken down — each row with a status pill when it is not live and a ⋯ menu holding Mark inactive / Bring back and Delete. Every other card is the public board.',
+    'Admin of Filecoin Foundation. Two things change and nothing else: “Submit a role” in the toolbar (the Submit a Deal door — a modal, then review by the PL team before it goes live), and their own team’s card showing its listings in every state — one in review, the live ones, one taken down — each row with a status pill when it is not live and a ⋯ menu holding Mark inactive / Bring back and Delete. Every other card is the public board.',
   'team-lead-candidates':
-    'The same lead of Filecoin Foundation, once people have applied. The banner slot says how many candidates are new and on which roles, with Review candidates leading to the team’s candidates page (the team profile’s own page, mounted here with Back to job board). Their rows carry the candidates line — faces, count, “● N new” — inside the role’s card, including the listing they took down, which keeps the one person who applied while it was live. Everything else is the Team lead view.',
+    'The same admin of Filecoin Foundation, once people have applied. The banner slot says how many candidates are new and on which roles, with Review candidates leading to the team’s candidates page (the team profile’s own page, mounted here with Back to job board). Their rows carry the candidates line — faces, count, “● N new” — inside the role’s card, including the listing they took down, which keeps the one person who applied while it was live. Everything else is the Team lead view.',
   'directory-admin':
     'The same door and menu, on every team’s card. The form gains one field — which team — and every card shows its listings in every state, so the admin sees libp2p’s pending submission beside Filecoin’s. Open question kept open: whether an admin’s own submission still waits on review, or goes live on submit.',
 };
@@ -782,6 +788,11 @@ export default function JobBoardPrototype() {
     setFlow({ job: null });
     setFlowStep('profile');
   };
+
+  /** The Job Aspirant has seen "How teams find your profile" (`CandidatesVisibilityModal`). Opening the
+   *  drawer does not count (Anuj #47): a new aspirant meets it when the sign-up drawer closes, a
+   *  returning one on the first board visit. Session-only, like `poolAnnounced`. */
+  const [aspirantAnnounced, setAspirantAnnounced] = useState(false);
 
   /** Review surface for the application email — opened by `?email=1`, never by
    *  anything on the board. See the mount effect. */
@@ -1981,6 +1992,10 @@ export default function JobBoardPrototype() {
         <PendingApprovalBanner profileComplete={isProfileComplete(profile)} onUpdateProfile={openProfileEditor} />
       )}
 
+      {/* A Job Aspirant: founders can find them on Candidates. Their profile is complete on arrival, so
+          the nudge above never shows to them and this has the slot to itself. */}
+      {isJobAspirant && <CandidatesVisibilityBanner hasCv={!!profile.cv} onOpenProfile={openProfileEditor} />}
+
       {/* A lead with unread candidates. It never meets the two above: a lead
           arrives with a finished, approved profile. Lands on the role with the
           most new — the page's own picker marks the rest. */}
@@ -2336,6 +2351,20 @@ export default function JobBoardPrototype() {
           canvasFilled={canvasPin?.submitJobFilled}
         />
       )}
+
+      {/* The aspirant's side of the launch: once, on the board, before anything else is open. */}
+      <CandidatesVisibilityModal
+        isOpen={isJobAspirant && !aspirantAnnounced && !flow && !signUp && !submitOpen && !poolOpen && !canvasPin}
+        name={VIEWER_NAME}
+        role={profile.role}
+        location={profile.location}
+        hasCv={!!profile.cv}
+        onClose={() => setAspirantAnnounced(true)}
+        onOpenProfile={() => {
+          setAspirantAnnounced(true);
+          openProfileEditor();
+        }}
+      />
 
       {/* The Candidates page announcement: once, for a team lead on the board
           (the people who can open the pool and who get the launch email). Not

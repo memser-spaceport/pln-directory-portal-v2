@@ -92,13 +92,22 @@ Treat this repository as a **Next.js frontend monolith** using the App Router.
 11. Keep shared UI primitives in `components/ui`, cross-feature shells in `components/core`, and feature UI in `components/page`.
 12. Co-locate styles with components using CSS/SCSS modules; avoid new global styles unless they are truly cross-cutting.
 13. Reuse existing auth and token utilities (`proxy.ts`, fetch wrapper, auth services) instead of duplicating auth flows.
-14. Require tests for new service logic and critical UI behavior; run `npm run lint` and `npm run test` before merge.
+14. Require tests for new service logic and critical UI behavior; run `npm run lint` and `npm run test` before merge. What to test and what not: [Which tests to write](#which-tests-to-write).
 15. One component per file. Never define multiple components in a single file. Co-locate SCSS modules with components: `ComponentName.tsx` + `ComponentName.module.scss` in the same directory. Never import styles from unrelated feature directories.
 16. Follow the established service layer structure under `services/`: service functions in `services/{domain}/{domain}.service.ts`, TanStack Query hooks in `services/{domain}/hooks/use...ts`, and query keys as a typed enum in `services/{domain}/constants.ts` (e.g., `DealsQueryKeys`). Never use inline string query keys.
 17. Always use `customFetch()` from `@/utils/fetch-wrapper` for authenticated API requests. Never use raw `fetch()` with `credentials: 'include'` directly — this bypasses automatic token refresh handling.
 18. Before creating a new component, check for existing components that can be extended or adapted. Extract generic behavior into reusable components in `components/core/` or `components/ui/`. Never duplicate components with minor variations.
 19. When adding navigation items, update both desktop (`navbar/`) and mobile (`MobileBottomNav/`) navigation. Include proper icons and selected states for mobile nav items.
 20. Render member- or AI-written HTML only through `SafeHtml` (`@/components/ui/SafeHtml`), `safeHtmlProps` (styled-jsx components) or `parseSafeHtml` (`@/utils/html`). For content with its own rules, add a profile to `utils/html/sanitizeProfiles.ts` instead of a local DOMPurify config. Lint fails on `dangerouslySetInnerHTML` and on direct `dompurify` / `isomorphic-dompurify` / `html-react-parser` imports outside `utils/html/`.
+
+## Which tests to write
+
+The suite grew from 237 files in September 2026 to 1,094 in December. Every test is read in review and changed with the UI, so write the ones that can catch a real bug.
+
+- **Write a test for:** logic and data transforms, access and permissions, forms and validation, requests and their errors, and every fixed bug (a test that fails without the fix).
+- **Do not write a test for** a change of copy, a label, a color or spacing. Exceptions: it broke before, or the text is a consent, a legal notice or a privacy promise.
+- **Extend the test file that covers the component or service.** Add a new file only for a new component or service, not for each ticket.
+- **When a change breaks an old test that checks only copy or styles,** remove that check rather than update it, with the same exceptions. Do not clean up tests of code the PR does not touch.
 
 ## AI prototypes
 

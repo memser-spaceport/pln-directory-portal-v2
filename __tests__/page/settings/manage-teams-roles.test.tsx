@@ -43,12 +43,18 @@ jest.mock('@/components/page/team-form-info/team-basic-info', () => ({
 }));
 jest.mock('@/components/page/team-form-info/team-projects-info', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/components/page/team-form-info/team-social-info', () => ({ __esModule: true, default: () => null }));
-jest.mock('@/components/page/settings/add-team-member-pop-up', () => ({ __esModule: true, default: () => null }));
 
 import ManageTeamsSettings from '@/components/page/settings/manage-teams';
 import { toast } from '@/components/core/ToastContainer';
 
 // jsdom has no structuredClone. The members here are plain data.
+// Nor the dialog methods.
+HTMLDialogElement.prototype.showModal = function showModal() {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close = function close() {
+  this.open = false;
+};
 global.structuredClone = global.structuredClone ?? (<T,>(value: T): T => JSON.parse(JSON.stringify(value)));
 
 const member = (id: string, marks: object) => ({
@@ -69,7 +75,7 @@ const renderPage = () =>
       teams={[{ id: 't1', name: 'Northfield' }]}
       selectedTeam={{ uid: 't1', name: 'Northfield' }}
       membersDetail={MEMBERS}
-      allMembers={[]}
+      allMembers={[{ uid: 'nora', name: 'nora', isVerified: true }]}
       userInfo={{ uid: 'lena' }}
     />,
   );
@@ -102,6 +108,32 @@ describe('Manage Teams roles', () => {
 
     expect(sentRow('mia')).toMatchObject({ teamLead: false, teamAdmin: true, status: 'Update' });
     expect(sentRow('adam').status).toBeUndefined();
+  });
+
+  describe('a person added in the dialog', () => {
+    const addNora = async () => {
+      renderPage();
+      await userEvent.click(screen.getByRole('button', { name: 'Add Member' }));
+      await userEvent.click(within(screen.getByText('Add Members').closest('dialog')!).getByRole('checkbox'));
+      await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+      await choose('nora', 'Team Admin');
+      await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+    };
+
+    it('is sent as new, with the role chosen there', async () => {
+      await addNora();
+      await save();
+
+      expect(sentRow('nora')).toMatchObject({ teamLead: false, teamAdmin: true, status: 'Add' });
+    });
+
+    it('stays new when the role is changed in the list', async () => {
+      await addNora();
+      await choose('nora', 'Team Lead');
+      await save();
+
+      expect(sentRow('nora')).toMatchObject({ teamLead: true, status: 'Add' });
+    });
   });
 
   it('after a 409 shows the reason and the members as they are now, and keeps the unsaved change', async () => {

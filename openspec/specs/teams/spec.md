@@ -634,11 +634,17 @@ A member row on the team page SHALL show a "Team Admin" badge only to a viewer w
 
 ### Requirement: A refused team save says why
 
-When the API refuses a team save with 403 or 409, the app SHALL show the API's message. After a 409 it SHALL also load the member list again and keep the form open with the person's unsaved choice, so the next save is against the current list.
+When the API refuses a team save with 403 or 409, the app SHALL show the API's message. After a 409 it SHALL also load the member list again. Add member and Manage Teams SHALL stay open with the person's unsaved choices, so the next save is against the current list. The API answers 409 to an edit only when that member is no longer on the team, so edit member SHALL close.
 
-#### Scenario: The members changed in the meantime
+#### Scenario: The edited member left in the meantime
 
-- **GIVEN** a lead changes a member's role while somebody else changes the team's members
+- **GIVEN** a lead edits a member while somebody else removes that member from the team
 - **WHEN** they save and the API answers 409
-- **THEN** the API's message shows and the form stays open with the chosen role
+- **THEN** the API's message shows, the form closes and the list no longer has that member
+
+#### Scenario: The members changed while Manage Teams was open
+
+- **GIVEN** a lead changes the roles of two members in Manage Teams while somebody else removes one of them
+- **WHEN** they save and the API answers 409
+- **THEN** the API's message shows and the page stays open with the current members and the other role change
 - **AND** the next save sends the current members with that one change

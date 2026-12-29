@@ -101,6 +101,8 @@ export function MobileFormSelectView(props: Props) {
           placeholder={placeholder}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
+          /* The list is inside the form it belongs to, and Enter here must not submit it. */
+          onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
         />
         <SearchIcon className={s.searchIcon} />
       </div>

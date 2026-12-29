@@ -95,6 +95,16 @@ describe('edit member', () => {
     expect(sentRow('mia')).not.toHaveProperty('teamAdmin');
   });
 
+  it('sends a removed member as Delete', async () => {
+    renderEdit(MEMBER_ROW);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Team Member' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(updateTeam).toHaveBeenCalledTimes(1));
+
+    expect(sentRow('mia').status).toBe('Delete');
+    expect(sentRow('adam').status).toBeUndefined();
+  });
+
   it('shows a Team Admin the role, locked', () => {
     signedInAs({ adminTeams: ['t1'] });
     const { container } = renderEdit(MEMBER_ROW);

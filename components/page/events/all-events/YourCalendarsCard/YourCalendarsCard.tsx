@@ -176,7 +176,7 @@ export function YourCalendarsCard({
       return;
     }
     const target = { type: 'FOCUS_AREA', value: code } as const;
-    // The list gets shorter under the pointer: a second press would open whatever is there now.
+    // The list gets shorter under the pointer, and the focus moves to a link: a second press would open that.
     ignoreSecondPress(event);
     setHandoff({ target, to: 'row' });
     subscribe(event, {
@@ -264,6 +264,8 @@ export function YourCalendarsCard({
               <li key={code} className={s.suggested} data-subscribe={code}>
                 <Link
                   href={focusAreaCalendarHref(code)}
+                  // On screen at every visit without calendars: four page loads that few of them need.
+                  prefetch={false}
                   className={clsx(card.row, s.row)}
                   onClick={() => analytics.onCalendarsCardClicked({ action: 'suggested-focus-area' })}
                 >

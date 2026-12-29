@@ -39,6 +39,15 @@ jest.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 jest.mock('next/dynamic', () => () => () => null);
+// The real Link prefetches in the browser unless told not to; here `prefetch` is readable on the anchor.
+jest.mock('next/link', () => ({
+  __esModule: true,
+  default: ({ prefetch, children, ...rest }: { prefetch?: boolean; children?: React.ReactNode }) => (
+    <a data-prefetch={String(prefetch)} {...rest}>
+      {children}
+    </a>
+  ),
+}));
 jest.mock('@/components/page/events/EventDrawer/EventDrawer', () => ({ EventDrawer: () => null }));
 jest.mock('@/analytics/events.analytics', () => ({
   useEventsAnalytics: () => new Proxy({}, { get: () => jest.fn() }),
@@ -471,6 +480,14 @@ describe('the "Your calendars" card', () => {
     expectDoors();
   });
 
+  it('the four areas’ pages are not prefetched: most visitors see these links on every visit', () => {
+    renderPage();
+    const links = within(yourCard())
+      .getAllByRole('listitem')
+      .map((li) => within(li).getByRole('link').dataset.prefetch);
+    expect(links).toEqual(['false', 'false', 'false', 'false']);
+  });
+
   it('with one calendar: that row alone, and no Subscribe', () => {
     api.mine = { ...NOTHING, followed: { focusAreas: [], cities: ['Berlin'], calendars: [] } };
     renderPage();
@@ -499,7 +516,7 @@ describe('the "Your calendars" card', () => {
   it('Subscribe follows the area, toasts it and records the press as the card’s; its row opens its page', async () => {
     api.follow.mockResolvedValue({ following: true, type: 'FOCUS_AREA', value: 'FA3' });
     renderPage();
-    fireEvent.click(within(yourCard()).getByRole('button', { name: 'Subscribe to AI & Robotics' }));
+    fireEvent.click(within(yourCard()).getByRole('button', { name: 'Subscribe to AI & Robotics' }), { detail: 1 });
     expect(api.follow.mock.calls).toEqual([[{ target: { type: 'FOCUS_AREA', value: 'FA3' }, calendar: undefined }]]);
     await act(async () => {});
     const { container } = render(<div>{toast.success.mock.calls[0][0]}</div>);

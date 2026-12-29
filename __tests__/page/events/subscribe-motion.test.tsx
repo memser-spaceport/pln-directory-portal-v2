@@ -495,6 +495,39 @@ describe('Subscribe in the card', () => {
     });
   });
 
+  describe('a second Enter', () => {
+    /** Subscribe by Enter, then the new row's link, which has the focus by now. */
+    async function subscribeByKey() {
+      await openAllEvents();
+      subscribe('Neurotech').focus();
+      press(0);
+      await waitFor(() => expect(row()?.querySelector('a')).toHaveFocus());
+      return row()!.querySelector('a')!;
+    }
+    const later = () => act(async () => new Promise((resolve) => setTimeout(resolve, 550)));
+
+    it('right after: does not open the new row', async () => {
+      const link = await subscribeByKey();
+      expect(fireEvent.click(link, { detail: 0 })).toBe(false);
+      await later();
+    });
+    it('later: opens it', async () => {
+      const link = await subscribeByKey();
+      await later();
+      const opened = jest.fn((event: MouseEvent) => event.preventDefault());
+      link.addEventListener('click', opened);
+      fireEvent.click(link, { detail: 0 });
+      expect(opened).toHaveBeenCalledTimes(1);
+    });
+    it('held down: the repeats open nothing, however long, until the key is up', async () => {
+      const link = await subscribeByKey();
+      await later();
+      expect(fireEvent.keyDown(link, { key: 'Enter', repeat: true })).toBe(false);
+      fireEvent.keyUp(link, { key: 'Enter' });
+      expect(fireEvent.keyDown(link, { key: 'Enter', repeat: true })).toBe(true);
+    });
+  });
+
   describe('the focus', () => {
     const area = () => row()?.querySelector('a');
 

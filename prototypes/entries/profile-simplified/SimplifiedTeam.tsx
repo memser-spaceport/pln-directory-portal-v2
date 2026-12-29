@@ -49,7 +49,7 @@ import s from './ProfileSimplified.module.scss';
 
 const team = MOCK_TEAM as unknown as ITeam;
 
-/* Members shown before "Show all": leads first, then the rest in roster order. */
+/* Members shown before "Show all", in roster order (the founder is first). */
 const MEMBERS_SHOWN = 3;
 const NEWS_SHOWN = 3;
 /* Members who take office hours (profile-agent-actions' TEAM_OFFICE_HOURS). */
@@ -65,14 +65,14 @@ const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD',
  * 2. Fund Details becomes three numbers (check size, stages, fund types),
  *    with the investment focus as one line under them.
  * 3. Members and "Meet <team>" are one card (TeamPeopleCard): office hours on
- *    the people's own rows, the intro at the end; leads first, three shown.
+ *    the people's own rows, the intro at the end; the founder first, three shown.
  * 4. Sections run in the order a visitor comes for: who's here (Members),
  *    what they're hiring for (Open roles), what they build (Projects), and
  *    where they show up (Events, last).
  */
 export function SimplifiedTeam({ contactAt = 'page' }: { contactAt?: ContactAt }) {
   const [allMembers, setAllMembers] = useState(false);
-  const roster = [...MOCK_MEMBERS].sort((a, b) => Number(b.teamLead) - Number(a.teamLead));
+  const roster = MOCK_MEMBERS;
   const members = allMembers ? roster : roster.slice(0, MEMBERS_SHOWN);
   const news = MOCK_NEWS.slice(0, NEWS_SHOWN);
   const intro = useRequestIntro();
@@ -241,7 +241,7 @@ function HeaderFacts() {
 }
 
 /* Fund Details' four rows, as three numbers and a line. */
-function FundStats() {
+export function FundStats() {
   const p = MOCK_TEAM.investorProfile;
   const stages = p.investInStartupStages;
   const stats: [string, string][] = [

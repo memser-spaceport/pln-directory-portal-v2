@@ -76,7 +76,8 @@ export const acmeMembers = [
   {
     id: 'acme-1',
     name: 'Maya Chen',
-    teamLead: true,
+    // Off: there is no Team Lead (2026-12-29), and the production card draws a badge for it.
+    teamLead: false,
     skills: [{ uid: 'as1', title: 'Distributed Systems' }],
     teams: [{ id: 'acme', name: 'Acme', role: 'Founder & CEO' }],
   },

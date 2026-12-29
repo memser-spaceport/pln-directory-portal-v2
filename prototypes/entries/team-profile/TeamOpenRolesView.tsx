@@ -8,6 +8,7 @@ import type { IJobRole, IJobTeamGroup } from '@/types/jobs.types';
 
 import type { ListingMeta } from '../job-board/listings';
 
+import { Button } from '@/components/common/Button';
 import {
   DetailsSection,
   DetailsSectionHeader,
@@ -66,6 +67,10 @@ interface TeamOpenRolesViewProps {
   appliedAtByRole?: Map<string, string>;
   /** Replaces the Apply press's DS button classes (`profile-simplified`: the glossy primary). */
   applyClassName?: string;
+  /** Every role at once, no expander: the section is a page of its own (`profile-simplified`, Jobs tab). */
+  showAll?: boolean;
+  /** The rest live elsewhere (`profile-simplified`, the Jobs tab): a header link replaces the expander. */
+  onViewAll?: () => void;
   /**
    * Present for the viewer `submitHref` is for: these listings are this team's
    * own.
@@ -162,6 +167,8 @@ export function TeamOpenRolesView({
   appliedRoleUids,
   appliedAtByRole,
   applyClassName,
+  showAll = false,
+  onViewAll,
   owner,
 }: TeamOpenRolesViewProps) {
   const [expanded, setExpanded] = useState(false);
@@ -169,7 +176,7 @@ export function TeamOpenRolesView({
   const roles = group?.roles ?? [];
   if (!roles.length && !submitHref) return null;
 
-  const visible = expanded ? roles : roles.slice(0, ROLES_SHOWN);
+  const visible = expanded || showAll ? roles : roles.slice(0, ROLES_SHOWN);
 
   return (
     <DetailsSection>
@@ -183,6 +190,11 @@ export function TeamOpenRolesView({
             <SubmitPlusIcon size={14} />
             Submit a role
           </Link>
+        )}
+        {onViewAll && roles.length > ROLES_SHOWN && (
+          <Button style="link" variant="primary" underline={false} onClick={onViewAll}>
+            View all jobs
+          </Button>
         )}
       </DetailsSectionHeader>
 
@@ -234,7 +246,7 @@ export function TeamOpenRolesView({
         </DetailsSectionGreyContentContainer>
       )}
 
-      {roles.length > ROLES_SHOWN && (
+      {!showAll && !onViewAll && roles.length > ROLES_SHOWN && (
         // Expands in place rather than opening a modal or leaving for the board:
         // this is a short list, and the reader came to the page for the team.
         <button type="button" className={l.viewAll} aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>

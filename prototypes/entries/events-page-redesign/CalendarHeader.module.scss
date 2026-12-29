@@ -111,4 +111,9 @@
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+
+  // Share is the toolbar's 32px control; here it stands beside the DS Button's small size.
+  button {
+    min-height: 38px;
+  }
 }

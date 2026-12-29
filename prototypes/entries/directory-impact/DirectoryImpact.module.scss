@@ -103,6 +103,9 @@
 .inkedLogo.inkedLogo {
   background-color: transparent;
   border-color: transparent;
+  // A mark that is not square stays inside the tile.
+  aspect-ratio: 1;
+  object-fit: contain;
 }
 
 // Folded, the page only needs room for the handle line.
@@ -255,6 +258,44 @@
   [aria-pressed='true'] > & {
     color: var(--foreground-brand-primary, #1b4dff);
   }
+}
+
+/* The quick filter: a second, smaller row under the collections, named so the
+   two rows don't read as one list of pills. */
+.pillRow:has(+ .quickRow) {
+  margin-bottom: 12px;
+}
+
+.quickLabel {
+  flex-shrink: 0;
+  margin-right: 4px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.quickPill.quickPill.quickPill {
+  height: 32px;
+  padding: 0 12px;
+}
+
+/* Count and ✕ share one cell, so pressing a pill never moves the ones after it. */
+.quickEnd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 12px;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+
+  [aria-pressed='true'] > & .pillCount {
+    visibility: hidden;
+  }
+}
+
+.quickX {
+  color: var(--foreground-brand-primary, #1b4dff);
 }
 
 /* ── Collection cards ────────────────────────────────────────────── */
@@ -574,21 +615,20 @@
   }
 }
 
-/* A chosen pill: what the group is made of, on the white card ground but
-   with no cover. Heading left, totals as figures right. The ranked
-   breakdown lists were removed (review, 2026-12-10). */
+/* A chosen pill: what the group is made of, on the white card ground. Its
+   cover as a small tile and its name lead; the totals take the rest of the row
+   in even columns. The row depends on the card's own width, not the window's
+   (the filter rail takes a share of it), hence the container query. */
 .summary {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+  container-type: inline-size;
   margin-bottom: 24px;
-  padding: 20px;
+  padding: 16px;
   border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
   border-radius: 12px;
   background: var(--background-base-white, #fff);
 
-  @include media.breakpoint-1024 {
-    padding: 20px 24px 24px;
+  @include media.tablet-portrait {
+    padding: 20px;
   }
 }
 
@@ -597,18 +637,53 @@
   flex-direction: column;
   gap: 16px;
 
-  @include media.breakpoint-1024 {
+  @container (min-width: 880px) {
     flex-direction: row;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 32px;
+    align-items: center;
+    gap: 40px;
   }
+}
+
+.summaryIdentity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+
+  // One width for every group, so the figures don't shift between pills.
+  @container (min-width: 880px) {
+    flex: 0 0 288px;
+  }
+}
+
+.summaryTile {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.summaryArt {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.summaryTitle {
+  margin: 0;
+  min-width: 0;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  text-wrap: balance;
 }
 
 /* Phones: a two-up grid of soft tiles (after Nextdoor's Insights, Substack's
    creator stats and ChatGPT's profile on Mobbin); an odd last tile spans the
-   row so the grid closes square. From 640: one row with a hairline between
-   figures. */
+   row so the grid closes square. From 640: one row of even columns with a
+   hairline between figures. */
 .summaryStats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -617,7 +692,9 @@
 
   @include media.tablet-portrait {
     display: flex;
+    flex: 1 1 auto;
     gap: 0;
+    min-width: 0;
   }
 }
 
@@ -638,12 +715,27 @@
   }
 
   @include media.tablet-portrait {
-    padding: 0 20px;
+    flex: 1 1 0;
+    min-width: max-content;
+    padding: 0 16px;
     border-left: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
 
+    // Stacked under the name, the first figure starts at the card's edge.
     &:first-child {
       padding-left: 0;
       border-left: 0;
+    }
+
+    &:last-child {
+      padding-right: 0;
+    }
+  }
+
+  // Beside the name, the first figure takes a hairline too: name | figures.
+  @container (min-width: 880px) {
+    &:first-child {
+      padding-left: 16px;
+      border-left: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
     }
   }
 }
@@ -658,17 +750,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+// Secondary, not tertiary: at 12px the tertiary grey is under 4.5:1 on white.
 .summaryStatLabel {
-  color: var(--foreground-neutral-tertiary, #8897ae);
+  color: var(--foreground-neutral-secondary, #455468);
   font-size: 12px;
   font-weight: 400;
   line-height: 16px;
   white-space: nowrap;
-
-  // On the phone tiles' grey the tertiary grey fades; one step darker.
-  @include media.mobile-only {
-    color: var(--foreground-neutral-secondary, #455468);
-  }
 }
 
 .sectionCount {
@@ -718,6 +806,14 @@
   & + & {
     margin-top: 32px;
   }
+}
+
+/* A focus area's name and count, See all at the far end. */
+.groupHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 
 /* A step under the 28px page title — the rank the newsfeed's section titles
@@ -816,6 +912,21 @@
   max-width: 400px;
 }
 
+/* The toolbar's search on phones and tablets; the toolbar itself starts at 960,
+   and the filter bar under this one ends at 1024. */
+.phoneSearch {
+  display: flex;
+  padding-top: 8px;
+
+  @include media.tablet-landscape {
+    display: none;
+  }
+
+  .search.search {
+    max-width: none;
+  }
+}
+
 /* ── Why follow ── */
 
 .cardLink {
@@ -904,6 +1015,7 @@
 /* Only "close to you" — the strongest reason — gets colour. The other three
    kinds share one neutral tag and differ by icon (taste-engine slop check,
    2026-12-09: four tag hues plus marks and covers was too many on one grid). */
+.reason_latest,
 .reason_offer,
 .reason_momentum,
 .reason_known {
@@ -963,9 +1075,4 @@
 
 .summaryFigureOn {
   color: var(--foreground-brand-primary, #1b4dff);
-}
-
-/* The arriving scope's Filter row sits where the pills start. */
-.linkedScope {
-  margin-bottom: 16px;
 }

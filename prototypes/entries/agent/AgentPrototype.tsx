@@ -91,7 +91,7 @@ const PAGE_OPTIONS: Option<'home' | 'profile'>[] = [
 
 const VIEWER_OPTIONS: Option<ViewerKey>[] = [
   { value: 'founder', label: 'Portfolio founder', note: VIEWER_NOTES.founder },
-  { value: 'lead', label: 'Team lead', note: VIEWER_NOTES.lead },
+  { value: 'lead', label: 'Team admin', note: VIEWER_NOTES.lead },
   { value: 'member', label: 'Member', note: VIEWER_NOTES.member },
 ];
 

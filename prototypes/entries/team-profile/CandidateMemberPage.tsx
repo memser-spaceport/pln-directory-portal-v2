@@ -223,11 +223,6 @@ export function CandidateMemberPage({ candidate, application, compact }: Props) 
                 <span className={h.fundsLabel}>Open to Collaborate</span>
               </div>
             )}
-            {p.teamLead && (
-              <div className={h.funds}>
-                <span className={h.fundsLabel}>Team lead</span>
-              </div>
-            )}
             <TagsList tags={candidate.skills.map((title) => ({ title }))} />
           </div>
         </div>

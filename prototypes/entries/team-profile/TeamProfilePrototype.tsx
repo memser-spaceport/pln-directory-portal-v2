@@ -162,12 +162,15 @@ export default function TeamProfilePrototype({
   demoBarExtra,
   contactPress,
   initialView = 'lead',
+  hideDemoBar = false,
 }: {
   newsCallout?: boolean;
   demoBarExtra?: ReactNode;
   contactPress?: (ctx: { size: 'xs' | 's'; className?: string }) => ReactNode;
   /** The View switch's starting seat. */
   initialView?: TeamPostRole;
+  /** For a host with its own switches (profile-simplified). */
+  hideDemoBar?: boolean;
 } = {}) {
   // Several reused leaf components are base-ui / client-only (Tooltip, Tag
   // popovers). Gate render on mount so SSR === first client render.
@@ -707,7 +710,7 @@ export default function TeamProfilePrototype({
    * header cluster beside Ask AI and Follow, like the member page's contact
    * press. Visitors and directory admins: an admin is not necessarily on the
    * team, so they may want an intro like anyone else (2026-11-06: "Admin
-   * should also be able to request an intro"). The Team lead / Member seats
+   * should also be able to request an intro"). The Team admin / Member seats
    * are on the team and have nobody to be introduced to.
    */
   const intro = useRequestIntro();
@@ -753,7 +756,7 @@ export default function TeamProfilePrototype({
     return (
       <SuggestedCandidatesEmail
         teamName={team.name ?? 'your team'}
-        recipientName={`${MOCK_MEMBERS.find((m) => m.teamLead)?.name ?? 'Team lead'} (team lead)`}
+        recipientName={`${MOCK_MEMBERS[0].name} (team admin)`}
         roleTitle={emailRole.roleTitle}
         people={sortSuggested(visibleSuggested(MOCK_SUGGESTED[emailRole.uid] ?? [], emailCriteria), emailCriteria)}
         criteria={emailCriteria}
@@ -829,173 +832,175 @@ export default function TeamProfilePrototype({
 
   return (
     <div className={local.page}>
-      <div className={local.demoBar}>
-        <div className={local.demoGroup}>
-          <span className={local.demoLabel}>View</span>
-          <div className={local.demoSwitch}>
-            {(
-              [
-                ['admin', 'Admin'],
-                ['lead', 'Team lead'],
-                ['member', 'Member'],
-                ['public', 'Public'],
-              ] as const
-            ).map(([seat, label]) => (
-              <button
-                key={seat}
-                type="button"
-                className={`${local.demoBtn} ${view === seat ? local.demoBtnActive : ''}`}
-                onClick={() => setView(seat)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {pressesMove && (
+      {!hideDemoBar && (
+        <div className={local.demoBar}>
           <div className={local.demoGroup}>
-            <span className={local.demoLabel}>Actions</span>
+            <span className={local.demoLabel}>View</span>
             <div className={local.demoSwitch}>
-              {ACTIONS_AT_OPTIONS.map(([value, label]) => (
+              {(
+                [
+                  ['admin', 'Admin'],
+                  ['lead', 'Team admin'],
+                  ['member', 'Member'],
+                  ['public', 'Public'],
+                ] as const
+              ).map(([seat, label]) => (
                 <button
-                  key={value}
+                  key={seat}
                   type="button"
-                  className={`${local.demoBtn} ${actionsAt === value ? local.demoBtnActive : ''}`}
-                  onClick={() => setActionsAt(value)}
+                  className={`${local.demoBtn} ${view === seat ? local.demoBtnActive : ''}`}
+                  onClick={() => setView(seat)}
                 >
                   {label}
                 </button>
               ))}
             </div>
           </div>
-        )}
 
-        {pressesMove && oneArea && (
-          <>
+          {pressesMove && (
             <div className={local.demoGroup}>
-              <span className={local.demoLabel}>Office hours on the team</span>
+              <span className={local.demoLabel}>Actions</span>
               <div className={local.demoSwitch}>
-                {(
-                  [
-                    ['some', 'Some'],
-                    ['none', 'None'],
-                  ] as const
-                ).map(([value, label]) => (
+                {ACTIONS_AT_OPTIONS.map(([value, label]) => (
                   <button
                     key={value}
                     type="button"
-                    className={`${local.demoBtn} ${teamOh === value ? local.demoBtnActive : ''}`}
-                    onClick={() => setTeamOh(value)}
+                    className={`${local.demoBtn} ${actionsAt === value ? local.demoBtnActive : ''}`}
+                    onClick={() => setActionsAt(value)}
                   >
                     {label}
                   </button>
                 ))}
               </div>
             </div>
-            <div className={local.demoGroup}>
-              <span className={local.demoLabel}>Request an intro when office hours exist (open)</span>
-              <div className={local.demoSwitch}>
-                {(
-                  [
-                    ['show', 'Show'],
-                    ['hide', 'Hide'],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    className={`${local.demoBtn} ${introWithOh === value ? local.demoBtnActive : ''}`}
-                    onClick={() => setIntroWithOh(value)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </>
-        )}
+          )}
 
-        <div className={local.demoGroup}>
-          <span className={local.demoLabel}>Status</span>
-          <div className={local.demoSwitch}>
-            <button
-              type="button"
-              className={`${local.demoBtn} ${status === 'active' ? local.demoBtnActive : ''}`}
-              onClick={() => setStatus('active')}
-            >
-              Active
-            </button>
-            <button
-              type="button"
-              className={`${local.demoBtn} ${status === 'inactive' ? local.demoBtnActive : ''}`}
-              onClick={() => setStatus('inactive')}
-            >
-              Inactive
-            </button>
+          {pressesMove && oneArea && (
+            <>
+              <div className={local.demoGroup}>
+                <span className={local.demoLabel}>Office hours on the team</span>
+                <div className={local.demoSwitch}>
+                  {(
+                    [
+                      ['some', 'Some'],
+                      ['none', 'None'],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={`${local.demoBtn} ${teamOh === value ? local.demoBtnActive : ''}`}
+                      onClick={() => setTeamOh(value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className={local.demoGroup}>
+                <span className={local.demoLabel}>Request an intro when office hours exist (open)</span>
+                <div className={local.demoSwitch}>
+                  {(
+                    [
+                      ['show', 'Show'],
+                      ['hide', 'Hide'],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={`${local.demoBtn} ${introWithOh === value ? local.demoBtnActive : ''}`}
+                      onClick={() => setIntroWithOh(value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          <div className={local.demoGroup}>
+            <span className={local.demoLabel}>Status</span>
+            <div className={local.demoSwitch}>
+              <button
+                type="button"
+                className={`${local.demoBtn} ${status === 'active' ? local.demoBtnActive : ''}`}
+                onClick={() => setStatus('active')}
+              >
+                Active
+              </button>
+              <button
+                type="button"
+                className={`${local.demoBtn} ${status === 'inactive' ? local.demoBtnActive : ''}`}
+                onClick={() => setStatus('inactive')}
+              >
+                Inactive
+              </button>
+            </div>
           </div>
-        </div>
 
-        <div className={local.demoGroup}>
-          <span className={local.demoLabel}>News</span>
-          <div className={local.demoSwitch}>
-            <button
-              type="button"
-              className={`${local.demoBtn} ${newsSeed === 'some' ? local.demoBtnActive : ''}`}
-              onClick={() => setNewsSeed('some')}
-            >
-              Has news
-            </button>
-            <button
-              type="button"
-              className={`${local.demoBtn} ${newsSeed === 'none' ? local.demoBtnActive : ''}`}
-              onClick={() => setNewsSeed('none')}
-            >
-              None yet
-            </button>
-            {/* Undo this tab's edits and removals (the mocked backend is session
+          <div className={local.demoGroup}>
+            <span className={local.demoLabel}>News</span>
+            <div className={local.demoSwitch}>
+              <button
+                type="button"
+                className={`${local.demoBtn} ${newsSeed === 'some' ? local.demoBtnActive : ''}`}
+                onClick={() => setNewsSeed('some')}
+              >
+                Has news
+              </button>
+              <button
+                type="button"
+                className={`${local.demoBtn} ${newsSeed === 'none' ? local.demoBtnActive : ''}`}
+                onClick={() => setNewsSeed('none')}
+              >
+                None yet
+              </button>
+              {/* Undo this tab's edits and removals (the mocked backend is session
                 storage) and put the fixture back as shipped. */}
-            <button
-              type="button"
-              className={local.demoBtn}
-              onClick={() => {
-                clearTeamPostOverrides();
-                setNewsSeed('some');
-                setNews(MOCK_NEWS);
-              }}
-            >
-              Reset
-            </button>
+              <button
+                type="button"
+                className={local.demoBtn}
+                onClick={() => {
+                  clearTeamPostOverrides();
+                  setNewsSeed('some');
+                  setNews(MOCK_NEWS);
+                }}
+              >
+                Reset
+              </button>
+            </div>
           </div>
-        </div>
 
-        <div className={local.demoGroup}>
-          <span className={local.demoLabel}>Roles</span>
-          <div className={local.demoSwitch}>
-            <button
-              type="button"
-              className={`${local.demoBtn} ${rolesSeed === 'some' ? local.demoBtnActive : ''}`}
-              onClick={() => setRolesSeed('some')}
-            >
-              Hiring
-            </button>
-            <button
-              type="button"
-              className={`${local.demoBtn} ${rolesSeed === 'none' ? local.demoBtnActive : ''}`}
-              onClick={() => setRolesSeed('none')}
-            >
-              None yet
-            </button>
+          <div className={local.demoGroup}>
+            <span className={local.demoLabel}>Roles</span>
+            <div className={local.demoSwitch}>
+              <button
+                type="button"
+                className={`${local.demoBtn} ${rolesSeed === 'some' ? local.demoBtnActive : ''}`}
+                onClick={() => setRolesSeed('some')}
+              >
+                Hiring
+              </button>
+              <button
+                type="button"
+                className={`${local.demoBtn} ${rolesSeed === 'none' ? local.demoBtnActive : ''}`}
+                onClick={() => setRolesSeed('none')}
+              >
+                None yet
+              </button>
+            </div>
           </div>
-        </div>
 
-        {/* (A "Layout" group stood here while the candidates page compared five
+          {/* (A "Layout" group stood here while the candidates page compared five
             placements for View posting. Top of list won, so the group and
             `candidatesLayouts.ts` went — a review switch left up after the
             decision invites it to be re-litigated.) */}
 
-        {demoBarExtra}
-      </div>
+          {demoBarExtra}
+        </div>
+      )}
 
       {candidatesRole && teamRoles ? (
         /* The candidates page, in the profile's place — one press from the

@@ -61,7 +61,16 @@ export function useVisibleUpcoming(viewer: ProfileViewer): GoingEvent[] {
  * With only one half to show there are no group labels; the section title is enough.
  * The team profile's version is `TeamEventsSection`.
  */
-export function MemberEventsSection({ viewer, firstName }: { viewer: ProfileViewer; firstName: string }) {
+export function MemberEventsSection({
+  viewer,
+  firstName,
+  showAll = false,
+}: {
+  viewer: ProfileViewer;
+  firstName: string;
+  /** Every event at once: the section is a tab of its own (`profile-simplified`). */
+  showAll?: boolean;
+}) {
   const going = useGoing('owner');
   const readerGoing = useGoing('visitor');
   const upcoming = useVisibleUpcoming(viewer);
@@ -70,8 +79,8 @@ export function MemberEventsSection({ viewer, firstName }: { viewer: ProfileView
   const [target, setTarget] = useState<GatheringTarget | null>(null);
   const [removing, setRemoving] = useState<GoingEvent | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [allUpcoming, setAllUpcoming] = useState(false);
-  const [allPast, setAllPast] = useState(false);
+  const [allUpcoming, setAllUpcoming] = useState(showAll);
+  const [allPast, setAllPast] = useState(showAll);
 
   const flash = (message: string) => {
     setNotice(message);

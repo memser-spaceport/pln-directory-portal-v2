@@ -404,14 +404,50 @@ describe('the "Your calendars" card', () => {
     expect(screen.queryByRole('region', { name: 'Your calendars' })).toBeNull();
   });
 
-  it('sits between "You\'re going" and "Near you", in the side column and above the list', () => {
+  it('sits between "You\'re going" and "Near you", in the side column and in the tiles above the list', () => {
     going.uids = ['a1'];
     renderPage('/events/all', { memberCity: 'Berlin' });
     const names = within(sidePane())
       .getAllByRole('region')
       .map((r) => r.querySelector('h2')?.textContent);
     expect(names.slice(0, 3)).toEqual(["You're going", 'Your calendars', expect.stringMatching(/Berlin/)]);
-    expect(screen.getAllByRole('region', { name: 'Your calendars' })).toHaveLength(2);
+    const tiles = within(document.querySelector('.strip') as HTMLElement).getAllByRole('button', { expanded: false });
+    expect(tiles.map((tile) => tile.textContent)).toEqual([
+      expect.stringMatching(/^You're going/),
+      expect.stringMatching(/^Calendars/),
+      expect.stringMatching(/^Near you/),
+    ]);
+  });
+
+  describe('as a tile below 1200px (LAB-3823)', () => {
+    const strip = () => document.querySelector('.strip') as HTMLElement;
+    const tile = () => within(strip()).getByRole('button', { name: /^Calendars/ });
+
+    it.each([
+      ['counts what the card lists', FULL, false, 'Calendars 6'],
+      ['says so with none', NOTHING, false, 'Calendars None yet'],
+      // Neither a number nor "None yet": a screen reader hears the name alone.
+      ['claims nothing while the list loads', undefined, false, 'Calendars'],
+      ['claims nothing when the list failed', undefined, true, 'Calendars'],
+    ])('%s', (_what, mine, failed, name) => {
+      api.mine = mine;
+      api.mineError = failed;
+      renderPage();
+      expect(tile()).toHaveAccessibleName(name);
+      if (!mine) expect(tile()).toHaveTextContent('–');
+    });
+
+    it('signed out it is the only tile, with the four areas; it starts with "Create a calendar" and ends with "Browse calendars"', () => {
+      renderPage('/events/all', { signedIn: false, viewerUid: null, memberCity: undefined });
+      expect(within(strip()).getAllByRole('button')).toEqual([tile()]);
+      expect(tile()).toHaveAccessibleName('Calendars None yet');
+      fireEvent.click(tile());
+      const panel = within(strip()).getByRole('region', { name: 'Calendars' });
+      const controls = Array.from(panel.querySelectorAll('a, button'));
+      expect(controls[0].textContent).toBe('Create a calendar');
+      expect(controls[controls.length - 1].textContent).toBe('Browse calendars');
+      expect(within(panel).getAllByRole('button', { name: /^Subscribe to/ })).toHaveLength(4);
+    });
   });
 
   it('lists created calendars (a lock on Private), then followed focus areas, cities and calendars, with counts', () => {

@@ -75,7 +75,7 @@ export function PinGlyph() {
 }
 
 /** You're going's tick (GoingTag's path), black: "make it simple text, just keep the checkmark but make it black". */
-function CheckGlyph() {
+export function CheckGlyph() {
   return (
     <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden className={s.titleGlyph}>
       <path
@@ -95,6 +95,7 @@ function CheckGlyph() {
  * soonest three, at the top of the List's side column (above the list below 1200px). On Past it is "You went", the most
  * recent first. Its link goes to the member's profile, whose Events section lists them all, so people learn the list
  * lives there too. Nothing when the list is empty.
+ * Below 1200px it is the content of a tile (`inTile`, LAB-3823), which has the heading.
  */
 export function GoingCard({
   events,
@@ -103,6 +104,7 @@ export function GoingCard({
   onOpen,
   onPrepare,
   onProfile,
+  inTile = false,
 }: {
   /** Already in order: soonest first, or on Past most recent first. */
   events: AllEventsItem[];
@@ -111,17 +113,14 @@ export function GoingCard({
   onOpen: (uid: string) => void;
   onPrepare: (uid: string) => void;
   onProfile: () => void;
+  inTile?: boolean;
 }) {
   // The cards render twice (side column, and above the list below 1200px): ids must differ.
   const id = useId();
   if (!events.length) return null;
   const shown = events.slice(0, SIDE_EVENTS_SHOWN);
-  return (
-    <section className={card.card} aria-labelledby={id} data-side-card>
-      <h2 id={id} className={clsx(card.title, s.titleIcon)}>
-        <CheckGlyph />
-        {past ? 'You went' : "You're going"}
-      </h2>
+  const body = (
+    <>
       <ul className={card.rows}>
         {shown.map((item) => (
           <li key={item.uid}>
@@ -132,6 +131,16 @@ export function GoingCard({
       <Link href={profileHref} className={card.link} onClick={onProfile}>
         {events.length > shown.length ? `All ${events.length} on your profile` : 'See on your profile'}
       </Link>
+    </>
+  );
+  if (inTile) return body;
+  return (
+    <section className={card.card} aria-labelledby={id} data-side-card>
+      <h2 id={id} className={clsx(card.title, s.titleIcon)}>
+        <CheckGlyph />
+        {past ? 'You went' : "You're going"}
+      </h2>
+      {body}
     </section>
   );
 }

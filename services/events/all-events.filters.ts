@@ -515,18 +515,17 @@ export function cityKeyOf(text: string | null | undefined): string | null {
 }
 
 /**
- * Near you: up to 3 upcoming in-person or hybrid events in the member's profile city, soonest first, and the city as
- * the events name it. Null when nothing matches, so the section doesn't show.
+ * Near you: up to 3 upcoming in-person or hybrid events in the member's profile city, soonest first, how many there are
+ * in all (`total`), and the city as the events name it. Null when nothing matches, so the section doesn't show.
  */
 export function nearYou(
   items: AllEventsItem[],
   memberCity: string | null | undefined,
-): { city: string; events: AllEventsItem[] } | null {
+): { city: string; events: AllEventsItem[]; total: number } | null {
   const key = cityKeyOf(memberCity);
   if (!key) return null;
   const events = items
     .filter((item) => item.cityKey === key && item.mode !== 'Virtual')
-    .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime())
-    .slice(0, 3);
-  return events.length ? { city: events[0].city as string, events } : null;
+    .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+  return events.length ? { city: events[0].city as string, events: events.slice(0, 3), total: events.length } : null;
 }

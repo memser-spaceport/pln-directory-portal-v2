@@ -269,11 +269,12 @@ describe('nearYou', () => {
     expect(nearYou([singapore], 'Slovenia')).toBeNull();
   });
 
-  it('matches the member city loosely and shows the 3 soonest in-person events', () => {
+  it('matches the member city loosely and shows the 3 soonest in-person events, and counts them all', () => {
     for (const memberCity of ['Lisbon', 'lisbon, portugal', ' LISBON ']) {
       const near = nearYou([...lisbonEvents].reverse(), memberCity);
       expect(near?.city).toBe('Lisbon');
       expect(near?.events.map((e) => e.uid)).toEqual(['l1', 'l2', 'l3']);
+      expect(near?.total).toBe(4);
     }
   });
 

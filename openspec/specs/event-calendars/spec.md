@@ -166,7 +166,7 @@ As it opens and at each step, the picture's front sheet SHALL fade in while it r
 
 A new subscription, or a calendar just created, SHALL simply appear in "Your calendars", with no motion (LAB-3823: the flying chip, the lit card and row and the ringing bell of LAB-3705 left the prototype on 2026-12-29). A subscription SHALL be there at the press, before the API answers, and go again when the API refuses it.
 
-On All Events the toast SHALL have "Show", which closes it and scrolls to "Your calendars", smoothly unless the visitor asks for reduced motion. "Show" SHALL have a visible keyboard focus ring. On a phone the toast SHALL fit the screen, with "Show" and its ✕ visible, however long the name. The Calendars page and a calendar's own page SHALL have no "Show".
+On All Events the toast SHALL have "Show", which closes it, opens the Calendars tile below 1200px (LAB-3823) and scrolls to "Your calendars", smoothly unless the visitor asks for reduced motion. "Show" SHALL have a visible keyboard focus ring. On a phone the toast SHALL fit the screen, with "Show" and its ✕ visible, however long the name. The Calendars page and a calendar's own page SHALL have no "Show".
 
 #### Scenario: Subscribe on All Events
 

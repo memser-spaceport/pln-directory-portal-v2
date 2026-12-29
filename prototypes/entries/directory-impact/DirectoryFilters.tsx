@@ -17,16 +17,21 @@ import { CalendarIcon } from '@/components/icons';
 import fs from '@/components/page/members/MembersFilter/MembersFilter.module.scss';
 import { createFilterGetter } from '@/services/teams/utils/createFilterGetter';
 import { decodeFilterValues } from '@/services/filters/decodeFilterValues';
+import { encodeFilterValues } from '@/services/filters/encodeFilterValues';
 import { URL_QUERY_VALUE_SEPARATOR } from '@/utils/constants';
 import type { FilterState } from '@/services/filters/types';
 
+import type { AppliedChip } from './AppliedFiltersBar';
 import {
   FOCUS_AREAS,
   IMPACT_MEMBERS,
   IMPACT_TEAMS,
+  NEW_WINDOW_DAYS,
   TEAM_STAGE,
   memberInCollection,
   memberInvestorTypes,
+  teamInCollection,
+  teamTier,
   type ImpactMember,
   type ImpactTeam,
 } from './mocks';
@@ -125,26 +130,98 @@ function options(values: string[]) {
     .map(([value, count]) => ({ value, count, disabled: false }));
 }
 
+/**
+ * The page's most used filter, lifted out of the rail into a row of pills
+ * (user ask, 2026-12-28: "simplified and more obvious filtering for the most
+ * popular topics"). It writes the rail's own param, so the two always agree.
+ */
+export interface QuickFilter<T> {
+  label: string;
+  /** Most used first. */
+  values: string[];
+  selected: string[];
+  valueOf: (x: T) => string | undefined;
+  toggle: (value: string) => void;
+}
+
 export interface FilterMatch<T> {
   match: (x: T) => boolean;
+  /** Applied values, not sections: the rail's badge and the chips say one number. */
   count: number;
+  /** One chip per applied value, in the rail's order. */
+  chips: AppliedChip[];
   clear: () => void;
+  /** Teams only: production has no per-value usage for the Members filters yet. */
+  quick?: QuickFilter<T>;
   /** Reads and sets one param, for controls outside the rail (the summary's office hours figure). */
   get: (key: string) => string | null;
   set: (key: string, value?: string) => void;
 }
 
+// ── Applied chips ──────────────────────────────────────────────────────────
+
+type SetParam = (key: string, value?: string) => void;
+
+/** One chip per value of a multi-select. */
+const valueChips = (
+  params: URLSearchParams,
+  set: SetParam,
+  key: string,
+  label: (v: string) => string = (v) => v,
+): AppliedChip[] => {
+  const values = valuesOf(params, key);
+  return values.map((v) => ({
+    id: `${key}:${v}`,
+    label: label(v),
+    onRemove: () => set(key, encodeFilterValues(values.filter((x) => x !== v)) || undefined),
+  }));
+};
+
+/** An on/off filter. */
+const toggleChip = (params: URLSearchParams, set: SetParam, key: string, label: string): AppliedChip[] =>
+  params.get(key) === 'true' ? [{ id: key, label, onRemove: () => set(key, undefined) }] : [];
+
+const usd = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+
+/** Both ends of the check size are one filter, so one chip. */
+const checkSizeChip = (params: URLSearchParams, set: SetParam): AppliedChip[] => {
+  const min = params.get('minTypicalCheckSize');
+  const max = params.get('maxTypicalCheckSize');
+  if (!min && !max) return [];
+  let range = `up to ${usd.format(Number(max))}`;
+  if (min) range = max ? `${usd.format(Number(min))}–${usd.format(Number(max))}` : `from ${usd.format(Number(min))}`;
+  return [
+    {
+      id: 'checkSize',
+      label: `Check size ${range}`,
+      onRemove: () => {
+        set('minTypicalCheckSize', undefined);
+        set('maxTypicalCheckSize', undefined);
+      },
+    },
+  ];
+};
+
+const investmentFocusChips = (params: URLSearchParams, set: SetParam) =>
+  valueChips(params, set, 'investmentFocus', (v) => `Invests in ${v}`);
+
 // ── Members ────────────────────────────────────────────────────────────────
 
-const MEMBER_COUNTED = [
-  OFFICE_HOURS_FILTER_PARAM_KEY,
-  TOPICS_FILTER_PARAM_KEY,
-  'roles',
-  'isInvestor',
-  'investorType',
-  'minTypicalCheckSize',
-  'maxTypicalCheckSize',
-  'investmentFocus',
+const INVESTOR_TYPE_CHIP: Record<string, string> = { ANGEL: 'Angel investor', FUND: 'Fund investor' };
+
+const memberChips = (params: URLSearchParams, set: SetParam): AppliedChip[] => [
+  ...toggleChip(params, set, OFFICE_HOURS_FILTER_PARAM_KEY, 'Office hours'),
+  ...valueChips(params, set, TOPICS_FILTER_PARAM_KEY),
+  ...valueChips(params, set, 'roles'),
+  ...toggleChip(params, set, 'isInvestor', 'Investors'),
+  ...valueChips(params, set, 'investorType', (v) => INVESTOR_TYPE_CHIP[v] ?? v),
+  ...checkSizeChip(params, set),
+  ...investmentFocusChips(params, set),
 ];
 
 export function useMembersFilterMatch(): FilterMatch<ImpactMember> {
@@ -155,6 +232,7 @@ export function useMembersFilterMatch(): FilterMatch<ImpactMember> {
     const roles = valuesOf(params, 'roles');
     const investor = params.get('isInvestor') === 'true';
     const types = valuesOf(params, 'investorType');
+    const chips = memberChips(params, setParam);
     return {
       match: (x) =>
         (!oh || !!x.officeHours) &&
@@ -165,7 +243,8 @@ export function useMembersFilterMatch(): FilterMatch<ImpactMember> {
         anyOf(roles, [x.role]) &&
         (!investor || memberInCollection(x, 'investors')) &&
         anyOf(types, memberInvestorTypes(x)),
-      count: MEMBER_COUNTED.filter((k) => params.get(k)).length,
+      count: chips.length,
+      chips,
       clear: clearParams,
       get: (k) => params.get(k),
       set: setParam,
@@ -199,10 +278,11 @@ export function MembersFilters({ scope = 'all', onClose }: { scope?: string; onC
     setParam,
   );
   const [shouldClearTopicsSearch, setShouldClearTopicsSearch] = useState(false);
-  const count = MEMBER_COUNTED.filter((k) => params.get(k)).length;
+  const count = memberChips(params, setParam).length;
 
   return (
-    <FiltersSidePanel onClose={onClose} clearParams={clearParams} appliedFiltersCount={count}>
+    // The phone sheet has its own Clear and Apply bar, so the panel leaves out its copy.
+    <FiltersSidePanel onClose={onClose} clearParams={clearParams} appliedFiltersCount={count} hideFooter>
       <FilterSection
         title="Office Hours"
         titleIcon={<CalendarIcon color="#1B4DFF" />}
@@ -302,40 +382,65 @@ export function MembersFilters({ scope = 'all', onClose }: { scope?: string; onC
 
 // ── Teams ──────────────────────────────────────────────────────────────────
 
-const TEAM_COUNTED = [
-  'communityAffiliations',
-  'focusAreas',
-  'tags',
-  'fundingStage',
-  'isFund',
-  'minTypicalCheckSize',
-  'maxTypicalCheckSize',
-  'investmentFocus',
+const teamChips = (params: URLSearchParams, set: SetParam): AppliedChip[] => [
+  ...valueChips(params, set, 'communityAffiliations'),
+  ...valueChips(params, set, 'focusAreas').map((c) => ({ ...c, inPills: true })),
+  ...valueChips(params, set, 'tags'),
+  ...valueChips(params, set, 'fundingStage'),
+  ...toggleChip(params, set, 'isFund', 'Funds'),
+  ...checkSizeChip(params, set),
+  ...investmentFocusChips(params, set),
 ];
 
 /** "PL Portfolio" is a real community affiliation in production. */
 const affiliationsOf = (x: ImpactTeam) => (x.portfolio ? ['PL Portfolio'] : []);
 const isFund = (x: ImpactTeam) => (x.collections ?? []).includes('funds');
 
+/**
+ * Focus areas by how many people filter the live Teams page by each (PostHog,
+ * 180 days to 2026-12-28: Neurotech 22, AI & Robotics 20, Digital Human Rights
+ * 16, Economies & Governance about 5). Focus area is the page's most used
+ * filter by far: 64 people, against 12 for tags.
+ */
+export const QUICK_AREAS: string[] = ['Neurotech', 'AI & Robotics', 'Digital Human Rights', 'Economies & Governance'];
+
+const areasOf = (params: URLSearchParams) =>
+  (params.get('focusAreas') ?? '').split(URL_QUERY_VALUE_SEPARATOR).filter(Boolean);
+
+const toggleArea = (params: URLSearchParams, set: SetParam, area: string) => {
+  const areas = areasOf(params);
+  const next = areas.includes(area) ? areas.filter((a) => a !== area) : [...areas, area];
+  set('focusAreas', next.join(URL_QUERY_VALUE_SEPARATOR) || undefined);
+};
+
 export function useTeamsFilterMatch(): FilterMatch<ImpactTeam> {
   const { params, setParam, clearParams } = useTeamFilters();
   return useMemo(() => {
     const affiliations = valuesOf(params, 'communityAffiliations');
-    const areas = (params.get('focusAreas') ?? '').split(URL_QUERY_VALUE_SEPARATOR).filter(Boolean);
+    const areas = areasOf(params);
     const tags = valuesOf(params, 'tags');
     const stages = valuesOf(params, 'fundingStage');
     const funds = params.get('isFund') === 'true';
+    const chips = teamChips(params, setParam);
     return {
       match: (x) =>
         anyOf(affiliations, affiliationsOf(x)) &&
-        anyOf(areas, [x.focusArea]) &&
+        anyOf(areas, x.focusArea ? [x.focusArea] : []) &&
         anyOf(
           tags,
           (x.industryTags ?? []).map((t) => t.title),
         ) &&
         anyOf(stages, TEAM_STAGE[x.id] ? [TEAM_STAGE[x.id]] : []) &&
         (!funds || isFund(x)),
-      count: TEAM_COUNTED.filter((k) => params.get(k)).length,
+      count: chips.length,
+      chips,
+      quick: {
+        label: 'Focus area',
+        values: QUICK_AREAS,
+        selected: areas,
+        valueOf: (x) => x.focusArea,
+        toggle: (area) => toggleArea(params, setParam, area),
+      },
       clear: clearParams,
       get: (k) => params.get(k),
       set: setParam,
@@ -354,15 +459,18 @@ const getStages = createFilterGetter(
 
 /** The four focus areas as production's tree items (no sub-areas in the mocks). */
 const FOCUS_TREE: TreeFilterItem[] = FOCUS_AREAS.map((label) => ({ id: label, label, children: [] }));
-const FOCUS_COUNT = Object.fromEntries(
-  FOCUS_AREAS.map((a) => [a, IMPACT_TEAMS.filter((x) => x.focusArea === a).length]),
-);
+/** Counted inside the chosen group, so the rail and the pill row say one number. */
+const inScope = (x: ImpactTeam, scope: string) => {
+  if (scope === 'all') return true;
+  if (scope === 'recent') return x.joinedDaysAgo <= NEW_WINDOW_DAYS;
+  return isWhole(scope) ? teamTier(x) === scope : teamInCollection(x, scope);
+};
 
 /** COPY-SIMPLIFY of production `TeamsFilter` (no analytics, no loader). */
 export function TeamsFilters({ scope = 'all', onClose }: { scope?: string; onClose?: () => void }) {
   const { params, setParam, clearParams } = useTeamFilters();
-  const count = TEAM_COUNTED.filter((k) => params.get(k)).length;
-  const selectedAreas = new Set((params.get('focusAreas') ?? '').split(URL_QUERY_VALUE_SEPARATOR).filter(Boolean));
+  const count = teamChips(params, setParam).length;
+  const selectedAreas = new Set(areasOf(params));
   // Company Stage: only where teams have a stage (the whole rail, Startups).
   const showStage = isWhole(scope) || scope === 'startups';
   // Investment Funds: the whole rail, and Investment funds (whose pill already does "Show all funds").
@@ -380,7 +488,8 @@ export function TeamsFilters({ scope = 'all', onClose }: { scope?: string; onClo
   );
 
   return (
-    <FiltersSidePanel onClose={onClose} clearParams={clearParams} appliedFiltersCount={count}>
+    // The phone sheet has its own Clear and Apply bar, so the panel leaves out its copy.
+    <FiltersSidePanel onClose={onClose} clearParams={clearParams} appliedFiltersCount={count} hideFooter>
       <FilterSection title="Community Affiliations">
         <GenericCheckboxList
           label="Search or select community affiliations"
@@ -395,13 +504,8 @@ export function TeamsFilters({ scope = 'all', onClose }: { scope?: string; onClo
         <FocusAreaFilter
           items={FOCUS_TREE}
           selectedIds={selectedAreas}
-          getCount={(item) => FOCUS_COUNT[item.label] ?? 0}
-          onToggle={(item) => {
-            const next = new Set(selectedAreas);
-            if (next.has(item.label)) next.delete(item.label);
-            else next.add(item.label);
-            setParam('focusAreas', [...next].join(URL_QUERY_VALUE_SEPARATOR) || undefined);
-          }}
+          getCount={(item) => IMPACT_TEAMS.filter((x) => x.focusArea === item.label && inScope(x, scope)).length}
+          onToggle={(item) => toggleArea(params, setParam, item.label)}
         />
       </FilterSection>
 

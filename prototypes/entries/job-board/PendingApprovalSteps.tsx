@@ -80,7 +80,14 @@ const CheckIcon = () => (
   </svg>
 );
 
-type StepStatus = 'completed' | 'current' | 'pending';
+export type StepStatus = 'completed' | 'current' | 'pending';
+
+export interface StepItem {
+  id: number;
+  status: StepStatus;
+  title: string;
+  description: string;
+}
 
 interface PendingApprovalStepsProps {
   /**
@@ -132,8 +139,13 @@ export function PendingApprovalSteps({ needsIdentityVerification = false }: Pend
     },
   ];
 
+  return <StepsRow steps={steps} />;
+}
+
+/** The stepper drawing, for a short "where you are" sequence of statuses. */
+export function StepsRow({ steps, className }: { steps: StepItem[]; className?: string }) {
   return (
-    <div className={s.stepper}>
+    <div className={clsx(s.stepper, className)}>
       {steps.map((step, index) => (
         <div key={step.id} className={clsx(s.stepContainer, s[step.status])}>
           {/* The dot and, between columns, the wire to the next one. The wire

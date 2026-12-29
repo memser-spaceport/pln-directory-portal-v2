@@ -135,7 +135,7 @@ import { SkillsTagsInput } from './SkillsTagsInput';
     wording of the wait changes, it changes in both. */
 import { PendingApprovalSteps } from './PendingApprovalSteps';
 import { VIEWER_EMAIL, VIEWER_NAME } from './profile/viewerIdentity';
-import { CandidatesVisibilityNotice } from './CandidatesVisibilityNotice';
+import { CANDIDATES_VISIBILITY_COPY } from './candidatesVisibilityCopy';
 import { MOCK_PROJECTS, mockRepositories } from './profile/profileMocks';
 
 // SHARED (prototypes/entries/profile-shared/, no registry entry — like
@@ -823,7 +823,86 @@ export function JobProfilePane(props: JobProfilePaneProps) {
   /* Whether anything follows the step title inside the intro wrapper: the
      pending stepper, or the no-role lede. In the flow neither is true — the role
      is named in the header, the rail and the footer — so the title stands alone. */
-  const hasIntroBody = pendingApproval || !pendingRoleTitle;
+  const hasIntroBody = pendingApproval || jobAspirant || !pendingRoleTitle;
+
+  /** Header + contact: who this profile is. Rendered first for members, after the CV for a Job Aspirant. */
+  const identityCards = (
+    <>
+        {/* 1. The header card: name, current role, location. `ProfileDetails` is a
+                 plain div that swaps itself for `EditProfileForm` in place, so this
+                 is a plain div too, and every placeholder in it opens that one
+                 editor — the amber role and location, both grey pills, and the blue
+                 Edit.
+  
+                 **No amber strip and no tint here any more.** The card used to wear
+                 the status card's `missingData` treatment while the role was empty,
+                 plus a strip reading "Your current role is required to apply" —
+                 because the role was the second half of `isProfileComplete` and
+                 production's amber `+ Current Role` button says *absent*, not
+                 *required*, so the strip was what distinguished the one placeholder
+                 that stopped you from the four that didn't.
+  
+                 The role is not required any more, so there is nothing left to
+                 distinguish: every placeholder on this card is now optional and
+                 they all look alike, which is the truth. What is left is exactly
+                 production's own affordance — the amber `+ Current Role` pill,
+                 inviting the answer without demanding it. The strip's copy, the
+                 tint and `d.missingCard` went with the rule; the status card keeps
+                 all three, because it keeps the requirement. */}
+        <Section {...sectionProps('profile')} className={d.sectionAnchor}>
+          <div
+            className={clsx(p.root, {
+              [p.editView]: editingProfile,
+              [d.editCard]: editingProfile,
+            })}
+          >
+            {editingProfile ? (
+              <ProfileDetailsForm profile={draft} onClose={() => setEditing(null)} onSubmit={saveProfileDetails} />
+            ) : (
+              <ProfileHeaderCard
+                profile={draft}
+                onEdit={canEdit ? () => setEditing({ kind: 'profile' }) : undefined}
+                lockNote={cvWaiting ? <ImportLockNote status={importStatus} /> : undefined}
+              />
+            )}
+          </div>
+        </Section>
+  
+        {/* 1b. Contact details, in the position production's member profile puts
+                 it: directly under the header card, before everything else. It was
+                 simply missing from this step — the pane reproduces the member
+                 profile card for card and skipped the one card that is a person's
+                 links.
+  
+                 **Straight after the header, and that placement is the whole
+                 point.** It is the second half of "who is this" — the header says
+                 the name, role and location, this says how to reach them — so
+                 anywhere further down would have put a required question or an
+                 experience list between two halves of one answer. Production made
+                 that call already; this follows it rather than re-deciding it.
+  
+                 **Display-only, deliberately.** Production's ContactDetails has an
+                 edit view, a preview/locked state for visitors, and a per-link
+                 analytics callback. None of that is here: this step's job is to
+                 show what an application will carry, and the links are the one
+                 part of it that arrives from the account rather than being typed
+                 into this flow. Nothing on the card is editable and `callback` is
+                 a no-op — the prototype has no analytics. Said out loud because
+                 the missing Edit button is a deviation from the section beside it,
+                 not an oversight.
+  
+                 Transcribed from `member-profile`'s own copy-simplify of the same
+                 card (prototypes/CLAUDE.md #6): same `DetailsSection`, same
+                 `.contentRoot` / `.container` / `.social` / `.top` / `.content`
+                 nesting, same 24px `ProfileSocialLink` and the same `Divider`
+                 between entries. It reads from *this* prototype's profile record
+                 rather than a second mock, so the LinkedIn on this card and the
+                 LinkedIn the sign-up form collected are one value. */}
+        <Section {...sectionProps('contact')} className={d.sectionAnchor}>
+          <ContactCard profile={draft} />
+        </Section>
+    </>
+  );
 
   return (
     /* Every editor’s controls row reports its dirty state here; the footer’s
@@ -898,8 +977,13 @@ export function JobProfilePane(props: JobProfilePaneProps) {
             The stepper replaces it for a pending member rather than joining it —
             that lede said the review is running and an email ends it, which is
             steps 1 and 3 in fewer words and with no position attached. */}
+        {/* A Job Aspirant's profile is also their row on Candidates, so their lede says who reads it
+            there (Anuj #46/#48), in the words the board's banner and modal use. It replaced the
+            LAB-3748 notice card, which opened the step with "No CV yet" above the CV upload. */}
         {pendingApproval ? (
           <PendingApprovalSteps />
+        ) : jobAspirant ? (
+          <p className={fd.lede}>{CANDIDATES_VISIBILITY_COPY}</p>
         ) : (
           !pendingRoleTitle && (
             <p className={fd.lede}>
@@ -911,91 +995,10 @@ export function JobProfilePane(props: JobProfilePaneProps) {
         )}
       </div>
 
-      {/* LAB-3748: a Job Aspirant learns, before the sections, that founders browse this profile on
-          Candidates, with a preview of their row. See CandidatesVisibilityNotice. */}
-      {jobAspirant && (
-        <CandidatesVisibilityNotice
-          name={VIEWER_NAME}
-          role={draft.role}
-          location={draft.location}
-          skills={draft.skills}
-          hasCv={!!draft.cv}
-        />
-      )}
-
-      {/* 1. The header card: name, current role, location. `ProfileDetails` is a
-               plain div that swaps itself for `EditProfileForm` in place, so this
-               is a plain div too, and every placeholder in it opens that one
-               editor — the amber role and location, both grey pills, and the blue
-               Edit.
-
-               **No amber strip and no tint here any more.** The card used to wear
-               the status card's `missingData` treatment while the role was empty,
-               plus a strip reading "Your current role is required to apply" —
-               because the role was the second half of `isProfileComplete` and
-               production's amber `+ Current Role` button says *absent*, not
-               *required*, so the strip was what distinguished the one placeholder
-               that stopped you from the four that didn't.
-
-               The role is not required any more, so there is nothing left to
-               distinguish: every placeholder on this card is now optional and
-               they all look alike, which is the truth. What is left is exactly
-               production's own affordance — the amber `+ Current Role` pill,
-               inviting the answer without demanding it. The strip's copy, the
-               tint and `d.missingCard` went with the rule; the status card keeps
-               all three, because it keeps the requirement. */}
-      <Section {...sectionProps('profile')} className={d.sectionAnchor}>
-        <div
-          className={clsx(p.root, {
-            [p.editView]: editingProfile,
-            [d.editCard]: editingProfile,
-          })}
-        >
-          {editingProfile ? (
-            <ProfileDetailsForm profile={draft} onClose={() => setEditing(null)} onSubmit={saveProfileDetails} />
-          ) : (
-            <ProfileHeaderCard
-              profile={draft}
-              onEdit={canEdit ? () => setEditing({ kind: 'profile' }) : undefined}
-              lockNote={cvWaiting ? <ImportLockNote status={importStatus} /> : undefined}
-            />
-          )}
-        </div>
-      </Section>
-
-      {/* 1b. Contact details, in the position production's member profile puts
-               it: directly under the header card, before everything else. It was
-               simply missing from this step — the pane reproduces the member
-               profile card for card and skipped the one card that is a person's
-               links.
-
-               **Straight after the header, and that placement is the whole
-               point.** It is the second half of "who is this" — the header says
-               the name, role and location, this says how to reach them — so
-               anywhere further down would have put a required question or an
-               experience list between two halves of one answer. Production made
-               that call already; this follows it rather than re-deciding it.
-
-               **Display-only, deliberately.** Production's ContactDetails has an
-               edit view, a preview/locked state for visitors, and a per-link
-               analytics callback. None of that is here: this step's job is to
-               show what an application will carry, and the links are the one
-               part of it that arrives from the account rather than being typed
-               into this flow. Nothing on the card is editable and `callback` is
-               a no-op — the prototype has no analytics. Said out loud because
-               the missing Edit button is a deviation from the section beside it,
-               not an oversight.
-
-               Transcribed from `member-profile`'s own copy-simplify of the same
-               card (prototypes/CLAUDE.md #6): same `DetailsSection`, same
-               `.contentRoot` / `.container` / `.social` / `.top` / `.content`
-               nesting, same 24px `ProfileSocialLink` and the same `Divider`
-               between entries. It reads from *this* prototype's profile record
-               rather than a second mock, so the LinkedIn on this card and the
-               LinkedIn the sign-up form collected are one value. */}
-      <Section {...sectionProps('contact')} className={d.sectionAnchor}>
-        <ContactCard profile={draft} />
-      </Section>
+      {/* For a Job Aspirant the CV comes first and the header and contact cards follow it (Anuj #48:
+          "if someone adds a CV we can pull a set of things"). The document fills most of what is
+          below it, so it leads; for members the order is production's. */}
+      {!jobAspirant && identityCards}
 
       {/* **Below the header card, having been above it** — production's order
           (`JobProfileDrawer`): the profile identifies itself first and the
@@ -1216,6 +1219,7 @@ export function JobProfilePane(props: JobProfilePaneProps) {
       {/* And not over a kept file: with the document in, the cards below are
           not the alternative to it any more — they are what it filled in. */}
       {importAtTop && !parsed && !draft.cv && <div className={d.orRule}>or fill it in yourself</div>}
+      {jobAspirant && identityCards}
 
       {/* 2. Job search status — the required section, so it comes first and,
                while it is unanswered, wears `missingData` and carries the strip

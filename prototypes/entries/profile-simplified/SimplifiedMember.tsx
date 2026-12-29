@@ -223,7 +223,7 @@ const OWNER_ROWS = [
   { label: 'Verification', value: 'Verified with LinkedIn', audience: 'Only you', action: null },
 ];
 
-function OwnerOnlyCard() {
+export function OwnerOnlyCard() {
   return (
     <DetailsSection classes={{ root: ms.card }}>
       <DetailsSectionHeader title="Not on your public profile" />

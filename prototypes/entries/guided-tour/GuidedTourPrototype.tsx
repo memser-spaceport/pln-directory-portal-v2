@@ -122,7 +122,7 @@ export default function GuidedTourPrototype() {
             {
               target: COUNT_LINE,
               title: 'Candidates, under each role',
-              body: 'Only your team’s leads see this line. It opens everyone who applied, across all your roles.',
+              body: 'Only team admins see this line. It opens everyone who applied, across all your roles.',
               /* The line's own press, so the page opens on the role the hole
                  was around. `click()` sends no pointerdown, which is what rule
                  6 listens for — the tour walks on instead of ending. */
@@ -169,7 +169,7 @@ export default function GuidedTourPrototype() {
   };
 
   const seatLabel = (value: AiSearchViewer) =>
-    value === 'member' ? 'Member' : tour === 'candidates' ? 'Team lead' : 'Founder';
+    value === 'member' ? 'Member' : tour === 'candidates' ? 'Team admin' : 'Founder';
 
   const reviewExtras = (
     <div className={clsx(v0.switchBar, s.tourControls)}>

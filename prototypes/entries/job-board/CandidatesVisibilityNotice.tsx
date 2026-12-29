@@ -10,7 +10,7 @@
  * before the CV and the sections it is about. Desktop and mobile are the same card; on a phone the preview
  * row stacks its CV pill under the text.
  *
- * What: who sees the profile (founders and hiring leads of network teams), where (Candidates), and a live
+ * What: who sees the profile (founders and team admins of network teams), where (Candidates), and a live
  * preview of their own row built from the draft, so "how founders see you" is shown, not described. The
  * last line names the one thing that adds the most: a CV (it feeds the row's AI summary, LAB-3740), else
  * skills, else nothing.
@@ -57,7 +57,7 @@ export function CandidatesVisibilityNotice({
             Founders can find you on Candidates
           </h3>
           <p className={s.text}>
-            Founders and hiring leads of PL network teams browse job seekers on the Candidates page and reach out
+            Founders and team admins of PL network teams browse job seekers on the Candidates page and reach out
             directly. This is how you show up there:
           </p>
         </div>
@@ -70,9 +70,7 @@ export function CandidatesVisibilityNotice({
           <span className={s.name}>{name}</span>
           {roleLine && <span className={s.role}>{roleLine}</span>}
           {hasCv ? (
-            <span className={s.brief}>
-              AI summary of your CV
-            </span>
+            <span className={s.brief}>AI summary of your CV</span>
           ) : (
             <span className={clsx(s.brief, s.briefEmpty)}>No CV yet, so no summary</span>
           )}

@@ -7,6 +7,11 @@ import { Button } from '@/components/common/Button';
 import { Badge } from '@/components/common/Badge';
 import { CalendarBlankIcon, NotePencilIcon } from '@/components/icons';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import {
+  DetailsSection,
+  DetailsSectionHeader,
+  DetailsSectionGreyContentContainer,
+} from '@/components/common/profile/DetailsSection';
 
 import { ActionsAreaOption } from '../profile-shared/ActionsArea';
 import aa from '../profile-shared/ActionsArea.module.scss';
@@ -54,6 +59,7 @@ export function GroupSessionsOption({
   liveId,
   onAdd,
   onEdit,
+  ownCard = false,
 }: {
   seat: Seat;
   firstName: string;
@@ -63,6 +69,8 @@ export function GroupSessionsOption({
   liveId: string | null;
   onAdd: () => void;
   onEdit: (session: GroupSession) => void;
+  /** A profile section of its own instead of an option in the Meet card (profile-simplified, Tabs). */
+  ownCard?: boolean;
 }) {
   const isMobile = useIsMobile();
   const size = isMobile ? 's' : 'xs';
@@ -75,25 +83,19 @@ export function GroupSessionsOption({
   // A visitor with nothing coming up sees no option at all: nothing to join.
   if (!owner && upcoming.length === 0) return null;
 
-  return (
-    <ActionsAreaOption
-      title="Group sessions"
-      lede={
-        owner ? (
-          <>Talks you host on Zoom or X Spaces. Members see the next ones here and can add them to their calendar.</>
-        ) : (
-          <>Talks {firstName} hosts on Zoom and X. Anyone in the network can join.</>
-        )
-      }
-      press={
-        owner ? (
-          <Button style="border" variant="neutral" size={size} className={aa.secondaryPress} onClick={onAdd}>
-            <PlusGlyph className={aa.pressGlyph} />
-            <span>Add a session</span>
-          </Button>
-        ) : undefined
-      }
-    >
+  const lede = owner ? (
+    <>Talks you host on Zoom or X Spaces. Members see the next ones here and can add them to their calendar.</>
+  ) : (
+    <>Talks {firstName} hosts on Zoom and X. Anyone in the network can join.</>
+  );
+  const addPress = owner ? (
+    <Button style="border" variant="neutral" size={size} className={aa.secondaryPress} onClick={onAdd}>
+      <PlusGlyph className={aa.pressGlyph} />
+      <span>Add a session</span>
+    </Button>
+  ) : undefined;
+  const body = (
+    <>
       {upcoming.length > 0 && (
         <ul className={s.sessions}>
           {upcoming.map((session) => (
@@ -165,6 +167,26 @@ export function GroupSessionsOption({
           </ul>
         </div>
       )}
+    </>
+  );
+
+  if (ownCard) {
+    return (
+      <DetailsSection classes={{ root: mp.card }}>
+        <DetailsSectionHeader title="Group sessions">{addPress}</DetailsSectionHeader>
+        <DetailsSectionGreyContentContainer>
+          <div className={aa.option}>
+            <p className={aa.optionLede}>{lede}</p>
+            {body}
+          </div>
+        </DetailsSectionGreyContentContainer>
+      </DetailsSection>
+    );
+  }
+
+  return (
+    <ActionsAreaOption title="Group sessions" lede={lede} press={addPress}>
+      {body}
     </ActionsAreaOption>
   );
 }

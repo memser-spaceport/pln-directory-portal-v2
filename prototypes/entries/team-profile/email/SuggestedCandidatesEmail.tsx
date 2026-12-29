@@ -44,7 +44,7 @@ interface Props {
 }
 
 /**
- * The email a team lead gets when members are suggested for one of their live
+ * The email a team admin gets when members are suggested for one of their live
  * roles (LAB-2687, Comms; the card layout is LAB-2809 option 3, built in
  * LAB-2819). Review surface: `?email=suggested` on team-profile.
  *
@@ -214,7 +214,7 @@ export function SuggestedCandidatesEmail({
 
           <footer className={digest.emailFoot}>
             <p>
-              You’re getting this because you lead {teamName}, which posted {roleTitle} on the job board. At most one a
+              You’re getting this because you are a team admin of {teamName}, which posted {roleTitle} on the job board. At most one a
               week per role.
             </p>
             {stopped ? (
@@ -243,7 +243,7 @@ export function SuggestedCandidatesEmail({
           <p className={notes.notesTitle}>Where it lands</p>
           <p className={notes.note}>
             A card opens the Candidates page on this role, Suggested tab, on that person — after sign-in, because the
-            page is for signed-in leads only. “All N matches for this role” opens the same list with nobody picked. The bell carries the
+            page is for signed-in team admins only. “All N matches for this role” opens the same list with nobody picked. The bell carries the
             same event (notifications-hub).
           </p>
           <p className={notes.note}>
@@ -251,7 +251,7 @@ export function SuggestedCandidatesEmail({
             is <code>/teams/&lt;id&gt;/candidates?role=&lt;roleUid&gt;&amp;suggested=&lt;memberUid&gt;</code>.
           </p>
           <p className={notes.note}>
-            Sent at most weekly per live role, to its leads only. Applications have their own email; an “I’m interested”
+            Sent at most weekly per live role, to its team admins only. Applications have their own email; an “I’m interested”
             press sends nothing.
           </p>
         </div>

@@ -88,8 +88,22 @@ interface Placed {
   far: number;
 }
 
-/** `tone` picks the colour set and the lead shape, so cards side by side never share either. */
-export function AbstractArt({ seed, tone, className }: { seed: string; tone?: number; className?: string }) {
+/**
+ * `tone` picks the colour set and the lead shape, so cards side by side never share either.
+ * `tile` frames the same cover's lead shape alone, for a small square: a plain
+ * crop of the wide cover can land between shapes.
+ */
+export function AbstractArt({
+  seed,
+  tone,
+  tile,
+  className,
+}: {
+  seed: string;
+  tone?: number;
+  tile?: boolean;
+  className?: string;
+}) {
   const id = useId().replace(/:/g, '');
   const r = rng(seed);
   const t = tone ?? Math.floor(r() * SETS.length);
@@ -139,11 +153,18 @@ export function AbstractArt({ seed, tone, className }: { seed: string; tone?: nu
     },
   ];
 
+  const lead = shapes[1];
+  const side = 100 * lead.k * 1.5;
+  const leadX = lead.x + 50 * lead.k - side / 2;
+  const leadY = lead.y + 50 * lead.k - side / 2;
+  const view = tile ? { x: leadX, y: leadY, w: side, h: side } : { x: 0, y: 0, w: W, h: H };
+  const drawn = tile ? [lead] : shapes;
+
   const at = (sh: Placed, o: number) =>
     `translate(${sh.x + o * 0.9} ${sh.y + o * 1.1}) rotate(${sh.turn} ${50 * sh.k} ${50 * sh.k}) scale(${sh.k})`;
 
   return (
-    <svg className={className} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <svg className={className} viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={`${id}-wash`} gradientTransform={`rotate(${angle} .5 .5)`}>
           <stop offset="0" stopColor={b} />
@@ -176,7 +197,7 @@ export function AbstractArt({ seed, tone, className }: { seed: string; tone?: nu
         </filter>
       </defs>
 
-      <rect width={W} height={H} fill={`url(#${id}-wash)`} />
+      <rect x={view.x} y={view.y} width={view.w} height={view.h} fill={`url(#${id}-wash)`} />
       <g filter={`url(#${id}-blur)`}>
         {blobs.map((bl, i) => (
           <ellipse key={i} cx={bl.cx} cy={bl.cy} rx={bl.rx} ry={bl.ry} fill={bl.fill} opacity={0.85} />
@@ -185,7 +206,7 @@ export function AbstractArt({ seed, tone, className }: { seed: string; tone?: nu
 
       {/* Each shape: its side is the shape stacked back along its depth in the
           cover's hue, darkened; then the top face in a lighter hue under a light. */}
-      {shapes.map((sh, i) => {
+      {drawn.map((sh, i) => {
         if (sh.fig.cube) {
           const tr = at(sh, 0);
           return (
@@ -219,7 +240,7 @@ export function AbstractArt({ seed, tone, className }: { seed: string; tone?: nu
         );
       })}
 
-      <rect width={W} height={H} filter={`url(#${id}-grain)`} style={{ mixBlendMode: 'overlay' }} />
+      <rect x={view.x} y={view.y} width={view.w} height={view.h} filter={`url(#${id}-grain)`} style={{ mixBlendMode: 'overlay' }} />
     </svg>
   );
 }

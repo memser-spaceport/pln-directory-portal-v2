@@ -15,6 +15,7 @@ import welcome from '@/components/page/home/Welcome/Welcome.module.scss';
 import a from '@/components/page/demo-day/FounderPendingView/components/Alert/Alert.module.scss';
 
 import s from './SignInBanner.module.scss';
+import { CANDIDATES_VISIBILITY_COPY } from './candidatesVisibilityCopy';
 
 /**
  * The signed-in asks, in `SignInBanner`'s slot.
@@ -67,6 +68,37 @@ export function ProfileNudgeBanner({ onUpdateProfile }: { onUpdateProfile: () =>
         <div className={s.ctaGroup}>
           <button type="button" className={welcome.cta} onClick={onUpdateProfile}>
             Finish profile
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/**
+ * A Job Aspirant: founders can find them on Candidates (2026-12-23, Polina).
+ *
+ * The same fact as `CandidatesVisibilityNotice` in the drawer's profile step, said on the board too, in
+ * the slot every other "about you" ask uses. The drawer only reaches someone who presses Apply; the board
+ * is where an aspirant spends their time, and being findable is a reason to keep the profile good whether
+ * or not they apply today. An aspirant's profile is complete on arrival, so `ProfileNudgeBanner` never
+ * shows to them: this does not compete with it.
+ *
+ * The CTA names the one thing that adds most, like the notice's last line: the CV (it feeds the AI
+ * summary on their row), else keeping the profile current. Both open the same profile drawer.
+ */
+export function CandidatesVisibilityBanner({ hasCv, onOpenProfile }: { hasCv: boolean; onOpenProfile: () => void }) {
+  return (
+    <div className={s.slot}>
+      <section className={clsx(welcome.welcome, s.brandSurface)}>
+        <div className={welcome.text}>
+          {/* "Teams", not "Founders": Anuj's copy (#46) names founders, team admins and recruiters. */}
+          <p className={clsx(welcome.title, s.bannerTitle)}>Teams can find you on Candidates</p>
+          <p className={clsx(welcome.sub, s.bannerSub)}>{CANDIDATES_VISIBILITY_COPY}</p>
+        </div>
+        <div className={s.ctaGroup}>
+          <button type="button" className={welcome.cta} onClick={onOpenProfile}>
+            {hasCv ? 'Keep your profile up to date' : 'Add your CV'}
           </button>
         </div>
       </section>

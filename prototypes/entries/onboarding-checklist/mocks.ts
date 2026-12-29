@@ -55,7 +55,7 @@ export const TASKS: Task[] = [
   {
     id: 'teamNews',
     title: 'Post team news',
-    body: `Tell the agent what ${VIEWER.team} shipped and it writes the post. ${VIEWER.teamLead}, your team lead, publishes it.`,
+    body: `Tell the agent what ${VIEWER.team} shipped and it writes the post. ${VIEWER.teamAdmin}, your team admin, publishes it.`,
     cta: 'Ask the agent',
     action: { kind: 'send', text: 'Help me post our team news' },
   },

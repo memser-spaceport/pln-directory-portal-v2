@@ -1,0 +1,80 @@
+@use 'styles/media';
+
+// What the aspirant's modal adds to the lead's (`CandidatesAnnouncementModal.module.scss`).
+
+// Shorter than the lead's 284px: the steps under the title need the room. The aspirant's row and the
+// top of the next one show; the fade cuts the rest.
+.preview.preview {
+  height: 184px;
+}
+
+// How it works, 1-2-3: three equal columns, left-aligned. Type ranks are the pending stepper's
+// (`PendingApprovalSteps.module.scss`: 14/20 500 title, 12/18 secondary text).
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+
+  @include media.mobile-only {
+    gap: 12px;
+  }
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--background-brand-subtle, #eef2ff);
+  color: var(--foreground-brand-primary, #1b4dff);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.stepTitle {
+  color: var(--foreground-neutral-primary, #0a0c11);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+}
+
+.stepText {
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 12px;
+  line-height: 18px;
+  letter-spacing: -0.2px;
+}
+
+// The aspirant's own row: the brand edge marks "you" among the others.
+.me.me {
+  border-color: var(--border-brand-subtle, #aebfff);
+}
+
+.nameLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+// No CV: the slot the summary would take, said plainly, with no ✦.
+.lineEmpty {
+  color: var(--foreground-neutral-tertiary, #8897ae);
+}

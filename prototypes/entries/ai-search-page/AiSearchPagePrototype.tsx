@@ -59,7 +59,7 @@ export default function AiSearchPagePrototype() {
   const [showChanges, setShowChanges] = useState(false);
   /* 2026-11-26 decision: AI agent chat IS the agent. It answers questions and does what the agent does,
      with the same steps and confirm cards. (Versions 1 "agent acts, chat shows it" and 3 "Search | Agent
-     switch" were dropped.) `?role=` picks the member: portfolio founder (default), team lead, member. */
+     switch" were dropped.) `?role=` picks the member: portfolio founder (default), team admin, member. */
   const [role, setRole] = useState<ViewerKey>('founder');
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -262,7 +262,7 @@ export default function AiSearchPagePrototype() {
               {(
                 [
                   ['founder', 'Portfolio founder'],
-                  ['lead', 'Team lead'],
+                  ['lead', 'Team admin'],
                   ['member', 'Member'],
                 ] as const
               ).map(([key, label]) => (

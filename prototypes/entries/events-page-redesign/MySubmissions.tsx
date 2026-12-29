@@ -11,7 +11,7 @@
  * production's formatEventDateLine renders ("15th Dec 2026, 18:00 - … (UTC -05:00)").
  *
  * Deviation: Modify / View go to production's form route (/events/submit); the edit form is not
- * prototyped here.
+ * prototyped here. Opened from the Submissions menu (2026-12-29).
  */
 
 import clsx from 'clsx';
@@ -161,7 +161,7 @@ export function MySubmissions({ backHref, submitHref }: { backHref: string; subm
       <div className={page.container}>
         <BackButton to={backHref} forceTo className={page.back} />
         <header className={page.header}>
-          <h1 className={page.title}>My Submissions</h1>
+          <h1 className={page.title}>My submissions</h1>
           <a
             href={submitHref}
             target="_blank"

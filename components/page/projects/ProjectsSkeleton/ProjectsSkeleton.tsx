@@ -10,6 +10,7 @@ import page from '@/app/projects/(projects-page)/@content/page.module.css';
 import { INITIAL_ITEMS_PER_PAGE, VIEW_TYPE_OPTIONS } from '@/utils/constants';
 
 import filter from '../project-filter.module.scss';
+import { MembersMobileFilterBarSkeleton } from '../../members/MembersSkeleton/MembersMobileFilterBarSkeleton';
 import list from '../ProjectsList.module.scss';
 import s from './ProjectsSkeleton.module.scss';
 
@@ -114,7 +115,7 @@ export function ProjectsResultsSkeleton({ view }: { view?: string }) {
 
 const control: CSSProperties = { borderRadius: 8 };
 
-/** The whole content column while the page loads: the toolbar, the phone title, and the results. */
+/** The whole content column while the page loads: the toolbar, the phone title and filter bar, and the results. */
 export function ProjectsPageSkeleton() {
   const view = useSearchParams()?.get('viewType') ?? undefined;
   const sortAndView = (
@@ -127,10 +128,6 @@ export function ProjectsPageSkeleton() {
   return (
     <div className={page.project__cn} aria-hidden="true" data-skeleton="projects-page">
       <div className={page.project__cn__toolbar}>
-        <div className={s.toolbarPhone}>
-          <Bone width={44} height={40} sweep style={control} />
-          {sortAndView}
-        </div>
         <div className={s.toolbarWide}>
           <div className={s.titleRow}>
             <Bone width={112} height={28} sweep />
@@ -145,7 +142,11 @@ export function ProjectsPageSkeleton() {
             <Bone width={104} height={24} sweep />
             <Bone width={34} height={12} sweep />
           </div>
+          <div className={list.view}>
+            <Bone width={80} height={40} sweep style={control} />
+          </div>
         </div>
+        <MembersMobileFilterBarSkeleton />
         <ProjectsResultsSkeleton view={view} />
       </div>
     </div>

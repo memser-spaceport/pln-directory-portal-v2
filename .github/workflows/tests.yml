@@ -1,0 +1,52 @@
+# Runs the Jest suite on every PR into develop, split into shards that run side by side.
+# No coverage here: it makes the run slower and nothing on the PR reads it. jest-coverage.yml collects it on develop.
+name: Tests
+
+on:
+  pull_request:
+    branches:
+      - develop
+
+permissions:
+  contents: read
+
+# A new push to the PR stops the run of the older commit.
+concurrency:
+  group: tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  shard:
+    name: Jest ${{ matrix.shard }}/${{ matrix.total }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # One failing shard must not hide the failures of the others.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+        total: [4]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test -- --coverage=false --shard=${{ matrix.shard }}/${{ matrix.total }}
+
+  # One check for the whole suite, whatever the number of shards.
+  test:
+    if: always()
+    needs: shard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every shard passed
+        run: test "${{ needs.shard.result }}" = "success"

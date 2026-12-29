@@ -26,12 +26,21 @@ describe('getActiveMemberFilters', () => {
       'researchFocusAreas=Neurotech|AI',
       ['researchFocusAreas:Neurotech', 'researchFocusAreas:AI'],
     ],
+    ['nothing for collections the API does not know here', 'collection=recent&teamCollection=all', []],
+    ['nothing for the All collection', 'collection=all', []],
     ['New this month and search', 'isRecent=true&search=anna', ['isRecent', 'search']],
     ['nothing for toggles that are off', 'isInvestor=false&hasOfficeHours=false&isRecent=false', []],
     ['nothing for sort and other params', 'sort=Name,desc&utm_source=x&dialog=y', []],
     ['nothing for params the API ignores', 'stage=SEED&industry=AI&activity=x&program=y', []],
   ])('reads %s', (_name, query, expected) => {
     expect(ids(query)).toEqual(expected);
+  });
+
+  it('keeps a "|" inside a role, and reads investment focus unescaped, as its control does', () => {
+    const query = new URLSearchParams({ roles: 'A%7CB|C', investmentFocus: 'A%7CB|C' }).toString();
+    expect(ids(query)).toEqual(['roles:A|B', 'roles:C', 'investmentFocus:A%7CB', 'investmentFocus:C']);
+    expect(remove(query, 'roles:C').roles).toBe('A%7CB');
+    expect(remove(query, 'investmentFocus:C').investmentFocus).toBe('A%7CB');
   });
 
   it('names investor types once their names load', () => {

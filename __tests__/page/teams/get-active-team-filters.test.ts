@@ -19,8 +19,19 @@ describe('getActiveTeamFilters', () => {
     ['the check size range once', 'minTypicalCheckSize=1000&maxTypicalCheckSize=5000', ['typicalCheckSize']],
     ['one end of the range', 'maxTypicalCheckSize=5000', ['typicalCheckSize']],
     ['search text', 'searchBy=%20labs%20', ['searchBy']],
-    ['priorities, which the API applies for every viewer', 'priorities=1|-1', ['priorities:1', 'priorities:-1']],
+    ['priorities for every viewer, but not the ones the API ignores', 'priorities=1|99|-1', ['priorities:1']],
+    [
+      'the affiliation lists',
+      'membershipSources=Direct&communityAffiliations=FIL Dev',
+      ['membershipSources:Direct', 'communityAffiliations:FIL Dev'],
+    ],
+    ['New this month', 'isRecent=true', ['isRecent']],
     ['a collection only a link sets', 'memberCollection=founders', ['memberCollection']],
+    ['a retired collection the API still knows', 'memberCollection=plStaff', ['memberCollection']],
+    ['nothing for the All collection', 'memberCollection=all', []],
+    ['nothing for a collection in another case', 'memberCollection=Founders', []],
+    ['nothing for an unknown collection', 'memberCollection=constructor', []],
+    ['nothing for a check size of zero or not a number', 'minTypicalCheckSize=0&maxTypicalCheckSize=abc', []],
     ['the R&D pill once, in any order', 'tags=BCI|DeSci', ['research']],
     [
       'its tags apart when another pill filter is on',
@@ -50,10 +61,17 @@ describe('getActiveTeamFilters', () => {
   });
 
   it('names what the URL holds as a code', () => {
-    const labels = read('memberCollection=founders&priorities=2|-1').map((filter) => filter.label);
-    expect(labels).toEqual(['Members: Founders', 'Priority 2', 'Priority NA']);
-    // An unknown name shows as it is, an Object.prototype one included.
-    expect(read('memberCollection=constructor')[0].label).toBe('Members: constructor');
+    const labels = read('memberCollection=founders&priorities=2').map((filter) => filter.label);
+    expect(labels).toEqual(['Members: Founders', 'Priority 2']);
+  });
+
+  it.each<[string, string]>([
+    ['minTypicalCheckSize=50000&maxTypicalCheckSize=1000000', 'Check size $50K to $1M'],
+    ['minTypicalCheckSize=1250000', 'Check size from $1.25M'],
+    ['maxTypicalCheckSize=50000', 'Check size up to $50K'],
+    ['minTypicalCheckSize=0&maxTypicalCheckSize=50000', 'Check size up to $50K'],
+  ])('writes the check size of %s', (query, label) => {
+    expect(read(query).map((filter) => filter.label)).toEqual([label]);
   });
 
   it('removes one value and keeps the rest of the list', () => {
@@ -71,6 +89,12 @@ describe('getActiveTeamFilters', () => {
     expect(ids(query)).toEqual(['tags:A|B', 'tags:C']);
     expect(remove(query, 'tags:C')).toEqual({ tags: 'A%7CB' });
     expect(remove(query, 'tags:A|B')).toEqual({ tags: 'C' });
+  });
+
+  it.each(['focusAreas', 'investmentFocus'])('reads and writes %s unescaped, as its control does', (param) => {
+    const query = new URLSearchParams({ [param]: 'A%7CB|C' }).toString();
+    expect(ids(query)).toEqual([`${param}:A%7CB`, `${param}:C`]);
+    expect(remove(query, `${param}:C`)).toEqual({ [param]: 'A%7CB' });
   });
 
   it('removes the fund details with the fund filter, as the rail switch does', () => {

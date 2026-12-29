@@ -56,14 +56,27 @@ describe('AppliedFilterChips', () => {
     expect(document.body).toHaveFocus();
   });
 
+  // A page that removes the filter only when its new list lands.
+  const slowChips = () => ['AI', 'DeFi'].map((label) => ({ id: label, label, onRemove: jest.fn() }));
+  const row = (shown: ReturnType<typeof slowChips>) => (
+    <>
+      <input aria-label="Other field" />
+      <AppliedFilterChips chips={shown} onClearAll={jest.fn()} />
+    </>
+  );
+
+  it('moves the focus when the filter goes later, after a render that still has it', () => {
+    const chips = slowChips();
+    const { rerender } = render(row(chips));
+    press('AI');
+    rerender(row([...chips]));
+    expect(chip('AI')).toHaveFocus();
+    rerender(row(chips.slice(1)));
+    expect(chip('DeFi')).toHaveFocus();
+  });
+
   it('leaves the viewer where they went while the page was still removing the filter', () => {
-    const chips = ['AI', 'DeFi'].map((label) => ({ id: label, label, onRemove: jest.fn() }));
-    const row = (shown: typeof chips) => (
-      <>
-        <input aria-label="Other field" />
-        <AppliedFilterChips chips={shown} onClearAll={jest.fn()} />
-      </>
-    );
+    const chips = slowChips();
     const { rerender } = render(row(chips));
     press('AI');
     const field = screen.getByRole('textbox', { name: 'Other field' });

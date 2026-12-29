@@ -1,4 +1,4 @@
-import { PILL_LABELS as MEMBER_COLLECTION_LABELS } from '@/components/page/members/MembersQuickFilters/constants';
+import { MEMBER_COLLECTION_LABELS } from '@/components/page/members/MembersQuickFilters/constants';
 import { getActivePill } from '@/components/page/DirectoryCollections/utils/getActivePill';
 import {
   type ActiveFilter,
@@ -14,6 +14,9 @@ import { getPriorityLabel } from '@/utils/team.utils';
 import { PILL_LABELS, PILL_OWNED_PARAMS, PILL_PARAMS, SET_PILL_PARAMS } from '../TeamsQuickFilters/constants';
 
 const STATUS_LABELS: Record<string, string> = { INACTIVE: 'Inactive teams', ALL: 'Active and inactive teams' };
+
+/** The priorities the API filters by. It ignores 99 and -1, which the rail sends for "not assigned". */
+const APPLIED_PRIORITIES = ['1', '2', '3', '4', '5'];
 
 /** What the rail's "Show all funds" switch takes with it when it goes off. */
 const FUND_PARAMS = ['isFund', 'minTypicalCheckSize', 'maxTypicalCheckSize', 'investmentFocus'];
@@ -52,12 +55,7 @@ export function getActiveTeamFilters(params: URLSearchParams, options: Options):
       : []),
     ...listFilters({ params, param: 'membershipSources' }),
     ...listFilters({ params, param: 'communityAffiliations' }),
-    ...listFilters({
-      params,
-      param: 'priorities',
-      // The list sends -1 to the API as 99, "not assigned".
-      getLabel: (value) => getPriorityLabel(value === '-1' ? '99' : value),
-    }),
+    ...listFilters({ params, param: 'priorities', known: APPLIED_PRIORITIES, getLabel: getPriorityLabel }),
     ...listFilters({ params, param: 'focusAreas', format: 'raw' }),
     ...(isResearch ? [] : listFilters({ params, param: 'tags' })),
     ...listFilters({ params, param: 'fundingStage' }),

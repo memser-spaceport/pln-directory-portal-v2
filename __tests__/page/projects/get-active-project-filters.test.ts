@@ -21,6 +21,7 @@ describe('getActiveProjectFilters', () => {
       'teamCollection=startups&memberCollection=founders',
       ['teamCollection', 'memberCollection'],
     ],
+    ['nothing for collections the API does not know', 'teamCollection=all&memberCollection=Founders', []],
     ['nothing for sort, view and other params', 'sort=Name,desc&viewType=list&utm_source=x', []],
   ])('reads %s', (_name, query, expected) => {
     expect(ids(query)).toEqual(expected);

@@ -67,18 +67,23 @@ interface ListFiltersInput {
   params: URLSearchParams;
   param: string;
   format?: FilterListFormat;
+  /** The only values the API applies, when it ignores others. */
+  known?: string[];
   getLabel?: (value: string) => string;
 }
 
 /** One filter for each value of a list param. */
 export function listFilters(input: ListFiltersInput): ActiveFilter[] {
-  const { params, param, format = 'escaped', getLabel = (value) => value } = input;
+  const { params, param, format = 'escaped', known, getLabel = (value) => value } = input;
+  const values = [...new Set(splitFilterValues(params.get(param), format))];
 
-  return [...new Set(splitFilterValues(params.get(param), format))].map((value) => ({
-    id: `${param}:${value}`,
-    label: getLabel(value),
-    removes: { param, value, format },
-  }));
+  return values
+    .filter((value) => !known || known.includes(value))
+    .map((value) => ({
+      id: `${param}:${value}`,
+      label: getLabel(value),
+      removes: { param, value, format },
+    }));
 }
 
 /** The search text, in quotes. */
@@ -91,26 +96,27 @@ export function searchFilter(params: URLSearchParams, param: string): ActiveFilt
 interface CollectionFilterInput {
   params: URLSearchParams;
   param: string;
+  /** The names of the values the API knows. It ignores any other value, so that one is no filter. */
   labels: Record<string, string>;
   /** Names the page the collection comes from, when it is another page's. */
   prefix?: string;
 }
 
-/** A named collection. A value with no label shows as it is in the URL. */
+/** A named collection. */
 export function collectionFilter(input: CollectionFilterInput): ActiveFilter[] {
   const { params, param, labels, prefix } = input;
   const value = params.get(param)?.trim();
-  if (!value) return [];
-  const label = Object.prototype.hasOwnProperty.call(labels, value) ? labels[value] : value;
+  if (!value || !Object.prototype.hasOwnProperty.call(labels, value)) return [];
 
-  return [paramFilter(param, prefix ? `${prefix}: ${label}` : label)];
+  return [paramFilter(param, prefix ? `${prefix}: ${labels[value]}` : labels[value])];
 }
 
 const compactDollars = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
   notation: 'compact',
-  maximumFractionDigits: 1,
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
 });
 
 /** Typical check size: one filter for both ends of the range. */
@@ -124,12 +130,11 @@ export function checkSizeFilter(params: URLSearchParams): ActiveFilter[] {
   return [{ id: 'typicalCheckSize', label: `Check size ${label}`, removes: { params: range } }];
 }
 
+/** Empty for an end the API ignores: zero, or not a number. */
 function toDollars(raw: string | null): string {
-  const value = raw?.trim();
-  if (!value) return '';
-  const amount = Number(value);
+  const amount = Number(raw);
 
-  return Number.isFinite(amount) ? compactDollars.format(amount) : value;
+  return amount > 0 ? compactDollars.format(amount) : '';
 }
 
 function splitFilterValues(raw: string | null, format: FilterListFormat): string[] {

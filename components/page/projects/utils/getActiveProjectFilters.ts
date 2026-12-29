@@ -1,5 +1,5 @@
-import { PILL_LABELS as MEMBER_COLLECTION_LABELS } from '@/components/page/members/MembersQuickFilters/constants';
-import { PILL_LABELS as TEAM_COLLECTION_LABELS } from '@/components/page/teams/TeamsQuickFilters/constants';
+import { MEMBER_COLLECTION_LABELS } from '@/components/page/members/MembersQuickFilters/constants';
+import { TEAM_COLLECTION_LABELS } from '@/components/page/teams/TeamsQuickFilters/constants';
 import {
   type ActiveFilter,
   collectionFilter,

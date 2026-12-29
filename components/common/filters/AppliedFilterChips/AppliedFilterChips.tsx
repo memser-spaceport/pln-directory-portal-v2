@@ -1,7 +1,7 @@
 'use client';
 
 import { clsx } from 'clsx';
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import { CloseIcon } from '@/components/icons';
 
@@ -48,6 +48,9 @@ export function AppliedFilterChips(props: Props) {
   const rulerRef = useRef<HTMLDivElement>(null);
   const removed = useRef<{ id: string; heirs: string[] } | null>(null);
 
+  // The chips the last press on "+N" brought in: they fade in, and no other chip does.
+  const [unfoldedIds, setUnfoldedIds] = useState<string[]>([]);
+
   const hasClearAll = chips.length > 0 && chips.length >= clearAllFrom;
   const { fit, hasRoomForClearAll, isMeasured } = useChipFit({
     rowRef,
@@ -92,6 +95,11 @@ export function AppliedFilterChips(props: Props) {
     chip.onRemove();
   };
 
+  const toggle = () => {
+    setUnfoldedIds(isExpanded ? [] : chips.slice(fit).map(({ id }) => id));
+    onExpandedChange?.(!isExpanded);
+  };
+
   const clearAll = () => {
     removed.current = { id: chips[0].id, heirs: [] };
     onClearAll();
@@ -109,7 +117,7 @@ export function AppliedFilterChips(props: Props) {
           key={chip.id}
           type="button"
           data-chip={chip.id}
-          className={s.chip}
+          className={clsx(s.chip, isExpanded && unfoldedIds.includes(chip.id) && s.unfolded)}
           onClick={() => remove(chip, index)}
           title={isFolding ? chip.label : undefined}
           aria-label={`Remove filter ${chip.label}`}
@@ -124,7 +132,7 @@ export function AppliedFilterChips(props: Props) {
           className={clsx(s.chip, s.more)}
           aria-expanded={isExpanded}
           aria-label={isExpanded ? 'Show fewer filters' : `Show ${hiddenCount}${fit ? ' more' : ''} ${hiddenNoun}`}
-          onClick={() => onExpandedChange?.(!isExpanded)}
+          onClick={toggle}
         >
           {isExpanded ? 'Show less' : `+${hiddenCount}${fit ? '' : ` ${hiddenNoun}`}`}
         </button>

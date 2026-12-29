@@ -284,6 +284,15 @@ describe('Teams applied filters bar', () => {
     observer.disconnect();
   });
 
+  it('does not animate a page that opens scrolled down, only a scroll after that', async () => {
+    await open('startups=true', 5);
+    scrollPast(true);
+    expect(bar()).toHaveAttribute('data-stuck', 'true');
+    expect(bar()).not.toHaveClass('moving');
+    scrollPast(false);
+    expect(bar()).toHaveClass('moving');
+  });
+
   it('is one line on a phone only while it is stuck: the count and the number of filters', async () => {
     const isPhone = (query: string) => query.includes('639');
     jest.spyOn(window, 'matchMedia').mockImplementation(

@@ -36,7 +36,7 @@ export function AppliedFiltersBar(props: Props) {
 
   const startRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLSpanElement>(null);
-  const isStuck = useIsStuck(sentinelRef);
+  const { isStuck, hasChanged } = useIsStuck(sentinelRef);
   const isPhone = useMedia(PHONE_QUERY, false);
   const [isExpanded, setIsExpanded] = useState(false);
   // A phone's stuck bar is one line, so more of the list shows. Unfolded, it is as tall as it needs.
@@ -64,6 +64,7 @@ export function AppliedFiltersBar(props: Props) {
         className={clsx(
           s.bar,
           isStuck && s.stuck,
+          hasChanged && s.moving,
           isTight && !isExpanded && chips.length > 0 && s.tight,
           !chips.length && s.quiet,
           className,

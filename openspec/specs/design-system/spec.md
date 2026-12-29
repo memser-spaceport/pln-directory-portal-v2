@@ -178,6 +178,8 @@ A list whose count scrolls out of sight SHALL head its results with `AppliedFilt
 
 Below 640px the bar SHALL be two lines at rest (the count, then the chips) and one line while stuck: the count, the chips that fit, "+N", and "Clear all" only where it fits. When not one chip fits, "+N filters" SHALL stand alone. The list SHALL NOT move when the bar changes between the two. Unfolded, the bar MAY be taller, up to the height of the screen under what is stuck above it; past that its chips SHALL scroll, so "Show less" can be reached.
 
+The bar and the chips SHALL move only by opacity, transform and colour, with the values in `components/common/filters/_appliedMotion.scss`. A bar with no chips SHALL fade in and drop 4px in 150ms as it sticks, and leave in 100ms. The line under a stuck bar SHALL fade in 150ms. A pressed chip, "+N" or "Show less" SHALL scale to 0.97; hover colours SHALL change in 150ms, for a mouse only. The chips "+N" shows SHALL fade in together in 150ms; folding back is at once. A removed chip, the number in the count and the bar's ordinary sticking SHALL NOT animate. Nothing SHALL move on the first paint or with reduced motion.
+
 #### Scenario: Ten filters on a phone
 
 - **GIVEN** a phone 390px wide and a list with ten filters

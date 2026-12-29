@@ -23,4 +23,18 @@ describe('applied filters styles', () => {
   it('takes "Clear all" out of the row from 1024px, where the filter rail has its own', () => {
     expect(inMedia(css('AppliedFilterChips'), '(min-width: 1024px)', '.clear')).toBe('display: none;');
   });
+
+  it('moves nothing under reduced motion', () => {
+    const REDUCED = '(prefers-reduced-motion: reduce)';
+    const chips = css('AppliedFilterChips');
+    const bar = css('AppliedFiltersBar');
+    // The base rules animate, so the ones below have something to stop.
+    expect(chips).toMatch(/\.chip \{[^}]*transition:\s+transform 150ms ease-out/);
+    expect(inMedia(chips, REDUCED, '.chip')).toMatch(/transition: none/);
+    expect(inMedia(chips, REDUCED, '.chip:active')).toBe('transform: none;');
+    expect(inMedia(chips, REDUCED, '.unfolded')).toMatch(/animation: none/);
+    for (const selector of ['.moving::after', '.quiet.moving .inner', '.quiet.stuck.moving .inner']) {
+      expect(inMedia(bar, REDUCED, selector)).toMatch(/transition: none/);
+    }
+  });
 });

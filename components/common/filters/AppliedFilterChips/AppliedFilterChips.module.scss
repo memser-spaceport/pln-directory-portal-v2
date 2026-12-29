@@ -1,4 +1,5 @@
 @use 'styles/media';
+@use '../appliedMotion' as motion;
 
 .chips {
   display: flex;
@@ -22,10 +23,39 @@
   font-weight: 500;
   color: var(--foreground-neutral-primary, #0a0c11);
   cursor: pointer;
+  transition:
+    transform motion.$enter,
+    border-color motion.$colour,
+    color motion.$colour;
 
-  &:hover {
-    border-color: var(--border-brand-subtle, #aebfff);
-    color: var(--foreground-brand-primary, #1b4dff);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      border-color: var(--border-brand-subtle, #aebfff);
+      color: var(--foreground-brand-primary, #1b4dff);
+    }
+  }
+
+  &:active {
+    transform: scale(motion.$pressed-scale);
+  }
+
+  @include motion.none-if-reduced {
+    &:active {
+      transform: none;
+    }
+  }
+}
+
+// A chip that "+N" has just shown.
+.unfolded {
+  animation: chipIn motion.$enter;
+
+  @include motion.none-if-reduced;
+}
+
+@keyframes chipIn {
+  from {
+    opacity: 0;
   }
 }
 

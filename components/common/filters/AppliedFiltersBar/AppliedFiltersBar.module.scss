@@ -1,4 +1,5 @@
 @use 'styles/media';
+@use '../appliedMotion' as motion;
 
 // The page sets, on its class:
 //   --applied-bar-top: what is already stuck above the bar (the site header, a phone's Filters bar);
@@ -39,8 +40,25 @@
   }
 }
 
-.stuck {
-  box-shadow: 0 1px 0 var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+.bar::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  content: '';
+  opacity: 0;
+}
+
+.stuck::after {
+  opacity: 1;
+}
+
+.moving::after {
+  transition: opacity motion.$colour;
+
+  @include motion.none-if-reduced;
 }
 
 .inner {
@@ -113,14 +131,41 @@
 .quiet {
   height: 0;
   margin-bottom: 0;
-  box-shadow: none;
 
-  .inner {
+  // The line comes with the bar here.
+  &::after {
     display: none;
   }
 
+  // On the inner box: a transform on the bar would move what sticks. Transitions, so a quick scroll back over the edge
+  // turns round from where it is.
+  .inner {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-#{motion.$drop});
+  }
+
+  &.moving .inner {
+    transition:
+      opacity motion.$leave,
+      transform motion.$leave,
+      visibility motion.$leave;
+
+    @include motion.none-if-reduced;
+  }
+
   &.stuck .inner {
-    display: flex;
+    visibility: visible;
+    opacity: 1;
+    transform: none;
     box-shadow: 0 1px 0 var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  }
+
+  &.stuck.moving .inner {
+    transition:
+      opacity motion.$enter,
+      transform motion.$enter;
+
+    @include motion.none-if-reduced;
   }
 }

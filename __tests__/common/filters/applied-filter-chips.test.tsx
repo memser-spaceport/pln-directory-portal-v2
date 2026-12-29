@@ -176,6 +176,13 @@ describe('AppliedFilterChips', () => {
       expect(screen.queryByRole('button', { name: 'Remove filter Web3' })).not.toBeInTheDocument();
     });
 
+    it('fades in only the chips that "+N" brought, once', () => {
+      render(<Harness labels={['AI', 'DeFi', 'Web3', 'IPFS']} isFolding />);
+      const fading = () => ['AI', 'DeFi', 'Web3', 'IPFS'].filter((label) => chip(label).classList.contains('unfolded'));
+      fireEvent.click(screen.getByRole('button', { name: 'Show 2 more filters' }));
+      expect(fading()).toEqual(['Web3', 'IPFS']);
+    });
+
     it('drops "Show less" once every chip fits on the line', () => {
       render(<Harness labels={['AI', 'DeFi', 'Web3', 'IPFS']} isFolding />);
       fireEvent.click(screen.getByRole('button', { name: 'Show 2 more filters' }));

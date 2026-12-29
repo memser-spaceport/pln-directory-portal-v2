@@ -1,4 +1,4 @@
-import { IMemberListOptions } from '@/types/members.types';
+import { IMemberInactiveTeam, IMemberListOptions } from '@/types/members.types';
 import { getHeader } from '@/utils/common.utils';
 import { PRIVACY_CONSTANTS } from '@/utils/constants';
 import {
@@ -189,6 +189,15 @@ export const getMember = async (
       };
     }) || [];
 
+  const inactiveTeams: IMemberInactiveTeam[] = (result.inactiveTeamMemberRoles ?? []).map(
+    (item: { teamUid: string; role: string | null; team: { name: string; logo: { url: string } | null } }) => ({
+      id: item.teamUid,
+      name: item.team.name,
+      role: item.role ?? '',
+      logo: item.team.logo?.url ?? '',
+    }),
+  );
+
   const mainTeam = teams.find((team: any) => team?.mainTeam);
   const teamLead = teams.some((team: any) => team?.teamLead);
 
@@ -213,6 +222,7 @@ export const getMember = async (
     teamLead,
     projectContributions: result.projectContributions ?? null,
     teams,
+    inactiveTeams,
     mainTeam,
     openToWork: result.openToWork || false,
     linkedinHandle: result.linkedinHandler,

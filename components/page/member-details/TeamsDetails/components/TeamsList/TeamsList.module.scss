@@ -146,3 +146,14 @@
   color: #4174ff;
   white-space: nowrap;
 }
+
+.inactive {
+  .logo,
+  > svg {
+    opacity: 0.5;
+  }
+
+  .primaryLabel {
+    color: var(--Neutral-Slate-600, #475569);
+  }
+}

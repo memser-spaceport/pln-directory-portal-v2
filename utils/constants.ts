@@ -160,9 +160,12 @@ export const JOBS_ANALYTICS = {
   ON_JOB_CANDIDATES_POOL_LANDED: 'job-candidates-pool-landed',
   ON_JOB_PROFILE_VISIBILITY_MODAL_VIEWED: 'job-profile-visibility-modal-viewed',
   ON_JOB_PROFILE_VISIBILITY_MODAL_DISMISSED: 'job-profile-visibility-modal-dismissed',
+  ON_JOB_CANDIDATES_ANNOUNCEMENT_MODAL_VIEWED: 'job-candidates-announcement-modal-viewed',
+  ON_JOB_CANDIDATES_ANNOUNCEMENT_MODAL_DISMISSED: 'job-candidates-announcement-modal-dismissed',
   ON_JOB_CANDIDATES_POOL_VIEWED: 'job-candidates-pool-viewed',
   ON_JOB_CANDIDATES_POOL_PROFILE_OPENED: 'job-candidates-pool-profile-opened',
   ON_JOB_CANDIDATES_POOL_CV_OPENED: 'job-candidates-pool-cv-opened',
+  ON_JOB_CANDIDATES_POOL_CV_FILTER_CHANGED: 'job-candidates-pool-cv-filter-changed',
   ON_JOB_CANDIDATES_POOL_REACH_OUT_SENT: 'job-candidates-pool-reach-out-sent',
 };
 
@@ -844,6 +847,12 @@ export const FOLLOW_ANALYTICS_EVENTS = {
   TEAM_FOLLOWED: 'team-news-team-followed',
   TEAM_UNFOLLOWED: 'team-news-team-unfollowed',
   TEAM_FOLLOW_FAILED: 'team-follow-failed',
+};
+
+/** The suggestion rail on member and team profiles (LAB-3798). Kinds, counts, positions and a boolean only. */
+export const PROFILE_SUGGESTIONS_ANALYTICS_EVENTS = {
+  VIEWED: 'profile-suggestions-viewed',
+  CLICKED: 'profile-suggestion-clicked',
 };
 
 export const INTRO_REQUEST_ANALYTICS_EVENTS = {

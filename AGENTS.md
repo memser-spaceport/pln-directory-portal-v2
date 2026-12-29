@@ -140,11 +140,13 @@ Use the shared `NewsImage` for Home, News and story detail. Check image results 
 ## Job board
 
 - For Job Aspirant modal events or dismissal rules, read “The profile visibility modal shows once” in `openspec/specs/job-board/spec.md`.
+- For Candidates launch modal events (LAB-3798), read “Candidates launch modal counts as seen” in `openspec/specs/job-board/spec.md`.
 
 - Job board role facts (LAB-3515): the row and the detail pane build meta from `roleSeniorityLabel`, `formatPay` and `getRoleListedDate` in `utils/jobs.utils.ts`. Do not print "Unknown" or fall back to `lastUpdated` there. `getJobDate` stays for sorting, new counts and JSON-LD. Spec: `openspec/specs/job-board/spec.md`.
 - Job board private rows (LAB-3593): `toRole()` in `services/jobs/job-submissions.ts` uses only the dates the API sends, never a placeholder date. After Mark inactive or Bring back, `useJobSubmissionActions` writes the response item into the `job-submissions` cache with `upsertSubmission`, then refetches. The private list reads use `cache: 'no-store'`. Spec: `openspec/specs/job-board/spec.md`.
 - Job board submit and In review (LAB-3603): only team, title, category and description are required; seniority and work mode go as `null` and location as `[]`. The form starts on `primaryTeamUid` from `submission-teams` (`defaultSubmissionTeamUid`). `useJobSubmissions` is the shared first page of 100 (as before); `useReviewSubmissions` sends `status=IN_REVIEW` (+ `teamUid` per team) and reads up to 50 pages, with the API `total` only when every row matched. Keys are `submissionsListKey(viewerUid, filter)` (viewer uid from the store); writes and invalidation touch only `submissionsViewerKey(viewerUid)`. Team page Open Jobs is published rows only; Rejected/Inactive/Closed go to "Other statuses". `canSeeTeamReview` (Directory Admin, or approved member by member-profile teams) gates the In review controls only; the API decides the rows, and `canSubmitRole` stays the submit rule. Params live in `services/jobs/reviewParam.ts`: `/teams/<uid>?jobs=in-review` (Telegram Asks target) and the admin board queue `/jobs?review=in-review`. `RoleReviewTabs` is the shared pill control. Spec: `openspec/specs/job-board/spec.md`.
 - Job board admin In review queue (LAB-3603 QA): the submissions API filters only status and team. `filterReviewQueue` applies the board search and filters to the queue rows. The header counts the shown rows. `reviewQueueRoleCategoryFacet` gives the Role Category options. Cards in the queue get `showReviewTabs={false}`, so they send no unfiltered team read.
+- Candidate pool CV filter event (LAB-3798): `useCvFilterTracking` sends it only on a press, never on a URL load. Spec: “Candidate pool CV filter” in `openspec/specs/job-board/spec.md`.
 
 ## All Events page (LAB-3540)
 
@@ -172,6 +174,7 @@ Use the shared `NewsImage` for Home, News and story detail. Check image results 
 - **Constants:** `ON_{DOMAIN}_{ACTION}` in `utils/constants.ts` (e.g., `ON_JOBS_PAGE_VIEWED: 'jobs-page-viewed'`)
 - **Analytics hooks:** Create in `analytics/{domain}.analytics.ts`, prefix handlers with `on` (e.g., `onJobClicked`), include user properties (`is_authenticated`, `loggedInUserUid`, etc.)
 - **Linear comments:** skill `posthog-linear-events` documents current-cycle tickets (past In Progress) with events from call sites. Requires Linear MCP. Dry-run supported.
+- **Profile suggestion events (LAB-3798):** `SuggestedRailTracker` watches the server-rendered card and counts only links with `data-suggestion-link`. Spec: “Suggestion card events” in `openspec/specs/profiles/spec.md`.
 
 ## Keep This File Current
 

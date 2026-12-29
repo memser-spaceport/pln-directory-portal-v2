@@ -1,12 +1,9 @@
 # .github/workflows/jest-coverage.yml
+# The whole suite with coverage, after a merge into develop. PRs run tests.yml: shards, no coverage.
 name: Jest Coverage Report
 
 on:
   push:
-    branches:
-      - feat/unit-testing
-      - develop
-  pull_request:
     branches:
       - feat/unit-testing
       - develop

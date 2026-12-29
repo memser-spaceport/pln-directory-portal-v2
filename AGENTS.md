@@ -74,6 +74,7 @@ Treat this repository as a **Next.js frontend monolith** using the App Router.
 - Check formatting: `npm run prettier:check` (fix with `npm run prettier:all`)
 - Run tests: `npm run test`
 - Run tests in watch mode: `npm run test:watch`
+- Run one CI shard: `npx jest --coverage=false --shard=1/4` (PRs into `develop` run 4 shards without coverage, `.github/workflows/tests.yml`; coverage runs after the merge)
 - Run Storybook: `npm run storybook` (port 6006)
 
 ## Agent Rules

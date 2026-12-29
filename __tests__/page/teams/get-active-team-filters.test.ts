@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { getActiveTeamFilters } from '@/components/page/teams/utils/getActiveTeamFilters';
 import { clearActiveFilters, countActiveFilters, removeActiveFilter } from '@/services/filters/activeFilters';
 
@@ -19,7 +18,12 @@ describe('getActiveTeamFilters', () => {
     ['the check size range once', 'minTypicalCheckSize=1000&maxTypicalCheckSize=5000', ['typicalCheckSize']],
     ['one end of the range', 'maxTypicalCheckSize=5000', ['typicalCheckSize']],
     ['search text', 'searchBy=%20labs%20', ['searchBy']],
-    ['priorities for every viewer, but not the ones the API ignores', 'priorities=1|99|-1', ['priorities:1']],
+    ['priorities for every viewer, but not the ones the API ignores', 'priorities=1|6|P2', ['priorities:1']],
+    [
+      'teams with no priority, as the rail and as a link write them',
+      'priorities=99|NA',
+      ['priorities:99', 'priorities:NA'],
+    ],
     [
       'the affiliation lists',
       'membershipSources=Direct&communityAffiliations=FIL Dev',
@@ -58,6 +62,9 @@ describe('getActiveTeamFilters', () => {
     expect(ids('status=ALL', true)).toEqual(['status']);
     expect(ids('status=ACTIVE', true)).toEqual([]);
     expect(ids('status=INACTIVE')).toEqual([]);
+    // The API ignores it next to a member collection it knows.
+    expect(ids('status=INACTIVE&memberCollection=founders', true)).toEqual(['memberCollection']);
+    expect(ids('status=INACTIVE&memberCollection=unknown', true)).toEqual(['status']);
   });
 
   it('names what the URL holds as a code', () => {

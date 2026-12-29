@@ -7,9 +7,10 @@ import { IAnalyticsUserInfo, IUserInfo } from '@/types/shared.types';
 import { ITeamFilterSelectedItems } from '@/types/teams.types';
 import { triggerLoader } from '@/utils/common.utils';
 
+import { countActiveFilters } from '@/services/filters/activeFilters';
 import { createFilterGetter } from '@/services/teams/utils/createFilterGetter';
 import Image from 'next/image';
-import { useTeamFilterStore, useTeamFilterCount } from '@/services/teams';
+import { useTeamFilterStore } from '@/services/teams';
 import { FiltersSidePanel } from '@/components/common/filters/FiltersSidePanel';
 import { FilterSection } from '@/components/common/filters/FilterSection';
 import { GenericCheckboxList } from '@/components/common/filters/GenericCheckboxList';
@@ -23,6 +24,7 @@ import { TeamsFocusAreaFilter } from './components/TeamsFocusAreaFilter';
 import { getPriorityLabel } from '@/utils/team.utils';
 import { isTierUser } from '@/utils/user/isTierUser';
 
+import { useActiveTeamFilters } from '../hooks/useActiveTeamFilters';
 import { processCommunityAffiliationsFilterOptions } from './utils/processCommunityAffiliationsFilterOptions';
 import { useCurrentUserStore } from '@/services/auth/store';
 
@@ -42,8 +44,9 @@ export interface TeamsFilterProps {
 export function TeamsFilter(props: TeamsFilterProps) {
   const { filterValues, userInfo, searchParams, onClose } = props;
   const { currentUser } = useCurrentUserStore();
-  const { clearParams, params } = useTeamFilterStore();
-  const appliedFiltersCount = useTeamFilterCount();
+  const { params } = useTeamFilterStore();
+  const { filters, clear } = useActiveTeamFilters();
+  const appliedFiltersCount = countActiveFilters(filters);
   const analytics = useTeamAnalytics();
 
   const canSearch = currentUser?.rbac?.effectivePermissions.some((p) => p.code === 'team.search.read');
@@ -64,10 +67,10 @@ export function TeamsFilter(props: TeamsFilterProps) {
     formatLabel: (item) => getPriorityLabel(item.value, true),
   });
 
-  // Wrap clearParams to include analytics
+  // Wrap clear to include analytics
   const handleClearParams = () => {
     analytics.onClearAllFiltersClicked(userInfo as IAnalyticsUserInfo);
-    clearParams();
+    clear();
   };
 
   // Wrap onClose to include analytics for "Apply filters" button

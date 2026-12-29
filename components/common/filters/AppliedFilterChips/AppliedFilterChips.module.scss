@@ -42,3 +42,64 @@
     text-decoration: underline;
   }
 }
+
+// One line of chips (the directory-impact prototype's bar); the rest fold into "+N", which unfolds them in place.
+.fold {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.folding {
+  flex-wrap: nowrap;
+
+  .chip {
+    min-width: 0;
+    max-width: 240px;
+
+    svg {
+      flex-shrink: 0;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+      outline-offset: 2px;
+    }
+  }
+
+  .more {
+    flex-shrink: 0;
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+
+  .clear {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+.expanded {
+  flex-wrap: wrap;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ruler {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+
+  > * {
+    flex-shrink: 0;
+  }
+}

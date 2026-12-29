@@ -494,18 +494,7 @@ export function getTierColor(tier: number): string {
   return tierColors[tier] || '#d9d2e9';
 }
 
-export function getPriorityLabel(priority: number | string, full?: boolean): string {
-  const priorityLabels: Record<string, string> = {
-    '1': 'Priority 1',
-    '2': 'Priority 2',
-    '3': 'Priority 3',
-    '4': 'Priority 4',
-    '5': 'Priority 5',
-    '99': full ? 'Priority NA (Not Assigned)' : 'Priority NA',
-  };
-
-  return priorityLabels[String(priority)] || 'Priority ?';
-}
+export { getPriorityLabel } from './getPriorityLabel';
 
 /** Matches web-api TeamsService.tierToPriority — tier 4 → P1 … tier 0 → P5. */
 export function tierToPriorityDisplay(tier: number | string | null | undefined): number | undefined {

@@ -13,15 +13,17 @@ interface Input {
   limit: number;
   /** The API sort, as the list sends it, so a card's first teams are the ones "See all" shows first. */
   sort: string | undefined;
+  enabled?: boolean;
 }
 
 export function useGetTeamsPreview(input: Input) {
-  const { query, limit, sort } = input;
+  const { query, limit, sort, enabled } = input;
 
   return useQuery<CollectionPreview>({
     queryKey: [TeamsQueryKeys.GET_TEAMS_PREVIEW, query, limit, sort],
     queryFn: () => fetchPreview(input),
     staleTime: 1000 * 60 * 5,
+    enabled,
   });
 }
 

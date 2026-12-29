@@ -172,7 +172,18 @@ For a visitor whose system asks for reduced motion (`prefers-reduced-motion: red
 
 ### Requirement: Applied filters are one row of removable chips
 
-A list that shows its applied filters SHALL use `AppliedFilterChips` (`components/common/filters`): one chip per filter, named "Remove filter <label>", in a group named "Applied filters", with "Clear all" from the number of chips the page sets. The Candidates page shows "Clear all" from two. After a chip is removed, the focus SHALL move to the chip in its place, or to the last chip when there is none, unless the viewer has moved the focus elsewhere (LAB-3819).
+A list that shows its applied filters SHALL use `AppliedFilterChips` (`components/common/filters`): one chip per filter, named "Remove filter <label>", in a group named "Applied filters", with "Clear all" from two chips, or from the number the page sets. After a chip is removed, the focus SHALL move to the chip in its place, or to the last chip when there is none, unless the viewer has moved the focus elsewhere (LAB-3819).
+
+A list whose count scrolls out of sight SHALL head its results with `AppliedFiltersBar` (`components/common/filters`), which holds the count and these chips and sticks under what is already stuck at the top of the screen (LAB-3820). Its chips SHALL stay on one line: a label over 240px shortens, and the chips that do not fit fold into "+N", which unfolds them in place and folds them back with "Show less". A press on a chip or "Clear all" while the bar is stuck SHALL bring the list back to its start. After the last chip, or "Clear all", the focus SHALL move to the list. The count SHALL be the one of the list on screen, dimmed while a new list loads.
+
+Below 640px the bar SHALL be two lines at rest (the count, then the chips) and one line while stuck: the count, the chips that fit, "+N", and "Clear all" only where it fits. When not one chip fits, "+N filters" SHALL stand alone. The list SHALL NOT move when the bar changes between the two. Unfolded, the bar MAY be taller.
+
+#### Scenario: Ten filters on a phone
+
+- **GIVEN** a phone 390px wide and a list with ten filters
+- **WHEN** the viewer scrolls down the list
+- **THEN** the stuck bar is one line with the count, the chips that fit and "+N", and the list has not moved
+
 
 #### Scenario: A keyboard user removes two filters
 

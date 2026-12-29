@@ -15,7 +15,7 @@ import { SHOW_TEAM_NEWS_COUNT_CHIP } from '@/services/team-news/constants';
 import { TeamsPageSkeleton } from '@/components/page/teams/TeamsSkeleton';
 import { useTeamsFilters } from '../hooks/useGetTeamsFilterValues';
 import { useGetTeamsFilterAsObjectFromStore } from '@/hooks/teams/useGetTeamsFilterAsObjectFromStore';
-import { useTeamFilterStore } from '@/services/teams';
+import { useActiveTeamFilters } from '@/components/page/teams/hooks/useActiveTeamFilters';
 import { useInfiniteTeamsList } from '@/services/teams/hooks/useInfiniteTeamsList';
 import type { ServerTeamsPage } from '@/services/teams/teamsListQuery';
 import { useFollowingTeamsCount } from '@/services/follow/hooks/useFollowingTeamsCount';
@@ -35,7 +35,7 @@ export default function TeamsContent(props: TeamsContentProps) {
   const { userInfo, isLoggedIn, serverPage, browseLink } = props;
 
   const searchParams = useGetTeamsFilterAsObjectFromStore();
-  const clearParams = useTeamFilterStore((s) => s.clearParams);
+  const { clear: clearFilters } = useActiveTeamFilters();
 
   // Use the shared hook for filters
   const { filterValues, isError: isFiltersError } = useTeamsFilters(searchParams);
@@ -144,7 +144,9 @@ export default function TeamsContent(props: TeamsContentProps) {
             isLoggedIn={isLoggedIn}
             onOpenTeamNews={openTeamNews}
             isFollowingList={isFollowingList}
-            emptyState={isFollowingList ? <FollowingEmptyState /> : <EmptyResult onClearAll={clearParams} />}
+            shownSearchParams={shownSearchParams}
+            isListStale={isListStale}
+            emptyState={isFollowingList ? <FollowingEmptyState /> : <EmptyResult onClearAll={clearFilters} />}
           />
         </div>
         {browseLink}

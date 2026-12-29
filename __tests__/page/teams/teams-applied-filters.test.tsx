@@ -1,0 +1,232 @@
+/**
+ * LAB-3820: the bar that heads the teams list. Its chips, the "Filters" badge and every Clear read one description of
+ * the filters; its count is the list on screen's.
+ */
+import '@testing-library/jest-dom';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+import { useTeamFilterStore } from '@/services/teams';
+import { FilterHydrationMark } from '@/components/common/filters/FilterHydrationMark';
+import { FilterStoreUrlSync } from '@/components/common/filters/FilterStoreUrlSync';
+import { useTeamsFilterHydration } from '@/services/teams/useTeamsFilterHydration';
+
+jest.mock('next/server', () => ({ NextResponse: {}, NextRequest: class {} }));
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), refresh: jest.fn() }),
+  usePathname: () => '/teams',
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+
+type Page = { isError: false; data: unknown[]; totalItems: number; followingTotal: number };
+const pending: { query: string; resolve: (page: Page) => void }[] = [];
+jest.mock('@/app/actions/teams.actions', () => ({
+  getTeamList: (query: string) => new Promise<Page>((resolve) => pending.push({ query, resolve })),
+}));
+jest.mock('@/utils/third-party.helper', () => ({ getCookiesFromClient: () => ({ authToken: '' }) }));
+const option = (value: string) => ({ value, count: 1, selected: false, disabled: false });
+const mockFilterValues = {
+  tags: ['AI', 'DeSci', 'BCI', 'Web3'].map(option),
+  priorities: ['1', '99'].map(option),
+};
+jest.mock('@/app/teams/(teams-page)/hooks/useGetTeamsFilterValues', () => ({
+  useTeamsFilters: () => ({ filterValues: mockFilterValues, isLoading: false, isError: false }),
+}));
+jest.mock('@/services/auth/store', () => {
+  const state = { currentUser: { rbac: { effectivePermissions: [{ code: 'team.priority.read' }] } } };
+  const useStore = (select?: (s: unknown) => unknown) => (select ? select(state) : state);
+  return { useCurrentUserStore: Object.assign(useStore, { getState: () => state }) };
+});
+let mockRecentTotal = 12;
+jest.mock('@/components/page/teams/TeamsQuickFilters/hooks/useGetTeamsPreview', () => ({
+  useGetTeamsPreview: ({ query }: { query: string }) => ({
+    data: { total: query === 'isRecent=true' ? mockRecentTotal : 5, entries: [] },
+  }),
+}));
+jest.mock('@/components/page/teams/TeamsQuickFilters/hooks/useGetTeamsStats', () => ({
+  useGetTeamsStats: () => ({ data: undefined, isLoading: false }),
+}));
+jest.mock('@/services/team-news/hooks/useTeamNewsCounts', () => ({
+  useTeamNewsCounts: () => undefined,
+  useTeamNewsCount: () => undefined,
+}));
+jest.mock('@/services/follow/hooks/useFollowingTeamsCount', () => ({ useFollowingTeamsCount: (n: number) => n }));
+jest.mock('@/components/page/teams/TeamsToolbar', () => ({ TeamsToolbar: () => null }));
+jest.mock('@/components/page/team-details/TeamNews', () => ({ TeamNewsModal: () => null }));
+jest.mock('@/components/core/ToastContainer', () => ({ toast: { error: jest.fn() } }));
+jest.mock('@/components/page/teams/TeamsSearch', () => ({ TeamsSearch: () => null }));
+const mockFiltersChange = jest.fn();
+jest.mock('@/analytics/teams.analytics', () => ({
+  useTeamAnalytics: () =>
+    new Proxy({}, { get: (_target, name) => (name === 'onTeamsFiltersChange' ? mockFiltersChange : jest.fn()) }),
+}));
+jest.mock('@/components/page/teams/TeamList/components/TeamGridView', () => ({
+  TeamGridView: ({ team }: { team: { name: string } }) => <div>{team.name}</div>,
+}));
+
+import TeamsContent from '@/app/teams/(teams-page)/@content/TeamsContent';
+import { TeamsFilter } from '@/components/page/teams/TeamsFilter';
+
+const flush = () => act(async () => void jest.advanceTimersByTime(0));
+const answer = async (total: number) => {
+  const next = pending.shift();
+  if (!next) throw new Error('no request is waiting');
+  const data = Array.from({ length: total }, (_, index) => ({ id: `t${index}`, name: `Team ${index}` }));
+  await act(async () => next.resolve({ isError: false, data, totalItems: total, followingTotal: 0 }));
+};
+
+async function open(search: string, total: number) {
+  window.history.replaceState(null, '', `/teams?${search}`);
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <FilterStoreUrlSync store={useTeamFilterStore} strategy="history">
+        <FilterHydrationMark store={useTeamsFilterHydration} />
+        <aside aria-label="Rail">
+          <TeamsFilter filterValues={mockFilterValues as never} searchParams={{}} />
+        </aside>
+        <TeamsContent userInfo={undefined} isLoggedIn={false} />
+      </FilterStoreUrlSync>
+    </QueryClientProvider>,
+  );
+  await flush();
+  // A request sent before the URL was read is for another list.
+  pending.splice(0, pending.length - 1);
+  await answer(total);
+}
+
+const url = () => Object.fromEntries(new URLSearchParams(window.location.search));
+const rail = () => within(screen.getByRole('complementary', { name: 'Rail' }));
+const chips = () =>
+  screen.queryAllByRole('button', { name: /^Remove filter / }).map((button) => button.getAttribute('title'));
+const press = async (name: string) => {
+  const button = screen.getByRole('button', { name });
+  button.focus();
+  fireEvent.click(button);
+  await flush();
+};
+const count = () => screen.queryByRole('status')?.textContent;
+
+describe('Teams applied filters bar', () => {
+  beforeAll(() => notifyManager.setScheduler((callback) => callback()));
+  beforeEach(() => {
+    jest.useFakeTimers();
+    pending.length = 0;
+    mockRecentTotal = 12;
+    mockFiltersChange.mockClear();
+    // jsdom has no layout: a wide row, so every chip fits.
+    jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1200);
+    act(() => useTeamFilterStore.getState().setAllParams(new URLSearchParams()));
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('is not there with nothing applied', async () => {
+    await open('sort=Name,desc&utm_source=x', 3);
+    expect(count()).toBeUndefined();
+    expect(chips()).toEqual([]);
+  });
+
+  it('takes a filter off the list, the address and the rail with one request', async () => {
+    await open('tags=AI|Web3&sort=Name,desc', 3);
+    expect(chips()).toEqual(['AI', 'Web3']);
+    expect(rail().getByRole('heading', { name: /Filters/ })).toHaveTextContent('2');
+    const pushState = jest.spyOn(window.history, 'pushState');
+
+    await press('Remove filter AI');
+
+    expect(url()).toEqual({ tags: 'Web3', sort: 'Name,desc' });
+    expect(pushState).toHaveBeenCalledTimes(1);
+    expect(pending).toHaveLength(1);
+    expect(mockFiltersChange).toHaveBeenCalledTimes(1);
+    expect(rail().getByRole('heading', { name: /Filters/ })).toHaveTextContent('1');
+  });
+
+  it('keeps a removed value off when the rail changes next, and takes it back on a new tick', async () => {
+    await open('tags=AI|Web3', 3);
+    await press('Remove filter AI');
+    fireEvent.click(rail().getByText('BCI'));
+    await flush();
+    expect(url().tags).toBe('Web3|BCI');
+    fireEvent.click(rail().getByText('AI'));
+    await flush();
+    expect(url().tags).toBe('Web3|BCI|AI');
+  });
+
+  it('holds two presses made before the page renders again', async () => {
+    await open('tags=AI|Web3|BCI', 3);
+    const [first, second] = ['AI', 'Web3'].map((name) => screen.getByRole('button', { name: `Remove filter ${name}` }));
+    act(() => {
+      first.click();
+      second.click();
+    });
+    await flush();
+    expect(url()).toEqual({ tags: 'BCI' });
+  });
+
+  it('keeps the count of the list on screen until the new one lands', async () => {
+    await open('startups=true', 5);
+    expect(count()).toBe('5 teams in Startups');
+
+    await press('Startups 5');
+    fireEvent.click(rail().getByText('AI'));
+    await flush();
+    expect(count()).toBe('5 teams in Startups');
+
+    pending.splice(0, pending.length - 1);
+    await answer(1);
+    expect(count()).toBe('1 team');
+  });
+
+  it('names the pressed pill in the count, not as a chip, unless no pill shows it', async () => {
+    await open('isFund=true&priorities=1', 5);
+    expect(chips()).toEqual(['Priority 1']);
+    expect(count()).toBe('5 teams in Investment funds');
+
+    // Another filter of the pills' own: none is pressed.
+    act(() => useTeamFilterStore.getState().setParam('tags', 'AI'));
+    expect(chips()).toEqual(['Investment funds', 'Priority 1', 'AI']);
+
+    // The Following tab has no pills.
+    act(() => useTeamFilterStore.getState().setAllParams(new URLSearchParams('isFund=true&followingOnly=true')));
+    expect(chips()).toEqual(['Investment funds']);
+  });
+
+  it('shows New this month as a chip while its pill is hidden for too few teams', async () => {
+    mockRecentTotal = 1;
+    await open('isRecent=true', 1);
+    expect(chips()).toEqual(['New this month']);
+    expect(count()).toBe('1 team');
+  });
+
+  it.each([
+    ['the bar', () => screen.getByRole('button', { name: 'Clear all' })],
+    ['the rail', () => rail().getByRole('button', { name: 'Clear All' })],
+    ['the empty result', () => screen.getByText('clear all the criteria.')],
+  ])(
+    'clears every filter from %s, "Priority NA" too, and keeps sort and the address of other things',
+    async (_from, button) => {
+      await open('priorities=99&tags=AI&officeHoursOnly=true&sort=Name,desc&utm_source=x', 0);
+      expect(chips()).toEqual(['Priority NA', 'AI']);
+
+      fireEvent.click(button());
+      await flush();
+
+      expect(url()).toEqual({ sort: 'Name,desc', utm_source: 'x' });
+      expect(chips()).toEqual([]);
+    },
+  );
+
+  it('keeps the Following tab on Clear', async () => {
+    await open('followingOnly=true&tags=AI|Web3', 3);
+    await press('Clear all');
+    expect(url()).toEqual({ followingOnly: 'true' });
+  });
+
+  it('hands the focus to the list when the last chip goes', async () => {
+    await open('tags=AI', 3);
+    await press('Remove filter AI');
+    expect(screen.getByRole('group', { name: 'Teams list' })).toHaveFocus();
+  });
+});

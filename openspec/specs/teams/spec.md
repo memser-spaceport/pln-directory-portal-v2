@@ -173,6 +173,31 @@ Choosing a pill SHALL first clear every pill param — `fundingStage`, `startups
 - **WHEN** the viewer presses Clear All in the rail
 - **THEN** the pill params leave the URL and All is pressed
 
+### Requirement: Teams applied filters bar
+
+When a filter narrows the teams list, `AppliedFiltersBar` (see the design-system spec) SHALL head the list, below the pills and the collection header, and stick under the site header, or below 1024px under the Filters bar (LAB-3820). It SHALL show the number of teams on screen ("29 teams", "1 team") and one chip per filter value: the collections, the search, the member collection a link sets, and each rail choice. A pressed pill SHALL NOT be a chip: the count names it ("468 teams in Startups"). With no chips the bar SHALL take no height until the collection header above has scrolled away. On the Following tab, and while New this month is hidden, no pill shows the filter, so it SHALL be a chip.
+
+The chips, the rail's badge, "Filters (n)", the cards at rest and every Clear SHALL read one description of the filters (`getActiveTeamFilters`). It SHALL leave out params the API does not apply, a switch written as `false`, and `status` next to a member collection. Clear All in the rail, "Clear all" in the bar and the empty result's link SHALL each remove every filter in one step and keep the sort and the Following tab. Removing Investment funds SHALL also remove the check size and the investment focus.
+
+The rail's "Priority NA" SHALL be sent to the API as `NA`. `isFund=false` in a link SHALL NOT be sent.
+
+#### Scenario: Remove one filter
+
+- **GIVEN** the tags AI and Web3 are picked
+- **WHEN** the viewer presses the AI chip
+- **THEN** AI leaves the chips, the rail and the URL, and one request is sent for the new list
+
+#### Scenario: A pill and a filter
+
+- **GIVEN** the Startups pill is pressed and Neurotech is picked
+- **THEN** the bar reads "11 teams in Startups" with one chip, Neurotech, and "Filters" counts 2
+
+#### Scenario: Clear all keeps the view
+
+- **GIVEN** the Following tab, sorted Z-A, with two tags picked
+- **WHEN** the viewer presses "Clear all"
+- **THEN** the tags go, and the Following tab and the sort stay
+
 ### Requirement: Teams collection cards at rest
 
 When no list filter and no search is set (sort, page, the Following tab and URL params the list does not track do not count), the page SHALL show three cards above the list: Startups, Investment funds and R&D focused, with the same cover, panel, count and "See all" as the Members cards. The card SHALL NOT show a subtitle. Each card SHALL list the first 3 teams from `/v1/teams-search` with the pill's params, `limit=3` and the page's sort, each with its logo (or the default team logo), name and its first two industry tags joined with " · ", linking to `/teams/<uid>`. "See all" and a press anywhere on the card outside a team link SHALL apply that card's pill. While a card's preview has not arrived, placeholders SHALL hold the count and the three rows, each row a rounded square and two lines in the row's own size. If the preview fails, the count and the rows SHALL stay empty; the title and See all stay. An "All teams N" heading (N = the list total) SHALL sit between the cards and the list, at rest only. Any filter, search or pill SHALL hide the cards. The team grid SHALL fill the content width so its edges line up with the pills and cards.

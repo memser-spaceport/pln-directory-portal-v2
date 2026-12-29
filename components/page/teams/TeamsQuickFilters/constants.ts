@@ -1,7 +1,7 @@
 import { StatLabel, SummaryHeading } from '@/components/page/DirectoryCollections/types';
 import { encodeFilterValues } from '@/services/filters/encodeFilterValues';
 
-import { CollectionDefinition, CollectionKey, PillParamsByKey, QuickFilterKey, StatKey } from './types';
+import { CollectionDefinition, CollectionKey, PillKey, PillParamsByKey, QuickFilterKey, StatKey } from './types';
 
 export const PILL_ORDER: QuickFilterKey[] = ['all', 'startups', 'funds', 'research', 'recent'];
 
@@ -30,6 +30,14 @@ export const PILL_OWNED_PARAMS = [
 
 /** Multi-value pill params: the rail's checkboxes may write them in another order. */
 export const SET_PILL_PARAMS = ['fundingStage', 'tags'];
+
+/** The id of each pill's filter in `getActiveTeamFilters`. */
+export const PILL_FILTER_IDS: Record<PillKey, string> = {
+  startups: 'startups',
+  funds: 'isFund',
+  research: 'research',
+  recent: 'isRecent',
+};
 
 export const RESEARCH_TAGS = ['DeSci', 'BCI'];
 

@@ -6,7 +6,7 @@ import { IUserInfo } from '@/types/shared.types';
 import { ITeam } from '@/types/teams.types';
 
 import { getContactLogoByProvider } from '@/utils/profile/getContactLogoByProvider';
-import { isTeamLeaderOrAdmin } from '@/components/page/team-details/utils/isTeamLeaderOrAdmin';
+import { hasTeamRight } from '@/utils/team/teamRights';
 import { getAnalyticsTeamInfo, getAnalyticsUserInfo, getProfileFromURL } from '@/utils/common.utils';
 
 import { useTeamAnalytics } from '@/analytics/teams.analytics';
@@ -39,15 +39,17 @@ export function TeamContactInfoView(props: Props) {
     if (team?.id) recordMemberSignal({ action: 'team-contact-click', entityType: 'team', entityId: team.id });
   };
 
-  const isTlOrAdmin = isTeamLeaderOrAdmin(userInfo, team?.id);
+  const canEdit = hasTeamRight(userInfo, team?.id, 'editTeam');
+  // Applications go to this address, so a Team Admin does not get it (LAB-3816).
+  const canSetApplicantEmail = hasTeamRight(userInfo, team?.id, 'setApplicantEmail');
 
   return (
     <>
       <DetailsSectionHeader title="Contact Details">
-        {isTlOrAdmin && <EditButton onClick={toggleIsEditMode} />}
+        {canEdit && <EditButton onClick={toggleIsEditMode} />}
       </DetailsSectionHeader>
       <DetailsSectionGreyContentContainer className={s.contacts}>
-        {isTlOrAdmin && jobReferEmail && (
+        {canSetApplicantEmail && jobReferEmail && (
           <>
             <div className={s.jobReferEmail}>
               <span className={s.jobReferEmailLabel}>Job Referral/Application Contact</span>

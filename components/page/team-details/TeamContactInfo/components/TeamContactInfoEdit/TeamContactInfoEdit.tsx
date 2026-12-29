@@ -7,6 +7,8 @@ import { ITeam } from '@/types/teams.types';
 import { getProfileFromURL } from '@/utils/common.utils';
 import { toSocialFieldInputValue } from '@/utils/profile/toSocialFieldInputValue';
 
+import { useCurrentUserStore } from '@/services/auth/store';
+import { hasTeamRight } from '@/utils/team/teamRights';
 import { useOnSubmit } from '@/components/page/team-details/hooks/useOnSubmit';
 import { useTeamAnalytics } from '@/analytics/teams.analytics';
 
@@ -27,6 +29,8 @@ type Props = {
 
 export function TeamContactInfoEdit(props: Props) {
   const { team, toggleIsEditMode } = props;
+  const { currentUser } = useCurrentUserStore();
+  const canSetApplicantEmail = hasTeamRight(currentUser, team?.id, 'setApplicantEmail');
 
   const methods = useForm<EditTeamContactForm>({
     // Handles are stored bare, but the X / Telegram / Bluesky fields require a leading "@", so
@@ -94,12 +98,14 @@ export function TeamContactInfoEdit(props: Props) {
               description="What is the best way for people to connect with your team? (e.g., team Slack channel, team email address, team Discord server/channel, etc.)"
             />
 
-            <FormField
-              name="jobReferEmail"
-              label="Job Referral/Application Contact"
-              placeholder="jobs@team.com"
-              description="Referrals for this team’s open roles go here instead of to selected members. Leave blank to send referrals to team leads."
-            />
+            {canSetApplicantEmail && (
+              <FormField
+                name="jobReferEmail"
+                label="Job Referral/Application Contact"
+                placeholder="jobs@team.com"
+                description="Referrals for this team’s open roles go here instead of to selected members. Leave blank to send referrals to team leads."
+              />
+            )}
 
             <FormField name="linkedin" label="LinkedIn" placeholder="eg.,https://linkedin.com/in/company_name" />
 

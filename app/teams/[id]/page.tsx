@@ -11,6 +11,7 @@ import { getTeamProfileLookup } from '@/services/teams/teamProfileLookup';
 import { IMember } from '@/types/members.types';
 import { IFormatedTeamProject, ITeam, ITeamDetailParams } from '@/types/teams.types';
 import { hasProjectEditAccess, sortMemberByRole } from '@/utils/common.utils';
+import { teamRoleOpens } from '@/utils/team/teamRights';
 import { AIRTABLE_REGEX, PAGE_ROUTES, SOCIAL_IMAGE_URL } from '@/utils/constants';
 import { getCookiesFromHeaders } from '@/utils/next-helpers';
 import { absoluteUrl, htmlToPlainSnippet, PROFILE_ERROR_ROBOTS } from '@/utils/seo';
@@ -124,7 +125,7 @@ async function Page(props: {
   }
 
   const showAiGeneratedTeamProfileBanner =
-    !!userInfo?.leadingTeams?.includes(team.id) &&
+    teamRoleOpens(userInfo, team.id, 'editTeam') &&
     !!team?.dataEnrichment?.isAIGenerated &&
     team?.dataEnrichment?.status !== 'Reviewed';
 
@@ -328,7 +329,7 @@ async function getPageData(teamId: string) {
           'teamMemberRoles.team.uid': teamId,
           isVerified: 'all',
           select:
-            'uid,name,isVerified,image.url,officeHours,ohStatus,skills.title,customSkills,teamMemberRoles.team.uid,projectContributions,teamMemberRoles.team.name,teamMemberRoles.role,teamMemberRoles.teamLead,teamMemberRoles.mainTeam',
+            'uid,name,isVerified,image.url,officeHours,ohStatus,skills.title,customSkills,teamMemberRoles.team.uid,projectContributions,teamMemberRoles.team.name,teamMemberRoles.role,teamMemberRoles.teamLead,teamMemberRoles.teamAdmin,teamMemberRoles.mainTeam',
           pagination: false,
         },
         teamId,

@@ -80,6 +80,7 @@ export const parseMemberDetails = (members: IMemberResponse[], teamId: string, i
         name: teamMemberRole.team?.name || '',
         role: teamMemberRole.role || 'Contributor',
         teamLead: !!teamMemberRole.teamLead,
+        teamAdmin: teamMemberRole.teamAdmin,
         mainTeam: !!teamMemberRole.mainTeam,
       })) || [];
     const mainTeam = teams.find((team) => team.mainTeam);
@@ -800,6 +801,7 @@ export const parseMemberDetailsForTeams = (members: IMemberResponse[], teamId: s
       memberUid: parsedMember?.uid || '',
       role: parsedMember.teamMemberRoles[0]?.role || 'Contributor',
       teamLead: !!parsedMember.teamMemberRoles[0]?.teamLead,
+      teamAdmin: parsedMember.teamMemberRoles[0]?.teamAdmin,
       mainTeam: !!parsedMember.teamMemberRoles[0]?.mainTeam,
     };
 

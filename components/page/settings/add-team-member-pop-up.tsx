@@ -4,6 +4,7 @@ import { Tooltip } from '@/components/core/tooltip/tooltip';
 import { PAGE_ROUTES } from '@/utils/constants';
 import { useSignUpAnalytics } from '@/analytics/sign-up.analytics';
 import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
+import { withRole, type TeamRole } from '@/utils/team/teamRoles';
 
 const AddTeamMemberPopUp = (props: any) => {
   const allMembers = props?.allMembers;
@@ -48,19 +49,12 @@ const AddTeamMemberPopUp = (props: any) => {
     analytics.trackSignupAMemberClick();
   };
 
-  const handleNewMemberTeamLeadToggle = (memberUid: string) => {
-    const updatedMembers = selectedMembers.map((member: any) =>
-      member.id === memberUid
-        ? {
-            ...member,
-            teams: {
-              ...member.teams,
-              teamLead: !member.teams.teamLead, // Toggle teamLead value
-            },
-          }
-        : member,
+  const handleTeamRoleChange = (memberUid: string, role: TeamRole) => {
+    setSelectedMembers((prevMembers: any) =>
+      prevMembers.map((member: any) =>
+        member.id === memberUid ? { ...member, teams: withRole(member.teams, role, 'Add') } : member,
+      ),
     );
-    setSelectedMembers(updatedMembers);
   };
 
   const handleRoleChange = (memberUid: string, newRole: string) => {
@@ -111,7 +105,8 @@ const AddTeamMemberPopUp = (props: any) => {
         <AddTeamMemberDetail
           selectedMembers={selectedMembers}
           handleBackClick={handleBackClick}
-          handleNewMemberTeamLeadToggle={handleNewMemberTeamLeadToggle}
+          handleTeamRoleChange={handleTeamRoleChange}
+          offerTeamAdmin={props?.offerTeamAdmin}
           handleAddMember={handleAddMember}
           handleRoleChange={handleRoleChange}
         />

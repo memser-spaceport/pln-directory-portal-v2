@@ -22,7 +22,9 @@ import {
   DetailsSectionGreyContentContainer,
 } from '@/components/common/profile/DetailsSection';
 
-import { isTeamLeaderOrAdmin } from '@/components/page/team-details/utils/isTeamLeaderOrAdmin';
+import { canEditTeamMember, hasTeamRight } from '@/utils/team/teamRights';
+
+import { teamRoleOf } from '@/utils/team/teamRoles';
 
 import { AllMembers } from './components/AllMembers';
 import { TeamMembersViewCard } from './components/TeamMembersViewCard';
@@ -50,8 +52,16 @@ export function TeamMembersView(props: Props) {
   const router = useRouter();
   const allMembersRef = useRef<HTMLDialogElement>(null);
 
-  // LAB-3398 R7: team leads and admins see Add New and Invite team member in the Members section.
-  const hasEditAccess = isTeamLeaderOrAdmin(userInfo, team?.id);
+  // LAB-3398 R7, LAB-3816: team leads, Team Admins and directory admins see Add New and Invite team member.
+  const canManageMembers = hasTeamRight(userInfo, teamId, 'manageMembers');
+  const showsTeamAdmins = hasTeamRight(userInfo, teamId, 'editTeam');
+  const cardAccess = (member: IMember) => {
+    const marks = member.teams?.find((t) => t.id === teamId);
+    return {
+      hasEditAccess: canEditTeamMember(userInfo, teamId, marks),
+      showTeamAdminBadge: showsTeamAdmins && teamRoleOf(marks) === 'admin',
+    };
+  };
 
   const onSeeAllClickHandler = () => {
     allMembersRef?.current?.showModal();
@@ -76,7 +86,7 @@ export function TeamMembersView(props: Props) {
   return (
     <>
       <DetailsSectionHeader title={noMembers ? 'Members' : `Members (${membersCount})`}>
-        {hasEditAccess && (
+        {canManageMembers && (
           <div className={s.headerActions} data-testid="team-members-actions">
             <HeaderActionBtn onClick={toggleIsEditMode}>
               <Image loading="lazy" alt="add" src="/icons/add-blue.svg" height={16} width={16} />
@@ -102,7 +112,7 @@ export function TeamMembersView(props: Props) {
               member={member}
               teamId={teamId || ''}
               showBorder={index < MEMBERS_TO_SHOW - 1}
-              hasEditAccess={hasEditAccess}
+              {...cardAccess(member)}
               onClick={onMemberClickHandler}
               onEdit={onEditMember}
             />
@@ -120,7 +130,7 @@ export function TeamMembersView(props: Props) {
         <AllMembers
           members={members}
           teamId={teamId || ''}
-          hasEditAccess={hasEditAccess}
+          cardAccess={cardAccess}
           onCardClick={onMemberClickHandler}
           onEditMember={(member: IMember) => {
             onEditMember(member);

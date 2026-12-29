@@ -31,7 +31,7 @@ import { ConfirmDialog } from '@/components/core/ConfirmDialog/ConfirmDialog';
 import { EditButton } from '@/components/common/profile/EditButton';
 import { Divider } from '@/components/common/profile/Divider';
 
-import { isTeamLeaderOrAdmin } from '../utils/isTeamLeaderOrAdmin';
+import { hasTeamRight } from '@/utils/team/teamRights';
 import { isTeamInactive } from './utils/isTeamInactive';
 import { stripEditParam } from './utils/openEditFromLink';
 
@@ -85,7 +85,7 @@ export const TeamDetails = (props: Props) => {
   }, [team, isTierViewer]);
   const about = team?.longDescription ?? '';
   const hasAbout = !!about && about.trim() !== '<p><br></p>';
-  const hasTeamEditAccess = isTeamLeaderOrAdmin(currentUser, team?.id);
+  const hasTeamEditAccess = hasTeamRight(currentUser, team?.id, 'editTeam');
   const isInactive = isTeamInactive(team);
 
   const {

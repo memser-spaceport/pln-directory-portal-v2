@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { useTeamAnalytics } from '@/analytics/teams.analytics';
 import { useCurrentUserStore } from '@/services/auth/store';
 import type { TeamViewersResponse } from '@/services/teams/team-viewers.service';
-import { isTeamLeaderOrAdmin } from '@/components/page/team-details/utils/isTeamLeaderOrAdmin';
+import { hasTeamRight } from '@/utils/team/teamRights';
 
 import { MissingFieldsCard } from './MissingFieldsCard';
 import { OutsideNetworkRow } from './OutsideNetworkRow';
@@ -36,7 +36,7 @@ export function TeamViewersView({ data }: Props) {
      non-lead member gets no card. The store holds the cookie copy before the first paint, so a lead sees the card
      at once; a directory admin's permission may arrive only with the API copy, and the card appears then. */
   const { currentUser } = useCurrentUserStore();
-  const canEditTeam = isTeamLeaderOrAdmin(currentUser, team.uid);
+  const canEditTeam = hasTeamRight(currentUser, team.uid, 'editTeam');
 
   /* Once per page load. `useTeamAnalytics` hands back new functions every render, so the guard is a ref. */
   const viewedSent = useRef(false);

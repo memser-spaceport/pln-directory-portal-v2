@@ -87,10 +87,10 @@ export function MobileFormSelectView(props: Props) {
   return (
     <div className={s.root}>
       <div className={s.header}>
-        <button className={s.backWrapper} onClick={toggleOpen}>
+        <button type="button" className={s.backWrapper} onClick={toggleOpen}>
           <ArrowBackIcon className={s.backIcon} /> {backLabel}
         </button>
-        <button onClick={toggleOpen}>
+        <button type="button" onClick={toggleOpen}>
           <CloseIcon className={s.closeIcon} />
         </button>
       </div>
@@ -101,6 +101,8 @@ export function MobileFormSelectView(props: Props) {
           placeholder={placeholder}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
+          /* The list is inside the form it belongs to, and Enter here must not submit it. */
+          onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
         />
         <SearchIcon className={s.searchIcon} />
       </div>

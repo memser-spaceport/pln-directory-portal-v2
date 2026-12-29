@@ -2,13 +2,14 @@ import { act, renderHook } from '@testing-library/react';
 
 const updateTeam = jest.fn();
 const revalidateTeamDetail = jest.fn();
+const refresh = jest.fn();
 
 jest.mock('js-cookie', () => ({
   get: () => JSON.stringify('token'),
 }));
 
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ refresh: jest.fn() }),
+  useRouter: () => ({ refresh: () => refresh() }),
 }));
 
 jest.mock('@/services/teams.service', () => ({
@@ -23,6 +24,8 @@ jest.mock('@/components/core/ToastContainer', () => ({
   toast: { success: jest.fn(), error: jest.fn() },
 }));
 
+import { toast } from '@/components/core/ToastContainer';
+import { useCurrentUserStore } from '@/services/auth/store';
 import { useOnSubmit } from '@/components/page/team-details/hooks/useOnSubmit';
 
 const team = {
@@ -40,6 +43,9 @@ describe('team profile save', () => {
   beforeEach(() => {
     updateTeam.mockReset();
     revalidateTeamDetail.mockReset();
+    refresh.mockReset();
+    (toast.error as jest.Mock).mockReset();
+    useCurrentUserStore.setState({ currentUser: null });
     updateTeam.mockResolvedValue({ isError: false });
     revalidateTeamDetail.mockResolvedValue(undefined);
   });
@@ -57,5 +63,41 @@ describe('team profile save', () => {
     expect(updateTeam).toHaveBeenCalledTimes(1);
     expect(updateTeam.mock.calls[0][0].newData.shortDescription).toBe('Edited');
     expect(updateTeam.mock.calls[0][0].newData.investorProfile).toBeUndefined();
+  });
+
+  const save = async () => {
+    const close = jest.fn();
+    const { result } = renderHook(() => useOnSubmit({ ...team, jobReferEmail: 'jobs@acme.test' }, close));
+    await act(() => result.current.onSubmit({ shortDescription: 'Edited' }));
+    return close;
+  };
+
+  it('leaves the applicant address out of a save by a Team Admin, who may not change it (LAB-3816)', async () => {
+    useCurrentUserStore.setState({ currentUser: { uid: 'u1', adminTeams: ['team-1'] } });
+    await save();
+    expect(updateTeam.mock.calls[0][0].newData).not.toHaveProperty('jobReferEmail');
+
+    useCurrentUserStore.setState({ currentUser: { uid: 'u1', leadingTeams: ['team-1'] } });
+    await save();
+    expect(updateTeam.mock.calls[1][0].newData.jobReferEmail).toBe('jobs@acme.test');
+  });
+
+  it('shows why the API refused, reads the members again after a 409 only, and keeps the form open', async () => {
+    updateTeam.mockResolvedValueOnce({ isError: true, status: 403, message: 'Only a team lead can' });
+    let close = await save();
+    expect(toast.error).toHaveBeenLastCalledWith('Only a team lead can');
+    expect(refresh).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+
+    updateTeam.mockResolvedValueOnce({ isError: true, status: 409, message: 'The members have changed' });
+    close = await save();
+    expect(toast.error).toHaveBeenLastCalledWith('The members have changed');
+    expect(revalidateTeamDetail).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(close).not.toHaveBeenCalled();
+
+    updateTeam.mockResolvedValueOnce({ isError: true, status: 500, message: 'Internal server error' });
+    await save();
+    expect(toast.error).toHaveBeenLastCalledWith(expect.stringContaining('Something went wrong'));
   });
 });

@@ -6,7 +6,7 @@ import type { TeamEvents } from '@/services/events/profile-events.service';
 import { EVENTS_LOCAL_SUBMIT } from '@/utils/events-submit';
 import { useCurrentUserStore } from '@/services/auth/store';
 
-import { isTeamLeaderOrAdmin } from '../utils/isTeamLeaderOrAdmin';
+import { hasTeamRight } from '@/utils/team/teamRights';
 import { useTeamProfileEvents } from './useTeamProfileEvents';
 import { TeamEventsSection } from './TeamEventsSection';
 import { TeamEventActions } from './components/TeamEventActions';
@@ -29,7 +29,7 @@ export function TeamProfileEvents(props: Props) {
 
   const events = useTeamProfileEvents({ teamUid, serverEvents, isLoggedIn });
   const { currentUser } = useCurrentUserStore();
-  const canManage = isTeamLeaderOrAdmin(currentUser, teamUid);
+  const canManage = hasTeamRight(currentUser, teamUid, 'manageAttendance');
   const upcomingUids = useMemo(() => new Set(events.upcoming.map((event) => event.uid)), [events.upcoming]);
 
   return (

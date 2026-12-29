@@ -219,6 +219,8 @@ export interface ITeamMemberRole {
   role: string;
   uid: string;
   teamLead: boolean;
+  /** Absent when the backend does not know the mark yet (LAB-3816). */
+  teamAdmin?: boolean;
   member: IMemberResponse;
   mainTeam: IMemberTeam;
 }
@@ -236,6 +238,7 @@ export interface IMemberTeam {
   name?: string;
   role?: string;
   teamLead?: boolean;
+  teamAdmin?: boolean;
   mainTeam?: boolean;
   logo?: string;
 }

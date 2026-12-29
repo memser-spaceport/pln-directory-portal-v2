@@ -12,13 +12,13 @@ import s from './AllMembers.module.scss';
 interface Props {
   members: IMember[];
   teamId: string;
-  hasEditAccess: boolean;
+  cardAccess: (member: IMember) => { hasEditAccess: boolean; showTeamAdminBadge: boolean };
   onCardClick: (member: IMember) => void;
   onEditMember: (member: IMember) => void;
 }
 
 export function AllMembers(props: Props) {
-  const { teamId, members = [], hasEditAccess, onCardClick, onEditMember } = props;
+  const { teamId, members = [], cardAccess, onCardClick, onEditMember } = props;
 
   const [allMembers, setAllMembers] = useState(members);
   const [searchValue, setSearchValue] = useState('');
@@ -66,7 +66,7 @@ export function AllMembers(props: Props) {
             member={member}
             teamId={teamId}
             showBorder={index < allMembers.length - 1}
-            hasEditAccess={hasEditAccess}
+            {...cardAccess(member)}
             onClick={onCardClick}
             onEdit={onEditMember}
           />

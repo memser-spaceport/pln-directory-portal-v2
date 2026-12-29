@@ -29,6 +29,7 @@ export function unionViewerInfo(
     ...cookie,
     ...store,
     leadingTeams: [...new Set([...(cookie.leadingTeams ?? []), ...(store.leadingTeams ?? [])])],
+    adminTeams: [...new Set([...(cookie.adminTeams ?? []), ...(store.adminTeams ?? [])])],
     /* Whichever actually carries permissions. An `rbac` object with no
        `effectivePermissions` is the uninformed shape, not an empty answer. */
     rbac: store.rbac?.effectivePermissions ? store.rbac : (cookie.rbac ?? store.rbac),

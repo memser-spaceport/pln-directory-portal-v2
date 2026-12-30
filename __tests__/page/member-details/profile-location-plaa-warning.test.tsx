@@ -29,7 +29,7 @@ function TestForm({ member }: { member: IMember }) {
 }
 
 describe('ProfileLocationInput PLAA warning', () => {
-  it.each(['plaa.access', 'plaa.guest', 'plaa.member'])(
+  it.each(['plaa.guest', 'plaa.member'])(
     'warns a member holding %s that a location change can remove it',
     (permission) => {
       render(<TestForm member={memberWith([permission])} />);

@@ -31,7 +31,6 @@ import { ConfirmDialog } from '@/components/core/ConfirmDialog/ConfirmDialog';
 import { EditButton } from '@/components/common/profile/EditButton';
 import { Divider } from '@/components/common/profile/Divider';
 
-import { useTeamsFormOptions } from '@/services/teams/hooks/useTeamsFormOptions';
 import { isTeamLeaderOrAdmin } from '../utils/isTeamLeaderOrAdmin';
 import { isTeamInactive } from './utils/isTeamInactive';
 import { stripEditParam } from './utils/openEditFromLink';
@@ -49,6 +48,7 @@ import { useDefaultAvatar } from '@/hooks/useDefaultAvatar';
 import clsx from 'clsx';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { useTeamFollowToggle } from '@/services/follow/hooks/useTeamFollowToggle';
+import { useTeamsFormOptions } from '@/services/teams/hooks/useTeamsFormOptions';
 import { SafeHtml } from '@/components/ui/SafeHtml';
 
 interface Props {
@@ -87,8 +87,6 @@ export const TeamDetails = (props: Props) => {
   const about = team?.longDescription ?? '';
   const hasAbout = !!about && about.trim() !== '<p><br></p>';
   const hasTeamEditAccess = isTeamLeaderOrAdmin(currentUser, team?.id);
-  // The lists of this form and of Fund Details, ready before Edit. Nobody else needs them.
-  useTeamsFormOptions({ enabled: hasTeamEditAccess });
   const isInactive = isTeamInactive(team);
 
   const {
@@ -96,6 +94,9 @@ export const TeamDetails = (props: Props) => {
     isPending: isFollowPending,
     handleToggle: onFollowToggle,
   } = useTeamFollowToggle(team, team.isFollowed ?? false);
+
+  // The lists of this form and of Fund Details, ready before Edit. Nobody else needs them.
+  useTeamsFormOptions({ enabled: hasTeamEditAccess });
 
   const showFollowers = isCurrentUserTeamMember || isAdmin;
 

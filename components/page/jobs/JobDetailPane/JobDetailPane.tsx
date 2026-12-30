@@ -242,7 +242,7 @@ export function JobDetailPane(props: JobDetailPaneProps) {
             {isDescriptionLoading ? (
               /* Only for a role that arrived without its body. Not the empty state: that one says the team shared
                  nothing, which is not known yet. */
-              <p className={d.emptyLead} aria-busy="true">
+              <p className={`${d.emptyLead} ${d.loadingLead}`} aria-busy="true">
                 Loading the description…
               </p>
             ) : body ? (

@@ -205,8 +205,11 @@ export function readPoolQuery(params: URLSearchParams): PoolQuery {
   };
 }
 
+/** Each picked value counts, and the search text as one: as many as there are chips. */
 export function poolFilterCount(params: URLSearchParams): number {
-  return POOL_FILTER_PARAMS.filter((key) => params.get(key)).length;
+  const { q, roles, skills, statuses, cv, countries } = readPoolQuery(params);
+
+  return (q ? 1 : 0) + [roles, skills, statuses, cv, countries].flat().length;
 }
 
 function byComplete(a: CandidatePoolItem, b: CandidatePoolItem): number {

@@ -1,7 +1,7 @@
 import { StatLabel, SummaryHeading } from '@/components/page/DirectoryCollections/types';
 import { encodeFilterValues } from '@/services/filters/encodeFilterValues';
 
-import { CollectionDefinition, CollectionKey, PillParamsByKey, QuickFilterKey, StatKey } from './types';
+import { CollectionDefinition, CollectionKey, PillKey, PillParamsByKey, QuickFilterKey, StatKey } from './types';
 
 export const PILL_ORDER: QuickFilterKey[] = ['all', 'startups', 'funds', 'research', 'recent'];
 
@@ -31,6 +31,14 @@ export const PILL_OWNED_PARAMS = [
 /** Multi-value pill params: the rail's checkboxes may write them in another order. */
 export const SET_PILL_PARAMS = ['fundingStage', 'tags'];
 
+/** The id of each pill's filter in `getActiveTeamFilters`. */
+export const PILL_FILTER_IDS: Record<PillKey, string> = {
+  startups: 'startups',
+  funds: 'isFund',
+  research: 'research',
+  recent: 'isRecent',
+};
+
 export const RESEARCH_TAGS = ['DeSci', 'BCI'];
 
 /** New this month shows once two visible teams joined in the last 30 days. */
@@ -41,6 +49,14 @@ export const PILL_PARAMS: PillParamsByKey = {
   funds: { isFund: 'true' },
   research: { tags: encodeFilterValues(RESEARCH_TAGS) },
   recent: { isRecent: 'true' },
+};
+
+/** The `teamCollection` values the API knows on Members and Projects. */
+export const TEAM_COLLECTION_LABELS: Record<string, string> = {
+  startups: PILL_LABELS.startups,
+  funds: PILL_LABELS.funds,
+  research: PILL_LABELS.research,
+  recent: PILL_LABELS.recent,
 };
 
 export const COLLECTION_HEADINGS: Record<CollectionKey, SummaryHeading> = {

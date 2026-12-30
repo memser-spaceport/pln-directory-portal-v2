@@ -94,11 +94,11 @@ describe('useInfiniteTeamsList — the rest of the query is untouched by the sor
     expect(query.getAll('investmentFocus[1]')).toEqual(['web3']);
   });
 
-  it('maps the "no priority" sentinel -1 onto 99, which sorts last', async () => {
+  it('asks for teams with no priority as NA, the name the API knows', async () => {
     const query = await queryFor({ priorities: '1|-1' } as never);
 
     expect(query.get('priorities[0]')).toBe('1');
-    expect(query.get('priorities[1]')).toBe('99');
+    expect(query.get('priorities[1]')).toBe('NA');
   });
 
   it('passes the auth token through so following counts come back', async () => {

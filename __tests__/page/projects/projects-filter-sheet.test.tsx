@@ -74,7 +74,7 @@ describe('Projects phone filter sheet footer', () => {
 
     fireEvent.click(within(sheet()).getByRole('button', { name: 'Clear filters' }));
     expect(mockPush).toHaveBeenCalledTimes(1);
-    expect(mockPush).toHaveBeenCalledWith('/projects/?viewType=List+View');
+    expect(mockPush).toHaveBeenCalledWith('/projects?viewType=List+View');
     expect(mockAnalytics.onProjectFilterCleared).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });

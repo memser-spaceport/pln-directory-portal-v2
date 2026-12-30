@@ -29,6 +29,27 @@
   color: #64748b;
 }
 
+.view {
+  align-self: center;
+  margin-left: auto;
+}
+
+// Where the list's bar sticks (DirectoryAppliedFilters): under the phone's Filters bar, then under the site header. This
+// column has no sides of its own, so the bar reaches its edges as it is.
+.appliedFilters {
+  --applied-bar-top: calc(var(--app-header-height, 56px) + 40px);
+  --applied-bar-gutter: 16px;
+
+  @include media.breakpoint-1024 {
+    --applied-bar-top: var(--app-header-height, 80px);
+    --applied-bar-gutter: 40px;
+  }
+}
+
+.results {
+  outline: none;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, 167.5px);

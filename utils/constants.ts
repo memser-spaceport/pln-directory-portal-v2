@@ -176,7 +176,6 @@ export const EVENTS = {
   OPEN_TEAM_REGISTER_DIALOG: 'open-team-register-dialog',
   OPEN_MEMBER_REGISTER_DIALOG: 'open-member-register-dialog',
   SHOW_FILTER: 'SHOW_FILTER',
-  SHOW_MEMBERS_FILTER: 'show-members-filter',
   TEAM_DETAIL_ALL_PROJECTS_CLOSE: 'team-detail-all-projects-close',
   TEAM_DETAIL_ALL_MEMBERS_CLOSE: 'team-detail-all-members-close',
   PROJECT_DETAIL_ALL_CONTRIBUTORS_OPEN_AND_CLOSE: 'project-detail-all-members-open-and-close',

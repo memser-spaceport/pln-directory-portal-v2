@@ -169,3 +169,36 @@ For a visitor whose system asks for reduced motion (`prefers-reduced-motion: red
 - **GIVEN** a viewer with reduced motion on
 - **WHEN** the search is loading, then they open or close a result section
 - **THEN** the loading animation is still, and the panel and its chevron change at once
+
+### Requirement: Applied filters are one row of removable chips
+
+A list that shows its applied filters SHALL use `AppliedFilterChips` (`components/common/filters`): one chip per filter, named "Remove filter <label>", in a group named "Applied filters", with "Clear all" from two chips, or from the number the page sets. From 1024px, where the filter rail is on screen with its own Clear All, the row SHALL NOT show "Clear all", and its room goes to the chips (LAB-3820); both SHALL clear the same filters. After a chip is removed, the focus SHALL move to the chip in its place, or to the last chip when there is none, unless the viewer has moved the focus elsewhere (LAB-3819).
+
+A list whose count scrolls out of sight SHALL head its results with `AppliedFiltersBar` (`components/common/filters`), which holds the count and these chips and sticks under what is already stuck at the top of the screen (LAB-3820). Its chips SHALL stay on one line: a label over 240px shortens, and the chips that do not fit fold into "+N", which unfolds them in place and folds them back with "Show less". A press on a chip or "Clear all" while the bar is stuck SHALL bring the list back to its start. After the last chip, or "Clear all", the focus SHALL move to the list. The count SHALL be the one of the list on screen, dimmed while a new list loads. Screen readers SHALL hear it when the list changes, not when the bar comes in on scroll. The first paint SHALL already hold the bar for the filters in the URL, its chips at their own width and the row cut off at its end until the fit is known.
+
+Below 640px the bar SHALL be two lines at rest (the count, then the chips) and one line while stuck: the count, the chips that fit, "+N", and "Clear all" only where it fits. When not one chip fits, "+N filters" SHALL stand alone. The list SHALL NOT move when the bar changes between the two. Unfolded, the bar MAY be taller, up to the height of the screen under what is stuck above it; past that its chips SHALL scroll, so "Show less" can be reached.
+
+The bar and the chips SHALL move only by opacity, transform and colour, with the values in `components/common/filters/_appliedMotion.scss`. A bar with no chips SHALL fade in and drop 4px in 150ms as it sticks, and leave in 100ms. The line under a stuck bar SHALL fade in 150ms. A pressed chip, "+N" or "Show less" SHALL scale to 0.97; hover colours SHALL change in 150ms, for a mouse only. The chips "+N" shows SHALL fade in together in 150ms; folding back is at once. A removed chip, the number in the count and the bar's ordinary sticking SHALL NOT animate. Nothing SHALL move on the first paint or with reduced motion.
+
+#### Scenario: Ten filters on a phone
+
+- **GIVEN** a phone 390px wide and a list with ten filters
+- **WHEN** the viewer scrolls down the list
+- **THEN** the stuck bar is one line with the count, the chips that fit and "+N", and the list has not moved
+
+#### Scenario: The rail is on screen
+
+- **GIVEN** a screen 1440px wide and a list with three filters
+- **THEN** the row shows the three chips and no "Clear all"
+- **WHEN** the viewer presses Clear All in the rail
+- **THEN** the chips go and the focus stays on the rail's button
+
+#### Scenario: A keyboard user removes two filters
+
+- **WHEN** the applied filters are "AI", "DeFi" and "Web3" and the viewer presses Enter on "DeFi"
+- **THEN** "DeFi" leaves the row and "Web3" has the focus
+
+#### Scenario: The last chip in the row is removed
+
+- **WHEN** the viewer removes the last of several chips
+- **THEN** the chip before it has the focus

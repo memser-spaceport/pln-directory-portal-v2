@@ -1,6 +1,5 @@
 import { applyPill } from '@/components/page/DirectoryCollections/utils/applyPill';
 import { getActivePill } from '@/components/page/DirectoryCollections/utils/getActivePill';
-import { countTeamsFilters } from '@/components/page/teams/TeamsQuickFilters/utils/countTeamsFilters';
 import { toCollectionEntry } from '@/components/page/teams/TeamsQuickFilters/utils/toCollectionEntry';
 import { toTeamsSearchQuery } from '@/components/page/teams/TeamsQuickFilters/utils/toTeamsSearchQuery';
 import { PILL_OWNED_PARAMS, PILL_PARAMS, SET_PILL_PARAMS } from '@/components/page/teams/TeamsQuickFilters/constants';
@@ -69,16 +68,6 @@ describe('teams quick filters: active pill', () => {
     ['funds refined by a check size', 'isFund=true&minTypicalCheckSize=10'],
   ])('is none for %s', (_label, query) => {
     expect(active(query)).toBeNull();
-  });
-});
-
-describe('countTeamsFilters', () => {
-  it('counts tracked filters, not sort, page, the Following tab, a false toggle or unrelated params', () => {
-    const params = new URLSearchParams(
-      'tags=AI&isFund=true&searchBy=lab&isRecent=true&sort=Name,desc&page=2&followingOnly=true&officeHoursOnly=false&viewType=list&utm_source=x',
-    );
-
-    expect(countTeamsFilters(params)).toBe(4);
   });
 });
 

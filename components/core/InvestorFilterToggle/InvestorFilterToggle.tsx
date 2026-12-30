@@ -13,8 +13,8 @@ interface Props {
 /**
  * InvestorFilterToggle - Specialized toggle for investor filter
  *
- * Automatically clears investor-specific filters (check size, investment focus)
- * when the main investor toggle is turned off. Uses GenericFilterToggle under the hood.
+ * Automatically clears investor-specific filters (type, check size, investment focus)
+ * when the main investor toggle is turned on: it asks for every investor. Uses GenericFilterToggle under the hood.
  *
  * @example
  * ```tsx
@@ -39,10 +39,10 @@ export const InvestorFilterToggle = ({ label, paramKey }: Props) => {
     });
   };
 
-  // Clear related filters when turning OFF the investor toggle
+  // Clear related filters when turning ON the investor toggle
   const handleBeforeChange = (isCurrentlyChecked: boolean, setParam: (key: string, value?: string) => void) => {
     if (!isCurrentlyChecked) {
-      // Turning OFF - clear investor-specific filters
+      // Turning ON - clear investor-specific filters
       setParam('minTypicalCheckSize', undefined);
       setParam('maxTypicalCheckSize', undefined);
       setParam('investmentFocus', undefined);

@@ -2574,7 +2574,7 @@ With event calendars on (LAB-3666), the List SHALL show a header above the list 
 
 - **GIVEN** `/events/all?focus=FA3|FA1&city=Lisbon|Berlin` with calendars on
 - **WHEN** the page loads
-- **THEN** the title reads "AI & Robotics +1 in Lisbon +1", with "Save as calendar" and no "Subscribe"
+- **THEN** the title reads "AI & Robotics +1 in Lisbon +1", with no "Save as calendar" and no "Subscribe"
 
 ### Requirement: One focus area's header
 
@@ -2588,7 +2588,7 @@ The view header for one focus area SHALL also show the area's cover, what it cov
 
 ### Requirement: Save as calendar on the headers
 
-With event calendars on, a header for one focus area or one city SHALL have neither "Subscribe" nor "Save as calendar" (LAB-3808): one subscribes in "Your calendars" or on the calendars pages, not beside the filters. A header for two or more SHALL have "Save as calendar", or "Saved as <name>", a link to the calendar's page, when a calendar the member made has the same focus areas and cities (order and case ignored) and no hosts or topics. Signed out, "Save as calendar" SHALL open the sign-in prompt. The behaviour of the calendar modal is in the event-calendars spec.
+With event calendars on, a view header SHALL have neither "Subscribe" nor "Save as calendar": one subscribes in "Your calendars" or on the calendars pages, and one creates a calendar from "Your calendars" or from "Save as calendar" beside the chips. A header for two or more SHALL show "Saved as <name>", a link to the calendar's page, when a calendar the member made has the same focus areas and cities (order and case ignored) and no hosts or topics. The behaviour of the calendar modal is in the event-calendars spec.
 
 #### Scenario: Already saved
 
@@ -2640,7 +2640,7 @@ Since the pressed row goes at the press, a second click within 500ms and 24px of
 
 ### Requirement: Save as calendar beside the chips
 
-With event calendars on, the applied filter chips SHALL, when one of them is not a focus area or city, end with "Save as calendar" after "Clear all" when a focus area, city, host or topic is applied. It SHALL open the calendar modal with those four filters picked (signed out: the sign-in prompt). It SHALL NOT show for filters a calendar cannot keep (search, mode, access, going, featured) alone. Focus areas and cities alone have no "Save as calendar" beside their chips: their view header has it.
+With event calendars on, the applied filter chips SHALL, when one of them is not a focus area or city, end with "Save as calendar" after "Clear all" when a focus area, city, host or topic is applied. It SHALL open the calendar modal with those four filters picked (signed out: the sign-in prompt). It SHALL NOT show for filters a calendar cannot keep (search, mode, access, going, featured) alone. Focus areas and cities alone have no "Save as calendar" beside their chips.
 
 #### Scenario: Saving a host's events
 

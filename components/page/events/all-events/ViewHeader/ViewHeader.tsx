@@ -3,7 +3,6 @@
 import clsx from 'clsx';
 import Link from 'next/link';
 
-import { Button } from '@/components/common/Button';
 import { Tooltip } from '@/components/core/tooltip/tooltip';
 import { ArrowBackIcon, CheckIcon } from '@/components/icons';
 import { EventCover } from '@/components/page/events/EventCover/EventCover';
@@ -59,14 +58,13 @@ function MoreNames({ names }: { names: string[] }) {
 /**
  * The picked view on All Events (LAB-3663), when it isn't one city alone (that keeps its city header): the prototype's
  * ViewHeader (events-page-redesign, 2026-12-14). One focus area shows its cover, what it
- * covers and a link to its page, where one subscribes (LAB-3808: no Subscribe here); a combination can be kept: "Save as calendar", or "Saved as <name>" when
- * one of the member's calendars is exactly it.
+ * covers and a link to its page, where one subscribes (LAB-3808: no Subscribe here). A combination shows "Saved as <name>"
+ * when one of the member's calendars is exactly it.
  */
 export function ViewHeader({
   view,
   events,
   pastAsOf,
-  prefill,
   signedIn,
   onBack,
 }: {
@@ -75,8 +73,6 @@ export function ViewHeader({
   events: AllEventsItem[];
   /** On Past: today, so a date outside this year carries its year. */
   pastAsOf?: string;
-  /** What "Save as calendar" starts from: the page's focus areas, cities, hosts and topics. */
-  prefill: CalendarFilters;
   signedIn: boolean;
   onBack: () => void;
 }) {
@@ -92,8 +88,6 @@ export function ViewHeader({
 
   const first = events.reduce((m, e) => (e.startDay < m ? e.startDay : m), events[0]?.startDay ?? '');
   const last = events.reduce((m, e) => (e.endDay > m ? e.endDay : m), first);
-
-  const save = useSaveAsCalendar(prefill, signedIn, 'header');
 
   return (
     <section className={page.cityHeader} aria-labelledby="view-title">
@@ -112,19 +106,11 @@ export function ViewHeader({
               {view.city.length > 0 && <span>{view.focus.length ? cityPhrase(view.city[0]) : view.city[0]}</span>}
               {view.city.length > 1 && <MoreNames names={view.city.slice(1)} />}
             </h2>
-            {single ? null : saved ? (
+            {!single && saved && (
               <Link href={customCalendarHref(saved.uid)} className={s.savedAs}>
                 <CheckIcon width={14} height={14} aria-hidden />
                 Saved as {saved.name}
               </Link>
-            ) : (
-              <Button style="fill" variant="primary" size="s" onClick={save} className={s.save}>
-                <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden>
-                  <path d="M9 3.75V14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                  <path d="M3.75 9H14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-                Save as calendar
-              </Button>
             )}
           </div>
           {area && single && <p className={s.description}>{FOCUS_DESCRIPTIONS[area]}</p>}

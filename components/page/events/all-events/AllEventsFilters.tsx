@@ -148,7 +148,7 @@ export function AllEventsFilterRail({
   );
 }
 
-/** Focus areas and cities alone have "Save as calendar" in the view's header, so their chips have none beside them. */
+/** Focus areas and cities alone have no "Save as calendar" beside their chips. */
 const isQuick = (chip: Chip) => chip.key === 'focus' || chip.key === 'city';
 
 const chipId = (chip: Chip) => `${chip.key}:${chip.value ?? ''}`;

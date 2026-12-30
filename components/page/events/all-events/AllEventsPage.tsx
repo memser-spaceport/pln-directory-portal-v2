@@ -1000,7 +1000,6 @@ export function AllEventsPage({
           view={{ focus: filters.focus, city: filters.city }}
           events={past ? pastMatching : visible}
           pastAsOf={past ? todayIso : undefined}
-          prefill={calendarPrefill}
           signedIn={signedIn}
           onBack={() => {
             setParam('focus', undefined);

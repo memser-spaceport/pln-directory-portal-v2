@@ -11,7 +11,7 @@ import type { CalendarNotificationsAnswer, EventCalendar, MyEventCalendars } fro
 
 /*
  * LAB-3663 / LAB-3666: calendars on All Events, behind NEXT_PUBLIC_SHOW_EVENT_CALENDARS. Flag off, nothing new shows.
- * Flag on: the view header (a combination: Save as calendar or Saved as), the "Your calendars" card, where one
+ * Flag on: the view header (a combination: Saved as, no Save as calendar), the "Your calendars" card, where one
  * subscribes (LAB-3808), "Save as calendar" in the chips bar and the calendar modal.
  */
 
@@ -285,7 +285,7 @@ describe('the view header', () => {
     expect(screen.queryByRole('button', { name: /Save as calendar/ })).toBeNull();
   });
 
-  it('a combination: the first name, +N with the rest, and Save as calendar instead of Follow', () => {
+  it('a combination: the first name, +N with the rest, and no Save as calendar', () => {
     renderPage('/events/all?focus=FA3|FA1&city=Lisbon|Berlin');
     const header = viewHeader() as HTMLElement;
     expect(within(header).getByRole('heading', { level: 2 })).toHaveAttribute(
@@ -296,21 +296,11 @@ describe('the view header', () => {
     expect(within(header).getAllByLabelText('and Berlin').length).toBeGreaterThan(0);
     expect(within(header).getByRole('button', { name: 'All events' })).toBeInTheDocument();
     expect(within(header).queryByRole('button', { name: /^(Follow|Subscri)/ })).toBeNull();
+    expect(within(header).queryByRole('button', { name: 'Save as calendar' })).toBeNull();
     expect(within(header).queryByText(/’s page/)).toBeNull();
     expect(header.querySelector('[data-testid="event-cover"]')).toBeNull();
     // Each list is OR, lists together AND: AI or Rights, in Lisbon or Berlin.
     expect(header).toHaveTextContent('3 live & upcoming events');
-  });
-
-  it('Save as calendar opens the modal prefilled with the focus areas, cities, hosts and topics', () => {
-    renderPage('/events/all?focus=FA3|FA4&host=PL%20Venture&topic=bci&search=x');
-    fireEvent.click(within(viewHeader() as HTMLElement).getByRole('button', { name: 'Save as calendar' }));
-    expect(useCalendarModalStore.getState().modal).toEqual({
-      mode: 'create',
-      initial: { focus: ['FA3', 'FA4'], city: [], host: ['PL Venture'], topic: ['bci'] },
-      source: 'header',
-    });
-    expect(calendarAnalytics.onCalendarSaveOpened).toHaveBeenCalledWith({ from: 'header' });
   });
 
   it('shows "Saved as <name>" when a calendar of yours is exactly the view, in any order', () => {
@@ -330,7 +320,7 @@ describe('the view header', () => {
       created: [calendar({ filters: { focus: ['FA1', 'FA3'], city: [], host: ['PL'], topic: [] } })],
     };
     renderPage('/events/all?focus=FA1|FA3');
-    expect(within(viewHeader() as HTMLElement).getByRole('button', { name: 'Save as calendar' })).toBeInTheDocument();
+    expect(within(viewHeader() as HTMLElement).queryByRole('link', { name: /Saved as/ })).toBeNull();
     api.mine = { ...NOTHING, created: [calendar()] };
     renderPage('/events/all?focus=FA1|FA3&city=Berlin');
     expect(within(viewHeader() as HTMLElement).queryByRole('link', { name: /Saved as/ })).toBeNull();
@@ -362,13 +352,6 @@ describe('the view header', () => {
     renderPage('/events/all?focus=FA3&when=past');
     expect(viewHeader()).toHaveTextContent('0 past events');
   });
-});
-
-it('signed out, Save as calendar opens the sign-in prompt', () => {
-  renderPage('/events/all?focus=FA4|FA1', { signedIn: false, viewerUid: null });
-  fireEvent.click(screen.getByRole('button', { name: 'Save as calendar' }));
-  expect(goToLogin).toHaveBeenCalledTimes(1);
-  expect(useCalendarModalStore.getState().modal).toBeNull();
 });
 
 describe('the "Your calendars" card', () => {
@@ -681,7 +664,7 @@ describe('"Save as calendar" beside the chips, and the modal on the page', () =>
     expect(last()).toBe('Clear all');
   });
 
-  it('is not there with focus areas and cities alone, whose view header has it (LAB-3750)', () => {
+  it('is not there with focus areas and cities alone (LAB-3750)', () => {
     renderPage('/events/all?focus=FA4&city=Lisbon');
     expect(
       within(chips() as HTMLElement)

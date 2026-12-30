@@ -10,6 +10,7 @@ import { ITeam } from '@/types/teams.types';
 import { DetailsSection } from '@/components/common/profile/DetailsSection';
 import { useAllMembers } from '@/services/members/hooks/useAllMembers';
 
+import { isTeamLeaderOrAdmin } from '../utils/isTeamLeaderOrAdmin';
 import { TeamMembersView } from './components/TeamMembersView';
 import { TeamMembersAdd } from './components/TeamMembersAdd';
 import { TeamMembersEditMember } from './components/TeamMembersEditMember';
@@ -27,8 +28,8 @@ export function TeamMembers(props: Props) {
   const [isAddMode, toggleIsAddMode] = useToggle(false);
   const [editingMember, setEditingMember] = useState<IMember | null>(null);
 
-  // Prefetch all members so the multiselect is instant when entering edit mode
-  useAllMembers();
+  // Prefetch all members so the multiselect is instant when entering edit mode, only for a viewer who gets Add New
+  useAllMembers({ enabled: isTeamLeaderOrAdmin(userInfo, team?.id) });
 
   const isEditView = isAddMode || !!editingMember;
 

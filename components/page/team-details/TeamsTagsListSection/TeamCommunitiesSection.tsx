@@ -24,7 +24,7 @@ export function TeamCommunitiesSection(props: Props) {
   const isAdmin = isAdminUser(currentUser);
 
   const communityAffiliations = useGetTeamTagsListOptions(team, 'communityAffiliations');
-  const availableCommunityAffiliations = useGetTeamTagsListEditOptions('communityAffiliations');
+  const { options, isLoading } = useGetTeamTagsListEditOptions('communityAffiliations', isAdmin);
 
   if (!isEmpty(team?.communityAffiliations) || isAdmin) {
     return (
@@ -41,7 +41,8 @@ export function TeamCommunitiesSection(props: Props) {
           label: 'Select Community Affiliations',
           placeholder: 'Select the Community Affiliations',
           selectedOptions: communityAffiliations,
-          options: availableCommunityAffiliations,
+          options,
+          isLoading,
           dataKey: 'communityAffiliations',
         }}
       />

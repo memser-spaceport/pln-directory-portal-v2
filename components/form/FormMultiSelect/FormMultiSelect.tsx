@@ -28,6 +28,8 @@ interface Props {
   noneLabel?: string;
   notFoundContent?: ReactNode;
   menuPortalTarget?: HTMLElement | null;
+  /** The options are on their way: the empty menu says so instead of "No options found". */
+  isLoading?: boolean;
 }
 
 const filterAndSort = (option: MultiSelectOption, input: string) => {
@@ -61,6 +63,7 @@ export const FormMultiSelect = ({
   noneLabel = 'None',
   notFoundContent,
   menuPortalTarget,
+  isLoading,
 }: Props) => {
   const {
     formState: { errors },
@@ -115,6 +118,8 @@ export const FormMultiSelect = ({
         menuPortalTarget={menuPortalTarget}
         menuPosition={menuPortalTarget ? 'fixed' : undefined}
         isMulti
+        isLoading={isLoading}
+        loadingMessage={() => 'Loading options…'}
         onInputChange={(value) => setInputValue(value)}
         inputValue={inputValue}
         // autoFocus

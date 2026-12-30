@@ -23,7 +23,7 @@ export function TeamMembershipSource(props: Props) {
   const canEdit = isAdmin;
 
   const membershipSources = useGetTeamTagsListOptions(team, 'membershipSources');
-  const availableMembershipSources = useGetTeamTagsListEditOptions('membershipSources');
+  const { options, isLoading } = useGetTeamTagsListEditOptions('membershipSources', canEdit);
 
   if (canView) {
     return (
@@ -40,7 +40,8 @@ export function TeamMembershipSource(props: Props) {
           label: 'Select Membership Source',
           placeholder: 'Select the Membership Sources',
           selectedOptions: membershipSources,
-          options: availableMembershipSources,
+          options,
+          isLoading,
           dataKey: 'membershipSources',
         }}
       />

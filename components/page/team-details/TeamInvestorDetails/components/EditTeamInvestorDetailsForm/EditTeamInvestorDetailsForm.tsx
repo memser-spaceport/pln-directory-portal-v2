@@ -40,7 +40,7 @@ const FUND_TYPE_OPTIONS: TOption[] = [
 
 export const EditTeamInvestorDetailsForm = ({ team, onClose }: Props) => {
   const router = useRouter();
-  const { data: options } = useTeamsFormOptions();
+  const { data: options, isPending: isOptionsPending } = useTeamsFormOptions();
   const analytics = useTeamAnalytics();
   const updateTeamInvestorProfileMutation = useUpdateTeamInvestorProfile();
 
@@ -144,7 +144,8 @@ export const EditTeamInvestorDetailsForm = ({ team, onClose }: Props) => {
                 name="investInStartupStages"
                 label="Startup stage(s) you invest in?"
                 placeholder="Select startup stages (e.g., Pre-seed, Seed, Series A…)"
-                options={fundingStageOptions}
+                options={isOptionsPending ? [] : fundingStageOptions}
+                isLoading={isOptionsPending}
                 isRequired
               />
             </div>

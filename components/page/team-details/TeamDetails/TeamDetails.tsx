@@ -31,6 +31,7 @@ import { ConfirmDialog } from '@/components/core/ConfirmDialog/ConfirmDialog';
 import { EditButton } from '@/components/common/profile/EditButton';
 import { Divider } from '@/components/common/profile/Divider';
 
+import { useTeamsFormOptions } from '@/services/teams/hooks/useTeamsFormOptions';
 import { isTeamLeaderOrAdmin } from '../utils/isTeamLeaderOrAdmin';
 import { isTeamInactive } from './utils/isTeamInactive';
 import { stripEditParam } from './utils/openEditFromLink';
@@ -86,6 +87,8 @@ export const TeamDetails = (props: Props) => {
   const about = team?.longDescription ?? '';
   const hasAbout = !!about && about.trim() !== '<p><br></p>';
   const hasTeamEditAccess = isTeamLeaderOrAdmin(currentUser, team?.id);
+  // The lists of this form and of Fund Details, ready before Edit. Nobody else needs them.
+  useTeamsFormOptions({ enabled: hasTeamEditAccess });
   const isInactive = isTeamInactive(team);
 
   const {

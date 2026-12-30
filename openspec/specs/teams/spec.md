@@ -649,13 +649,24 @@ The save SHALL send both marks (`teamLead`, `teamAdmin`) only on the row whose r
 
 ### Requirement: Who sees the Team Admin mark
 
-A member row on the team page SHALL show a "Team Admin" badge only to a viewer who may manage that team's members. A member who may not, and a signed-out visitor, SHALL NOT see it. The Team Lead badge SHALL stay public.
+A member row on the team page, in Members and in the list of all members, SHALL say a lead's and a Team Admin's role in a badge. "Team Lead" SHALL show to every viewer, signed in or not (LAB-3832), beside the flag on the photo, and a screen reader SHALL hear it once. "Team Admin" SHALL show only to a viewer who may manage that team's members. A member who may not, and a signed-out visitor, SHALL NOT see it.
 
 #### Scenario: Visitor opens the team page
 
 - **GIVEN** Acme has a Team Admin
 - **WHEN** a signed-out visitor or an ordinary member opens Acme's profile
 - **THEN** no row reads "Team Admin"
+- **AND** the row of a lead of Acme reads "Team Lead"
+
+### Requirement: The default job title is not shown on member rows
+
+A member row on the team page SHALL NOT show the job title when it is only the default "Contributor", in any case and with spaces around it (LAB-3831). Any other title SHALL show. The stored title, the edit and add member forms and other pages SHALL stay as they are.
+
+#### Scenario: Default and real titles
+
+- **GIVEN** Acme has a member with the title "Contributor" and one with "Core Contributor"
+- **WHEN** anyone opens Acme's profile
+- **THEN** the first row shows no job title and the second shows "Core Contributor"
 
 ### Requirement: A refused team save says why
 

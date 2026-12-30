@@ -43,6 +43,12 @@
   border-bottom: 1px solid #e2e8f0;
 }
 
+/* One line beside a long list of skills on a phone. The skills wrap instead. */
+.roleBadge {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .skills {
   display: flex;
   align-items: center;

@@ -41,6 +41,8 @@ import type { ITeam } from '@/types/teams.types';
 const team = { id: 't1', name: 'Northfield' } as ITeam;
 const member = (id: string, name: string, marks = {}) =>
   ({ id, name, skills: [], teams: [{ id: 't1', role: 'Engineer', ...marks }] }) as unknown as IMember;
+/** The page's data also has the mark on the member, for the flag on the photo. */
+const withFlag = (m: IMember) => ({ ...m, teamLead: !!m.teams?.[0]?.teamLead }) as IMember;
 const MEMBERS = [
   member('mia', 'Mia Member'),
   member('ben', 'Ben Builder'),
@@ -437,6 +439,28 @@ describe('a reviewer', () => {
     expect(within(dialog).getAllByText('Team Admin')).toHaveLength(1);
     rerender(<Page members={MEMBERS.map((m) => (m.id === 'ben' ? member('ben', m.name, { teamAdmin: true }) : m))} />);
     expect(within(dialog).getAllByText('Team Admin')).toHaveLength(2);
+  });
+});
+
+describe('the member rows', () => {
+  const inAllMembers = () => within(document.querySelector('dialog')!);
+
+  it('say "Team Lead" once to a visitor, in Members and in all members (LAB-3832)', () => {
+    useCurrentUserStore.setState({ currentUser: null });
+    render(<Page members={[member('lena', 'Lena Lead', { teamLead: true }), ...MEMBERS.slice(0, 2)].map(withFlag)} />);
+    expect(screen.getAllByText('Team Lead')).toHaveLength(2);
+    expect(inAllMembers().getAllByText('Team Lead')).toHaveLength(1);
+    expect(document.querySelectorAll('img[src*="team-lead"]')).toHaveLength(2);
+    expect(screen.queryByAltText(/team lead/i)).toBeNull();
+  });
+
+  it('leave out the default job title only, and keep a real one (LAB-3831)', () => {
+    const titles = ['Contributor', ' contributor ', 'CONTRIBUTOR', 'Core Contributor'];
+    render(<Page members={titles.map((role, i) => member(`m${i}`, `Person ${i}`, { role }))} />);
+    const rows = inAllMembers()
+      .getAllByRole('link', { hidden: true })
+      .map((row) => row.textContent);
+    expect(rows).toEqual(['Person 0', 'Person 1', 'Person 2', 'Person 3Core Contributor']);
   });
 });
 

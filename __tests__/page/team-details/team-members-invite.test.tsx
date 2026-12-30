@@ -18,12 +18,12 @@ jest.mock('@/analytics/teams.analytics', () => ({
 jest.mock(
   '@/components/page/team-details/TeamMembers/components/TeamMembersView/components/TeamMembersViewCard',
   () => ({
-    TeamMembersViewCard: (props: { member: { id: string }; hasEditAccess: boolean; showTeamAdminBadge: boolean }) => (
+    TeamMembersViewCard: (props: { member: { id: string }; hasEditAccess: boolean; roleBadge?: string }) => (
       <div
         data-testid="member-card"
         data-id={props.member.id}
         data-edit={String(props.hasEditAccess)}
-        data-badge={String(props.showTeamAdminBadge)}
+        data-badge={props.roleBadge}
       />
     ),
   }),
@@ -39,7 +39,8 @@ const members = [
   { id: 'm2', name: 'B' },
 ] as never;
 
-const VIEWERS: Record<string, IUserInfo> = {
+const VIEWERS: Record<string, IUserInfo | null> = {
+  visitor: null,
   lead: { uid: 'u1', leadingTeams: ['t1'] } as IUserInfo,
   admin: { uid: 'u2', leadingTeams: [], rbac: { effectivePermissions: [{ code: 'directory.admin.full' }] } } as never,
   member: { uid: 'u3', leadingTeams: [] } as IUserInfo,
@@ -108,20 +109,24 @@ describe('TeamMembersView roles (LAB-3816)', () => {
       />,
     );
     const all = screen.getAllByTestId('member-card');
-    const having = (name: string) =>
-      all.filter((card) => card.getAttribute(name) === 'true').map((card) => card.getAttribute('data-id'));
-    return { editable: having('data-edit'), badged: having('data-badge') };
+    const having = (name: string, value: string) =>
+      all.filter((card) => card.getAttribute(name) === value).map((card) => card.getAttribute('data-id'));
+    return {
+      editable: having('data-edit', 'true'),
+      leads: having('data-badge', 'lead'),
+      admins: having('data-badge', 'admin'),
+    };
   };
 
   it('lets a Team Admin edit ordinary members only, and see who is a Team Admin', () => {
-    expect(cards('teamAdmin')).toEqual({ editable: ['ordinary'], badged: ['admin'] });
+    expect(cards('teamAdmin')).toEqual({ editable: ['ordinary'], leads: ['lead'], admins: ['admin'] });
   });
 
   it.each(['lead', 'admin'] as const)('lets a %s edit everyone, and see who is a Team Admin', (viewer) => {
-    expect(cards(viewer)).toEqual({ editable: ['lead', 'admin', 'ordinary'], badged: ['admin'] });
+    expect(cards(viewer)).toEqual({ editable: ['lead', 'admin', 'ordinary'], leads: ['lead'], admins: ['admin'] });
   });
 
-  it.each(['member', 'otherLead'] as const)('never shows a %s who is a Team Admin', (viewer) => {
-    expect(cards(viewer)).toEqual({ editable: [], badged: [] });
+  it.each(['member', 'otherLead', 'visitor'] as const)('shows a %s the lead, never who is a Team Admin', (viewer) => {
+    expect(cards(viewer)).toEqual({ editable: [], leads: ['lead'], admins: [] });
   });
 });

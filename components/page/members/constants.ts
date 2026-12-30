@@ -63,6 +63,12 @@ export const MEMBERS_FILTER_SECTION_PARAMS: Record<MembersFilterSection, string[
   researchFocusArea: [RESEARCH_FOCUS_AREAS_PARAM],
 };
 
+/** The investor types, named as `/v1/members/autocomplete/investor-types` names them in the rail. */
+export const INVESTOR_TYPE_LABELS: Record<string, string> = {
+  ANGEL: 'Angel Investor',
+  FUND: 'Invest through fund(s)',
+};
+
 export const MEMBERS_FILTER_SCOPE_LABELS: Record<Exclude<MembersFilterScope, 'all'>, string> = {
   founders: 'Founders',
   investors: 'Investors',

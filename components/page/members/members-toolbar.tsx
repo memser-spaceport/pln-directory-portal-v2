@@ -1,15 +1,13 @@
 'use client';
 
 import { useMemberAnalytics } from '@/analytics/members.analytics';
-import FilterCount from '@/components/ui/filter-count';
 import useUpdateQueryParams from '@/hooks/useUpdateQueryParams';
 import { IUserInfo } from '@/types/shared.types';
 import { getAnalyticsUserInfo, triggerLoader } from '@/utils/common.utils';
-import { EVENTS, SORT_OPTIONS } from '@/utils/constants';
+import { SORT_OPTIONS } from '@/utils/constants';
 import { SortDropdown } from '@/components/common/filters/SortDropdown';
 
 import { MEMBERS_SORT_OPTIONS } from './constants';
-import { countMembersFilters } from './utils/countMembersFilters';
 import { MembersSearch } from './MembersSearch';
 
 interface IMembersToolbar {
@@ -27,11 +25,6 @@ const MembersToolbar = (props: IMembersToolbar) => {
   const sortBy = searchParams['sort'] || SORT_OPTIONS.DEFAULT;
 
   const analytics = useMemberAnalytics();
-  const filterCount = countMembersFilters(new URLSearchParams(searchParams));
-
-  const onFilterClickHandler = () => {
-    document.dispatchEvent(new CustomEvent(EVENTS.SHOW_MEMBERS_FILTER, { detail: true }));
-  };
 
   const onSortChange = (value: string) => {
     if (value === sortBy) return;
@@ -44,10 +37,6 @@ const MembersToolbar = (props: IMembersToolbar) => {
     <>
       <div className="toolbar">
         <div className="toolbar__left">
-          <button className="toolbar__left__filterbtn" onClick={onFilterClickHandler}>
-            <img loading="lazy" alt="filter" src="/icons/filter.svg" height={20} width={20}></img>
-            {filterCount > 0 && <FilterCount count={filterCount} />}
-          </button>
           <div className="toolbar__left__title-container">
             <h1 className="toolbar__left__title-container__title">Members</h1>
             <p className="toolbar__left__title__container__count">({totalMembers})</p>
@@ -83,18 +72,6 @@ const MembersToolbar = (props: IMembersToolbar) => {
             gap: 8px;
           }
 
-          .toolbar__left__filterbtn {
-            padding: 8px 12px 8px 12px;
-            border: none;
-            display: flex;
-            gap: 8px;
-            align-items: center;
-            border-radius: 8px;
-            background: #fff;
-            height: inherit;
-            box-shadow: 0px 1px 2px 0px rgba(15, 23, 42, 0.16);
-          }
-
           .toolbar__left__title-container {
             position: absolute;
             width: 1px;
@@ -127,10 +104,6 @@ const MembersToolbar = (props: IMembersToolbar) => {
             }
             .toolbar__left {
               gap: 16px;
-            }
-
-            .toolbar__left__filterbtn {
-              display: none;
             }
 
             .toolbar__left__title-container {

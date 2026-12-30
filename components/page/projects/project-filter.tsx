@@ -6,7 +6,7 @@ import { Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from '
 import { clsx } from 'clsx';
 import useClickedOutside from '../../../hooks/useClickedOutside';
 import { getAnalyticsUserInfo, triggerLoader } from '@/utils/common.utils';
-import { getProjectFilterCount, getProjectStatusFromQuery, INACTIVE_PROJECTS_QUERY } from '@/utils/projects.utils';
+import { getProjectStatusFromQuery, INACTIVE_PROJECTS_QUERY, isProjectToggleOn } from '@/utils/projects.utils';
 import Toggle from '@/components/ui/toogle';
 import { Autocomplete } from '@/components/ui/autocomplete';
 import { searchTeamsByName } from '@/services/teams.service';
@@ -17,8 +17,9 @@ import { useProjectAnalytics } from '@/analytics/project.analytics';
 import TagContainer from '@/components/ui/tag-container';
 import { FiltersSearch } from '@/components/page/projects/FiltersSearch';
 import { FiltersSidePanel } from '@/components/common/filters/FiltersSidePanel';
-import { requestListUrl, useRequestedSearchParams } from '@/services/filters/listUrlRequest';
+import { useRequestedSearchParams } from '@/services/filters/listUrlRequest';
 import { IFocusArea } from '@/types/shared.types';
+import { useActiveProjectFilters } from './hooks/useActiveProjectFilters';
 import s from './project-filter.module.scss';
 
 /** What the filter sheet's own footer does with the panel inside it (LAB-3653 review). */
@@ -41,9 +42,9 @@ const ProjectFilter = (props: any) => {
   const focusAreas = useRequestedFocusAreas(props?.focusAreas, searchParams, serverSearchParams);
   //variables
   const { updateQueryParams } = useUpdateQueryParams();
-  const apliedFiltersCount = getProjectFilterCount(searchParams);
-  const isRaisingFund = searchParams['funding'] ?? false;
-  const isRecent = searchParams['isRecent'] ?? false;
+  const { filters: activeFilters, clear } = useActiveProjectFilters({ searchParams: serverSearchParams, userInfo });
+  const isRaisingFund = isProjectToggleOn(searchParams['funding']);
+  const isRecent = isProjectToggleOn(searchParams['isRecent']);
   const isInactive = getProjectStatusFromQuery(searchParams) === 'INACTIVE';
   const teamId = searchParams['team'] ?? '';
   const router = useRouter();
@@ -75,23 +76,8 @@ const ProjectFilter = (props: any) => {
   };
 
   const onClearAllClicked = () => {
-    if (apliedFiltersCount > 0) {
-      setSearchText('');
-      const current = new URLSearchParams(Object.entries(searchParams));
-      const pathname = window?.location?.pathname;
-      const clearQuery = ['team', 'funding', 'focusAreas', 'isRecent', 'status', 'tags', 'searchBy'];
-      clearQuery.forEach((query) => {
-        if (current.has(query)) {
-          triggerLoader(true);
-          current.delete(query);
-        }
-      });
-      const search = current.toString();
-      const query = search ? `?${search}` : '';
-      analytics.onProjectFilterCleared(getAnalyticsUserInfo(userInfo));
-      router.push(`${pathname}/${query}`);
-      requestListUrl(pathname, search);
-    }
+    setSearchText('');
+    clear();
   };
 
   const onToggleClicked = () => {
@@ -213,7 +199,7 @@ const ProjectFilter = (props: any) => {
     <FiltersSidePanel
       onClose={onShowClickHandler}
       clearParams={onClearAllClicked}
-      appliedFiltersCount={apliedFiltersCount}
+      appliedFiltersCount={activeFilters.length}
       bodyClassName={clsx(s.body, inSheet && s.sheetBody)}
       applyLabel="View"
       hideFooter={inSheet}
@@ -224,7 +210,7 @@ const ProjectFilter = (props: any) => {
           <h3 className={s.raisingFundTitle}>New Projects</h3>
         </div>
         <div>
-          <Toggle height="16px" width="28px" callback={onRecentToggleClicked} isChecked={!!isRecent} />
+          <Toggle height="16px" width="28px" callback={onRecentToggleClicked} isChecked={isRecent} />
         </div>
       </div>
       <div className={s.raisingFund}>
@@ -235,9 +221,7 @@ const ProjectFilter = (props: any) => {
           <Toggle height="16px" width="28px" callback={onInactiveToggleClicked} isChecked={isInactive} />
         </div>
       </div>
-      {focusAreas && (
-        <ProjectFocusAreaFilter focusAreas={focusAreas} searchParams={searchParams} />
-      )}
+      {focusAreas && <ProjectFocusAreaFilter focusAreas={focusAreas} searchParams={searchParams} />}
       <div className={s.divider}></div>
       <div className={s.raisingFund}>
         <div className={s.raisingFundWrapper}>
@@ -245,7 +229,7 @@ const ProjectFilter = (props: any) => {
           <h3 className={s.raisingFundTitle}>Projects Raising Funds</h3>
         </div>
         <div>
-          <Toggle height="16px" width="28px" callback={onToggleClicked} isChecked={!!isRaisingFund} />
+          <Toggle height="16px" width="28px" callback={onToggleClicked} isChecked={isRaisingFund} />
         </div>
       </div>
       <div className={s.divider}></div>

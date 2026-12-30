@@ -80,7 +80,7 @@ Creates a Zustand store for filter management.
 - `params` - URLSearchParams instance
 - `setParam(key, value?)` - Set or delete a parameter
 - `clearParams()` - Clear all parameters
-- `setAllParams(params)` - Replace all parameters
+- `setAllParams(params, { isImmediate })` - Replace all parameters; `isImmediate` writes the URL without the debounce
 
 ### `useFilterCount(store, config)`
 
@@ -93,6 +93,13 @@ Automatically counts active filters.
   - `shouldCount` - Custom function to determine if param should count
 
 **Returns:** Number of active filters
+
+### `ActiveFilter` helpers (`activeFilters.ts`)
+
+A page describes the filters that narrow its list with one pure function: `getActiveTeamFilters`, `getActiveMemberFilters`, `getActiveProjectFilters`. Chips, the filter count and "Clear all" read that list.
+
+- `removeActiveFilter(params, filter)` - the params without one filter
+- `clearActiveFilters(params, filters)` - the params without all of them; sort, view and tabs stay
 
 ## Example: Migrating Existing Filters
 

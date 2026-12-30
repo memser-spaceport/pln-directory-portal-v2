@@ -10,8 +10,9 @@ export interface FilterState {
   params: URLSearchParams;
   setParam: (key: string, value?: string) => void;
   clearParams: () => void;
-  setAllParams: (params: URLSearchParams) => void;
-  _clearImmediate: boolean; // Internal flag to signal immediate clear
+  /** `isImmediate`: one deliberate press, so the URL is written at once and not after the page's debounce. */
+  setAllParams: (params: URLSearchParams, options?: { isImmediate?: boolean }) => void;
+  _clearImmediate: boolean; // Internal flag: write the URL at once (a clear, or an immediate change)
 }
 
 /**

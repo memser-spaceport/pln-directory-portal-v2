@@ -65,3 +65,31 @@ describe('getMember visibility compatibility', () => {
     expect(customFetch).not.toHaveBeenCalled();
   });
 });
+
+describe('getMember closed teams', () => {
+  const base = {
+    uid: 'member-2',
+    name: 'Alice',
+    isDirectoryVisible: true,
+    teamMemberRoles: [{ role: 'Dev', mainTeam: true, team: { uid: 't1', name: 'Open' } }],
+    skills: [],
+  };
+
+  const load = async (extra: object) => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ ...base, ...extra }) });
+    return (await getMember('member-2', {}, true, null, false, true)).data?.formattedData;
+  };
+
+  it('keeps closed teams apart from teams', async () => {
+    const member = await load({
+      inactiveTeamMemberRoles: [{ teamUid: 't2', role: null, team: { uid: 't2', name: 'Closed', logo: null } }],
+    });
+
+    expect(member?.teams.map((team: { id: string }) => team.id)).toEqual(['t1']);
+    expect(member?.inactiveTeams).toEqual([{ id: 't2', name: 'Closed', role: '', logo: '' }]);
+  });
+
+  it('gives an empty list when the API sends no closed teams', async () => {
+    expect((await load({}))?.inactiveTeams).toEqual([]);
+  });
+});

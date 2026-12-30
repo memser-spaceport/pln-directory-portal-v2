@@ -5,6 +5,7 @@ import { buildPills } from '@/components/page/DirectoryCollections/utils/buildPi
 import { getActivePill } from '@/components/page/DirectoryCollections/utils/getActivePill';
 import { isRecentPillHidden } from '@/components/page/DirectoryCollections/utils/isRecentPillHidden';
 
+import { useActiveTeamFilters } from '../../hooks/useActiveTeamFilters';
 import { PillKey, QuickFilterKey } from '../types';
 import {
   PILL_LABELS,
@@ -14,13 +15,13 @@ import {
   SET_PILL_PARAMS,
   TEAMS_RECENT_MIN_TOTAL,
 } from '../constants';
-import { countTeamsFilters } from '../utils/countTeamsFilters';
 import { buildCollections } from '../utils/buildCollections';
 import { useCollectionSummary } from './useCollectionSummary';
 import { useCollectionPreviews } from './useCollectionPreviews';
 
 export function useTeamsQuickFilters() {
   const { params, setAllParams } = useTeamFilterStore();
+  const { filters } = useActiveTeamFilters();
   const { previews, loading } = useCollectionPreviews(params.get('sort'));
   const hiddenKeys: PillKey[] = isRecentPillHidden(previews.recent, TEAMS_RECENT_MIN_TOTAL) ? ['recent'] : [];
   const activePill = getActivePill({
@@ -48,7 +49,7 @@ export function useTeamsQuickFilters() {
       hiddenKeys,
     }),
     collections: buildCollections(previews, loading),
-    isAtRest: countTeamsFilters(params) === 0,
+    isAtRest: filters.length === 0,
     summary,
     choose,
   };

@@ -19,22 +19,9 @@
   flex-direction: column;
 }
 
+/* Below 1024px the title row and the Filters bar of the list stand in for it. */
 .project__cn__toolbar {
-  /*height: 72px;*/
-  /*position: sticky;*/
-  /*z-index: 4;*/
-  /*top: 80px;*/
-  /*padding: 16px;*/
-  /*border-bottom: 1px solid #e2e8f0;*/
-  /*background: #fff;*/
-
-  height: 72px;
-  /*position: sticky;*/
-  z-index: 4;
-  /*top: 80px;*/
-  padding: 16px;
-  border-bottom: 1px solid #e2e8f0;
-  background: #fff;
+  display: none;
 }
 
 .project__filter__web {

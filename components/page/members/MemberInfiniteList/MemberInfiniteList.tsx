@@ -1,7 +1,7 @@
 'use client';
 
 import { clsx } from 'clsx';
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import Link from 'next/link';
 import InfiniteScroll from 'react-infinite-scroll-component';
 
@@ -18,7 +18,9 @@ import { MembersListResults } from '@/components/page/members/MembersContentLoad
 
 import MemberGridView from '../member-grid-view';
 import MemberListView from '../member-list-view';
-import { countMembersFilters } from '../utils/countMembersFilters';
+import { useActiveMemberFilters } from '../hooks/useActiveMemberFilters';
+import { MembersAppliedFilters } from '../MembersAppliedFilters';
+import { getActiveMemberFilters } from '../utils/getActiveMemberFilters';
 import { MembersSearch } from '../MembersSearch';
 import { MembersQuickFilters } from '../MembersQuickFilters';
 
@@ -43,7 +45,12 @@ const MemberInfiniteList = (props: any) => {
   const isClient = useIsClient();
   const viewType = searchParams['viewType'] || VIEW_TYPE_OPTIONS.GRID;
   // The total is the at-rest count only once the URL has caught up with a return to All (700 ms debounce).
-  const isListAtRest = countMembersFilters(new URLSearchParams(searchParams)) === 0;
+  const isListAtRest = getActiveMemberFilters(new URLSearchParams(searchParams)).length === 0;
+
+  const { clear: clearFilters } = useActiveMemberFilters();
+  // Where the focus goes when the last filter chip leaves the page with it.
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const focusResults = useCallback(() => resultsRef.current?.focus({ preventScroll: true }), []);
 
   const onMemberOnClickHandler = (e: any, member: IMember) => {
     analytics.onMemberCardClicked(getAnalyticsUserInfo(userInfo), getAnalyticsMemberInfo(member), viewType);
@@ -88,53 +95,56 @@ const MemberInfiniteList = (props: any) => {
         isListAtRest={isListAtRest}
         listSearchParams={searchParams}
       />
+      <MembersAppliedFilters totalMembers={totalItems} listSearchParams={searchParams} onEmptied={focusResults} />
       {/* The page's one skeleton (LAB-3658): on a slow filter change, and below the cards while the next page loads. */}
-      <MembersListResults skeleton={<MembersResultsSkeleton view={viewType} isUserLoggedIn={isUserLoggedIn} />}>
-        {members?.length === 0 && <EmptyResult />}
-        <MembersInvitePrompt
-          searchBy={searchParams?.search || searchParams?.searchBy}
-          isUserLoggedIn={!!isUserLoggedIn}
-          resultsCount={members?.length ?? 0}
-        />
-        <InfiniteScroll
-          scrollableTarget="body"
-          loader={null}
-          hasMore={hasNextPage}
-          dataLength={data.length}
-          next={fetchNextPage}
-          style={{ overflow: 'unset' }}
-        >
-          <div
-            className={clsx({
-              [s.grid]: VIEW_TYPE_OPTIONS.GRID === viewType,
-              [s.list]: VIEW_TYPE_OPTIONS.LIST === viewType,
-            })}
+      <div ref={resultsRef} tabIndex={-1} role="group" aria-label="Members list" className={s.results}>
+        <MembersListResults skeleton={<MembersResultsSkeleton view={viewType} isUserLoggedIn={isUserLoggedIn} />}>
+          {members?.length === 0 && <EmptyResult onClearAll={clearFilters} />}
+          <MembersInvitePrompt
+            searchBy={searchParams?.search || searchParams?.searchBy}
+            isUserLoggedIn={!!isUserLoggedIn}
+            resultsCount={members?.length ?? 0}
+          />
+          <InfiniteScroll
+            scrollableTarget="body"
+            loader={null}
+            hasMore={hasNextPage}
+            dataLength={data.length}
+            next={fetchNextPage}
+            style={{ overflow: 'unset' }}
           >
-            {data?.map((member, index) => (
-              <Link
-                prefetch={false}
-                href={`${PAGE_ROUTES.MEMBERS}/${member?.id}`}
-                key={member.id}
-                className={clsx(s.member, {
-                  [s.listMember]: VIEW_TYPE_OPTIONS.LIST === viewType,
-                  [s.appended]: index >= firstAppendedIndex,
-                })}
-                onClick={(e) => onMemberOnClickHandler(e, member)}
-              >
-                {VIEW_TYPE_OPTIONS.GRID === viewType && (
-                  <MemberGridView isUserLoggedIn={isUserLoggedIn} member={member} />
-                )}
-                {VIEW_TYPE_OPTIONS.LIST === viewType && (
-                  <MemberListView isUserLoggedIn={isUserLoggedIn} member={member} />
-                )}
-              </Link>
-            ))}
-            {isFetchingNextPage && (
-              <MemberTiles view={viewType} count={MEMBERS_NEXT_PAGE_TILES} isUserLoggedIn={isUserLoggedIn} />
-            )}
-          </div>
-        </InfiniteScroll>
-      </MembersListResults>
+            <div
+              className={clsx({
+                [s.grid]: VIEW_TYPE_OPTIONS.GRID === viewType,
+                [s.list]: VIEW_TYPE_OPTIONS.LIST === viewType,
+              })}
+            >
+              {data?.map((member, index) => (
+                <Link
+                  prefetch={false}
+                  href={`${PAGE_ROUTES.MEMBERS}/${member?.id}`}
+                  key={member.id}
+                  className={clsx(s.member, {
+                    [s.listMember]: VIEW_TYPE_OPTIONS.LIST === viewType,
+                    [s.appended]: index >= firstAppendedIndex,
+                  })}
+                  onClick={(e) => onMemberOnClickHandler(e, member)}
+                >
+                  {VIEW_TYPE_OPTIONS.GRID === viewType && (
+                    <MemberGridView isUserLoggedIn={isUserLoggedIn} member={member} />
+                  )}
+                  {VIEW_TYPE_OPTIONS.LIST === viewType && (
+                    <MemberListView isUserLoggedIn={isUserLoggedIn} member={member} />
+                  )}
+                </Link>
+              ))}
+              {isFetchingNextPage && (
+                <MemberTiles view={viewType} count={MEMBERS_NEXT_PAGE_TILES} isUserLoggedIn={isUserLoggedIn} />
+              )}
+            </div>
+          </InfiniteScroll>
+        </MembersListResults>
+      </div>
     </div>
   );
 };

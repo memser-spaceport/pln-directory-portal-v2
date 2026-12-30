@@ -1,0 +1,158 @@
+@use 'styles/media';
+@use '../appliedMotion' as motion;
+
+.chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 999px;
+  background: var(--background-base-white, #ffffff);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-primary, #0a0c11);
+  cursor: pointer;
+  transition:
+    transform motion.$enter,
+    border-color motion.$colour,
+    color motion.$colour;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      border-color: var(--border-brand-subtle, #aebfff);
+      color: var(--foreground-brand-primary, #1b4dff);
+    }
+  }
+
+  &:active {
+    transform: scale(motion.$pressed-scale);
+  }
+
+  @include motion.none-if-reduced {
+    &:active {
+      transform: none;
+    }
+  }
+}
+
+// A chip that "+N" has just shown.
+.unfolded {
+  animation: chipIn motion.$enter;
+
+  @include motion.none-if-reduced;
+}
+
+@keyframes chipIn {
+  from {
+    opacity: 0;
+  }
+}
+
+// From 1024px the filter rail is on screen, with its own Clear All. Hidden here in CSS, so it takes no room in the first
+// paint or in the fit (its copy in the ruler measures 0).
+.clear {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-brand-primary, #1b4dff);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: 2px;
+  }
+
+  @include media.breakpoint-1024 {
+    display: none;
+  }
+}
+
+// One line of chips (the directory-impact prototype's bar); the rest fold into "+N", which unfolds them in place.
+.fold {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.folding {
+  flex-wrap: nowrap;
+
+  .chip {
+    min-width: 0;
+    max-width: 240px;
+
+    svg {
+      flex-shrink: 0;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+      outline-offset: 2px;
+    }
+  }
+
+  .more {
+    flex-shrink: 0;
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+
+  .clear {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+.expanded {
+  flex-wrap: wrap;
+}
+
+// The server's HTML holds every chip: cut the row off at its end until the fit is known, rather than squeeze them all.
+.unmeasured {
+  overflow: hidden;
+
+  .chip {
+    flex-shrink: 0;
+  }
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ruler {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+
+  > * {
+    flex-shrink: 0;
+  }
+}

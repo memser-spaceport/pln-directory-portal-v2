@@ -1,6 +1,6 @@
 import { PillParams, StatLabel, SummaryHeading } from '@/components/page/DirectoryCollections/types';
 
-import { CollectionDefinition, CollectionKey, QuickFilterKey, StatKey } from './types';
+import { CollectionDefinition, CollectionKey, PillKey, QuickFilterKey, StatKey } from './types';
 
 export const PILL_ORDER: QuickFilterKey[] = ['all', 'founders', 'investors', 'researchers', 'recent'];
 
@@ -27,6 +27,28 @@ export const PILL_OWNED_PARAMS = [
   'isRecent',
   'teamCollection',
 ];
+
+/** The id of each pill's filter in `getActiveMemberFilters`. */
+export const PILL_FILTER_IDS: Record<PillKey, string> = {
+  founders: 'collection',
+  investors: 'collection',
+  researchers: 'collection',
+  recent: 'isRecent',
+};
+
+/** The `collection` values the API knows. `plStaff` has no pill any more, but an old link still filters by it. */
+export const COLLECTION_FILTER_LABELS: Record<string, string> = {
+  founders: PILL_LABELS.founders,
+  investors: PILL_LABELS.investors,
+  researchers: PILL_LABELS.researchers,
+  plStaff: 'PL Staff',
+};
+
+/** The `memberCollection` values the API knows on Teams and Projects. */
+export const MEMBER_COLLECTION_LABELS: Record<string, string> = {
+  ...COLLECTION_FILTER_LABELS,
+  recent: PILL_LABELS.recent,
+};
 
 export const RECENT_PILL_PARAMS: PillParams = { isRecent: 'true' };
 

@@ -1,0 +1,15 @@
+@use 'styles/media';
+
+.bar {
+  // Under the phone's Filters bar (MobileFilterWrapper, 40px), which sticks to the site header.
+  --applied-bar-top: calc(var(--app-header-height, 56px) + 40px);
+  --applied-bar-gutter: 16px;
+  --applied-bar-bleed: 0px;
+
+  // The rail and the toolbar take over. The column has 16px of its own, and the cards start 24px into it.
+  @include media.breakpoint-1024 {
+    --applied-bar-top: var(--app-header-height, 80px);
+    --applied-bar-gutter: 40px;
+    --applied-bar-bleed: 16px;
+  }
+}

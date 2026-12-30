@@ -70,7 +70,10 @@ const analytics = {
   onEventsCitySelected: jest.fn(),
   onEventsPastUnfolded: jest.fn(),
   onEventsSideCardClicked: jest.fn(),
+  onEventsSideTileOpened: jest.fn(),
   onSubmitEventButtonClicked: jest.fn(),
+  onEventsSubmissionsMenuOpened: jest.fn(),
+  onEventsMySubmissionsClicked: jest.fn(),
   onGoToEventsButtonClicked: jest.fn(),
   onEventsEmbedLinkCopied: jest.fn(),
   onEventsEmbedCodeCopied: jest.fn(),
@@ -125,6 +128,12 @@ jest.mock('@/services/events/hooks/useContributorsSummary', () => ({
     return { data: enabled ? summaryQuery.data : undefined };
   },
 }));
+/** The chips from 1024px; below it the sticky head has its own row (LAB-3823). CSS shows one of them. */
+const chipRow = () =>
+  screen
+    .queryAllByRole('group', { name: 'Applied filters' })
+    .find((row) => !row.closest('[data-testid="events-sticky-controls"]')) ?? null;
+
 beforeEach(() => {
   summaryQuery.enabled = [];
   summaryQuery.data = undefined;
@@ -367,7 +376,7 @@ describe('header and List', () => {
       expect(lede(container).querySelector('svg')).toBeNull();
     });
 
-    it('is the same for a signed-in member, beside "My Submissions"', () => {
+    it('is the same for a signed-in member; My Submissions left the header (LAB-3823)', () => {
       const { container } = renderPage({
         ...signedIn('Berlin'),
         submitInApp: true,
@@ -375,8 +384,7 @@ describe('header and List', () => {
       });
       expect(lede(container)).toHaveTextContent(/^Meetups, conferences and workshops, run by 67 teams and 130 people$/);
       const header = container.querySelector('header') as HTMLElement;
-      expect(within(header).getByRole('link', { name: 'My Submissions' })).toHaveAttribute('href', '/events/mine');
-      expect(within(header).getAllByRole('link')).toHaveLength(3);
+      expect(within(header).getAllByRole('link')).toHaveLength(2);
     });
 
     it('never shows in the embed, which has no header', () => {
@@ -407,15 +415,47 @@ describe('header and List', () => {
     expect(analytics.onSubmitEventButtonClicked).toHaveBeenCalledTimes(1);
   });
 
-  it('opens the LabOS form in the same tab, with "My Submissions" in the header (LAB-3576)', () => {
-    const { container } = renderPage({ ...signedIn('Berlin'), submitHref: '/events/submit', submitInApp: true });
-    const header = container.querySelector('header') as HTMLElement;
-    expect(within(header).getByRole('link', { name: 'My Submissions' })).toHaveAttribute('href', '/events/mine');
-    const link = within(screen.getByTestId('events-sticky-controls')).getAllByRole('link', {
-      name: 'Submit an event',
-    })[0];
-    expect(link).toHaveAttribute('href', '/events/submit');
-    expect(link).not.toHaveAttribute('target');
+  describe('the Submissions menu, with events submitted in LabOS (LAB-3823)', () => {
+    const inLabOS = () => ({ ...signedIn('Berlin'), submitHref: '/events/submit', submitInApp: true });
+    const triggers = () => screen.getAllByRole('button', { name: 'Submissions' });
+
+    it('takes the place of "Submit an event" in the toolbar and the Filters bar; both items open in the same tab', () => {
+      renderPage(inLabOS());
+      // One for 1024px and up, one below it; CSS shows one.
+      expect(triggers().map((button) => !!button.closest('[data-events-toolbar]'))).toEqual([true, false]);
+      expect(triggers()[1].closest('[data-events-filterbar]')).not.toBeNull();
+      expect(screen.queryByRole('link', { name: 'Submit an event' })).toBeNull();
+
+      fireEvent.click(triggers()[1]);
+      expect(analytics.onEventsSubmissionsMenuOpened).toHaveBeenCalledTimes(1);
+      const items = screen.getAllByRole('menuitem');
+      expect(items.map((item) => [item.textContent, item.getAttribute('href')])).toEqual([
+        ['Submit an event', '/events/submit'],
+        ['My submissions', '/events/mine'],
+      ]);
+      items.forEach((item) => expect(item).not.toHaveAttribute('target'));
+    });
+
+    it.each([
+      ['Submit an event', 'onSubmitEventButtonClicked'],
+      ['My submissions', 'onEventsMySubmissionsClicked'],
+    ] as const)('"%s" records its press', (name, event) => {
+      renderPage(inLabOS());
+      fireEvent.click(triggers()[0]);
+      const item = screen.getByRole('menuitem', { name });
+      // jsdom does not navigate.
+      item.addEventListener('click', (e) => e.preventDefault());
+      fireEvent.click(item);
+      expect(analytics[event]).toHaveBeenCalledTimes(1);
+      const other =
+        event === 'onSubmitEventButtonClicked' ? 'onEventsMySubmissionsClicked' : 'onSubmitEventButtonClicked';
+      expect(analytics[other]).not.toHaveBeenCalled();
+    });
+
+    it('is not there for a signed-out visitor', () => {
+      renderPage({ submitHref: '/events/submit', submitInApp: true });
+      expect(screen.queryByRole('button', { name: 'Submissions' })).toBeNull();
+    });
   });
 
   it('reads a multi-day card in its own zone, with host, place and faces', () => {
@@ -760,6 +800,118 @@ describe('the Schedule view (LAB-3665)', () => {
   );
 });
 
+describe('the applied filters in the sticky head below 1024px (LAB-3823)', () => {
+  const head = () => screen.getByTestId('events-sticky-controls');
+  const row = () => within(head()).queryByRole('group', { name: 'Applied filters' });
+  const line = () => document.querySelector('.stickyChips') as HTMLElement;
+  const texts = () =>
+    within(row()!)
+      .getAllByRole('button')
+      .map((button) => button.textContent);
+
+  it('reads the count, then every filter with focus areas and cities, then "Clear all"', () => {
+    renderPage({}, '/events/all?focus=FA4&city=Lisbon&mode=Online');
+    expect(line().firstElementChild).toHaveTextContent(/^0 events$/);
+    expect(texts()).toEqual(['Neurotech', 'Lisbon', 'Online', 'Clear all']);
+  });
+
+  it('is one line that scrolls, and reads a new count aloud', () => {
+    renderPage({}, '/events/all?city=Dubai');
+    expect(row()).toHaveClass('scrolling');
+    expect(line().firstElementChild).toHaveAttribute('aria-live', 'polite');
+  });
+
+  // The list, not a button: a second Enter there would press it.
+  it('follows the removed chip, and hands the focus to the next one, then to the list', () => {
+    renderPage({}, '/events/all?city=Dubai&mode=Hybrid');
+    const chip = (name: string) => within(row()!).getByRole('button', { name: `Remove filter ${name}` });
+    chip('Dubai').focus();
+    fireEvent.click(chip('Dubai'));
+    expect(storeParams().toString()).toBe('mode=Hybrid');
+    expect(line().firstElementChild).toHaveTextContent(/^1 event$/);
+    expect(chip('Hybrid')).toHaveFocus();
+    fireEvent.click(chip('Hybrid'));
+    expect(row()).toBeNull();
+    expect(screen.getByRole('group', { name: 'Events list' })).toHaveFocus();
+  });
+
+  it('with one filter has "Clear all" too, which keeps the view and leaves no row', () => {
+    renderPage({}, '/events/all?view=schedule&focus=FA4');
+    const clear = within(row()!).getByRole('button', { name: 'Clear all' });
+    clear.focus();
+    fireEvent.click(clear);
+    expect(screen.getByRole('group', { name: 'Events list' })).toHaveFocus();
+    expect(storeParams().toString()).toBe('view=schedule');
+    expect(row()).toBeNull();
+    expect(line()).toHaveClass('stickyChipsNone');
+    expect(line().textContent).toBe('');
+  });
+});
+
+describe('the tiles above the list below 1200px (LAB-3823)', () => {
+  const strip = () => document.querySelector('.strip') as HTMLElement;
+  const tile = (name: RegExp) => within(strip()).getByRole('button', { name });
+
+  it('counts every event near you, though it lists 3; "Change" is at the foot', () => {
+    renderPage(signedIn('Lisbon'));
+    fireEvent.click(tile(/^Near you 4 events$/));
+    const panel = within(within(strip()).getByRole('region', { name: 'Near you' }));
+    expect(panel.getAllByRole('listitem')).toHaveLength(3);
+    // The tile is the heading.
+    expect(panel.queryByRole('heading')).toBeNull();
+    expect(panel.getByRole('button', { name: 'All Lisbon events' })).toBeInTheDocument();
+    fireEvent.click(panel.getByRole('button', { name: 'Change your location' }));
+    expect(analytics.onEventsLocationDialogOpened).toHaveBeenCalledWith({ from: 'change' });
+  });
+
+  it.each([
+    ['Reykjavik', /^Near you 0 events$/, 'Nothing coming up in Reykjavik yet.'],
+    [null, /^Near you Set city$/, "Add your location to your profile and we'll show what's coming up nearby."],
+  ])('with the location %s it reads so', (city, name, text) => {
+    renderPage(signedIn(city));
+    fireEvent.click(tile(name));
+    expect(within(within(strip()).getByRole('region', { name: 'Near you' })).getByText(text)).toBeInTheDocument();
+  });
+
+  it('is closed on load, opens one at a time and records only an opening', () => {
+    going.uids = ['lis1'];
+    renderPage(signedIn('Lisbon'));
+    const [goingTile, near] = [tile(/^You're going/), tile(/^Near you/)];
+    const open = () => [goingTile, near].map((button) => button.getAttribute('aria-expanded'));
+    const panels = () =>
+      within(strip())
+        .queryAllByRole('region')
+        .map((region) => region.id);
+    expect(open()).toEqual(['false', 'false']);
+    expect(panels()).toEqual([]);
+    fireEvent.click(goingTile);
+    expect(panels()).toEqual([goingTile.getAttribute('aria-controls')]);
+    fireEvent.click(near);
+    expect(open()).toEqual(['false', 'true']);
+    expect(panels()).toEqual([near.getAttribute('aria-controls')]);
+    fireEvent.click(near);
+    expect(panels()).toEqual([]);
+    expect(analytics.onEventsSideTileOpened.mock.calls).toEqual([[{ card: 'going' }], [{ card: 'near-you' }]]);
+  });
+
+  it('a tile that went while open comes back closed: "All Lisbon events", then the city cleared', () => {
+    going.uids = ['lis1'];
+    renderPage(signedIn('Lisbon'));
+    fireEvent.click(tile(/^Near you/));
+    const panel = within(strip()).getByRole('region', { name: 'Near you' });
+    fireEvent.click(within(panel).getByRole('button', { name: 'All Lisbon events' }));
+    expect(within(strip()).queryByRole('button', { name: /^Near you/ })).toBeNull();
+    fireEvent.click(within(chipRow()!).getByRole('button', { name: 'Clear all' }));
+    expect(tile(/^Near you/)).toHaveAttribute('aria-expanded', 'false');
+    expect(within(strip()).queryByRole('region')).toBeNull();
+  });
+
+  it('is not there with nothing to show: signed out, with calendars off', () => {
+    renderPage();
+    expect(strip()).toBeNull();
+  });
+});
+
 describe('Near you (LAB-3540 section 0.1)', () => {
   const nearCard = (city: string) => sideRegion(`Near you in ${city}`);
   const rows = (region: HTMLElement) =>
@@ -926,7 +1078,7 @@ describe('filters', () => {
     renderPage({}, '/events/all?host=Protocol Labs');
     expect(toolbarCount()).toBe('Live & upcoming 1');
     expect(screen.getByText('DAI Summit')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove filter Protocol Labs' }));
+    fireEvent.click(within(chipRow()!).getByRole('button', { name: 'Remove filter Protocol Labs' }));
     expect(storeParams().get('host')).toBeNull();
   });
 
@@ -935,7 +1087,7 @@ describe('filters', () => {
     renderPage({ result: { ok: true, items } }, '/events/all?access=Free');
     expect(toolbarCount()).toBe('Live & upcoming 1');
     expect(screen.getByText('Open night')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Remove filter RSVP' })).toBeInTheDocument();
+    expect(within(chipRow()!).getByRole('button', { name: 'Remove filter RSVP' })).toBeInTheDocument();
     // The card names how you get in only when it isn't the usual RSVP.
     expect(screen.queryByText('RSVP to save your spot')).toBeNull();
     const rail = openRail();
@@ -961,7 +1113,7 @@ describe('filters', () => {
   it('removes one chip and the count follows', () => {
     renderPage({}, '/events/all?mode=Hybrid&host=Protocol Labs|Filecoin Foundation');
     expect(within(filtersDoor()).getByText('3')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove filter Protocol Labs' }));
+    fireEvent.click(within(chipRow()!).getByRole('button', { name: 'Remove filter Protocol Labs' }));
     expect(storeParams().get('host')).toBe('Filecoin Foundation');
     expect(within(filtersDoor()).getByText('2')).toBeInTheDocument();
   });
@@ -969,7 +1121,7 @@ describe('filters', () => {
   it('"More filters" counts neither Focus area nor City, in the filter row and the phone bar alike (LAB-3576)', () => {
     renderPage({}, '/events/all?mode=Hybrid&city=Dubai|Lisbon&focus=FA4');
     expect(filtersDoor()).toHaveTextContent('More filters1');
-    expect(screen.getByRole('button', { name: 'Remove filter Hybrid' })).toBeInTheDocument();
+    expect(within(chipRow()!).getByRole('button', { name: 'Remove filter Hybrid' })).toBeInTheDocument();
   });
 
   it('the location pills are the City filter: in-person and hybrid cities of the tab, busiest first (LAB-3576)', () => {
@@ -994,16 +1146,10 @@ describe('filters', () => {
     expect(within(filtersDoor()).queryByText('1')).toBeNull();
   });
 
-  it('every applied filter is a chip; focus areas and cities from 1024px only: ?focus=FA4&city=Lisbon&mode=Online (LAB-3750)', () => {
+  it('every applied filter is a chip, focus areas and cities too: ?focus=FA4&city=Lisbon&mode=Online (LAB-3750)', () => {
     renderPage({}, '/events/all?focus=FA4&city=Lisbon&mode=Online');
-    const chips = screen.getAllByRole('button', { name: /^Remove filter/ });
-    // `.wideOnly` is what hides them below 1024px, where their pill rows show them.
-    expect(chips.map((b) => [b.textContent, b.classList.contains('wideOnly')])).toEqual([
-      ['Neurotech', true],
-      ['Lisbon', true],
-      ['Online', false],
-    ]);
-    expect(screen.getByRole('group', { name: 'Applied filters' })).not.toHaveClass('wideOnly');
+    const chips = within(chipRow()!).getAllByRole('button', { name: /^Remove filter/ });
+    expect(chips.map((b) => b.textContent)).toEqual(['Neurotech', 'Lisbon', 'Online']);
     expect(within(filtersDoor()).getByText('1')).toBeInTheDocument();
     // The rail's City follows the pill.
     expect(within(openRail()).getByRole('checkbox', { name: /Lisbon/ })).toBeChecked();
@@ -1020,7 +1166,6 @@ describe('filters', () => {
     const row = () => screen.getByTestId('events-filter-row');
     const picker = () => within(row()).getByRole('button', { name: /^Location:/ });
     const option = (name: RegExp | string) => screen.getByRole('option', { name });
-    const chipRow = () => screen.queryByRole('group', { name: 'Applied filters' });
 
     it('has the picker, the four areas with counts and More filters last, and no "All" pill', () => {
       renderPage();
@@ -1036,7 +1181,7 @@ describe('filters', () => {
         'Neurotech 0',
         'More filters',
       ]);
-      // More filters left the toolbar for this row; Share is by the title too (the toolbar's is for below 1024px).
+      // More filters left the toolbar for this row; Share is by the title too.
       const toolbar = document.querySelector('[data-events-toolbar]') as HTMLElement;
       expect(within(toolbar).queryByRole('button', { name: /More filters/ })).toBeNull();
       expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' })).toBeInTheDocument();
@@ -1067,7 +1212,7 @@ describe('filters', () => {
       expect(storeParams().get('city')).toBe('Dubai');
       expect(toolbarCount()).toBe('Live & upcoming 1');
       expect(analytics.onEventsCitySelected.mock.calls).toEqual([[{ city: 'Dubai', from: 'pill' }]]);
-      expect(screen.getByRole('button', { name: 'Remove filter Dubai' })).toBeInTheDocument();
+      expect(within(chipRow()!).getByRole('button', { name: 'Remove filter Dubai' })).toBeInTheDocument();
       // It stays open for a second one, which is no single city: no second event.
       fireEvent.click(option(/^Paris/));
       expect(storeParams().get('city')).toBe('Dubai|Paris');
@@ -1088,16 +1233,14 @@ describe('filters', () => {
       expect(analytics.onEventsCitySelected).not.toHaveBeenCalled();
     });
 
-    it('a focus area alone has its chip and "Clear all", from 1024px only, and they undo it', () => {
+    it('a focus area alone has its chip and "Clear all", and they undo it', () => {
       renderPage({}, '/events/all?view=schedule');
       expect(chipRow()).toBeNull();
       const area = within(row()).getByRole('button', { name: /^Neurotech/ });
       fireEvent.click(area);
       expect(storeParams().get('focus')).toBe('FA4');
       expect(area).toHaveAttribute('aria-pressed', 'true');
-      // Below 1024px the row hides whole: the pill rows' "All" pills undo a pick there.
-      expect(chipRow()).toHaveClass('wideOnly');
-      fireEvent.click(screen.getByRole('button', { name: 'Remove filter Neurotech' }));
+      fireEvent.click(within(chipRow()!).getByRole('button', { name: 'Remove filter Neurotech' }));
       expect(storeParams().get('focus')).toBeNull();
       expect(chipRow()).toBeNull();
       fireEvent.click(area);
@@ -1105,28 +1248,18 @@ describe('filters', () => {
       expect(storeParams().toString()).toBe('view=schedule');
     });
 
-    describe('Share below 1024px, in the toolbar as before', () => {
-      const toolbarShare = () =>
-        within(document.querySelector('[data-events-toolbar]') as HTMLElement).getByRole('button', { name: 'Share' });
-
-      it('is one of two, the other by the title; the stylesheet shows one', () => {
-        renderPage();
-        expect(screen.getAllByRole('button', { name: 'Share' })).toHaveLength(2);
-        expect(toolbarShare().closest('.toolbarShare')).not.toBeNull();
-        expect(toolbarShare().closest('.headerShare')).toBeNull();
-      });
-
-      it('says what the link opens, and gets the focus back from the Embed dialog it opened', () => {
-        renderPage({}, '/events/all?mode=Hybrid');
-        fireEvent.click(toolbarShare());
-        expect(screen.getByText(/^Opens the/)).toHaveTextContent('Opens the List view, filtered to Hybrid.');
-        fireEvent.click(screen.getByRole('menuitem', { name: 'Embed on a website' }));
-        act(() => void jest.advanceTimersByTime(500));
-        expect(screen.getByRole('dialog', { name: 'Embed these events' })).toBeInTheDocument();
-        fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
-        act(() => void jest.advanceTimersByTime(500));
-        expect(toolbarShare()).toHaveFocus();
-      });
+    it('has one Share, by the title at every width (LAB-3823); it gets the focus back from the Embed dialog', () => {
+      renderPage({}, '/events/all?mode=Hybrid');
+      const share = screen.getByRole('button', { name: 'Share' });
+      expect(screen.getByRole('banner')).toContainElement(share);
+      fireEvent.click(share);
+      expect(screen.getByText(/^Opens the/)).toHaveTextContent('Opens the List view, filtered to Hybrid.');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Embed on a website' }));
+      act(() => void jest.advanceTimersByTime(500));
+      expect(screen.getByRole('dialog', { name: 'Embed these events' })).toBeInTheDocument();
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+      act(() => void jest.advanceTimersByTime(500));
+      expect(share).toHaveFocus();
     });
 
     describe('short of room', () => {
@@ -1182,23 +1315,6 @@ describe('filters', () => {
       renderPage({ result: { ok: false } as AllEventsPageProps['result'] });
       expect(screen.getByRole('heading', { level: 1, name: 'Events' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
-    });
-
-    it('signed out the header holds Share alone, hidden with its column below 1024px; My Submissions keeps it', () => {
-      const out = renderPage();
-      const actions = () =>
-        within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }).closest('.headerActions');
-      expect(
-        within(screen.getByRole('banner')).getByRole('button', { name: 'Share' }).closest('.headerShare'),
-      ).not.toBeNull();
-      expect(actions()).toHaveClass('headerActionsWide');
-      out.unmount();
-      renderPage({ ...signedIn('Lisbon'), submitInApp: true });
-      expect(actions()).not.toHaveClass('headerActionsWide');
-      const mine = screen.getByRole('link', { name: 'My Submissions' });
-      expect(
-        mine.compareDocumentPosition(within(screen.getByRole('banner')).getByRole('button', { name: 'Share' })),
-      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
   });
 
@@ -1556,7 +1672,7 @@ describe('review fixes', () => {
 
   it('records each cleared filter by its own key', () => {
     renderPage({}, '/events/all?mode=Hybrid&city=Dubai');
-    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    fireEvent.click(within(chipRow()!).getByRole('button', { name: 'Clear all' }));
     expect(analytics.onEventsFiltersApplied).toHaveBeenCalledWith({ key: 'mode', values: [] });
     expect(analytics.onEventsFiltersApplied).toHaveBeenCalledWith({ key: 'city', values: [] });
     expect(analytics.onEventsFiltersApplied).not.toHaveBeenCalledWith(expect.objectContaining({ key: 'all' }));
@@ -2250,7 +2366,9 @@ describe('LAB-3540', () => {
     it('a signed-out visitor on that link sees no event and the chip to remove, as before', () => {
       renderFocus('/events/all?going=true&focus=FA3');
       expect(screen.getByText('No live or upcoming events match')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /Remove filter Events I'm going to/i })).toBeInTheDocument();
+      expect(
+        within(chipRow()!).getByRole('button', { name: /Remove filter Events I'm going to/i }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -2294,8 +2412,6 @@ describe('the share tip', () => {
     fireEvent.click(within(screen.getByRole('group', { name: group })).getByRole('button', { name }));
   const neurotech = () => pill('Focus areas', /^Neurotech/);
   const share = () => within(screen.getByRole('banner')).getByRole('button', { name: 'Share' });
-  const toolbarShare = () =>
-    within(document.querySelector('[data-events-toolbar]') as HTMLElement).getByRole('button', { name: 'Share' });
   // Radix measures the tip's arrow with a ResizeObserver, which jsdom lacks.
   const hadResizeObserver = 'ResizeObserver' in global;
   beforeAll(() => {
@@ -2412,7 +2528,7 @@ describe('the share tip', () => {
     pill('Location', /^Lisbon/);
     expect(gotIt()).toBeNull();
     // From none to one: Clear all, then a filter.
-    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    fireEvent.click(within(chipRow()!).getByRole('button', { name: 'Clear all' }));
     neurotech();
     expect(gotIt()).toBeInTheDocument();
   });
@@ -2527,15 +2643,15 @@ describe('the share tip', () => {
     renderPage();
     neurotech();
     expect(gotIt()).toBeNull();
-    // Opening Share there, in the toolbar, writes no flag.
-    fireEvent.click(toolbarShare());
+    // Opening Share there writes no flag.
+    fireEvent.click(share());
     expect(mockShareTipDismiss).not.toHaveBeenCalled();
     fireEvent.keyDown(document.body, { key: 'Escape' });
     setWide(true);
     expect(gotIt()).toBeInTheDocument();
   });
 
-  it('arms on a first filter even where Share is display:none (below 1024px in the stylesheet)', () => {
+  it('arms on a first filter even where Share is display:none', () => {
     media.wide = false;
     renderPage();
     const button = share();

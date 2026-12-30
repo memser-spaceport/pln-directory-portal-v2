@@ -82,13 +82,11 @@ it('on phones the switch fills the whole row in equal halves, and no label wraps
   expect(rule('.viewBtn')).toContain('white-space: nowrap;');
 });
 
-it('on phones the year goes under the switch, on the row Embed is on, so the bar keeps its height', () => {
+it('on phones the year goes under the switch, and the bar keeps no empty row for it on other tabs (LAB-3823)', () => {
   expect(phone('.toolbarStart')).toContain('flex-wrap: wrap;');
-  expect(phone('.toolbarStart')).toContain('min-height: 74px;'); // The switch, 8px and a 32px control.
+  expect(phone('.toolbarStart')).not.toContain('min-height');
   expect(phone('.toolbarStart')).toContain('min-width: 0;');
-  expect(phone('.toolbarActions')).toMatch(/position: absolute;\s*right: 0;\s*bottom: 0;/);
-  // Embed is placed in the bar. The bar is not sticky on its own (LAB-3550: `.controls` and `.pinned` stick).
-  expect(phone('.toolbar')).toMatch(/position: relative;/);
+  // The bar is not sticky on its own (LAB-3550: `.controls` and `.pinned` stick).
   expect(rule('.toolbar')).not.toMatch(/sticky/);
 });
 

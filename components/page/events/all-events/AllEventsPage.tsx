@@ -74,14 +74,13 @@ import { usePastEvents } from '@/services/events/hooks/usePastEvents';
 import { useSeenEvents } from '@/services/events/hooks/useSeenEvents';
 import { EVENTS_LIST_PATH, PAGE_ROUTES } from '@/utils/constants';
 import { HAS_EVENTS_MAP, SHOW_EVENT_CALENDARS } from '@/utils/events-page';
-import { CalendarFollowButton } from '@/components/page/events/calendars/FollowButton/CalendarFollowButton';
 
 import { EventContributorsSection } from '@/components/page/events/contributors/EventContributorsSection';
 import { FocusPills } from '@/components/page/events/focus-areas/FocusPills';
 import { FocusPreferProvider } from '@/components/page/events/focus-areas/FocusPreferContext';
 
 import { usePastLinkLanding } from './usePastLinkLanding/usePastLinkLanding';
-import { AllEventsFilterRail, AppliedChips } from './AllEventsFilters';
+import { AllEventsFilterRail, AppliedChips, StickyAppliedChips } from './AllEventsFilters';
 import { EventsCalendar, type CalendarJump } from './calendar/EventsCalendar';
 import { parseMonthKey, type CalMode } from './calendar/weeks';
 import { AllEventsHeader } from './AllEventsHeader';
@@ -94,21 +93,22 @@ import { LocationPills } from './LocationPills/LocationPills';
 import { EventsMap } from './map/EventsMap';
 import { LocationDialog, type LocationDialogFrom } from './LocationDialog';
 import { NearYouCard } from './NearYouCard/NearYouCard';
-import { GoingCard, HostsCard } from './SideCards/SideCards';
-import side from './SideCards/SideCards.module.scss';
+import { CheckGlyph, GoingCard, HostsCard, PinGlyph } from './SideCards/SideCards';
+import { SideTiles, type SideTile } from './SideTiles/SideTiles';
+import { eventsText, nextGoingText } from './SideTiles/tileText';
 import { ShareMenu } from './ShareMenu';
+import { SubmissionsMenu } from './SubmissionsMenu';
 import { EventsEmpty, EventsError, EventsSkeleton } from './states';
 import { SubmitEventLink } from './SubmitEventLink';
 import { useStickyHead } from './useStickyHead/useStickyHead';
 import { ChipsSaveAsCalendar, ViewHeader } from './ViewHeader/ViewHeader';
 import { CalendarModalHost } from '@/components/page/events/calendars/CalendarModal/CalendarModal';
 import { hasAnyFilter } from '@/services/events/calendars';
-import { YourCalendarsCard } from './YourCalendarsCard/YourCalendarsCard';
+import { BellGlyph, YourCalendarsCard, YourCalendarsCount } from './YourCalendarsCard/YourCalendarsCard';
 import { PAGE_MOTION, useFadeOnChange, useGlideOnChange } from './usePageMotion/usePageMotion';
-import type { AllEventsView } from './icons';
+import { ViewIcon, type AllEventsView } from './icons';
 import type { EventsWhen } from './WhenSwitch';
 import { YearPicker } from './YearPicker';
-import { EVENTS_MINE_PATH } from '@/utils/events-submit';
 
 import s from './AllEventsPage.module.scss';
 
@@ -132,8 +132,7 @@ export interface AllEventsPageProps {
   submitHref: string;
   /** What the server read of a link to Past (`pastLandingQuery`); empty or absent for any other address. */
   initialQuery?: string;
-  /** "Submit an event" opens the LabOS form (same tab), and a signed-in member gets "My Submissions". Either shows only
-   * for a signed-in member (LAB-3576). */
+  /** A signed-in member gets the Submissions menu (LAB-3823) instead of "Submit an event", the link to the portal. */
   submitInApp?: boolean;
   /**
    * The embed (LAB-3352, `/events/embed`), framed by another site: the view only, with the filters from its address,
@@ -329,9 +328,8 @@ export function AllEventsPage({
     analyticsRef.current = analytics;
   });
   const filterTimers = useRef(new Map<FilterParam, number>());
-  // Share by the title, and below 1024px in the toolbar. The Embed dialog gives focus back to the one that opened it.
+  // Share is by the title at every width. The Embed dialog gives focus back to the button that opened it.
   const shareRef = useRef<HTMLButtonElement>(null);
-  const toolbarShareRef = useRef<HTMLButtonElement>(null);
   const embedOpener = useRef<HTMLButtonElement | null>(null);
   // The share tip: armed by the first filter the visitor applies on this page (from none to one or more), never by a
   // link that lands with filters. `ShareMenu` shows it once per visitor, and only from 1024px (a live media query), so
@@ -429,7 +427,7 @@ export function AllEventsPage({
     scrolled.current = true;
     const id = window.setTimeout(() => {
       // The Week board renders its cards twice (columns, and the phone stack); scroll to the one that shows. A row in a
-      // side card (You're going, Near you) is no landing: below 1200px those cards sit above the list (LAB-3576).
+      // side card (You're going, Near you) is no landing: below 1200px those rows sit above the list (LAB-3576).
       Array.from(document.querySelectorAll<HTMLElement>(`[data-event-uid="${CSS.escape(openUid)}"]`))
         .find((el) => el.offsetParent !== null && !el.closest('[data-side-card]'))
         ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -700,16 +698,15 @@ export function AllEventsPage({
     setParam('city', cities.length ? encodeFilterValues(cities) : undefined);
     if (cities.length === 1) analytics.onEventsCitySelected({ city: cities[0], from: 'pill' });
   };
-  // "Submit an event" (LAB-3576): a signed-in member only, in the sticky bars.
-  const submitLink = (className: string) =>
-    signedIn ? (
-      <SubmitEventLink
-        href={submitHref}
-        inApp={submitInApp}
-        className={className}
-        onClick={() => analytics.onSubmitEventButtonClicked()}
-      />
-    ) : null;
+  // A signed-in member only, in the sticky bars: the Submissions menu (LAB-3823), or without the LabOS form the link to
+  // the portal (LAB-3576).
+  const submissions = (className: string) => {
+    if (!signedIn) return null;
+    if (submitInApp) return <SubmissionsMenu submitHref={submitHref} className={className} />;
+    return (
+      <SubmitEventLink href={submitHref} className={className} onClick={() => analytics.onSubmitEventButtonClicked()} />
+    );
+  };
   const onCityPicked = (city: string) => analytics.onEventsCitySelected({ city, from: 'filter' });
   /** Clears the filters only: the view and an open drawer stay. Each filter that was set is recorded as emptied. */
   const clearFilters = () => clearFiltersAnd();
@@ -810,63 +807,110 @@ export function AllEventsPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const viewOptions = AVAILABLE_VIEWS.map((v) => ({ value: v, label: VIEW_LABEL[v] }));
+  // The view's icon says what the pill is, with no "View:" before it (LAB-3823).
+  const viewOptions = AVAILABLE_VIEWS.map((v) => ({
+    value: v,
+    label: (
+      <span className={s.mobileViewLabel}>
+        <ViewIcon view={v} />
+        {VIEW_LABEL[v]}
+      </span>
+    ),
+  }));
 
   /**
-   * The side column's cards (LAB-3576): You're going (You went on Past), Your calendars (calendars on, LAB-3666), Near
-   * you, then Who hosts. Below 1200px all but Who hosts sit above the list instead (`wide` false).
+   * The side cards (LAB-3576): You're going (You went on Past), Your calendars (calendars on, LAB-3666) and Near you.
+   * From 1200px they are cards in the side column, with Who hosts last; below it their content is in the tiles above the
+   * list (`inTile`, LAB-3823).
    */
-  const sideCards = (wide: boolean) => {
-    const cards = (
-      <>
-        {profileHref && (
-          <GoingCard
-            events={myEvents}
-            past={past}
-            profileHref={profileHref}
-            onOpen={(uid) => {
-              analytics.onEventsSideCardClicked({ card: 'going', action: 'event' });
-              open(uid);
-            }}
-            onPrepare={prepare}
-            onProfile={() => analytics.onEventsSideCardClicked({ card: 'going', action: 'profile' })}
-          />
-        )}
-        {SHOW_EVENT_CALENDARS && !embed && (
-          <YourCalendarsCard
-            signedIn={signedIn}
-            liveItems={liveItems}
-            todayIso={todayIso}
-            cities={filters.city}
-            onPickCity={(city) => setParam('city', encodeFilterValues([city]))}
-          />
-        )}
-        {nearShown && (
-          <NearYouCard
-            city={near?.city ?? memberCity ?? null}
-            events={near?.events ?? []}
-            onOpen={open}
-            onPrepare={prepare}
-            onSeeAll={(city) => setCity(city, 'near-you')}
-            onLocation={openLocation}
-            profileHref={`${PAGE_ROUTES.MEMBERS}/${viewerUid}`}
-          />
-        )}
-        {wide && (
-          <HostsCard
-            hosts={hosts}
-            onPickHost={(host) => {
-              analytics.onEventsSideCardClicked({ card: 'hosts', action: 'host' });
-              setParam('host', encodeFilterValues([host]));
-            }}
-            onContributors={() => analytics.onEventsSideCardClicked({ card: 'hosts', action: 'contributors' })}
-            onHostProfile={(kind) => analytics.onEventHostLinkClicked({ surface: 'who-hosts', kind })}
-          />
-        )}
-      </>
+  const goingCard = (inTile: boolean) =>
+    profileHref && (
+      <GoingCard
+        events={myEvents}
+        past={past}
+        profileHref={profileHref}
+        onOpen={(uid) => {
+          analytics.onEventsSideCardClicked({ card: 'going', action: 'event' });
+          open(uid);
+        }}
+        onPrepare={prepare}
+        onProfile={() => analytics.onEventsSideCardClicked({ card: 'going', action: 'profile' })}
+        inTile={inTile}
+      />
     );
-    return wide ? cards : <div className={side.inline}>{cards}</div>;
-  };
+  const calendarsShown = SHOW_EVENT_CALENDARS && !embed;
+  const calendarsCard = (inTile: boolean) =>
+    calendarsShown && (
+      <YourCalendarsCard
+        signedIn={signedIn}
+        liveItems={liveItems}
+        todayIso={todayIso}
+        cities={filters.city}
+        onPickCity={(city) => setParam('city', encodeFilterValues([city]))}
+        inTile={inTile}
+      />
+    );
+  const nearCity = near?.city ?? memberCity ?? null;
+  const nearCard = (inTile: boolean) =>
+    nearShown && (
+      <NearYouCard
+        city={nearCity}
+        events={near?.events ?? []}
+        onOpen={open}
+        onPrepare={prepare}
+        onSeeAll={(city) => setCity(city, 'near-you')}
+        onLocation={openLocation}
+        profileHref={`${PAGE_ROUTES.MEMBERS}/${viewerUid}`}
+        inTile={inTile}
+      />
+    );
+  const sideColumn = (
+    <>
+      {goingCard(false)}
+      {calendarsCard(false)}
+      {nearCard(false)}
+      <HostsCard
+        hosts={hosts}
+        onPickHost={(host) => {
+          analytics.onEventsSideCardClicked({ card: 'hosts', action: 'host' });
+          setParam('host', encodeFilterValues([host]));
+        }}
+        onContributors={() => analytics.onEventsSideCardClicked({ card: 'hosts', action: 'contributors' })}
+        onHostProfile={(kind) => analytics.onEventHostLinkClicked({ surface: 'who-hosts', kind })}
+      />
+    </>
+  );
+  const chipsSave = SHOW_EVENT_CALENDARS && hasAnyFilter(calendarPrefill) && (
+    <ChipsSaveAsCalendar prefill={calendarPrefill} signedIn={signedIn} />
+  );
+  const tiles: SideTile[] = [];
+  if (profileHref && myEvents.length) {
+    tiles.push({
+      id: 'going',
+      glyph: <CheckGlyph />,
+      label: past ? 'You went' : "You're going",
+      value: past ? eventsText(myEvents.length) : nextGoingText(myEvents, todayIso),
+      body: goingCard(true),
+    });
+  }
+  if (calendarsShown) {
+    tiles.push({
+      id: 'calendars',
+      glyph: <BellGlyph />,
+      label: 'Calendars',
+      value: <YourCalendarsCount signedIn={signedIn} />,
+      body: calendarsCard(true),
+    });
+  }
+  if (nearShown) {
+    tiles.push({
+      id: 'near-you',
+      glyph: <PinGlyph />,
+      label: 'Near you',
+      value: nearCity ? eventsText(near?.total ?? 0) : 'Set city',
+      body: nearCard(true),
+    });
+  }
 
   // The view itself: the page puts it under its toolbar, the embed shows it alone.
   const viewBody =
@@ -924,8 +968,8 @@ export function AllEventsPage({
         onClear={past ? showAllPast : clearFilters}
         calendar={!embed}
         wentUids={wentUids}
-        aside={sideCards(true)}
-        asideInline={sideCards(false)}
+        aside={sideColumn}
+        asideInline={<SideTiles tiles={tiles} onOpenTile={(card) => analytics.onEventsSideTileOpened({ card })} />}
         pastInline={pastInline}
         pastTotal={pastMatching.length}
         onPastUnfold={(count) => {
@@ -945,7 +989,7 @@ export function AllEventsPage({
     );
 
   // Calendars on (LAB-3663): focus areas and cities picked show the view's header, except one city alone, which keeps
-  // its city header with Follow.
+  // its city header.
   const viewShown =
     SHOW_EVENT_CALENDARS && filters.focus.length + filters.city.length > 0 && !(scopedCity && !filters.focus.length);
   // A chosen city keeps its header, once its events are known.
@@ -977,15 +1021,6 @@ export function AllEventsPage({
           zone={sharedZone(past ? pastMatching : visible)}
           pastAsOf={past ? todayIso : undefined}
           onBack={() => setCity(null, 'tile')}
-          follow={
-            SHOW_EVENT_CALENDARS ? (
-              <CalendarFollowButton
-                target={{ type: 'CITY', value: scopedCity }}
-                name={scopedCity}
-                signedIn={signedIn}
-              />
-            ) : undefined
-          }
         />
       </div>
     ) : null;
@@ -995,7 +1030,6 @@ export function AllEventsPage({
     <div className={s.page}>
       <div className={s.container} ref={containerRef}>
         <AllEventsHeader
-          mySubmissionsHref={submitInApp && signedIn ? EVENTS_MINE_PATH : undefined}
           contributors={contributors}
           share={
             result.ok ? (
@@ -1032,21 +1066,17 @@ export function AllEventsPage({
                 views={AVAILABLE_VIEWS}
                 view={view}
                 onViewChange={setView}
-                share={
-                  <ShareMenu {...shareMenu} onEmbed={openEmbedFrom(toolbarShareRef)} triggerRef={toolbarShareRef} />
-                }
-                submit={submitLink(s.toolbarSubmit)}
+                submit={submissions(s.toolbarSubmit)}
               />
 
               {/* Phones and tablets: the directory's Filters pill and bottom sheet (it hides itself from 1024px), then
-                  "Submit an event". Its count follows "More filters". */}
+                  Submissions. Its count follows "More filters". */}
               <div className={s.mobileFilters} {...{ [EVENTS_FILTERBAR_ATTR]: '' }}>
                 <div className={s.mobileBar}>
                   <MobileFilterWrapper
                     filterCount={moreFilterCount}
                     currentSort={view}
                     sortOptions={viewOptions}
-                    sortByLabel="View:"
                     onSortChange={(v) => setView(v as AllEventsView)}
                     onClearFilters={clearFilters}
                     renderFilter={(onClose) => (
@@ -1062,7 +1092,7 @@ export function AllEventsPage({
                     )}
                   />
                 </div>
-                {submitLink(s.mobileSubmit)}
+                {submissions(s.mobileSubmit)}
               </div>
 
               <FilterRow
@@ -1086,23 +1116,24 @@ export function AllEventsPage({
                 {/* The location pills (LAB-3576): the City filter. */}
                 <LocationPills options={locationOptions} selected={filters.city} onChange={setCities} />
               </div>
+
+              {/* Below 1024px, last in the head: it stays with the Filters bar when the pills slide away (LAB-3823). */}
+              <StickyAppliedChips
+                params={params}
+                past={past}
+                count={when === 'past' ? (pastLoaded ? pastMatching.length : null) : visibleLive.length}
+                onClear={clearFilters}
+                onEmptied={() => mainRef.current?.focus({ preventScroll: true })}
+                extra={chipsSave}
+              />
             </div>
 
-            {/* The applied filters, while the rail is closed (LAB-3576, LAB-3750). */}
-            <AppliedChips
-              params={params}
-              railOpen={railOpen}
-              past={past}
-              onClear={clearFilters}
-              extra={
-                SHOW_EVENT_CALENDARS && hasAnyFilter(calendarPrefill) ? (
-                  <ChipsSaveAsCalendar prefill={calendarPrefill} signedIn={signedIn} />
-                ) : undefined
-              }
-            />
+            {/* The applied filters from 1024px, while the rail is closed (LAB-3576, LAB-3750). */}
+            <AppliedChips params={params} railOpen={railOpen} past={past} onClear={clearFilters} extra={chipsSave} />
 
             <div className={s.layout} ref={listRef}>
-              <div className={s.main} ref={mainRef}>
+              {/* Takes the focus when the last filter chip leaves the sticky head, as the Teams list does. */}
+              <div className={s.main} ref={mainRef} tabIndex={-1} role="group" aria-label="Events list">
                 {listBands}
                 {viewBody}
                 {/* Event contributors (LAB-3646): two tiles under the List, each opening a tab of /events/contributors.

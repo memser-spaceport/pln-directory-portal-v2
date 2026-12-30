@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
@@ -12,6 +12,8 @@ function Harness({
   clearAllFrom?: number;
   isFolding?: boolean;
   isTight?: boolean;
+  isScrolling?: boolean;
+  extra?: React.ReactNode;
 }) {
   const [shown, setShown] = useState(labels);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -44,6 +46,14 @@ const press = (label: string) => {
 };
 
 describe('AppliedFilterChips', () => {
+  it("scrolling, shows every chip and ends with the page's own control", () => {
+    const labels = Array.from({ length: 12 }, (_, i) => `Filter ${i}`);
+    render(<Harness labels={labels} isScrolling extra={<button type="button">Save</button>} />);
+    const row = screen.getByRole('group', { name: 'Applied filters' });
+    expect(row).toHaveClass('scrolling');
+    expect(Array.from(row.children, (el) => el.textContent)).toEqual([...labels, 'Clear all', 'Save']);
+  });
+
   it('moves the focus to the next chip, and to the previous one after the last', () => {
     render(<Harness labels={['AI', 'DeFi', 'Web3']} />);
     press('DeFi');

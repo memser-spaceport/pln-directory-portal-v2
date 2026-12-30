@@ -236,6 +236,16 @@ export const useEventsAnalytics = () => {
     captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_CITY_SELECTED, params);
   }
 
+  /** All Events (LAB-3823): the Submissions menu opened. Its "Submit an event" sends `onSubmitEventButtonClicked`. */
+  function onEventsSubmissionsMenuOpened() {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_SUBMISSIONS_MENU_OPENED);
+  }
+
+  /** All Events (LAB-3823): "My submissions" in that menu. The page it opens sends its own `events-my-submissions-opened`. */
+  function onEventsMySubmissionsClicked() {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_MY_SUBMISSIONS_CLICKED);
+  }
+
   /** All Events (LAB-3576): the bar above the List unfolded the recent past, with how many it shows. */
   function onEventsPastUnfolded(params: { count: number }) {
     captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_PAST_UNFOLDED, params);
@@ -247,6 +257,11 @@ export const useEventsAnalytics = () => {
     action: 'event' | 'profile' | 'host' | 'contributors';
   }) {
     captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_SIDE_CARD_CLICKED, params);
+  }
+
+  /** All Events below 1200px (LAB-3823): a tile above the list opened; closing one records nothing. */
+  function onEventsSideTileOpened(params: { card: 'going' | 'calendars' | 'near-you' }) {
+    captureEvent(ALL_EVENTS_ANALYTICS.ON_EVENTS_SIDE_TILE_OPENED, params);
   }
 
   /** Event contributors (LAB-3646): People | Teams, from the switch or the phone's Show menu. */
@@ -375,8 +390,11 @@ export const useEventsAnalytics = () => {
     onEventsEmbedViewed,
     onEventsFiltersApplied,
     onEventsCitySelected,
+    onEventsSubmissionsMenuOpened,
+    onEventsMySubmissionsClicked,
     onEventsPastUnfolded,
     onEventsSideCardClicked,
+    onEventsSideTileOpened,
     onEventsContributorsTabChanged,
     onEventsContributorsFilterApplied,
     onEventsContributorsCardClicked,

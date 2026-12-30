@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import type { ReactNode } from 'react';
 
 import { CloseIcon } from '@/components/icons';
+import { AppliedFilterChips } from '@/components/common/filters/AppliedFilterChips';
 import { FilterSearchInput } from '@/components/common/filters/FilterSearchInput';
 import { FiltersSidePanel } from '@/components/common/filters/FiltersSidePanel';
 import { FilterSection } from '@/components/common/filters/FilterSection';
@@ -26,6 +27,7 @@ import { useAllEventsFilterStore } from '@/services/events/all-events-filters.st
 import type { AllEventsItem } from '@/services/events/all-events.types';
 
 import { SidebarIcon } from './icons';
+import { eventsText } from './SideTiles/tileText';
 import s from './AllEventsPage.module.scss';
 
 /** Topic and Host can hold many values, so they get a search box and show 5 at first; there are 4 focus areas. */
@@ -146,13 +148,37 @@ export function AllEventsFilterRail({
   );
 }
 
-/** The filters the pill rows show below 1024px: their chips show from 1024px only. */
+/** Focus areas and cities alone have "Save as calendar" in the view's header, so their chips have none beside them. */
 const isQuick = (chip: Chip) => chip.key === 'focus' || chip.key === 'city';
 
+const chipId = (chip: Chip) => `${chip.key}:${chip.value ?? ''}`;
+
+interface AppliedChipsProps {
+  /** The page's state, as the page itself has it. */
+  params: URLSearchParams;
+  /** On Past, "Events I went to" (P14). */
+  past?: boolean;
+  onClear: () => void;
+  /** After "Clear all", with a chip other than a focus area or city: "Save as calendar" (LAB-3666). */
+  extra?: ReactNode;
+}
+
+/** Every applied filter as a chip, and what a press on one does. */
+function useAppliedChips(params: URLSearchParams, past: boolean) {
+  const { setParam } = useAllEventsFilterStore();
+  const chips = appliedChips(params, null, past);
+  const remove = (chip: Chip) => {
+    if (chip.value === undefined) return setParam(chip.key, undefined);
+    const rest = decodeFilterValues(params.get(chip.key)).filter((v) => v !== chip.value);
+    setParam(chip.key, rest.length ? encodeFilterValues(rest) : undefined);
+  };
+  return { chips, remove, quickOnly: chips.every(isQuick) };
+}
+
 /**
- * While the rail is closed, applied filters show as removable chips, so filtering is never invisible, with "Clear all"
- * for any pick. From 1024px that includes Focus area and City (LAB-3750), whose filter row has no "All" pill to undo
- * them; below it they show as their pills only (LAB-3540, LAB-3576).
+ * From 1024px, while the rail is closed, applied filters show as removable chips, so filtering is never invisible, with
+ * "Clear all" for any pick: the filter row has no "All" pill to undo a focus area or a city (LAB-3750). Below it they
+ * are in the sticky head (`StickyAppliedChips`).
  */
 export function AppliedChips({
   params,
@@ -160,38 +186,16 @@ export function AppliedChips({
   past = false,
   onClear,
   extra,
-}: {
-  /** The page's state, as the page itself has it. */
-  params: URLSearchParams;
-  railOpen: boolean;
-  /** On Past, "Events I went to" (P14). */
-  past?: boolean;
-  onClear: () => void;
-  /** After "Clear all", with a chip other than a focus area or city: "Save as calendar" (LAB-3666). */
-  extra?: ReactNode;
-}) {
-  const { setParam } = useAllEventsFilterStore();
-  const chips = appliedChips(params, null, past);
+}: AppliedChipsProps & { railOpen: boolean }) {
+  const { chips, remove, quickOnly } = useAppliedChips(params, past);
   if (!chips.length) return null;
-  const quickOnly = chips.every(isQuick);
-
-  const remove = (chip: Chip) => {
-    if (chip.value === undefined) return setParam(chip.key, undefined);
-    const rest = decodeFilterValues(params.get(chip.key)).filter((v) => v !== chip.value);
-    setParam(chip.key, rest.length ? encodeFilterValues(rest) : undefined);
-  };
-
   return (
-    <div
-      className={clsx(s.chips, railOpen && s.chipsRailOpen, quickOnly && s.wideOnly)}
-      role="group"
-      aria-label="Applied filters"
-    >
+    <div className={clsx(s.chips, railOpen && s.chipsRailOpen)} role="group" aria-label="Applied filters">
       {chips.map((chip) => (
         <button
-          key={`${chip.key}:${chip.value ?? ''}`}
+          key={chipId(chip)}
           type="button"
-          className={clsx(s.chip, isQuick(chip) && s.wideOnly)}
+          className={s.chip}
           onClick={() => remove(chip)}
           aria-label={`Remove filter ${chip.label}`}
         >
@@ -202,8 +206,43 @@ export function AppliedChips({
       <button type="button" className={s.clear} onClick={onClear}>
         Clear all
       </button>
-      {/* Focus areas and cities alone have "Save as calendar" in the view's header. */}
       {!quickOnly && extra}
+    </div>
+  );
+}
+
+/**
+ * Below 1024px the applied filters are the sticky head's last row (LAB-3823): the count of the tab on show, then every
+ * filter as a chip on one line that scrolls sideways. Focus areas and cities have chips here too, as their pills slide
+ * away on the way down. With no filter there is no row, but it stays mounted: the chips hand the focus on when the last
+ * one goes.
+ */
+export function StickyAppliedChips({
+  params,
+  past = false,
+  count,
+  onClear,
+  onEmptied,
+  extra,
+}: AppliedChipsProps & {
+  /** The events that match; null while they load. */
+  count: number | null;
+  onEmptied: () => void;
+}) {
+  const { chips, remove, quickOnly } = useAppliedChips(params, past);
+  return (
+    <div className={clsx(s.stickyChips, !chips.length && s.stickyChipsNone)}>
+      <span className={s.stickyCount} aria-live="polite">
+        {chips.length > 0 && count !== null && eventsText(count)}
+      </span>
+      <AppliedFilterChips
+        chips={chips.map((chip) => ({ id: chipId(chip), label: chip.label, onRemove: () => remove(chip) }))}
+        clearAllFrom={1}
+        isScrolling
+        onClearAll={onClear}
+        onEmptied={onEmptied}
+        extra={!quickOnly && extra}
+      />
     </div>
   );
 }

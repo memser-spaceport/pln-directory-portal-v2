@@ -122,7 +122,6 @@
   align-items: last baseline;
   justify-content: space-between;
   gap: 16px;
-  flex-wrap: wrap;
   margin-top: -32px;
   padding-top: 32px;
   padding-bottom: 28px;
@@ -130,7 +129,7 @@
   box-shadow: 0 0 0 100vmax var(--head-ground);
   clip-path: inset(0 -100vmax);
 
-  // Phones: the title and "My Submissions" share a row; the description runs under both.
+  // Phones: the title and Share share a row; the description runs under both.
   @include media.mobile-only {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -139,12 +138,6 @@
     margin-top: -20px;
     padding-top: 20px;
     padding-bottom: 20px;
-  }
-
-  // Beside the open filter rail there is no room for the description and My Submissions with Share: the description
-  // wraps, and the two stay at the right (LAB-3750).
-  @include media.breakpoint-1024 {
-    flex-wrap: nowrap;
   }
 }
 
@@ -217,38 +210,21 @@
   }
 }
 
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-
-  @include media.breakpoint-1024 {
-    flex: none;
-  }
-}
-
-/* Share by the title from 1024px (LAB-3750, the prototype's `.headerShare`), and in the toolbar below it, as before. Both
-   are in the page, so the server's HTML is right at every width, and one is hidden, from assistive technology too. */
+/* Share by the title (LAB-3750), at the right whatever the description's length; it wraps instead. Phones: a 32px icon
+   beside the title (LAB-3823). */
 .headerShare {
-  display: contents;
+  flex: none;
 
-  @media (max-width: 1023px) {
-    display: none;
-  }
-}
+  @include media.mobile-only {
+    .filtersBtn {
+      justify-content: center;
+      width: 32px;
+      padding: 0;
+    }
 
-.toolbarShare {
-  display: contents;
-
-  @include media.breakpoint-1024 {
-    display: none;
-  }
-}
-
-/* Nothing but Share in it: no empty column beside the title below 1024px. */
-.headerActionsWide {
-  @media (max-width: 1023px) {
-    display: none;
+    .shareLabel {
+      display: none;
+    }
   }
 }
 
@@ -277,20 +253,8 @@
   transform: scaleX(-1);
 }
 
-/* In the header the link is inline text with the arrow on its line: as inline-flex its last baseline came from the
-   arrow's bottom edge, 2.5px above the description's line. */
-.headerActions .textLink {
-  display: inline;
-
-  .textLinkIcon {
-    display: inline-block;
-    margin-left: 4px;
-    vertical-align: -2px; // centres the 14px arrow on the 14px text's x-height
-  }
-}
-
-/* "Submit an event" in the sticky bars (LAB-3576): the DS filled primary Button's classes on the link, at the
-   toolbar's 32px from 1024px and the Filters bar's 28px below it. */
+/* Submissions, or "Submit an event", in the sticky bars (LAB-3576, LAB-3823): the DS filled primary Button, at the
+   toolbar's 32px from 1024px and the Filters bar's height below it: 28px, on phones 32px. */
 .toolbarSubmit.toolbarSubmit,
 .mobileSubmit.mobileSubmit {
   flex-shrink: 0;
@@ -299,18 +263,17 @@
 }
 
 .toolbarSubmit.toolbarSubmit {
-  display: none;
   height: 32px;
   padding: 0 12px;
-
-  @include media.breakpoint-1024 {
-    display: inline-flex;
-  }
 }
 
 .mobileSubmit.mobileSubmit {
   height: 28px;
   padding: 0 10px;
+
+  @include media.mobile-only {
+    height: 32px;
+  }
 }
 
 /* ---------- City header ---------- */
@@ -473,7 +436,6 @@
   flex-wrap: wrap;
 
   @include media.mobile-only {
-    position: relative;
     margin-bottom: 0;
     border-bottom: none;
   }
@@ -481,7 +443,7 @@
 
 /* The When switch and Past's year: as tall as the switch, and wide enough for the switch with a year beside it, so the
    bar is the same on every tab and in every view (LAB-3418; Calendar has the switch too since LAB-3460). On phones it fills
-   the row, with a second one under it for the year and Share. */
+   the row, with a second one under it for Past's year. */
 .toolbarStart {
   display: flex;
   align-items: flex-end;
@@ -494,25 +456,18 @@
     flex-wrap: wrap;
     align-content: flex-start;
     min-width: 0;
-    min-height: 74px;
   }
 }
 
-/* From 1024px: the view switch and "Submit an event", 8px above the hairline. Below it: Share. */
+/* From 1024px: the view switch and Submissions, 8px above the hairline. Below it the Filters bar has both. */
 .toolbarActions {
-  display: flex;
+  display: none;
   align-items: center;
   gap: 8px;
   padding-bottom: 8px;
 
-  &:empty {
-    display: none;
-  }
-
-  @include media.mobile-only {
-    position: absolute;
-    right: 0;
-    bottom: 0;
+  @include media.breakpoint-1024 {
+    display: flex;
   }
 }
 
@@ -535,15 +490,11 @@
 }
 
 .toolbarEnd {
-  /* Under 1024px the MobileFilterWrapper bar carries both Filters and View. No padding of its own: `.toolbarActions`
-     around it keeps all its controls 8px above the hairline, so the views line up with "Submit an event". */
-  display: none;
+  /* No padding of its own: `.toolbarActions` around it keeps all its controls 8px above the hairline, so the views line
+     up with Submissions. */
+  display: flex;
   align-items: center;
   gap: 8px;
-
-  @include media.breakpoint-1024 {
-    display: flex;
-  }
 }
 
 /* The rail's door: a bordered control the height of the view switch, count in the rail's badge. */
@@ -824,13 +775,55 @@
   }
 }
 
-/* Applied filters as removable chips, while the rail is closed (control chips: grey ✕, brand hover). */
+/* Below 1024px, the sticky head's last row (LAB-3823, the prototype's .phoneApplied): the count, held at the left, then
+   the chips on one line that scrolls under the page's edge. */
+.stickyChips {
+  --applied-chips-bleed: 0px;
+  display: flex;
+  align-items: center;
+  order: 3;
+  gap: 12px;
+  padding: 8px 0;
+
+  @include media.mobile-only {
+    --applied-chips-bleed: 16px;
+  }
+
+  @include media.breakpoint-1024 {
+    display: none;
+  }
+}
+
+.stickyChipsNone {
+  display: none;
+}
+
+.stickyCount {
+  flex: none;
+
+  // No count while past events load: the chips start at the edge.
+  &:empty {
+    margin-right: -12px;
+  }
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+/* From 1024px, applied filters as removable chips while the rail is closed (control chips: grey ✕, brand hover). Below
+   it the sticky head has them. */
 .chips {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
   margin-top: 16px;
+
+  @media (max-width: 1023px) {
+    display: none;
+  }
 }
 
 /* With the rail open on desktop, the rail itself shows what is applied. */
@@ -863,14 +856,6 @@
 
   &:hover .chipX {
     color: currentColor;
-  }
-}
-
-/* A focus area's or city's chip, and the row while it has no other (LAB-3750): from 1024px only, as the pill rows show
-   both below it. Doubled: it beats `.chip` and `.chips`. */
-.wideOnly.wideOnly {
-  @media (max-width: 1023px) {
-    display: none;
   }
 }
 
@@ -910,6 +895,7 @@
 
 .main {
   min-width: 0;
+  outline: none;
 }
 
 /* Arriving from a link to one event (?event=): its tile / row is marked. */
@@ -1505,6 +1491,26 @@
   // On white the pills' faint shadow draws no edge: they get the card border.
   > div button {
     border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+
+    // Phones: one 32px height for Filters, the view and Submissions (LAB-3823).
+    @include media.mobile-only {
+      height: 32px;
+      padding-inline: 10px;
+    }
+  }
+}
+
+/* A view's icon before its name, in the phone bar's pill and its menu. */
+.mobileViewLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  // The narrowest phones: the pill keeps its word only, so "Filters (10)" and "Schedule" fit.
+  @media (max-width: 359px) {
+    .mobileBar & .viewIcon {
+      display: none;
+    }
   }
 }
 
@@ -1524,6 +1530,17 @@
 
   .textLink::after {
     inset: -12px -8px;
+  }
+
+  // The icon alone is 32px wide: 44px both ways, from inside its 1px border.
+  .headerShare .filtersBtn {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -7px;
+    }
   }
 }
 

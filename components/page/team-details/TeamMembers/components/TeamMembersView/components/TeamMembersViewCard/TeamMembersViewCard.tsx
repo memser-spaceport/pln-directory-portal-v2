@@ -4,6 +4,7 @@ import { IMember } from '@/types/members.types';
 
 import { PAGE_ROUTES } from '@/utils/constants';
 import { memberSkillTags } from '@/utils/member/memberSkillTags';
+import { teamRoleLabel, type TeamRole } from '@/utils/team/teamRoles';
 
 import { Badge } from '@/components/common/Badge';
 
@@ -17,25 +18,31 @@ interface Props {
   teamId: string;
   showBorder: boolean;
   hasEditAccess: boolean;
-  /** Only for a viewer who can edit the team: Team Admin is not a public role (LAB-3816). */
-  showTeamAdminBadge?: boolean;
+  /** The role to say in words. The caller decides who may see it. */
+  roleBadge?: TeamRole;
   onClick: (member: IMember) => void;
   onEdit: (member: IMember) => void;
 }
 
 export function TeamMembersViewCard(props: Props) {
-  const { member, teamId, showBorder, hasEditAccess, showTeamAdminBadge, onClick, onEdit } = props;
+  const { member, teamId, showBorder, hasEditAccess, roleBadge, onClick, onEdit } = props;
 
   return (
     <a target="_blank" className={s.root} onClick={() => onClick(member)} href={`${PAGE_ROUTES.MEMBERS}/${member?.id}`}>
       <MemberCardBase
         member={member}
         teamId={teamId}
+        nameLeadFlag={roleBadge !== 'lead'}
+        hideDefaultTitle
         className={clsx(s.member, {
           [s.memberBorder]: showBorder,
         })}
       >
-        {showTeamAdminBadge && <Badge variant="brand">Team Admin</Badge>}
+        {roleBadge && (
+          <Badge variant="brand" className={s.roleBadge}>
+            {teamRoleLabel(roleBadge)}
+          </Badge>
+        )}
         <div className={s.skills}>
           <SkillsList skills={memberSkillTags(member)} />
         </div>
@@ -45,12 +52,13 @@ export function TeamMembersViewCard(props: Props) {
             <button
               type="button"
               className={s.editButton}
+              aria-label={`Edit ${member.name || 'member'}`}
               onClick={(e) => {
                 e.preventDefault();
                 onEdit(member);
               }}
             >
-              <img className={s.edit} loading="lazy" src="/icons/edit-chat.svg" />
+              <img className={s.edit} loading="lazy" alt="" src="/icons/edit-chat.svg" />
             </button>
           ) : (
             <img loading="lazy" alt="goto" src="/icons/right-arrow-gray.svg" height={16} width={16} />

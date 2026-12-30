@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 
 import { ITeam } from '@/types/teams.types';
 
+import { isJobReferEmailChanged } from '@/utils/team/isJobReferEmailChanged';
 import { hasTeamRight } from '@/utils/team/teamRights';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { updateTeam } from '@/services/teams.service';
@@ -30,8 +31,11 @@ export function useOnSubmit(team: ITeam, toggleIsEditMode: () => void) {
       ...data,
     };
     delete newData.investorProfile;
-    /* The page may hold an old address, and the API refuses a save that changes it for a Team Admin (LAB-3816). */
-    if (!hasTeamRight(currentUser, team.id, 'setApplicantEmail')) {
+    /* Only an address the viewer changed: every form here sends the whole team back (LAB-3818). */
+    if (
+      !hasTeamRight(currentUser, team.id, 'setApplicantEmail') ||
+      !isJobReferEmailChanged(data.jobReferEmail, team.jobReferEmail)
+    ) {
       delete newData.jobReferEmail;
     }
 

@@ -288,6 +288,106 @@ describe('FilterStoreUrlSync', () => {
     });
   });
 
+  // LAB-3825: the entry behind can hold the query already on screen (a `#hash` entry), so nothing changes for
+  // `useSearchParams`, and only `popstate` tells of the Back.
+  describe('Back before the list of a push has loaded, to an entry with the same query (LAB-3825)', () => {
+    const onUrlRead = jest.fn();
+    const ui = () => <FilterStoreUrlSync store={useTestStore} debounceTime={700} onUrlRead={onUrlRead} />;
+    /** `state` as Next leaves it on its own entries; a plain `#hash` link makes an entry, and a popstate, without one. */
+    const popstate = (state: unknown = { __NA: true }) =>
+      act(() => void window.dispatchEvent(new PopStateEvent('popstate', { state })));
+    const store = () => useTestStore.getState().params.toString();
+    const pushed = () => mockPush.mock.calls.map(([url]) => url);
+
+    it('reads the URL again, and pushes the same pick again', () => {
+      setLocation('search=matcher');
+      render(ui());
+      act(() => useTestStore.getState().setParam('sort', 'name'));
+      flush(700);
+      expect(pushed()).toEqual(['/list?search=matcher&sort=name']);
+
+      popstate();
+
+      expect(store()).toBe('search=matcher');
+      expect(onUrlRead).toHaveBeenCalledTimes(1);
+      flush(1000);
+      expect(mockPush).toHaveBeenCalledTimes(1);
+
+      // The next write is built on this URL, not on the push that Back dropped.
+      act(() => useTestStore.getState().setParam('sort', 'name'));
+      flush(700);
+      expect(pushed()).toEqual(['/list?search=matcher&sort=name', '/list?search=matcher&sort=name']);
+    });
+
+    it('drops a pick that still waits out the debounce', () => {
+      setLocation('search=matcher');
+      render(ui());
+      act(() => useTestStore.getState().setParam('sort', 'name'));
+      flush(300);
+
+      popstate();
+      flush(1000);
+
+      expect(store()).toBe('search=matcher');
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it('keeps the pick at a `#hash` link, whose popstate drops no push', () => {
+      setLocation('search=matcher');
+      const view = render(ui());
+      act(() => useTestStore.getState().setParam('sort', 'name'));
+      flush(700);
+
+      popstate(null);
+      expect(store()).toBe('search=matcher&sort=name');
+
+      setLocation('search=matcher&sort=name');
+      view.rerender(ui());
+      expect(store()).toBe('search=matcher&sort=name');
+      expect(onUrlRead).not.toHaveBeenCalled();
+    });
+
+    it('leaves the filters alone when Back goes to another page', () => {
+      setLocation('');
+      render(ui());
+      act(() => useTestStore.getState().setParam('sort', 'name'));
+      flush(700);
+
+      window.history.replaceState(null, '', '/elsewhere');
+      popstate();
+
+      expect(store()).toBe('sort=name');
+      expect(onUrlRead).not.toHaveBeenCalled();
+    });
+  });
+
+  describe.each(['router', 'history'] as const)(
+    'a URL that differs only in its encoding, %s (LAB-3825)',
+    (strategy) => {
+      it.each(['search=a|b', 'search=a|b&sort=x,y', 'search=a%20b'])('rewrites %s in place, once', (search) => {
+        setLocation(search);
+        window.history.replaceState(null, '', `/list?${search}#part`);
+        const pushState = jest.spyOn(window.history, 'pushState');
+        const replaceState = jest.spyOn(window.history, 'replaceState');
+        const onUrlWrite = jest.fn();
+        render(<FilterStoreUrlSync store={useTestStore} strategy={strategy} onUrlWrite={onUrlWrite} />);
+
+        flush(1000);
+
+        const written = `?${new URLSearchParams(search)}`;
+        expect(replaceState.mock.calls).toEqual([[null, '', `/list${written}#part`]]);
+        expect(window.location.search).toBe(written);
+        // No new history entry, and no list to load.
+        expect(pushState).not.toHaveBeenCalled();
+        expect(mockPush).not.toHaveBeenCalled();
+        expect(mockReplace).not.toHaveBeenCalled();
+        expect(onUrlWrite).not.toHaveBeenCalled();
+        pushState.mockRestore();
+        replaceState.mockRestore();
+      });
+    },
+  );
+
   describe('history strategy', () => {
     it('writes with pushState and never touches the router', () => {
       const pushState = jest.spyOn(window.history, 'pushState');

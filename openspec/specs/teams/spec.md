@@ -67,6 +67,12 @@ A focus area picked in the Teams rail or sheet SHALL be written to the URL as `f
 - **WHEN** the visitor presses Back
 - **THEN** the URL has no `focusAreas` and no focus area box is ticked
 
+#### Scenario: A link with a raw separator
+
+- **GIVEN** a visitor who opens `/teams?tags=AI|DeSci` from another page
+- **WHEN** they press Back once
+- **THEN** they are on the page they came from (LAB-3825)
+
 ### Requirement: Teams filter loading
 
 From a filter change (rail, sheet, pill, search, sort, the All and Following tabs) until the browser's list for the new filters arrives, the page SHALL keep the previous filters' teams on screen at half opacity, from 100ms after the change, with the global progress bar. The toolbar, search, pills and the phone filter sheet SHALL stay on screen and usable. The filter rail and the sheet's filters SHALL keep their sections, with the last counts, while the counts for the new filters load: they SHALL NOT change to the rail skeleton or change height, and the new counts show when they arrive. When the list has not arrived 400ms after its request started (the request starts with the change), a skeleton of team-card tiles in the cards' grid SHALL stand in for the cards until it arrives, fading in over the dimmed cards and out over the new ones. The page skeleton SHALL show only before any list has loaded. The values are shared with Members and Projects. Under reduced motion nothing fades, and the 400ms wait still applies (LAB-3653). Under reduced motion the rail's focus-area chevrons and the cards' "N new posts" chips SHALL NOT animate either.
@@ -560,6 +566,21 @@ The team profile page (`/teams/<uid>`) SHALL show the "Community Affiliations" s
 - **THEN** the page shows no Community Affiliations section
 - **AND** a Directory Admin sees the section with "No community affiliations." and Edit
 
+### Requirement: Edit form lists load only for viewers who may edit
+
+On the team profile page the full member list and the six option lists of the edit forms (membership sources, community affiliations, funding stages, industry tags, technologies, focus areas) SHALL be requested only for a viewer who may edit the team: its lead, its Team Admin or a Directory Admin (LAB-3830). Any other viewer, signed in or not, SHALL cause no such request. For a viewer who may edit, the lists SHALL be requested with the page, so a form usually opens with them ready. A form opened before its list arrived SHALL open at once and SHALL say "Loading members…" or "Loading options…" in the empty list, and SHALL offer the entries when they arrive.
+
+#### Scenario: Visitor or plain member
+
+- **WHEN** a signed-out visitor, or a member who may not edit the team, opens the team's profile
+- **THEN** the page requests neither the member list nor the option lists
+
+#### Scenario: Form opened early
+
+- **GIVEN** a team lead whose lists are still loading
+- **WHEN** they choose Add New and open the member picker
+- **THEN** it says "Loading members…", and shows the members when they arrive
+
 ### Requirement: Team profile saves do not send the investor profile
 
 A save from a team profile form that uses the shared team save SHALL NOT send `investorProfile`. The investor profile SHALL change only from the fund details form, which uses the team investor-profile update. A team lead SHALL be able to save the other team fields when the team has an investor profile.
@@ -608,9 +629,37 @@ The teams a person administers come from `adminTeams` in the signed-in user's da
 - **WHEN** they open the settings, or `/settings/teams` from a link
 - **THEN** there is no "Manage Teams" item, and the link takes them to the home page, as for a member
 
+### Requirement: Team saves leave out fields the viewer did not set
+
+A team form SHALL send `jobReferEmail` only when the viewer changed the address (LAB-3818). This holds for every section of the team page, for Settings > Manage Teams and for the form that adds a team. A cleared address SHALL be sent as an empty value. No form SHALL send `jobReferCcEmails`, which no form shows.
+
+The "Is your organization, company, or team friends of PL?" switch SHALL be shown to a Directory Admin only, in Settings > Manage Teams and in the form that adds a team. For anyone else the save SHALL have no `plnFriend`.
+
+#### Scenario: Lead saves another field
+
+- **GIVEN** a team with a job referral address and a signed-in lead
+- **WHEN** the lead saves a new description
+- **THEN** the save request has no `jobReferEmail`
+
+#### Scenario: Team changes while the form is open
+
+- **GIVEN** a lead has Contact Details open, and the page reads the team again with another job referral address
+- **WHEN** the lead changes only the contact method and saves
+- **THEN** the save request has no `jobReferEmail`
+
+#### Scenario: Lead clears the address
+
+- **WHEN** the lead empties the job referral address and saves
+- **THEN** the save request has an empty `jobReferEmail`
+
+#### Scenario: Lead of a team marked as a friend of PL
+
+- **WHEN** its lead saves the team in Settings > Manage Teams
+- **THEN** the form has no switch, and the save request has no `plnFriend`
+
 ### Requirement: Choosing a member's role on the team
 
-Edit member and add member on the team page, and the member list and the add members dialog in Settings > Manage Teams, SHALL have a "Team role" dropdown in place of the Team Lead switch. It SHALL offer "Member" ("Is listed on the team. Can't edit it."), "Team Admin" ("Edits the team page, members, events and jobs.") and "Team Lead" ("Leads the team. Also sees applicants and candidates."). A member added without a choice SHALL be a Member. In Manage Teams the dropdown SHALL be off for a member who is not verified.
+Edit member and add member on the team page, and the member list and the add members dialog in Settings > Manage Teams, SHALL have a "Team role" dropdown in place of the Team Lead switch. It SHALL offer "Member" ("Is listed on the team. Can't edit it."), "Team Admin" ("Edits the team page, members, events and jobs.") and "Team Lead" ("Leads the team. Also sees applicants and candidates."). A member added without a choice SHALL be a Member. In Manage Teams the dropdown SHALL be off for a member who is not verified. The add members dialog SHALL call the free text beside the dropdown the job title, which starts as "Contributor".
 
 The save SHALL send both marks (`teamLead`, `teamAdmin`) only on the row whose role was edited or added. Every other row SHALL go without a change, so a stored role is not lost.
 
@@ -649,13 +698,24 @@ The save SHALL send both marks (`teamLead`, `teamAdmin`) only on the row whose r
 
 ### Requirement: Who sees the Team Admin mark
 
-A member row on the team page SHALL show a "Team Admin" badge only to a viewer who may manage that team's members. A member who may not, and a signed-out visitor, SHALL NOT see it. The Team Lead badge SHALL stay public.
+A member row on the team page, in Members and in the list of all members, SHALL say a lead's and a Team Admin's role in a badge. "Team Lead" SHALL show to every viewer, signed in or not (LAB-3832), beside the flag on the photo, and a screen reader SHALL hear it once. "Team Admin" SHALL show only to a viewer who may manage that team's members. A member who may not, and a signed-out visitor, SHALL NOT see it.
 
 #### Scenario: Visitor opens the team page
 
 - **GIVEN** Acme has a Team Admin
 - **WHEN** a signed-out visitor or an ordinary member opens Acme's profile
 - **THEN** no row reads "Team Admin"
+- **AND** the row of a lead of Acme reads "Team Lead"
+
+### Requirement: The default job title is not shown on member rows
+
+A member row on the team page SHALL NOT show the job title when it is only the default "Contributor", in any case and with spaces around it (LAB-3831). Any other title SHALL show. The stored title, the edit and add member forms and other pages SHALL stay as they are.
+
+#### Scenario: Default and real titles
+
+- **GIVEN** Acme has a member with the title "Contributor" and one with "Core Contributor"
+- **WHEN** anyone opens Acme's profile
+- **THEN** the first row shows no job title and the second shows "Core Contributor"
 
 ### Requirement: A refused team save says why
 
@@ -678,11 +738,17 @@ When the API refuses a team save with 403 or 409, the app SHALL show the API's m
 
 A current member of the team with the status APPROVED or VERIFIED and without edit rights SHALL see these edit controls (LAB-3817): Edit in the header, Edit in Contact Details, Edit in Focus Areas, Add New, and the pencil on the rows that a Team Admin may edit. Each SHALL open the edit access dialog and no form. Other edit controls SHALL stay hidden for them: fund details, the "Add ..." pills, Invite team member, and a section that is hidden while it is empty.
 
-The controls SHALL show only after `GET /v1/teams/{uid}/admin-requests/mine` answers that the member can ask, has asked, or can ask again later. The app SHALL NOT ask it for a visitor, a person who is not on the team, a member with another status, a Team Admin, a lead or a Directory Admin. While it loads, when it fails, and when the backend does not have it (404), the page SHALL be as it is for a visitor.
+The controls SHALL show only after `GET /v1/teams/{uid}/admin-requests/mine` answers that the member can ask, has asked, can ask again later, or already edits. The app SHALL ask it again when the window gets the focus. The app SHALL NOT ask it for a visitor, a person who is not on the team, a member with another status, a Team Admin, a lead or a Directory Admin. While it loads, when it fails, and when the backend does not have it (404), the page SHALL be as it is for a visitor.
 
-The dialog SHALL say who can edit, and name the leads as the reviewers, or say that a directory admin reviews when the team has no lead. A reviewer without a name SHALL be left out. It SHALL NOT name Team Admins. When it closes, the focus SHALL go back to the pressed control.
+The dialog SHALL say who can edit, and name the leads as the reviewers, or say that a directory admin reviews when the team has no lead. A reviewer without a name SHALL be left out. It SHALL NOT name Team Admins. When it closes, the focus SHALL go back to the pressed control. The pencil on a member's row SHALL have the accessible name "Edit {name}".
 
-After sending, the dialog SHALL close, a toast SHALL say who reviews, and the header SHALL show "Edit access requested". When the API says that the member is a Team Admin and the page does not know it yet, the app SHALL read the member's user info again, with no sign-out.
+After sending, the dialog SHALL close, a toast SHALL say who reviews, and the header SHALL show "Edit access requested". When the API says that the member is a Team Admin and the page does not know it yet, the app SHALL read the member's user info again, once for each such answer, with no sign-out. Until that info is there the edit controls SHALL stay (LAB-3833), and a press SHALL read it again and say "You can already edit {team}. Reload the page to start."
+
+#### Scenario: Role given while the page is open
+
+- **GIVEN** a member has the team page open in a second window and a lead makes them a Team Admin
+- **WHEN** they click into their window
+- **THEN** the page gets the Team Admin's controls without a reload
 
 #### Scenario: Member asks for access
 
@@ -705,7 +771,7 @@ After sending, the dialog SHALL close, a toast SHALL say who reviews, and the he
 
 ### Requirement: Reviewing edit access requests
 
-The people who review the team's requests SHALL see "Edit access requests" above Members: a photo, a name, a role, "On the team since {month year}" only when the API gives the date, a caution, Decline and Make Team Admin. The API decides who reviews: the leads, or a Directory Admin while the team has no lead. With no open request, and for anyone the API refuses, the block SHALL NOT show.
+The people who review the team's requests SHALL see "Edit access requests" above Members: a photo, a name, a role, "On the team since {month year}" only when the API gives the date, a caution, Decline and Make Team Admin. The API decides who reviews: the leads, or a Directory Admin while the team has no lead. With no open request, and for anyone the API refuses, the block SHALL NOT show. Under the last request, once for the block, it SHALL say "A Team Admin can edit the team's profile, members, events and job listings." A block that shows only a message about a request SHALL NOT have this line.
 
 After an answer the request SHALL leave the block and a toast SHALL say the result. After an approval the member list SHALL load again. When somebody else answered first (409), the block SHALL say who and how. A failure to load the member list again SHALL NOT read as a failed answer.
 

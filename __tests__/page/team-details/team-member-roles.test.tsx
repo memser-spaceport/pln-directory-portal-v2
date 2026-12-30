@@ -105,6 +105,12 @@ describe('edit member', () => {
     expect(sentRow('adam').status).toBeUndefined();
   });
 
+  it('keeps the default job title and the name of the lead flag, which only the page rows leave out', () => {
+    renderEdit({ ...member('lena', { teamLead: true, role: 'Contributor' }), teamLead: true } as IMember);
+    expect(screen.getByText('Contributor')).toBeInTheDocument();
+    expect(screen.getByAltText('Is team lead')).toBeInTheDocument();
+  });
+
   it('shows a Team Admin the role, locked', () => {
     signedInAs({ adminTeams: ['t1'] });
     const { container } = renderEdit(MEMBER_ROW);

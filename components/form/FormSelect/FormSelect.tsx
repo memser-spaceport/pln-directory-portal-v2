@@ -43,6 +43,8 @@ interface Props {
   renderOption?: (input: RenderOptionInput) => ReactNode;
   formatOptionLabel?: (option: Option) => ReactNode;
   icon?: ReactNode;
+  /** The options are on their way: the empty menu says so instead of "No options found". */
+  isLoading?: boolean;
   hideOptionsWhenEmpty?: boolean; // Hide options list when search field is empty
   isClearable?: boolean; // Show cross icon to clear selected value
   selectRef?: React.RefObject<SelectInstance | null>;
@@ -76,6 +78,7 @@ export const FormSelect = (props: Props) => {
     onChange,
     isStickyNoData,
     icon,
+    isLoading,
     hideOptionsWhenEmpty,
     isClearable,
     selectRef: externalSelectRef,
@@ -167,6 +170,7 @@ export const FormSelect = (props: Props) => {
         <MobileFormSelectView
           name={name}
           options={options}
+          isLoading={isLoading}
           onChange={onChange}
           backLabel={backLabel}
           toggleOpen={toggleOpen}
@@ -202,6 +206,8 @@ export const FormSelect = (props: Props) => {
           menuPosition={menuPortalTarget ? 'fixed' : undefined}
           placeholder={placeholder}
           options={enhancedOptions}
+          isLoading={isLoading}
+          loadingMessage={() => 'Loading options…'}
           value={value}
           defaultValue={value}
           onChange={(val, meta) => {

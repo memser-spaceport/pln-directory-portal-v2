@@ -3,6 +3,7 @@ import { render, waitFor } from '@testing-library/react';
 import Cookies from 'js-cookie';
 
 import { UserInfoChecker, compactRbac } from '@/components/core/login/components/UserInfoChecker';
+import StoreInitializer from '@/providers/StoreInitializer';
 import { useCurrentUserStore } from '@/services/auth/store';
 
 const mockRouter = { refresh: jest.fn(), push: jest.fn(), replace: jest.fn(), prefetch: jest.fn() };
@@ -169,5 +170,46 @@ describe('UserInfoChecker Team Admin (LAB-3816)', () => {
     await settle();
     expect(setSpy).not.toHaveBeenCalled();
     expect(mockRouter.refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe('A renewed session (LAB-3833)', () => {
+  const rbac = { status: 'APPROVED', effectivePermissions: [{ code: 'team.read' }] };
+  const page = (userInfo: any) => (
+    <>
+      <StoreInitializer userInfo={userInfo} />
+      <UserInfoChecker uid={UID} />
+    </>
+  );
+  const viewer = () => useCurrentUserStore.getState().currentUser;
+
+  it('keeps the permissions and the teams that the API gave, though the renewed user info has none', () => {
+    const session = { ...cookieUser, rbac: compactRbac(rbac), adminTeams: ['t1'] };
+    Cookies.set('userInfo', JSON.stringify(session));
+    mockMemberInfo = { ...member(rbac), teamMemberRoles: [{ team: { uid: 't1' }, teamAdmin: true }] };
+    const setSpy = jest.spyOn(Cookies, 'set');
+    const { rerender } = render(page(session));
+
+    // The page is refreshed with what the auth service sends on a renewal: no rbac.
+    rerender(page(cookieUser));
+    expect(viewer()?.rbac?.effectivePermissions).toEqual([{ code: 'team.read' }]);
+    expect(viewer()?.adminTeams).toEqual(['t1']);
+    expect(setSpy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['another account', { ...cookieUser, uid: 'member-2' }, 'member-2'],
+    // What the layout passes for a signed-out request.
+    ['a sign-out', '', undefined],
+  ])('takes %s from the server', (_what, next, uid) => {
+    const session = { ...cookieUser, rbac: compactRbac(rbac) };
+    Cookies.set('userInfo', JSON.stringify(session));
+    mockMemberInfo = member(rbac);
+    const { rerender } = render(page(session));
+    expect(useCurrentUserStore.getState().isEnrichedByApi).toBe(true);
+
+    rerender(page(next));
+    expect(viewer()?.uid).toBe(uid);
+    expect(viewer()?.rbac).toBeUndefined();
   });
 });

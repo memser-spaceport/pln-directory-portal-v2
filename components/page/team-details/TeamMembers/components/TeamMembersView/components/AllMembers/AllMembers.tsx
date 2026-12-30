@@ -3,6 +3,7 @@ import { ChangeEvent, useEffect, useState } from 'react';
 import { IMember } from '@/types/members.types';
 
 import { EVENTS } from '@/utils/constants';
+import type { TeamRole } from '@/utils/team/teamRoles';
 
 import { SearchIcon } from './icons';
 import { TeamMembersViewCard } from '../TeamMembersViewCard';
@@ -12,7 +13,7 @@ import s from './AllMembers.module.scss';
 interface Props {
   members: IMember[];
   teamId: string;
-  cardAccess: (member: IMember) => { hasEditAccess: boolean; showTeamAdminBadge: boolean };
+  cardAccess: (member: IMember) => { hasEditAccess: boolean; roleBadge?: TeamRole };
   onCardClick: (member: IMember) => void;
   onEditMember: (member: IMember) => void;
 }

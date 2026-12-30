@@ -290,6 +290,22 @@ A filter picked or unpicked while the list for an earlier change is still loadin
 - **WHEN** they press Back
 - **THEN** the rail shows the filters of the URL that Back returned to
 
+### Requirement: Back before the list arrives
+
+Back or Forward SHALL show the filters and the list of the URL it went to, also while the list for a change is still loading, and also when that URL holds the same query as the one on screen (LAB-3825). A URL whose query differs from the page's own only in its encoding (a link with a raw `|`) SHALL be rewritten in place: no new history entry, no list request, and the `#hash` stays. This SHALL hold for every page that uses `FilterStoreUrlSync`.
+
+#### Scenario: Back to an entry with the same query
+
+- **GIVEN** a visitor on `/members?roles=Founder%7CEngineer` with an entry for the same query behind
+- **WHEN** they remove "Engineer" and press Back before the new list arrives
+- **THEN** both roles are chosen, their list shows with no skeleton, and removing "Engineer" again writes the URL
+
+#### Scenario: A link with a raw separator
+
+- **GIVEN** a visitor who opens `/members?roles=Founder|Engineer` from another page
+- **WHEN** the list shows and they press Back once
+- **THEN** they are on the page they came from
+
 ### Requirement: Members page motion
 
 On the members page only transform and opacity SHALL animate, except the member card's hover ring (mouse only) and the filter controls' hover `border-color`, `background-color`, `color` and `filter`, all 150ms. New results and the next page of cards SHALL fade in over 150ms, all at once; the first cards of a list SHALL NOT. Search typing and keyboard actions SHALL not animate. Under reduced motion nothing SHALL animate, and the skeleton wait still applies (LAB-3650).

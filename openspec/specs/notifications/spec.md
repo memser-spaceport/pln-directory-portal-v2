@@ -1,0 +1,40 @@
+# notifications Specification
+
+> Seeded on 2026-12-30 (LAB-3834) for notifications that are marked as read without a click only; correct me.
+
+## Purpose
+
+A signed-in member gets notifications in the bell and on Recent Updates. Some of them are marked as read by themselves, when the member is where the notification leads.
+
+## Requirements
+
+### Requirement: Automatic marks go in one request
+
+When a signed-in member opens a page, the app SHALL mark as read every unread notification that links to that page. On Home it SHALL also mark unread product news (`NEW_FEATURE`). When a news story opens, it SHALL mark the comment notifications about that story. All these marks SHALL go through one sender (`markListAsRead`), which calls `POST /v1/push-notifications/read` with `{ uids }`.
+
+One page load SHALL send one request with each id once. The sender SHALL wait for the unread links and for the loaded rows. More than 200 ids SHALL go in parts of 200, one after another. A notification that the member clicks SHALL keep its own request (`PATCH /v1/push-notifications/<id>/read`).
+
+#### Scenario: Member with many unread notifications about Home
+
+- **GIVEN** a member with 45 unread notifications that link to Home
+- **WHEN** the member opens Home
+- **THEN** the app sends one request with 45 ids
+- **AND** the bell shows them as read
+
+### Requirement: What was not saved stays unread
+
+The rows SHALL show as read at once. The answer lists the ids that are read now. An id that it leaves out, or whose request failed, SHALL go back to unread. The app SHALL NOT send that id again until the next page load, or until the same notification arrives again. After a failed part, the app SHALL NOT send the parts that follow.
+
+#### Scenario: Refused request
+
+- **GIVEN** a member with unread notifications that link to Home
+- **WHEN** the member opens Home and the request fails
+- **THEN** the notifications are unread in the bell again
+- **AND** the app sends nothing more for them on this page load
+
+#### Scenario: API without the list route
+
+- **GIVEN** an API that answers 404 to `POST /v1/push-notifications/read`
+- **WHEN** a member with 45 unread notifications about Home opens Home
+- **THEN** the app marks 8 of them with single requests, under the limit of 10 a second
+- **AND** the other 37 stay unread until the next page load

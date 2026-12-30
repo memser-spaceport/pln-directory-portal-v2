@@ -183,6 +183,15 @@ export function UserInfoChecker({ uid }: { uid: string }) {
     // Handle name or profile image changes
     if (memberInfo.name !== parsedCookie.name || memberInfo.imageUrl !== parsedCookie.profileImageUrl) {
       syncUserInfo({ ...(parsedCookie as IUserInfo), name: memberInfo.name, profileImageUrl: memberInfo.imageUrl });
+      return;
+    }
+
+    // Nothing to write: the store holds what the API says, so mark it. Else a refresh after a renewed session, whose
+    // user info has no rbac, puts that poorer copy into the store, and nothing here repairs it (LAB-3833).
+    const { currentUser, isEnrichedByApi, actions } = useCurrentUserStore.getState();
+    if (!isEnrichedByApi && currentUser?.uid === memberInfo.uid) {
+      const { rbac, roles } = parsedCookie as IUserInfo;
+      actions.setCurrentUserFromApi({ ...currentUser, rbac, roles, leadingTeams, adminTeams });
     }
   }, [member, syncUserInfo, userInfoCookie]);
 

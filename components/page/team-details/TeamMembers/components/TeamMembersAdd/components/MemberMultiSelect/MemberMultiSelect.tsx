@@ -32,6 +32,8 @@ interface Props {
   onChange: (value: MemberOption[]) => void;
   /** LAB-3398 R15: false while the member list is pending or absent. It hides "Invite them.". */
   inviteReady?: boolean;
+  /** The member list is on its way: the empty list says so instead of "No members found". */
+  isLoading?: boolean;
 }
 
 const ITEM_HEIGHT = 48;
@@ -40,7 +42,15 @@ const MAX_VISIBLE_ITEMS = 6;
 const INVITE_HEIGHT = 72;
 
 export function MemberMultiSelect(props: Props) {
-  const { label, placeholder = 'Search and select members', options, value, onChange, inviteReady = true } = props;
+  const {
+    label,
+    placeholder = 'Search and select members',
+    options,
+    value,
+    onChange,
+    inviteReady = true,
+    isLoading = false,
+  } = props;
 
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -185,6 +195,8 @@ export function MemberMultiSelect(props: Props) {
               <div className={s.emptyList}>
                 {showsInvite ? (
                   <InviteThemCopy className={s.emptyInvite} testId="member-select-invite" />
+                ) : isLoading ? (
+                  <span role="status">Loading members…</span>
                 ) : (
                   'No members found'
                 )}

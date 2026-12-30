@@ -15,7 +15,8 @@ import { INVEST_IN_VC_FUNDS_OPTIONS } from '@/constants/createTeam';
 import { useGetFundingStageOptions } from '@/hooks/createTeam/useGetFundingStageOptions';
 import { isInvestor } from '@/utils/isInvestor';
 import { USE_ACCESS_CONTROL_V2 } from '@/utils/feature-flags';
-import { useInvestorAccess } from '@/services/access-control/hooks/useInvestorAccess';
+import { useCurrentUserStore } from '@/services/auth/store';
+import { isAdminUser } from '@/utils/user/isAdminUser';
 
 interface ITeamBasicInfo {
   errors: string[];
@@ -31,7 +32,8 @@ interface ITeamBasicInfo {
 
 function TeamBasicInfo(props: ITeamBasicInfo) {
   const { errors, setLongDesc, initialValues, longDescMaxLength, isInvestmentFund, setIsInvestmentFund } = props;
-  const { isInvestor: v2IsInvestor } = useInvestorAccess();
+  /* The forms around this one leave `plnFriend` out of the save by the same rule. */
+  const canSetPlnFriend = isAdminUser(useCurrentUserStore().currentUser);
 
   const isEdit = props.isEdit ?? false;
   const [savedImage, setSavedImage] = useState<string>(initialValues?.imageFile ?? '');
@@ -212,7 +214,7 @@ function TeamBasicInfo(props: ITeamBasicInfo) {
               Please upload a squared image in PNG or JPEG format with file size less than 4MB.
             </span>
           </p>
-          {!v2IsInvestor && (
+          {canSetPlnFriend && (
             <div className="teaminfo__form__plnFriend__toggle">
               <input
                 type="checkbox"

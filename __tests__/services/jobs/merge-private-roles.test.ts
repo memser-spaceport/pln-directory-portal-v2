@@ -69,17 +69,24 @@ describe('mergePrivateRoles', () => {
   });
 
   /* The board's list has no descriptions, and Edit fills its form from the row: an empty one would be saved. */
-  it('gives a live row the description of its submission, for the edit form', () => {
-    const board = group('team-1');
-    board.roles[0].descriptionOmitted = true;
-    const [merged] = mergePrivateRoles(
-      [board],
-      [item({ status: 'LIVE', jobOpeningUid: 'team-1-role', uid: 'sub-live', canEdit: true })],
-    );
+  /* The board's list has no descriptions, and Edit fills its form from the row. A role marked inactive stays in the
+     public list until that list is read again. */
+  it.each(['LIVE', 'INACTIVE', 'CLOSED'] as const)(
+    'gives a %s row in the public list the description of its submission, for the edit form',
+    (status) => {
+      const board = group('team-1');
+      board.roles[0].descriptionOmitted = true;
+      const [merged] = mergePrivateRoles(
+        [board],
+        [item({ status, jobOpeningUid: 'team-1-role', uid: 'sub-1', canEdit: true })],
+      );
 
-    expect(merged.roles[0].descriptionHtml).toBe('<p>Build it.</p>');
-    expect(merged.roles[0].descriptionOmitted).toBeUndefined();
-  });
+      expect(merged.roles).toHaveLength(1);
+      expect(merged.roles[0].listing?.status).toBe(status);
+      expect(merged.roles[0].descriptionHtml).toBe('<p>Build it.</p>');
+      expect(merged.roles[0].descriptionOmitted).toBeUndefined();
+    },
+  );
 
   it('hides a private row that misses the selected location', () => {
     const [merged] = mergePrivateRoles([group('team-1')], [item({ location: ['London'] })], ['Remote']);

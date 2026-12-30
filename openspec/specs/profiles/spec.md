@@ -8,7 +8,7 @@ What member, team and project profile pages give a search engine crawler and a s
 
 ### Requirement: Profile content is in the server HTML
 
-The first HTML response for a member, team or project profile SHALL contain the profile's public content, readable without running JavaScript. A loading state alone does not satisfy this.
+The first HTML response for a member, team or project profile SHALL contain the profile's public content, readable without running JavaScript. A loading state alone does not satisfy this. A member's bio and a team's about text SHALL be folded to their closed height in that HTML, with the whole text in it, so the sections below do not move up when the page loads (LAB-3835).
 
 #### Scenario: Member profile, fetched without JavaScript
 

@@ -732,7 +732,7 @@ A member row on the team page SHALL NOT show the job title when it is only the d
 
 ### Requirement: A refused team save says why
 
-When the API refuses a team save with 403 or 409, the app SHALL show the API's message. After a 403 on the team page it SHALL read the viewer's user info again, so controls that their role no longer opens go. After a 409 it SHALL also load the member list again. Add member and Manage Teams SHALL stay open with the person's unsaved choices, so the next save is against the current list. Edit member SHALL close when, in the list that loaded again, the member is no longer on the team or has a role that the viewer may not edit.
+When the API refuses a team save with 403 or 409, the app SHALL show the API's message. After a 403 on the team page it SHALL read the viewer's user info again, so controls that their role no longer opens go. After a 409, and after a 403 to a save of members on the team page, it SHALL also load the member list again. Add member and Manage Teams SHALL stay open with the person's unsaved choices, so the next save is against the current list. Edit member SHALL close when, in the list that loaded again, the member is no longer on the team or has a role that the viewer may not edit. It SHALL NOT open again by itself.
 
 #### Scenario: The edited member left in the meantime
 
@@ -744,6 +744,12 @@ When the API refuses a team save with 403 or 409, the app SHALL show the API's m
 
 - **GIVEN** a Team Admin of Acme edits an ordinary member while somebody else makes that member a Team Admin
 - **WHEN** they choose "Team Admin", save, and the API answers 409
+- **THEN** the API's message shows, the form closes and the member's row reads "Team Admin"
+
+#### Scenario: The removed member became a Team Admin in the meantime
+
+- **GIVEN** a Team Admin of Acme removes an ordinary member while somebody else makes that member a Team Admin
+- **WHEN** the API answers 403
 - **THEN** the API's message shows, the form closes and the member's row reads "Team Admin"
 
 #### Scenario: The members changed while Manage Teams was open

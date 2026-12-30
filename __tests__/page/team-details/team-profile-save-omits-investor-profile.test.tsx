@@ -190,4 +190,18 @@ describe('team profile save', () => {
     await save();
     expect(toast.error).toHaveBeenLastCalledWith(expect.stringContaining('Something went wrong'));
   });
+
+  it('reads the members again after a 403 to a save of members: the edited one may have a new role', async () => {
+    updateTeam.mockResolvedValueOnce({ isError: true, status: 403, message: 'Only a team lead can' });
+    const close = jest.fn();
+    const { result } = renderHook(() => useOnSubmit(team, close));
+    await act(async () => {
+      await result.current.onSubmit({ teamMemberRoles: [{ memberUid: 'mia', status: 'Delete' }] });
+    });
+
+    expect(toast.error).toHaveBeenLastCalledWith('Only a team lead can');
+    expect(revalidateTeamDetail).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(close).not.toHaveBeenCalled();
+  });
 });

@@ -58,8 +58,9 @@ export function useOnSubmit(team: ITeam, toggleIsEditMode: () => void) {
         if (status === 403) {
           queryClient.invalidateQueries({ queryKey: [MembersQueryKeys.GET_MEMBER, currentUser?.uid] });
         }
-        /* The list on the page is out of date: read it again and keep the form open. */
-        if (status === 409) {
+        /* The list on the page is out of date: read it again and keep the form open. A 403 on a save of members can be
+           that too: the edited member may have got a role that this viewer may not change. */
+        if (status === 409 || (status === 403 && 'teamMemberRoles' in data)) {
           await revalidateTeamDetail();
           startTransition(() => router.refresh());
         }

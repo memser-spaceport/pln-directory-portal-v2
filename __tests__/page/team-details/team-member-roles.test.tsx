@@ -156,7 +156,9 @@ describe('the edit form after the members loaded again (a 409 on save)', () => {
     const { rerender } = render(<TeamMembers isLoggedIn team={team} members={[LEAD_ROW, MEMBER_ROW]} />);
     await userEvent.click(screen.getByRole('button', { name: 'Edit mia' }));
     expect(screen.getByText('Edit Team Member')).toBeInTheDocument();
-    rerender(<TeamMembers isLoggedIn team={team} members={reloaded} />);
+    const show = (list: IMember[]) => rerender(<TeamMembers isLoggedIn team={team} members={list} />);
+    show(reloaded);
+    return show;
   };
 
   it.each([
@@ -171,6 +173,20 @@ describe('the edit form after the members loaded again (a 409 on save)', () => {
   ])('%s', async (_title, viewer, reloaded, open) => {
     await reload(viewer, reloaded);
     expect(!!screen.queryByText('Edit Team Member')).toBe(open);
+  });
+
+  it('does not open again by itself when the viewer then loses the role', async () => {
+    await reload({ adminTeams: ['t1'] }, [LEAD_ROW, MIA_ADMIN]);
+    act(() => signedInAs({ adminTeams: [] }));
+    expect(screen.queryByText('Edit Team Member')).not.toBeInTheDocument();
+  });
+
+  it('does not open again by itself when the member is back on the team', async () => {
+    const show = await reload({ leadingTeams: ['t1'] }, [LEAD_ROW]);
+    show([LEAD_ROW, MEMBER_ROW]);
+    expect(screen.queryByText('Edit Team Member')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Edit mia' }));
+    expect(screen.getByText('Edit Team Member')).toBeInTheDocument();
   });
 
   it('stays, locked, when the viewer lost the role', async () => {

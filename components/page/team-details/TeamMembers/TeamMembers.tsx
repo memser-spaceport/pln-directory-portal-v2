@@ -42,6 +42,9 @@ export function TeamMembers(props: Props) {
           member.teams?.find((t) => t.id === team?.id),
         )),
   );
+  /* Closed by the list: forget the member, or the form opens again by itself when the condition above changes back. */
+  const isGone = !!editingMemberId && !editingMember;
+  if (isGone) setEditingMemberId(null);
 
   // Prefetch all members so the multiselect is instant when entering edit mode, only for a viewer who gets Add New
   useAllMembers({ enabled: canManageMembers });

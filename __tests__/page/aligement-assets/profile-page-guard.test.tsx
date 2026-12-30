@@ -20,13 +20,13 @@ import ProfilePage from '@/app/alignment-asset/profile/page';
 
 // Pins the wiring, not the guard's internals: without this, deleting the guard
 // from page.tsx would leave every other test in this suite passing.
-describe('Profile page — the plaa.access guard is actually mounted', () => {
+describe('Profile page — the PLAA access guard is actually mounted', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockUseCurrentUserStore.mockReturnValue({ currentUser: { uid: 'member-1' }, isHydrated: true });
   });
 
-  test('a logged-in member without plaa.access does not reach the profile body', () => {
+  test('a logged-in member without PLAA access does not reach the profile body', () => {
     mockUsePlaaAccess.mockReturnValue({ canView: false, isLoading: false, isError: false });
 
     render(<ProfilePage />);

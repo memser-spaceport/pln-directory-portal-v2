@@ -31,13 +31,13 @@ function wrapper({ children }: { children: ReactNode }) {
 describe('usePlaaAccess', () => {
   afterEach(() => jest.clearAllMocks());
 
-  it('grants access to a member holding plaa.access', async () => {
-    mockFetchMyAccess.mockResolvedValue(access('member-1', [PERMISSIONS.PLAA.PERM_ACCESS]));
+  it('denies a member holding only the retired plaa.access', async () => {
+    mockFetchMyAccess.mockResolvedValue(access('member-1', ['plaa.access']));
 
     const { result } = renderHook(() => usePlaaAccess(), { wrapper });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current).toEqual({ canView: true, canBrowse: true, isLoading: false, isError: false });
+    expect(result.current).toEqual({ canView: false, canBrowse: false, isLoading: false, isError: false });
   });
 
   it('treats plaa.member as full PLAA membership', async () => {
@@ -58,7 +58,7 @@ describe('usePlaaAccess', () => {
     expect(result.current).toEqual({ canView: false, canBrowse: true, isLoading: false, isError: false });
   });
 
-  it('denies a member whose real access record lacks plaa.access', async () => {
+  it('denies a member whose real access record has no PLAA permission', async () => {
     mockFetchMyAccess.mockResolvedValue(access('member-1', ['other.permission']));
 
     const { result } = renderHook(() => usePlaaAccess(), { wrapper });

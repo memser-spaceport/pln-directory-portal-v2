@@ -270,7 +270,6 @@ export function YourCalendarsCard({
                   size="xs"
                   icon={calendarsNotify(notifications) ? 'bell' : 'plus'}
                   secondary
-                  tone="secondary"
                   className={s.subscribe}
                 />
               </li>
@@ -280,7 +279,7 @@ export function YourCalendarsCard({
       )}
       <Link
         href={EVENT_CALENDARS_PATH}
-        className={clsx(buttonClassName({ size: 's' }), s.browse)}
+        className={clsx(buttonClassName({ size: 's', style: 'border', variant: 'neutral' }), s.browse)}
         onClick={() => analytics.onCalendarsCardClicked({ action: 'browse' })}
       >
         Browse calendars

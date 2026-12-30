@@ -20,7 +20,6 @@ export function FollowButton({
   size = 's',
   icon,
   secondary = false,
-  tone = 'primary',
   disabled = false,
   className,
 }: {
@@ -33,8 +32,6 @@ export function FollowButton({
   icon?: 'bell' | 'plus';
   /** Outlined instead of filled when not following (the Calendars page's lists). */
   secondary?: boolean;
-  /** `secondary`: grey, where another button is the main one (All Events' card, with "Browse calendars"). */
-  tone?: 'primary' | 'secondary';
   disabled?: boolean;
   className?: string;
 }) {
@@ -42,7 +39,7 @@ export function FollowButton({
     <Button
       size={size}
       style={secondary || following ? 'border' : 'fill'}
-      variant={following ? 'neutral' : tone}
+      variant={following ? 'neutral' : 'primary'}
       className={clsx(s.btn, className)}
       onClick={onClick}
       disabled={disabled}

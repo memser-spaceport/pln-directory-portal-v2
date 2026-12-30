@@ -12,7 +12,7 @@ A signed-in member gets notifications in the bell and on Recent Updates. Some of
 
 When a signed-in member opens a page, the app SHALL mark as read every unread notification that links to that page. On Home it SHALL also mark unread product news (`NEW_FEATURE`). When a news story opens, it SHALL mark the comment notifications about that story. All these marks SHALL go through one sender (`markListAsRead`), which calls `POST /v1/push-notifications/read` with `{ uids }`.
 
-One page load SHALL send one request with each id once. The sender SHALL wait for the unread links and for the loaded rows. More than 200 ids SHALL go in parts of 200, one after another. A notification that the member clicks SHALL keep its own request (`PATCH /v1/push-notifications/<id>/read`).
+One page load SHALL send one request with each id once. The sender SHALL wait for the unread links and for the loaded rows. More than 200 ids SHALL go in parts of 200, one after another. A notification that arrives while its page is open SHALL be marked at once; for an IRL gathering the query of the link counts as part of the page. A notification that the member clicks SHALL keep its own request (`PATCH /v1/push-notifications/<id>/read`).
 
 #### Scenario: Member with many unread notifications about Home
 
@@ -23,7 +23,7 @@ One page load SHALL send one request with each id once. The sender SHALL wait fo
 
 ### Requirement: What was not saved stays unread
 
-The rows SHALL show as read at once. The answer lists the ids that are read now. An id that it leaves out, or whose request failed, SHALL go back to unread. The app SHALL NOT send that id again until the next page load, or until the same notification arrives again. After a failed part, the app SHALL NOT send the parts that follow.
+The rows SHALL show as read at once. The answer lists the ids that are read now. An id that it leaves out, or whose request failed, SHALL go back to unread. The app SHALL NOT send that id again until the next page load, or until the same notification arrives again. After a failed part, the app SHALL NOT send the parts that follow. When the member marks all as read, here or in another tab, a save that fails afterwards SHALL NOT bring those rows back as unread.
 
 #### Scenario: Refused request
 

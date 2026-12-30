@@ -65,7 +65,7 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
 
   const pathToCompareNotyLink = useGetPathToCompareNotificationLink();
 
-  const { markListAsRead, allowAgain } = useMarkListAsRead({
+  const { markListAsRead, allowAgain, confirmAllRead } = useMarkListAsRead({
     authToken,
     notificationsRef,
     unreadLinksMapRef,
@@ -179,6 +179,8 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
 
       if (uid && link) {
         addUnreadLinkEntry({ uid, link }, unreadLinksMapRef.current);
+        // The map keeps the query of IRL links, which the check above does not, so this page can still be theirs.
+        if (unreadLinksMapRef.current.get(pathToCompareNotyLink)?.has(uid)) markListAsRead([uid]);
       }
     },
     [authToken, pathToCompareNotyLink, markListAsRead, allowAgain],
@@ -200,13 +202,14 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
     (payload: NotificationCountPayload) => {
       setUnreadCount(payload.unreadCount);
       if (payload.unreadCount === 0) {
+        confirmAllRead([]);
         setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
         // A mark-all in another tab reaches this tab as count:0 — its
         // /recent-updates rows live in the query cache, not in this state.
         patchInfiniteNotificationsAllRead(queryClient);
       }
     },
-    [queryClient],
+    [queryClient, confirmAllRead],
   );
 
   const {
@@ -316,6 +319,7 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
       // still PATCH the notifications that are in fact unread.
       wsMarkAllAsRead();
       unreadLinksMapRef.current.clear();
+      confirmAllRead([...previousReadById.keys()]);
     } catch (err) {
       console.error('Failed to mark all notifications as read:', err);
 
@@ -337,7 +341,7 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
     } finally {
       markAllInFlightRef.current = false;
     }
-  }, [unreadCount, authToken, wsMarkAllAsRead, queryClient]);
+  }, [unreadCount, authToken, wsMarkAllAsRead, queryClient, confirmAllRead]);
 
   const value = useMemo(
     () => ({

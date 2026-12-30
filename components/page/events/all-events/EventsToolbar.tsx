@@ -13,9 +13,9 @@ export const EVENTS_TOOLBAR_ATTR = 'data-events-toolbar';
 
 /**
  * The When tabs in every view (LAB-3418; in Calendar too since LAB-3460, where their tab follows the month or week on
- * show) and Past's year beside them; from 1024px the view switch and "Submit an event" (LAB-3576). "More filters" is in
+ * show) and Past's year beside them; from 1024px the view switch and Submissions (LAB-3823). "More filters" is in
  * the filter row under it and Share by the page's title (LAB-3750). The page keeps it in view with the filter row, or
- * the pill rows; under 1024px the Filters bar (MobileFilterWrapper) carries Filters, the view and Submit instead.
+ * the pill rows; under 1024px the Filters bar (MobileFilterWrapper) carries Filters, the view and Submissions instead.
  * The view switch only shows when more than one view is available.
  */
 export function EventsToolbar({
@@ -28,7 +28,6 @@ export function EventsToolbar({
   views,
   view,
   onViewChange,
-  share,
   submit,
 }: {
   ref?: Ref<HTMLDivElement>;
@@ -43,9 +42,7 @@ export function EventsToolbar({
   views: AllEventsView[];
   view: AllEventsView;
   onViewChange: (view: AllEventsView) => void;
-  /** The Share menu, below 1024px only: from there it is by the title (LAB-3750). */
-  share?: ReactNode;
-  /** "Submit an event", last, for a signed-in member. */
+  /** Submissions, or "Submit an event", last, for a signed-in member. */
   submit?: ReactNode;
 }) {
   return (
@@ -78,7 +75,6 @@ export function EventsToolbar({
             />
           )}
         </div>
-        {share && <div className={s.toolbarShare}>{share}</div>}
         {submit}
       </div>
     </div>

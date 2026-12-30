@@ -10,8 +10,11 @@ export type CalendarSource = 'card' | 'header' | 'chips' | 'calendars-page';
 /** How many values each list of a calendar holds: counts only, never the names. */
 export type CalendarFilterCounts = { focus_count: number; city_count: number; host_count: number; topic_count: number };
 
-/** Where a Follow / Following press was: All Events' headers, the Calendars page or a calendar's own page (LAB-3667). */
-export type CalendarFollowSource = 'all-events' | 'calendars-page' | 'calendar-page';
+/**
+ * Where a Follow / Following press was: All Events' "Your calendars" card, the Calendars page or a calendar's own page
+ * (LAB-3667). `all-events`, the two filter headers, is no longer sent (LAB-3808).
+ */
+export type CalendarFollowSource = 'card' | 'calendars-page' | 'calendar-page';
 
 /** `is_owner` only on the member's own calendar, where a press turns its notices on or off (LAB-3751). */
 type CalendarFollowPress = { type: CalendarFollowType; source: CalendarFollowSource; is_owner?: true };
@@ -19,8 +22,8 @@ type CalendarFollowPress = { type: CalendarFollowType; source: CalendarFollowSou
 /** A calendar's own page: a focus area's, or a member's custom calendar. */
 export type CalendarPageType = 'focus' | 'custom';
 
-/** A row or link of the "Your calendars" card. */
-export type CalendarsCardAction = 'browse' | 'create' | 'calendar' | 'focus-area' | 'city';
+/** A row or link of the "Your calendars" card; `suggested-focus-area` opens an area the member has not subscribed to. */
+export type CalendarsCardAction = 'browse' | 'create' | 'calendar' | 'focus-area' | 'city' | 'suggested-focus-area';
 
 /**
  * Calendars on the events pages (LAB-3663). These events carry the viewer's uid, counts and enums: never a calendar's

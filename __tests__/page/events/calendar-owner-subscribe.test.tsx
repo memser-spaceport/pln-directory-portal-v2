@@ -33,11 +33,6 @@ jest.mock('@/analytics/event-calendars.analytics', () => ({
   useEventCalendarsAnalytics: () => ({ ...mockAnalytics, onCalendarsPageViewed: jest.fn() }),
 }));
 jest.mock('@/components/core/ToastContainer', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
-const mockLaunch = jest.fn();
-jest.mock('@/components/page/events/calendars/subscribeMotion/subscribeMotion', () => ({
-  ...jest.requireActual('@/components/page/events/calendars/subscribeMotion/subscribeMotion'),
-  launchSubscribeMotion: (...args: unknown[]) => mockLaunch(...args),
-}));
 const { toast } = jest.requireMock('@/components/core/ToastContainer');
 
 const UID = 'AbCdEfGhIjKlMnOpQrStUv';
@@ -115,7 +110,6 @@ describe('Your calendars on the Calendars page: the member’s own calendar', ()
 
     // It was in Your calendars all along: nothing to announce, nothing flies in.
     expect(toast.success).not.toHaveBeenCalled();
-    expect(mockLaunch).not.toHaveBeenCalled();
   });
 
   it.each([

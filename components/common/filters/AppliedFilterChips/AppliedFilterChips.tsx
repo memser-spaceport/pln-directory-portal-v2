@@ -1,7 +1,7 @@
 'use client';
 
 import { clsx } from 'clsx';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 import { CloseIcon } from '@/components/icons';
 
@@ -22,11 +22,15 @@ interface Props {
   clearAllFrom?: number;
   /** Keeps the chips on one line: long labels shorten, and the chips that do not fit fold into "+N". */
   isFolding?: boolean;
+  /** Keeps every chip whole, on one line that scrolls sideways. Not with `isFolding`. */
+  isScrolling?: boolean;
   /** Folding, on one line with the count: "Clear all" shows only where it fits, and "+N filters" can stand alone. */
   isTight?: boolean;
   /** Folding: every chip shows, on as many lines as it takes. */
   isExpanded?: boolean;
   onExpandedChange?: (isExpanded: boolean) => void;
+  /** A page's own control after "Clear all". */
+  extra?: ReactNode;
   /** Takes the focus when the viewer has removed the last chip, or cleared them all. */
   onEmptied?: () => void;
 }
@@ -38,9 +42,11 @@ export function AppliedFilterChips(props: Props) {
     onClearAll,
     clearAllFrom = 2,
     isFolding = false,
+    isScrolling = false,
     isTight = false,
     isExpanded = false,
     onExpandedChange,
+    extra,
     onEmptied,
   } = props;
 
@@ -111,6 +117,7 @@ export function AppliedFilterChips(props: Props) {
       className={clsx(
         s.chips,
         isFolding && s.folding,
+        isScrolling && s.scrolling,
         isFolding && isExpanded && s.expanded,
         !isMeasured && s.unmeasured,
       )}
@@ -147,6 +154,7 @@ export function AppliedFilterChips(props: Props) {
           Clear all
         </button>
       )}
+      {extra}
     </div>
   );
 

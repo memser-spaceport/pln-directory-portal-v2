@@ -1,6 +1,6 @@
 /**
  * Submitting and managing events in LabOS: the submit form (`/events/submit`), the edit page (`/events/edit/<uid>`),
- * My Submissions (`/events/mine`), the drawer's "Edit" and the header's "My Submissions". Off, "Submit an event"
+ * My Submissions (`/events/mine`), the drawer's "Edit" and All Events' Submissions menu. Off, "Submit an event"
  * opens the old submission portal and the three routes answer not found. Build-time (Turbopack inlines it), so tests
  * mock this module, not process.env. It is turned on where the backend's `EVENTS_LOCAL_SUBMIT_ENABLED` is on.
  */

@@ -7,7 +7,6 @@ import { Button } from '@/components/common/Button';
 import { Tooltip } from '@/components/core/tooltip/tooltip';
 import { ArrowBackIcon, CheckIcon } from '@/components/icons';
 import { EventCover } from '@/components/page/events/EventCover/EventCover';
-import { CalendarFollowButton } from '@/components/page/events/calendars/FollowButton/CalendarFollowButton';
 import { useSaveAsCalendar } from '@/components/page/events/calendars/useSaveAsCalendar';
 import { pastSpanLabel, spanLabel } from '@/services/events/all-events.filters';
 import type { AllEventsItem } from '@/services/events/all-events.types';
@@ -59,8 +58,8 @@ function MoreNames({ names }: { names: string[] }) {
 
 /**
  * The picked view on All Events (LAB-3663), when it isn't one city alone (that keeps its city header): the prototype's
- * ViewHeader (events-page-redesign, 2026-12-14). One focus area is already a calendar, so it is followed, with its cover,
- * what it covers and a link to its page; a combination gets a name first: "Save as calendar", or "Saved as <name>" when
+ * ViewHeader (events-page-redesign, 2026-12-14). One focus area shows its cover, what it
+ * covers and a link to its page, where one subscribes (LAB-3808: no Subscribe here); a combination can be kept: "Save as calendar", or "Saved as <name>" when
  * one of the member's calendars is exactly it.
  */
 export function ViewHeader({
@@ -113,13 +112,7 @@ export function ViewHeader({
               {view.city.length > 0 && <span>{view.focus.length ? cityPhrase(view.city[0]) : view.city[0]}</span>}
               {view.city.length > 1 && <MoreNames names={view.city.slice(1)} />}
             </h2>
-            {single ? (
-              <CalendarFollowButton
-                target={area ? { type: 'FOCUS_AREA', value: area } : { type: 'CITY', value: view.city[0] }}
-                name={label}
-                signedIn={signedIn}
-              />
-            ) : saved ? (
+            {single ? null : saved ? (
               <Link href={customCalendarHref(saved.uid)} className={s.savedAs}>
                 <CheckIcon width={14} height={14} aria-hidden />
                 Saved as {saved.name}

@@ -26,6 +26,7 @@ export function NearYouCard({
   onSeeAll,
   onLocation,
   profileHref,
+  inTile = false,
 }: {
   /** The member's profile city as the events name it; null when the profile has no location. */
   city: string | null;
@@ -36,18 +37,63 @@ export function NearYouCard({
   onLocation: (from: LocationDialogFrom) => void;
   /** The member's profile, where "Add location" leads. */
   profileHref: string;
+  /** Below 1200px: the content of the Near you tile (LAB-3823), with "Change" at its foot. */
+  inTile?: boolean;
 }) {
-  // The card renders twice (side column, and above the list below 1200px): ids must differ.
+  // The card renders twice (side column, and in a tile above the list below 1200px): ids must differ.
   const titleId = useId();
   if (!city) {
-    return (
-      <section className={s.card} aria-label="Events near you" data-side-card>
-        <h2 className={s.title}>See events near you</h2>
+    const ask = (
+      <>
         <p className={s.empty}>Add your location to your profile and we&apos;ll show what&apos;s coming up nearby.</p>
         <Link href={profileHref} className={s.link}>
           Add location
         </Link>
+      </>
+    );
+    if (inTile) return ask;
+    return (
+      <section className={s.card} aria-label="Events near you" data-side-card>
+        <h2 className={s.title}>See events near you</h2>
+        {ask}
       </section>
+    );
+  }
+  const change = events.length > 0 && (
+    <button type="button" className={s.change} onClick={() => onLocation('change')} aria-label="Change your location">
+      Change
+    </button>
+  );
+  const list = events.length ? (
+    <ul className={s.rows}>
+      {events.map((item) => (
+        <li key={item.uid}>
+          <SideEventRow item={item} onOpen={() => onOpen(item.uid)} onPrepare={() => onPrepare(item.uid)} />
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p className={s.empty}>Nothing coming up in {city} yet.</p>
+  );
+  const link =
+    events.length > 0 ? (
+      <button type="button" className={s.link} onClick={() => onSeeAll(city)}>
+        All {city} events
+      </button>
+    ) : (
+      <button type="button" className={s.link} onClick={() => onLocation('no-events')}>
+        Change location
+      </button>
+    );
+  if (inTile) {
+    return (
+      <>
+        {list}
+        <div className={s.head}>
+          {link}
+          {change}
+        </div>
+      </>
     );
   }
   return (
@@ -57,37 +103,10 @@ export function NearYouCard({
           <PinGlyph />
           Near you in {city}
         </h2>
-        {events.length > 0 && (
-          <button
-            type="button"
-            className={s.change}
-            onClick={() => onLocation('change')}
-            aria-label="Change your location"
-          >
-            Change
-          </button>
-        )}
+        {change}
       </div>
-      {events.length ? (
-        <ul className={s.rows}>
-          {events.map((item) => (
-            <li key={item.uid}>
-              <SideEventRow item={item} onOpen={() => onOpen(item.uid)} onPrepare={() => onPrepare(item.uid)} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className={s.empty}>Nothing coming up in {city} yet.</p>
-      )}
-      {events.length > 0 ? (
-        <button type="button" className={s.link} onClick={() => onSeeAll(city)}>
-          All {city} events
-        </button>
-      ) : (
-        <button type="button" className={s.link} onClick={() => onLocation('no-events')}>
-          Change location
-        </button>
-      )}
+      {list}
+      {link}
     </section>
   );
 }

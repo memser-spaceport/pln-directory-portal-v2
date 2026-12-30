@@ -45,21 +45,6 @@
   white-space: nowrap;
 }
 
-.toggleRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.toggleLabel {
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
-  letter-spacing: -0.2px;
-  color: #455468;
-}
-
 .divider {
   height: 1px;
   background: rgba(14, 15, 17, 0.06);

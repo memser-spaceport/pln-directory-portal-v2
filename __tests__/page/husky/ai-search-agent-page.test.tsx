@@ -215,6 +215,12 @@ describe('LAB-3457: AI agent chat on the agent', () => {
       expect(screen.queryByText('Make a request')).not.toBeInTheDocument();
     });
 
+    it('a Team Admin gets the team request too (LAB-3816)', () => {
+      signIn({ leadingTeams: [], adminTeams: ['team-1'], mainTeamName: 'Lattice Compute' });
+      wrap(<AgentChat />);
+      expect(screen.getByRole('button', { name: 'Update Lattice Compute’s profile from its website' })).toBeVisible();
+    });
+
     it('a member who can request intros, and leads a team, gets intro, team and profile requests', () => {
       canRequestIntro.mockReturnValue(true);
       signIn({ leadingTeams: ['team-1'], mainTeamName: 'Lattice Compute' });

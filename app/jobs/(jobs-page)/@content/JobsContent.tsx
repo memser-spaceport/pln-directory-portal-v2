@@ -58,6 +58,7 @@ import { SHOW_TEAM_NEWS_COUNT_CHIP } from '@/services/team-news/constants';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import s from './JobsContent.module.scss';
 import { useLoginRedirect } from '@/components/core/login/utils';
+import { teamRoleOpens } from '@/utils/team/teamRights';
 
 // Flip to true to simulate a logged-in user with a saved alert during local dev
 const DEV_MOCK_ALERT = false;
@@ -120,7 +121,7 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
   const readablePrivateRows = useMemo(
     () =>
       unionSubmissions(submissionQuery.data ?? [], reviewQuery.data ?? []).filter(
-        (item) => canReviewTeam(item.teamUid) || (viewer?.leadingTeams ?? []).includes(item.teamUid),
+        (item) => canReviewTeam(item.teamUid) || teamRoleOpens(viewer, item.teamUid, 'manageJobs'),
       ),
     [submissionQuery.data, reviewQuery.data, canReviewTeam, viewer],
   );

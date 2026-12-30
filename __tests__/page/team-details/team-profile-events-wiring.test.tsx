@@ -51,6 +51,7 @@ jest.mock('@/services/follow/follow.service', () => ({ getTeamFollowers: jest.fn
 jest.mock('@/app/actions/jobs.actions', () => ({ getJobsList: jest.fn().mockResolvedValue({ isError: true }) }));
 
 import TeamPage from '@/app/teams/[id]/page';
+import { getMembers } from '@/services/members.service';
 import TeamIrlContributions from '@/components/page/team-details/team-irl-contributions';
 import { TeamProfileEvents } from '@/components/page/team-details/TeamEventsSection';
 import { TEAM_PAST } from '@/components/page/team-details/TeamEventsSection/TeamEventsSection.fixtures';
@@ -139,4 +140,12 @@ describe('team page view recorder wiring (LAB-3507)', () => {
     expect(recorders).toHaveLength(1);
     expect(recorders[0].props).toEqual({ teamUid: 'team-1' });
   });
+});
+
+/** LAB-3816: without the field in the query, the Team Admin role disappears from the team page. */
+it('the team page asks for the Team Admin mark of its members', async () => {
+  await renderPage();
+
+  const queries = jest.mocked(getMembers).mock.calls.map(([query]) => query as { select?: string });
+  expect(queries.some((query) => query.select?.split(',').includes('teamMemberRoles.teamAdmin'))).toBe(true);
 });

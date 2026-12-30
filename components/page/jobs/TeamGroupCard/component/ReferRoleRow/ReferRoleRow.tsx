@@ -37,6 +37,7 @@ import { LISTING_STATUS_LABEL, isDirectoryAdmin, type JobSubmissionItem } from '
 import type { JobSubmissionViewStatus } from '@/types/jobs.types';
 import { useSubmitRoleStore } from '@/services/jobs/job-submission-store';
 import { useJobSubmissionActions } from '@/services/jobs/hooks/useJobSubmissions';
+import { teamRoleOpens } from '@/utils/team/teamRights';
 
 /**
  * In-app Apply, switched on by prop PRESENCE — the row imports no feature flag.
@@ -163,7 +164,7 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
   const openEdit = useSubmitRoleStore((state) => state.actions.openEdit);
   const listing = role.listing;
   const canManageRole =
-    (isDirectoryAdmin(currentUser) || (currentUser?.leadingTeams ?? []).includes(teamId)) &&
+    (isDirectoryAdmin(currentUser) || teamRoleOpens(currentUser, teamId, 'manageJobs')) &&
     role.managedBy !== 'INTEGRATION';
   const submissionItem: JobSubmissionItem | null = listing
     ? {

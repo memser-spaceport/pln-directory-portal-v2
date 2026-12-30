@@ -124,6 +124,7 @@ beforeEach(() => {
 describe('the team Events header', () => {
   it.each([
     ['a lead of the team', LEAD],
+    ['a Team Admin of the team (LAB-3816)', { ...MEMBER, adminTeams: [TEAM_UID] }],
     ['an admin', ADMIN],
   ])('%s gets Submit event then Add event; Submit event opens the event form', (_, user) => {
     renderAs(user);

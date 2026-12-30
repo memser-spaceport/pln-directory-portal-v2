@@ -274,18 +274,40 @@ describe('a member without edit rights', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/^not requested$/);
   });
 
-  it('has their user info read again once the role is there', async () => {
-    api['GET /mine'] = { body: { ...MAY_ASK, canRequest: false, reason: 'ALREADY_EDITS' } };
+  it('has their user info read again once for each answer that the role is there', async () => {
+    const mineKey = ['GET_TEAM_ADMIN_REQUESTS', 't1', 'mia', 'mine'];
+    const alreadyEdits = () => ({ ...MAY_ASK, canRequest: false, reason: 'ALREADY_EDITS' });
+    const answeredAt = Date.now() + 1000;
+    api['GET /mine'] = { body: alreadyEdits() };
     const invalidate = jest.spyOn(client, 'invalidateQueries');
     const { rerender } = render(<Page />);
     await settle();
-    /* The info did not follow yet, and the page gets a new answer: it must not ask again and again. */
-    act(() => client.setQueryData(['GET_TEAM_ADMIN_REQUESTS', 't1', 'mia', 'mine'], MAY_ASK));
-    await settle();
-    act(() => client.setQueryData(['GET_TEAM_ADMIN_REQUESTS', 't1', 'mia', 'mine'], api['GET /mine'].body));
+    /* The info did not follow yet: the same answer must not make the page ask again and again. */
     rerender(<Page />);
     await settle();
     expect(invalidate.mock.calls).toEqual([[{ queryKey: [MembersQueryKeys.GET_MEMBER, 'mia'] }]]);
+
+    /* The same words in a later answer, as after a role that was taken away and given again (LAB-3833). */
+    act(() => void client.setQueryData(mineKey, alreadyEdits(), { updatedAt: answeredAt }));
+    await settle();
+    expect(invalidate).toHaveBeenCalledTimes(2);
+
+    act(() => void client.setQueryData(mineKey, MAY_ASK, { updatedAt: answeredAt + 1 }));
+    await settle();
+    expect(invalidate).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not read it again for the old answer when the role was taken away', async () => {
+    api['GET /mine'] = { body: { ...MAY_ASK, canRequest: false, reason: 'ALREADY_EDITS' } };
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    render(<Page />);
+    await settle();
+    act(() => signIn('mia', { adminTeams: ['t1'] }));
+    await settle();
+    api['GET /mine'] = { body: MAY_ASK };
+    act(() => signIn('mia'));
+    await settle();
+    expect(invalidate).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the edit controls while the page does not know the new role, and a press reads it again (LAB-3833)', async () => {

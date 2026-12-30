@@ -703,7 +703,7 @@ The controls SHALL show only after `GET /v1/teams/{uid}/admin-requests/mine` ans
 
 The dialog SHALL say who can edit, and name the leads as the reviewers, or say that a directory admin reviews when the team has no lead. A reviewer without a name SHALL be left out. It SHALL NOT name Team Admins. When it closes, the focus SHALL go back to the pressed control.
 
-After sending, the dialog SHALL close, a toast SHALL say who reviews, and the header SHALL show "Edit access requested". When the API says that the member is a Team Admin and the page does not know it yet, the app SHALL read the member's user info again, with no sign-out. Until that info is there the edit controls SHALL stay (LAB-3833), and a press SHALL read it again and say "You can already edit {team}. Reload the page to start."
+After sending, the dialog SHALL close, a toast SHALL say who reviews, and the header SHALL show "Edit access requested". When the API says that the member is a Team Admin and the page does not know it yet, the app SHALL read the member's user info again, once for each such answer, with no sign-out. Until that info is there the edit controls SHALL stay (LAB-3833), and a press SHALL read it again and say "You can already edit {team}. Reload the page to start."
 
 #### Scenario: Role given while the page is open
 

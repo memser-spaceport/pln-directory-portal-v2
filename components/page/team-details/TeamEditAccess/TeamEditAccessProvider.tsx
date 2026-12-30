@@ -63,7 +63,7 @@ export function TeamEditAccessProvider({ teamUid, teamName, members, children }:
     APPROVED_STATUSES.includes(currentUser?.rbac?.status) &&
     !hasTeamRight(currentUser, teamUid, 'editTeam');
 
-  const { data, refetch } = useMyTeamAdminRequest(teamUid, viewerUid, isOrdinaryMember);
+  const { data, dataUpdatedAt, refetch } = useMyTeamAdminRequest(teamUid, viewerUid, isOrdinaryMember);
   const send = useSendTeamAdminRequest(teamUid, viewerUid);
   const mine = isOrdinaryMember ? data : null;
   const reason = mine?.reason;
@@ -72,13 +72,15 @@ export function TeamEditAccessProvider({ teamUid, teamName, members, children }:
   const isRoleNew = reason === 'ALREADY_EDITS';
 
   /* An approval reaches the page through the user info. It is read again on a full load and on focus, but not on a
-     move inside the app, so read it here once the API says that the role is there. Once: it must not loop. */
+     move inside the app, so read it here when the API says that the role is there. Once per answer: it must not loop,
+     and a role that was taken away can be given again. */
   const rightsReadFor = useRef<string | null>(null);
   useEffect(() => {
-    if (!isRoleNew || !viewerUid || rightsReadFor.current === teamUid) return;
-    rightsReadFor.current = teamUid;
+    const answer = `${teamUid}:${dataUpdatedAt}`;
+    if (!isRoleNew || !viewerUid || rightsReadFor.current === answer) return;
+    rightsReadFor.current = answer;
     queryClient.invalidateQueries({ queryKey: [MembersQueryKeys.GET_MEMBER, viewerUid] });
-  }, [isRoleNew, viewerUid, teamUid, queryClient]);
+  }, [isRoleNew, viewerUid, teamUid, dataUpdatedAt, queryClient]);
 
   /* A click into a window that was visible all the time sends no `visibilitychange`, the only event the query client
      listens to. A read that already runs for the same return is not started twice. */

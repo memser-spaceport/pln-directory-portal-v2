@@ -2069,7 +2069,7 @@ From 1024px the block SHALL be the toolbar, then the filter row (LAB-3750). Belo
 
 ### Requirement: Applied filters stay in view below 1024px
 
-Below 1024px, with any filter applied, the sticky head SHALL end with one row (LAB-3823): the number of events that match on the tab on show ("10 events", "1 event"), then every applied filter as a removable chip, Focus area and City too, then "Clear all" from the first filter, then "Save as calendar" when it applies (see "Save as calendar beside the chips"). It SHALL stay in view with the Filters bar when the pills slide away. The chips SHALL keep one line that scrolls sideways, to the screen's edge below 640px, while the count stays in place. While past events load there SHALL be no count, not "0 events". With no filter there SHALL be no row. After a chip is removed the focus SHALL move to the next one, and after the last one, or "Clear all", to "Filters". The row SHALL NOT show from 1024px, where the chips under the head stay as they are, nor in the embed.
+Below 1024px, with any filter applied, the sticky head SHALL end with one row (LAB-3823): the number of events that match on the tab on show ("10 events", "1 event"; in Schedule the tab follows the calendar), then every applied filter as a removable chip, Focus area and City too, then "Clear all" from the first filter, then "Save as calendar" when it applies (see "Save as calendar beside the chips"). It SHALL stay in view with the Filters bar when the pills slide away. The chips SHALL keep one line that scrolls sideways, to the screen's edge below 640px, while the count stays in place. While past events load there SHALL be no count, not "0 events". With no filter there SHALL be no row. After a chip is removed the focus SHALL move to the next one, and after the last one, or "Clear all", to the list, where a second Enter presses nothing. The row SHALL NOT show from 1024px, where the chips under the head stay as they are, nor in the embed.
 
 #### Scenario: Scrolling down a filtered list on a phone
 
@@ -2080,7 +2080,13 @@ Below 1024px, with any filter applied, the sticky head SHALL end with one row (L
 #### Scenario: Removing the last filter
 
 - **WHEN** the visitor removes the only chip with the keyboard
-- **THEN** the row goes and "Filters" has the focus
+- **THEN** the row goes and the list has the focus, so a second Enter opens nothing
+
+#### Scenario: Past in Schedule on a phone
+
+- **GIVEN** `/events/all?view=schedule&mode=Online` on a 390px screen
+- **WHEN** the visitor presses Past, or moves the calendar to a past month
+- **THEN** the row counts the past events that match, as the Past tab does
 
 ### Requirement: The location pills
 

@@ -314,6 +314,39 @@ describe('the Week | Month switch', () => {
   });
 });
 
+describe('the count beside the applied filters below 1024px follows the tab (LAB-3823)', () => {
+  const count = () => document.querySelector('.stickyChips')?.firstElementChild?.textContent;
+  const ONLINE = `${MONTH}&mode=Online`;
+  const live = {
+    result: {
+      ok: true as const,
+      items: [on('dec', '2030-12-03', { mode: 'Virtual' }), on('jan', '2031-01-10', { mode: 'Virtual' })],
+    },
+  };
+
+  it('on a press on a tab, and on a step to another month', () => {
+    pastEvents.state.data = [on('p-nov', '2030-11-12', { mode: 'Virtual' }), on('p-jan', '2030-01-02')];
+    renderPage(ONLINE, live);
+    expect(count()).toBe('2 events');
+    fireEvent.click(pastTab());
+    expect(selected()).toBe('past');
+    expect(count()).toBe('1 event');
+    fireEvent.click(liveTab());
+    expect(count()).toBe('2 events');
+    press('Previous month');
+    expect(count()).toBe('1 event');
+  });
+
+  it('has no number on Past while past events load', () => {
+    pastEvents.state = { data: undefined, isError: false, isFetching: true };
+    renderPage(ONLINE, live);
+    expect(count()).toBe('2 events');
+    press('Previous month');
+    expect(selected()).toBe('past');
+    expect(count()).toBe('');
+  });
+});
+
 describe('a press on a tab moves the calendar', () => {
   it('Past goes to the latest past event, capped at last month; Live & upcoming goes to today', () => {
     renderPage(MONTH);

@@ -815,7 +815,14 @@ describe('the applied filters in the sticky head below 1024px (LAB-3823)', () =>
     expect(texts()).toEqual(['Neurotech', 'Lisbon', 'Online', 'Clear all']);
   });
 
-  it('follows the removed chip, and hands the focus to the next one, then to "Filters"', () => {
+  it('is one line that scrolls, and reads a new count aloud', () => {
+    renderPage({}, '/events/all?city=Dubai');
+    expect(row()).toHaveClass('scrolling');
+    expect(line().firstElementChild).toHaveAttribute('aria-live', 'polite');
+  });
+
+  // The list, not a button: a second Enter there would press it.
+  it('follows the removed chip, and hands the focus to the next one, then to the list', () => {
     renderPage({}, '/events/all?city=Dubai&mode=Hybrid');
     const chip = (name: string) => within(row()!).getByRole('button', { name: `Remove filter ${name}` });
     chip('Dubai').focus();
@@ -825,14 +832,15 @@ describe('the applied filters in the sticky head below 1024px (LAB-3823)', () =>
     expect(chip('Hybrid')).toHaveFocus();
     fireEvent.click(chip('Hybrid'));
     expect(row()).toBeNull();
-    expect(
-      within(head().querySelector('[data-events-filterbar]') as HTMLElement).getAllByRole('button')[0],
-    ).toHaveFocus();
+    expect(screen.getByRole('group', { name: 'Events list' })).toHaveFocus();
   });
 
   it('with one filter has "Clear all" too, which keeps the view and leaves no row', () => {
     renderPage({}, '/events/all?view=schedule&focus=FA4');
-    fireEvent.click(within(row()!).getByRole('button', { name: 'Clear all' }));
+    const clear = within(row()!).getByRole('button', { name: 'Clear all' });
+    clear.focus();
+    fireEvent.click(clear);
+    expect(screen.getByRole('group', { name: 'Events list' })).toHaveFocus();
     expect(storeParams().toString()).toBe('view=schedule');
     expect(row()).toBeNull();
     expect(line()).toHaveClass('stickyChipsNone');

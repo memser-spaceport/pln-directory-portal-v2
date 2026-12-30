@@ -56,6 +56,13 @@ it('shows one chip row per width: in the sticky head below 1024px, under it from
   expect(page).toContain('.stickyChipsNone { display: none; }');
 });
 
+it('keeps the sticky head’s chips on one line that scrolls sideways (LAB-3823)', () => {
+  const chips = css('../../common/filters/AppliedFilterChips/AppliedFilterChips.module.scss');
+  const scrolling = chips.match(/\.scrolling \{([^}]*)\}/)?.[1] ?? '';
+  expect(scrolling).toContain('flex-wrap: nowrap;');
+  expect(scrolling).toContain('overflow-x: auto;');
+});
+
 it('never wraps: the areas shrink and scroll, More filters keeps its size at the far right', () => {
   const rule = (sheet: string, selector: string) =>
     sheet.match(new RegExp(`(?:^|\\} )${selector.replace(/\./g, '\\.')} \\{([^}]*)\\}`))?.[1] ?? '';

@@ -1121,11 +1121,9 @@ export function AllEventsPage({
               <StickyAppliedChips
                 params={params}
                 past={past}
-                count={past ? (pastLoaded ? pastMatching.length : null) : visibleLive.length}
+                count={when === 'past' ? (pastLoaded ? pastMatching.length : null) : visibleLive.length}
                 onClear={clearFilters}
-                onEmptied={() =>
-                  controlsRef.current?.querySelector<HTMLElement>(`[${EVENTS_FILTERBAR_ATTR}] button`)?.focus()
-                }
+                onEmptied={() => mainRef.current?.focus({ preventScroll: true })}
                 extra={chipsSave}
               />
             </div>
@@ -1134,7 +1132,8 @@ export function AllEventsPage({
             <AppliedChips params={params} railOpen={railOpen} past={past} onClear={clearFilters} extra={chipsSave} />
 
             <div className={s.layout} ref={listRef}>
-              <div className={s.main} ref={mainRef}>
+              {/* Takes the focus when the last filter chip leaves the sticky head, as the Teams list does. */}
+              <div className={s.main} ref={mainRef} tabIndex={-1} role="group" aria-label="Events list">
                 {listBands}
                 {viewBody}
                 {/* Event contributors (LAB-3646): two tiles under the List, each opening a tab of /events/contributors.

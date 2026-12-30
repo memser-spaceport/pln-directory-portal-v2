@@ -101,12 +101,13 @@ export function TeamList(props: TeamListProps) {
       </div>
       <TeamsSearch className={s.mobileSearch} />
       <TeamsMobileFilters userInfo={userInfo} searchParams={searchParams} filterValues={filterValues} />
-      {!isFollowingOnly && <TeamsQuickFilters totalTeams={totalTeams} />}
+      {!isFollowingOnly && <TeamsQuickFilters totalTeams={totalTeams} userInfo={userInfo} />}
       <TeamsAppliedFilters
         totalTeams={totalTeams}
         shownSearchParams={shownSearchParams}
         isListStale={isListStale}
         onEmptied={focusResults}
+        userInfo={userInfo}
       />
       {/* The cards and the empty state dim while a filter change loads, and a skeleton stands in when it is slow
           (LAB-3653); the search, the sheet and the pills above stay usable. The skeleton is the page's one (LAB-3658). */}

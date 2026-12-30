@@ -2,8 +2,10 @@ import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server.node';
 
+import { useCurrentUserStore } from '@/services/auth/store';
 import { useTeamFilterStore } from '@/services/teams';
 import { useTeamsFilterHydration } from '@/services/teams/useTeamsFilterHydration';
+import type { IUserInfo } from '@/types/shared.types';
 import { TeamsQuickFilters } from '@/components/page/teams/TeamsQuickFilters';
 
 let mockUrl = '';
@@ -17,6 +19,7 @@ const TOTALS: Record<string, number> = {
 };
 
 let mockRecentTotal: number | undefined = TOTALS['isRecent=true'];
+let mockRecentFailed = false;
 let mockCardState: 'ready' | 'loading' | 'error' = 'ready';
 
 const mockPreviewCalls: { query: string; limit: number; sort: string | undefined }[] = [];
@@ -41,7 +44,10 @@ jest.mock('@/components/page/teams/TeamsQuickFilters/hooks/useGetTeamsPreview', 
     mockPreviewCalls.push(input);
     const query = decodeURIComponent(input.query);
     if (query === 'isRecent=true') {
-      return { data: mockRecentTotal === undefined ? undefined : { total: mockRecentTotal, entries: [] } };
+      return {
+        data: mockRecentTotal === undefined ? undefined : { total: mockRecentTotal, entries: [] },
+        isError: mockRecentFailed,
+      };
     }
     if (mockCardState !== 'ready') {
       return { data: undefined, isError: mockCardState === 'error' };
@@ -70,6 +76,7 @@ describe('TeamsQuickFilters', () => {
     mockUrl = '';
     mockPreviewCalls.length = 0;
     mockRecentTotal = TOTALS['isRecent=true'];
+    mockRecentFailed = false;
     mockCardState = 'ready';
     mockStats = { data: STATS, isLoading: false, isError: false };
     mockStatsQueries.length = 0;
@@ -123,6 +130,57 @@ describe('TeamsQuickFilters', () => {
     expect(cards()).toHaveLength(3);
     expect(allTeamsHeading()).toBeInTheDocument();
     document.body.innerHTML = '';
+  });
+
+  it('LAB-3835: New this month holds its place unseen while its count loads, and goes when it fails', () => {
+    mockRecentTotal = undefined;
+    const { rerender } = render(<TeamsQuickFilters totalTeams={25} />);
+    const group = screen.getByRole('group', { name: 'Quick filters' });
+    const held = within(group).getByText('New this month');
+    expect(held).toHaveAttribute('aria-hidden', 'true');
+    expect(held).toHaveClass('held');
+
+    mockRecentFailed = true;
+    rerender(<TeamsQuickFilters totalTeams={25} />);
+    expect(within(group).queryByText('New this month')).not.toBeInTheDocument();
+  });
+
+  it('LAB-3835: a pill keeps room for its count until the count comes or fails', () => {
+    mockCardState = 'loading';
+    const { rerender } = render(<TeamsQuickFilters totalTeams={25} />);
+    const rooms = () => document.querySelectorAll('button .countLoading').length;
+    expect(rooms()).toBe(3);
+
+    mockCardState = 'error';
+    rerender(<TeamsQuickFilters totalTeams={25} />);
+    expect(rooms()).toBe(0);
+  });
+
+  it.each([
+    ['an admin', { rbac: { effectivePermissions: [{ code: 'directory.admin.full' }] } }, 0],
+    ['a viewer whose role is not known yet', {}, 0],
+    ['a member', { rbac: { effectivePermissions: [] } }, 3],
+  ])('LAB-3835: the server HTML of a team status link for %s', (_label, rbac, count) => {
+    mockUrl = 'status=INACTIVE';
+    act(() => useTeamsFilterHydration.getState().setHydrated(false));
+    const userInfo = { uid: 'u1', ...rbac } as unknown as IUserInfo;
+    document.body.innerHTML = renderToString(<TeamsQuickFilters totalTeams={25} userInfo={userInfo} />);
+
+    expect(cards()).toHaveLength(count);
+    document.body.innerHTML = '';
+  });
+
+  it('LAB-3835: the cards of a team status link come once the API says the viewer is not an admin', () => {
+    setUrlParams('status=INACTIVE');
+    const { setCurrentUser, setCurrentUserFromApi } = useCurrentUserStore.getState().actions;
+    const viewer = { uid: 'u1' } as unknown as IUserInfo;
+    act(() => setCurrentUser(viewer));
+    render(<TeamsQuickFilters totalTeams={25} userInfo={viewer} />);
+    expect(cards()).toHaveLength(0);
+
+    act(() => setCurrentUserFromApi(viewer));
+    expect(cards()).toHaveLength(3);
+    act(() => setCurrentUser(null));
   });
 
   it('shows the five pills with the teams-search totals, All pressed at rest', () => {

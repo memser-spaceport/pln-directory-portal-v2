@@ -19,6 +19,7 @@ const TOTALS: Record<string, number> = {
 };
 
 let mockRecentTotal: number | undefined = TOTALS['isRecent=true'];
+let mockRecentFailed = false;
 let mockCardState: 'ready' | 'loading' | 'error' = 'ready';
 
 const mockPreviewCalls: { query: string | undefined; limit: number; sort: string }[] = [];
@@ -46,7 +47,10 @@ jest.mock('@/components/page/members/MembersQuickFilters/hooks/useGetMembersPrev
     }
     const query = decodeURIComponent(input.query);
     if (query === 'isRecent=true') {
-      return { data: mockRecentTotal === undefined ? undefined : { total: mockRecentTotal, items: [] } };
+      return {
+        data: mockRecentTotal === undefined ? undefined : { total: mockRecentTotal, items: [] },
+        isError: mockRecentFailed,
+      };
     }
     if (mockCardState !== 'ready') {
       return { data: undefined, isError: mockCardState === 'error' };
@@ -97,6 +101,7 @@ describe('MembersQuickFilters', () => {
     mockUrl = '';
     mockPreviewCalls.length = 0;
     mockRecentTotal = TOTALS['isRecent=true'];
+    mockRecentFailed = false;
     mockCardState = 'ready';
     mockStats = { data: STATS, isLoading: false, isError: false };
     mockStatsQueries.length = 0;
@@ -173,6 +178,30 @@ describe('MembersQuickFilters', () => {
     expect(regions()).toEqual(['Founders', 'Investors', 'Researchers']);
     expect(allMembersHeading()).toBeInTheDocument();
     document.body.innerHTML = '';
+  });
+
+  it('LAB-3835: New this month holds its place unseen while its count loads, and goes when it fails', () => {
+    mockRecentTotal = undefined;
+    const { rerender } = render(listAt(''));
+    const group = screen.getByRole('group', { name: 'Quick filters' });
+    const held = within(group).getByText('New this month');
+    expect(held).toHaveAttribute('aria-hidden', 'true');
+    expect(held).toHaveClass('held');
+
+    mockRecentFailed = true;
+    rerender(listAt(''));
+    expect(within(group).queryByText('New this month')).not.toBeInTheDocument();
+  });
+
+  it('LAB-3835: a pill keeps room for its count until the count comes or fails', () => {
+    mockCardState = 'loading';
+    const { rerender } = render(listAt(''));
+    const rooms = () => document.querySelectorAll('button .countLoading').length;
+    expect(rooms()).toBe(3);
+
+    mockCardState = 'error';
+    rerender(listAt(''));
+    expect(rooms()).toBe(0);
   });
 
   it('hides a group whose count is 0', () => {

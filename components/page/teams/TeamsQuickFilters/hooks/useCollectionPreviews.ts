@@ -32,6 +32,7 @@ export function useCollectionPreviews(urlSort: string | null) {
       startups: isPreviewLoading(startups),
       funds: isPreviewLoading(funds),
       research: isPreviewLoading(research),
+      recent: isPreviewLoading(recent),
     },
   };
 }

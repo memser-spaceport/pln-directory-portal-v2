@@ -6,6 +6,10 @@ export interface QuickFilterPill<K extends string = string> {
   count?: number;
   isActive: boolean;
   isDisabled: boolean;
+  /** The count has not arrived: the pill keeps room for it, so the row does not wrap when it comes. */
+  isCountLoading?: boolean;
+  /** Not known yet whether the pill shows at all: it takes its place unseen. */
+  isHeld?: boolean;
 }
 
 /** A row of a collection card: a member or a team. */

@@ -52,12 +52,22 @@ beforeEach(() => {
 const read = async (route: (request: NextRequest) => Promise<Response>, query = '') =>
   (await route(new NextRequest(`http://localhost/api/teams/x${query}`))).json();
 
+/* What a page loaded before the release counts (TEMPORARY, see `forPagesOpenBeforeTheRelease`). When that code goes,
+   `lengthOf` and its uses here go with it. */
+const lengthOf = (length: number) => ({ length });
 const COUNTS = [
-  { uid: 'o1', title: 'Seed', count: 2 },
-  { uid: 'o2', title: 'Angel', count: 0 },
-  { uid: 'o3', title: 'IPO', count: 1 },
+  { uid: 'o1', title: 'Seed', count: 2, teams: lengthOf(2) },
+  { uid: 'o2', title: 'Angel', count: 0, teams: lengthOf(0) },
+  { uid: 'o3', title: 'IPO', count: 1, teams: lengthOf(1) },
 ];
-const CHILD = { uid: 'f2', title: 'Privacy', parentUid: 'f1', count: 1, children: [] };
+const CHILD = {
+  uid: 'f2',
+  title: 'Privacy',
+  parentUid: 'f1',
+  count: 1,
+  children: [],
+  teamAncestorFocusAreas: lengthOf(1),
+};
 
 it.each([
   ['community-affiliations', communityAffiliations],
@@ -70,7 +80,17 @@ it.each([
 
 it('focus-areas keeps the tree, with a count at every level', async () => {
   expect(await read(focusAreas, '?asks=Hiring|Funding')).toEqual({
-    data: [{ uid: 'f1', title: 'Digital Human Rights', parentUid: null, count: 2, children: [CHILD] }, CHILD],
+    data: [
+      {
+        uid: 'f1',
+        title: 'Digital Human Rights',
+        parentUid: null,
+        count: 2,
+        children: [CHILD],
+        teamAncestorFocusAreas: lengthOf(2),
+      },
+      CHILD,
+    ],
   });
   expect(new URL(mockFetch.mock.calls[0][0], 'http://api').searchParams.get('askTags')).toBe('Hiring,Funding');
 });

@@ -80,7 +80,7 @@ import { FocusPills } from '@/components/page/events/focus-areas/FocusPills';
 import { FocusPreferProvider } from '@/components/page/events/focus-areas/FocusPreferContext';
 
 import { usePastLinkLanding } from './usePastLinkLanding/usePastLinkLanding';
-import { AllEventsFilterRail, AppliedChips } from './AllEventsFilters';
+import { AllEventsFilterRail, AppliedChips, StickyAppliedChips } from './AllEventsFilters';
 import { EventsCalendar, type CalendarJump } from './calendar/EventsCalendar';
 import { parseMonthKey, type CalMode } from './calendar/weeks';
 import { AllEventsHeader } from './AllEventsHeader';
@@ -880,6 +880,9 @@ export function AllEventsPage({
       />
     </>
   );
+  const chipsSave = SHOW_EVENT_CALENDARS && hasAnyFilter(calendarPrefill) && (
+    <ChipsSaveAsCalendar prefill={calendarPrefill} signedIn={signedIn} />
+  );
   const tiles: SideTile[] = [];
   if (profileHref && myEvents.length) {
     tiles.push({
@@ -1113,23 +1116,24 @@ export function AllEventsPage({
                 {/* The location pills (LAB-3576): the City filter. */}
                 <LocationPills options={locationOptions} selected={filters.city} onChange={setCities} />
               </div>
+
+              {/* Below 1024px, last in the head: it stays with the Filters bar when the pills slide away (LAB-3823). */}
+              <StickyAppliedChips
+                params={params}
+                past={past}
+                count={when === 'past' ? (pastLoaded ? pastMatching.length : null) : visibleLive.length}
+                onClear={clearFilters}
+                onEmptied={() => mainRef.current?.focus({ preventScroll: true })}
+                extra={chipsSave}
+              />
             </div>
 
-            {/* The applied filters, while the rail is closed (LAB-3576, LAB-3750). */}
-            <AppliedChips
-              params={params}
-              railOpen={railOpen}
-              past={past}
-              onClear={clearFilters}
-              extra={
-                SHOW_EVENT_CALENDARS && hasAnyFilter(calendarPrefill) ? (
-                  <ChipsSaveAsCalendar prefill={calendarPrefill} signedIn={signedIn} />
-                ) : undefined
-              }
-            />
+            {/* The applied filters from 1024px, while the rail is closed (LAB-3576, LAB-3750). */}
+            <AppliedChips params={params} railOpen={railOpen} past={past} onClear={clearFilters} extra={chipsSave} />
 
             <div className={s.layout} ref={listRef}>
-              <div className={s.main} ref={mainRef}>
+              {/* Takes the focus when the last filter chip leaves the sticky head, as the Teams list does. */}
+              <div className={s.main} ref={mainRef} tabIndex={-1} role="group" aria-label="Events list">
                 {listBands}
                 {viewBody}
                 {/* Event contributors (LAB-3646): two tiles under the List, each opening a tab of /events/contributors.

@@ -38,6 +38,8 @@ export function SideTiles({ tiles, onOpenTile }: { tiles: SideTile[]; onOpenTile
   const stripRef = useRef<HTMLDivElement>(null);
   const hasCalendars = tiles.some((tile) => tile.id === 'calendars');
   const shown = tiles.length > 0;
+  // A tile that went while open ("All Lisbon events" picks the city) comes back closed.
+  if (picked && !tiles.some((tile) => tile.id === picked)) setPicked(null);
 
   useEffect(() => {
     const strip = stripRef.current;

@@ -775,13 +775,55 @@
   }
 }
 
-/* Applied filters as removable chips, while the rail is closed (control chips: grey ✕, brand hover). */
+/* Below 1024px, the sticky head's last row (LAB-3823, the prototype's .phoneApplied): the count, held at the left, then
+   the chips on one line that scrolls under the page's edge. */
+.stickyChips {
+  --applied-chips-bleed: 0px;
+  display: flex;
+  align-items: center;
+  order: 3;
+  gap: 12px;
+  padding: 8px 0;
+
+  @include media.mobile-only {
+    --applied-chips-bleed: 16px;
+  }
+
+  @include media.breakpoint-1024 {
+    display: none;
+  }
+}
+
+.stickyChipsNone {
+  display: none;
+}
+
+.stickyCount {
+  flex: none;
+
+  // No count while past events load: the chips start at the edge.
+  &:empty {
+    margin-right: -12px;
+  }
+
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+/* From 1024px, applied filters as removable chips while the rail is closed (control chips: grey ✕, brand hover). Below
+   it the sticky head has them. */
 .chips {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
   margin-top: 16px;
+
+  @media (max-width: 1023px) {
+    display: none;
+  }
 }
 
 /* With the rail open on desktop, the rail itself shows what is applied. */
@@ -814,14 +856,6 @@
 
   &:hover .chipX {
     color: currentColor;
-  }
-}
-
-/* A focus area's or city's chip, and the row while it has no other (LAB-3750): from 1024px only, as the pill rows show
-   both below it. Doubled: it beats `.chip` and `.chips`. */
-.wideOnly.wideOnly {
-  @media (max-width: 1023px) {
-    display: none;
   }
 }
 
@@ -861,6 +895,7 @@
 
 .main {
   min-width: 0;
+  outline: none;
 }
 
 /* Arriving from a link to one event (?event=): its tile / row is marked. */

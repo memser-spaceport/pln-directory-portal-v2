@@ -194,6 +194,12 @@ async function openPicker() {
   return screen.getByRole('dialog', { name: 'Go to a month' });
 }
 
+/** The chips from 1024px; below it the sticky head has its own row (LAB-3823). CSS shows one of them. */
+const chipRow = () =>
+  screen
+    .queryAllByRole('group', { name: 'Applied filters' })
+    .find((row) => !row.closest('[data-testid="events-sticky-controls"]')) ?? null;
+
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW });
   useAllEventsFilterStore.setState({ params: new URLSearchParams(), _clearImmediate: false });
@@ -305,6 +311,39 @@ describe('the Week | Month switch', () => {
     expect(analytics.onEventsViewChanged).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
     push.mockRestore();
+  });
+});
+
+describe('the count beside the applied filters below 1024px follows the tab (LAB-3823)', () => {
+  const count = () => document.querySelector('.stickyChips')?.firstElementChild?.textContent;
+  const ONLINE = `${MONTH}&mode=Online`;
+  const live = {
+    result: {
+      ok: true as const,
+      items: [on('dec', '2030-12-03', { mode: 'Virtual' }), on('jan', '2031-01-10', { mode: 'Virtual' })],
+    },
+  };
+
+  it('on a press on a tab, and on a step to another month', () => {
+    pastEvents.state.data = [on('p-nov', '2030-11-12', { mode: 'Virtual' }), on('p-jan', '2030-01-02')];
+    renderPage(ONLINE, live);
+    expect(count()).toBe('2 events');
+    fireEvent.click(pastTab());
+    expect(selected()).toBe('past');
+    expect(count()).toBe('1 event');
+    fireEvent.click(liveTab());
+    expect(count()).toBe('2 events');
+    press('Previous month');
+    expect(count()).toBe('1 event');
+  });
+
+  it('has no number on Past while past events load', () => {
+    pastEvents.state = { data: undefined, isError: false, isFetching: true };
+    renderPage(ONLINE, live);
+    expect(count()).toBe('2 events');
+    press('Previous month');
+    expect(selected()).toBe('past');
+    expect(count()).toBe('');
   });
 });
 
@@ -647,7 +686,7 @@ describe('a city chosen after a move', () => {
     press('Next month');
     settle();
     expect(month()).toBe('2031-04');
-    fireEvent.click(within(screen.getByLabelText('Applied filters')).getByRole('button', { name: 'Clear all' }));
+    fireEvent.click(within(chipRow()!).getByRole('button', { name: 'Clear all' }));
     settle();
     expect(label()).toBe('November 2030');
     expect(month()).toBeNull();
@@ -671,8 +710,7 @@ describe('"Events I\'m going to" in Calendar (P14)', () => {
   it('keeps its words on a past month: the tab follows the calendar, the label does not', () => {
     going.uids = ['dec'];
     renderPage(`${MONTH}&going=true`, { signedIn: true, viewerUid: 'm1' });
-    const chip = () =>
-      within(screen.getByLabelText('Applied filters')).getByRole('button', { name: /^Remove filter Events I/ });
+    const chip = () => within(chipRow()!).getByRole('button', { name: /^Remove filter Events I/ });
     expect(chip()).toHaveAccessibleName("Remove filter Events I'm going to");
     press('Previous month');
     settle();

@@ -50,9 +50,17 @@ it('gives Filters, the view and Submissions room on phones: 32px high, a plus be
   expect(menu).toContain('@media (max-width: 429px) { .label { display: none; } .plus { display: block; }');
 });
 
-it('hides the chips of areas and cities below 1024px', () => {
-  // Doubled, to beat `.chip` and `.chips`.
-  expect(page).toContain(`${BELOW_1024} { .wideOnly.wideOnly { display: none; } }`);
+it('shows one chip row per width: in the sticky head below 1024px, under it from there (LAB-3823)', () => {
+  expect(page).toContain(`${BELOW_1024} { .chips { display: none; } }`);
+  expect(page).toContain('@media (min-width: 1024px) { .stickyChips { display: none; } }');
+  expect(page).toContain('.stickyChipsNone { display: none; }');
+});
+
+it('keeps the sticky head’s chips on one line that scrolls sideways (LAB-3823)', () => {
+  const chips = css('../../common/filters/AppliedFilterChips/AppliedFilterChips.module.scss');
+  const scrolling = chips.match(/\.scrolling \{([^}]*)\}/)?.[1] ?? '';
+  expect(scrolling).toContain('flex-wrap: nowrap;');
+  expect(scrolling).toContain('overflow-x: auto;');
 });
 
 it('never wraps: the areas shrink and scroll, More filters keeps its size at the far right', () => {
@@ -89,4 +97,7 @@ it('shows the tiles above the list only below 1200px, and a closed panel not at 
   expect(tiles).toContain('@media (min-width: 1200px) { .strip { display: none; } }');
   // The panel's own `display` would beat the attribute's.
   expect(tiles).toContain('.panel[hidden] { display: none; }');
+  // An event's row in a tile is a finger's height; in the side column it is as it was.
+  expect(tiles).toContain('--side-row-height: 44px;');
+  expect(css('all-events/NearYouCard/NearYouCard.module.scss')).toContain('min-height: var(--side-row-height, 0);');
 });

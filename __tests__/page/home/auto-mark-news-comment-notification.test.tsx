@@ -20,11 +20,11 @@ function notification(
 
 function Provider({
   notifications,
-  markAsRead,
+  markListAsRead,
   children,
 }: {
   notifications: PushNotification[];
-  markAsRead: (id: string) => void;
+  markListAsRead: (ids: string[]) => void;
   children: ReactNode;
 }) {
   const value = useMemo(
@@ -35,11 +35,11 @@ function Provider({
         isConnected: true,
         isLoading: false,
         error: null,
-        markAsRead,
+        markListAsRead,
         markAllAsRead: async () => undefined,
         refreshNotifications: async () => undefined,
       }) as PushNotificationsContextValue,
-    [notifications, markAsRead],
+    [notifications, markListAsRead],
   );
 
   return <PushNotificationsContext.Provider value={value}>{children}</PushNotificationsContext.Provider>;
@@ -47,7 +47,7 @@ function Provider({
 
 describe('AutoMarkNewsCommentNotification', () => {
   it('marks matching unread mention when that story modal is open', () => {
-    const markAsRead = jest.fn();
+    const markListAsRead = jest.fn();
     const notifications = [
       notification({
         id: 'mention-1',
@@ -73,17 +73,17 @@ describe('AutoMarkNewsCommentNotification', () => {
     ];
 
     render(
-      <Provider notifications={notifications} markAsRead={markAsRead}>
+      <Provider notifications={notifications} markListAsRead={markListAsRead}>
         <AutoMarkNewsCommentNotification newsItemUid="news-1" />
       </Provider>,
     );
 
-    expect(markAsRead).toHaveBeenCalledTimes(1);
-    expect(markAsRead).toHaveBeenCalledWith('mention-1');
+    expect(markListAsRead).toHaveBeenCalledTimes(1);
+    expect(markListAsRead).toHaveBeenCalledWith(['mention-1']);
   });
 
   it('does nothing when no story modal is open', () => {
-    const markAsRead = jest.fn();
+    const markListAsRead = jest.fn();
     render(
       <Provider
         notifications={[
@@ -95,13 +95,13 @@ describe('AutoMarkNewsCommentNotification', () => {
             metadata: { newsItemUid: 'news-1' },
           }),
         ]}
-        markAsRead={markAsRead}
+        markListAsRead={markListAsRead}
       >
         <AutoMarkNewsCommentNotification newsItemUid={null} />
       </Provider>,
     );
 
-    expect(markAsRead).not.toHaveBeenCalled();
+    expect(markListAsRead).not.toHaveBeenCalled();
   });
 
   it('does nothing without a notifications provider', () => {

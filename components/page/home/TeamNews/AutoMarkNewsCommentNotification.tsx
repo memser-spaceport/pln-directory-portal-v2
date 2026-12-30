@@ -14,22 +14,20 @@ import { isTeamNewsItemNotification } from './utils/isTeamNewsItemNotification';
 export function AutoMarkNewsCommentNotification({ newsItemUid }: { newsItemUid: string | null }) {
   const context = useContext(PushNotificationsContext);
   const notifications = context?.notifications;
-  const markAsRead = context?.markAsRead;
+  const markListAsRead = context?.markListAsRead;
   const attemptedRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    if (!newsItemUid || !notifications || !markAsRead) return;
+    if (!newsItemUid || !notifications || !markListAsRead) return;
 
     const toMark = notifications.filter(
       (n) => !n.isRead && !attemptedRef.current.has(n.id) && isTeamNewsItemNotification(n, newsItemUid),
     );
     if (toMark.length === 0) return;
 
-    toMark.forEach((n) => {
-      attemptedRef.current.add(n.id);
-      markAsRead(n.id);
-    });
-  }, [newsItemUid, notifications, markAsRead]);
+    toMark.forEach((n) => attemptedRef.current.add(n.id));
+    markListAsRead(toMark.map((n) => n.id));
+  }, [newsItemUid, notifications, markListAsRead]);
 
   return null;
 }

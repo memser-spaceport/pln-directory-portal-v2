@@ -4,7 +4,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 
 import { NotificationItem } from '@/components/core/UpdatesPanel/NotificationItem';
 import { PushNotificationsProvider, usePushNotificationsContext } from '@/providers/PushNotificationsProvider';
-import { getNotifications, getUnreadLinks, markNotificationAsRead } from '@/services/push-notifications.service';
+import { getNotifications, getUnreadLinks, markNotificationsAsRead } from '@/services/push-notifications.service';
 import type { PushNotification } from '@/types/push-notifications.types';
 
 /*
@@ -36,6 +36,7 @@ jest.mock('@/services/push-notifications.service', () => ({
   getUnreadLinks: jest.fn(),
   getNotifications: jest.fn(),
   markNotificationAsRead: jest.fn(),
+  markNotificationsAsRead: jest.fn(),
   markAllNotificationsAsRead: jest.fn(),
 }));
 
@@ -85,7 +86,7 @@ async function goTo(pathname: string, search = '') {
 beforeEach(() => {
   jest.clearAllMocks();
   const notifications = [notice('e1'), notice('e2'), removed];
-  (markNotificationAsRead as jest.Mock).mockResolvedValue({});
+  (markNotificationsAsRead as jest.Mock).mockImplementation(async (_token: string, uids: string[]) => uids);
   (getNotifications as jest.Mock).mockResolvedValue({ notifications, unreadCount: 3, total: 3 });
   (getUnreadLinks as jest.Mock).mockResolvedValue(notifications.map((n) => ({ uid: n.uid, link: n.link })));
 });
@@ -94,21 +95,20 @@ describe('Notices about events in calendars', () => {
   it('All Events leaves them unread', async () => {
     await goTo('/events/all', 'focus=FA3');
     expect(unread()).toBe('3: e1 e2 gone');
-    expect(markNotificationAsRead).not.toHaveBeenCalled();
+    expect(markNotificationsAsRead).not.toHaveBeenCalled();
   });
 
   it('opening one event reads its notice only', async () => {
     await goTo('/events/all', 'focus=FA3&event=e1');
     await waitFor(() => expect(unread()).toBe('2: e2 gone'));
-    const read = (markNotificationAsRead as jest.Mock).mock.calls.map(([, uid]) => uid);
-    expect(Array.from(new Set(read))).toEqual(['e1']);
+    expect((markNotificationsAsRead as jest.Mock).mock.calls).toEqual([['tok', ['e1']]]);
   });
 
   it('one that comes while All Events is open is listed, unread', async () => {
     await goTo('/events/all');
     act(() => mockSocket.onNew?.(notice('e3')));
     expect(unread()).toBe('4: e3 e1 e2 gone');
-    expect(markNotificationAsRead).not.toHaveBeenCalled();
+    expect(markNotificationsAsRead).not.toHaveBeenCalled();
   });
 
   it('the Calendars page reads the one that links to it', async () => {

@@ -87,6 +87,29 @@ export async function markNotificationAsRead(
 }
 
 /**
+ * Mark a list of notifications as read, 200 at most (LAB-3834). Returns the ids that are read now, or null when the
+ * API does not have this route yet.
+ */
+export async function markNotificationsAsRead(authToken: string, uids: string[]): Promise<string[] | null> {
+  const response = await fetch(`${API_URL}/v1/push-notifications/read`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${authToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ uids }),
+  });
+
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    throw new Error('Failed to mark notifications as read');
+  }
+
+  const data: { uids: string[] } = await response.json();
+  return data.uids;
+}
+
+/**
  * Mark all notifications as read
  */
 export async function markAllNotificationsAsRead(authToken: string): Promise<void> {

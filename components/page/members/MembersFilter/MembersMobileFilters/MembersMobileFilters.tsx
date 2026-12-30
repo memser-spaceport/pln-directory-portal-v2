@@ -5,7 +5,7 @@ import { useFilterStore } from '@/services/members/store';
 import { useIsClient } from '@/hooks/useIsClient';
 import { MEMBERS_SORT_OPTIONS } from '@/components/page/members/constants';
 import { MembersFilter } from '@/components/page/members/MembersFilter';
-import { useGetMembersFilterCount } from '@/components/page/members/hooks/useGetMembersFilterCount';
+import { useActiveMemberFilters } from '@/components/page/members/hooks/useActiveMemberFilters';
 import { MobileFilterWrapper } from '@/components/common/filters/MobileFilterWrapper';
 import { useMemberAnalytics } from '@/analytics/members.analytics';
 import { IAnalyticsUserInfo } from '@/types/shared.types';
@@ -31,7 +31,7 @@ export const MembersMobileFilters = ({
   const isClient = useIsClient();
   const { params, setParam } = useFilterStore();
   const currentSort = params.get('sort') || SORT_OPTIONS.DEFAULT;
-  const filterCount = useGetMembersFilterCount();
+  const { filters } = useActiveMemberFilters();
   const analytics = useMemberAnalytics();
 
   const handleSortChange = (sortOption: string) => {
@@ -48,7 +48,7 @@ export const MembersMobileFilters = ({
 
   return (
     <MobileFilterWrapper
-      filterCount={filterCount}
+      filterCount={filters.length}
       currentSort={currentSort}
       sortOptions={MEMBERS_SORT_OPTIONS}
       sortByLabel="Sort by:"

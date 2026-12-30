@@ -45,7 +45,7 @@ describe('Projects Clear All (LAB-3653)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear All' }));
 
     expect(mockPush).toHaveBeenCalledTimes(1);
-    expect(mockPush).toHaveBeenCalledWith('/projects/?sort=Name');
+    expect(mockPush).toHaveBeenCalledWith('/projects?sort=Name');
     expect(mockRefresh).not.toHaveBeenCalled();
   });
 });

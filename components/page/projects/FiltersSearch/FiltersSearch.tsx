@@ -2,6 +2,7 @@ import React, { ChangeEvent, useRef, useState } from 'react';
 import Image from 'next/image';
 import { getAnalyticsUserInfo, triggerLoader } from '@/utils/common.utils';
 import useUpdateQueryParams from '@/hooks/useUpdateQueryParams';
+import { useListUrlRequest } from '@/services/filters/listUrlRequest';
 import { ITeamsSearchParams } from '@/types/teams.types';
 import { IUserInfo } from '@/types/shared.types';
 import { useProjectAnalytics } from '@/analytics/project.analytics';
@@ -17,6 +18,16 @@ export const FiltersSearch = (props: Props) => {
   const searchBy = searchParams.searchBy || '';
   const inputRef = useRef<HTMLInputElement>(null);
   const [searchInput, setSearchInput] = useState(searchBy);
+  const [shownSearchBy, setShownSearchBy] = useState(searchBy);
+  const isListRequested = useListUrlRequest((state) => state.request !== null);
+
+  // The field follows the search: at once when a chip or Clear asks for a new list. A list that lands (Back, Forward)
+  // leaves text the viewer has typed meanwhile.
+  if (shownSearchBy !== searchBy) {
+    setShownSearchBy(searchBy);
+    if (isListRequested || searchInput === shownSearchBy) setSearchInput(searchBy);
+  }
+
   const analytics = useProjectAnalytics();
   const { updateQueryParams } = useUpdateQueryParams();
 

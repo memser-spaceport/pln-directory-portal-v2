@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ReactNode } from 'react';
+import { ReactNode, useCallback, useRef } from 'react';
 import { ITeam, ITeamFilterSelectedItems, ITeamsSearchParams } from '@/types/teams.types';
 import { IUserInfo } from '@/types/shared.types';
 import { PAGE_ROUTES, VIEW_TYPE_OPTIONS } from '@/utils/constants';
@@ -14,6 +14,7 @@ import { TeamGridView } from './components/TeamGridView';
 import { TeamsMobileFilters } from './components/TeamsMobileFilters';
 import { TeamsScopeTabs } from '@/components/page/teams/TeamsScopeTabs';
 import { TeamsSearch } from '../TeamsSearch';
+import { TeamsAppliedFilters } from '../TeamsAppliedFilters';
 import { TeamsQuickFilters } from '../TeamsQuickFilters';
 import { FilterResults } from '@/components/common/filters/FilterResultsLoader';
 
@@ -45,6 +46,10 @@ interface TeamListProps {
    * dimmed list keeps its own Add card (LAB-3653). Defaults to the store's tab.
    */
   isFollowingList?: boolean;
+  /** The filters of the teams on screen, which `totalTeams` counts. Defaults to the store's. */
+  shownSearchParams?: ITeamsSearchParams;
+  /** The teams on screen are still the previous filters'. */
+  isListStale?: boolean;
 }
 
 export function TeamList(props: TeamListProps) {
@@ -61,11 +66,17 @@ export function TeamList(props: TeamListProps) {
     isLoggedIn,
     onOpenTeamNews,
     emptyState,
+    shownSearchParams = searchParams,
+    isListStale = false,
   } = props;
 
   const analytics = useTeamAnalytics();
   const isFollowingOnly = searchParams.followingOnly === 'true';
   const isFollowingList = props.isFollowingList ?? isFollowingOnly;
+
+  // Where the focus goes when the last filter chip leaves the page with it.
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const focusResults = useCallback(() => resultsRef.current?.focus({ preventScroll: true }), []);
 
   const onTeamClickHandler = (e: React.MouseEvent, team: ITeam) => {
     if (!e.ctrlKey) {
@@ -91,48 +102,56 @@ export function TeamList(props: TeamListProps) {
       <TeamsSearch className={s.mobileSearch} />
       <TeamsMobileFilters userInfo={userInfo} searchParams={searchParams} filterValues={filterValues} />
       {!isFollowingOnly && <TeamsQuickFilters totalTeams={totalTeams} />}
+      <TeamsAppliedFilters
+        totalTeams={totalTeams}
+        shownSearchParams={shownSearchParams}
+        isListStale={isListStale}
+        onEmptied={focusResults}
+      />
       {/* The cards and the empty state dim while a filter change loads, and a skeleton stands in when it is slow
           (LAB-3653); the search, the sheet and the pills above stay usable. The skeleton is the page's one (LAB-3658). */}
-      <FilterResults skeleton={<TeamsResultsSkeleton />}>
-        {data.length === 0 && emptyState}
-        {data.length > 0 && (
-          <InfiniteScroll
-            scrollableTarget="body"
-            loader={null}
-            hasMore={hasNextPage}
-            dataLength={data.length}
-            next={fetchNextPage}
-            style={{ overflow: 'unset' }}
-          >
-            <div className={s.grid}>
-              {!isFollowingList && userInfo && userInfo?.rbac?.status === 'APPROVED' && data?.length > 0 && (
-                <TeamAddCard userInfo={userInfo} viewType={VIEW_TYPE_OPTIONS.GRID} />
-              )}
-              {data.map((team: ITeam) => (
-                <div key={team.id} className={s.team} onClick={(e) => onTeamClickHandler(e, team)}>
-                  <Link
-                    prefetch={false}
-                    href={`${PAGE_ROUTES.TEAMS}/${team?.id}`}
-                    onClick={(e) => {
-                      if (e.defaultPrevented) return;
-                    }}
-                  >
-                    <TeamGridView
-                      userInfo={userInfo}
-                      team={team}
-                      viewType={VIEW_TYPE_OPTIONS.GRID}
-                      isLoggedIn={isLoggedIn}
-                      searchParams={searchParams}
-                      onOpenTeamNews={onOpenTeamNews}
-                    />
-                  </Link>
-                </div>
-              ))}
-              {isFetchingNextPage && <TeamTiles count={TEAMS_NEXT_PAGE_TILES} />}
-            </div>
-          </InfiniteScroll>
-        )}
-      </FilterResults>
+      <div ref={resultsRef} tabIndex={-1} role="group" aria-label="Teams list" className={s.results}>
+        <FilterResults skeleton={<TeamsResultsSkeleton />}>
+          {data.length === 0 && emptyState}
+          {data.length > 0 && (
+            <InfiniteScroll
+              scrollableTarget="body"
+              loader={null}
+              hasMore={hasNextPage}
+              dataLength={data.length}
+              next={fetchNextPage}
+              style={{ overflow: 'unset' }}
+            >
+              <div className={s.grid}>
+                {!isFollowingList && userInfo && userInfo?.rbac?.status === 'APPROVED' && data?.length > 0 && (
+                  <TeamAddCard userInfo={userInfo} viewType={VIEW_TYPE_OPTIONS.GRID} />
+                )}
+                {data.map((team: ITeam) => (
+                  <div key={team.id} className={s.team} onClick={(e) => onTeamClickHandler(e, team)}>
+                    <Link
+                      prefetch={false}
+                      href={`${PAGE_ROUTES.TEAMS}/${team?.id}`}
+                      onClick={(e) => {
+                        if (e.defaultPrevented) return;
+                      }}
+                    >
+                      <TeamGridView
+                        userInfo={userInfo}
+                        team={team}
+                        viewType={VIEW_TYPE_OPTIONS.GRID}
+                        isLoggedIn={isLoggedIn}
+                        searchParams={searchParams}
+                        onOpenTeamNews={onOpenTeamNews}
+                      />
+                    </Link>
+                  </div>
+                ))}
+                {isFetchingNextPage && <TeamTiles count={TEAMS_NEXT_PAGE_TILES} />}
+              </div>
+            </InfiniteScroll>
+          )}
+        </FilterResults>
+      </div>
     </div>
   );
 }

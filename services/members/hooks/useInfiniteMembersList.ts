@@ -3,41 +3,17 @@ import { toast } from '@/components/core/ToastContainer';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 
 import { MembersListQueryParams } from '@/services/members/types';
-import { MembersQueryKeys, MEMBERS_SEARCH_QS_OPTIONS } from '@/services/members/constants';
-import { toMembersApiSort } from '@/services/members/utils/toMembersApiSort';
+import { MembersQueryKeys } from '@/services/members/constants';
+import { toMembersListQuery } from '@/services/members/utils/toMembersListQuery';
 import { IMember, IMemberListOptions } from '@/types/members.types';
 import { getMemberListForQuery } from '@/app/actions/members.actions';
 import { getCookiesFromClient } from '@/utils/third-party.helper';
 import { ITEMS_PER_PAGE, TOAST_MESSAGES } from '@/utils/constants';
-import qs from 'qs';
 
 async function infiniteFetcher(searchParams: MembersListQueryParams['searchParams'], page: number) {
   const { authToken } = getCookiesFromClient();
 
-  const invType = searchParams.investorType?.split('|') || [];
-
-  if (invType.length > 0) {
-    invType.push('ANGEL_AND_FUND');
-  }
-
-  // When any investor type is selected, set isInvestor to true
-  const isInvestor = invType.length > 0 ? 'true' : searchParams.isInvestor;
-
-  const query = qs.stringify(
-    {
-      ...searchParams,
-      isInvestor,
-      roles: searchParams.roles?.split('|'),
-      researchFocusAreas: searchParams.researchFocusAreas?.split('|'),
-      topics: searchParams.topics?.split('|') || '',
-      investorType: invType,
-      sort: toMembersApiSort(searchParams.sort),
-      investmentFocus: searchParams.investmentFocus?.split('|').filter(Boolean),
-    },
-    MEMBERS_SEARCH_QS_OPTIONS,
-  );
-
-  return await getMemberListForQuery(query, page, ITEMS_PER_PAGE, authToken);
+  return await getMemberListForQuery(toMembersListQuery(searchParams), page, ITEMS_PER_PAGE, authToken);
 }
 
 type QueryData = {

@@ -1,0 +1,15 @@
+// The motion of the applied filters (LAB-3820), for AppliedFiltersBar and AppliedFilterChips. The same 150ms as the
+// list's own fade (FilterResultsLoader). None of it under reduced motion.
+$enter: 150ms ease-out;
+$leave: 100ms ease-out;
+$colour: 150ms ease;
+$pressed-scale: 0.97;
+$drop: 4px;
+
+@mixin none-if-reduced {
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    transition: none;
+    @content;
+  }
+}

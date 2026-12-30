@@ -8,7 +8,8 @@ import Error from '@/components/core/error';
 import FilterWrapper from '@/components/page/projects/filter-wrapper';
 import { getFocusAreas } from '@/services/common.service';
 import { URL_QUERY_VALUE_SEPARATOR } from '@/utils/constants';
-import { getTeam, searchTeamsByName } from '@/services/teams.service';
+import { getMaintainingTeam } from '@/services/projects/getMaintainingTeam';
+import { searchTeamsByName } from '@/services/teams.service';
 import { getProjectFilters } from '@/services/projects.service';
 
 export default async function Page(props: any) {
@@ -51,12 +52,9 @@ const getPageData = async (searchParams: any) => {
     }
 
     if (searchParams['team']) {
-      const teamResponse = await getTeam(searchParams['team'], {
-        with: 'logo,technologies,membershipSources,industryTags,fundingStage,teamMemberRoles.member',
-      });
-      if (!teamResponse.error) {
-        const formattedTeam = teamResponse?.data?.formatedData;
-        selectedTeam = { label: formattedTeam?.name, value: formattedTeam?.id, logo: formattedTeam?.logo };
+      const team = await getMaintainingTeam(searchParams['team']);
+      if (team) {
+        selectedTeam = { label: team.name, value: team.uid, logo: team.logo };
       }
     }
 

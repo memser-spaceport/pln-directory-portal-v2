@@ -25,6 +25,7 @@ import { UnreadLinksMap } from './types';
 import { sanitizeNotification, normalizeLink, addUnreadLinkEntry, removeUnreadLinkUid } from './utils';
 
 import { useAutoMarkOnNavigation } from './hooks/useAutoMarkOnNavigation';
+import { useMarkListAsRead } from './hooks/useMarkListAsRead';
 import { useGetPathToCompareNotificationLink } from './hooks/useGetPathToCompareNotificationLink';
 
 import { PushNotificationsContext } from './PushNotificationsContext';
@@ -64,8 +65,13 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
 
   const pathToCompareNotyLink = useGetPathToCompareNotificationLink();
 
-  // Ref for wsMarkAsRead — breaks the circular dependency between handleNewNotification and usePushNotifications
-  const wsMarkAsReadRef = useRef<(id: string) => void>(() => {});
+  const { markListAsRead, allowAgain } = useMarkListAsRead({
+    authToken,
+    notificationsRef,
+    unreadLinksMapRef,
+    setNotifications,
+    setUnreadCount,
+  });
 
   const fetchUnreadLinks = useCallback(async () => {
     if (!authToken) {
@@ -135,16 +141,14 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
     (notification: PushNotification) => {
       const { link } = notification;
       const uid = notification.uid ?? notification.id;
+      if (uid) allowAgain(uid);
 
       // Mark notification as "read" if we are on the page that is mentioned in the notification
       if (uid && link && authToken) {
         const normalized = normalizeLink(link);
 
         if (normalized === pathToCompareNotyLink) {
-          markNotificationAsRead(authToken, uid).catch((err) =>
-            console.error('Failed to auto-mark notification:', err),
-          );
-          wsMarkAsReadRef.current(uid);
+          markListAsRead([uid]);
 
           return;
         }
@@ -177,7 +181,7 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
         addUnreadLinkEntry({ uid, link }, unreadLinksMapRef.current);
       }
     },
-    [authToken, pathToCompareNotyLink],
+    [authToken, pathToCompareNotyLink, markListAsRead, allowAgain],
   );
 
   // Handle notification update from WebSocket (sync across devices)
@@ -249,51 +253,8 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
     }
   }, [connectionEstablished, authToken, fetchNotifications]);
 
-  // Keep wsMarkAsReadRef in sync
-  wsMarkAsReadRef.current = wsMarkAsRead;
-
-  // Callback for auto-mark: update local state instead of refetching
-  const onMarkedAsRead = useCallback((uids: string[]) => {
-    const currentNotifications = notificationsRef.current;
-    const newlyReadCount = uids.filter((uid) => {
-      const n = currentNotifications.find((notif) => notif.id === uid);
-      return n && !n.isRead;
-    }).length;
-
-    setNotifications((prev) => prev.map((n) => (uids.includes(n.id) ? { ...n, isRead: true } : n)));
-    setUnreadCount((c) => Math.max(0, c - newlyReadCount));
-  }, []);
-
   // Auto-mark notifications as read when user navigates to a matching page
-  useAutoMarkOnNavigation({
-    authToken,
-    unreadLinksMapRef,
-    wsMarkAsReadRef,
-    onMarkedAsRead,
-  });
-
-  // Direct scan: mark unread notifications as read when their link matches the current page.
-  // Covers broadcast/public notifications (e.g. NEW_FEATURE) that getUnreadLinks may omit.
-  useEffect(() => {
-    if (!authToken || !pathToCompareNotyLink) return;
-
-    const matching = notifications.filter(
-      (n) => !n.isRead && n.link && normalizeLink(n.link) === pathToCompareNotyLink,
-    );
-
-    if (matching.length === 0) return;
-
-    const uids = matching.map((n) => n.id);
-    onMarkedAsRead(uids);
-
-    uids.forEach((uid) => {
-      markNotificationAsRead(authToken, uid).catch((err) =>
-        console.error('[auto-mark] Failed to mark notification as read:', err),
-      );
-      wsMarkAsReadRef.current?.(uid);
-      removeUnreadLinkUid(uid, unreadLinksMapRef.current);
-    });
-  }, [notifications, pathToCompareNotyLink, authToken, onMarkedAsRead]);
+  useAutoMarkOnNavigation({ isLoading, unreadLinksMapRef, markListAsRead });
 
   // Mark single notification as read
   const markAsRead = useCallback(
@@ -386,10 +347,21 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
       isLoading,
       error,
       markAsRead,
+      markListAsRead,
       markAllAsRead,
       refreshNotifications: fetchNotifications,
     }),
-    [notifications, unreadCount, isConnected, isLoading, error, markAsRead, markAllAsRead, fetchNotifications],
+    [
+      notifications,
+      unreadCount,
+      isConnected,
+      isLoading,
+      error,
+      markAsRead,
+      markListAsRead,
+      markAllAsRead,
+      fetchNotifications,
+    ],
   );
 
   return <PushNotificationsContext.Provider value={value}>{children}</PushNotificationsContext.Provider>;

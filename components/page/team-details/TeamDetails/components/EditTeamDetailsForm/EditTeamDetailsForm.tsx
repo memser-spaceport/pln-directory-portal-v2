@@ -62,7 +62,7 @@ const toOption = (item?: { title?: string; uid?: string }, fallbackValue?: strin
 };
 
 export const EditTeamDetailsForm = ({ team, userInfo, onClose }: Props) => {
-  const { data: formOptions } = useTeamsFormOptions();
+  const { data: formOptions, isPending: isOptionsPending } = useTeamsFormOptions();
   const analytics = useTeamAnalytics();
   const isAdmin = isAdminUser(userInfo);
 
@@ -280,12 +280,14 @@ export const EditTeamDetailsForm = ({ team, userInfo, onClose }: Props) => {
               label="Company Stage"
               placeholder="Select stage"
               options={fundingStageOptions}
+              isLoading={isOptionsPending}
             />
             <FormMultiSelect
               name="industryTags"
               label="Industry Tags"
               placeholder="Select industry tags"
               options={industryTagOptions}
+              isLoading={isOptionsPending}
               description="Add industries that you had worked in. This will make it easier for people to find & connect based on shared professional interests."
             />
             <BioInput

@@ -4,8 +4,8 @@ import { useMemo } from 'react';
 
 import { useTeamsFormOptions } from '@/services/teams/hooks/useTeamsFormOptions';
 
-export function useGetTeamTagsListEditOptions(key: string) {
-  const { data } = useTeamsFormOptions();
+export function useGetTeamTagsListEditOptions(key: string, canEdit: boolean) {
+  const { data, isPending } = useTeamsFormOptions({ enabled: canEdit });
 
   const options = useMemo(() => {
     const opts = get(data, key);
@@ -20,5 +20,5 @@ export function useGetTeamTagsListEditOptions(key: string) {
     });
   }, [key, data]);
 
-  return options;
+  return { options, isLoading: isPending };
 }

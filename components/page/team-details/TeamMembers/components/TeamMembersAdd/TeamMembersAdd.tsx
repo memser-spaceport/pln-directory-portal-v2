@@ -45,7 +45,7 @@ export function TeamMembersAdd(props: Props) {
   const { onSubmit: commonOnSubmit, isPending } = useOnSubmit(team, toggleIsEditMode);
 
   const options = useGetMemberOptions({ members });
-  const { data: allMembersResponse } = useAllMembers();
+  const { data: allMembersResponse, isPending: isMembersPending } = useAllMembers();
 
   const allMembersMap = useMemo(() => {
     const map = new Map<string, any>();
@@ -105,6 +105,7 @@ export function TeamMembersAdd(props: Props) {
               label="Select Team Members"
               placeholder="Search and select members"
               options={options}
+              isLoading={isMembersPending}
               inviteReady={!!allMembersResponse?.data}
               value={selectedMembers}
               onChange={(val) => methods.setValue('newMembers', val, { shouldValidate: true, shouldDirty: true })}

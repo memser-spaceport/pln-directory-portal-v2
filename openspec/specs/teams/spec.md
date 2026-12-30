@@ -566,6 +566,21 @@ The team profile page (`/teams/<uid>`) SHALL show the "Community Affiliations" s
 - **THEN** the page shows no Community Affiliations section
 - **AND** a Directory Admin sees the section with "No community affiliations." and Edit
 
+### Requirement: Edit form lists load only for viewers who may edit
+
+On the team profile page the full member list and the six option lists of the edit forms (membership sources, community affiliations, funding stages, industry tags, technologies, focus areas) SHALL be requested only for a viewer who may edit the team: its lead, its Team Admin or a Directory Admin (LAB-3830). Any other viewer, signed in or not, SHALL cause no such request. For a viewer who may edit, the lists SHALL be requested with the page, so a form usually opens with them ready. A form opened before its list arrived SHALL open at once and SHALL say "Loading members…" or "Loading options…" in the empty list, and SHALL offer the entries when they arrive.
+
+#### Scenario: Visitor or plain member
+
+- **WHEN** a signed-out visitor, or a member who may not edit the team, opens the team's profile
+- **THEN** the page requests neither the member list nor the option lists
+
+#### Scenario: Form opened early
+
+- **GIVEN** a team lead whose lists are still loading
+- **WHEN** they choose Add New and open the member picker
+- **THEN** it says "Loading members…", and shows the members when they arrive
+
 ### Requirement: Team profile saves do not send the investor profile
 
 A save from a team profile form that uses the shared team save SHALL NOT send `investorProfile`. The investor profile SHALL change only from the fund details form, which uses the team investor-profile update. A team lead SHALL be able to save the other team fields when the team has an investor profile.

@@ -23,6 +23,7 @@ export interface TeamsTagsListSectionEditProps {
   title: ReactNode;
   team: ITeam;
   options: Option[];
+  isLoading?: boolean;
   selectedOptions: Option[];
   label: ReactNode;
   placeholder: string;
@@ -31,7 +32,7 @@ export interface TeamsTagsListSectionEditProps {
 }
 
 export function TeamsTagsListSectionEdit(props: TeamsTagsListSectionEditProps) {
-  const { title, dataKey, team, label, placeholder, options, selectedOptions, toggleIsEditMode } = props;
+  const { title, dataKey, team, label, placeholder, options, isLoading, selectedOptions, toggleIsEditMode } = props;
 
   const analytics = useTeamAnalytics();
 
@@ -81,7 +82,13 @@ export function TeamsTagsListSectionEdit(props: TeamsTagsListSectionEditProps) {
       <form noValidate onSubmit={handleSubmit(onSubmit)}>
         <EditFormControls title={title} onClose={toggleIsEditMode} isProcessing={isPending}>
           <DetailsSection>
-            <FormMultiSelect name="tags" label={label} options={options} placeholder={placeholder} />
+            <FormMultiSelect
+              name="tags"
+              label={label}
+              options={options}
+              isLoading={isLoading}
+              placeholder={placeholder}
+            />
           </DetailsSection>
         </EditFormControls>
         <EditFormMobileControls />

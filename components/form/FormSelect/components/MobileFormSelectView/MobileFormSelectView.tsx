@@ -17,6 +17,7 @@ interface Props {
   setSearchTerm: (searchTerm: string) => void;
   toggleOpen: () => void;
   options: Option[];
+  isLoading?: boolean;
   notFoundContent?: ReactNode;
   onChange?: (value: Option | null) => void;
   renderSelectOption: (option: Option) => ReactNode;
@@ -27,6 +28,7 @@ export function MobileFormSelectView(props: Props) {
   const {
     name,
     options,
+    isLoading,
     onChange,
     backLabel,
     toggleOpen,
@@ -57,7 +59,7 @@ export function MobileFormSelectView(props: Props) {
     if (filtered.length === 0) {
       return (
         <div className={s.notFound} onClick={toggleOpen}>
-          <span>No options found</span>
+          <span>{isLoading ? 'Loading options…' : 'No options found'}</span>
           {notFoundContent}
         </div>
       );
@@ -106,7 +108,9 @@ export function MobileFormSelectView(props: Props) {
         />
         <SearchIcon className={s.searchIcon} />
       </div>
-      <div className={s.options}>{renderMobileOptions()}</div>
+      <div className={s.options} data-testid="mobile-select-options">
+        {renderMobileOptions()}
+      </div>
       {notFoundContent && (
         <div className={s.notFound} onClick={toggleOpen}>
           {notFoundContent}

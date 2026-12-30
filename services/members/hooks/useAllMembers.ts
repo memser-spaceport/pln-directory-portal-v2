@@ -6,9 +6,11 @@ async function fetcher() {
   return getMembersWithRoles();
 }
 
-export function useAllMembers() {
+/** Every member of the directory, over 1 MB. Pass `enabled: false` for a viewer who can't open the form that needs it. */
+export function useAllMembers({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: [MembersQueryKeys.GET_ALL_MEMBERS],
     queryFn: fetcher,
+    enabled,
   });
 }

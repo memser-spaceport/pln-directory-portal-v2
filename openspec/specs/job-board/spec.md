@@ -63,9 +63,11 @@ The share items on a role row (Share on LinkedIn, Share on X and Copy link, in t
 - **WHEN** the invite link request fails
 - **THEN** the share items are enabled, and the links have no `ref`
 
-### Requirement: The board's server page is small
+### Requirement: The board's list is small
 
 The server render of `/jobs` SHALL carry, for each role, what the board's rows show and no description: the descriptions were 85% of a 1.58 MB page for 171 roles, and Googlebot reads only the first 2 MB of a page (LAB-3254). The server HTML SHALL still link every role on page 1 to `/jobs/openings/<uid>`. A role sent without its description SHALL say so (`descriptionOmitted`), and the role's drawer SHALL fetch the description by uid, showing "Loading the description…" until it lands and the usual empty state only when the role has none. The permalink page `/jobs/openings/<uid>` SHALL keep the full description and its `JobPosting` data.
+
+`/api/jobs/list`, which the board reads in the browser, SHALL leave the descriptions out of every page in the same way, and SHALL send the description when it is asked for one role (`jobUid`). When the read of a description fails, the drawer SHALL say that it did not load, not that the team shared none. A live row that also carries the viewer's submission SHALL have the submission's description, so the edit form opens with the current text.
 
 #### Scenario: Crawler reads the board
 
@@ -77,6 +79,23 @@ The server render of `/jobs` SHALL carry, for each role, what the board's rows s
 - **GIVEN** `/jobs?job=R` is opened before the board's own fetch has returned
 - **WHEN** the drawer opens on role R from the server's page
 - **THEN** it shows "Loading the description…" and then R's full description
+
+#### Scenario: Drawer opened from a later page of the list
+
+- **GIVEN** the viewer has scrolled to page 2 of the board
+- **WHEN** they open a role from that page
+- **THEN** the drawer shows "Loading the description…" and then the role's full description
+
+#### Scenario: A description does not load
+
+- **WHEN** the read of a role's description fails
+- **THEN** the drawer says it could not load the description, and does not say the team shared none
+
+#### Scenario: Edit a live role from the board
+
+- **GIVEN** a viewer who may edit a live role
+- **WHEN** they press Edit on its row
+- **THEN** the form holds the role's current description
 
 ### Requirement: Old job board links
 

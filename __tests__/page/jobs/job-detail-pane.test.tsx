@@ -370,6 +370,14 @@ describe('the job detail pane', () => {
     expect(screen.queryByText(/hasn't shared a description/)).not.toBeInTheDocument();
   });
 
+  it('says the description did not load when its fetch fails, not that the team shared none', () => {
+    mockUseRoleDescriptionHtml.mockReturnValue({ html: null, isLoading: false, isError: true });
+    renderPane({ role: role({ descriptionOmitted: true }) });
+
+    expect(screen.getByText(/couldn't load the description/)).toBeInTheDocument();
+    expect(screen.queryByText(/hasn't shared a description/)).not.toBeInTheDocument();
+  });
+
   it('shows the fetched body once it lands', () => {
     mockUseRoleDescriptionHtml.mockReturnValue({ html: '<p>Fetched posting body</p>', isLoading: false });
     renderPane({ role: role({ descriptionOmitted: true }) });

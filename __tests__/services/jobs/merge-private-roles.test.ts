@@ -1,4 +1,9 @@
-import { addPrivateLocationCounts, mergePrivateRoles, upsertSubmission, type JobSubmissionItem } from '@/services/jobs/job-submissions';
+import {
+  addPrivateLocationCounts,
+  mergePrivateRoles,
+  upsertSubmission,
+  type JobSubmissionItem,
+} from '@/services/jobs/job-submissions';
 import { getRoleListedDate } from '@/utils/jobs.utils';
 
 import type { IJobTeamGroup } from '@/types/jobs.types';
@@ -61,6 +66,19 @@ describe('mergePrivateRoles', () => {
 
     expect(merged.roles).toHaveLength(1);
     expect(merged.roles[0].listing?.status).toBe('LIVE');
+  });
+
+  /* The board's list has no descriptions, and Edit fills its form from the row: an empty one would be saved. */
+  it('gives a live row the description of its submission, for the edit form', () => {
+    const board = group('team-1');
+    board.roles[0].descriptionOmitted = true;
+    const [merged] = mergePrivateRoles(
+      [board],
+      [item({ status: 'LIVE', jobOpeningUid: 'team-1-role', uid: 'sub-live', canEdit: true })],
+    );
+
+    expect(merged.roles[0].descriptionHtml).toBe('<p>Build it.</p>');
+    expect(merged.roles[0].descriptionOmitted).toBeUndefined();
   });
 
   it('hides a private row that misses the selected location', () => {

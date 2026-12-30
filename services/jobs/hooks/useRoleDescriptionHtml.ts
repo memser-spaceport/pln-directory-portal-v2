@@ -5,11 +5,15 @@ import { fetchJobByUid } from '@/services/jobs/jobs.service';
 import type { IJobRole } from '@/types/jobs.types';
 
 /**
- * A role's description: its own `descriptionHtml`, or, for a role the board's server page sent without one
- * (`descriptionOmitted`, LAB-3254), the body fetched by uid. The drawer keeps the role it was opened with, so a role
- * from that page (a `?job=` link, or a click before the client's own fetch lands) never gets a body any other way.
+ * A role's description: its own `descriptionHtml`, or, for a role from the board's list, which has none
+ * (`descriptionOmitted`, LAB-3254), the body fetched by uid. `isError` keeps a failed read apart from a role with no
+ * description.
  */
-export function useRoleDescriptionHtml(role: IJobRole | null | undefined): { html: string | null; isLoading: boolean } {
+export function useRoleDescriptionHtml(role: IJobRole | null | undefined): {
+  html: string | null;
+  isLoading: boolean;
+  isError: boolean;
+} {
   const uid = role?.uid;
   const omitted = Boolean(role?.descriptionOmitted && uid);
 
@@ -24,6 +28,7 @@ export function useRoleDescriptionHtml(role: IJobRole | null | undefined): { htm
     refetchOnWindowFocus: false,
   });
 
-  if (!omitted) return { html: role?.descriptionHtml ?? null, isLoading: false };
-  return { html: typeof query.data === 'string' ? query.data : null, isLoading: query.isPending };
+  if (!omitted) return { html: role?.descriptionHtml ?? null, isLoading: false, isError: false };
+  const html = typeof query.data === 'string' ? query.data : null;
+  return { html, isLoading: query.isPending, isError: query.isLoadingError };
 }

@@ -141,8 +141,12 @@ export function JobDetailPane(props: JobDetailPaneProps) {
   /* Sanitizing a multi-kilobyte body on every render is waste — this drawer
      re-renders with the board's state. Keyed on the raw string, so reopening on
      a different role recomputes and reopening on the same one does not. */
-  /* A role from the board's server page arrives without its body (LAB-3254); this fetches it. */
-  const { html: rawDescription, isLoading: isDescriptionLoading } = useRoleDescriptionHtml(role);
+  /* A role from the board's list arrives without its body (LAB-3254); this fetches it. */
+  const {
+    html: rawDescription,
+    isLoading: isDescriptionLoading,
+    isError: isDescriptionError,
+  } = useRoleDescriptionHtml(role);
   const body = useMemo(() => {
     const raw = rawDescription;
     if (!raw) return '';
@@ -262,11 +266,13 @@ export function JobDetailPane(props: JobDetailPaneProps) {
                     sentence stops at what this screen can actually offer, which
                     is the application. */}
                 <p className={d.emptyLead}>
-                  {postingHref
-                    ? `${team.name} hasn't shared a description here yet. The full posting is on their own site.`
-                    : showOriginalPosting
-                      ? `${team.name} hasn't shared a description for this role, and there's no posting to link to. Applying still sends them your profile.`
-                      : `${team.name} hasn't shared a description for this role. Applying still sends them your profile.`}
+                  {isDescriptionError
+                    ? "We couldn't load the description. Close this job and open it again to retry."
+                    : postingHref
+                      ? `${team.name} hasn't shared a description here yet. The full posting is on their own site.`
+                      : showOriginalPosting
+                        ? `${team.name} hasn't shared a description for this role, and there's no posting to link to. Applying still sends them your profile.`
+                        : `${team.name} hasn't shared a description for this role. Applying still sends them your profile.`}
                 </p>
                 {postingHref && (
                   <a className={d.postingLink} href={postingHref} target="_blank" rel="noopener noreferrer">

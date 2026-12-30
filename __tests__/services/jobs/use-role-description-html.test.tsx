@@ -31,7 +31,7 @@ describe('useRoleDescriptionHtml', () => {
       wrapper,
     });
 
-    expect(result.current).toEqual({ html: '<p>Own body</p>', isLoading: false });
+    expect(result.current).toEqual({ html: '<p>Own body</p>', isLoading: false, isError: false });
     expect(mockFetchJobByUid).not.toHaveBeenCalled();
   });
 
@@ -41,7 +41,7 @@ describe('useRoleDescriptionHtml', () => {
     const { result } = renderHook(() => useRoleDescriptionHtml(role({ descriptionOmitted: true })), { wrapper });
 
     expect(result.current.isLoading).toBe(true);
-    await waitFor(() => expect(result.current).toEqual({ html: '<p>Fetched</p>', isLoading: false }));
+    await waitFor(() => expect(result.current).toEqual({ html: '<p>Fetched</p>', isLoading: false, isError: false }));
     expect(mockFetchJobByUid).toHaveBeenCalledWith('r1');
   });
 
@@ -52,5 +52,14 @@ describe('useRoleDescriptionHtml', () => {
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.html).toBeNull();
+    expect(result.current.isError).toBe(false);
+  });
+
+  it('tells a failed read from a role with no description', async () => {
+    mockFetchJobByUid.mockRejectedValue(new Error('500'));
+
+    const { result } = renderHook(() => useRoleDescriptionHtml(role({ descriptionOmitted: true })), { wrapper });
+
+    await waitFor(() => expect(result.current).toEqual({ html: null, isLoading: false, isError: true }));
   });
 });

@@ -421,7 +421,12 @@ export const mergePrivateRoles = (
     if (item.status === 'LIVE' && item.jobOpeningUid) {
       const group = byTeam.get(item.teamUid);
       const role = group?.roles.find((row) => row.uid === item.jobOpeningUid);
-      if (role) role.listing = listing;
+      if (role) {
+        role.listing = listing;
+        /* The board's list has no descriptions. Edit fills its form from this row, so it needs the real one. */
+        role.descriptionHtml = item.descriptionHtml;
+        delete role.descriptionOmitted;
+      }
       continue;
     }
     let group = byTeam.get(item.teamUid);

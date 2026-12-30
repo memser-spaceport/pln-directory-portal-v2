@@ -45,12 +45,13 @@ export function TeamMembersViewCard(props: Props) {
             <button
               type="button"
               className={s.editButton}
+              aria-label={`Edit ${member.name || 'member'}`}
               onClick={(e) => {
                 e.preventDefault();
                 onEdit(member);
               }}
             >
-              <img className={s.edit} loading="lazy" src="/icons/edit-chat.svg" />
+              <img className={s.edit} loading="lazy" alt="" src="/icons/edit-chat.svg" />
             </button>
           ) : (
             <img loading="lazy" alt="goto" src="/icons/right-arrow-gray.svg" height={16} width={16} />

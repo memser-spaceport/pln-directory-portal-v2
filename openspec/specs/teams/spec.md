@@ -610,7 +610,7 @@ The teams a person administers come from `adminTeams` in the signed-in user's da
 
 ### Requirement: Choosing a member's role on the team
 
-Edit member and add member on the team page, and the member list and the add members dialog in Settings > Manage Teams, SHALL have a "Team role" dropdown in place of the Team Lead switch. It SHALL offer "Member" ("Is listed on the team. Can't edit it."), "Team Admin" ("Edits the team page, members, events and jobs.") and "Team Lead" ("Leads the team. Also sees applicants and candidates."). A member added without a choice SHALL be a Member. In Manage Teams the dropdown SHALL be off for a member who is not verified.
+Edit member and add member on the team page, and the member list and the add members dialog in Settings > Manage Teams, SHALL have a "Team role" dropdown in place of the Team Lead switch. It SHALL offer "Member" ("Is listed on the team. Can't edit it."), "Team Admin" ("Edits the team page, members, events and jobs.") and "Team Lead" ("Leads the team. Also sees applicants and candidates."). A member added without a choice SHALL be a Member. In Manage Teams the dropdown SHALL be off for a member who is not verified. The add members dialog SHALL call the free text beside the dropdown the job title, which starts as "Contributor".
 
 The save SHALL send both marks (`teamLead`, `teamAdmin`) only on the row whose role was edited or added. Every other row SHALL go without a change, so a stored role is not lost.
 
@@ -680,7 +680,7 @@ A current member of the team with the status APPROVED or VERIFIED and without ed
 
 The controls SHALL show only after `GET /v1/teams/{uid}/admin-requests/mine` answers that the member can ask, has asked, or can ask again later. The app SHALL NOT ask it for a visitor, a person who is not on the team, a member with another status, a Team Admin, a lead or a Directory Admin. While it loads, when it fails, and when the backend does not have it (404), the page SHALL be as it is for a visitor.
 
-The dialog SHALL say who can edit, and name the leads as the reviewers, or say that a directory admin reviews when the team has no lead. A reviewer without a name SHALL be left out. It SHALL NOT name Team Admins. When it closes, the focus SHALL go back to the pressed control.
+The dialog SHALL say who can edit, and name the leads as the reviewers, or say that a directory admin reviews when the team has no lead. A reviewer without a name SHALL be left out. It SHALL NOT name Team Admins. When it closes, the focus SHALL go back to the pressed control. The pencil on a member's row SHALL have the accessible name "Edit {name}".
 
 After sending, the dialog SHALL close, a toast SHALL say who reviews, and the header SHALL show "Edit access requested". When the API says that the member is a Team Admin and the page does not know it yet, the app SHALL read the member's user info again, with no sign-out.
 
@@ -705,7 +705,7 @@ After sending, the dialog SHALL close, a toast SHALL say who reviews, and the he
 
 ### Requirement: Reviewing edit access requests
 
-The people who review the team's requests SHALL see "Edit access requests" above Members: a photo, a name, a role, "On the team since {month year}" only when the API gives the date, a caution, Decline and Make Team Admin. The API decides who reviews: the leads, or a Directory Admin while the team has no lead. With no open request, and for anyone the API refuses, the block SHALL NOT show.
+The people who review the team's requests SHALL see "Edit access requests" above Members: a photo, a name, a role, "On the team since {month year}" only when the API gives the date, a caution, Decline and Make Team Admin. The API decides who reviews: the leads, or a Directory Admin while the team has no lead. With no open request, and for anyone the API refuses, the block SHALL NOT show. Under the last request, once for the block, it SHALL say "A Team Admin can edit the team's profile, members, events and job listings." A block that shows only a message about a request SHALL NOT have this line.
 
 After an answer the request SHALL leave the block and a toast SHALL say the result. After an approval the member list SHALL load again. When somebody else answered first (409), the block SHALL say who and how. A failure to load the member list again SHALL NOT read as a failed answer.
 

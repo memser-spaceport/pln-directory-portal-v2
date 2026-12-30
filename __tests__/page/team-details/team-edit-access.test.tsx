@@ -48,6 +48,8 @@ const MEMBERS = [
   member('adam', 'Adam Admin', { teamAdmin: true }),
 ];
 
+const WHAT_ADMINS_DO = /^A Team Admin can edit/;
+
 const MAY_ASK = {
   canRequest: true,
   reason: null,
@@ -155,6 +157,7 @@ describe('a member without edit rights', () => {
     const pencils = document.querySelectorAll<HTMLButtonElement>('a button');
     const rows = [...pencils].map((pencil) => pencil.closest('a')?.getAttribute('href'));
     expect(new Set(rows)).toEqual(new Set(['/members/ben']));
+    pencils.forEach((pencil) => expect(pencil).toHaveAccessibleName('Edit Ben Builder'));
 
     await userEvent.click(pencils[0]);
     expect(await screen.findByRole('dialog', { name: /can’t edit/ })).toBeInTheDocument();
@@ -322,6 +325,8 @@ describe('a reviewer', () => {
     expect(row).toHaveTextContent('Approve only if you know Mia works with you.');
     const other = screen.getByRole('button', { name: 'Decline Ben Builder' }).closest('li')!;
     expect(other).not.toHaveTextContent('On the team since');
+    // One line for the whole block, not one per request.
+    expect(screen.getAllByText(WHAT_ADMINS_DO)).toHaveLength(1);
   });
 
   it.each([
@@ -495,6 +500,7 @@ describe('the link from the email', () => {
     render(<Page linked="r2" />);
     expect(await screen.findByText(text)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Make Team Admin/ })).toBeNull();
+    expect(screen.queryByText(WHAT_ADMINS_DO)).toBeNull();
   });
 });
 

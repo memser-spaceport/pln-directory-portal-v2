@@ -1,5 +1,7 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
+
 import { useTeamsFilterHydration } from '@/services/teams/useTeamsFilterHydration';
 import { DirectoryCollections } from '@/components/page/DirectoryCollections';
 
@@ -14,11 +16,15 @@ interface Props {
 export function TeamsQuickFilters(props: Props) {
   const { totalTeams } = props;
 
+  // The store keeps the last visit's params until the URL is read into it. The server and the first render show the
+  // URL's own pill and cards, so the list does not move down when the browser takes over.
   const isHydrated = useTeamsFilterHydration((state) => state.isHydrated);
-  const { pills, collections, isAtRest, summary, choose } = useTeamsQuickFilters();
+  const searchParams = useSearchParams();
+  const urlParams = isHydrated ? undefined : searchParams;
+  const { pills, collections, isAtRest, summary, choose } = useTeamsQuickFilters(urlParams);
 
-  // The list renders the server's page 1 before the URL sync (in the later-streamed rail) reads this URL.
-  if (!isHydrated) {
+  // The Following tab shows no pills. The page learns of the tab from the store, so before that the URL tells.
+  if (urlParams?.get('followingOnly') === 'true') {
     return null;
   }
 

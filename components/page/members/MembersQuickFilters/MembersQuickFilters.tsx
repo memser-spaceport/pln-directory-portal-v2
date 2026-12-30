@@ -1,5 +1,7 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
+
 import { useMembersFilterHydration } from '@/services/members/useMembersFilterHydration';
 import { DirectoryCollections } from '@/components/page/DirectoryCollections';
 
@@ -22,14 +24,13 @@ interface Props {
 export function MembersQuickFilters(props: Props) {
   const { totalMembers, isListAtRest, listSearchParams } = props;
 
+  // The store keeps the last visit's params until the URL is read into it. The server and the first render show the
+  // URL's own pill and cards, so the list does not move down when the browser takes over.
   const isHydrated = useMembersFilterHydration((state) => state.isHydrated);
+  const searchParams = useSearchParams();
+  const urlParams = isHydrated ? undefined : searchParams;
   // The pills follow the store, so a press shows at once; the header follows the list.
-  const { pills, collections, summary, choose } = useMembersQuickFilters(listSearchParams);
-
-  // The filter store keeps the last visit's params until the URL sync (in the later-streamed rail) reads this URL.
-  if (!isHydrated) {
-    return null;
-  }
+  const { pills, collections, summary, choose } = useMembersQuickFilters(listSearchParams, urlParams);
 
   return (
     <DirectoryCollections

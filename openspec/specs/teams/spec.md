@@ -143,7 +143,7 @@ The Teams list SHALL have one search field, named "Search teams" with the placeh
 
 ### Requirement: Teams quick-filter pills
 
-A row of pills SHALL sit under the toolbar: All, Startups, Investment funds, R&D focused, New this month. One pill at most is pressed. Each pill except All SHALL show its count: the `total` of `/v1/teams-search` for that pill's params, in the page's sort, with the viewer's token only when signed in. Each pill SHALL set existing list params:
+A row of pills SHALL sit under the toolbar: All, Startups, Investment funds, R&D focused, New this month. One pill at most is pressed. The server HTML and the first render SHALL show the pills, and at rest the loading cards and the "All teams" heading, for the URL's own filters, and none of them on the Following tab, so the list does not move down when they come (LAB-3835). Each pill except All SHALL show its count: the `total` of `/v1/teams-search` for that pill's params, in the page's sort, with the viewer's token only when signed in. Each pill SHALL set existing list params:
 
 | Pill             | Params                                                                               |
 | ---------------- | ------------------------------------------------------------------------------------ |

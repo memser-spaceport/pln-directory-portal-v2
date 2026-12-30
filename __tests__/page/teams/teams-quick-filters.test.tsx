@@ -1,9 +1,13 @@
 import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { renderToString } from 'react-dom/server.node';
 
 import { useTeamFilterStore } from '@/services/teams';
 import { useTeamsFilterHydration } from '@/services/teams/useTeamsFilterHydration';
 import { TeamsQuickFilters } from '@/components/page/teams/TeamsQuickFilters';
+
+let mockUrl = '';
+jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(mockUrl) }));
 
 const TOTALS: Record<string, number> = {
   'startups=true': 9,
@@ -63,6 +67,7 @@ const allTeamsHeading = () => screen.queryByRole('heading', { name: 'All teams 2
 
 describe('TeamsQuickFilters', () => {
   beforeEach(() => {
+    mockUrl = '';
     mockPreviewCalls.length = 0;
     mockRecentTotal = TOTALS['isRecent=true'];
     mockCardState = 'ready';
@@ -72,17 +77,52 @@ describe('TeamsQuickFilters', () => {
     act(() => useTeamsFilterHydration.getState().setHydrated(true));
   });
 
-  it('shows nothing until the URL sync has read the URL into the filter store', () => {
+  it("LAB-3835: shows the URL's pill, header and sort before the store has read the URL, not the last visit's", () => {
+    mockUrl = 'isFund=true&sort=Name,desc';
+    act(() => useTeamsFilterHydration.getState().setHydrated(false));
+    render(<TeamsQuickFilters totalTeams={25} />);
+
+    const expectFunds = () => {
+      expect(pill(/^Investment funds/)).toHaveAttribute('aria-pressed', 'true');
+      expect(pill(/^All$/)).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.getByRole('region', { name: 'About Investment funds' })).toBeInTheDocument();
+      expect(cards()).toHaveLength(0);
+    };
+    expectFunds();
+    expect(mockPreviewCalls[0].sort).toBe('name:desc');
+
+    setUrlParams(mockUrl);
+    act(() => useTeamsFilterHydration.getState().setHydrated(true));
+    expectFunds();
+  });
+
+  it('LAB-3835: shows the cards for an unfiltered URL while the store still holds the last visit', () => {
+    setUrlParams('isFund=true');
+    act(() => useTeamsFilterHydration.getState().setHydrated(false));
+    render(<TeamsQuickFilters totalTeams={25} />);
+
+    expect(cards()).toHaveLength(3);
+    expect(allTeamsHeading()).toBeInTheDocument();
+  });
+
+  it('LAB-3835: shows nothing for a Following URL before the store has read it', () => {
+    mockUrl = 'followingOnly=true';
     act(() => useTeamsFilterHydration.getState().setHydrated(false));
     render(<TeamsQuickFilters totalTeams={25} />);
 
     expect(screen.queryByRole('group', { name: 'Quick filters' })).not.toBeInTheDocument();
+  });
 
-    setUrlParams('isFund=true');
-    act(() => useTeamsFilterHydration.getState().setHydrated(true));
+  it('LAB-3835: has the pills, the loading cards and the heading in the server HTML', () => {
+    mockCardState = 'loading';
+    mockRecentTotal = undefined;
+    act(() => useTeamsFilterHydration.getState().setHydrated(false));
+    document.body.innerHTML = renderToString(<TeamsQuickFilters totalTeams={25} />);
 
-    expect(pill(/^Investment funds/)).toHaveAttribute('aria-pressed', 'true');
-    expect(cards()).toHaveLength(0);
+    expect(within(screen.getByRole('group', { name: 'Quick filters' })).getAllByRole('button')).toHaveLength(4);
+    expect(cards()).toHaveLength(3);
+    expect(allTeamsHeading()).toBeInTheDocument();
+    document.body.innerHTML = '';
   });
 
   it('shows the five pills with the teams-search totals, All pressed at rest', () => {

@@ -1,10 +1,14 @@
 import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { renderToString } from 'react-dom/server.node';
 
 import { useFilterStore } from '@/services/members/store';
 import { useMembersFilterHydration } from '@/services/members/useMembersFilterHydration';
 import { MembersQuickFilters } from '@/components/page/members/MembersQuickFilters';
 import { getActiveMemberFilters } from '@/components/page/members/utils/getActiveMemberFilters';
+
+let mockUrl = '';
+jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(mockUrl) }));
 
 const TOTALS: Record<string, number> = {
   'collection=founders': 12,
@@ -90,6 +94,7 @@ const allMembersHeading = () => screen.queryByRole('heading', { name: 'All membe
 
 describe('MembersQuickFilters', () => {
   beforeEach(() => {
+    mockUrl = '';
     mockPreviewCalls.length = 0;
     mockRecentTotal = TOTALS['isRecent=true'];
     mockCardState = 'ready';
@@ -139,20 +144,35 @@ describe('MembersQuickFilters', () => {
     expect(regions()).toEqual(['Founders', 'Investors', 'Researchers']);
   });
 
-  it('shows nothing until the URL sync has read the URL into the filter store', () => {
-    // A filtered URL (`?collection=investors`) while the store still holds nothing: before the sync, All and the
-    // cards would claim the list is unfiltered.
+  it("LAB-3835: shows the URL's pill, header and sort before the store has read the URL, not the last visit's", () => {
+    mockUrl = 'collection=investors&sort=Name,desc';
+    setUrlParams('collection=founders');
     act(() => useMembersFilterHydration.getState().setHydrated(false));
-    render(<QuickFilters />);
+    render(listAt(mockUrl));
 
-    expect(screen.queryByRole('group', { name: 'Quick filters' })).not.toBeInTheDocument();
-    expect(regions()).toEqual([]);
+    const expectInvestors = () => {
+      expect(pill(/^Investors/)).toHaveAttribute('aria-pressed', 'true');
+      expect(pill(/^Founders/)).toHaveAttribute('aria-pressed', 'false');
+      expect(regions()).toEqual(['About Investors']);
+    };
+    expectInvestors();
+    expect(mockPreviewCalls[0].sort).toBe('name:desc');
 
-    setUrlParams('collection=investors');
+    setUrlParams(mockUrl);
     act(() => useMembersFilterHydration.getState().setHydrated(true));
+    expectInvestors();
+  });
 
-    expect(pill(/^Investors/)).toHaveAttribute('aria-pressed', 'true');
-    expect(regions()).toEqual(['About Investors']);
+  it('LAB-3835: has the pills, the loading cards and the heading in the server HTML', () => {
+    mockCardState = 'loading';
+    mockRecentTotal = undefined;
+    act(() => useMembersFilterHydration.getState().setHydrated(false));
+    document.body.innerHTML = renderToString(listAt(''));
+
+    expect(within(screen.getByRole('group', { name: 'Quick filters' })).getAllByRole('button')).toHaveLength(4);
+    expect(regions()).toEqual(['Founders', 'Investors', 'Researchers']);
+    expect(allMembersHeading()).toBeInTheDocument();
+    document.body.innerHTML = '';
   });
 
   it('hides a group whose count is 0', () => {

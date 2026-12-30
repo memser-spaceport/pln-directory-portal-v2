@@ -5,7 +5,7 @@ import { NextResponse } from 'next/server';
 import { ITeamListOptions, ITeamsSearchParams } from '@/types/teams.types';
 import { getSortFromQuery, stringifyQueryValues } from './common.utils';
 import { URL_QUERY_VALUE_SEPARATOR } from './constants';
-import { OptionWithTeams } from '@/app/teams/(teams-page)/teamsApi';
+import type { TeamFilterOption, TeamFocusAreaOption } from '@/utils/team/teamFilterOptions';
 
 export function getTeamsOptionsFromQuery(queryParams: ITeamsSearchParams) {
   const {
@@ -51,11 +51,11 @@ type Input = {
   searchParams: ITeamsSearchParams;
   formattedValuesByFilter: any;
   formattedAvailableValuesByFilter: any;
-  focusAreaData: any;
-  membershipSourceData: OptionWithTeams[];
-  communityAffiliationsData: OptionWithTeams[];
-  industryTags: OptionWithTeams[];
-  fundingStages: OptionWithTeams[];
+  focusAreaData: TeamFocusAreaOption[];
+  membershipSourceData: TeamFilterOption[];
+  communityAffiliationsData: TeamFilterOption[];
+  industryTags: TeamFilterOption[];
+  fundingStages: TeamFilterOption[];
 };
 
 export function processFilters(input: Input) {
@@ -64,9 +64,7 @@ export function processFilters(input: Input) {
   const focusAreaQuery = searchParams?.focusAreas;
   const focusAreaFilters = focusAreaQuery?.split(URL_QUERY_VALUE_SEPARATOR) || [];
   const selectedFocusAreas =
-    focusAreaFilters.length > 0
-      ? focusAreaData?.filter((focusArea: any) => focusAreaFilters.includes(focusArea.title))
-      : [];
+    focusAreaFilters.length > 0 ? focusAreaData?.filter((focusArea) => focusAreaFilters.includes(focusArea.title)) : [];
 
   return {
     tags: formatIndustryTagFilterOptions(input),
@@ -95,14 +93,14 @@ export function processFilters(input: Input) {
 }
 
 function formatFilterOptionsWithCounts(
-  optionsData: OptionWithTeams[],
+  optionsData: TeamFilterOption[],
   formattedValues: string[],
   availableValues: string[],
   queryValues?: string | string[],
 ) {
   const formattedData = reduce(
     optionsData,
-    (acc: Record<string, OptionWithTeams>, opt) => {
+    (acc: Record<string, TeamFilterOption>, opt) => {
       acc[opt.title] = opt;
       return acc;
     },
@@ -113,7 +111,7 @@ function formatFilterOptionsWithCounts(
 
   const result = map(options, (opt) => ({
     ...opt,
-    count: formattedData[opt.value]?.teams?.length || 0,
+    count: formattedData[opt.value]?.count || 0,
   }));
 
   return result;
@@ -545,6 +543,7 @@ export function parseFocusAreasParams(queryParams: any) {
  * @param options.entityType - The entity type to pass to the service function (e.g., 'Team', 'Project')
  * @param options.errorMessage - Custom error message for failures
  * @param options.parseParams - Optional custom param parser
+ * @param options.toOptions - Turns the API's rows into the ones the filter shows: names and counts, no teams
  * @returns Next.js route handler function
  *
  * @example
@@ -553,6 +552,7 @@ export function parseFocusAreasParams(queryParams: any) {
  *   serviceFn: getFocusAreas,
  *   entityType: 'Team',
  *   errorMessage: 'Failed to fetch focus areas',
+ *   toOptions: toTeamFocusAreaOptions,
  * });
  * ```
  */
@@ -561,8 +561,9 @@ export function getTeamFilterRouterWithOptionCounters(options: {
   entityType: string;
   errorMessage: string;
   parseParams?: (params: any) => any;
+  toOptions: (rows: any[]) => unknown[];
 }) {
-  const { serviceFn, entityType, errorMessage, parseParams } = options;
+  const { serviceFn, entityType, errorMessage, parseParams, toOptions } = options;
 
   return async function GET(request: any) {
     try {
@@ -581,7 +582,7 @@ export function getTeamFilterRouterWithOptionCounters(options: {
       }
 
       return NextResponse.json({
-        data: result?.data || [],
+        data: toOptions(result?.data || []),
       });
     } catch (error) {
       console.error(`${errorMessage}:`, error);

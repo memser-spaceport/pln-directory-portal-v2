@@ -8,7 +8,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useTeamFilterStore } from '@/services/teams';
 import { FilterStoreUrlSync } from '@/components/common/filters/FilterStoreUrlSync';
 import { TeamsFocusAreaFilter } from '@/components/page/teams/TeamsFilter/components/TeamsFocusAreaFilter';
-import type { IFocusArea } from '@/types/shared.types';
+import type { TeamFocusAreaOption } from '@/utils/team/teamFilterOptions';
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), refresh: jest.fn() }),
@@ -18,19 +18,16 @@ jest.mock('next/navigation', () => ({
 const mockAnalytics = { onFocusAreaFilterClicked: jest.fn() };
 jest.mock('@/analytics/teams.analytics', () => ({ useTeamAnalytics: () => mockAnalytics }));
 
-const area = (uid: string, title: string, parentUid = '', children: IFocusArea[] = []) =>
-  ({
-    uid,
-    title,
-    parentUid,
-    children,
-    description: '',
-    teamAncestorFocusAreas: [{ uid: `team-${uid}` }],
-  }) as unknown as IFocusArea;
+const area = (
+  uid: string,
+  title: string,
+  parentUid: string | null = null,
+  children: TeamFocusAreaOption[] = [],
+): TeamFocusAreaOption => ({ uid, title, parentUid, children, count: 1 });
 
 // Made-up areas; the "&" titles are the case LAB-3778 broke on Home.
 const child = area('fa-child', 'Privacy & Identity', 'fa-parent');
-const parent = area('fa-parent', 'Rights & Freedoms', '', [child]);
+const parent = area('fa-parent', 'Rights & Freedoms', null, [child]);
 const other = area('fa-other', 'Neurotech');
 const rawData = [parent, child, other];
 

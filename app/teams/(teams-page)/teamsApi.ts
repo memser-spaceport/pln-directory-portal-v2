@@ -1,4 +1,5 @@
 import { ITeamsSearchParams } from '@/types/teams.types';
+import type { TeamFilterOption, TeamFocusAreaOption } from '@/utils/team/teamFilterOptions';
 
 /**
  * Client-side API functions for teams page
@@ -32,22 +33,11 @@ export interface FilterDataResponse {
 }
 
 export interface FocusAreasResponse {
-  data: {
-    uid: string;
-    title: string;
-    description?: string;
-    parent?: string;
-  }[];
-}
-
-export interface OptionWithTeams {
-  uid: string;
-  title: string;
-  teams: unknown[];
+  data: TeamFocusAreaOption[];
 }
 
 export interface TeamsCountResponse {
-  data: OptionWithTeams[];
+  data: TeamFilterOption[];
 }
 
 /**

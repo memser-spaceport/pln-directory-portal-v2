@@ -1,8 +1,9 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 
 const updateTeam = jest.fn();
 const revalidateTeamDetail = jest.fn();
 const refresh = jest.fn();
+const onAddressSaved = jest.fn();
 
 jest.mock('js-cookie', () => ({
   get: () => JSON.stringify('token'),
@@ -24,9 +25,17 @@ jest.mock('@/components/core/ToastContainer', () => ({
   toast: { success: jest.fn(), error: jest.fn() },
 }));
 
+jest.mock('@/analytics/teams.analytics', () => ({
+  useTeamAnalytics: () => ({
+    onTeamDetailContactSaveClicked: jest.fn(),
+    onTeamDetailJobReferEmailSaved: (...args: unknown[]) => onAddressSaved(...args),
+  }),
+}));
+
 import { toast } from '@/components/core/ToastContainer';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { useOnSubmit } from '@/components/page/team-details/hooks/useOnSubmit';
+import { TeamContactInfoEdit } from '@/components/page/team-details/TeamContactInfo/components/TeamContactInfoEdit';
 
 const team = {
   id: 'team-1',
@@ -95,6 +104,61 @@ describe('team profile save', () => {
 
     await save({ jobReferEmail: '' });
     expect(sent().jobReferEmail).toBe('');
+  });
+
+  describe('Contact Details form (LAB-3818)', () => {
+    const contactTeam = {
+      ...team,
+      website: 'https://acme.test',
+      contactMethod: 'Slack',
+      jobReferEmail: 'jobs@acme.test',
+    };
+    const form = (address: string) => (
+      <TeamContactInfoEdit team={{ ...contactTeam, jobReferEmail: address }} toggleIsEditMode={jest.fn()} />
+    );
+    const type = (name: string, value: string) =>
+      fireEvent.change(document.querySelector(`[name="${name}"]`)!, { target: { value } });
+    const saveForm = async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /save/i })[0]);
+      await waitFor(() => expect(updateTeam).toHaveBeenCalledTimes(1));
+      await act(async () => {});
+      return sent();
+    };
+
+    beforeEach(() => {
+      onAddressSaved.mockReset();
+      useCurrentUserStore.setState({ currentUser: { uid: 'u1', leadingTeams: ['team-1'] } });
+    });
+
+    it.each(['', 'jobs@acme.test'])(
+      'leaves the address out when the team got another one while the form was open with "%s"',
+      async (opened) => {
+        const { rerender } = render(form(opened));
+        rerender(form('talent@acme.test'));
+        type('contactMethod', 'Discord');
+        const newData = await saveForm();
+        expect(newData.contactMethod).toBe('Discord');
+        expect(newData).not.toHaveProperty('jobReferEmail');
+        expect(onAddressSaved).not.toHaveBeenCalled();
+      },
+    );
+
+    it('leaves out the same address with spaces around it', async () => {
+      render(form('jobs@acme.test'));
+      type('jobReferEmail', '  jobs@acme.test ');
+      expect(await saveForm()).not.toHaveProperty('jobReferEmail');
+      expect(onAddressSaved).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['new@acme.test', 'changed'],
+      ['', 'cleared'],
+    ])('sends the typed address "%s"', async (address, action) => {
+      render(form('jobs@acme.test'));
+      type('jobReferEmail', address);
+      expect((await saveForm()).jobReferEmail).toBe(address);
+      expect(onAddressSaved).toHaveBeenCalledWith({ teamUid: 'team-1', action });
+    });
   });
 
   it('shows why the API refused, reads the members again after a 409 only, and keeps the form open', async () => {

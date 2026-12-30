@@ -620,6 +620,12 @@ The "Is your organization, company, or team friends of PL?" switch SHALL be show
 - **WHEN** the lead saves a new description
 - **THEN** the save request has no `jobReferEmail`
 
+#### Scenario: Team changes while the form is open
+
+- **GIVEN** a lead has Contact Details open, and the page reads the team again with another job referral address
+- **WHEN** the lead changes only the contact method and saves
+- **THEN** the save request has no `jobReferEmail`
+
 #### Scenario: Lead clears the address
 
 - **WHEN** the lead empties the job referral address and saves

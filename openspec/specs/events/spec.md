@@ -2618,7 +2618,7 @@ In "Your calendars", a calendar or focus area row SHALL open its page; a city ro
 
 ### Requirement: Focus areas to subscribe to in Your calendars
 
-With nothing made or subscribed to, or signed out, "Your calendars" SHALL list the four focus areas under its line (LAB-3808), in the portal's order, each with its colour, its number of live and upcoming events (0 too), a link to its page and a small "Subscribe". They SHALL NOT show while the member's list loads, or when it fails to load, and SHALL go as soon as the member has one calendar. Signed out, "Subscribe" SHALL open the sign-in prompt and subscribe to nothing, then or after signing in.
+With nothing made or subscribed to, or signed out, "Your calendars" SHALL list the four focus areas under its line (LAB-3808), in the portal's order, each with its colour, its number of live and upcoming events (0 too), a link to its page and a small, grey-outlined "Subscribe" ("Browse calendars" is the card's main button). They SHALL NOT show while the member's list loads, or when it fails to load, and SHALL go as soon as the member has one calendar. Signed out, "Subscribe" SHALL open the sign-in prompt and subscribe to nothing, then or after signing in.
 
 Since the pressed row goes at the press, a second click within 500ms and 24px of the first SHALL do nothing, wherever on the page it lands, nor SHALL a second key press within 500ms, or Enter held down, open the new row; and the focus SHALL move to the new row, or back to that area's "Subscribe" when the API refuses, unless the member moved it meanwhile.
 

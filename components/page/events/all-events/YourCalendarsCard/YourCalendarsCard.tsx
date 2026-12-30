@@ -270,6 +270,7 @@ export function YourCalendarsCard({
                   size="xs"
                   icon={calendarsNotify(notifications) ? 'bell' : 'plus'}
                   secondary
+                  tone="secondary"
                   className={s.subscribe}
                 />
               </li>

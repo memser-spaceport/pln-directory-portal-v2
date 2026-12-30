@@ -68,15 +68,26 @@ export function TeamEditAccessProvider({ teamUid, teamName, members, children }:
   const mine = isOrdinaryMember ? data : null;
   const reason = mine?.reason;
   const canAsk = !!mine && ASKABLE.includes(mine.reason);
+  /* The member got the role and this page does not know it yet. The controls stay, never none at all (LAB-3833). */
+  const isRoleNew = reason === 'ALREADY_EDITS';
 
   /* An approval reaches the page through the user info. It is read again on a full load and on focus, but not on a
      move inside the app, so read it here once the API says that the role is there. Once: it must not loop. */
   const rightsReadFor = useRef<string | null>(null);
   useEffect(() => {
-    if (reason !== 'ALREADY_EDITS' || !viewerUid || rightsReadFor.current === teamUid) return;
+    if (!isRoleNew || !viewerUid || rightsReadFor.current === teamUid) return;
     rightsReadFor.current = teamUid;
     queryClient.invalidateQueries({ queryKey: [MembersQueryKeys.GET_MEMBER, viewerUid] });
-  }, [reason, viewerUid, teamUid, queryClient]);
+  }, [isRoleNew, viewerUid, teamUid, queryClient]);
+
+  /* A click into a window that was visible all the time sends no `visibilitychange`, the only event the query client
+     listens to. A read that already runs for the same return is not started twice. */
+  useEffect(() => {
+    if (!isOrdinaryMember) return;
+    const onFocus = () => void refetch({ cancelRefetch: false });
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [isOrdinaryMember, refetch]);
 
   /* The shared Modal does not give the focus back. Its page behind is no longer inert when this runs: effects are
      cleaned up before any new one starts. */
@@ -97,10 +108,15 @@ export function TeamEditAccessProvider({ teamUid, teamName, members, children }:
             /* The day may have passed since the page was loaded. */
             if (reason === 'TOO_SOON') refetch();
           }
-        : null,
+        : isRoleNew
+          ? () => {
+              queryClient.invalidateQueries({ queryKey: [MembersQueryKeys.GET_MEMBER, viewerUid] });
+              toast.info(ACCESS_COPY.reloadToEdit(teamName));
+            }
+          : null,
       isRequested: reason === 'ALREADY_ASKED',
     }),
-    [canAsk, reason, refetch],
+    [canAsk, isRoleNew, reason, refetch, queryClient, viewerUid, teamName],
   );
 
   const onRequest = async () => {

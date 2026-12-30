@@ -30,6 +30,8 @@ export const ACCESS_COPY = {
   asking: 'Sending…',
   sent: (by: ReviewedBy) => `Request sent. A ${reviewerOf(by)} will review it.`,
   alreadyEdits: (team: string) => `You can already edit ${team}.`,
+  /** The API knows the new role and this page does not yet. */
+  reloadToEdit: (team: string) => `You can already edit ${team}. Reload the page to start.`,
   sendFailed: 'We couldn’t send your request. Try again.',
 };
 

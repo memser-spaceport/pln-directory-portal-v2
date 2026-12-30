@@ -133,6 +133,8 @@ LabOS SHALL keep a non-secret, script-readable session marker cookie. It holds t
 
 When the access token is missing or rejected, LabOS SHALL renew the session on the server from the httpOnly refresh token. The browser SHALL receive only the new access token and user info. If the auth service rejects the refresh token, the member SHALL be signed out and told so. If the auth service does not answer, the member SHALL stay signed in.
 
+The renewed user info has no permissions. A page that already holds the member's permissions and teams from the API SHALL keep them when it is refreshed after a renewal (LAB-3833), and SHALL drop them on a sign-out or for another account.
+
 #### Scenario: API call with an expired access token
 
 - **GIVEN** a signed-in member whose access token has expired and whose refresh token is valid

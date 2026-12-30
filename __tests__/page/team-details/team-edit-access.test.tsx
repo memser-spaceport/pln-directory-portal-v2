@@ -279,18 +279,78 @@ describe('a member without edit rights', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/^not requested$/);
   });
 
-  it('has their user info read again once the role is there', async () => {
-    api['GET /mine'] = { body: { ...MAY_ASK, canRequest: false, reason: 'ALREADY_EDITS' } };
+  it('has their user info read again once for each answer that the role is there', async () => {
+    const mineKey = ['GET_TEAM_ADMIN_REQUESTS', 't1', 'mia', 'mine'];
+    const alreadyEdits = () => ({ ...MAY_ASK, canRequest: false, reason: 'ALREADY_EDITS' });
+    const answeredAt = Date.now() + 1000;
+    api['GET /mine'] = { body: alreadyEdits() };
     const invalidate = jest.spyOn(client, 'invalidateQueries');
     const { rerender } = render(<Page />);
     await settle();
-    /* The info did not follow yet, and the page gets a new answer: it must not ask again and again. */
-    act(() => client.setQueryData(['GET_TEAM_ADMIN_REQUESTS', 't1', 'mia', 'mine'], MAY_ASK));
-    await settle();
-    act(() => client.setQueryData(['GET_TEAM_ADMIN_REQUESTS', 't1', 'mia', 'mine'], api['GET /mine'].body));
+    /* The info did not follow yet: the same answer must not make the page ask again and again. */
     rerender(<Page />);
     await settle();
     expect(invalidate.mock.calls).toEqual([[{ queryKey: [MembersQueryKeys.GET_MEMBER, 'mia'] }]]);
+
+    /* The same words in a later answer, as after a role that was taken away and given again (LAB-3833). */
+    act(() => void client.setQueryData(mineKey, alreadyEdits(), { updatedAt: answeredAt }));
+    await settle();
+    expect(invalidate).toHaveBeenCalledTimes(2);
+
+    act(() => void client.setQueryData(mineKey, MAY_ASK, { updatedAt: answeredAt + 1 }));
+    await settle();
+    expect(invalidate).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not read it again for the old answer when the role was taken away', async () => {
+    api['GET /mine'] = { body: { ...MAY_ASK, canRequest: false, reason: 'ALREADY_EDITS' } };
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    render(<Page />);
+    await settle();
+    act(() => signIn('mia', { adminTeams: ['t1'] }));
+    await settle();
+    api['GET /mine'] = { body: MAY_ASK };
+    act(() => signIn('mia'));
+    await settle();
+    expect(invalidate).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the edit controls while the page does not know the new role, and a press reads it again (LAB-3833)', async () => {
+    api['GET /mine'] = { body: { ...MAY_ASK, canRequest: false, reason: 'ALREADY_EDITS' } };
+    render(<Page />);
+    const edit = await screen.findByRole('button', { name: 'Edit' });
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    await userEvent.click(edit);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: [MembersQueryKeys.GET_MEMBER, 'mia'] });
+    expect(toast.info).toHaveBeenCalledWith('You can already edit Northfield. Reload the page to start.');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('asks again when the window gets the focus, once for one return (LAB-3833)', async () => {
+    render(<Page />);
+    await screen.findByRole('button', { name: 'Edit' });
+    const before = calls().length;
+    // Both come when a hidden tab is opened, one after the other; two windows side by side send only the second.
+    const answer = holdAnswer('GET /mine', { body: MAY_ASK });
+    act(() => void document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
+    await settle();
+    act(() => void window.dispatchEvent(new Event('focus')));
+    await settle();
+    await answer();
+    await settle();
+    expect(calls().slice(before)).toEqual(['GET /mine']);
+
+    act(() => void window.dispatchEvent(new Event('focus')));
+    await settle();
+    expect(calls().slice(before)).toEqual(['GET /mine', 'GET /mine']);
+  });
+
+  it('does not ask on focus for a Team Admin (LAB-3833)', async () => {
+    signIn('adam', { adminTeams: ['t1'] });
+    render(<Page />);
+    act(() => void window.dispatchEvent(new Event('focus')));
+    await settle();
+    expect(calls()).toEqual([]);
   });
 });
 

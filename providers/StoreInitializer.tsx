@@ -17,8 +17,9 @@ export default function StoreInitializer({ userInfo }: StoreInitializerProps) {
 
   useSyncLayoutEffect(() => {
     // Skip if UserInfoChecker already enriched the store with fresher API data,
-    // unless this is a logout (null) — always honour that.
-    if (userInfo === null || !useCurrentUserStore.getState().isEnrichedByApi) {
+    // unless this is a logout (the layout then passes '') or another account — always honour those.
+    const { currentUser, isEnrichedByApi } = useCurrentUserStore.getState();
+    if (!userInfo || !isEnrichedByApi || userInfo.uid !== currentUser?.uid) {
       actions.setCurrentUser(userInfo);
     }
   }, [userInfo, actions]);

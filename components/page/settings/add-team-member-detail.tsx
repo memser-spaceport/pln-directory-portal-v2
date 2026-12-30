@@ -35,7 +35,7 @@ const AddTeamMemberDetail = (props: any) => {
           <div className="cpc__header__title">Update role of members</div>
           <div className="cpc__info__strip">
             <img src="/icons/info-blue.svg" alt="name info" width="16" height="16px" />
-            <p>Please update the role of each member. Default role has been set to &quot;Contributor&quot;.</p>
+            <p>Choose a team role and a job title for each member. The job title starts as &quot;Contributor&quot;.</p>
           </div>
           <div className="cpc__header__flts">
             <div className="cpc__header__flts__searchc">
@@ -52,7 +52,7 @@ const AddTeamMemberDetail = (props: any) => {
 
           <div className="cpc__header__info">
             <div>SELECTED MEMBERS</div>
-            <div className="cpc__header__info__new__role">NEW ROLE</div>
+            <div className="cpc__header__info__new__role">JOB TITLE</div>
           </div>
         </div>
 
@@ -116,6 +116,7 @@ const AddTeamMemberDetail = (props: any) => {
                       <div>
                         <input
                           type="text"
+                          aria-label={`Job title of ${member.name}`}
                           value={member.teams.role}
                           onChange={(e) => onRoleUpdate(member.id, e.target.value)}
                           className="cpt__cnt__cptr__input__box "
@@ -388,6 +389,20 @@ const AddTeamMemberDetail = (props: any) => {
               justify-content: flex-start;
               align-items: flex-start;
               gap: 10px;
+            }
+
+            .cpt__cnt__cptr__img {
+              width: 100%;
+            }
+
+            .cpt__cnt__cptr__dtls {
+              flex: 1;
+              min-width: 0;
+            }
+
+            .cpt__cnt__cptr__team__role {
+              width: 100%;
+              max-width: 220px;
             }
 
             .cpt__cnt__cptr__input__box {

@@ -659,7 +659,7 @@ The "Is your organization, company, or team friends of PL?" switch SHALL be show
 
 ### Requirement: Choosing a member's role on the team
 
-Edit member and add member on the team page, and the member list and the add members dialog in Settings > Manage Teams, SHALL have a "Team role" dropdown in place of the Team Lead switch. It SHALL offer "Member" ("Is listed on the team. Can't edit it."), "Team Admin" ("Edits the team page, members, events and jobs.") and "Team Lead" ("Leads the team. Also sees applicants and candidates."). A member added without a choice SHALL be a Member. In Manage Teams the dropdown SHALL be off for a member who is not verified.
+Edit member and add member on the team page, and the member list and the add members dialog in Settings > Manage Teams, SHALL have a "Team role" dropdown in place of the Team Lead switch. It SHALL offer "Member" ("Is listed on the team. Can't edit it."), "Team Admin" ("Edits the team page, members, events and jobs.") and "Team Lead" ("Leads the team. Also sees applicants and candidates."). A member added without a choice SHALL be a Member. In Manage Teams the dropdown SHALL be off for a member who is not verified. The add members dialog SHALL call the free text beside the dropdown the job title, which starts as "Contributor".
 
 The save SHALL send both marks (`teamLead`, `teamAdmin`) only on the row whose role was edited or added. Every other row SHALL go without a change, so a stored role is not lost.
 
@@ -698,13 +698,24 @@ The save SHALL send both marks (`teamLead`, `teamAdmin`) only on the row whose r
 
 ### Requirement: Who sees the Team Admin mark
 
-A member row on the team page SHALL show a "Team Admin" badge only to a viewer who may manage that team's members. A member who may not, and a signed-out visitor, SHALL NOT see it. The Team Lead badge SHALL stay public.
+A member row on the team page, in Members and in the list of all members, SHALL say a lead's and a Team Admin's role in a badge. "Team Lead" SHALL show to every viewer, signed in or not (LAB-3832), beside the flag on the photo, and a screen reader SHALL hear it once. "Team Admin" SHALL show only to a viewer who may manage that team's members. A member who may not, and a signed-out visitor, SHALL NOT see it.
 
 #### Scenario: Visitor opens the team page
 
 - **GIVEN** Acme has a Team Admin
 - **WHEN** a signed-out visitor or an ordinary member opens Acme's profile
 - **THEN** no row reads "Team Admin"
+- **AND** the row of a lead of Acme reads "Team Lead"
+
+### Requirement: The default job title is not shown on member rows
+
+A member row on the team page SHALL NOT show the job title when it is only the default "Contributor", in any case and with spaces around it (LAB-3831). Any other title SHALL show. The stored title, the edit and add member forms and other pages SHALL stay as they are.
+
+#### Scenario: Default and real titles
+
+- **GIVEN** Acme has a member with the title "Contributor" and one with "Core Contributor"
+- **WHEN** anyone opens Acme's profile
+- **THEN** the first row shows no job title and the second shows "Core Contributor"
 
 ### Requirement: A refused team save says why
 
@@ -729,7 +740,7 @@ A current member of the team with the status APPROVED or VERIFIED and without ed
 
 The controls SHALL show only after `GET /v1/teams/{uid}/admin-requests/mine` answers that the member can ask, has asked, or can ask again later. The app SHALL NOT ask it for a visitor, a person who is not on the team, a member with another status, a Team Admin, a lead or a Directory Admin. While it loads, when it fails, and when the backend does not have it (404), the page SHALL be as it is for a visitor.
 
-The dialog SHALL say who can edit, and name the leads as the reviewers, or say that a directory admin reviews when the team has no lead. A reviewer without a name SHALL be left out. It SHALL NOT name Team Admins. When it closes, the focus SHALL go back to the pressed control.
+The dialog SHALL say who can edit, and name the leads as the reviewers, or say that a directory admin reviews when the team has no lead. A reviewer without a name SHALL be left out. It SHALL NOT name Team Admins. When it closes, the focus SHALL go back to the pressed control. The pencil on a member's row SHALL have the accessible name "Edit {name}".
 
 After sending, the dialog SHALL close, a toast SHALL say who reviews, and the header SHALL show "Edit access requested". When the API says that the member is a Team Admin and the page does not know it yet, the app SHALL read the member's user info again, with no sign-out.
 
@@ -754,7 +765,7 @@ After sending, the dialog SHALL close, a toast SHALL say who reviews, and the he
 
 ### Requirement: Reviewing edit access requests
 
-The people who review the team's requests SHALL see "Edit access requests" above Members: a photo, a name, a role, "On the team since {month year}" only when the API gives the date, a caution, Decline and Make Team Admin. The API decides who reviews: the leads, or a Directory Admin while the team has no lead. With no open request, and for anyone the API refuses, the block SHALL NOT show.
+The people who review the team's requests SHALL see "Edit access requests" above Members: a photo, a name, a role, "On the team since {month year}" only when the API gives the date, a caution, Decline and Make Team Admin. The API decides who reviews: the leads, or a Directory Admin while the team has no lead. With no open request, and for anyone the API refuses, the block SHALL NOT show. Under the last request, once for the block, it SHALL say "A Team Admin can edit the team's profile, members, events and job listings." A block that shows only a message about a request SHALL NOT have this line.
 
 After an answer the request SHALL leave the block and a toast SHALL say the result. After an approval the member list SHALL load again. When somebody else answered first (409), the block SHALL say who and how. A failure to load the member list again SHALL NOT read as a failed answer.
 

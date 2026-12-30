@@ -9,6 +9,7 @@ import { useTeamAnalytics } from '@/analytics/teams.analytics';
 import { revalidateTeamDetail } from '@/app/actions/teams.actions';
 import { Button } from '@/components/common/Button';
 import { DetailsSection, DetailsSectionHeader } from '@/components/common/profile/DetailsSection';
+import { InfoCircleIconOutlined } from '@/components/icons';
 import { toast } from '@/components/core/ToastContainer';
 import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
 import { useCurrentUserStore } from '@/services/auth/store';
@@ -130,16 +131,22 @@ export function EditAccessRequests({ teamUid, teamName, members, linkedRequestUi
           </p>
         )}
         {rows.length > 0 && (
-          <ul className={s.requests}>
-            {rows.map((request) => (
-              <RequestRow
-                key={request.uid}
-                request={request}
-                isDeciding={decide.isPending}
-                onDecide={(decision) => onDecide(request, decision)}
-              />
-            ))}
-          </ul>
+          <>
+            <ul className={s.requests}>
+              {rows.map((request) => (
+                <RequestRow
+                  key={request.uid}
+                  request={request}
+                  isDeciding={decide.isPending}
+                  onDecide={(decision) => onDecide(request, decision)}
+                />
+              ))}
+            </ul>
+            <p className={s.foot}>
+              <InfoCircleIconOutlined width={14} height={14} aria-hidden="true" />
+              {REVIEW_COPY.whatAdminsDo}
+            </p>
+          </>
         )}
       </DetailsSection>
     </div>

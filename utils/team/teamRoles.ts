@@ -12,6 +12,10 @@ export const TEAM_ROLE_OPTIONS: readonly TeamRoleOption[] = [
   { value: 'lead', label: 'Team Lead', description: 'Leads the team. Also sees applicants and candidates.' },
 ];
 
+export function teamRoleLabel(role: TeamRole): string {
+  return TEAM_ROLE_OPTIONS.find((option) => option.value === role)!.label;
+}
+
 export function teamRoleOf(marks: TeamRoleMarks | null | undefined): TeamRole {
   if (marks?.teamLead) return 'lead';
   return marks?.teamAdmin ? 'admin' : 'member';
@@ -49,4 +53,9 @@ export function withPendingChanges<T extends TeamFormMember>(fresh: readonly T[]
     return change && change.teams.status !== 'Add' ? change : member;
   });
   return [...added, ...kept];
+}
+
+/** The job title that a member gets when nobody wrote one. It says nothing about the person (LAB-3831). */
+export function isDefaultJobTitle(title: string | null | undefined): boolean {
+  return title?.trim().toLowerCase() === 'contributor';
 }

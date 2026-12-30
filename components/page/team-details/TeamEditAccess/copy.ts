@@ -53,6 +53,7 @@ export const REVIEW_COPY = {
     const first = request.member.name?.trim().split(/\s+/)[0];
     return `Anyone can add themselves to a team. Approve only if you know ${first ? `${first} works` : 'they work'} with you.`;
   },
+  whatAdminsDo: 'A Team Admin can edit the team’s profile, members, events and job listings.',
   decline: 'Decline',
   approve: 'Make Team Admin',
   approved: (request: TeamAdminRequest, team: string) =>

@@ -209,3 +209,19 @@
   font-size: 12px;
   line-height: 18px;
 }
+
+/* Under the last request, once for the block. */
+.foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 12px 0 0;
+  color: var(--foreground-neutral-secondary, #455468);
+  font-size: 12px;
+  line-height: 18px;
+
+  > svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+}

@@ -61,11 +61,13 @@ export function TeamMembersView(props: Props) {
   const showsTeamAdmins = hasTeamRight(userInfo, teamId, 'editTeam');
   const cardAccess = (member: IMember) => {
     const marks = member.teams?.find((t) => t.id === teamId);
+    const role = teamRoleOf(marks);
     /* A member who may ask for access gets the pencils that a Team Admin would get (LAB-3817). */
-    const mayAskAbout = !!askToEdit && member.id !== userInfo?.uid && teamRoleOf(marks) === 'member';
+    const mayAskAbout = !!askToEdit && member.id !== userInfo?.uid && role === 'member';
     return {
       hasEditAccess: canEditTeamMember(userInfo, teamId, marks) || mayAskAbout,
-      showTeamAdminBadge: showsTeamAdmins && teamRoleOf(marks) === 'admin',
+      /* Team Lead is public. Team Admin is only for a viewer who can edit the team (LAB-3816, LAB-3832). */
+      roleBadge: role === 'lead' || (role === 'admin' && showsTeamAdmins) ? role : undefined,
     };
   };
 

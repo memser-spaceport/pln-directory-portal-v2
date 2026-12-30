@@ -132,6 +132,16 @@ describe('edit member', () => {
     const { container } = renderEdit(MEMBER_ROW);
     expect(container.querySelector('#team-role')).toBeDisabled();
   });
+
+  it('locks and says who can change roles when the Team Admin role is taken away while the form is open', () => {
+    signedInAs({ adminTeams: ['t1'] });
+    const { container } = renderEdit(MEMBER_ROW);
+    act(() => signedInAs({ adminTeams: [] }));
+
+    expect(container.querySelector('#team-role')).toBeDisabled();
+    expect(screen.getByText('Only a team lead or a directory admin can change roles.')).toBeInTheDocument();
+    expect(screen.queryByText(/can make a Team Lead/)).not.toBeInTheDocument();
+  });
 });
 
 describe('add member', () => {

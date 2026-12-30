@@ -677,6 +677,12 @@ The save SHALL send both marks (`teamLead`, `teamAdmin`) only on the row whose r
 - **THEN** the dropdown offers "Member" and "Team Admin", with "Only a team lead or a directory admin can make a Team Lead."
 - **AND** they can remove the member
 
+#### Scenario: The role is taken away while the edit form is open
+
+- **GIVEN** a Team Admin of Acme has the edit form of an ordinary member open
+- **WHEN** they lose the role and the page reads their rights again
+- **THEN** the dropdown is locked, with "Only a team lead or a directory admin can change roles."
+
 #### Scenario: Team Admin adds a member
 
 - **GIVEN** a signed-in Team Admin of Acme

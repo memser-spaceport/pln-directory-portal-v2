@@ -54,6 +54,12 @@ export function TeamMembersEditMember(props: Props) {
   const { currentUser } = useCurrentUserStore();
   const canGiveTeamAdmin = hasTeamRight(currentUser, teamId, 'giveTeamAdmin');
   const canMakeLead = hasTeamRight(currentUser, teamId, 'changeRoles');
+  /* The rights can go while the form is open: then the dropdown is locked, and the hint says why. */
+  const roleHint = !canGiveTeamAdmin
+    ? 'Only a team lead or a directory admin can change roles.'
+    : !canMakeLead
+      ? 'Only a team lead or a directory admin can make a Team Lead.'
+      : undefined;
   const offerTeamAdmin = knowsTeamAdmin(members.map((m) => m.teams?.find((t: ITeam) => t.id === teamId)));
 
   const { onSubmit: commonOnSubmit, isPending } = useOnSubmit(team, onClose);
@@ -140,7 +146,7 @@ export function TeamMembersEditMember(props: Props) {
               offerTeamAdmin={offerTeamAdmin}
               offerTeamLead={canMakeLead}
               disabled={!canGiveTeamAdmin}
-              description={canMakeLead ? undefined : 'Only a team lead or a directory admin can make a Team Lead.'}
+              description={roleHint}
             />
 
             <div className={s.divider} />

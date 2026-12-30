@@ -1,9 +1,14 @@
 import type { MyTeamAdminRequest, TeamAdminRequest } from '@/services/teams/team-admin-requests.service';
 
 /** Every text of asking for Team Admin access and of its review (LAB-3817). */
-type ReviewedBy = MyTeamAdminRequest['reviewedBy'];
+type Review = Pick<MyTeamAdminRequest, 'reviewedBy' | 'reviewers'>;
 
-const reviewerOf = (reviewedBy: ReviewedBy) => (reviewedBy === 'TEAM_LEADS' ? 'team lead' : 'directory admin');
+function reviewerOf({ reviewedBy, reviewers }: Review): string {
+  if (reviewedBy === 'DIRECTORY_ADMINS') return 'directory admin';
+  const hasAdmin = reviewers.some(({ role }) => role === 'admin');
+  if (!hasAdmin) return 'team lead';
+  return reviewers.some(({ role }) => role !== 'admin') ? 'team lead or team admin' : 'team admin';
+}
 
 /** "Dec 30 at 5:12 PM", in the viewer's time zone. Only for texts that render in the browser. */
 export function dateAndTime(iso: string): string | null {
@@ -19,16 +24,16 @@ export const ACCESS_COPY = {
   cannotEditTitle: (team: string) => `You can’t edit ${team} yet`,
   whoEdits: 'Team Leads and Team Admins can edit the team.',
   whoReviews: 'Who reviews requests',
-  noLead: 'This team has no lead yet.',
-  needsApproval: (by: ReviewedBy) => `A ${reviewerOf(by)} needs to approve your request.`,
-  waiting: (by: ReviewedBy) => `Waiting for a ${reviewerOf(by)} to approve your request.`,
+  noReviewers: 'This team has no lead or admin yet.',
+  needsApproval: (review: Review) => `A ${reviewerOf(review)} needs to approve your request.`,
+  waiting: (review: Review) => `Waiting for a ${reviewerOf(review)} to approve your request.`,
   tooSoon: (next: string | null) => {
     const when = next && dateAndTime(next);
     return when ? `You can ask again on ${when}.` : 'You can’t ask again yet. Try again tomorrow.';
   },
   ask: 'Request edit access',
   asking: 'Sending…',
-  sent: (by: ReviewedBy) => `Request sent. A ${reviewerOf(by)} will review it.`,
+  sent: (review: Review) => `Request sent. A ${reviewerOf(review)} will review it.`,
   alreadyEdits: (team: string) => `You can already edit ${team}.`,
   /** The API knows the new role and this page does not yet. */
   reloadToEdit: (team: string) => `You can already edit ${team}. Reload the page to start.`,
@@ -55,7 +60,7 @@ export const REVIEW_COPY = {
     const first = request.member.name?.trim().split(/\s+/)[0];
     return `Anyone can add themselves to a team. Approve only if you know ${first ? `${first} works` : 'they work'} with you.`;
   },
-  whatAdminsDo: 'A Team Admin can edit the team’s profile, members, events and job listings.',
+  whatAdminsDo: 'A Team Admin can edit the team’s profile and members, and approve edit requests.',
   decline: 'Decline',
   approve: 'Make Team Admin',
   approved: (request: TeamAdminRequest, team: string) =>

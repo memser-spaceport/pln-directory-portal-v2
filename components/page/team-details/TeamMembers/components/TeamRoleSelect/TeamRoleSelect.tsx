@@ -13,6 +13,8 @@ interface Props {
   onChange: (role: TeamRole) => void;
   /** Off when the backend does not know the role (`knowsTeamAdmin`). */
   offerTeamAdmin: boolean;
+  /** Off for a Team Admin, who may not make a lead. */
+  offerTeamLead?: boolean;
   label?: string;
   /** The accessible name, for a row with no visible label. */
   ariaLabel?: string;
@@ -22,11 +24,14 @@ interface Props {
 
 /** LAB-3816: Member, Team Admin or Team Lead. The one control for it on the team page and in Manage Teams. */
 export function TeamRoleSelect(props: Props) {
-  const { id, value, onChange, offerTeamAdmin, label, ariaLabel, description, disabled } = props;
+  const { id, value, onChange, offerTeamAdmin, offerTeamLead = true, label, ariaLabel, description, disabled } = props;
 
   const options = useMemo(
-    () => TEAM_ROLE_OPTIONS.filter((option) => offerTeamAdmin || option.value !== 'admin'),
-    [offerTeamAdmin],
+    () =>
+      TEAM_ROLE_OPTIONS.filter(
+        ({ value }) => (offerTeamAdmin || value !== 'admin') && (offerTeamLead || value !== 'lead'),
+      ),
+    [offerTeamAdmin, offerTeamLead],
   );
   const selected = TEAM_ROLE_OPTIONS.find((option) => option.value === value);
 
@@ -55,6 +60,13 @@ export function TeamRoleSelect(props: Props) {
           options={options}
           disabled={disabled}
           menuPortalTarget={menuHost}
+          /* The rows of the phone list do not wrap, and a description is longer than a phone is wide. */
+          renderOption={({ label: name, description: text }) => (
+            <>
+              {name}
+              <div style={{ whiteSpace: 'normal' }}>{text}</div>
+            </>
+          )}
           onChange={(option) => option && onChange(option.value as TeamRole)}
         />
       </FormProvider>

@@ -52,7 +52,8 @@ export function TeamMembersEditMember(props: Props) {
   });
 
   const { currentUser } = useCurrentUserStore();
-  const canChangeRoles = hasTeamRight(currentUser, teamId, 'changeRoles');
+  const canGiveTeamAdmin = hasTeamRight(currentUser, teamId, 'giveTeamAdmin');
+  const canMakeLead = hasTeamRight(currentUser, teamId, 'changeRoles');
   const offerTeamAdmin = knowsTeamAdmin(members.map((m) => m.teams?.find((t: ITeam) => t.id === teamId)));
 
   const { onSubmit: commonOnSubmit, isPending } = useOnSubmit(team, onClose);
@@ -137,8 +138,9 @@ export function TeamMembersEditMember(props: Props) {
               value={role}
               onChange={(next) => methods.setValue('role', next, { shouldDirty: true })}
               offerTeamAdmin={offerTeamAdmin}
-              disabled={!canChangeRoles}
-              description={canChangeRoles ? undefined : 'Only a team lead or a directory admin can change roles.'}
+              offerTeamLead={canMakeLead}
+              disabled={!canGiveTeamAdmin}
+              description={canMakeLead ? undefined : 'Only a team lead or a directory admin can make a Team Lead.'}
             />
 
             <div className={s.divider} />

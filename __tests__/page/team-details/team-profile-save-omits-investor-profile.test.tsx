@@ -5,6 +5,11 @@ const revalidateTeamDetail = jest.fn();
 const refresh = jest.fn();
 const onAddressSaved = jest.fn();
 
+const invalidateQueries = jest.fn();
+jest.mock('@tanstack/react-query', () => ({
+  ...jest.requireActual('@tanstack/react-query'),
+  useQueryClient: () => ({ invalidateQueries: (...args: unknown[]) => invalidateQueries(...args) }),
+}));
 jest.mock('js-cookie', () => ({
   get: () => JSON.stringify('token'),
 }));
@@ -32,6 +37,7 @@ jest.mock('@/analytics/teams.analytics', () => ({
   }),
 }));
 
+import { MembersQueryKeys } from '@/services/members/constants';
 import { toast } from '@/components/core/ToastContainer';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { useOnSubmit } from '@/components/page/team-details/hooks/useOnSubmit';
@@ -162,15 +168,20 @@ describe('team profile save', () => {
   });
 
   it('shows why the API refused, reads the members again after a 409 only, and keeps the form open', async () => {
+    useCurrentUserStore.setState({ currentUser: { uid: 'u1', adminTeams: ['team-1'] } });
     updateTeam.mockResolvedValueOnce({ isError: true, status: 403, message: 'Only a team lead can' });
     let close = await save();
     expect(toast.error).toHaveBeenLastCalledWith('Only a team lead can');
     expect(refresh).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
+    // The viewer's role may be gone, so their user info is read again.
+    expect(invalidateQueries).toHaveBeenCalledTimes(1);
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: [MembersQueryKeys.GET_MEMBER, 'u1'] });
 
     updateTeam.mockResolvedValueOnce({ isError: true, status: 409, message: 'The members have changed' });
     close = await save();
     expect(toast.error).toHaveBeenLastCalledWith('The members have changed');
+    expect(invalidateQueries).toHaveBeenCalledTimes(1);
     expect(revalidateTeamDetail).toHaveBeenCalledTimes(1);
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(close).not.toHaveBeenCalled();

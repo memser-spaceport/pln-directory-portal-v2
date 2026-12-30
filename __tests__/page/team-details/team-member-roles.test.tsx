@@ -67,7 +67,9 @@ describe('edit member', () => {
     await openRoles();
     expect(screen.getByText("Is listed on the team. Can't edit it.")).toBeInTheDocument();
     expect(screen.getByText('Leads the team. Also sees applicants and candidates.')).toBeInTheDocument();
-    await userEvent.click(screen.getByText('Edits the team page, members, events and jobs.'));
+    await userEvent.click(
+      screen.getByText('Edits the team page, members, events and jobs, and approves edit requests.'),
+    );
     await save();
 
     expect(sentRow('mia')).toMatchObject({ teamLead: false, teamAdmin: true, status: 'Update' });
@@ -111,12 +113,24 @@ describe('edit member', () => {
     expect(screen.getByAltText('Is team lead')).toBeInTheDocument();
   });
 
-  it('shows a Team Admin the role, locked', () => {
+  it('lets a Team Admin make a member a Team Admin, and offers no Team Lead', async () => {
     signedInAs({ adminTeams: ['t1'] });
-    const { container } = renderEdit(MEMBER_ROW);
+    renderEdit(MEMBER_ROW);
+    expect(screen.getByText('Only a team lead or a directory admin can make a Team Lead.')).toBeInTheDocument();
+    await openRoles();
+    expect(screen.queryByText('Team Lead')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText('Team Admin', { selector: '[title]' }));
+    await save();
 
+    expect(sentRow('mia')).toMatchObject({ teamLead: false, teamAdmin: true, status: 'Update' });
+    expect(sentRow('lena')).not.toHaveProperty('status');
+    expect(sentRow('adam')).not.toHaveProperty('status');
+  });
+
+  it('is locked for a viewer who is not on this team', () => {
+    signedInAs({ adminTeams: ['t2'] });
+    const { container } = renderEdit(MEMBER_ROW);
     expect(container.querySelector('#team-role')).toBeDisabled();
-    expect(screen.getByText('Only a team lead or a directory admin can change roles.')).toBeInTheDocument();
   });
 });
 
@@ -134,10 +148,20 @@ describe('add member', () => {
     expect(sentRow('new-1')).toMatchObject({ teamLead: false, teamAdmin: true, status: 'Add' });
   });
 
-  it('lets a Team Admin add a person as a member only', async () => {
+  it('lets a Team Admin add a person as a Team Admin, and offers no Team Lead', async () => {
     signedInAs({ adminTeams: ['t1'] });
     await renderAdd();
-    expect(screen.queryByRole('combobox', { name: /Team role/ })).not.toBeInTheDocument();
+    await openRoles();
+    expect(screen.queryByText('Team Lead')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText('Team Admin', { selector: '[title]' }));
+    await save();
+
+    expect(sentRow('new-1')).toMatchObject({ teamLead: false, teamAdmin: true, status: 'Add' });
+  });
+
+  it('adds a person as a member when a Team Admin chose nothing', async () => {
+    signedInAs({ adminTeams: ['t1'] });
+    await renderAdd();
     await save();
 
     expect(sentRow('new-1')).toMatchObject({ teamLead: false, status: 'Add' });

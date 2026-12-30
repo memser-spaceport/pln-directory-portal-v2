@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 
 import type { IMember } from '@/types/members.types';
@@ -13,6 +14,7 @@ import { InfoCircleIconOutlined } from '@/components/icons';
 import { toast } from '@/components/core/ToastContainer';
 import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
 import { useCurrentUserStore } from '@/services/auth/store';
+import { MembersQueryKeys } from '@/services/members/constants';
 import {
   useDecideTeamAdminRequest,
   useOpenTeamAdminRequests,
@@ -42,6 +44,7 @@ export function EditAccessRequests({ teamUid, teamName, members, linkedRequestUi
   const { currentUser } = useCurrentUserStore();
   const viewerUid = currentUser?.uid;
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [, startTransition] = useTransition();
   const analytics = useTeamAnalytics();
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -49,8 +52,8 @@ export function EditAccessRequests({ teamUid, teamName, members, linkedRequestUi
   /* The request to say something about: the one from the link, or one that somebody else answered first. */
   const [shownUid, setShownUid] = useState(linkedRequestUid);
 
-  /* A Directory Admin may ask too: they review while the team has no lead, else the API answers 403. */
-  const mayReview = hasTeamRight(currentUser, teamUid, 'changeRoles');
+  /* A Directory Admin may ask too: they review while the team has no lead and no Team Admin, else the API answers 403. */
+  const mayReview = hasTeamRight(currentUser, teamUid, 'giveTeamAdmin');
   const { data: open, refetch } = useOpenTeamAdminRequests(teamUid, viewerUid, mayReview);
   const { data: shown, isError: shownFailed } = useTeamAdminRequest(teamUid, viewerUid, shownUid);
   const decide = useDecideTeamAdminRequest(teamUid, viewerUid);
@@ -106,8 +109,11 @@ export function EditAccessRequests({ teamUid, teamName, members, linkedRequestUi
       if (status === 409) {
         setShownUid(request.uid);
         await readPageAgain();
-      } else if (status === 403) toast.error(REVIEW_COPY.forbidden);
-      else if (status === 404) toast.error(REVIEW_COPY.notFound);
+      } else if (status === 403) {
+        toast.error(REVIEW_COPY.forbidden);
+        /* The viewer's role is gone. The page then hides what they may no longer do. */
+        queryClient.invalidateQueries({ queryKey: [MembersQueryKeys.GET_MEMBER, viewerUid] });
+      } else if (status === 404) toast.error(REVIEW_COPY.notFound);
       else toast.error(REVIEW_COPY.decideFailed);
       return;
     }

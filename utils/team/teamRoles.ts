@@ -8,7 +8,11 @@ export type TeamRoleOption = { value: TeamRole; label: string; description: stri
 
 export const TEAM_ROLE_OPTIONS: readonly TeamRoleOption[] = [
   { value: 'member', label: 'Member', description: "Is listed on the team. Can't edit it." },
-  { value: 'admin', label: 'Team Admin', description: 'Edits the team page, members, events and jobs.' },
+  {
+    value: 'admin',
+    label: 'Team Admin',
+    description: 'Edits the team page, members, events and jobs, and approves edit requests.',
+  },
   { value: 'lead', label: 'Team Lead', description: 'Leads the team. Also sees applicants and candidates.' },
 ];
 

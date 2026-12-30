@@ -110,3 +110,27 @@ export function EmbedIcon() {
     </svg>
   );
 }
+
+/** Submit a Deal's bare plus (no circle). */
+export function PlusGlyph({ size = 18, className }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 18 18" fill="none" aria-hidden className={className}>
+      <path d="M9 3.75V14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M3.75 9H14.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** "My submissions" in the Submissions menu (LAB-3823). */
+export function ListIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
+      <path
+        d="M6.75 5h7.5M6.75 9h7.5M6.75 13h7.5M3.75 5h.01M3.75 9h.01M3.75 13h.01"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}

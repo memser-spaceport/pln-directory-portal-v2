@@ -7,7 +7,7 @@ import { ITeam } from '@/types/teams.types';
 import { IFocusArea, IUserInfo } from '@/types/shared.types';
 
 import { sortFocusAreas } from '@/utils/sortFocusAreas';
-import { isTeamLeaderOrAdmin } from '@/components/page/team-details/utils/isTeamLeaderOrAdmin';
+import { hasTeamRight } from '@/utils/team/teamRights';
 
 import { DetailsSection } from '@/components/common/profile/DetailsSection';
 
@@ -36,7 +36,7 @@ export function TeamFocusAreas(props: Props) {
 
   const teamFocusAreasToDisplay = useGetFocusAreasToDisplay(sortedFocusAreas, teamFocusAreas);
 
-  const hasTeamEditAccess = isTeamLeaderOrAdmin(currentUser, team?.id);
+  const hasTeamEditAccess = hasTeamRight(currentUser, team?.id, 'editTeam');
 
   if (isEmpty(teamFocusAreas) && !hasTeamEditAccess) {
     return null;

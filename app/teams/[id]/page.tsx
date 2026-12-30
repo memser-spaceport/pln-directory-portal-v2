@@ -11,6 +11,7 @@ import { getTeamProfileLookup } from '@/services/teams/teamProfileLookup';
 import { IMember } from '@/types/members.types';
 import { IFormatedTeamProject, ITeam, ITeamDetailParams } from '@/types/teams.types';
 import { hasProjectEditAccess, sortMemberByRole } from '@/utils/common.utils';
+import { teamRoleOpens } from '@/utils/team/teamRights';
 import { AIRTABLE_REGEX, PAGE_ROUTES, SOCIAL_IMAGE_URL } from '@/utils/constants';
 import { getCookiesFromHeaders } from '@/utils/next-helpers';
 import { absoluteUrl, htmlToPlainSnippet, PROFILE_ERROR_ROBOTS } from '@/utils/seo';
@@ -55,6 +56,8 @@ import { MemberSignalViewTracker } from '@/components/core/MemberSignalViewTrack
 import { signInReturnLink } from '@/components/page/team-details/utils/signInReturnLink';
 import { EDIT_PROFILE_PARAM } from '@/components/page/team-details/TeamDetails/utils/openEditFromLink';
 import { POST_NEWS_PARAM } from '@/components/page/team-details/TeamNews/openPostFromLink';
+import { EditAccessRequests, TeamEditAccessProvider } from '@/components/page/team-details/TeamEditAccess';
+import { ACCESS_REQUEST_PARAM } from '@/components/page/team-details/TeamEditAccess/accessRequestLink';
 import { TeamPageViewRecorder } from '@/components/page/team-details/TeamPageViewRecorder';
 
 async function Page(props: {
@@ -69,14 +72,21 @@ async function Page(props: {
   /* `?edit=profile` opens the team's edit form (LAB-3504: the F1 email's "Keep your team profile up to date").
      Signed out, sign in first and come back to the same link; who may edit is decided in `TeamDetails`, where the
      user store knows directory admins. `?post=news` opens the news post form the same way (LAB-3534: the F1 email's
-     "Post team updates"); who may post is decided in `TeamNewsRail`. */
+     "Post team updates"); who may post is decided in `TeamNewsRail`. `?accessRequest=<uid>` shows a request for
+     Team Admin access (LAB-3817, the email to a reviewer); the API decides who may see it. */
   const openEditOnLoad = searchParams?.edit === EDIT_PROFILE_PARAM;
   const openPostOnLoad = searchParams?.post === POST_NEWS_PARAM;
-  if (openEditOnLoad || openPostOnLoad) {
+  const accessRequest = searchParams?.[ACCESS_REQUEST_PARAM];
+  const linkedRequestUid = (typeof accessRequest === 'string' && accessRequest) || null;
+  if (openEditOnLoad || openPostOnLoad || linkedRequestUid) {
     const { isLoggedIn: signedIn } = await getCookiesFromHeaders();
     if (!signedIn) {
       redirect(
-        signInReturnLink(`${PAGE_ROUTES.TEAMS}/${encodeURIComponent(teamId)}`, searchParams, ['edit', 'post']),
+        signInReturnLink(`${PAGE_ROUTES.TEAMS}/${encodeURIComponent(teamId)}`, searchParams, [
+          'edit',
+          'post',
+          ACCESS_REQUEST_PARAM,
+        ]),
         RedirectType.replace,
       );
     }
@@ -124,7 +134,7 @@ async function Page(props: {
   }
 
   const showAiGeneratedTeamProfileBanner =
-    !!userInfo?.leadingTeams?.includes(team.id) &&
+    teamRoleOpens(userInfo, team.id, 'editTeam') &&
     !!team?.dataEnrichment?.isAIGenerated &&
     team?.dataEnrichment?.status !== 'Reviewed';
 
@@ -149,74 +159,84 @@ async function Page(props: {
       <JsonLdScript data={buildTeamJsonLd({ ...team, id: team.id || teamId, name: team.name ?? '' })} />
       <MemberSignalViewTracker entityType="team" entityId={team.id || teamId} />
       <TeamPageViewRecorder teamUid={team.id || teamId} />
-      <BackButton to={backTo} />
-      <div className={styles?.teamDetail__container}>
-        {/* Details */}
-        <div className={styles?.teamDetail__Container__details}>
-          {showAiGeneratedTeamProfileBanner && <AiGeneratedTeamProfileBanner team={team} />}
-          <TeamDetails
-            team={team}
-            initialFollowers={followers}
-            isCurrentUserTeamMember={isCurrentUserTeamMember}
-            openEditOnLoad={openEditOnLoad}
-          />
-        </div>
+      <TeamEditAccessProvider teamUid={team.id || teamId} teamName={team.name || 'this team'} members={members ?? []}>
+        <BackButton to={backTo} />
+        <div className={styles?.teamDetail__container}>
+          {/* Details */}
+          <div className={styles?.teamDetail__Container__details}>
+            {showAiGeneratedTeamProfileBanner && <AiGeneratedTeamProfileBanner team={team} />}
+            <TeamDetails
+              team={team}
+              initialFollowers={followers}
+              isCurrentUserTeamMember={isCurrentUserTeamMember}
+              openEditOnLoad={openEditOnLoad}
+            />
+          </div>
 
-        {isLoggedIn && team?.isFund && <TeamInvestorDetails team={team} isLoggedIn={isLoggedIn} />}
+          {isLoggedIn && team?.isFund && <TeamInvestorDetails team={team} isLoggedIn={isLoggedIn} />}
 
-        {/* contact */}
-        <div className={styles?.teamDetail__container__contact}>
-          <TeamContactInfo team={team} />
-        </div>
+          {/* contact */}
+          <div className={styles?.teamDetail__container__contact}>
+            <TeamContactInfo team={team} />
+          </div>
 
-        <TeamMembershipSource team={team} />
-        <TeamCommunitiesSection team={team} />
+          <TeamMembershipSource team={team} />
+          <TeamCommunitiesSection team={team} />
 
-        {/* Events (LAB-3219): what the team's members are going to and its past events, Demo Day first, in place of
-            the Contributions tiles behind the event drawer flag. Past events come from the server without a token
-            (design D5); a signed-in viewer's upcoming events load on the client. */}
-        {SHOW_EVENT_DRAWER && (
-          <TeamProfileEvents
+          {/* Events (LAB-3219): what the team's members are going to and its past events, Demo Day first, in place of
+              the Contributions tiles behind the event drawer flag. Past events come from the server without a token
+              (design D5); a signed-in viewer's upcoming events load on the client. */}
+          {SHOW_EVENT_DRAWER && (
+            <TeamProfileEvents
+              teamUid={team.id || teamId}
+              teamName={team.name || 'This team'}
+              serverEvents={teamEvents}
+              isLoggedIn={!!isLoggedIn}
+            />
+          )}
+
+          {/* Irl Contribuions */}
+          {!SHOW_EVENT_DRAWER && (team.eventGuests?.length > 0 || team.associations?.length > 0) && (
+            <div className={styles?.teamDetail__irlContributions}>
+              <TeamIrlContributions team={team} members={members} teamId={teamId} />
+            </div>
+          )}
+          {!!isLoggedIn && (
+            <EditAccessRequests
+              teamUid={team.id || teamId}
+              teamName={team.name || 'this team'}
+              members={members ?? []}
+              linkedRequestUid={linkedRequestUid}
+            />
+          )}
+          {/* Member */}
+          <div className={styles?.teamDetail__container__member}>
+            <TeamMembers team={team} members={members} />
+          </div>
+
+          {/* Who the team is looking for, next to who's already there. Absent, not empty,
+              when the team isn't hiring — but the host mounts either way, because the
+              apply drawer it owns must outlive the list. See `TeamOpenRolesSection`. */}
+          {/* `!!` like the jobs page does: `isLoggedIn` comes from a parsed header
+              and is `any`, so logged out it is an empty string rather than false. */}
+          <TeamOpenRolesSection
+            group={openRoles ?? null}
             teamUid={team.id || teamId}
             teamName={team.name || 'This team'}
-            serverEvents={teamEvents}
             isLoggedIn={!!isLoggedIn}
+            userInfo={userInfo}
           />
-        )}
 
-        {/* Irl Contribuions */}
-        {!SHOW_EVENT_DRAWER && (team.eventGuests?.length > 0 || team.associations?.length > 0) && (
-          <div className={styles?.teamDetail__irlContributions}>
-            <TeamIrlContributions team={team} members={members} teamId={teamId} />
-          </div>
-        )}
-        {/* Member */}
-        <div className={styles?.teamDetail__container__member}>
-          <TeamMembers team={team} members={members} />
+          <TeamFocusAreas team={team} focusAreas={focusAreas || []} teamFocusAreas={team?.teamFocusAreas || []} />
+
+          <TeamProjects
+            isLoggedIn={!!isLoggedIn}
+            projects={teamProjectList}
+            team={team}
+            hasProjectsEditAccess={hasProjectsEditAccess}
+          />
         </div>
-
-        {/* Who the team is looking for, next to who's already there. Absent, not empty,
-            when the team isn't hiring — but the host mounts either way, because the
-            apply drawer it owns must outlive the list. See `TeamOpenRolesSection`. */}
-        {/* `!!` like the jobs page does: `isLoggedIn` comes from a parsed header
-            and is `any`, so logged out it is an empty string rather than false. */}
-        <TeamOpenRolesSection
-          group={openRoles ?? null}
-          teamUid={team.id || teamId}
-          teamName={team.name || 'This team'}
-          isLoggedIn={!!isLoggedIn}
-          userInfo={userInfo}
-        />
-
-        <TeamFocusAreas team={team} focusAreas={focusAreas || []} teamFocusAreas={team?.teamFocusAreas || []} />
-
-        <TeamProjects
-          isLoggedIn={!!isLoggedIn}
-          projects={teamProjectList}
-          team={team}
-          hasProjectsEditAccess={hasProjectsEditAccess}
-        />
-      </div>
+      </TeamEditAccessProvider>
     </UnsavedEditsPageGuard>
   );
 
@@ -328,7 +348,7 @@ async function getPageData(teamId: string) {
           'teamMemberRoles.team.uid': teamId,
           isVerified: 'all',
           select:
-            'uid,name,isVerified,image.url,officeHours,ohStatus,skills.title,customSkills,teamMemberRoles.team.uid,projectContributions,teamMemberRoles.team.name,teamMemberRoles.role,teamMemberRoles.teamLead,teamMemberRoles.mainTeam',
+            'uid,name,isVerified,image.url,officeHours,ohStatus,skills.title,customSkills,teamMemberRoles.team.uid,projectContributions,teamMemberRoles.team.name,teamMemberRoles.role,teamMemberRoles.teamLead,teamMemberRoles.teamAdmin,teamMemberRoles.mainTeam',
           pagination: false,
         },
         teamId,

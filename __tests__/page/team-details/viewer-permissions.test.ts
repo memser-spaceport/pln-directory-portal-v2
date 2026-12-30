@@ -40,6 +40,13 @@ describe('unionViewerInfo', () => {
     expect(merged?.leadingTeams?.sort()).toEqual(['team-1', 'team-2']);
   });
 
+  it('unions the teams the viewer administers too (LAB-3816)', () => {
+    const merged = unionViewerInfo(cookie({ adminTeams: ['team-3'] }), admin({ adminTeams: ['team-4'] }));
+
+    expect(merged?.adminTeams?.sort()).toEqual(['team-3', 'team-4']);
+    expect(unionViewerInfo(cookie(), admin())?.adminTeams).toEqual([]);
+  });
+
   /**
    * An `rbac` object with no `effectivePermissions` is the uninformed shape, not
    * an empty answer — so it must not overwrite a source that actually has them.

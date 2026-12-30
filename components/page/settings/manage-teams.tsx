@@ -11,6 +11,8 @@ import { getTeamInitialValue, transformRawInputsToFormObj, transformTeamApiToFor
 import { compareObjsIfSame, getAnalyticsUserInfo, triggerLoader } from '@/utils/common.utils';
 import SearchableSingleSelect from '@/components/form/searchable-single-select';
 import { updateTeam } from '@/services/teams.service';
+import { getMemberRolesForTeam, manageTeamMembersQuery } from '@/services/members.service';
+import { teamRoleOf, withPendingChanges, withRole, type TeamRole } from '@/utils/team/teamRoles';
 import Cookies from 'js-cookie';
 import { toast } from '@/components/core/ToastContainer';
 import { projectDetailsSchema, socialSchema, basicInfoSchema } from '@/schema/team-forms';
@@ -29,7 +31,12 @@ function ManageTeamsSettings(props: any) {
   const teams = props.teams ?? [];
   const selectedTeam = props.selectedTeam;
   const userInfo = props?.userInfo ?? {};
-  const membersDetail = useMemo(() => props?.membersDetail ?? [], [props?.membersDetail]);
+  /* The stored members: what a change is compared with and what Undo goes back to. A refused save reads them again. */
+  const [membersReadAgain, setMembersReadAgain] = useState<any[] | null>(null);
+  const membersDetail = useMemo(
+    () => membersReadAgain ?? props?.membersDetail ?? [],
+    [membersReadAgain, props?.membersDetail],
+  );
   //variables
   const steps = [
     { name: 'basic', label: 'BASIC' },
@@ -251,11 +258,24 @@ function ManageTeamsSettings(props: any) {
       if (!authToken) {
         return;
       }
-      const { data, isError } = await updateTeam(payload, JSON.parse(authToken), selectedTeam.uid);
+      const { isError, status, message } = await updateTeam(payload, JSON.parse(authToken), selectedTeam.uid);
       triggerLoader(false);
       if (isError) {
-        toast.error('Team updated failed. Something went wrong, please try again later');
+        toast.error(
+          ((status === 403 || status === 409) && message) ||
+            'Team updated failed. Something went wrong, please try again later',
+        );
         analytics.recordManageTeamSave('save-error', getAnalyticsUserInfo(userInfo), payload);
+        /* The member list is out of date: read it again. The rest of the form stays as typed. */
+        if (status === 409) {
+          const fresh = await getMemberRolesForTeam(manageTeamMembersQuery(selectedTeam.uid), selectedTeam.uid);
+          if (fresh.data) {
+            setMembersReadAgain(fresh.data.formattedData);
+            setTeamMembers((pending: any) =>
+              withPendingChanges<any>(structuredClone(fresh.data.formattedData), pending),
+            );
+          }
+        }
       } else {
         /*  if (actionRef.current) {
             actionRef.current.style.visibility = 'hidden';
@@ -272,48 +292,31 @@ function ManageTeamsSettings(props: any) {
   };
   const numberOfChanges = teamMembers.filter((member: any) => Boolean(member.teams.status))?.length;
 
-  const handleTeamLeadToggle = (memberUid: string) => {
+  const handleRoleChange = (memberUid: string, role: TeamRole) => {
     setIsAlertInfoDismissed(false);
 
     const member = teamMembers.find((m: any) => m.id === memberUid);
+    if (!member) return;
+    const isNewMember = member.teams?.status === 'Add';
 
-    if (member?.teams?.status === 'Add') {
-      const updatedMembers = teamMembers.map((m: any) => {
-        if (m.id === member.id) {
-          return {
-            ...m,
-            teams: {
-              ...m.teams,
-              teamLead: !m.teams.teamLead, // Toggle teamLead status for new members
-            },
-          };
-        }
-        return m;
+    if (!isNewMember) {
+      const before = teamRoleOf(membersDetail.find((m: any) => m.id === memberUid)?.teams);
+      analytics.recordManageTeamsMemberTeamLeadToggleChange({
+        loggedInUser: getAnalyticsUserInfo(userInfo),
+        memberName: member.name,
+        teamName: selectedTeam.name,
+        isTeamLeadBefore: before === 'lead',
+        isTeamLeadNow: role === 'lead',
+        roleBefore: before,
+        roleNow: role,
       });
-      setTeamMembers(updatedMembers);
-      return;
     }
 
-    const updatedMembers = teamMembers.map((member: any) => {
-      if (member.id !== memberUid) return member;
-      const isTeamLead = !member.teams.teamLead;
-      const memberDetail = membersDetail.find((member: any) => member.id === memberUid);
-      const params: any = { loggedInUser: getAnalyticsUserInfo(userInfo) };
-      params.memberName = member.name;
-      params.teamName = selectedTeam.name;
-      params.isTeamLeadBefore = memberDetail?.teams?.teamLead;
-      params.isTeamLeadNow = isTeamLead;
-      analytics.recordManageTeamsMemberTeamLeadToggleChange(params);
-      return {
-        ...member,
-        teams: {
-          ...member.teams,
-          teamLead: isTeamLead,
-          status: 'Update',
-        },
-      };
-    });
-    setTeamMembers(updatedMembers);
+    setTeamMembers(
+      teamMembers.map((m: any) =>
+        m.id === memberUid ? { ...m, teams: withRole(m.teams, role, isNewMember ? 'Add' : 'Update') } : m,
+      ),
+    );
   };
 
   const handleRemoveMember = (memberUid: string) => {
@@ -341,7 +344,10 @@ function ManageTeamsSettings(props: any) {
         teams: {
           ...member.teams,
           status: isMemberRemoved ? '' : 'Delete',
-          teamLead: member.teams?.status ? memberDetail?.teams?.teamLead : member.teams.teamLead,
+          ...(member.teams?.status && {
+            teamLead: memberDetail?.teams?.teamLead,
+            teamAdmin: memberDetail?.teams?.teamAdmin,
+          }),
         },
       };
       isMemberRemoved ? analytics.recordManageTeamsMemberRemove(params) : analytics.recordManageTeamsMemberUndo(params);
@@ -507,7 +513,7 @@ function ManageTeamsSettings(props: any) {
           <div className={`${activeTab.name !== 'members' ? 'hidden' : ''}`}>
             <TeamsMemberInfo
               teamMembers={teamMembers}
-              handleTeamLeadToggle={handleTeamLeadToggle}
+              handleRoleChange={handleRoleChange}
               handleRemoveMember={handleRemoveMember}
               membersDetail={membersDetail}
               setTeamMembers={setTeamMembers}

@@ -26,14 +26,14 @@ export function TeamMembers(props: Props) {
   const members = props.members ?? [];
   const { currentUser: userInfo } = useCurrentUserStore();
   const [isAddMode, toggleIsAddMode] = useToggle(false);
-  const [editingMember, setEditingMember] = useState<IMember | null>(null);
+  const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
+  /* Read from the list: when the member left the team meanwhile (a 409 on save), the form closes on the new list. */
+  const editingMember = members.find((member) => member.id === editingMemberId);
 
   // Prefetch all members so the multiselect is instant when entering edit mode, only for a viewer who gets Add New
   useAllMembers({ enabled: isTeamLeaderOrAdmin(userInfo, team?.id) });
 
-  const isEditView = isAddMode || !!editingMember;
-
-  const handleCloseEditMember = () => setEditingMember(null);
+  const handleCloseEditMember = () => setEditingMemberId(null);
 
   if (editingMember) {
     return (
@@ -44,7 +44,7 @@ export function TeamMembers(props: Props) {
   }
 
   return (
-    <DetailsSection editView={isEditView}>
+    <DetailsSection editView={isAddMode}>
       {isAddMode ? (
         <TeamMembersAdd members={members} team={team!} toggleIsEditMode={toggleIsAddMode} />
       ) : (
@@ -52,8 +52,11 @@ export function TeamMembers(props: Props) {
           team={team}
           members={members}
           userInfo={userInfo}
-          toggleIsEditMode={toggleIsAddMode}
-          onEditMember={setEditingMember}
+          toggleIsEditMode={() => {
+            setEditingMemberId(null);
+            toggleIsAddMode();
+          }}
+          onEditMember={(member) => setEditingMemberId(member.id)}
         />
       )}
     </DetailsSection>

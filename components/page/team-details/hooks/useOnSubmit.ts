@@ -5,13 +5,18 @@ import { useRouter } from 'next/navigation';
 
 import { ITeam } from '@/types/teams.types';
 
+import { hasTeamRight } from '@/utils/team/teamRights';
+import { useCurrentUserStore } from '@/services/auth/store';
 import { updateTeam } from '@/services/teams.service';
 import { revalidateTeamDetail } from '@/app/actions/teams.actions';
 import { toast } from '@/components/core/ToastContainer';
 
+const SAVE_FAILED = 'Team updated failed. Something went wrong, please try again later';
+
 export function useOnSubmit(team: ITeam, toggleIsEditMode: () => void) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const { currentUser } = useCurrentUserStore();
 
   async function onSubmit(data: Record<string, unknown>) {
     const authToken = Cookies.get('authToken');
@@ -20,11 +25,15 @@ export function useOnSubmit(team: ITeam, toggleIsEditMode: () => void) {
       return;
     }
 
-    const newData = {
+    const newData: Record<string, unknown> = {
       ...team,
       ...data,
     };
     delete newData.investorProfile;
+    /* The page may hold an old address, and the API refuses a save that changes it for a Team Admin (LAB-3816). */
+    if (!hasTeamRight(currentUser, team.id, 'setApplicantEmail')) {
+      delete newData.jobReferEmail;
+    }
 
     const payload = {
       participantType: 'TEAM',
@@ -34,10 +43,15 @@ export function useOnSubmit(team: ITeam, toggleIsEditMode: () => void) {
     };
 
     try {
-      const { isError } = await updateTeam(payload, JSON.parse(authToken), team.id);
+      const { isError, status, message } = await updateTeam(payload, JSON.parse(authToken), team.id);
 
       if (isError) {
-        toast.error('Team updated failed. Something went wrong, please try again later');
+        toast.error(((status === 403 || status === 409) && message) || SAVE_FAILED);
+        /* The list on the page is out of date: read it again and keep the form open. */
+        if (status === 409) {
+          await revalidateTeamDetail();
+          startTransition(() => router.refresh());
+        }
         return;
       }
 
@@ -48,7 +62,7 @@ export function useOnSubmit(team: ITeam, toggleIsEditMode: () => void) {
         toggleIsEditMode();
       });
     } catch {
-      toast.error('Team updated failed. Something went wrong, please try again later');
+      toast.error(SAVE_FAILED);
     }
   }
 

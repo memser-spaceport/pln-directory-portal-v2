@@ -8,6 +8,8 @@ export interface IUserInfo {
   uid?: string;
   roles?: string[];
   leadingTeams?: string[];
+  /** Teams the member is a Team Admin of, never one from `leadingTeams`. Absent in old sessions: none (LAB-3816). */
+  adminTeams?: string[];
   accessLevel?: 'L0' | 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'Rejected';
   mainTeamName?: string;
   isTierViewer?: boolean;

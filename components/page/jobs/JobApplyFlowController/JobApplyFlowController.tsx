@@ -32,6 +32,7 @@ import { isDirectoryAdmin } from '@/services/jobs/job-submissions';
 import type { JobSubmissionViewStatus } from '@/types/jobs.types';
 import { useJobSubmissionActions } from '@/services/jobs/hooks/useJobSubmissions';
 import type { JobSignUpDetails, JobSignUpResult } from '@/components/page/jobs/JobSignUpModal/JobSignUpModal';
+import { teamRoleOpens } from '@/utils/team/teamRights';
 
 /* Most visitors never press Apply, and logged-out visitors can only ever reach
    the sign-up form — so the stack (drawer chrome, RHF forms, member sections)
@@ -296,8 +297,7 @@ export function JobApplyFlowController(props: JobApplyFlowControllerProps) {
       hideStatus !== 'IN_REVIEW' &&
       hideStatus !== 'REJECTED' &&
       hideStatus !== 'CLOSED' &&
-      (isDirectoryAdmin(userInfo) ||
-        (userInfo?.leadingTeams ?? []).includes(shownFlow ? shownFlow.target.teamId : '')) &&
+      (isDirectoryAdmin(userInfo) || teamRoleOpens(userInfo, shownFlow?.target.teamId, 'manageJobs')) &&
       (flowRoleForHide.listing ? flowRoleForHide.listing.canSetInactive : true),
   );
   const listingControl = canHideRole

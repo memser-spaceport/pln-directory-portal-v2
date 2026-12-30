@@ -8,7 +8,7 @@ import { useCalendarNotifications } from '../CalendarNotificationsContext';
 import { useCalendarFollow } from '../useCalendarFollow';
 import { FollowButton } from './FollowButton';
 
-/** A FollowButton wired to the member's follows (LAB-3663): the focus area and city headers, the calendar pages. */
+/** A FollowButton wired to the member's follows (LAB-3663): the Calendars page and the calendar pages. */
 export function CalendarFollowButton({
   target,
   name,
@@ -26,8 +26,8 @@ export function CalendarFollowButton({
   size?: 'xs' | 's';
   secondary?: boolean;
   className?: string;
-  /** Where the button is, for analytics; All Events by default. */
-  source?: CalendarFollowSource;
+  /** Where the button is, for analytics. */
+  source: CalendarFollowSource;
 }) {
   const notifies = calendarsNotify(useCalendarNotifications());
   const { following, toggle } = useCalendarFollow({ target, name, signedIn, calendar, source });

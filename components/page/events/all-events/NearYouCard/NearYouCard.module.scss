@@ -38,6 +38,8 @@
   align-items: center;
   gap: 12px;
   width: 100%;
+  // Taller in the tiles below 1200px (SideTiles.module.scss).
+  min-height: var(--side-row-height, 0);
   padding: 6px 8px;
   border: none;
   border-radius: 8px;

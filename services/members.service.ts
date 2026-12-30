@@ -462,6 +462,8 @@ export const getMemberInfo = async (memberUid: string, authToken?: string) => {
       investmentTeam: tm.investmentTeam,
       mainTeam: tm.mainTeam,
       teamLead: tm.teamLead,
+      teamAdmin: tm.teamAdmin,
+      endDate: tm.endDate,
     };
   });
 
@@ -647,6 +649,15 @@ export const updateInvestorProfile = async (memberUid: string, payload: any, aut
     data: output,
   };
 };
+
+/** The members of a team as Manage Teams reads them. A backend without `teamAdmin` leaves the field out. */
+export const manageTeamMembersQuery = (teamUid: string): IMemberListOptions => ({
+  'teamMemberRoles.team.uid': teamUid,
+  isVerified: 'all',
+  select:
+    'uid,name,isVerified,image.url,teamMemberRoles.team.uid,teamMemberRoles.team.name,teamMemberRoles.role,teamMemberRoles.teamLead,teamMemberRoles.teamAdmin,teamMemberRoles.mainTeam',
+  pagination: false,
+});
 
 export const getMemberRolesForTeam = async (options: IMemberListOptions, teamId: string) => {
   const response = await fetch(`${process.env.DIRECTORY_API_URL}/v1/members?${new URLSearchParams(options as any)}`, {

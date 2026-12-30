@@ -73,6 +73,7 @@ const analytics = {
   onEventsCitySelected: jest.fn(),
   onEventsPastUnfolded: jest.fn(),
   onEventsSideCardClicked: jest.fn(),
+  onEventsSideTileOpened: jest.fn(),
   onEventHostLinkClicked: jest.fn(),
   onSubmitEventButtonClicked: jest.fn(),
   onEventsEmbedLinkCopied: jest.fn(),
@@ -233,6 +234,12 @@ const sidePane = () => document.querySelector('.sidePane') as HTMLElement;
 const sideRegion = (name: string | RegExp) => within(sidePane()).getByRole('region', { name });
 const sideRegionOrNull = (name: string | RegExp) =>
   sidePane() ? within(sidePane()).queryByRole('region', { name }) : null;
+
+/** The chips from 1024px; below it the sticky head has its own row (LAB-3823). CSS shows one of them. */
+const chipRow = () =>
+  screen
+    .queryAllByRole('group', { name: 'Applied filters' })
+    .find((row) => !row.closest('[data-testid="events-sticky-controls"]')) ?? null;
 
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW });
@@ -572,6 +579,17 @@ describe('loading past events', () => {
   it('waits for the page, then asks once, also when Past is not shown', () => {
     renderPage();
     expect(new Set(pastEvents.enabled)).toEqual(new Set([true]));
+  });
+
+  it("while it loads, the sticky head's chips have no count, not 0 (LAB-3823)", () => {
+    const count = () => document.querySelector('.stickyChips')?.firstElementChild?.textContent;
+    pastEvents.state = query({ isFetching: true });
+    const { unmount } = renderPage({}, '/events/all?when=past&mode=Hybrid');
+    expect(count()).toBe('');
+    unmount();
+    pastEvents.state = query({ data: [] });
+    renderPage({}, '/events/all?when=past&mode=Hybrid');
+    expect(count()).toBe('0 events');
   });
 
   it('while it loads: Live as ever, no count on Past yet but its room kept, and a skeleton under it', () => {
@@ -939,7 +957,7 @@ describe('"Went"', () => {
     went.state = query({ data: ['p-jan', 'p-dec'] });
     going.uids = ['dec'];
     renderPage(MEMBER, '/events/all?when=past&going=true');
-    const chips = () => screen.getByLabelText('Applied filters');
+    const chips = () => chipRow()!;
     expect(within(chips()).getByRole('button', { name: 'Remove filter Events I went to' })).toBeInTheDocument();
     fireEvent.click(liveTab());
     expect(within(chips()).getByRole('button', { name: "Remove filter Events I'm going to" })).toBeInTheDocument();
@@ -1418,7 +1436,7 @@ describe('the year', () => {
   it('is no applied filter: not counted, and kept by Clear filters', () => {
     renderPage({}, '/events/all?when=past&year=2029&mode=Online');
     expect(within(filtersDoor()).getByText('1')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    fireEvent.click(within(chipRow()!).getByRole('button', { name: 'Clear all' }));
     expect(storeParams().toString()).toBe('when=past&year=2029');
     expect(listed()).toEqual(['p-newyear', 'p-dec']);
   });
@@ -1729,7 +1747,9 @@ describe('a link to Past is Past from its first paint', () => {
     const drawn = () => [
       screen.getByRole('tab', { name: 'Map' }).getAttribute('aria-selected'),
       within(filtersDoor()).getByText('2').textContent,
-      screen.getAllByRole('button', { name: /^Remove filter/ }).map((el) => el.textContent),
+      within(chipRow()!)
+        .getAllByRole('button', { name: /^Remove filter/ })
+        .map((el) => el.textContent),
       screen.getByRole('button', { name: /^Location:/ }).textContent,
       within(screen.getByRole('group', { name: 'Location' }))
         .getAllByRole('button', { pressed: true })
@@ -2078,9 +2098,9 @@ describe('the recent past above Today (LAB-3576)', () => {
   });
 });
 
-/** LAB-3576: You're going / You went and Who hosts, in the side column (and the first above the list below 1200px). */
+/** LAB-3576: You're going / You went and Who hosts, in the side column (and the first in the tiles above the list below 1200px). */
 describe('the side cards (LAB-3576)', () => {
-  const inline = () => document.querySelector('.inline') as HTMLElement | null;
+  const tiles = () => document.querySelector('.strip') as HTMLElement | null;
   const rowsOf = (region: HTMLElement) =>
     Array.from(region.querySelectorAll('[data-event-uid]')).map((el) => el.getAttribute('data-event-uid'));
 
@@ -2096,8 +2116,9 @@ describe('the side cards (LAB-3576)', () => {
     fireEvent.click(within(card).getByRole('button', { name: /Event dec/ }));
     expect(analytics.onEventsSideCardClicked).toHaveBeenCalledWith({ card: 'going', action: 'event' });
     expect(storeParams().get('event')).toBe('dec');
-    // Below 1200px the same card is above the list.
-    expect(within(inline()!).getByRole('region', { name: "You're going" })).toBeInTheDocument();
+    // Below 1200px it is a tile above the list (LAB-3823): the next event's date, and how many more.
+    fireEvent.click(within(tiles()!).getByRole('button', { name: /^You're going Nov 25 \+2$/ }));
+    expect(rowsOf(within(tiles()!).getByRole('region', { name: "You're going" }))).toEqual(['now', 'dec', 'jan']);
   });
 
   it('shows nothing signed out, or going nowhere', () => {
@@ -2114,6 +2135,7 @@ describe('the side cards (LAB-3576)', () => {
     went.state = query({ data: ['p-jan', 'p-nov'] });
     renderPage(MEMBER, PAST);
     expect(rowsOf(sideRegion('You went'))).toEqual(['p-nov', 'p-jan']);
+    expect(within(tiles()!).getByRole('button', { name: 'You went 2 events' })).toBeInTheDocument();
     expect(sideRegionOrNull("You're going")).toBeNull();
   });
 
@@ -2145,7 +2167,7 @@ describe('the side cards (LAB-3576)', () => {
     expect(storeParams().get('host')).toBe('Protocol Labs');
     expect(analytics.onEventsSideCardClicked).toHaveBeenCalledWith({ card: 'hosts', action: 'host' });
     // Not above the list on narrow screens.
-    expect(inline()?.textContent ?? '').not.toMatch(/Who hosts/);
+    expect(tiles()?.textContent ?? '').not.toMatch(/Who hosts/);
   });
 
   it('"Who hosts": a matched host shows its match picture; its arrow opens the profile, records only the press and keeps the filters (LAB-3639)', () => {
@@ -2192,7 +2214,7 @@ describe('the side cards (LAB-3576)', () => {
       const offsetParent = jest.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body);
       going.uids = uids;
       renderPage({ ...MEMBER, memberCity: city }, '/events/all?event=dec');
-      expect(inline()!.querySelector('[data-event-uid="dec"]')).not.toBeNull();
+      expect(tiles()!.querySelector('[data-event-uid="dec"]')).not.toBeNull();
       act(() => jest.advanceTimersByTime(300));
       expect(scroll.mock.contexts).toEqual([document.querySelector('[data-live-start] [data-event-uid="dec"]')]);
       offsetParent.mockRestore();

@@ -1,0 +1,123 @@
+@use 'styles/media';
+
+// Values from the prototype's SidePlaces.module.scss (events-page-redesign, 2026-12-29): one card, a tile per section
+// side by side, the open one underneath. From 1200px the side column has the cards.
+
+.strip {
+  overflow: hidden;
+  margin-bottom: 16px;
+  border: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  border-radius: 12px;
+  background: var(--background-base-white, #ffffff);
+
+  @include media.desktop {
+    display: none;
+  }
+}
+
+.tiles {
+  display: flex;
+}
+
+.tile {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px;
+  border: none;
+  // The open tile's mark, drawn as the page's tabs draw theirs.
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+
+  // Narrower phones: columns take their text's width, so no label is cut.
+  @media (max-width: 389px) {
+    flex-basis: auto;
+  }
+
+  // The narrowest have no room for the marks.
+  @media (max-width: 343px) {
+    padding-inline: 8px;
+
+    .tileLabel svg {
+      display: none;
+    }
+  }
+
+  & + & {
+    box-shadow: -1px 0 0 var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--foreground-brand-primary, #1b4dff);
+    outline-offset: -2px;
+    border-radius: 4px;
+  }
+}
+
+.tileOpen {
+  border-bottom-color: var(--foreground-brand-primary, #1b4dff);
+}
+
+.tileLabel {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--foreground-neutral-secondary, #455468);
+}
+
+.tileText {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tileValue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--foreground-neutral-primary, #0a0c11);
+}
+
+.panel {
+  // Rows are tapped here, so they get a finger's height (NearYouCard.module.scss reads it).
+  --side-row-height: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--border-neutral-subtle, rgba(27, 56, 96, 0.12));
+
+  // Its own `display` would beat the attribute's.
+  &[hidden] {
+    display: none;
+  }
+}
+
+.chevron {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--foreground-neutral-secondary, #455468);
+  transition: transform 150ms ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}

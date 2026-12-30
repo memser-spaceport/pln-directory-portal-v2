@@ -156,6 +156,28 @@ describe('Bring back on a board row (LAB-3593)', () => {
     expect(within(menu).queryByRole('menuitem', { name: /Bring back|Mark inactive/ })).not.toBeInTheDocument();
   });
 
+  it('lets a Team Admin hide a public role of their team, not of another one (LAB-3816)', async () => {
+    const teamAdmin = { uid: 'u1', roles: [], leadingTeams: [], adminTeams: ['team-1'] } as IUserInfo;
+    const row = (teamId: string, name: string) => (
+      <ReferRoleRow
+        role={{ ...PUBLIC[0].roles[0], uid: teamId, roleTitle: name }}
+        teamId={teamId}
+        teamName="Acme"
+        currentUser={teamAdmin}
+        source="job-board"
+      />
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        {row('team-1', 'Protocol Engineer')}
+        {row('team-2', 'Rust Engineer')}
+      </QueryClientProvider>,
+    );
+
+    expect(within(await openMenu()).getByRole('menuitem', { name: 'Mark inactive' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Actions for Rust Engineer/ })).not.toBeInTheDocument();
+  });
+
   it('never reads the private list from the HTTP cache', async () => {
     renderBoard();
     await screen.findByText('Inactive');

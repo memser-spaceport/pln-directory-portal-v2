@@ -9,7 +9,7 @@ import { redirect } from 'next/navigation';
 import SettingsBackButton from '@/components/page/settings/settings-back-btn';
 import { getCookiesFromHeaders } from '@/utils/next-helpers';
 import { Metadata } from 'next';
-import { getMemberRolesForTeam, getMembersWithRoles } from '@/services/members.service';
+import { getMemberRolesForTeam, getMembersWithRoles, manageTeamMembersQuery } from '@/services/members.service';
 import { sortMemberByRole } from '@/utils/common.utils';
 
 const getPageData = async (selectedTeamId: string, leadingTeams: any[], isTeamLead: boolean, isAdmin: boolean) => {
@@ -29,16 +29,7 @@ const getPageData = async (selectedTeamId: string, leadingTeams: any[], isTeamLe
   // const teamResult = await getTeamInfo(selectedTeamId ?? teams[0].id);
   const [teamResult, teamMembersResponse, allMembersResponse] = await Promise.all([
     getTeamInfo(selectedTeamId ?? teams[0].id, authToken),
-    getMemberRolesForTeam(
-      {
-        'teamMemberRoles.team.uid': selectedTeamId ?? teams[0].id,
-        isVerified: 'all',
-        select:
-          'uid,name,isVerified,image.url,teamMemberRoles.team.uid,teamMemberRoles.team.name,teamMemberRoles.role,teamMemberRoles.teamLead,teamMemberRoles.mainTeam',
-        pagination: false,
-      },
-      selectedTeamId ?? teams[0].id,
-    ),
+    getMemberRolesForTeam(manageTeamMembersQuery(selectedTeamId ?? teams[0].id), selectedTeamId ?? teams[0].id),
     getMembersWithRoles(),
   ]);
 

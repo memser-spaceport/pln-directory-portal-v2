@@ -6,14 +6,17 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { IMember } from '@/types/members.types';
 import { ITeam } from '@/types/teams.types';
 
+import { useCurrentUserStore } from '@/services/auth/store';
+import { hasTeamRight } from '@/utils/team/teamRights';
+import { knowsTeamAdmin, marksForRole, type TeamRole } from '@/utils/team/teamRoles';
 import { useAllMembers } from '@/services/members/hooks/useAllMembers';
 import { useOnSubmit } from '@/components/page/team-details/hooks/useOnSubmit';
 
 import { DetailsSection } from '@/components/common/profile/DetailsSection';
 import { EditFormControls } from '@/components/common/profile/EditFormControls';
 import { EditFormMobileControls } from '@/components/page/member-details/components/EditFormMobileControls';
-import CustomToggle from '@/components/form/custom-toggle';
 
+import { TeamRoleSelect } from '../TeamRoleSelect';
 import { MemberCardBase } from '../MemberCardBase';
 import { useGetMemberOptions } from './hooks/useGetMemberOptions';
 import { MemberMultiSelect, MemberOption } from './components/MemberMultiSelect';
@@ -52,15 +55,23 @@ export function TeamMembersAdd(props: Props) {
     return map;
   }, [allMembersResponse?.data]);
 
-  const selectedMembers = methods.watch('newMembers');
+  /* Someone else may have added one of the chosen people meanwhile (a 409 on save): they leave the choice. */
+  const onTeam = new Set(members.map((member) => member.id));
+  const notOnTeam = (options: MemberOption[]) => options.filter((option) => !onTeam.has(option.value));
+  const selectedMembers = notOnTeam(methods.watch('newMembers'));
 
-  const [teamLeadMap, setTeamLeadMap] = useState<Record<string, boolean>>({});
-
-  const handleTeamLeadToggle = (memberUid: string) => {
-    setTeamLeadMap((prev) => ({ ...prev, [memberUid]: !prev[memberUid] }));
-  };
+  const { currentUser } = useCurrentUserStore();
+  const canChangeRoles = hasTeamRight(currentUser, teamId, 'changeRoles');
+  const offerTeamAdmin = knowsTeamAdmin(members.map((m) => m.teams?.find((t: ITeam) => t.id === teamId)));
+  const [roles, setRoles] = useState<Record<string, TeamRole>>({});
 
   const onSubmit = async (formData: FormData) => {
+    const newMembers = notOnTeam(formData.newMembers);
+    if (newMembers.length === 0) {
+      toggleIsEditMode();
+      return;
+    }
+
     const existingMemberRoles = members.map((member) => {
       const memberTeam = member.teams?.find((t: ITeam) => t.id === teamId);
       return {
@@ -72,11 +83,11 @@ export function TeamMembersAdd(props: Props) {
       };
     });
 
-    const newMemberRoles = formData.newMembers.map((m) => ({
+    const newMemberRoles = newMembers.map((m) => ({
       teamUid: teamId,
       memberUid: m.value,
       role: 'Contributor',
-      teamLead: !!teamLeadMap[m.value],
+      ...marksForRole(roles[m.value] ?? 'member'),
       status: 'Add' as const,
     }));
 
@@ -116,15 +127,17 @@ export function TeamMembersAdd(props: Props) {
                   return (
                     <div key={member.value} className={s.selectedCard}>
                       <MemberCardBase member={memberObj} teamId={teamId}>
-                        <div className={s.teamLeadToggle}>
-                          <span className={s.teamLeadLabel}>Team Lead</span>
-                          <CustomToggle
-                            id={`team-lead-${member.value}`}
-                            name={`team-lead-${member.value}`}
-                            checked={!!teamLeadMap[member.value]}
-                            onChange={() => handleTeamLeadToggle(member.value)}
-                          />
-                        </div>
+                        {canChangeRoles && (
+                          <div className={s.roleSelect}>
+                            <TeamRoleSelect
+                              id={`team-role-${member.value}`}
+                              ariaLabel={`Team role of ${member.label}`}
+                              value={roles[member.value] ?? 'member'}
+                              onChange={(role) => setRoles((prev) => ({ ...prev, [member.value]: role }))}
+                              offerTeamAdmin={offerTeamAdmin}
+                            />
+                          </div>
+                        )}
                       </MemberCardBase>
                     </div>
                   );

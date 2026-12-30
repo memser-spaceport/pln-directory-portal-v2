@@ -374,6 +374,13 @@ describe('Missing card only for viewers who may edit the team (LAB-3534)', () =>
     expect(editButton()).not.toBeInTheDocument();
   });
 
+  it('shows a Team Admin of this team the missing card (LAB-3816)', () => {
+    signedInAs({ ...MEMBER, adminTeams: ['team-acme'] }, true);
+    render(<TeamViewersView data={ACME} />);
+
+    expect(card()).toBeInTheDocument();
+  });
+
   it('gives a lead of another team no card either', () => {
     signedInAs(OTHER_LEAD, true);
     render(<TeamViewersView data={ACME} />);

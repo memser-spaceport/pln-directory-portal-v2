@@ -19,9 +19,11 @@ import { buildCollections } from '../utils/buildCollections';
 import { useCollectionSummary } from './useCollectionSummary';
 import { useCollectionPreviews } from './useCollectionPreviews';
 
-export function useTeamsQuickFilters() {
-  const { params, setAllParams } = useTeamFilterStore();
-  const { filters } = useActiveTeamFilters();
+/** @param urlParams Stand in for the store's params while the store has not read the URL yet. */
+export function useTeamsQuickFilters(urlParams?: URLSearchParams) {
+  const { params: storeParams, setAllParams } = useTeamFilterStore();
+  const params = urlParams ?? storeParams;
+  const { filters } = useActiveTeamFilters(urlParams);
   const { previews, loading } = useCollectionPreviews(params.get('sort'));
   const hiddenKeys: PillKey[] = isRecentPillHidden(previews.recent, TEAMS_RECENT_MIN_TOTAL) ? ['recent'] : [];
   const activePill = getActivePill({

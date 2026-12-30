@@ -392,7 +392,7 @@ A team's upcoming events SHALL be the events its current members are going to an
 
 ### Requirement: Team leads and admins submit an event from the team profile
 
-With the event drawer flag (`NEXT_PUBLIC_SHOW_EVENT_DRAWER`) and the LabOS event form (`NEXT_PUBLIC_EVENTS_LOCAL_SUBMIT`) on, the team profile's Events section SHALL have "Submit event" in its header for a lead of that team and for a directory admin, before "Add event". It SHALL open the event form (`/events/submit?team=<team uid>`), whose back control then reads "Back to team" and returns to this team. Nobody else SHALL see it: not a lead of another team, a regular member or a signed-out visitor. For a team with no events, a lead or admin SHALL still get the section, titled "Events", with "Submit event" and "Add event". The event is not linked to the team; team host and sponsor rules are still to be decided. The link is the only gate: the form itself is open to any signed-in member, as from the events page. With the LabOS event form off, a lead or admin SHALL get "Add event" only.
+With the event drawer flag (`NEXT_PUBLIC_SHOW_EVENT_DRAWER`) and the LabOS event form (`NEXT_PUBLIC_EVENTS_LOCAL_SUBMIT`) on, the team profile's Events section SHALL have "Submit event" in its header for a lead or a Team Admin of that team and for a directory admin, before "Add event". It SHALL open the event form (`/events/submit?team=<team uid>`), whose back control then reads "Back to team" and returns to this team. Nobody else SHALL see it: not a lead or a Team Admin of another team, a regular member or a signed-out visitor. For a team with no events, a lead or admin SHALL still get the section, titled "Events", with "Submit event" and "Add event". The event is not linked to the team; team host and sponsor rules are still to be decided. The link is the only gate: the form itself is open to any signed-in member, as from the events page. With the LabOS event form off, a lead or admin SHALL get "Add event" only.
 
 #### Scenario: A lead of the team
 
@@ -403,13 +403,13 @@ With the event drawer flag (`NEXT_PUBLIC_SHOW_EVENT_DRAWER`) and the LabOS event
 
 #### Scenario: Anyone else
 
-- **GIVEN** a lead of another team, a regular member or a signed-out visitor
+- **GIVEN** a lead or a Team Admin of another team, a regular member or a signed-out visitor
 - **WHEN** they open the Lighthouse profile
 - **THEN** the Events section has neither "Submit event" nor "Add event"
 
 ### Requirement: Team leads and admins say who from the team is going to an event
 
-With the event drawer flag on, the team profile's Events section SHALL have "Add event" in its header for a lead of that team and for a directory admin (LAB-3488), after "Submit event" when that is shown. It SHALL open "Add an event <team> is going to": the own-profile picker, which leaves out the team's upcoming events and, when none are left, reads "<team> is already on every upcoming event we know of." Choosing an event SHALL open "Who from <team> is going?" in the same dialog: the event's date and city, then one row per current member of the team, sorted by name, with a checkbox, the viewer's row marked "(you)". The members, and the boxes that start checked (the team's members going to that event), come from `GET /v1/teams/:uid/events/:eventUid/attendance`; while that loads the step says "Loading who's going…", and if it fails, "We couldn't load who's going." A member going with a role (host, speaker, sponsor) or an association on that event SHALL be checked and locked: their box can't be unchecked, as this step never removes such rows. "Back" SHALL return to the picker in the same dialog, and choosing an event again starts from that event's list. "Save" SHALL stay off until the selection differs from the loaded one, read "Saving…" while it saves, and send the full list of checked members (`PUT` on the same path): checked members are marked going to that event, unchecked members who were going are removed from that event only. While a save runs, Escape, the backdrop and the close button SHALL NOT close the step. On success the step SHALL close with a toast — "Added 2 people to <event>.", "Removed 1 person from <event>.", "Added 2 people and removed 1 person on <event>." or, when nothing changed, "Saved who's going." — and the profile's events refresh. A failed save SHALL keep the step open with the selection and say "We couldn't save who's going. Your selection is kept. Try again." The member profile's own "Add event" picker keeps its copy.
+With the event drawer flag on, the team profile's Events section SHALL have "Add event" in its header for a lead or a Team Admin of that team (LAB-3816) and for a directory admin (LAB-3488), after "Submit event" when that is shown. It SHALL open "Add an event <team> is going to": the own-profile picker, which leaves out the team's upcoming events and, when none are left, reads "<team> is already on every upcoming event we know of." Choosing an event SHALL open "Who from <team> is going?" in the same dialog: the event's date and city, then one row per current member of the team, sorted by name, with a checkbox, the viewer's row marked "(you)". The members, and the boxes that start checked (the team's members going to that event), come from `GET /v1/teams/:uid/events/:eventUid/attendance`; while that loads the step says "Loading who's going…", and if it fails, "We couldn't load who's going." A member going with a role (host, speaker, sponsor) or an association on that event SHALL be checked and locked: their box can't be unchecked, as this step never removes such rows. "Back" SHALL return to the picker in the same dialog, and choosing an event again starts from that event's list. "Save" SHALL stay off until the selection differs from the loaded one, read "Saving…" while it saves, and send the full list of checked members (`PUT` on the same path): checked members are marked going to that event, unchecked members who were going are removed from that event only. While a save runs, Escape, the backdrop and the close button SHALL NOT close the step. On success the step SHALL close with a toast — "Added 2 people to <event>.", "Removed 1 person from <event>.", "Added 2 people and removed 1 person on <event>." or, when nothing changed, "Saved who's going." — and the profile's events refresh. A failed save SHALL keep the step open with the selection and say "We couldn't save who's going. Your selection is kept. Try again." The member profile's own "Add event" picker keeps its copy.
 
 #### Scenario: A lead adds a teammate to an event
 
@@ -659,6 +659,30 @@ A member profile SHALL show "Similar member profiles" and a team profile "Teams 
 - **THEN** the card title and its accessible name are "Similar member profiles"
 - **AND** a team profile still shows "Teams you might like"
 
+### Requirement: Suggestion card events (LAB-3798)
+
+The app SHALL send `profile-suggestions-viewed` when 50% or more of a card with rows stays in the viewport for 1 second without a break. A drop below 50% or an unmount SHALL stop that second, and the next time in view SHALL start it again. Clicks SHALL NOT wait for it. Send it at most once per card kind per profile page on one page load. A hidden copy of the card for another screen width SHALL NOT send it. The app SHALL send `profile-suggestion-clicked` when the visitor opens a suggested name. A data attribute SHALL mark the name links, and no other link SHALL count.
+
+The view event SHALL send `kind` (`member` or `team`), `item_count` and `is_authenticated`. The click event SHALL also send `position`, which starts at 0. `is_authenticated` SHALL follow the `userInfo` cookie that the server reads, also before the client user store fills. The app SHALL NOT send the suggested uid, member fields or profile content. The links SHALL stay in the server HTML. A small client part SHALL only watch the card. The Follow button SHALL keep its own event and SHALL NOT send a suggestion click.
+
+#### Scenario: Card below the fold
+
+- **GIVEN** a profile with suggestions below the fold
+- **WHEN** the page opens
+- **THEN** no view event goes out
+- **AND** one view event goes out when the visitor scrolls the card into view
+
+#### Scenario: Card in view only while the page loads
+
+- **GIVEN** a member profile on a phone, where the card is in view at the start
+- **WHEN** the profile content moves the card out of view before 1 second
+- **THEN** no view event goes out
+
+#### Scenario: Name click
+
+- **WHEN** a visitor opens the second suggested name
+- **THEN** one click event goes out with `position: 1`
+
 ### Requirement: No suggestions, no card
 
 With an empty list, the profile SHALL render as it does without the card: no title, no empty box, and no right column opened for it. An error, an answer of another shape, or no answer in time SHALL count as an empty list, and SHALL NOT be cached. The page SHALL ask for the list beside its other server reads and stop waiting 1.5 seconds after the last of them, and 8 seconds after the start at the latest; it SHALL then end the request. A signed-in viewer's member page has no other server read, so it waits 1.5 seconds. When the profile itself cannot be read on the server, the page SHALL NOT wait for the list; a member page SHALL keep a list that has already arrived, because the browser may still load the profile.
@@ -734,3 +758,37 @@ A suggested team's row SHALL have a Follow button; a suggested member's SHALL NO
 
 - **WHEN** a signed-out visitor presses Follow on a suggested team
 - **THEN** sign-in opens and the team is not followed
+
+### Requirement: Inactive teams are disabled items in the Teams section
+
+The Teams section of a member profile SHALL show each team of `inactiveTeamMemberRoles` after the active teams, muted, with its logo, name, role and an "Inactive" badge. The item SHALL have no link, no "Primary Team" badge and no edit button, and SHALL NOT take keyboard focus. The number in the section title SHALL count active and inactive teams. Who sees the section does not change: the owner and approved members.
+
+#### Scenario: A viewer tries to open an inactive team
+
+- **GIVEN** a profile with one active and one inactive team
+- **WHEN** an approved viewer clicks, taps or tabs through the Teams section
+- **THEN** the active team opens its team page
+- **AND** the inactive team stays visible, opens nothing and gets no focus
+
+#### Scenario: A member with only inactive teams
+
+- **GIVEN** a member whose only team is inactive
+- **WHEN** an approved viewer opens the profile
+- **THEN** the Teams section shows that team and does not show "Not provided"
+
+### Requirement: Inactive projects are disabled items in Project Contributions
+
+The Project Contributions section SHALL show a contribution to a project with status `INACTIVE` in its usual place, muted, with an "Inactive" badge and no link. The item itself SHALL NOT take keyboard focus. The owner and directory admins SHALL keep the edit button of the contribution. A deleted project SHALL stay hidden.
+
+#### Scenario: A viewer tries to open an inactive project
+
+- **GIVEN** a profile with contributions to one active and one inactive project
+- **WHEN** an approved viewer clicks, taps or tabs through the section
+- **THEN** the active project opens its project page
+- **AND** the inactive project stays visible, opens nothing and gets no focus
+
+#### Scenario: The owner edits a contribution to an inactive project
+
+- **GIVEN** the owner views their own profile with a contribution to an inactive project
+- **WHEN** they use the edit button of that item
+- **THEN** the contribution edit form opens

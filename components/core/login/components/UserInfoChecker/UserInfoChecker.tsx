@@ -19,6 +19,8 @@ interface UserInfoCheckerProps {
 
 type TeamMemberRoleLike = {
   teamLead?: boolean;
+  teamAdmin?: boolean;
+  endDate?: string | null;
   team?: { uid?: string | null } | null;
   teamUid?: string | null;
 };
@@ -35,11 +37,18 @@ function areRolesEqual(roles1: string[] | undefined, roles2: string[] | undefine
   return sorted1.every((role, index) => role === sorted2[index]);
 }
 
-function getLeadingTeamIds(teamMemberRoles: TeamMemberRoleLike[] | undefined): string[] {
+/** As the API counts it (LAB-3814): the admin mark ends with the membership, and a lead is not a Team Admin. */
+const isCurrentTeamAdmin = (role: TeamMemberRoleLike) =>
+  !!role.teamAdmin && !role.teamLead && !(role.endDate && new Date(role.endDate) <= new Date());
+
+function getTeamIds(
+  teamMemberRoles: TeamMemberRoleLike[] | undefined,
+  counts: (role: TeamMemberRoleLike) => boolean | undefined,
+): string[] {
   return Array.from(
     new Set(
       (teamMemberRoles ?? [])
-        .filter((teamMemberRole) => teamMemberRole.teamLead)
+        .filter(counts)
         .map((teamMemberRole) => teamMemberRole.team?.uid || teamMemberRole.teamUid)
         .filter((teamUid): teamUid is string => Boolean(teamUid)),
     ),
@@ -159,15 +168,15 @@ export function UserInfoChecker({ uid }: { uid: string }) {
       return;
     }
 
-    // Handle leading teams changes
-    const serverLeadingTeams = getLeadingTeamIds(memberInfo.teamMemberRoles);
-    const cookieLeadingTeams = (parsedCookie.leadingTeams as string[]) ?? [];
-    const leadingTeamsChanged =
-      serverLeadingTeams.length !== cookieLeadingTeams.length ||
-      serverLeadingTeams.some((teamUid) => !cookieLeadingTeams.includes(teamUid));
-
-    if (leadingTeamsChanged) {
-      syncUserInfo({ ...(parsedCookie as IUserInfo), leadingTeams: serverLeadingTeams });
+    // Handle changes of the teams the member leads or administers. A missing list is an empty one, so a session or a
+    // backend from before Team Admin (LAB-3816) does not rewrite the cookie.
+    const leadingTeams = getTeamIds(memberInfo.teamMemberRoles, (role) => role.teamLead);
+    const adminTeams = getTeamIds(memberInfo.teamMemberRoles, isCurrentTeamAdmin);
+    if (
+      !areRolesEqual(leadingTeams, (parsedCookie.leadingTeams as string[]) ?? []) ||
+      !areRolesEqual(adminTeams, (parsedCookie.adminTeams as string[]) ?? [])
+    ) {
+      syncUserInfo({ ...(parsedCookie as IUserInfo), leadingTeams, adminTeams });
       return;
     }
 

@@ -37,7 +37,7 @@ The calendars pages SHALL be `/events/calendars`, `/events/calendars/focus-areas
 
 ### Requirement: Follow
 
-A signed-in member SHALL be able to follow a focus area, a city or another member's shared calendar with "Subscribe" (a bell while calendars notify, else a plus), which reads "Subscribed" (a grey tick) while they follow it; a second press unfollows. Every visible text about calendars SHALL say subscribe, never follow (LAB-3705); the API, the code and the analytics keep "follow", and so does Follow outside calendars (teams, members, gatherings, news). The button's accessible name SHALL be "Subscribe to <name>" or "Subscribed to <name>". The change SHALL show at once and SHALL be undone, with the toast "Could not update your calendars. Try again.", when the API refuses it. A follow SHALL toast "You're subscribed to <name>.", and while calendars notify also "You'll get notified about new events and changes." It SHALL have "Show" on All Events' List (see "Subscribe motion"). A city SHALL count as followed whatever its case, and "Your calendars" SHALL show the spelling the API stored. Signed out, "Subscribe" SHALL open the sign-in prompt.
+A signed-in member SHALL be able to follow a focus area, a city or another member's shared calendar with "Subscribe" (a bell while calendars notify, else a plus), which reads "Subscribed" (a grey tick) while they follow it; a second press unfollows. Every visible text about calendars SHALL say subscribe, never follow (LAB-3705); the API, the code and the analytics keep "follow", and so does Follow outside calendars (teams, members, gatherings, news). The button's accessible name SHALL be "Subscribe to <name>" or "Subscribed to <name>". The change SHALL show at once and SHALL be undone, with the toast "Could not update your calendars. Try again.", when the API refuses it. A follow SHALL toast "You're subscribed to <name>.", and while calendars notify also "You'll get notified about new events and changes." It SHALL have "Show" on All Events' List (see "After a new subscription"). A city SHALL count as followed whatever its case, and "Your calendars" SHALL show the spelling the API stored. Signed out, "Subscribe" SHALL open the sign-in prompt.
 
 A text SHALL promise a notice only while calendars notify, and the weekly email only while calendars email (see "Calendar notifications switch"). What a member gets SHALL be said before they act (LAB-3714, LAB-3705): on the Calendars page, in the calendar modal, and in the header card of a calendar's page that has Subscribe. All Events' focus area and city headers SHALL NOT carry the line, since it would push the event list down. "Your calendars" lists calendars, not their events, so no text SHALL say the events show there.
 
@@ -162,31 +162,23 @@ As it opens and at each step, the picture's front sheet SHALL fade in while it r
 - **WHEN** they press "Next" in the intro
 - **THEN** the next step's picture and text are there at once and nothing moves
 
-### Requirement: Subscribe motion
+### Requirement: After a new subscription
 
-A new subscription, or a calendar just created, SHALL be shown joining "Your calendars" with the prototype's motion (events-page-redesign, LAB-3705) on All Events' "Your calendars" card. After a pointer press, a chip with the row's marks and name SHALL fly from the pressed button into the row, which opens empty while it flies. Landed, the card SHALL light up and fade back, its row SHALL lift and its bell SHALL ring. With the row off screen the chip SHALL fade out at the edge it is behind and the row SHALL grow in; after a keyboard press the row SHALL grow in with no chip.
+A new subscription, or a calendar just created, SHALL simply appear in "Your calendars", with no motion (LAB-3823: the flying chip, the lit card and row and the ringing bell of LAB-3705 left the prototype on 2026-12-29). A subscription SHALL be there at the press, before the API answers, and go again when the API refuses it.
 
-"Show" in the toast SHALL close it, scroll to "Your calendars" and play the highlight again; when the subscription has since been taken back, nothing SHALL light up. "Show" SHALL have a visible keyboard focus ring. On a phone the toast SHALL fit the screen, with "Show" and its ✕ visible, however long the name. The Calendars page and a calendar's own page SHALL have neither the motion nor "Show".
-
-The motion SHALL NOT hold up the API call or the toast, and the row's content SHALL show even if a flight never ends. When the API refuses the follow, or the member takes it back, the chip SHALL go and nothing SHALL be marked as new. With reduced motion on, nothing SHALL fly, grow, lift, ring or scroll smoothly: the row is there at once, and a still tint marks it for a moment.
+On All Events the toast SHALL have "Show", which closes it, opens the Calendars tile below 1200px (LAB-3823) and scrolls to "Your calendars", smoothly unless the visitor asks for reduced motion. "Show" SHALL have a visible keyboard focus ring. On a phone the toast SHALL fit the screen, with "Show" and its ✕ visible, however long the name. The Calendars page and a calendar's own page SHALL have no "Show".
 
 #### Scenario: Subscribe on All Events
 
-- **GIVEN** a member on All Events filtered to Neurotech, with "Your calendars" in view
-- **WHEN** they click "Subscribe"
-- **THEN** a "Neurotech" chip flies into "Your calendars", the card lights up, and the toast has "Show"
+- **GIVEN** a member with no calendars on All Events, with "Your calendars" in view
+- **WHEN** they click "Subscribe" on Neurotech in that card (LAB-3808)
+- **THEN** Neurotech is in "Your calendars" at once with nothing moving, and the toast has "Show"
 
 #### Scenario: Your calendars is off screen
 
-- **GIVEN** a member on a phone, scrolled past "Your calendars"
-- **WHEN** they subscribe and press "Show" in the toast
-- **THEN** the page scrolls to "Your calendars" and the new row lights up again
-
-#### Scenario: Reduced motion
-
-- **GIVEN** a member whose system asks for reduced motion
-- **WHEN** they subscribe to Neurotech
-- **THEN** Neurotech is in "Your calendars" at once and nothing flies
+- **GIVEN** a member on a phone who subscribed in "Your calendars" and scrolled past it
+- **WHEN** they press "Show" in the toast
+- **THEN** the page scrolls to "Your calendars"
 
 ### Requirement: Create a calendar
 
@@ -261,7 +253,7 @@ The owner SHALL be able to edit a calendar in the same modal, search included, t
 
 ### Requirement: Event calendars analytics
 
-The page SHALL record `events-calendar-created` (`source`: `card`, `header`, `chips` or `calendars-page`; `visibility`; `focus_count`, `city_count`, `host_count`, `topic_count`), `events-calendar-edited` (`visibility` and the counts), `events-calendar-deleted`, `events-calendar-followed` and `events-calendar-unfollowed` (each with `type`: `FOCUS_AREA`, `CITY` or `EVENT_CALENDAR`), and `events-calendar-save-opened` (`from`: `header` or `chips`) for a signed-in member. Presses in "Your calendars" SHALL record `events-side-card-clicked` with `card` = `calendars`. No event SHALL carry a calendar's name or filter values.
+The page SHALL record `events-calendar-created` (`source`: `card`, `header`, `chips` or `calendars-page`; `visibility`; `focus_count`, `city_count`, `host_count`, `topic_count`), `events-calendar-edited` (`visibility` and the counts), `events-calendar-deleted`, `events-calendar-followed` and `events-calendar-unfollowed` (each with `type`: `FOCUS_AREA`, `CITY` or `EVENT_CALENDAR`), and `events-calendar-save-opened` (`from`: `header` or `chips`) for a signed-in member. Presses in "Your calendars" SHALL record `events-side-card-clicked` with `card` = `calendars`, but Subscribe there only `events-calendar-followed`. No event SHALL carry a calendar's name or filter values.
 
 #### Scenario: Save opened from the chips
 
@@ -407,7 +399,7 @@ The embed's title and that subtitle SHALL name the calendar only when its metada
 
 ### Requirement: Calendar pages analytics
 
-The pages SHALL record `events-calendars-page-viewed` (`signed_in`), `events-calendar-viewed` (`type`: `focus` or `custom`; `signed_in`; `visibility`; `is_owner`), `events-calendar-link-copied` (`type`) and `events-calendar-embed-opened` (`type` and the four filter counts). `events-calendar-followed` and `events-calendar-unfollowed` SHALL carry `source`: `all-events`, `calendars-page` or `calendar-page`. No event SHALL carry a name or a filter value.
+The pages SHALL record `events-calendars-page-viewed` (`signed_in`), `events-calendar-viewed` (`type`: `focus` or `custom`; `signed_in`; `visibility`; `is_owner`), `events-calendar-link-copied` (`type`) and `events-calendar-embed-opened` (`type` and the four filter counts). `events-calendar-followed` and `events-calendar-unfollowed` SHALL carry `source`: `card` ("Your calendars" on All Events), `calendars-page` or `calendar-page`; `all-events`, the headers' Subscribe, is no longer sent (LAB-3808). No event SHALL carry a name or a filter value.
 
 #### Scenario: Follow from the Calendars page
 

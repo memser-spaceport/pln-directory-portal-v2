@@ -57,6 +57,7 @@ export function BrowseFollows({
   isCuratedFollowed,
   onToggleCurated,
   onCreate,
+  onEdit,
   admin,
 }: {
   backHref: string;
@@ -80,6 +81,8 @@ export function BrowseFollows({
   onToggleCurated: (id: string) => void;
   /** Opens Create a calendar (curated = an admin's New calendar). */
   onCreate: (curated: boolean) => void;
+  /** Opens a calendar you made in the same modal, which also holds Delete. */
+  onEdit: (c: Calendar) => void;
   admin: boolean;
 }) {
   const [introOpen, setIntroOpen] = useState(true);
@@ -208,7 +211,10 @@ export function BrowseFollows({
                     </span>{' '}
                     · {countText(calCount(c))}
                   </>,
-                  null,
+                  // Where the calendars you follow have Subscribed: yours is edited, not unfollowed.
+                  <Button style="border" variant="neutral" size="xs" onClick={() => onEdit(c)} aria-label={`Edit ${c.name}`}>
+                    Edit
+                  </Button>,
                 ),
               )}
               {followedCurated.map((c) =>

@@ -8,7 +8,7 @@ import { IFormatedTeamProject, ITeam } from '@/types/teams.types';
 
 import { DetailsSection } from '@/components/common/profile/DetailsSection';
 
-import { isTeamLeaderOrAdmin } from '../utils/isTeamLeaderOrAdmin';
+import { hasTeamRight } from '@/utils/team/teamRights';
 
 import { TeamProjectsView } from './components/TeamProjectsView';
 import { TeamProjectsAddProject } from './components/TeamProjectsAddProject';
@@ -30,7 +30,7 @@ export function TeamProjects(props: Props) {
   const [isEditMode, toggleIsEditMode] = useToggle(false);
   const [projectToEdit, setProjectToEdit] = useState<IFormatedTeamProject>();
 
-  if (isEmpty(projects) && team?.isFund && !isTeamLeaderOrAdmin(currentUser, team?.id)) {
+  if (isEmpty(projects) && team?.isFund && !hasTeamRight(currentUser, team?.id, 'editTeam')) {
     return null;
   }
 

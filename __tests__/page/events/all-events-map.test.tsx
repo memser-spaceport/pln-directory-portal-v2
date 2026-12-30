@@ -122,6 +122,7 @@ jest.mock('@/analytics/events.analytics', () => ({
     onEventsCitySelected: jest.fn(),
     onEventsPastUnfolded: jest.fn(),
     onEventsSideCardClicked: jest.fn(),
+    onEventsSideTileOpened: jest.fn(),
     onSubmitEventButtonClicked: jest.fn(),
     onGoToEventsButtonClicked: jest.fn(),
   }),

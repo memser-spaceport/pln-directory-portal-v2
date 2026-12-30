@@ -49,14 +49,13 @@ const LIST = VIEW_TYPE_OPTIONS.LIST;
 const listView = (extra = '') => new URLSearchParams(`viewType=${LIST}${extra}`).toString();
 const projects = (...names: string[]) => names.map((name) => ({ id: name, name }));
 
-const ui = (searchParams: Params, names: string[], empty = false) => (
+const ui = (searchParams: Params, names: string[]) => (
   <ProjectlistWrapper
     searchParams={searchParams}
     projects={projects(...names)}
     totalProjects={names.length}
     userInfo={undefined}
     isLoggedIn={false}
-    emptyState={empty && <p>No projects match</p>}
   />
 );
 
@@ -246,10 +245,10 @@ describe('Projects filter loading (LAB-3653)', () => {
   });
 
   it('dims the empty result too', () => {
-    render(ui({ tags: 'none' }, [], true));
+    render(ui({ tags: 'none' }, []));
 
     push('');
-    expect(screen.getByText('No projects match').closest('[data-loading="dimmed"]')).not.toBeNull();
+    expect(screen.getByText(/There are no results/).closest('[data-loading="dimmed"]')).not.toBeNull();
   });
 
   it('ignores a push for another page, and forgets one from before it mounted', () => {

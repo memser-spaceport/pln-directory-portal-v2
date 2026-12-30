@@ -8,7 +8,7 @@ import { SHOW_JOB_BOARD_APPLY, SHOW_TEAM_APPLICANTS } from '@/services/jobs/cons
 import { useApplicantCounts } from '@/services/jobs/hooks/useTeamApplicants';
 import { useJobApplySurface } from '@/components/page/jobs/hooks/useJobApplySurface';
 import { canReadApplicants } from '@/components/page/team-details/TeamApplicants/canReadApplicants';
-import { isTeamLeaderOrAdmin } from '@/components/page/team-details/utils/isTeamLeaderOrAdmin';
+import { hasTeamRight } from '@/utils/team/teamRights';
 import { unionViewerInfo } from '@/components/page/team-details/utils/viewerPermissions';
 import { useCurrentUserStore } from '@/services/auth/store';
 
@@ -156,7 +156,7 @@ export function TeamOpenRolesSection({ group, teamUid, teamName, isLoggedIn, use
     [canReview, requestedInReview, reviewQuery.isError, reviewQuery.isSuccess],
   );
 
-  const ownsListings = SHOW_ROLE_OWNER_MENU && isTeamLeaderOrAdmin(viewer, resolvedUid);
+  const ownsListings = SHOW_ROLE_OWNER_MENU && hasTeamRight(viewer, resolvedUid, 'manageJobs');
 
   const { data: counts } = useApplicantCounts({
     teamUid: resolvedUid,

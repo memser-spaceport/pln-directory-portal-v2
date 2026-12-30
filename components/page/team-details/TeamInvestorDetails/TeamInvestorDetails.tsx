@@ -16,7 +16,7 @@ import {
 import { EditButton } from '@/components/common/profile/EditButton';
 import { InvestorProfileField } from '@/components/page/member-details/InvestorProfileDetails/components/InvestorProfileView/components';
 
-import { isTeamLeaderOrAdmin } from '../utils/isTeamLeaderOrAdmin';
+import { hasTeamRight } from '@/utils/team/teamRights';
 
 import { EditTeamInvestorDetailsForm } from './components/EditTeamInvestorDetailsForm';
 
@@ -44,7 +44,7 @@ export function TeamInvestorDetails(props: Props) {
   const { currentUser: userInfo } = useCurrentUserStore();
   const [editView, setEditView] = useState(false);
 
-  const hasEditAccess = isTeamLeaderOrAdmin(userInfo, team?.id);
+  const hasEditAccess = hasTeamRight(userInfo, team?.id, 'editTeam');
   const { investmentFocus, typicalCheckSize, investInFundTypes, investInStartupStages } = team?.investorProfile || {};
 
   useMobileNavVisibility(editView);

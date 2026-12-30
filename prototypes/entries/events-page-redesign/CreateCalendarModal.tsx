@@ -13,6 +13,8 @@
  *  - An admin's calendar is curated: listed for everyone on the Calendars page, so its description is
  *    required and it has no visibility choice.
  *  - No hand-picked events (rejected at the standup).
+ *  - `editing` (2026-12-29): the same form on a calendar you made, production's CalendarModal: Save changes
+ *    waits for a change, and Delete calendar sits in the footer, behind a confirm the page draws.
  */
 
 import clsx from 'clsx';
@@ -30,6 +32,7 @@ import {
   VISIBILITY_OPTIONS,
   hasAnyFilter,
   inCalendar,
+  type Calendar,
   type CalendarFilters,
   type Visibility,
 } from './calendars';
@@ -50,6 +53,9 @@ export function CreateCalendarModal({
   cities,
   todayIso,
   curated = false,
+  editing,
+  onDelete,
+  confirming = false,
 }: {
   onClose: () => void;
   onCreate: (draft: CalendarDraft) => void;
@@ -59,17 +65,21 @@ export function CreateCalendarModal({
   todayIso: string;
   /** An admin making a curated calendar. */
   curated?: boolean;
+  editing?: Calendar;
+  onDelete?: () => void;
+  /** The delete confirm is open over this modal, so Escape is the confirm's. */
+  confirming?: boolean;
 }) {
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
+  const [name, setName] = useState(editing?.name ?? '');
+  const [description, setDescription] = useState(editing?.description ?? '');
   const [filters, setFilters] = useState<CalendarFilters>(initial);
-  const [visibility, setVisibility] = useState<Visibility>('private');
-  // Hosts picked in the view stay visible even when they aren't among the busiest.
+  const [visibility, setVisibility] = useState<Visibility>(editing?.visibility ?? 'private');
+  // Hosts and cities it opened with stay listed, picked or not, so a press never moves a pill.
   const [showAllHosts, setShowAllHosts] = useState(false);
   const hostOptions = showAllHosts
-    ? ALL_HOSTS
-    : Array.from(new Set([...filters.host, ...ALL_HOSTS.slice(0, 6)]));
-  const cityOptions = Array.from(new Set([...filters.city, ...cities]));
+    ? Array.from(new Set([...initial.host, ...ALL_HOSTS]))
+    : Array.from(new Set([...initial.host, ...ALL_HOSTS.slice(0, 6)]));
+  const cityOptions = Array.from(new Set([...initial.city, ...cities]));
 
   const toggle = (key: keyof CalendarFilters, value: string) =>
     setFilters((f) => ({
@@ -78,7 +88,16 @@ export function CreateCalendarModal({
     }));
 
   const count = CAL_EVENTS.filter((e) => isUpcoming(e, todayIso) && inCalendar(e, filters)).length;
-  const ready = name.trim().length > 0 && hasAnyFilter(filters) && (!curated || description.trim().length > 0);
+  const same = (key: keyof CalendarFilters) =>
+    filters[key].length === initial[key].length && filters[key].every((v) => initial[key].includes(v));
+  const changed =
+    !editing ||
+    name.trim() !== editing.name ||
+    description.trim() !== editing.description ||
+    visibility !== editing.visibility ||
+    !(['focus', 'city', 'host', 'topic'] as const).every(same);
+  const ready =
+    changed && name.trim().length > 0 && hasAnyFilter(filters) && (!curated || description.trim().length > 0);
 
   const pills = (key: keyof CalendarFilters, values: string[], dot?: (v: string) => string) => (
     <div className={s.pills}>
@@ -101,12 +120,12 @@ export function CreateCalendarModal({
   );
 
   return (
-    <Modal isOpen onClose={onClose} ariaLabelledBy="create-calendar-title" lockScroll>
+    <Modal isOpen onClose={onClose} ariaLabelledBy="create-calendar-title" lockScroll closeOnEscape={!confirming}>
       <div className={clsx(m.root, s.root)}>
         <div className={m.header}>
           <div className={m.headerText}>
             <h2 id="create-calendar-title" className={m.title}>
-              {curated ? 'New curated calendar' : 'Create a calendar'}
+              {editing ? 'Edit calendar' : curated ? 'New curated calendar' : 'Create a calendar'}
             </h2>
             <p className={m.subtitle}>
               {curated
@@ -135,7 +154,8 @@ export function CreateCalendarModal({
 
           <div className={m.fieldGroup}>
             <label htmlFor="calendar-description" className={m.fieldLabel}>
-              Description{curated ? <span className={m.required}>*</span> : <span className={s.optional}> (Optional)</span>}
+              Description
+              {curated ? <span className={m.required}>*</span> : <span className={s.optional}> (Optional)</span>}
             </label>
             <Input
               as="textarea"
@@ -200,11 +220,18 @@ export function CreateCalendarModal({
           )}
         </div>
 
-        <div className={m.footer}>
+        <div className={clsx(m.footer, s.footer)}>
           <span className={m.footerNote} aria-live="polite">
-            {hasAnyFilter(filters) ? `${count} upcoming ${count === 1 ? 'event matches' : 'events match'}` : 'Pick at least one filter'}
+            {hasAnyFilter(filters)
+              ? `${count} upcoming ${count === 1 ? 'event matches' : 'events match'}`
+              : 'Pick at least one filter'}
           </span>
-          <div className={m.footerActions}>
+          <div className={clsx(m.footerActions, s.footerActions)}>
+            {editing && (
+              <button type="button" className={s.delete} onClick={onDelete}>
+                Delete calendar
+              </button>
+            )}
             <Button style="border" variant="neutral" size="s" onClick={onClose}>
               Cancel
             </Button>
@@ -215,7 +242,7 @@ export function CreateCalendarModal({
               disabled={!ready}
               onClick={() => onCreate({ name: name.trim(), description: description.trim(), filters, visibility })}
             >
-              {curated ? 'Publish calendar' : 'Create calendar'}
+              {editing ? 'Save changes' : curated ? 'Publish calendar' : 'Create calendar'}
             </Button>
           </div>
         </div>

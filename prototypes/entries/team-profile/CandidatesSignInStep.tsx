@@ -22,7 +22,7 @@ interface Props {
  *
  * **One door, not the usual pair.** A signed-out ask normally offers Sign up
  * and Sign in together (the navbar's cluster). This one is read only by a
- * team lead the email was sent to — someone who by definition has an account
+ * team admin the email was sent to — someone who by definition has an account
  * — so Sign up would be a door to nowhere.
  *
  * **It names what is waiting.** The person and the role from the link, so the
@@ -47,7 +47,7 @@ export function CandidatesSignInStep({ teamName, roleTitle, personName, onSignIn
               for <strong>{roleTitle}</strong>
             </>
           ) : null}{' '}
-          are only shown to {teamName}’s leads.
+          are only shown to {teamName}’s team admins.
         </p>
         <Button size="m" style="fill" variant="primary" className={s.cta} onClick={onSignIn}>
           Sign in

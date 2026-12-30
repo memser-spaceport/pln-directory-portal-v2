@@ -1,11 +1,13 @@
 import React from 'react';
 
+import { Badge } from '@/components/common/Badge';
 import { AddButton } from '@/components/page/member-details/components/AddButton';
 import { DetailsSectionHeader } from '@/components/common/profile/DetailsSection/components/DetailsSectionHeader';
 
 import { IMember, IProjectContribution } from '@/types/members.types';
 import { IUserInfo } from '@/types/shared.types';
 import Image from 'next/image';
+import clsx from 'clsx';
 
 import s from './ContributionsList.module.scss';
 import Link from 'next/link';
@@ -37,7 +39,7 @@ export const ContributionsList = ({ isEditable, onAdd, onEdit, member }: Props) 
         {!!data?.length && (
           <ul className={s.list}>
             {data?.map((item) => (
-              <li key={item.uid} className={s.expItem}>
+              <li key={item.uid} className={clsx(s.expItem, isInactive(item) && s.inactive)}>
                 <Image
                   src={item.project.logo?.url ?? '/icons/default-project.svg'}
                   alt={item.project.name}
@@ -45,15 +47,13 @@ export const ContributionsList = ({ isEditable, onAdd, onEdit, member }: Props) 
                   height={40}
                   className={s.logo}
                 />
-                <Link className={s.details} href={`/projects/${item.projectUid}`}>
-                  <div className={s.row}>
-                    <div className={s.primaryLabel}>{item.project.name}</div>
-                    {item.currentProject && <div className={s.currentProjectBadge}>Current project</div>}
-                  </div>
-                  <div className={s.row}>
-                    <div className={s.secondaryLabel}>{item.role}</div>
-                  </div>
-                </Link>
+                {isInactive(item) ? (
+                  <div className={s.details}>{renderDetails(item)}</div>
+                ) : (
+                  <Link className={s.details} href={`/projects/${item.projectUid}`}>
+                    {renderDetails(item)}
+                  </Link>
+                )}
                 {isEditable && (
                   <button className={s.editBtn} onClick={() => onEdit(item)}>
                     <EditIcon />
@@ -78,6 +78,21 @@ export const ContributionsList = ({ isEditable, onAdd, onEdit, member }: Props) 
     </>
   );
 };
+
+const isInactive = (item: IProjectContribution) => item.project.status === 'INACTIVE';
+
+const renderDetails = (item: IProjectContribution) => (
+  <>
+    <div className={s.row}>
+      <div className={s.primaryLabel}>{item.project.name}</div>
+      {item.currentProject && <div className={s.currentProjectBadge}>Current project</div>}
+      {isInactive(item) && <Badge>Inactive</Badge>}
+    </div>
+    <div className={s.row}>
+      <div className={s.secondaryLabel}>{item.role}</div>
+    </div>
+  </>
+);
 
 const AddIcon = () => (
   <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">

@@ -6,7 +6,7 @@
  *
  *   - Role-aware. What the agent offers, and what it does when asked, follows the member's permissions:
  *       portfolio founder → intros through the PL Venture team (+ everything a lead can do)
- *       team lead         → their profile, the team profile, the team's news
+ *       team admin        → their profile, the team profile, the team's news
  *       member            → their profile and forum drafts; team changes become a suggestion to the lead
  *     Not-for-you actions are absent from the prompts (lesson 4) and, when typed, answered with the route
  *     that does exist (the lead's name, the Venture team's rule).
@@ -46,10 +46,10 @@ export type Viewer = {
   site: string;
   /** Portfolio founder: can send requests to the PL Venture team. */
   portfolio: boolean;
-  /** Team lead: edits the team profile and posts its news. */
+  /** Team admin: edits the team profile and posts its news. */
   lead: boolean;
-  /** Who leads the team, for a member's suggestions. */
-  teamLead: string;
+  /** The team admin a member's suggestions go to. */
+  teamAdmin: string;
   teamChanges: Change[];
   newsDraft: { type: string; title: string; summary: string };
 };
@@ -82,7 +82,7 @@ export const VIEWERS: Record<ViewerKey, Viewer> = {
     site: 'latticecompute.xyz',
     portfolio: true,
     lead: true,
-    teamLead: 'Maya Chen',
+    teamAdmin: 'Maya Chen',
     teamChanges: [
       {
         field: 'Short description',
@@ -112,7 +112,7 @@ export const VIEWERS: Record<ViewerKey, Viewer> = {
     site: 'driftwoodlabs.io',
     portfolio: false,
     lead: true,
-    teamLead: 'Sam Okafor',
+    teamAdmin: 'Sam Okafor',
     teamChanges: DRIFTWOOD_CHANGES,
     newsDraft: DRIFTWOOD_NEWS,
   },
@@ -128,7 +128,7 @@ export const VIEWERS: Record<ViewerKey, Viewer> = {
     site: 'driftwoodlabs.io',
     portfolio: false,
     lead: false,
-    teamLead: 'Sam Okafor',
+    teamAdmin: 'Sam Okafor',
     teamChanges: DRIFTWOOD_CHANGES,
     newsDraft: DRIFTWOOD_NEWS,
   },
@@ -137,10 +137,10 @@ export const VIEWERS: Record<ViewerKey, Viewer> = {
 /** How the review band describes each viewer. */
 export const VIEWER_NOTES: Record<ViewerKey, string> = {
   founder:
-    'Default. Maya Chen leads Lattice Compute, a portfolio team: intros through the PL Venture team, both profiles, team news.',
-  lead: 'Sam Okafor leads Driftwood Labs (not in the portfolio): both profiles and team news, no intro requests.',
+    'Default. Maya Chen is a team admin of Lattice Compute, a portfolio team: intros through the PL Venture team, both profiles, team news.',
+  lead: 'Sam Okafor is a team admin of Driftwood Labs (not in the portfolio): both profiles and team news, no intro requests.',
   member:
-    'Jordan Reyes is a member of Driftwood Labs, not a lead: their own profile and forum posts; team changes go to Sam as a suggestion.',
+    'Jordan Reyes is a member of Driftwood Labs, not a team admin: their own profile and forum posts; team changes go to Sam as a suggestion.',
 };
 
 /* ---------- Prompts ---------- */
@@ -196,9 +196,9 @@ export const itemPrompts = (item: AgentItem): Prompt[] => {
 /** The empty state's one line: what this member can have the agent do (the permissions, said once). */
 export const intro = (v: Viewer) => {
   if (v.portfolio)
-    return `You lead ${v.team}, a portfolio team, so I can ask the PL Venture team for intros, update your profile and ${v.team}’s, and post its news.`;
-  if (v.lead) return `You lead ${v.team}, so I can update your profile and ${v.team}’s, and post its news.`;
-  return `I can update your profile, draft forum posts, and send ${v.teamLead} changes for ${v.team}.`;
+    return `You’re a team admin of ${v.team}, a portfolio team, so I can ask the PL Venture team for intros, update your profile and ${v.team}’s, and post its news.`;
+  if (v.lead) return `You’re a team admin of ${v.team}, so I can update your profile and ${v.team}’s, and post its news.`;
+  return `I can update your profile, draft forum posts, and send ${v.teamAdmin} changes for ${v.team}.`;
 };
 
 export const placeholder = (v: Viewer) =>
@@ -266,20 +266,20 @@ export function createScript(v: Viewer, getContext: () => ScriptContext) {
           kind: 'text',
           text: v.lead
             ? `${host} says more than ${v.team}’s profile in ${v.teamChanges.length} places:`
-            : `${host} says more than ${v.team}’s profile in ${v.teamChanges.length} places. Only team leads can change it, so I’ll send these to ${v.teamLead} to approve:`,
+            : `${host} says more than ${v.team}’s profile in ${v.teamChanges.length} places. Only team admins can change it, so I’ll send these to ${v.teamAdmin} to approve:`,
         },
         custom(() => (
           <ChangesCard
             title={`${v.team} · team profile`}
             source={host}
             changes={v.teamChanges}
-            sendTo={v.lead ? undefined : v.teamLead}
+            sendTo={v.lead ? undefined : v.teamAdmin}
             viewHref={`/teams/${v.teamUid}`}
             viewLabel="View team profile"
             doneLabel={
               v.lead
                 ? `Updated ${v.team}’s team profile.`
-                : `Sent to ${v.teamLead}. Nothing changes until they approve.`
+                : `Sent to ${v.teamAdmin}. Nothing changes until they approve.`
             }
           />
         )),
@@ -294,9 +294,9 @@ export function createScript(v: Viewer, getContext: () => ScriptContext) {
         blocks: [
           {
             kind: 'text',
-            text: `${v.team}’s news is posted by its leads. I can write it up and send it to ${v.teamLead} to post:`,
+            text: `${v.team}’s news is posted by its team admins. I can write it up and send it to ${v.teamAdmin} to post:`,
           },
-          custom(() => <TeamNewsCard viewer={v} sendTo={v.teamLead} />),
+          custom(() => <TeamNewsCard viewer={v} sendTo={v.teamAdmin} />),
         ],
       };
     return {
@@ -716,7 +716,7 @@ function ChangesCard({
     <div className={v0.card}>
       <div className={v0.cardHead}>
         {sendTo && <span className={v0.label}>To</span>}
-        <span className={v0.recipient}>{sendTo ? `${sendTo}, team lead` : title}</span>
+        <span className={v0.recipient}>{sendTo ? `${sendTo}, team admin` : title}</span>
         {source && <span className={v0.source}>From {source}</span>}
       </div>
       <ul className={v0.changes}>
@@ -845,7 +845,7 @@ function TeamNewsCard({ viewer, sendTo }: { viewer: Viewer; sendTo?: string }) {
     <div className={v0.card}>
       <div className={v0.cardHead}>
         <span className={v0.label}>{sendTo ? 'To' : 'Post as'}</span>
-        <span className={v0.recipient}>{sendTo ? `${sendTo}, team lead` : viewer.team}</span>
+        <span className={v0.recipient}>{sendTo ? `${sendTo}, team admin` : viewer.team}</span>
       </div>
       <div className={s.pillsRow}>
         <KindPills options={NEWS_TYPES} value={type} onChange={(o) => setType(o.value)} aria-labelledby={undefined} />

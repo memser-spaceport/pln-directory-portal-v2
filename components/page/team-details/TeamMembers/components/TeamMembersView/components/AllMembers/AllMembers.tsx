@@ -12,31 +12,26 @@ import s from './AllMembers.module.scss';
 interface Props {
   members: IMember[];
   teamId: string;
-  hasEditAccess: boolean;
+  cardAccess: (member: IMember) => { hasEditAccess: boolean; showTeamAdminBadge: boolean };
   onCardClick: (member: IMember) => void;
   onEditMember: (member: IMember) => void;
 }
 
 export function AllMembers(props: Props) {
-  const { teamId, members = [], hasEditAccess, onCardClick, onEditMember } = props;
+  const { teamId, members = [], cardAccess, onCardClick, onEditMember } = props;
 
-  const [allMembers, setAllMembers] = useState(members);
   const [searchValue, setSearchValue] = useState('');
+  /* Not a copy in state: the list also changes while this view stays, on an approved request (LAB-3817). */
+  const allMembers = searchValue
+    ? members.filter((member) => member?.name?.toLowerCase()?.includes(searchValue))
+    : members;
 
   const onInputChangeHandler = (e: ChangeEvent<HTMLInputElement>) => {
-    const name = e?.target?.value?.toLowerCase();
-    setSearchValue(name);
-    if (name) {
-      const filteredMembers = allMembers?.filter((member: IMember) => member?.name?.toLowerCase()?.includes(name));
-      setAllMembers(filteredMembers);
-    } else {
-      setAllMembers(members);
-    }
+    setSearchValue(e?.target?.value?.toLowerCase());
   };
 
   useEffect(() => {
     document.addEventListener(EVENTS.TEAM_DETAIL_ALL_MEMBERS_CLOSE, (e: any) => {
-      setAllMembers(members);
       setSearchValue('');
     });
     document.removeEventListener(EVENTS.TRIGGER_LOADER, () => {});
@@ -66,7 +61,7 @@ export function AllMembers(props: Props) {
             member={member}
             teamId={teamId}
             showBorder={index < allMembers.length - 1}
-            hasEditAccess={hasEditAccess}
+            {...cardAccess(member)}
             onClick={onCardClick}
             onEdit={onEditMember}
           />

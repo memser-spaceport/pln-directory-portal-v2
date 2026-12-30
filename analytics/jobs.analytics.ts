@@ -55,6 +55,14 @@ export type ProfileOpenTrigger = 'candidates-modal' | 'candidates-banner';
 
 export type ProfileVisibilityDismissMethod = 'not-now' | 'close-button' | 'escape-or-backdrop';
 
+/** The CV filter on the Candidates page (LAB-3798). Fixed values and a count only. */
+export type CandidatePoolCvFilterChange = {
+  action: 'applied' | 'cleared';
+  cv_option: 'yes' | 'no' | 'all';
+  cv_filter_state: 'yes' | 'no' | 'both' | 'none';
+  result_count: number;
+};
+
 type ProfileVisibilityEvent = {
   viewer_state: BoardViewerState;
   source: JobSurface;
@@ -664,6 +672,19 @@ export const useJobsAnalytics = () => {
     captureCandidatesEvent(JOBS_ANALYTICS.ON_JOB_PROFILE_VISIBILITY_MODAL_DISMISSED, { ...args }, false);
   };
 
+  // LAB-3798: no member fields. PostHog links the event to the person.
+  const onJobCandidatesAnnouncementModalViewed = () => {
+    captureCandidatesEvent(JOBS_ANALYTICS.ON_JOB_CANDIDATES_ANNOUNCEMENT_MODAL_VIEWED, {}, false);
+  };
+
+  const onJobCandidatesAnnouncementModalDismissed = (args: { dismiss_method: ProfileVisibilityDismissMethod }) => {
+    captureCandidatesEvent(
+      JOBS_ANALYTICS.ON_JOB_CANDIDATES_ANNOUNCEMENT_MODAL_DISMISSED,
+      { dismiss_method: args.dismiss_method },
+      false,
+    );
+  };
+
   const onJobCandidatesPoolViewed = (args: CandidatePoolArrival & { candidate_count: number }) => {
     captureCandidatesEvent(JOBS_ANALYTICS.ON_JOB_CANDIDATES_POOL_VIEWED, { ...args });
   };
@@ -674,6 +695,20 @@ export const useJobsAnalytics = () => {
 
   const onJobCandidatesPoolCvOpened = (args: { member_uid: string }) => {
     captureEvent(JOBS_ANALYTICS.ON_JOB_CANDIDATES_POOL_CV_OPENED, { ...args });
+  };
+
+  // LAB-3798: fixed values and a count, and no member fields.
+  const onJobCandidatesPoolCvFilterChanged = (args: CandidatePoolCvFilterChange) => {
+    captureCandidatesEvent(
+      JOBS_ANALYTICS.ON_JOB_CANDIDATES_POOL_CV_FILTER_CHANGED,
+      {
+        action: args.action,
+        cv_option: args.cv_option,
+        cv_filter_state: args.cv_filter_state,
+        result_count: args.result_count,
+      },
+      false,
+    );
   };
 
   const onJobCandidatesPoolReachOutSent = (args: { member_uid: string }) => {
@@ -756,9 +791,12 @@ export const useJobsAnalytics = () => {
     onJobCandidatesPoolLanded,
     onJobProfileVisibilityModalViewed,
     onJobProfileVisibilityModalDismissed,
+    onJobCandidatesAnnouncementModalViewed,
+    onJobCandidatesAnnouncementModalDismissed,
     onJobCandidatesPoolViewed,
     onJobCandidatesPoolProfileOpened,
     onJobCandidatesPoolCvOpened,
+    onJobCandidatesPoolCvFilterChanged,
     onJobCandidatesPoolReachOutSent,
   };
 };

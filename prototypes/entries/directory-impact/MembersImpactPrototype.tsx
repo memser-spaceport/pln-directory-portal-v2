@@ -45,7 +45,7 @@ export default function MembersImpactPrototype() {
       tierTitle={{ portfolio: 'In portfolio teams', other: 'Everyone else' }}
       collections={MEMBER_COLLECTIONS}
       inCollection={memberInCollection}
-      filters={(scope) => <MembersFilters scope={scope} />}
+      filters={(scope, onClose) => <MembersFilters scope={scope} onClose={onClose} />}
       useFilterMatch={useMembersFilterMatch}
       scenarios={[
         { key: 'seed', label: 'A seed investor', search: 'seed', collection: 'investors' },

@@ -7,6 +7,7 @@ import RegsiterFormLoader from '@/components/core/register/register-form-loader'
 import { EVENTS } from '@/utils/constants';
 import Modal from '@/components/core/modal';
 import AddTeamMemberPopUp from './add-team-member-pop-up';
+import { knowsTeamAdmin } from '@/utils/team/teamRoles';
 
 const TeamsMemberInfo = (props: any) => {
   const [searchData, setSearchData] = useState<string>('');
@@ -16,7 +17,8 @@ const TeamsMemberInfo = (props: any) => {
   const contributorsPopupRef = useRef<HTMLDialogElement>(null);
 
   const teamMembers = props?.teamMembers;
-  const handleTeamLeadToggle = props?.handleTeamLeadToggle;
+  const handleRoleChange = props?.handleRoleChange;
+  const offerTeamAdmin = knowsTeamAdmin((props?.membersDetail ?? []).map((member: any) => member.teams));
   const handleRemoveMember = props?.handleRemoveMember;
   const setTeamMembers = props?.setTeamMembers;
   const allMembers = props?.allMembers;
@@ -70,7 +72,8 @@ const TeamsMemberInfo = (props: any) => {
               <Fragment key={index}>
                 <TeamMemberCard
                   member={member}
-                  handleTeamLeadToggle={handleTeamLeadToggle}
+                  handleRoleChange={handleRoleChange}
+                  offerTeamAdmin={offerTeamAdmin}
                   handleRemoveMember={handleRemoveMember}
                 />
               </Fragment>
@@ -94,6 +97,7 @@ const TeamsMemberInfo = (props: any) => {
               selectedTeam={selectedTeam}
               teamMembers={teamMembers}
               setTeamMembers={setTeamMembers}
+              offerTeamAdmin={offerTeamAdmin}
               showAssignRolesPopup={showAssignRolesPopup}
               setShowAssignRolesPopup={setShowAssignRolesPopup}
             />

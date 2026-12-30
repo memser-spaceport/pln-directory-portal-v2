@@ -16,6 +16,7 @@ import type { Mark, Reason, ReasonKind } from './mocks';
  */
 const KIND_LABEL: Record<ReasonKind, string> = {
   near: 'Close to you',
+  latest: 'Latest',
   offer: 'Can help you',
   momentum: 'Active now',
   known: 'Known for',
@@ -25,7 +26,7 @@ export function ReasonLine({ reason }: { reason: Reason }) {
   return (
     <p className={s.reason}>
       <span className={clsx(s.reasonTag, s[`reason_${reason.kind}`])} title={KIND_LABEL[reason.kind]}>
-        <span className={s.reasonIcon}>{reason.icon === 'calendar' ? CALENDAR : ICONS[reason.kind]}</span>
+        <span className={s.reasonIcon}>{reason.icon ? ICON_OF[reason.icon] : ICONS[reason.kind]}</span>
         <span className={s.srOnly}>{KIND_LABEL[reason.kind]}: </span>
         <span className={s.reasonText}>{reason.text}</span>
       </span>
@@ -65,6 +66,42 @@ const CALENDAR = (
   </svg>
 );
 
+const BRIEFCASE = svg(
+  <>
+    <rect x="2" y="5" width="12" height="8.5" rx="1.5" {...stroke} />
+    <path d="M5.5 5V3.5A1 1 0 0 1 6.5 2.5h3a1 1 0 0 1 1 1V5M2 9h12" {...stroke} />
+  </>,
+);
+
+const COIN = svg(
+  <>
+    <circle cx="8" cy="8" r="6" {...stroke} />
+    <path
+      d="M9.75 6.25c-.3-.6-1-1-1.75-1-1 0-1.75.55-1.75 1.35C6.25 8.4 9.75 7.6 9.75 9.4c0 .8-.75 1.35-1.75 1.35-.75 0-1.45-.4-1.75-1M8 4.25v.9M8 10.85v.9"
+      {...stroke}
+    />
+  </>,
+);
+
+const ICON_OF: Record<NonNullable<Reason['icon']>, React.ReactNode> = {
+  calendar: CALENDAR,
+  raising: COIN,
+  // Price tag
+  deal: svg(
+    <>
+      <path d="M8.5 2H14v5.5l-6.6 6.6a1 1 0 0 1-1.4 0L1.9 10a1 1 0 0 1 0-1.4L8.5 2Z" {...stroke} />
+      <circle cx="11" cy="5" r=".9" fill="currentColor" />
+    </>,
+  ),
+  // Newspaper
+  news: svg(
+    <>
+      <rect x="2" y="3" width="12" height="10" rx="1.5" {...stroke} />
+      <path d="M5 6.25h6M5 9.75h3.5" {...stroke} />
+    </>,
+  ),
+};
+
 const ICONS: Record<ReasonKind, React.ReactNode> = {
   // Map pin
   near: svg(
@@ -73,13 +110,8 @@ const ICONS: Record<ReasonKind, React.ReactNode> = {
       <circle cx="8" cy="6.5" r="1.6" {...stroke} />
     </>,
   ),
-  // Briefcase
-  offer: svg(
-    <>
-      <rect x="2" y="5" width="12" height="8.5" rx="1.5" {...stroke} />
-      <path d="M5.5 5V3.5A1 1 0 0 1 6.5 2.5h3a1 1 0 0 1 1 1V5M2 9h12" {...stroke} />
-    </>,
-  ),
+  latest: BRIEFCASE,
+  offer: BRIEFCASE,
   // Trending up
   momentum: svg(<path d="M2 11.5 6 7.5l2.5 2.5L14 4.5M10 4.5h4v4" {...stroke} />),
   // Star
@@ -100,16 +132,7 @@ const MARK_ICON: Record<string, React.ReactNode> = {
       <path d="M2.5 4.75 8 7.75l5.5-3M8 7.75v6.5" {...stroke} />
     </>,
   ),
-  // Coin
-  Investor: svg(
-    <>
-      <circle cx="8" cy="8" r="6" {...stroke} />
-      <path
-        d="M9.75 6.25c-.3-.6-1-1-1.75-1-1 0-1.75.55-1.75 1.35C6.25 8.4 9.75 7.6 9.75 9.4c0 .8-.75 1.35-1.75 1.35-.75 0-1.45-.4-1.75-1M8 4.25v.9M8 10.85v.9"
-        {...stroke}
-      />
-    </>,
-  ),
+  Investor: COIN,
   // Microphone
   Speaker: svg(
     <>

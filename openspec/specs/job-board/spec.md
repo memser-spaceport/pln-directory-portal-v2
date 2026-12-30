@@ -800,7 +800,7 @@ The Job Board toolbar and a team profile Open roles header SHALL show **Submit a
 
 In review, Rejected, and Inactive rows SHALL render inside that team's group on the Job Board and on the team profile, for an approved member of the team and for a Directory Admin. A non-live status SHALL use the Badge on the right of the row, after the time. In review SHALL use the warning Badge. A Live submission SHALL keep the normal row and SHALL NOT add a status pill. A team card the viewer manages SHALL show “N in review” in the count block and SHALL NOT show “+N new”. The public role count SHALL NOT include non-live rows. The location filter number SHALL include non-live rows this viewer can see. A selected location SHALL hide private rows that do not include it. A team with no submissions SHALL NOT get an empty card on the Job Board. On the team profile, an approved member of that team, or a Directory Admin, who sees no submissions SHALL read that there are no submitted roles. A Job Aspirant who is approved SHALL see the rows and SHALL NOT see Submit a job.
 
-The shared private list SHALL read the first page of `GET /v1/job-openings/submissions` with `limit=100`, as before. All jobs, Open Jobs and Other statuses SHALL use it. The In review views SHALL use their own read with `status=IN_REVIEW`, and with `teamUid` for one team, which the API applies before the page and the `total` (LAB-3603, #3913). That read SHALL follow pages up to 50 (5000 rows), SHALL count a row once, and SHALL show the API `total` when every row matched the filter. Otherwise it SHALL show the rows it read. A failed page SHALL fail the read, so no partial count shows. The lab-2427 API strips `status` and `teamUid` and sends every row; the client SHALL apply the same filter again, and then has no reliable total. Every cache entry SHALL be keyed by the signed-in viewer uid. A write result and its refresh SHALL change only that viewer's entries, and each entry SHALL keep its own filter. A signed-out viewer SHALL get no private rows. The Job Board SHALL add a private row to a card only for a team the viewer may review or leads, and a card without that access SHALL show published rows only.
+The shared private list SHALL read the first page of `GET /v1/job-openings/submissions` with `limit=100`, as before. All jobs, Open Jobs and Other statuses SHALL use it. The In review views SHALL use their own read with `status=IN_REVIEW`, and with `teamUid` for one team, which the API applies before the page and the `total` (LAB-3603, #3913). That read SHALL follow pages up to 50 (5000 rows), SHALL count a row once, and SHALL show the API `total` when every row matched the filter. Otherwise it SHALL show the rows it read. A failed page SHALL fail the read, so no partial count shows. The lab-2427 API strips `status` and `teamUid` and sends every row; the client SHALL apply the same filter again, and then has no reliable total. Every cache entry SHALL be keyed by the signed-in viewer uid. A write result and its refresh SHALL change only that viewer's entries, and each entry SHALL keep its own filter. A signed-out viewer SHALL get no private rows. The Job Board SHALL add a private row to a card only for a team the viewer may review, leads or administers (a Team Admin, LAB-3816), and a card without that access SHALL show published rows only.
 
 ### Requirement: In review views
 
@@ -863,7 +863,7 @@ The client SHALL show In review controls for a team only to a Directory Admin, o
 
 ### Requirement: Review, edit, hide, and restore
 
-The View job button SHALL stay on the row when the owner menu is shown, on the Job Board and on the team profile. A Directory Admin SHALL see Approve and Reject on an In review row, on the Job Board and the team profile. A Directory Admin SHALL see Approve on a Rejected row. A Directory Admin, a team lead, or an approved member of that team SHALL see Submit for review on a Rejected row. Submit for review SHALL put the role back In review. Approve on a Rejected row SHALL publish the role. A team lead or a Directory Admin SHALL open Edit on a submission row. The same form SHALL save the six fields and SHALL NOT change status. Mark inactive and Bring back SHALL be in the Job Board row menu, and in the team profile role drawer, for a manual or enriched role. An integration role SHALL NOT offer hide. A non-lead SHALL NOT see Edit, Mark inactive, or Bring back. After Mark inactive or Bring back succeeds, the row and the role drawer SHALL show the status in the write response at once, with no page reload. The private list read SHALL NOT come from the HTTP cache. A role that the crawler closed SHALL show Closed and SHALL NOT offer Mark inactive or Bring back. On the team profile, the page SHALL refresh its server data in place after the write (LAB-3593).
+The View job button SHALL stay on the row when the owner menu is shown, on the Job Board and on the team profile. A Directory Admin SHALL see Approve and Reject on an In review row, on the Job Board and the team profile. A Directory Admin SHALL see Approve on a Rejected row. A Directory Admin, a team lead, a Team Admin, or an approved member of that team SHALL see Submit for review on a Rejected row. Submit for review SHALL put the role back In review. Approve on a Rejected row SHALL publish the role. A team lead, a Team Admin of that team (LAB-3816) or a Directory Admin SHALL open Edit on a submission row. The same form SHALL save the six fields and SHALL NOT change status. Mark inactive and Bring back SHALL be in the Job Board row menu, and in the team profile role drawer, for a manual or enriched role. An integration role SHALL NOT offer hide. Anyone else SHALL NOT see Edit, Mark inactive, or Bring back. After Mark inactive or Bring back succeeds, the row and the role drawer SHALL show the status in the write response at once, with no page reload. The private list read SHALL NOT come from the HTTP cache. A role that the crawler closed SHALL show Closed and SHALL NOT offer Mark inactive or Bring back. On the team profile, the page SHALL refresh its server data in place after the write (LAB-3593).
 
 #### Scenario: Bring back a role
 
@@ -984,7 +984,9 @@ A profile address with no UTM values that shows the profile SHALL send neither `
 
 The rail SHALL have a "CV" section with the options "With CV" and "No CV", on desktop and in the mobile filter sheet. The section SHALL come after the open roles and before Skills. "With CV" SHALL keep the people who have a stored CV, and "No CV" the people who do not. With both options picked, or neither, the filter SHALL keep everybody. It SHALL combine with search, the other filters and the sort.
 
-Each option SHALL show how many people in the whole pool it covers, as the other sections do. The `cv` query field SHALL hold the picked options (`yes`, `no`, or both), so a reload or a shared link keeps them. Each picked option SHALL show as an applied filter that removes it, and Clear all SHALL clear them. The number of candidates in the heading, the list and the empty state SHALL follow the filter.
+Each option SHALL show how many people in the whole pool it covers, as the other sections do. The `cv` query field SHALL hold the picked options (`yes`, `no`, or both), so a reload or a shared link keeps them. Each picked option SHALL show as an applied filter that removes it, and Clear all SHALL clear them (from 1024px the one in the filter rail; below, the one after the chips). The badge in the filter rail and the number on the phone's Filters button SHALL count each picked value, and the search as one, so they match the chips (LAB-3821). The number of candidates in the heading, the list and the empty state SHALL follow the filter.
+
+For LAB-3798, the app SHALL send `job-candidates-pool-cv-filter-changed` only when the viewer picks or clears a CV option, removes a CV chip, or uses Clear all while a CV option is picked. The event SHALL send `action` (`applied` or `cleared`), `cv_option` (`yes`, `no` or `all`), `cv_filter_state` (`yes`, `no`, `both` or `none`) after the change, and `result_count`, the integer number of listed candidates after the change. Clear all sends `cleared`, `all` and `none`. A page load with `cv` in the address SHALL NOT send it. The event SHALL NOT have member fields, the search text or other filters.
 
 #### Scenario: Only people with a CV
 
@@ -1004,6 +1006,14 @@ Each option SHALL show how many people in the whole pool it covers, as the other
 - **GIVEN** a search that only people with a CV match
 - **WHEN** the viewer picks "No CV"
 - **THEN** the page says "No candidates found" and offers to clear the filters
+
+#### Scenario: CV filter event (LAB-3798)
+
+- **GIVEN** an eligible viewer on `/jobs/candidates` with no CV option picked
+- **WHEN** the viewer picks "With CV" and then "No CV"
+- **THEN** the app sends `job-candidates-pool-cv-filter-changed` two times
+- **AND** the events have `action: applied`, with `cv_option` `yes` then `no` and `cv_filter_state` `yes` then `both`
+- **AND** each event has `result_count`, the number of candidates in the list after the change
 
 ### Requirement: Candidate pool AI summary on the list
 
@@ -1269,6 +1279,8 @@ When the announcement endpoint fails, or does not answer in 5 seconds, the app S
 ### Requirement: Candidates launch modal counts as seen
 
 Not now, the ✕, Escape and a click on the backdrop SHALL close the modal and set `candidates_announcement` once through `PATCH /v1/members/:uid/ui-flags`. Browse candidates SHALL do the same and open `/jobs/candidates?utm_source=job_candidates_announcement_modal&utm_medium=modal`. The modal SHALL NOT count as seen until the member closes it, and SHALL stay open on a client navigation.
+
+For LAB-3798, the app SHALL send `job-candidates-announcement-modal-viewed`, with no properties, after the modal mounts in the document. Send it at most once per member per page load, even if the modal steps aside for another dialog and comes back. The app SHALL send `job-candidates-announcement-modal-dismissed` only when the member closes a modal that they saw and the seen guard accepts that close. It SHALL send `dismiss_method` (`not-now`, `close-button` or `escape-or-backdrop`). Browse candidates, the automatic seen mark on `/jobs/candidates` and a step aside SHALL NOT send a dismissal event. Browse candidates SHALL keep its landing attribution. Neither event SHALL have member fields.
 
 #### Scenario: Not now
 

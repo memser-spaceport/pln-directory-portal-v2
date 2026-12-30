@@ -28,7 +28,8 @@ interface Props {
  * saying what this member has done in the network — the visible working of the
  * impact order, in words rather than a score.
  *
- * Dropped: the "Frequently Booked" badge variant, which only shows under the
+ * Dropped: the Team Lead badge and ring (no Team Lead since 2026-12-29, and team
+ * admin is not public); the "Frequently Booked" badge variant, which only shows under the
  * office-hours filter this page doesn't have; the logged-out branch (the page is
  * shown signed in).
  */
@@ -40,7 +41,6 @@ export function ImpactMemberCard({ member, line }: Props) {
     .sort();
   const role = member.mainTeam?.role || member.role || '';
   const location = parseMemberLocation(member.location as never);
-  const isTeamLead = member.teamLead;
   const defaultAvatarImage = useDefaultAvatar(member.name);
   const profileUrl = member.profile ?? defaultAvatarImage;
   const isAvailableToConnect = isMemberAvailableToConnect(member);
@@ -50,7 +50,7 @@ export function ImpactMemberCard({ member, line }: Props) {
       <div className={`${s.root} ${local.memberCard}`}>
         <div className={s.top}>
           <div className={s.avatarWrapper}>
-            <div className={`${isTeamLead ? 'gradiant-border-rounded' : ''} ${s.outerRing}`}>
+            <div className={s.outerRing}>
               <Image
                 alt="profile"
                 loading="eager"
@@ -61,22 +61,6 @@ export function ImpactMemberCard({ member, line }: Props) {
                 className={s.avatar}
                 src={profileUrl}
               />
-              {isTeamLead && (
-                <Tooltip
-                  asChild
-                  trigger={
-                    <img
-                      loading="lazy"
-                      className="impact-member__lead"
-                      height={20}
-                      width={20}
-                      src="/icons/badge/team-lead.svg"
-                      alt="Team lead"
-                    />
-                  }
-                  content="Team Lead"
-                />
-              )}
             </div>
           </div>
         </div>
@@ -125,14 +109,6 @@ export function ImpactMemberCard({ member, line }: Props) {
 
       {/* Production's styled-jsx block, copied. */}
       <style jsx>{`
-        .impact-member__lead {
-          position: absolute;
-          border: 1px solid #e2e8f0;
-          border-radius: 100%;
-          right: 23px;
-          top: 11px;
-          display: none;
-        }
         .impact-member__teams-count {
           font-size: 10px;
           font-weight: 500;
@@ -148,19 +124,6 @@ export function ImpactMemberCard({ member, line }: Props) {
           align-items: center;
           justify-content: center;
           border: none;
-        }
-        @media (min-width: 1024px) {
-          .gradiant-border-rounded {
-            border: double 1px transparent;
-            border-radius: 50%;
-            background-image:
-              linear-gradient(rgb(248 250 252), rgb(248 250 252)), linear-gradient(to right, #427dff, #44d5bb);
-            background-origin: border-box;
-            background-clip: content-box, border-box;
-          }
-          .impact-member__lead {
-            display: block;
-          }
         }
       `}</style>
     </>

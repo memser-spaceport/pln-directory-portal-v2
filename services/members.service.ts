@@ -1,4 +1,4 @@
-import { IMemberListOptions } from '@/types/members.types';
+import { IMemberInactiveTeam, IMemberListOptions } from '@/types/members.types';
 import { getHeader } from '@/utils/common.utils';
 import { PRIVACY_CONSTANTS } from '@/utils/constants';
 import {
@@ -189,6 +189,15 @@ export const getMember = async (
       };
     }) || [];
 
+  const inactiveTeams: IMemberInactiveTeam[] = (result.inactiveTeamMemberRoles ?? []).map(
+    (item: { teamUid: string; role: string | null; team: { name: string; logo: { url: string } | null } }) => ({
+      id: item.teamUid,
+      name: item.team.name,
+      role: item.role ?? '',
+      logo: item.team.logo?.url ?? '',
+    }),
+  );
+
   const mainTeam = teams.find((team: any) => team?.mainTeam);
   const teamLead = teams.some((team: any) => team?.teamLead);
 
@@ -213,6 +222,7 @@ export const getMember = async (
     teamLead,
     projectContributions: result.projectContributions ?? null,
     teams,
+    inactiveTeams,
     mainTeam,
     openToWork: result.openToWork || false,
     linkedinHandle: result.linkedinHandler,
@@ -452,6 +462,8 @@ export const getMemberInfo = async (memberUid: string, authToken?: string) => {
       investmentTeam: tm.investmentTeam,
       mainTeam: tm.mainTeam,
       teamLead: tm.teamLead,
+      teamAdmin: tm.teamAdmin,
+      endDate: tm.endDate,
     };
   });
 
@@ -637,6 +649,15 @@ export const updateInvestorProfile = async (memberUid: string, payload: any, aut
     data: output,
   };
 };
+
+/** The members of a team as Manage Teams reads them. A backend without `teamAdmin` leaves the field out. */
+export const manageTeamMembersQuery = (teamUid: string): IMemberListOptions => ({
+  'teamMemberRoles.team.uid': teamUid,
+  isVerified: 'all',
+  select:
+    'uid,name,isVerified,image.url,teamMemberRoles.team.uid,teamMemberRoles.team.name,teamMemberRoles.role,teamMemberRoles.teamLead,teamMemberRoles.teamAdmin,teamMemberRoles.mainTeam',
+  pagination: false,
+});
 
 export const getMemberRolesForTeam = async (options: IMemberListOptions, teamId: string) => {
   const response = await fetch(`${process.env.DIRECTORY_API_URL}/v1/members?${new URLSearchParams(options as any)}`, {

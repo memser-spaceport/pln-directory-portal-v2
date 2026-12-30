@@ -202,7 +202,6 @@ export function CenteredMember({ isOwner }: { isOwner: boolean }) {
   const roles = [
     'Founder',
     ...(MOCK_MEMBER.openToWork ? ['Open to Collaborate'] : []),
-    ...(MOCK_MEMBER.teamLead ? ['Team lead'] : []),
   ];
   const handles = Object.keys(HANDLE_FIELD).filter((k) => !!MOCK_MEMBER[HANDLE_FIELD[k]]);
 
@@ -361,7 +360,7 @@ export function CenteredTeam() {
   const teamUid = team.id ?? 'protocol-labs';
   const follow = useFollow(teamName);
   const logo = useDefaultAvatar(teamName);
-  const roster = [...MOCK_MEMBERS].sort((a, b) => Number(b.teamLead) - Number(a.teamLead));
+  const roster = MOCK_MEMBERS;
   const members = allMembers ? roster : roster.slice(0, MEMBERS_SHOWN);
   const p = MOCK_TEAM.investorProfile;
   const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact' });

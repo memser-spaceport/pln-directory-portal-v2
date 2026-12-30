@@ -160,9 +160,12 @@ export const JOBS_ANALYTICS = {
   ON_JOB_CANDIDATES_POOL_LANDED: 'job-candidates-pool-landed',
   ON_JOB_PROFILE_VISIBILITY_MODAL_VIEWED: 'job-profile-visibility-modal-viewed',
   ON_JOB_PROFILE_VISIBILITY_MODAL_DISMISSED: 'job-profile-visibility-modal-dismissed',
+  ON_JOB_CANDIDATES_ANNOUNCEMENT_MODAL_VIEWED: 'job-candidates-announcement-modal-viewed',
+  ON_JOB_CANDIDATES_ANNOUNCEMENT_MODAL_DISMISSED: 'job-candidates-announcement-modal-dismissed',
   ON_JOB_CANDIDATES_POOL_VIEWED: 'job-candidates-pool-viewed',
   ON_JOB_CANDIDATES_POOL_PROFILE_OPENED: 'job-candidates-pool-profile-opened',
   ON_JOB_CANDIDATES_POOL_CV_OPENED: 'job-candidates-pool-cv-opened',
+  ON_JOB_CANDIDATES_POOL_CV_FILTER_CHANGED: 'job-candidates-pool-cv-filter-changed',
   ON_JOB_CANDIDATES_POOL_REACH_OUT_SENT: 'job-candidates-pool-reach-out-sent',
 };
 
@@ -173,7 +176,6 @@ export const EVENTS = {
   OPEN_TEAM_REGISTER_DIALOG: 'open-team-register-dialog',
   OPEN_MEMBER_REGISTER_DIALOG: 'open-member-register-dialog',
   SHOW_FILTER: 'SHOW_FILTER',
-  SHOW_MEMBERS_FILTER: 'show-members-filter',
   TEAM_DETAIL_ALL_PROJECTS_CLOSE: 'team-detail-all-projects-close',
   TEAM_DETAIL_ALL_MEMBERS_CLOSE: 'team-detail-all-members-close',
   PROJECT_DETAIL_ALL_CONTRIBUTORS_OPEN_AND_CLOSE: 'project-detail-all-members-open-and-close',
@@ -530,6 +532,9 @@ export const TEAMS_ANALYTICS_EVENTS = {
   TEAM_DETAIL_JOB_REFER_EMAIL_SAVED: 'team-detail-job-refer-email-saved',
   TEAM_DETAIL_ENRICHMENT_REVIEWED: 'team-detail-enrichment-reviewed',
   TEAM_DETAIL_STATUS_CHANGED: 'team-detail-status-changed',
+  TEAM_ADMIN_REQUEST_SENT: 'team-admin-request-sent',
+  TEAM_ADMIN_REQUEST_APPROVED: 'team-admin-request-approved',
+  TEAM_ADMIN_REQUEST_DECLINED: 'team-admin-request-declined',
   TEAMS_STATUS_FILTER_SELECTED: 'team-status-filter-selected',
 };
 
@@ -843,6 +848,12 @@ export const FOLLOW_ANALYTICS_EVENTS = {
   TEAM_FOLLOW_FAILED: 'team-follow-failed',
 };
 
+/** The suggestion rail on member and team profiles (LAB-3798). Kinds, counts, positions and a boolean only. */
+export const PROFILE_SUGGESTIONS_ANALYTICS_EVENTS = {
+  VIEWED: 'profile-suggestions-viewed',
+  CLICKED: 'profile-suggestion-clicked',
+};
+
 export const INTRO_REQUEST_ANALYTICS_EVENTS = {
   BUTTON_SHOWN: 'intro-request-button-shown',
   DIALOG_OPENED: 'intro-request-dialog-opened',
@@ -947,9 +958,14 @@ export const ALL_EVENTS_ANALYTICS = {
   // LAB-3394: setting the location from Near you.
   ON_EVENTS_LOCATION_DIALOG_OPENED: 'events-location-dialog-opened',
   ON_EVENTS_LOCATION_SAVED: 'events-location-saved',
+  // LAB-3823: the Submissions menu in the sticky bars, and "My submissions" in it.
+  ON_EVENTS_SUBMISSIONS_MENU_OPENED: 'events-submissions-menu-opened',
+  ON_EVENTS_MY_SUBMISSIONS_CLICKED: 'events-my-submissions-clicked',
   // LAB-3576: the recent past unfolded above Today, and the side column's cards.
   ON_EVENTS_PAST_UNFOLDED: 'events-past-unfolded',
   ON_EVENTS_SIDE_CARD_CLICKED: 'events-side-card-clicked',
+  // LAB-3823: the same cards as tiles above the list below 1200px.
+  ON_EVENTS_SIDE_TILE_OPENED: 'events-side-tile-opened',
   // LAB-3646: the Event contributors page (/events/contributors) and its tiles on All Events.
   ON_EVENTS_CONTRIBUTORS_TAB_CHANGED: 'events-contributors-tab-changed',
   ON_EVENTS_CONTRIBUTORS_FILTER_APPLIED: 'events-contributors-filter-applied',

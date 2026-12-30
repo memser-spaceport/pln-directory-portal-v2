@@ -9,10 +9,12 @@ jest.mock('@/components/page/jobs/TeamGroupCard/hooks/useGetFocusTags', () => ({
 jest.mock('@/components/page/jobs/TeamGroupCard/component/ReferRoleRow', () => ({
   ReferRoleRow: ({ role }: { role: { uid: string } }) => <li data-testid="row">{role.uid}</li>,
 }));
-jest.mock('@/services/auth/store', () => ({ useCurrentUserStore: () => null }));
+let mockUser: IUserInfo | null = null;
+jest.mock('@/services/auth/store', () => ({ useCurrentUserStore: () => mockUser }));
 
 import { TeamGroupCard } from '@/components/page/jobs/TeamGroupCard';
 import type { IJobRole, IJobTeamGroup } from '@/types/jobs.types';
+import type { IUserInfo } from '@/types/shared.types';
 
 const role = (uid: string, status?: 'IN_REVIEW' | 'LIVE'): IJobRole => ({
   uid,
@@ -59,6 +61,20 @@ describe('TeamGroupCard review tabs', () => {
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     expect(screen.queryByText(/in review/i)).not.toBeInTheDocument();
     expect(screen.getAllByTestId('row').map((row) => row.textContent)).toEqual(['public', 'live']);
+  });
+
+  it('shows a Team Admin of the team its private rows, and not those of another team (LAB-3816)', () => {
+    mockUser = { uid: 'u1', leadingTeams: [], adminTeams: ['a'] };
+    const roles = (prefix: string) => [role(`${prefix}-public`), role(`${prefix}-pending`, 'IN_REVIEW')];
+    render(
+      <>
+        <TeamGroupCard group={group('a', roles('a'))} onRoleClick={jest.fn()} />
+        <TeamGroupCard group={group('b', roles('b'))} onRoleClick={jest.fn()} />
+      </>,
+    );
+    mockUser = null;
+
+    expect(screen.getAllByTestId('row').map((row) => row.textContent)).toEqual(['a-public', 'a-pending', 'b-public']);
   });
 
   it('counts All jobs and In review, and filters the rows', async () => {

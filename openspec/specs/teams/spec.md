@@ -173,6 +173,31 @@ Choosing a pill SHALL first clear every pill param — `fundingStage`, `startups
 - **WHEN** the viewer presses Clear All in the rail
 - **THEN** the pill params leave the URL and All is pressed
 
+### Requirement: Teams applied filters bar
+
+When a filter narrows the teams list, `AppliedFiltersBar` (see the design-system spec) SHALL head the list, below the pills and the collection header, and stick under the site header, or below 1024px under the Filters bar (LAB-3820). It SHALL show the number of teams on screen ("29 teams", "1 team") and one chip per filter value: the collections, the search, the member collection a link sets, and each rail choice. An investment focus reads "Invests in AI", apart from the tag "AI". A pressed pill SHALL NOT be a chip: the count names it ("468 teams in Startups"). With no chips the bar SHALL take no height until the collection header above has scrolled away. On the Following tab, and while New this month is hidden, no pill shows the filter, so it SHALL be a chip.
+
+The chips, the rail's badge, "Filters (n)", the cards at rest and every Clear SHALL read one description of the filters (`getActiveTeamFilters`). It SHALL leave out params the API does not apply, a switch written as `false`, and `status` next to a member collection. Clear All in the rail, "Clear all" in the bar and the empty result's link SHALL each remove every filter in one step and keep the sort and the Following tab. Removing Investment funds SHALL also remove the check size and the investment focus.
+
+The rail's "Priority NA" SHALL be sent to the API as `NA`. `isFund=false` in a link SHALL NOT be sent.
+
+#### Scenario: Remove one filter
+
+- **GIVEN** the tags AI and Web3 are picked
+- **WHEN** the viewer presses the AI chip
+- **THEN** AI leaves the chips, the rail and the URL, and one request is sent for the new list
+
+#### Scenario: A pill and a filter
+
+- **GIVEN** the Startups pill is pressed and Neurotech is picked
+- **THEN** the bar reads "11 teams in Startups" with one chip, Neurotech, and "Filters" counts 2
+
+#### Scenario: Clear all keeps the view
+
+- **GIVEN** the Following tab, sorted Z-A, with two tags picked
+- **WHEN** the viewer presses "Clear all"
+- **THEN** the tags go, and the Following tab and the sort stay
+
 ### Requirement: Teams collection cards at rest
 
 When no list filter and no search is set (sort, page, the Following tab and URL params the list does not track do not count), the page SHALL show three cards above the list: Startups, Investment funds and R&D focused, with the same cover, panel, count and "See all" as the Members cards. The card SHALL NOT show a subtitle. Each card SHALL list the first 3 teams from `/v1/teams-search` with the pill's params, `limit=3` and the page's sort, each with its logo (or the default team logo), name and its first two industry tags joined with " · ", linking to `/teams/<uid>`. "See all" and a press anywhere on the card outside a team link SHALL apply that card's pill. While a card's preview has not arrived, placeholders SHALL hold the count and the three rows, each row a rounded square and two lines in the row's own size. If the preview fails, the count and the rows SHALL stay empty; the title and See all stay. An "All teams N" heading (N = the list total) SHALL sit between the cards and the list, at rest only. Any filter, search or pill SHALL hide the cards. The team grid SHALL fill the content width so its edges line up with the pills and cards.
@@ -343,11 +368,11 @@ The viewers page SHALL show a "Missing from your team profile" card that lists o
 
 ### Requirement: Missing card only for viewers who may edit the team
 
-The "Missing from your team profile" card and its button SHALL show only to a viewer who may edit the team: its leads and directory admins, the same rule as `?edit=profile`. Other team members SHALL see the viewers with no card.
+The "Missing from your team profile" card and its button SHALL show only to a viewer who may edit the team: its leads, its Team Admins and directory admins, the same rule as `?edit=profile`. Other team members SHALL see the viewers with no card.
 
-#### Scenario: Team member who is not a lead
+#### Scenario: Team member who may not edit the team
 
-- **GIVEN** a signed-in member of Acme who does not lead it, and something is missing
+- **GIVEN** a signed-in member of Acme who is neither a lead nor a Team Admin of it, and something is missing
 - **WHEN** they open the viewers page
 - **THEN** they see the viewers
 - **AND** there is no "Missing from your team profile" card and no "Keep your team profile up to date" button
@@ -405,7 +430,7 @@ The viewers page SHALL send `team-viewers-page-viewed` once per load when the li
 
 ### Requirement: Team profile opens in edit mode from a link
 
-`/teams/{uid}?edit=profile` SHALL open the team's main edit form for the team's leads and directory admins. A signed-out visitor SHALL go to sign-in and come back to the edit form with the same `utm_*` parameters. Anyone else SHALL see the normal profile. Once handled, `edit` SHALL leave the address (the `utm_*` parameters stay), so a reload shows the normal profile. This SHALL NOT depend on the viewers page flag.
+`/teams/{uid}?edit=profile` SHALL open the team's main edit form for the team's leads, its Team Admins and directory admins. A signed-out visitor SHALL go to sign-in and come back to the edit form with the same `utm_*` parameters. Anyone else SHALL see the normal profile. Once handled, `edit` SHALL leave the address (the `utm_*` parameters stay), so a reload shows the normal profile. This SHALL NOT depend on the viewers page flag.
 
 #### Scenario: Lead clicks the email button
 
@@ -429,7 +454,7 @@ The viewers page SHALL send `team-viewers-page-viewed` once per load when the li
 
 #### Scenario: Member without edit rights
 
-- **GIVEN** a signed-in member who is not a lead of Acme and not an admin
+- **GIVEN** a signed-in member who is not a lead or a Team Admin of Acme and not a directory admin
 - **WHEN** they open `/teams/acme?edit=profile`
 - **THEN** they see Acme's normal profile with no edit form
 - **AND** `edit` is removed from the address
@@ -551,3 +576,173 @@ A save from a team profile form that uses the shared team save SHALL NOT send `i
 - **GIVEN** a team with an investor profile and a signed-in lead of that team
 - **WHEN** the lead saves contact details, members, tags, or focus areas
 - **THEN** the save request has no `investorProfile`
+
+### Requirement: What a Team Admin may do on the team page
+
+A person SHALL have one role on a team: Member, Team Admin or Team Lead (LAB-3816). The frontend SHALL ask one helper for a right on a team (`hasTeamRight`), with the backend's names. `editTeam`, `manageMembers`, `manageAttendance` and `manageJobs` SHALL be open to a lead, a Team Admin of that team and a Directory Admin. `changeRoles` and `setApplicantEmail` SHALL be open to a lead and a Directory Admin only. A Team Admin SHALL get no other lead access: no applicants, no suggested candidates and no Settings > Manage Teams. The right SHALL hold only for the team the mark is on.
+
+The teams a person administers come from `adminTeams` in the signed-in user's data, and the app SHALL keep them up to date with `leadingTeams` on its regular user check. A missing `adminTeams` SHALL mean none.
+
+#### Scenario: Team Admin opens the team page
+
+- **GIVEN** a signed-in Team Admin of Acme
+- **WHEN** they open Acme's profile
+- **THEN** they can edit the team details, contact details, focus areas, fund details and projects, add and invite members, and add events
+
+#### Scenario: Team Admin of another team
+
+- **GIVEN** a signed-in Team Admin of Lighthouse who is not on Acme
+- **WHEN** they open Acme's profile
+- **THEN** they see it with no edit controls
+
+#### Scenario: Application address is for leads
+
+- **GIVEN** Acme has a job referral address and a signed-in Team Admin
+- **WHEN** they open and save the contact details
+- **THEN** neither the section nor the form shows the address
+- **AND** the save request does not have `jobReferEmail`
+
+#### Scenario: Team Admin opens Manage Teams
+
+- **GIVEN** a signed-in Team Admin who leads no team
+- **WHEN** they open the settings, or `/settings/teams` from a link
+- **THEN** there is no "Manage Teams" item, and the link takes them to the home page, as for a member
+
+### Requirement: Choosing a member's role on the team
+
+Edit member and add member on the team page, and the member list and the add members dialog in Settings > Manage Teams, SHALL have a "Team role" dropdown in place of the Team Lead switch. It SHALL offer "Member" ("Is listed on the team. Can't edit it."), "Team Admin" ("Edits the team page, members, events and jobs.") and "Team Lead" ("Leads the team. Also sees applicants and candidates."). A member added without a choice SHALL be a Member. In Manage Teams the dropdown SHALL be off for a member who is not verified.
+
+The save SHALL send both marks (`teamLead`, `teamAdmin`) only on the row whose role was edited or added. Every other row SHALL go without a change, so a stored role is not lost.
+
+#### Scenario: Lead makes a member a Team Admin
+
+- **GIVEN** a lead of Acme edits an ordinary member
+- **WHEN** they choose "Team Admin" and save
+- **THEN** that member's row is sent with `teamAdmin` true and `teamLead` false
+- **AND** no other row is marked as changed
+
+#### Scenario: Team Admin edits a member
+
+- **GIVEN** a signed-in Team Admin of Acme
+- **WHEN** they edit an ordinary member
+- **THEN** the role shows but can't be changed, with "Only a team lead or a directory admin can change roles."
+- **AND** they can remove the member
+
+#### Scenario: Team Admin adds a member
+
+- **GIVEN** a signed-in Team Admin of Acme
+- **WHEN** they add a member
+- **THEN** there is no role dropdown, and the person is added as a Member
+
+#### Scenario: Leads and Team Admins are not for a Team Admin to edit
+
+- **GIVEN** a signed-in Team Admin of Acme
+- **WHEN** they read the member list
+- **THEN** a lead, another Team Admin and their own row have no edit control, so no "Remove Team Member"
+
+#### Scenario: The backend does not know the Team Admin role
+
+- **GIVEN** the team's member rows come without `teamAdmin`
+- **WHEN** a lead opens the dropdown and saves
+- **THEN** it offers "Member" and "Team Lead" only
+- **AND** the save request does not have `teamAdmin`
+
+### Requirement: Who sees the Team Admin mark
+
+A member row on the team page SHALL show a "Team Admin" badge only to a viewer who may manage that team's members. A member who may not, and a signed-out visitor, SHALL NOT see it. The Team Lead badge SHALL stay public.
+
+#### Scenario: Visitor opens the team page
+
+- **GIVEN** Acme has a Team Admin
+- **WHEN** a signed-out visitor or an ordinary member opens Acme's profile
+- **THEN** no row reads "Team Admin"
+
+### Requirement: A refused team save says why
+
+When the API refuses a team save with 403 or 409, the app SHALL show the API's message. After a 409 it SHALL also load the member list again. Add member and Manage Teams SHALL stay open with the person's unsaved choices, so the next save is against the current list. The API answers 409 to an edit only when that member is no longer on the team, so edit member SHALL close.
+
+#### Scenario: The edited member left in the meantime
+
+- **GIVEN** a lead edits a member while somebody else removes that member from the team
+- **WHEN** they save and the API answers 409
+- **THEN** the API's message shows, the form closes and the list no longer has that member
+
+#### Scenario: The members changed while Manage Teams was open
+
+- **GIVEN** a lead changes the roles of two members in Manage Teams while somebody else removes one of them
+- **WHEN** they save and the API answers 409
+- **THEN** the API's message shows and the page stays open with the current members and the other role change
+- **AND** the next save sends the current members with that one change
+
+### Requirement: A member may ask for edit access
+
+A current member of the team with the status APPROVED or VERIFIED and without edit rights SHALL see these edit controls (LAB-3817): Edit in the header, Edit in Contact Details, Edit in Focus Areas, Add New, and the pencil on the rows that a Team Admin may edit. Each SHALL open the edit access dialog and no form. Other edit controls SHALL stay hidden for them: fund details, the "Add ..." pills, Invite team member, and a section that is hidden while it is empty.
+
+The controls SHALL show only after `GET /v1/teams/{uid}/admin-requests/mine` answers that the member can ask, has asked, or can ask again later. The app SHALL NOT ask it for a visitor, a person who is not on the team, a member with another status, a Team Admin, a lead or a Directory Admin. While it loads, when it fails, and when the backend does not have it (404), the page SHALL be as it is for a visitor.
+
+The dialog SHALL say who can edit, and name the leads as the reviewers, or say that a directory admin reviews when the team has no lead. A reviewer without a name SHALL be left out. It SHALL NOT name Team Admins. When it closes, the focus SHALL go back to the pressed control.
+
+After sending, the dialog SHALL close, a toast SHALL say who reviews, and the header SHALL show "Edit access requested". When the API says that the member is a Team Admin and the page does not know it yet, the app SHALL read the member's user info again, with no sign-out.
+
+#### Scenario: Member asks for access
+
+- **GIVEN** a signed-in, approved member of Acme, which has a lead
+- **WHEN** they press Edit and then "Request edit access"
+- **THEN** the toast says "Request sent. A team lead will review it." and the header says "Edit access requested"
+- **AND** the next press of an edit control opens the dialog with "Waiting for a team lead to approve your request." and no button to ask
+
+#### Scenario: Asking again too soon
+
+- **GIVEN** the member's request was declined less than 24 hours ago
+- **WHEN** they press an edit control
+- **THEN** the dialog says when they can ask again, and has no button to ask
+
+#### Scenario: Request sent from another tab
+
+- **GIVEN** the dialog is open and the member has already asked in another tab
+- **WHEN** they press "Request edit access"
+- **THEN** the dialog stays open and shows that the request waits
+
+### Requirement: Reviewing edit access requests
+
+The people who review the team's requests SHALL see "Edit access requests" above Members: a photo, a name, a role, "On the team since {month year}" only when the API gives the date, a caution, Decline and Make Team Admin. The API decides who reviews: the leads, or a Directory Admin while the team has no lead. With no open request, and for anyone the API refuses, the block SHALL NOT show.
+
+After an answer the request SHALL leave the block and a toast SHALL say the result. After an approval the member list SHALL load again. When somebody else answered first (409), the block SHALL say who and how. A failure to load the member list again SHALL NOT read as a failed answer.
+
+#### Scenario: Lead approves
+
+- **GIVEN** Mia asked for access to Acme
+- **WHEN** Acme's lead presses "Make Team Admin"
+- **THEN** the request goes, the toast says that Mia is now a Team Admin, and her row has the "Team Admin" badge
+
+#### Scenario: Another lead was faster
+
+- **GIVEN** two leads have the page open and one declines the request
+- **WHEN** the other presses "Make Team Admin"
+- **THEN** the block says who declined it, and the request has no buttons
+
+### Requirement: Edit access request from a link
+
+`/teams/{uid}?accessRequest={request uid}` SHALL go to that request. A signed-out visitor SHALL go to sign-in and come back to the same link. An answered request SHALL show who answered and how, a closed one "This request is no longer open.", and an unknown one, or a value that is not a request uid, "This request was not found." A person who may not review SHALL see "You can’t review requests of this team." The parameter SHALL stay in the address.
+
+#### Scenario: Reviewer opens the email's link
+
+- **GIVEN** an open request and a signed-in lead of Acme
+- **WHEN** they open the link
+- **THEN** the page scrolls to that request
+
+#### Scenario: The request is already answered
+
+- **GIVEN** Omar approved Mia's request
+- **WHEN** another lead opens the link
+- **THEN** the block says "Omar approved Mia's request."
+
+### Requirement: Edit access analytics
+
+The app SHALL send `team-admin-request-sent`, `team-admin-request-approved` and `team-admin-request-declined`, each only after the API accepted it. Beside the signed-in user, which every event has, the only property SHALL be the team uid.
+
+#### Scenario: Lead declines a request
+
+- **GIVEN** an open request
+- **WHEN** a lead presses Decline and the API accepts it
+- **THEN** one `team-admin-request-declined` goes with the team uid, and nothing about the member who asked

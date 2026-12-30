@@ -7,7 +7,7 @@ import { IFormatedTeamProject, ITeam } from '@/types/teams.types';
 
 import { EVENTS, PAGE_ROUTES } from '@/utils/constants';
 
-import { isTeamLeaderOrAdmin } from '@/components/page/team-details/utils/isTeamLeaderOrAdmin';
+import { hasTeamRight } from '@/utils/team/teamRights';
 import { getAnalyticsProjectInfo, getAnalyticsTeamInfo, getAnalyticsUserInfo } from '@/utils/common.utils';
 
 import { useTeamAnalytics } from '@/analytics/teams.analytics';
@@ -43,7 +43,7 @@ export function TeamProjectsView(props: Props) {
 
   const allProjectsRef = useRef<HTMLDialogElement>(null);
 
-  const canEdit = isTeamLeaderOrAdmin(userInfo, team?.id);
+  const canEdit = hasTeamRight(userInfo, team?.id, 'editTeam');
   const projectsNum = projects?.length ?? 0;
 
   const onEditProjectClicked = (project: IFormatedTeamProject) => {

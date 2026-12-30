@@ -1,17 +1,7 @@
-import { clsx } from 'clsx';
-import React, { ReactNode, useState } from 'react';
+import { ReactNode, useState } from 'react';
 
-import { Menu } from '@base-ui-components/react/menu';
-
-import { PlusIcon, ChevronDownIcon } from '@/components/icons';
-
+import { MobileFilterBar, type SortOption } from './MobileFilterBar';
 import { MobileFilterSheet } from './MobileFilterSheet';
-import s from './MobileFilterWrapper.module.scss';
-
-export interface SortOption {
-  value: string;
-  label: React.ReactNode;
-}
 
 export interface MobileFilterWrapperProps {
   /**
@@ -108,40 +98,15 @@ export function MobileFilterWrapper({
 
   return (
     <>
-      <div className={s.root}>
-        <div className={s.header}>
-          <button className={s.filtersButton} onClick={handleFilterClick}>
-            <PlusIcon color="#455468" /> Filters
-            {filterCount > 0 && <span>&nbsp;({filterCount})</span>}
-          </button>
-          <div className={s.rightSection}>
-            {sortByLabel && <span className={clsx(s.sortByLabel, sortByLabelClassName)}>{sortByLabel}</span>}
-            {/* Sort Menu using base-ui */}
-            <Menu.Root modal={false}>
-              <Menu.Trigger className={s.filtersButton}>
-                {sortOptions.find((o) => o.value === currentSort)?.label || 'Sort'} <ChevronDownIcon color="#455468" />
-              </Menu.Trigger>
-              <Menu.Portal>
-                <Menu.Positioner className={s.menuPositioner} align="end" sideOffset={8}>
-                  <Menu.Popup className={s.menuPopup}>
-                    {sortOptions.map((option) => (
-                      <Menu.Item
-                        key={option.value}
-                        className={clsx(s.menuItem, {
-                          [s.active]: currentSort === option.value,
-                        })}
-                        onClick={() => onSortChange(option.value)}
-                      >
-                        {option.label}
-                      </Menu.Item>
-                    ))}
-                  </Menu.Popup>
-                </Menu.Positioner>
-              </Menu.Portal>
-            </Menu.Root>
-          </div>
-        </div>
-      </div>
+      <MobileFilterBar
+        filterCount={filterCount}
+        onFiltersClick={handleFilterClick}
+        currentSort={currentSort}
+        sortOptions={sortOptions}
+        onSortChange={onSortChange}
+        sortByLabel={sortByLabel}
+        sortByLabelClassName={sortByLabelClassName}
+      />
 
       <MobileFilterSheet
         open={isFilterDrawerOpen}

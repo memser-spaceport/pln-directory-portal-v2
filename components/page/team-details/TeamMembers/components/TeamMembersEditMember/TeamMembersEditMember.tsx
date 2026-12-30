@@ -9,22 +9,26 @@ import { ITeam } from '@/types/teams.types';
 import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
 import { memberSkillTags } from '@/utils/member/memberSkillTags';
 
+import { useCurrentUserStore } from '@/services/auth/store';
+import { hasTeamRight } from '@/utils/team/teamRights';
+import { knowsTeamAdmin, marksForRole, teamRoleOf, type TeamRole } from '@/utils/team/teamRoles';
+
 import { useOnSubmit } from '@/components/page/team-details/hooks/useOnSubmit';
 
 import { DetailsSection } from '@/components/common/profile/DetailsSection';
 import { EditFormControls } from '@/components/common/profile/EditFormControls';
 import { EditFormMobileControls } from '@/components/page/member-details/components/EditFormMobileControls';
 import ConfirmDialog from '@/components/core/ConfirmDialog/ConfirmDialog';
-import CustomToggle from '@/components/form/custom-toggle';
 
 import { TrashIcon } from './icons';
+import { TeamRoleSelect } from '../TeamRoleSelect';
 import { MemberCardBase } from '../MemberCardBase';
 import { SkillsList } from '../SkillsList/SkillsList';
 
 import s from './TeamMembersEditMember.module.scss';
 
 type FormData = {
-  teamLead: boolean;
+  role: TeamRole;
 };
 
 interface Props {
@@ -43,9 +47,13 @@ export function TeamMembersEditMember(props: Props) {
 
   const methods = useForm<FormData>({
     defaultValues: {
-      teamLead: !!memberTeam?.teamLead,
+      role: teamRoleOf(memberTeam),
     },
   });
+
+  const { currentUser } = useCurrentUserStore();
+  const canChangeRoles = hasTeamRight(currentUser, teamId, 'changeRoles');
+  const offerTeamAdmin = knowsTeamAdmin(members.map((m) => m.teams?.find((t: ITeam) => t.id === teamId)));
 
   const { onSubmit: commonOnSubmit, isPending } = useOnSubmit(team, onClose);
 
@@ -60,9 +68,9 @@ export function TeamMembersEditMember(props: Props) {
         teamUid: teamId,
         memberUid: m.id,
         role: mTeam?.role || 'Contributor',
-        teamLead: isEditedMember ? formData.teamLead : !!mTeam?.teamLead,
+        teamLead: !!mTeam?.teamLead,
         mainTeam: !!mTeam?.mainTeam,
-        ...(isEditedMember && { status: 'Update' as const }),
+        ...(isEditedMember && { ...marksForRole(formData.role, mTeam), status: 'Update' as const }),
       };
     });
 
@@ -92,7 +100,7 @@ export function TeamMembersEditMember(props: Props) {
     }
   };
 
-  const teamLeadValue = methods.watch('teamLead');
+  const role = methods.watch('role');
 
   return (
     <FormProvider {...methods}>
@@ -123,15 +131,15 @@ export function TeamMembersEditMember(props: Props) {
               </div>
             </div>
 
-            <div className={s.toggleRow}>
-              <span className={s.toggleLabel}>This member is a Team Lead</span>
-              <CustomToggle
-                id="team-lead-toggle"
-                name="team-lead-toggle"
-                checked={teamLeadValue}
-                onChange={() => methods.setValue('teamLead', !teamLeadValue, { shouldDirty: true })}
-              />
-            </div>
+            <TeamRoleSelect
+              id="team-role"
+              label="Team role"
+              value={role}
+              onChange={(next) => methods.setValue('role', next, { shouldDirty: true })}
+              offerTeamAdmin={offerTeamAdmin}
+              disabled={!canChangeRoles}
+              description={canChangeRoles ? undefined : 'Only a team lead or a directory admin can change roles.'}
+            />
 
             <div className={s.divider} />
 

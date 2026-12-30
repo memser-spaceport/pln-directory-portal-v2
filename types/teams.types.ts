@@ -139,6 +139,7 @@ export interface ITeam {
   technologies?: ITag[];
   mainTeam?: boolean;
   teamLead?: boolean;
+  teamAdmin?: boolean;
   linkedinHandle?: string | null;
   maintainingProjects: any[];
   contributingProjects: any[];

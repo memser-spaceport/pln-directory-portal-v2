@@ -31,7 +31,7 @@ import { ConfirmDialog } from '@/components/core/ConfirmDialog/ConfirmDialog';
 import { EditButton } from '@/components/common/profile/EditButton';
 import { Divider } from '@/components/common/profile/Divider';
 
-import { isTeamLeaderOrAdmin } from '../utils/isTeamLeaderOrAdmin';
+import { hasTeamRight } from '@/utils/team/teamRights';
 import { isTeamInactive } from './utils/isTeamInactive';
 import { stripEditParam } from './utils/openEditFromLink';
 
@@ -40,6 +40,8 @@ import { RequestIntroEntry } from '@/components/page/intro-request/RequestIntroE
 import { PlusIconCircle } from './icons';
 import { EditTeamDetailsForm } from './components/EditTeamDetailsForm';
 import { TeamProfileMeta } from './components/TeamProfileMeta';
+import { useEditControl, useTeamEditAccess } from '../TeamEditAccess';
+import { ACCESS_COPY } from '../TeamEditAccess/copy';
 import { TeamFollowBlock } from '../TeamFollowBlock/TeamFollowBlock';
 import { TeamFollowButton } from '../TeamFollowButton';
 
@@ -85,7 +87,7 @@ export const TeamDetails = (props: Props) => {
   }, [team, isTierViewer]);
   const about = team?.longDescription ?? '';
   const hasAbout = !!about && about.trim() !== '<p><br></p>';
-  const hasTeamEditAccess = isTeamLeaderOrAdmin(currentUser, team?.id);
+  const hasTeamEditAccess = hasTeamRight(currentUser, team?.id, 'editTeam');
   const isInactive = isTeamInactive(team);
 
   const {
@@ -141,6 +143,9 @@ export const TeamDetails = (props: Props) => {
     }
     setEditView(true);
   };
+
+  const { isRequested: isEditRequested } = useTeamEditAccess();
+  const onEdit = useEditControl(hasTeamEditAccess, onEditTeamClickHandler);
 
   const onDeleteTeamClickHandler = () => {
     setIsDeleteModalOpen(true);
@@ -229,6 +234,12 @@ export const TeamDetails = (props: Props) => {
                 content={teamName}
               />
 
+              {isEditRequested && (
+                <span className={clsx(s.statusBadge, s.requestedByName)}>
+                  <Badge>{ACCESS_COPY.badge}</Badge>
+                </span>
+              )}
+
               {isInactive && (
                 <span className={s.statusBadge}>
                   <Badge>Inactive</Badge>
@@ -286,13 +297,18 @@ export const TeamDetails = (props: Props) => {
           </div>
 
           <div className={s.headerActionSlot}>
-            {(!isCurrentUserTeamMember || hasTeamEditAccess) && (
-              <div className={clsx(s.actions, hasTeamEditAccess && s.adminCorner)}>
+            {(!isCurrentUserTeamMember || onEdit) && (
+              <div className={clsx(s.actions, onEdit && s.adminCorner)}>
                 {!isCurrentUserTeamMember && <div className={s.desktopContact}>{renderContactActions()}</div>}
-                {hasTeamEditAccess && (
+                {isEditRequested && (
+                  <span className={s.requestedByEdit}>
+                    <Badge>{ACCESS_COPY.badge}</Badge>
+                  </span>
+                )}
+                {onEdit && (
                   <>
                     <span className={s.textAction}>
-                      <EditButton onClick={onEditTeamClickHandler} />
+                      <EditButton onClick={onEdit} />
                     </span>
                     {isAdmin && (
                       <span className={s.textAction}>

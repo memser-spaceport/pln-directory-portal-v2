@@ -124,3 +124,50 @@ describe('UserInfoChecker (LAB-2956)', () => {
     expect(mockRouter.refresh).not.toHaveBeenCalled();
   });
 });
+
+describe('UserInfoChecker Team Admin (LAB-3816)', () => {
+  const rbac = { status: 'APPROVED' };
+  const role = (uid: string, marks: object) => ({ team: { uid }, ...marks });
+  const session = { ...cookieUser, rbac: compactRbac(rbac) };
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('stores the teams the member administers now, without led teams and ended memberships', async () => {
+    Cookies.set('userInfo', JSON.stringify({ ...session, leadingTeams: ['t-was-lead'] }));
+    mockMemberInfo = {
+      ...member(rbac),
+      teamMemberRoles: [
+        role('t-was-lead', { teamLead: false, teamAdmin: true }),
+        role('t-lead', { teamLead: true, teamAdmin: true }),
+        role('t-ended', { teamAdmin: true, endDate: '2020-01-01T00:00:00.000Z' }),
+        role('t-member', { teamAdmin: false }),
+      ],
+    };
+
+    render(<UserInfoChecker uid={UID} />);
+
+    await waitFor(() => expect(readCookie().adminTeams).toEqual(['t-was-lead']));
+    expect(readCookie().leadingTeams).toEqual(['t-lead']);
+    expect(useCurrentUserStore.getState().currentUser?.adminTeams).toEqual(['t-was-lead']);
+  });
+
+  it('takes the access away when the mark is gone', async () => {
+    Cookies.set('userInfo', JSON.stringify({ ...session, adminTeams: ['t1'] }));
+    mockMemberInfo = { ...member(rbac), teamMemberRoles: [role('t1', { teamAdmin: false })] };
+
+    render(<UserInfoChecker uid={UID} />);
+
+    await waitFor(() => expect(readCookie().adminTeams).toEqual([]));
+  });
+
+  it('leaves a session with no adminTeams alone when the backend does not know the mark', async () => {
+    Cookies.set('userInfo', JSON.stringify(session));
+    mockMemberInfo = { ...member(rbac), teamMemberRoles: [role('t1', { teamLead: false })] };
+    const setSpy = jest.spyOn(Cookies, 'set');
+
+    render(<UserInfoChecker uid={UID} />);
+
+    await settle();
+    expect(setSpy).not.toHaveBeenCalled();
+    expect(mockRouter.refresh).not.toHaveBeenCalled();
+  });
+});

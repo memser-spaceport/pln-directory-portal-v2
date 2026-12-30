@@ -149,7 +149,7 @@ export function AcmeTeamPage({ focusAreas, editingFocus, onEditFocus, onSaveFocu
 }
 
 /*
- * The viewers door for team leads (and admins): TeamFollowBlock's row, same
+ * The viewers door for team admins (and directory admins): TeamFollowBlock's row, same
  * classes, so the page's two audience facts read as one kind of thing. It opens
  * the viewers page, the one the F1 email lands on, rather than a modal like
  * followers: one list, one place (the email already links to that page). The
@@ -158,7 +158,7 @@ export function AcmeTeamPage({ focusAreas, editingFocus, onEditFocus, onSaveFocu
  */
 function ViewersRow({ onOpen }: { onOpen: () => void }) {
   const n = mockViewers.length;
-  const note = `Members who opened this page in the last ${mockTeam.windowDays} days. Only team leads see this.`;
+  const note = `Members who opened this page in the last ${mockTeam.windowDays} days. Only team admins see this.`;
   return (
     <div className={local.subStackRow}>
       <button type="button" className={local.subStack} onClick={onOpen}>

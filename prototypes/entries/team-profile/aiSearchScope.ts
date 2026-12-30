@@ -60,7 +60,7 @@ const list = (names: string[]) =>
 
 /** The team's audience sentence, as the follower list's own note words it. */
 const TEAM_ONLY = 'Only visible to your team';
-const LEADS_ONLY = 'Only visible to team leads';
+const ADMINS_ONLY = 'Only visible to team admins';
 
 export function buildTeamAiScope(input: TeamScopeInput): AiSearchScope {
   const { teamName, members, roles, followers, contributions, news } = input;
@@ -102,7 +102,7 @@ export function buildTeamAiScope(input: TeamScopeInput): AiSearchScope {
         followUpQuestions: [],
         scoped: {
           retrieved: `applications to ${role.roleTitle}, last 7 days`,
-          restrictedTo: LEADS_ONLY,
+          restrictedTo: ADMINS_ONLY,
           door: { label: 'Open candidates', target: `candidates:${role.uid}` },
         },
       }),

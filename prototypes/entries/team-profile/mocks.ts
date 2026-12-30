@@ -160,7 +160,8 @@ export const MOCK_MEMBERS = [
   {
     id: 'mem-1',
     name: 'Juan Benet',
-    teamLead: true,
+    // Off: there is no Team Lead (2026-12-29), and the production card draws a badge for it.
+    teamLead: false,
     skills: [
       { uid: 's1', title: 'Distributed Systems' },
       { uid: 's2', title: 'Protocol Design' },

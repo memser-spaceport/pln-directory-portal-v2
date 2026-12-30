@@ -50,6 +50,14 @@ export interface IMemberResponse {
   isJobAspirant?: boolean;
 }
 
+/** A closed team the member has a role in. The profile shows it as a disabled item. */
+export interface IMemberInactiveTeam {
+  id: string;
+  name: string;
+  role: string;
+  logo: string;
+}
+
 export interface IProjectContribution {
   currentProject: boolean;
   description: string;
@@ -89,6 +97,7 @@ export interface IProjectContribution {
     readMe: string;
     tagline: string;
     score: number;
+    status?: 'ACTIVE' | 'INACTIVE';
     tags: string[];
     uid: string;
     updatedAt: string;
@@ -156,6 +165,8 @@ export interface IMember {
   scheduleMeetingCount: number | undefined | null;
   teamLead: boolean;
   teams: ITeam[];
+  /** Kept out of `teams`, so the header, the primary team and the edit forms never see a closed team. */
+  inactiveTeams?: IMemberInactiveTeam[];
   mainTeam: IMemberTeam | null;
   openToWork: boolean;
   linkedinHandle?: string | null;
@@ -219,6 +230,8 @@ export interface ITeamMemberRole {
   role: string;
   uid: string;
   teamLead: boolean;
+  /** Absent when the backend does not know the mark yet (LAB-3816). */
+  teamAdmin?: boolean;
   member: IMemberResponse;
   mainTeam: IMemberTeam;
 }
@@ -236,6 +249,7 @@ export interface IMemberTeam {
   name?: string;
   role?: string;
   teamLead?: boolean;
+  teamAdmin?: boolean;
   mainTeam?: boolean;
   logo?: string;
 }

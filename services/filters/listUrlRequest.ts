@@ -32,6 +32,13 @@ export function clearListUrlRequest() {
   }
 }
 
+/** The query string pushed for this page and not rendered yet; `null` when there is none. */
+export function getRequestedSearch(pathname: string): string | null {
+  const { request } = useListUrlRequest.getState();
+
+  return request?.pathname === pathname ? request.search : null;
+}
+
 type ListSearchParams = Record<string, string | string[] | undefined>;
 
 /**

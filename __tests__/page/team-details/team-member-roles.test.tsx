@@ -153,10 +153,10 @@ describe('the edit form after the members loaded again (a 409 on save)', () => {
   const MIA_ADMIN = member('mia', { teamLead: false, teamAdmin: true });
   const reload = async (viewer: object, reloaded: IMember[]) => {
     signedInAs(viewer);
-    const { rerender } = render(<TeamMembers team={team} members={[LEAD_ROW, MEMBER_ROW]} />);
+    const { rerender } = render(<TeamMembers isLoggedIn team={team} members={[LEAD_ROW, MEMBER_ROW]} />);
     await userEvent.click(screen.getByRole('button', { name: 'Edit mia' }));
     expect(screen.getByText('Edit Team Member')).toBeInTheDocument();
-    rerender(<TeamMembers team={team} members={reloaded} />);
+    rerender(<TeamMembers isLoggedIn team={team} members={reloaded} />);
   };
 
   it.each([

@@ -19,10 +19,12 @@ import { useCurrentUserStore } from '@/services/auth/store';
 interface Props {
   members: IMember[] | undefined;
   team: ITeam | undefined;
+  /** From the server, so the first HTML already has what every signed-in viewer sees. */
+  isLoggedIn: boolean;
 }
 
 export function TeamMembers(props: Props) {
-  const { team } = props;
+  const { team, isLoggedIn } = props;
   const members = props.members ?? [];
   const { currentUser: userInfo } = useCurrentUserStore();
   const [isAddMode, toggleIsAddMode] = useToggle(false);
@@ -63,6 +65,7 @@ export function TeamMembers(props: Props) {
           team={team}
           members={members}
           userInfo={userInfo}
+          isLoggedIn={isLoggedIn}
           toggleIsEditMode={() => {
             setEditingMemberId(null);
             toggleIsAddMode();

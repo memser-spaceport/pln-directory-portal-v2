@@ -704,14 +704,21 @@ The save SHALL send both marks (`teamLead`, `teamAdmin`) only on the row whose r
 
 ### Requirement: Who sees the Team Admin mark
 
-A member row on the team page, in Members and in the list of all members, SHALL say a lead's and a Team Admin's role in a badge. "Team Lead" SHALL show to every viewer, signed in or not (LAB-3832), beside the flag on the photo, and a screen reader SHALL hear it once. "Team Admin" SHALL show only to a viewer who may manage that team's members. A member who may not, and a signed-out visitor, SHALL NOT see it.
+A member row on the team page, in Members and in the list of all members, SHALL say a lead's and a Team Admin's role in a badge. "Team Lead" SHALL show to every viewer, signed in or not (LAB-3832), beside the flag on the photo, and a screen reader SHALL hear it once. "Team Admin" SHALL show to every signed-in viewer, on this team or not (LAB-3742). A signed-out visitor SHALL NOT see it. For a signed-in viewer the badge SHALL be in the page's first HTML, so the rows do not move when the page has loaded.
 
 #### Scenario: Visitor opens the team page
 
 - **GIVEN** Acme has a Team Admin
-- **WHEN** a signed-out visitor or an ordinary member opens Acme's profile
+- **WHEN** a signed-out visitor opens Acme's profile
 - **THEN** no row reads "Team Admin"
 - **AND** the row of a lead of Acme reads "Team Lead"
+
+#### Scenario: Signed-in member opens the team page
+
+- **GIVEN** Acme has a Team Admin
+- **WHEN** an ordinary member of Acme, or a member of another team, opens Acme's profile
+- **THEN** the Team Admin's row reads "Team Admin", in Members and in the list of all members
+- **AND** the viewer gets no new edit control from it
 
 ### Requirement: The default job title is not shown on member rows
 

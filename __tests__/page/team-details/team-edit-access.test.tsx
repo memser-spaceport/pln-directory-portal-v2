@@ -100,6 +100,7 @@ function Page({ members = MEMBERS, linked = null }: { members?: IMember[]; linke
           team={team}
           members={members}
           userInfo={currentUser}
+          isLoggedIn={!!currentUser}
           toggleIsEditMode={jest.fn()}
           onEditMember={jest.fn()}
         />

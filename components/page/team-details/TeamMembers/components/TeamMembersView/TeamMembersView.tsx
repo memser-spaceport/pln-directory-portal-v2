@@ -37,6 +37,8 @@ interface Props {
   members: IMember[];
   team: ITeam | undefined;
   userInfo: IUserInfo | null;
+  /** As the server knows it: `userInfo` is empty until the page has hydrated. */
+  isLoggedIn: boolean;
   toggleIsEditMode: () => void;
   onEditMember: (member: IMember) => void;
 }
@@ -46,7 +48,7 @@ const MEMBERS_TO_SHOW = 3;
 const INVITE_SETTINGS_URL = '/settings/invite';
 
 export function TeamMembersView(props: Props) {
-  const { team, userInfo, members, toggleIsEditMode, onEditMember } = props;
+  const { team, userInfo, isLoggedIn, members, toggleIsEditMode, onEditMember } = props;
 
   const teamId = team?.id;
 
@@ -58,7 +60,6 @@ export function TeamMembersView(props: Props) {
   const canManageMembers = hasTeamRight(userInfo, teamId, 'manageMembers');
   const { askToEdit } = useTeamEditAccess();
   const onAddNew = useEditControl(canManageMembers, toggleIsEditMode);
-  const showsTeamAdmins = hasTeamRight(userInfo, teamId, 'editTeam');
   const cardAccess = (member: IMember) => {
     const marks = member.teams?.find((t) => t.id === teamId);
     const role = teamRoleOf(marks);
@@ -66,8 +67,8 @@ export function TeamMembersView(props: Props) {
     const mayAskAbout = !!askToEdit && member.id !== userInfo?.uid && role === 'member';
     return {
       hasEditAccess: canEditTeamMember(userInfo, teamId, marks) || mayAskAbout,
-      /* Team Lead is public. Team Admin is only for a viewer who can edit the team (LAB-3816, LAB-3832). */
-      roleBadge: role === 'lead' || (role === 'admin' && showsTeamAdmins) ? role : undefined,
+      /* Team Lead is public. Team Admin is for every signed-in viewer (LAB-3832, LAB-3742). */
+      roleBadge: role === 'lead' || (role === 'admin' && isLoggedIn) ? role : undefined,
     };
   };
 

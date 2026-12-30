@@ -87,6 +87,8 @@ export function FilterStoreUrlSync(props: Props) {
 
   const [isHydrated, setIsHydrated] = useState(false);
   const didHydrate = useRef(false);
+  /** The page this sync belongs to: Back can fire `popstate` for another page while this one is still mounted. */
+  const ownPathname = useRef<string | null>(null);
   const lastWritten = useRef<string | null>(null);
   /**
    * 'router' only: the query strings we pushed or replaced that Next has not committed yet, oldest first. Next commits
@@ -132,6 +134,7 @@ export function FilterStoreUrlSync(props: Props) {
   useLayoutEffect(() => {
     if (didHydrate.current) return;
     didHydrate.current = true;
+    ownPathname.current = window.location.pathname;
     readUrl(window.location.search);
     // A one-shot gate, not a cascading render: `didHydrate` makes it unrepeatable,
     // and "the URL has been read into the store" is not a fact the store records.
@@ -179,18 +182,30 @@ export function FilterStoreUrlSync(props: Props) {
     lastWritten.current = readUrl(urlString);
   }, [isHydrated, strategy, urlString, readUrl, onUrlRead]);
 
-  // Back/Forward under 'router': remember where it went, so its URL is read even when it equals a pending write. Only
-  // that URL: a same-page `#hash` link also fires popstate, and pending pushes still land after it.
+  // Back/Forward under 'router': remember where it went, so its URL is read even when it equals a pending write. When
+  // the query is the one on screen (the entries differ in their `#hash`), `useSearchParams` does not change and the
+  // effect above never runs, so the URL is read here (LAB-3825).
   useLayoutEffect(() => {
-    if (strategy !== 'router') return;
+    if (!isHydrated || strategy !== 'router') return;
 
-    const onPopState = () => {
-      traversedTo.current = new URLSearchParams(window.location.search).toString();
+    const onPopState = (event: PopStateEvent) => {
+      const search = new URLSearchParams(window.location.search).toString();
+      if (search !== lastObservedUrl.current) {
+        traversedTo.current = search;
+        return;
+      }
+      // A same-page `#hash` link also fires popstate. Its entry lacks Next's state, so Next drops no pending push.
+      if (!event.state?.__NA || window.location.pathname !== ownPathname.current) return;
+
+      traversedTo.current = null;
+      pendingWrites.current = [];
+      onUrlRead?.();
+      lastWritten.current = readUrl(window.location.search);
     };
     window.addEventListener('popstate', onPopState);
 
     return () => window.removeEventListener('popstate', onPopState);
-  }, [strategy]);
+  }, [isHydrated, strategy, readUrl, onUrlRead]);
 
   useLayoutEffect(() => {
     if (!isHydrated || strategy !== 'history') return;
@@ -232,6 +247,13 @@ export function FilterStoreUrlSync(props: Props) {
 
     lastWritten.current = nextString;
     const url = nextString ? `${window.location.pathname}?${nextString}` : window.location.pathname;
+
+    // The same query in another encoding (a link with a raw `|`): no filter changed, so no new history entry, which
+    // Back would have to pass, and no list to load (LAB-3825).
+    if (nextString === new URLSearchParams(current).toString()) {
+      window.history.replaceState(null, '', `${url}${window.location.hash}`);
+      return;
+    }
 
     if (strategy === 'history') {
       window.history.pushState(null, '', url);

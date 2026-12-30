@@ -9,7 +9,7 @@ import { ITeam } from '@/types/teams.types';
 
 import { DetailsSection } from '@/components/common/profile/DetailsSection';
 import { useAllMembers } from '@/services/members/hooks/useAllMembers';
-import { hasTeamRight } from '@/utils/team/teamRights';
+import { canEditTeamMember, hasTeamRight } from '@/utils/team/teamRights';
 
 import { TeamMembersView } from './components/TeamMembersView';
 import { TeamMembersAdd } from './components/TeamMembersAdd';
@@ -27,11 +27,22 @@ export function TeamMembers(props: Props) {
   const { currentUser: userInfo } = useCurrentUserStore();
   const [isAddMode, toggleIsAddMode] = useToggle(false);
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
-  /* Read from the list: when the member left the team meanwhile (a 409 on save), the form closes on the new list. */
-  const editingMember = members.find((member) => member.id === editingMemberId);
+  const canManageMembers = hasTeamRight(userInfo, team?.id, 'manageMembers');
+  /* Read from the list: the form closes on the new list (a 409 on save) when the member left the team meanwhile, or got
+     a role that this viewer may not edit. When the viewer's own role is gone it stays, locked, and says why. */
+  const editingMember = members.find(
+    (member) =>
+      member.id === editingMemberId &&
+      (!canManageMembers ||
+        canEditTeamMember(
+          userInfo,
+          team?.id,
+          member.teams?.find((t) => t.id === team?.id),
+        )),
+  );
 
   // Prefetch all members so the multiselect is instant when entering edit mode, only for a viewer who gets Add New
-  useAllMembers({ enabled: hasTeamRight(userInfo, team?.id, 'manageMembers') });
+  useAllMembers({ enabled: canManageMembers });
 
   const handleCloseEditMember = () => setEditingMemberId(null);
 

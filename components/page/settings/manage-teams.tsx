@@ -8,6 +8,9 @@ import TeamSocialInfo from '../team-form-info/team-social-info';
 import { useRouter } from 'next/navigation';
 import { getTeamsFormOptions, saveRegistrationImage } from '@/services/registration.service';
 import { getTeamInitialValue, transformRawInputsToFormObj, transformTeamApiToFormObj } from '@/utils/team.utils';
+import { isJobReferEmailChanged } from '@/utils/team/isJobReferEmailChanged';
+import { isAdminUser } from '@/utils/user/isAdminUser';
+import { useCurrentUserStore } from '@/services/auth/store';
 import { compareObjsIfSame, getAnalyticsUserInfo, triggerLoader } from '@/utils/common.utils';
 import SearchableSingleSelect from '@/components/form/searchable-single-select';
 import { updateTeam } from '@/services/teams.service';
@@ -31,6 +34,8 @@ function ManageTeamsSettings(props: any) {
   const teams = props.teams ?? [];
   const selectedTeam = props.selectedTeam;
   const userInfo = props?.userInfo ?? {};
+  /* "Friend of PL" is shown to a Directory Admin only, so nobody else's save has it. */
+  const canSetPlnFriend = isAdminUser(useCurrentUserStore().currentUser);
   /* The stored members: what a change is compared with and what Undo goes back to. A refused save reads them again. */
   const [membersReadAgain, setMembersReadAgain] = useState<any[] | null>(null);
   const membersDetail = useMemo(
@@ -198,6 +203,9 @@ function ManageTeamsSettings(props: any) {
       formValues.teamMemberRoles = teamMembers.map((member: any) => member.teams);
       const formattedInputValues = transformRawInputsToFormObj(formValues);
       formattedInputValues.isFund = isInvestmentFund;
+      if (!canSetPlnFriend) {
+        delete formattedInputValues.plnFriend;
+      }
       analytics.recordManageTeamSave('save-click', getAnalyticsUserInfo(userInfo), formattedInputValues);
       const basicInfoErrors: any = await validateBasicInfo({ ...formattedInputValues });
       const projectInfoErrors: any = await validateProjectsInfo({ ...formattedInputValues });
@@ -247,6 +255,9 @@ function ManageTeamsSettings(props: any) {
 
       delete formattedInputValues.teamProfile;
       delete formattedInputValues.imageFile;
+      if (!isJobReferEmailChanged(formattedInputValues.jobReferEmail, selectedTeam?.jobReferEmail)) {
+        delete formattedInputValues.jobReferEmail;
+      }
       const payload = {
         participantType: 'TEAM',
         referenceUid: selectedTeam?.uid,

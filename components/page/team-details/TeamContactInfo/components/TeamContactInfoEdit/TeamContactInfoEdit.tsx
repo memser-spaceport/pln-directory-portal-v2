@@ -52,13 +52,20 @@ export function TeamContactInfoEdit(props: Props) {
   const { onSubmit: commonOnSubmit, isPending } = useOnSubmit(team, toggleIsEditMode);
   const { onTeamDetailContactSaveClicked, onTeamDetailJobReferEmailSaved } = useTeamAnalytics();
 
+  const {
+    handleSubmit,
+    formState: { dirtyFields },
+  } = methods;
+
   const onSubmit = async (formData: EditTeamContactForm) => {
     const previous = team?.jobReferEmail?.trim() ?? '';
     const next = formData.jobReferEmail?.trim() ?? '';
+    /* The team can be read again while the form is open, so a difference alone is not the viewer's edit (LAB-3818). */
+    const isAddressEdited = Boolean(dirtyFields.jobReferEmail);
     await commonOnSubmit({
       website: formData.website,
       contactMethod: formData.contactMethod,
-      jobReferEmail: next,
+      ...(isAddressEdited && { jobReferEmail: next }),
       linkedinHandler: formData.linkedin,
       twitterHandler: formData.twitter,
       telegramHandler: formData.telegram,
@@ -73,15 +80,13 @@ export function TeamContactInfoEdit(props: Props) {
       hasBluesky: Boolean(formData.bluesky),
       hasCrunchbase: Boolean(formData.crunchbase),
     });
-    if (previous !== next) {
+    if (isAddressEdited && previous !== next) {
       onTeamDetailJobReferEmailSaved({
         teamUid: team.id,
         action: !next ? 'cleared' : !previous ? 'set' : 'changed',
       });
     }
   };
-
-  const { handleSubmit } = methods;
 
   return (
     <FormProvider {...methods}>

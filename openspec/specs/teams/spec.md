@@ -629,6 +629,34 @@ The teams a person administers come from `adminTeams` in the signed-in user's da
 - **WHEN** they open the settings, or `/settings/teams` from a link
 - **THEN** there is no "Manage Teams" item, and the link takes them to the home page, as for a member
 
+### Requirement: Team saves leave out fields the viewer did not set
+
+A team form SHALL send `jobReferEmail` only when the viewer changed the address (LAB-3818). This holds for every section of the team page, for Settings > Manage Teams and for the form that adds a team. A cleared address SHALL be sent as an empty value. No form SHALL send `jobReferCcEmails`, which no form shows.
+
+The "Is your organization, company, or team friends of PL?" switch SHALL be shown to a Directory Admin only, in Settings > Manage Teams and in the form that adds a team. For anyone else the save SHALL have no `plnFriend`.
+
+#### Scenario: Lead saves another field
+
+- **GIVEN** a team with a job referral address and a signed-in lead
+- **WHEN** the lead saves a new description
+- **THEN** the save request has no `jobReferEmail`
+
+#### Scenario: Team changes while the form is open
+
+- **GIVEN** a lead has Contact Details open, and the page reads the team again with another job referral address
+- **WHEN** the lead changes only the contact method and saves
+- **THEN** the save request has no `jobReferEmail`
+
+#### Scenario: Lead clears the address
+
+- **WHEN** the lead empties the job referral address and saves
+- **THEN** the save request has an empty `jobReferEmail`
+
+#### Scenario: Lead of a team marked as a friend of PL
+
+- **WHEN** its lead saves the team in Settings > Manage Teams
+- **THEN** the form has no switch, and the save request has no `plnFriend`
+
 ### Requirement: Choosing a member's role on the team
 
 Edit member and add member on the team page, and the member list and the add members dialog in Settings > Manage Teams, SHALL have a "Team role" dropdown in place of the Team Lead switch. It SHALL offer "Member" ("Is listed on the team. Can't edit it."), "Team Admin" ("Edits the team page, members, events and jobs.") and "Team Lead" ("Leads the team. Also sees applicants and candidates."). A member added without a choice SHALL be a Member. In Manage Teams the dropdown SHALL be off for a member who is not verified.

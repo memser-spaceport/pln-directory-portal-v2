@@ -10,6 +10,9 @@ import TeamSocialInfo from './team-social-info';
 import { createParticipantRequest, validatePariticipantsEmail } from '@/services/participants-request.service';
 import { ENROLLMENT_TYPE, EVENTS, TOAST_MESSAGES } from '@/utils/constants';
 import { teamRegisterDefault, transformRawInputsToFormObj } from '@/utils/team.utils';
+import { isJobReferEmailChanged } from '@/utils/team/isJobReferEmailChanged';
+import { isAdminUser } from '@/utils/user/isAdminUser';
+import { useCurrentUserStore } from '@/services/auth/store';
 import RegisterActions from '@/components/core/register/register-actions';
 import RegisterSuccess from '@/components/core/register/register-success';
 import { useJoinNetworkAnalytics } from '@/analytics/join-network.analytics';
@@ -53,6 +56,7 @@ function TeamRegisterForm({ onSuccess, userInfo }: ITeamRegisterForm) {
 
   const analytics = useJoinNetworkAnalytics();
   const saveTeam = useGetSaveTeam(onSuccess);
+  const canSetPlnFriend = isAdminUser(useCurrentUserStore().currentUser);
 
   // Scrolls the page to the top
   function scrollToTop() {
@@ -70,6 +74,12 @@ function TeamRegisterForm({ onSuccess, userInfo }: ITeamRegisterForm) {
       const formattedData = transformRawInputsToFormObj(Object.fromEntries(formData));
 
       formattedData['longDescription'] = isEditorEmpty(content) ? '' : content;
+      if (!canSetPlnFriend) {
+        delete formattedData.plnFriend;
+      }
+      if (!isJobReferEmailChanged(formattedData.jobReferEmail)) {
+        delete formattedData.jobReferEmail;
+      }
 
       analytics.recordTeamJoinNetworkSave('save-click', formattedData);
       if (currentStep === TEAM_FORM_STEPS[2]) {

@@ -9,15 +9,12 @@ export function addUnreadLinkEntry(entry: UnreadLink, map: UnreadLinksMap) {
 
   let normalized: string;
   if (link.includes(IRL_GATHERING_ROUTE)) {
-    // IRL routes need query params preserved; handle both absolute and relative links
-    if (/^https?:\/\//i.test(link)) {
-      try {
-        const url = new URL(link);
-        normalized = `${url.pathname}?${url.searchParams.toString()}`;
-      } catch {
-        normalized = link.split('#')[0];
-      }
-    } else {
+    // IRL routes need query params preserved, written as `useGetPathToCompareNotificationLink` writes them: the backend
+    // sends the plain place name ("New York"), the page path has "New+York". The base is only for relative links.
+    try {
+      const url = new URL(link, 'https://os.pl.xyz');
+      normalized = `${url.pathname}?${url.searchParams.toString()}`;
+    } catch {
       normalized = link.split('#')[0];
     }
   } else {

@@ -281,6 +281,39 @@ describe('Notifications marked as read by themselves', () => {
     expect(bell()).toBe('1: other');
   });
 
+  // The address the browser has after a click on the link: the page path is built from the parsed query.
+  describe.each([
+    ['a space', '/events/irl?location=New York&open-modal=true'],
+    ['an encoded space', '/events/irl?location=New%20York&open-modal=true'],
+    ['no space', '/events/irl?location=Lisbon&open-modal=true'],
+    ['an accent and a space', '/events/irl?location=São Paulo&open-modal=true'],
+    ['an encoded &', '/events/irl?location=Bed%20%26%20Breakfast&open-modal=true'],
+    ['a plain &', '/events/irl?location=Bed & Breakfast&open-modal=true'],
+    ['a hash', '/events/irl?location=New York#guests'],
+    ['the whole address', 'https://os.pl.xyz/events/irl?location=New York&open-modal=true'],
+  ])('an IRL link with %s', (_name, link) => {
+    const other = row('other', { link: '/events/irl?location=Berlin&open-modal=true' });
+    beforeEach(() => Object.assign(mockAt, { pathname: '/events/irl', search: new URL(link, 'http://x').search }));
+
+    it('is marked when the page is loaded', async () => {
+      rows = [row('irl', { link }), other];
+      render(page());
+      await settle();
+      expect(lists).toEqual([['irl']]);
+      expect(bell()).toBe('1: other');
+    });
+
+    it('is marked when it arrives while the page is open', async () => {
+      rows = [other];
+      render(page());
+      await settle();
+      act(() => mockSocket.onNew?.(row('irl', { link })));
+      await settle();
+      expect(lists).toEqual([['irl']]);
+      expect(bell()).toBe('1: other');
+    });
+  });
+
   describe('Mark all as read while a save is running that fails', () => {
     /** One row about Home (its save is open) and one about a team, which keeps the bell above 0. */
     async function openSave() {

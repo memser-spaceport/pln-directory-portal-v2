@@ -9,8 +9,8 @@ import { ITeam } from '@/types/teams.types';
 
 import { DetailsSection } from '@/components/common/profile/DetailsSection';
 import { useAllMembers } from '@/services/members/hooks/useAllMembers';
+import { hasTeamRight } from '@/utils/team/teamRights';
 
-import { isTeamLeaderOrAdmin } from '../utils/isTeamLeaderOrAdmin';
 import { TeamMembersView } from './components/TeamMembersView';
 import { TeamMembersAdd } from './components/TeamMembersAdd';
 import { TeamMembersEditMember } from './components/TeamMembersEditMember';
@@ -31,7 +31,7 @@ export function TeamMembers(props: Props) {
   const editingMember = members.find((member) => member.id === editingMemberId);
 
   // Prefetch all members so the multiselect is instant when entering edit mode, only for a viewer who gets Add New
-  useAllMembers({ enabled: isTeamLeaderOrAdmin(userInfo, team?.id) });
+  useAllMembers({ enabled: hasTeamRight(userInfo, team?.id, 'manageMembers') });
 
   const handleCloseEditMember = () => setEditingMemberId(null);
 

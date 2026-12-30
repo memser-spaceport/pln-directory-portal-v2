@@ -57,6 +57,8 @@ const VIEWERS = {
   'signed-out visitor': null,
   'plain member': { uid: 'u1', leadingTeams: [] },
   'lead of another team': { uid: 'u2', leadingTeams: ['t2'] },
+  'Team Admin of another team': { uid: 'u5', leadingTeams: [], adminTeams: ['t2'] },
+  'Team Admin of this team': { uid: 'u6', leadingTeams: [], adminTeams: ['t1'] },
   'lead of this team': { uid: 'u3', leadingTeams: ['t1'] },
   'Directory Admin': { uid: 'u4', leadingTeams: [], rbac: ADMIN },
 } as unknown as Record<string, IUserInfo | null>;
@@ -135,20 +137,26 @@ const openMenu = (field: string) =>
   fireEvent.keyDown(document.getElementById(field)!, { key: 'ArrowDown', keyCode: 40 });
 
 describe('Lists of the team edit forms (LAB-3830)', () => {
-  it.each(['signed-out visitor', 'plain member', 'lead of another team'])('a %s asks for no list', async (viewer) => {
-    renderAs(viewer, page);
-    await flush();
+  it.each(['signed-out visitor', 'plain member', 'lead of another team', 'Team Admin of another team'])(
+    'a %s asks for no list',
+    async (viewer) => {
+      renderAs(viewer, page);
+      await flush();
 
-    expect(screen.getAllByText('Members (1)')[0]).toBeInTheDocument();
-    expect(asked).toEqual([]);
-  });
+      expect(screen.getAllByText('Members (1)')[0]).toBeInTheDocument();
+      expect(asked).toEqual([]);
+    },
+  );
 
-  it.each(['lead of this team', 'Directory Admin'])('a %s gets every list once, before Edit', async (viewer) => {
-    renderAs(viewer, page);
-    await flush();
+  it.each(['lead of this team', 'Team Admin of this team', 'Directory Admin'])(
+    'a %s gets every list once, before Edit',
+    async (viewer) => {
+      renderAs(viewer, page);
+      await flush();
 
-    expect([...asked].sort()).toEqual(['members', ...OPTION_LISTS].sort());
-  });
+      expect([...asked].sort()).toEqual(['members', ...OPTION_LISTS].sort());
+    },
+  );
 
   it('Add New opened before the members landed says so, then offers them', async () => {
     renderAs('lead of this team', <TeamMembers team={team} members={members} />);

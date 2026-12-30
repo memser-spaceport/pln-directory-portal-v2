@@ -562,7 +562,7 @@ The team profile page (`/teams/<uid>`) SHALL show the "Community Affiliations" s
 
 ### Requirement: Edit form lists load only for viewers who may edit
 
-On the team profile page the full member list and the six option lists of the edit forms (membership sources, community affiliations, funding stages, industry tags, technologies, focus areas) SHALL be requested only for a viewer who may edit the team: its lead or a Directory Admin (LAB-3830). Any other viewer, signed in or not, SHALL cause no such request. For a viewer who may edit, the lists SHALL be requested with the page, so a form usually opens with them ready. A form opened before its list arrived SHALL open at once and SHALL say "Loading members…" or "Loading options…" in the empty list, and SHALL offer the entries when they arrive.
+On the team profile page the full member list and the six option lists of the edit forms (membership sources, community affiliations, funding stages, industry tags, technologies, focus areas) SHALL be requested only for a viewer who may edit the team: its lead, its Team Admin or a Directory Admin (LAB-3830). Any other viewer, signed in or not, SHALL cause no such request. For a viewer who may edit, the lists SHALL be requested with the page, so a form usually opens with them ready. A form opened before its list arrived SHALL open at once and SHALL say "Loading members…" or "Loading options…" in the empty list, and SHALL offer the entries when they arrive.
 
 #### Scenario: Visitor or plain member
 

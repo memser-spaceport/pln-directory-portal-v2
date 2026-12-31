@@ -55,6 +55,12 @@ export function useFilteredNotifications({ enabled, view, search: rawSearch }: O
     return [...byId.values()];
   }, [query.data]);
 
+  // A refresh that runs is finished first: the next page starts after its rows, and asking for it would stop it.
+  const fetchNextPage = async () => {
+    if (query.isFetching && !query.isFetchingNextPage) await query.refetch({ cancelRefetch: false });
+    return query.fetchNextPage();
+  };
+
   const firstPage = query.data?.pages[0];
 
   return {
@@ -62,11 +68,14 @@ export function useFilteredNotifications({ enabled, view, search: rawSearch }: O
     isActive: enabled && (!firstPage || !!firstPage.applied),
     notifications,
     total: firstPage?.total ?? 0,
-    /** The answer, or the failure, is for this view and text. */
-    isSettled: (query.isSuccess && !query.isPlaceholderData) || (query.isError && !query.isFetching),
+    /** The answer, or the failure, is for this view and text. An empty list that is asked again can be an old answer. */
+    isSettled:
+      (query.isSuccess && !query.isPlaceholderData && !(query.isFetching && notifications.length === 0)) ||
+      (query.isError && !query.isFetching),
     isError: query.isError,
+    isFetchNextPageError: query.isFetchNextPageError,
     hasNextPage: query.hasNextPage,
-    fetchNextPage: query.fetchNextPage,
+    fetchNextPage,
     isFetchingNextPage: query.isFetchingNextPage,
     refetch: query.refetch,
   };
@@ -87,7 +96,7 @@ export function patchFilteredNotificationRead(queryClient: QueryClient, id: stri
   );
 }
 
-/** After "mark all as read": the filtered lists on screen have rows that moved to another view. */
+/** After rows were saved as read: they have another place in the filtered lists, so the next page would skip some. */
 export function refreshFilteredNotifications(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: [FILTERED_NOTIFICATIONS_KEY] });
 }

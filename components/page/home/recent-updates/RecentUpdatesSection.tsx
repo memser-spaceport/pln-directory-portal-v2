@@ -78,16 +78,23 @@ export function RecentUpdatesSection(props: Props) {
     search: query,
   });
   const isApiList = filtered.isActive;
-  const { hasNextPage, fetchNextPage, isFetchingNextPage } = isApiList ? filtered : loaded;
+  const { hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError } = isApiList ? filtered : loaded;
+
+  // Until the API sends read updates, the Read tab shows the loaded ones: "Mark all as read" fills it at once.
+  const isShowingApiRows = isApiList && (filtered.notifications.length > 0 || view !== 'read');
 
   const visibleNotifications = useMemo(
     () =>
-      isApiList
+      isShowingApiRows
         ? applyView(filtered.notifications.map(sanitizeNotification), view)
         : applyView(sanitizedNotifications, view).filter((n) => matchesQuery(n, query)),
-    [isApiList, filtered.notifications, sanitizedNotifications, view, query],
+    [isShowingApiRows, filtered.notifications, sanitizedNotifications, view, query],
   );
   const isListPending = isApiList && !filtered.isSettled && visibleNotifications.length === 0;
+
+  // Some rows show, and the request for the others failed.
+  const isListIncomplete =
+    !isFetchingNextPage && (isFetchNextPageError || (isApiList && filtered.isError && filtered.isSettled));
 
   useEffect(() => {
     if (searchOpen) searchFieldRef.current?.querySelector('input')?.focus();
@@ -288,6 +295,18 @@ export function RecentUpdatesSection(props: Props) {
               ))}
             </div>
             {isFetchingNextPage && <LoadingIndicator />}
+            {isListIncomplete && (
+              <div className={s.loadMoreFailed}>
+                <p>Updates did not load</p>
+                <button
+                  type="button"
+                  className={s.viewEmptyAction}
+                  onClick={() => (isFetchNextPageError ? fetchNextPage() : filtered.refetch())}
+                >
+                  Try again
+                </button>
+              </div>
+            )}
           </InfiniteScroll>
         )}
       </div>

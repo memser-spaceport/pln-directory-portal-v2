@@ -65,41 +65,51 @@ interface UseInfiniteNotificationsOptions {
 export function useInfiniteNotifications(options: UseInfiniteNotificationsOptions = {}) {
   const { enabled = true } = options;
 
-  const { data, error, fetchNextPage, hasNextPage, isLoading, isFetchingNextPage, status, refetch, isRefetching } =
-    useInfiniteQuery({
-      queryKey: [NotificationsQueryKeys.INFINITE_NOTIFICATIONS],
-      initialPageParam: 0,
-      enabled,
-      queryFn: async ({ pageParam = 0 }) => {
-        const authToken = getParsedValue(Cookies.get('authToken'));
-        if (!authToken) {
-          return { notifications: [], total: 0, unreadCount: 0 };
-        }
+  const {
+    data,
+    error,
+    fetchNextPage,
+    hasNextPage,
+    isLoading,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    status,
+    refetch,
+    isRefetching,
+  } = useInfiniteQuery({
+    queryKey: [NotificationsQueryKeys.INFINITE_NOTIFICATIONS],
+    initialPageParam: 0,
+    enabled,
+    queryFn: async ({ pageParam = 0 }) => {
+      const authToken = getParsedValue(Cookies.get('authToken'));
+      if (!authToken) {
+        return { notifications: [], total: 0, unreadCount: 0 };
+      }
 
-        const response = await getNotifications(authToken, {
-          limit: NOTIFICATIONS_PER_PAGE,
-          offset: pageParam,
-        });
+      const response = await getNotifications(authToken, {
+        limit: NOTIFICATIONS_PER_PAGE,
+        offset: pageParam,
+      });
 
-        return {
-          notifications: response.notifications.map((n) => ({
-            ...n,
-            id: n.uid ?? n.id, // Normalize id field
-          })),
-          total: response.total,
-          unreadCount: response.unreadCount,
-          offset: pageParam,
-          hasApiFilters: !!response.applied,
-        };
-      },
-      getNextPageParam: (lastPage, allPages) => {
-        const totalFetched = allPages.reduce((acc, page) => acc + page.notifications.length, 0);
-        if (totalFetched >= lastPage.total) {
-          return undefined; // No more pages
-        }
-        return totalFetched; // Next offset
-      },
-    });
+      return {
+        notifications: response.notifications.map((n) => ({
+          ...n,
+          id: n.uid ?? n.id, // Normalize id field
+        })),
+        total: response.total,
+        unreadCount: response.unreadCount,
+        offset: pageParam,
+        hasApiFilters: !!response.applied,
+      };
+    },
+    getNextPageParam: (lastPage, allPages) => {
+      const totalFetched = allPages.reduce((acc, page) => acc + page.notifications.length, 0);
+      if (totalFetched >= lastPage.total) {
+        return undefined; // No more pages
+      }
+      return totalFetched; // Next offset
+    },
+  });
 
   // Dedupe by id: cumulative offsets are computed against the ordering at
   // fetch time, and a mark-all changes the server's unread-first sort — a page
@@ -123,6 +133,7 @@ export function useInfiniteNotifications(options: UseInfiniteNotificationsOption
     hasNextPage: hasNextPage ?? false,
     isLoading,
     isFetchingNextPage,
+    isFetchNextPageError,
     status,
     refetch,
     isRefetching,

@@ -170,6 +170,19 @@
   color: var(--foreground-neutral-secondary, #455468);
 }
 
+.loadMoreFailed {
+  padding: 16px 24px 24px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--foreground-neutral-secondary, #455468);
+
+  p {
+    margin: 0;
+  }
+}
+
 .viewEmptyAction {
   margin-top: 6px;
   padding: 0;

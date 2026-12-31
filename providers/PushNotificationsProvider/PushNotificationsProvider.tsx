@@ -285,6 +285,7 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
       if (authToken) {
         try {
           await markNotificationAsRead(authToken, id);
+          refreshFilteredNotifications(queryClient);
         } catch (err) {
           console.error('Failed to mark notification as read:', err);
           // Revert optimistic update on error

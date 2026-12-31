@@ -13,11 +13,14 @@ import { MemberAccessBadges } from '@/components/common/AccessLevelBadges/Member
 interface IMemberListView {
   member: IMember;
   isUserLoggedIn?: boolean;
+  /** One of the first cards: its picture is asked for before the rest of the page. */
+  isFirstScreen?: boolean;
 }
 
 const MemberListView = (props: IMemberListView) => {
   const member = props?.member;
   const isUserLoggedIn = props?.isUserLoggedIn;
+  const isFirstScreen = props?.isFirstScreen;
   const role = member.mainTeam?.role || 'Contributor';
   const location = parseMemberLocation(member?.location);
   const skills = memberSkillTags(member);
@@ -35,8 +38,8 @@ const MemberListView = (props: IMemberListView) => {
           height={72}
           width={72}
           layout="intrinsic"
-          loading="eager"
-          priority={true}
+          loading={isFirstScreen ? 'eager' : 'lazy'}
+          priority={isFirstScreen}
           className="member-list-view__profile"
           src={profileUrl}
         />

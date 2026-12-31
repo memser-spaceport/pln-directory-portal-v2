@@ -135,6 +135,68 @@ describe('useJobDetailDeepLink when enabled', () => {
   });
 });
 
+describe('LAB-3838: the tab title of a role link', () => {
+  const ROLE_TITLE = 'Engineer at Acme | Protocol Labs Jobs';
+  const BOARD_TITLE = 'Protocol Labs Jobs | LabOS';
+  /** The observer answers in a microtask. */
+  const settle = () => act(async () => {});
+
+  beforeEach(() => {
+    setUrl('/jobs?job=role-1');
+    document.title = ROLE_TITLE;
+  });
+
+  it("keeps the role's title while its drawer is open, and takes the board's when it closes", async () => {
+    const { result } = render(true);
+    await settle();
+    expect(document.title).toBe(ROLE_TITLE);
+
+    act(() => result.current.close());
+    expect(document.title).toBe(BOARD_TITLE);
+  });
+
+  it("takes the board's title when the flow goes on to the profile", () => {
+    const { rerender } = render(true);
+
+    rerender({ f: flowAt({ step: 'flow', target, at: 'profile', coverLetterDraft: '' }) });
+
+    expect(document.title).toBe(BOARD_TITLE);
+  });
+
+  it("puts the board's title back when Back brings the link's title to the board", async () => {
+    const { result } = render(true);
+    act(() => result.current.close());
+
+    document.title = ROLE_TITLE;
+    await settle();
+
+    expect(document.title).toBe(BOARD_TITLE);
+  });
+
+  it('leaves the title of the next page alone', async () => {
+    const { result, unmount } = render(true);
+    act(() => result.current.close());
+
+    setUrl('/teams/team-1');
+    document.title = 'Acme';
+    await settle();
+    expect(document.title).toBe('Acme');
+
+    setUrl('/jobs');
+    unmount();
+    document.title = 'Jobs elsewhere';
+    await settle();
+    expect(document.title).toBe('Jobs elsewhere');
+  });
+
+  it('does not touch the title when disabled', () => {
+    setUrl('/jobs');
+    const { result } = render(false);
+    act(() => result.current.close());
+    expect(document.title).toBe(ROLE_TITLE);
+  });
+});
+
 describe('LAB-3698: a link to a job the board has not loaded', () => {
   const inReview = {
     uid: 'sub-1',

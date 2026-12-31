@@ -26,6 +26,8 @@ type Props<T extends PortfolioTile> = {
   /** The merged teams as tiles, in fallback-file order (the map's MAP_STATES index them). A page may add fields its
    *  own handlers read (Explore's analytics send the team uid). */
   teams: T[];
+  /** Load the map's logos when the visitor comes near it: for a page that has the map far below the fold. */
+  lazyLogos?: boolean;
   onViewChanged?: (view: PortfolioView) => void;
   onTileOpened?: (logo: T) => void;
   onProfileClicked?: (logo: T, source: PortfolioView) => void;
@@ -39,6 +41,7 @@ type Props<T extends PortfolioTile> = {
  */
 export const PortfolioPanel = <T extends PortfolioTile>({
   teams,
+  lazyLogos,
   onViewChanged,
   onTileOpened,
   onProfileClicked,
@@ -68,6 +71,7 @@ export const PortfolioPanel = <T extends PortfolioTile>({
       {view === 'map' ? (
         <IslandsMap
           teams={teams}
+          lazyLogos={lazyLogos}
           onTileOpened={onTileOpened}
           onProfileClicked={(logo) => onProfileClicked?.(logo, 'map')}
         />

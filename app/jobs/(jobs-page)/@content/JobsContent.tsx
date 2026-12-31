@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import InfiniteScroll from 'react-infinite-scroll-component';
 import type { IUserInfo } from '@/types/shared.types';
-import type { IJobAlert, IJobAlertFilterState } from '@/types/job-alerts.types';
+import type { IJobAlert, IJobAlertFilterState, IJobAlertsListResponse } from '@/types/job-alerts.types';
 import type { IJobRole, IJobTeam, IJobTeamGroup, JobsSortKey } from '@/types/jobs.types';
 import { useJobsAnalytics } from '@/analytics/jobs.analytics';
 import { useInfiniteJobsList, type ServerJobsPage } from '@/services/jobs/hooks/useJobsQueries';
@@ -36,6 +36,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { useSubmitRoleStore } from '@/services/jobs/job-submission-store';
 import { useCanSubmitRole, useJobSubmissions, useReviewSubmissions } from '@/services/jobs/hooks/useJobSubmissions';
 import { useSubmitJobLink } from '@/services/jobs/hooks/useSubmitJobLink';
+import type { ServerBoardViewer } from '@/services/jobs/server-board-viewer';
 import { JOBS_SORT_OPTIONS, SHOW_JOB_BOARD_APPLY } from '@/services/jobs/constants';
 import { URL_QUERY_VALUE_SEPARATOR } from '@/utils/constants';
 import { withPendingApply } from '@/services/jobs/job-apply-resume';
@@ -81,9 +82,19 @@ interface JobsContentProps {
   isLoggedIn: boolean;
   /** The first page as the server fetched it, so the board is in the server HTML (LAB-2888). */
   serverPage?: ServerJobsPage;
+  /** The member's alerts as the server read them, until the browser has its own (LAB-3835). */
+  serverAlerts?: IJobAlertsListResponse;
+  /** Which banner the member gets, as the server read it, until the browser knows (LAB-3835). */
+  serverViewer?: ServerBoardViewer;
 }
 
-export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsContentProps) {
+export default function JobsContent({
+  userInfo,
+  isLoggedIn,
+  serverPage,
+  serverAlerts,
+  serverViewer,
+}: JobsContentProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const goToLogin = useLoginRedirect();
@@ -153,7 +164,7 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
 
   const alertFilterState = useMemo(() => jobAlertFilterStateFromURL(searchParams), [searchParams]);
   const hasFilters = hasActiveFilters(alertFilterState);
-  const { userAlert: fetchedAlert, filtersMatchAlert } = useJobAlertMatch(alertFilterState, isLoggedIn);
+  const { userAlert: fetchedAlert, filtersMatchAlert } = useJobAlertMatch(alertFilterState, isLoggedIn, serverAlerts);
   const userAlert = DEV_MOCK_ALERT ? MOCK_USER_ALERT : fetchedAlert;
   const [indicatorDismissed, setIndicatorDismissed] = useState(false);
 
@@ -183,6 +194,8 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
     deepLink: true,
   });
   const { viewer: boardViewer, flow, applyProps } = surface;
+  /* The banner only: the apply flow waits for the browser's own answer, as before. */
+  const bannerViewer = serverViewer && !boardViewer.isSettled ? serverViewer : boardViewer;
   const submitted = useSubmitRoleStore((state) => state.submitted);
   const clearSubmitted = useSubmitRoleStore((state) => state.actions.clearSubmitted);
   const openedSubmission = useRef<string | null>(null);
@@ -349,12 +362,17 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
   const isNewsModalMobile = useIsMobile();
 
   // Auto-apply the user's saved job alert filters on /jobs landing.
-  // Done client-side (not server-side via redirect()) because Next.js parallel routes
-  // (@content + @filters) don't reliably propagate redirects from a slot to the parent URL.
+  // A page load gets there on the server (`alertLandingPath`, LAB-3835); this is for a move inside the app, and for
+  // when the server could not read the alert.
   useEffect(() => {
     if (autoApplyHandled.current) return;
     if (!isLoggedIn) return;
-    if (hasFilters) return;
+    if (hasFilters) {
+      /* The page opened with the alert's filters already on (the server sends a page load there). They are applied, so
+         clearing them must not bring them back. */
+      if (filtersMatchAlert) autoApplyHandled.current = true;
+      return;
+    }
     // A shared/emailed `?job=` is a destination. Applying saved filters here
     // would replace the URL and drop the drawer the link was meant to open.
     if (searchParams.get(JOB_DETAIL_PARAM)) {
@@ -366,7 +384,7 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
     const qs = filterStateToURLSearchParams(userAlert.filterState).toString();
     if (qs) router.replace(`/jobs?${qs}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoggedIn, userAlert, hasFilters, searchParams]);
+  }, [isLoggedIn, userAlert, hasFilters, filtersMatchAlert, searchParams]);
 
   // Anonymous "Set job alert" → login → land here. Replay the pending filterState as a create.
   useEffect(() => {
@@ -474,14 +492,15 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
           except a JA whose sections are still empty. */}
       {SHOW_JOB_BOARD_APPLY && (
         <JobBoardBanner
-          viewer={boardViewer.viewer}
+          viewer={bannerViewer.viewer}
           roleCount={totalRoles}
           teamCount={totalGroups}
           filterState={alertFilterState}
-          profileComplete={boardViewer.profileComplete}
-          isJobAspirant={boardViewer.jobAspirant}
-          allSectionsFilled={boardViewer.allSectionsFilled}
-          listedMemberUid={boardViewer.candidate ? boardViewer.memberUid : undefined}
+          profileComplete={bannerViewer.profileComplete}
+          isJobAspirant={bannerViewer.jobAspirant}
+          allSectionsFilled={bannerViewer.allSectionsFilled}
+          listedMemberUid={bannerViewer.candidate ? userInfo?.uid : undefined}
+          serverHasCv={serverViewer?.candidate ? serverViewer.hasCv : undefined}
           onSignIn={pushLogin}
           onSignUp={() => flow.onSignUp('banner')}
           onUpdateProfile={flow.onUpdateProfile}
@@ -526,7 +545,12 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
 
       {/* A job alert is for public roles, so the In review queue offers none. */}
       {!reviewQueue && hasFilters && groups.length > 0 && (
-        <JobAlertBanner filterState={alertFilterState} resultCount={totalRoles} isLoggedIn={isLoggedIn} />
+        <JobAlertBanner
+          filterState={alertFilterState}
+          resultCount={totalRoles}
+          isLoggedIn={isLoggedIn}
+          serverAlerts={serverAlerts}
+        />
       )}
 
       {reviewQueue && reviewQuery.isError ? (
@@ -540,7 +564,7 @@ export default function JobsContent({ userInfo, isLoggedIn, serverPage }: JobsCo
       ) : reviewQueue && visibleGroups.length === 0 ? (
         <EmptyState title="No jobs in review" description="All submitted jobs have a decision." />
       ) : visibleGroups.length === 0 ? (
-        <JobAlertEmptyState filterState={alertFilterState} isLoggedIn={isLoggedIn} />
+        <JobAlertEmptyState filterState={alertFilterState} isLoggedIn={isLoggedIn} serverAlerts={serverAlerts} />
       ) : (
         <InfiniteScroll
           scrollableTarget="body"

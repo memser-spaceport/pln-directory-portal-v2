@@ -9,7 +9,7 @@ import s from './NotificationBell.module.scss';
 
 export function NotificationBell({ isLoggedIn }: { isLoggedIn: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
-  const { notifications, unreadCount, markAsRead, markAllAsRead } = usePushNotificationsContext();
+  const { notifications, unreadCount, hasMoreOnApi, markAsRead, markAllAsRead } = usePushNotificationsContext();
   const analytics = useNotificationAnalytics();
   const controls = useAnimation();
   const reduceMotion = useReducedMotion();
@@ -67,6 +67,7 @@ export function NotificationBell({ isLoggedIn }: { isLoggedIn: boolean }) {
         open={isOpen}
         notifications={notifications}
         unreadCount={unreadCount}
+        hasMoreOnApi={hasMoreOnApi}
         onClose={handleClose}
         onMarkAsRead={markAsRead}
         onMarkAllAsRead={markAllAsRead}

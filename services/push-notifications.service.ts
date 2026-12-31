@@ -6,6 +6,8 @@ interface GetNotificationsResponse {
   notifications: PushNotification[];
   total: number;
   unreadCount: number;
+  /** What the API filtered by. An older API sends none: it ignores `readOnly` and `search` (LAB-3838). */
+  applied?: { view: 'all' | 'unread' | 'read'; search: string };
 }
 
 interface GetUnreadCountResponse {
@@ -26,12 +28,14 @@ interface GetUnreadLinksResponse {
  */
 export async function getNotifications(
   authToken: string,
-  options?: { limit?: number; offset?: number; unreadOnly?: boolean }
+  options?: { limit?: number; offset?: number; unreadOnly?: boolean; readOnly?: boolean; search?: string },
 ): Promise<GetNotificationsResponse> {
   const params = new URLSearchParams();
   if (options?.limit) params.set('limit', options.limit.toString());
   if (options?.offset) params.set('offset', options.offset.toString());
   if (options?.unreadOnly) params.set('unreadOnly', 'true');
+  if (options?.readOnly) params.set('readOnly', 'true');
+  if (options?.search) params.set('search', options.search);
 
   const response = await fetch(`${API_URL}/v1/push-notifications?${params}`, {
     headers: {

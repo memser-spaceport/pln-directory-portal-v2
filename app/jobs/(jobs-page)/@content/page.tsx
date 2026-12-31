@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 
 import { PAGE_ROUTES } from '@/utils/constants';
 import { getJobDate } from '@/utils/jobs.utils';
@@ -14,6 +16,13 @@ import type { ServerJobsPage } from '@/services/jobs/hooks/useJobsQueries';
 import { pickJobsParams } from '@/services/jobs/jobsParams';
 import { omitRoleDescriptions } from '@/services/jobs/omitRoleDescriptions';
 import { SAVED_PARAM } from '@/services/jobs/savedParam';
+import {
+  alertLandingPath,
+  mayLandOnAlert,
+  memberReadsDeadline,
+  readServerBoardViewer,
+  readServerJobAlerts,
+} from '@/services/jobs/server-board-viewer';
 import { jobsBrowserSearchParamsToApiQuery } from '@/utils/jobs-api-query';
 
 import JobsContent from './JobsContent';
@@ -30,9 +39,50 @@ const JOBS_LISTING_METADATA = listingPageMetadata({
 
 export default async function Page({ searchParams }: PageProps) {
   const [{ userInfo, isLoggedIn, authToken }, params] = await Promise.all([getCookiesFromHeaders(), searchParams]);
-  const serverPage = await getServerJobsPage(params, authToken);
-  return <JobsContent userInfo={userInfo} isLoggedIn={!!isLoggedIn} serverPage={serverPage} />;
+  const raw = toSearchParams(params);
+  const list = getServerJobsPage(raw, authToken);
+  if (!isLoggedIn || !authToken || !(await isPageLoad())) {
+    return <JobsContent userInfo={userInfo} isLoggedIn={!!isLoggedIn} serverPage={await list} />;
+  }
+
+  const deadline = memberReadsDeadline();
+  const alerts = readServerJobAlerts(authToken, deadline);
+  if (mayLandOnAlert(raw)) {
+    /* Before the member is read: the redirect throws this answer away and the next page reads them again. The list has
+       started all the same, or the page of every member without an alert would come later. */
+    const landing = alertLandingPath(raw, (await alerts)?.items[0]);
+    if (landing) redirect(landing);
+  }
+
+  const [serverPage, serverAlerts, serverViewer] = await Promise.all([
+    list,
+    alerts,
+    readServerBoardViewer(userInfo, authToken, deadline),
+  ]);
+  return (
+    <JobsContent
+      userInfo={userInfo}
+      isLoggedIn
+      serverPage={serverPage}
+      serverAlerts={serverAlerts}
+      serverViewer={serverViewer}
+    />
+  );
 }
+
+/**
+ * Whether the browser is loading the page, rather than Next fetching it for a move inside the app: each filter change
+ * is one of those, and must neither read the member again nor put the job alert's filters back.
+ */
+const isPageLoad = async () => (await headers()).get('sec-fetch-dest') === 'document';
+
+const toSearchParams = (params: { [key: string]: string | string[] | undefined }): URLSearchParams => {
+  const raw = new URLSearchParams();
+  for (const [name, value] of Object.entries(params)) {
+    for (const v of Array.isArray(value) ? value : value === undefined ? [] : [value]) raw.append(name, v);
+  }
+  return raw;
+};
 
 /**
  * How long the board's server render waits for its first page before leaving the list to the browser. Production
@@ -52,13 +102,9 @@ const SERVER_PAGE_TIMEOUT_MS = 8_000;
  * (`useJobsSearchParams`), and the two must agree. A signed-in viewer's saved list loads right after.
  */
 async function getServerJobsPage(
-  params: { [key: string]: string | string[] | undefined },
+  raw: URLSearchParams,
   authToken: string | undefined,
 ): Promise<ServerJobsPage | undefined> {
-  const raw = new URLSearchParams();
-  for (const [name, value] of Object.entries(params)) {
-    for (const v of Array.isArray(value) ? value : value === undefined ? [] : [value]) raw.append(name, v);
-  }
   const picked = pickJobsParams(raw);
   picked.delete(SAVED_PARAM);
   const key = picked.toString();

@@ -3,18 +3,14 @@
 import { useCallback, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { isListedOnCandidates } from '@/components/page/jobs/JobProfileDrawer/candidatesVisibility';
 import { MembersQueryKeys } from '@/services/members/constants';
 import { useMember } from '@/services/members/hooks/useMember';
 import { useMemberExperience } from '@/services/members/hooks/useMemberExperience';
+import { boardViewerDetails, withMemberRecord, type ListedCandidate } from '@/services/jobs/board-viewer-details';
 import {
-  areAllJobProfileSectionsFilled,
   BoardViewerState,
-  deriveBoardViewer,
   getJobsAccessVerdict,
   isJobAspirant,
-  isJobProfileComplete,
-  isJobSearchStatus,
   JobsAccessVerdict,
   JobSearchStatus,
 } from '@/services/jobs/job-board-viewer';
@@ -25,11 +21,7 @@ import { IUserInfo } from '@/types/shared.types';
  *  approval that landed mid-session. */
 const VERDICT_RECHECK_WINDOW_MS = 15_000;
 
-export interface ListedCandidate {
-  name: string;
-  role: string;
-  imageUrl: string | null;
-}
+export type { ListedCandidate };
 
 export interface JobBoardViewerResult {
   viewer: BoardViewerState;
@@ -46,6 +38,8 @@ export interface JobBoardViewerResult {
   allSectionsFilled: boolean;
   /** Set when the Candidates page lists this member: what teams see first in the row there. */
   candidate: ListedCandidate | null;
+  /** True once every read behind these answers has settled. Until then the board shows the server's banner. */
+  isSettled: boolean;
   /**
    * Refetch the member record and return the fresh verdict. Used on an Apply
    * press by a non-approved account, where the cookie-derived status can lag the
@@ -95,14 +89,7 @@ export function useJobBoardViewer(args: {
   /* The member record is the freshest read of access state (its rbac.status is
      the live memberState); the cookie-derived userInfo is the fallback while it
      loads or errors. */
-  const effectiveUserInfo: IUserInfo | null = member
-    ? {
-        ...userInfo,
-        signUpSource: member.signUpSource ?? userInfo?.signUpSource,
-        accessLevel: member.accessLevel ?? userInfo?.accessLevel,
-        rbac: member.rbac ?? userInfo?.rbac,
-      }
-    : (userInfo ?? null);
+  const effectiveUserInfo = withMemberRecord(userInfo, member);
 
   // One query settles the whole viewer now: the job search status rides on the
   // member record rather than the separate endpoint the mocked version needed.
@@ -116,26 +103,19 @@ export function useJobBoardViewer(args: {
   // forever, however carefully they answered the question at sign-up.
   const isResolved = !active || memberQuery.isSuccess || memberQuery.isError;
 
-  const jobSearchStatus = isJobSearchStatus(member?.jobSearchStatus) ? member.jobSearchStatus : null;
-  const profileComplete = isJobProfileComplete(member, jobSearchStatus);
-  const jobAspirant = isJobAspirant(effectiveUserInfo);
-
-  const experienceQuery = useMemberExperience(memberUid ?? '', { enabled: active && jobAspirant });
+  const isAspirant = isJobAspirant(effectiveUserInfo);
+  const experienceQuery = useMemberExperience(memberUid ?? '', { enabled: active && isAspirant });
+  const experienceKnown = !isAspirant || experienceQuery.isSuccess || experienceQuery.isError;
   const experienceCount = Array.isArray(experienceQuery.data) ? experienceQuery.data.length : 0;
-  const experienceKnown = !jobAspirant || experienceQuery.isSuccess || experienceQuery.isError;
-  const allSectionsFilled = experienceKnown && areAllJobProfileSectionsFilled(member, jobSearchStatus, experienceCount);
 
-  const viewer = deriveBoardViewer({ isLoggedIn, userInfo: effectiveUserInfo, isResolved, profileComplete });
+  const { viewer, jobSearchStatus, profileComplete, jobAspirant, allSectionsFilled, candidate } = boardViewerDetails({
+    isLoggedIn,
+    userInfo,
+    member,
+    isResolved,
+    experienceCount: experienceKnown ? experienceCount : undefined,
+  });
   const verdict = getJobsAccessVerdict(effectiveUserInfo);
-
-  const candidate =
-    member && isListedOnCandidates(member)
-      ? {
-          name: member.name ?? '',
-          role: (member.mainTeam?.role ?? '').trim() || (member.role ?? '').trim(),
-          imageUrl: member.imageUrl ?? null,
-        }
-      : null;
 
   const lastRecheckAt = useRef(0);
   const refreshVerdict = useCallback(async (): Promise<JobsAccessVerdict> => {
@@ -166,6 +146,7 @@ export function useJobBoardViewer(args: {
     jobAspirant,
     allSectionsFilled,
     candidate,
+    isSettled: isResolved && experienceKnown,
     refreshVerdict,
   };
 }

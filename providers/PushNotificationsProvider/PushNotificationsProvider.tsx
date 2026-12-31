@@ -5,6 +5,10 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import {
+  patchFilteredNotificationRead,
+  refreshFilteredNotifications,
+} from '@/services/push-notifications/hooks/useFilteredNotifications';
+import {
   patchInfiniteNotificationsAllRead,
   restoreInfiniteNotifications,
 } from '@/services/push-notifications/hooks/useInfiniteNotifications';
@@ -39,6 +43,7 @@ interface PushNotificationsProviderProps {
 export function PushNotificationsProvider({ children, authToken, enabled = true }: PushNotificationsProviderProps) {
   const [notifications, setNotifications] = useState<PushNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [hasMoreOnApi, setHasMoreOnApi] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   // The /recent-updates list renders from the infinite-notifications react-query
@@ -49,6 +54,9 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
 
   // One mark-all API call at a time, across every surface that can trigger it.
   const markAllInFlightRef = useRef(false);
+
+  // Updates that are not among the loaded 50 and were pressed: search on /recent-updates shows such rows (LAB-3838).
+  const olderPressedRef = useRef(new Set<string>());
 
   // Ref mirror of notifications for synchronous access in callbacks
   // (avoids calling setUnreadCount inside setNotifications updater, which React strict mode double-invokes)
@@ -122,6 +130,7 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
         ),
       );
       setUnreadCount(data.unreadCount);
+      setHasMoreOnApi(!!data.applied && data.total > data.notifications.length);
     } catch (err) {
       console.error('Failed to fetch notifications:', err);
     } finally {
@@ -207,6 +216,7 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
         // A mark-all in another tab reaches this tab as count:0 — its
         // /recent-updates rows live in the query cache, not in this state.
         patchInfiniteNotificationsAllRead(queryClient);
+        refreshFilteredNotifications(queryClient);
       }
     },
     [queryClient, confirmAllRead],
@@ -263,21 +273,26 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
   const markAsRead = useCallback(
     async (id: string) => {
       const notification = notifications.find((n) => n.id === id);
-      if (!notification || notification.isRead) return;
+      if (notification ? notification.isRead : olderPressedRef.current.has(id)) return;
+      if (!notification) olderPressedRef.current.add(id);
 
       // Optimistic update
       setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
       setUnreadCount((prev) => Math.max(0, prev - 1));
+      patchFilteredNotificationRead(queryClient, id, true);
 
       // Call REST API
       if (authToken) {
         try {
           await markNotificationAsRead(authToken, id);
+          refreshFilteredNotifications(queryClient);
         } catch (err) {
           console.error('Failed to mark notification as read:', err);
           // Revert optimistic update on error
           setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: false } : n)));
           setUnreadCount((prev) => prev + 1);
+          patchFilteredNotificationRead(queryClient, id, false);
+          olderPressedRef.current.delete(id);
         }
       }
 
@@ -287,7 +302,7 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
       // Remove from unread links map so auto-marking won't re-trigger
       removeUnreadLinkUid(id, unreadLinksMapRef.current);
     },
-    [notifications, authToken, wsMarkAsRead],
+    [notifications, authToken, wsMarkAsRead, queryClient],
   );
 
   // Mark all notifications as read
@@ -320,6 +335,7 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
       wsMarkAllAsRead();
       unreadLinksMapRef.current.clear();
       confirmAllRead([...previousReadById.keys()]);
+      refreshFilteredNotifications(queryClient);
     } catch (err) {
       console.error('Failed to mark all notifications as read:', err);
 
@@ -347,6 +363,7 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
     () => ({
       notifications,
       unreadCount,
+      hasMoreOnApi,
       isConnected,
       isLoading,
       error,
@@ -358,6 +375,7 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
     [
       notifications,
       unreadCount,
+      hasMoreOnApi,
       isConnected,
       isLoading,
       error,

@@ -5,6 +5,7 @@ import { ReactNode, useCallback, useRef } from 'react';
 import { ITeam, ITeamFilterSelectedItems, ITeamsSearchParams } from '@/types/teams.types';
 import { IUserInfo } from '@/types/shared.types';
 import { PAGE_ROUTES, VIEW_TYPE_OPTIONS } from '@/utils/constants';
+import { isFirstScreenCard } from '@/utils/first-screen-cards';
 import { getAnalyticsTeamInfo, getAnalyticsUserInfo, triggerLoader } from '@/utils/common.utils';
 import { useTeamAnalytics } from '@/analytics/teams.analytics';
 import InfiniteScroll from 'react-infinite-scroll-component';
@@ -127,7 +128,7 @@ export function TeamList(props: TeamListProps) {
                 {!isFollowingList && userInfo && userInfo?.rbac?.status === 'APPROVED' && data?.length > 0 && (
                   <TeamAddCard userInfo={userInfo} viewType={VIEW_TYPE_OPTIONS.GRID} />
                 )}
-                {data.map((team: ITeam) => (
+                {data.map((team: ITeam, index) => (
                   <div key={team.id} className={s.team} onClick={(e) => onTeamClickHandler(e, team)}>
                     <Link
                       prefetch={false}
@@ -143,6 +144,7 @@ export function TeamList(props: TeamListProps) {
                         isLoggedIn={isLoggedIn}
                         searchParams={searchParams}
                         onOpenTeamNews={onOpenTeamNews}
+                        isFirstScreen={isFirstScreenCard(index)}
                       />
                     </Link>
                   </div>

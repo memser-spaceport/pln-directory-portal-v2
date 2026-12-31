@@ -2,7 +2,8 @@ import { renderHook } from '@testing-library/react';
 
 const mockMember = jest.fn();
 jest.mock('@/services/members/hooks/useMember', () => ({ useMember: () => mockMember() }));
-jest.mock('@/services/members/hooks/useMemberExperience', () => ({ useMemberExperience: () => ({ data: [] }) }));
+const mockExperience = jest.fn((): object => ({ data: [], isSuccess: true }));
+jest.mock('@/services/members/hooks/useMemberExperience', () => ({ useMemberExperience: () => mockExperience() }));
 
 import { useJobBoardViewer } from '@/components/page/jobs/hooks/useJobBoardViewer';
 import type { IUserInfo } from '@/types/shared.types';
@@ -49,4 +50,19 @@ describe('the row on the Candidates page', () => {
   it('is not taken from the cookie while the record loads', () => {
     expect(candidate(undefined, { rbac: ASPIRANT.rbac })).toBeNull();
   });
+});
+
+/** LAB-3835: the banner from the server stays until this, so a half-known member must not replace it. */
+it('is settled only when the experience of a Job Aspirant is known too', () => {
+  const settled = (memberInfo: object | undefined) => {
+    mockMember.mockReturnValue({ data: memberInfo && { memberInfo }, isSuccess: !!memberInfo, isError: false });
+    return renderHook(() =>
+      useJobBoardViewer({ isLoggedIn: true, userInfo: { uid: 'm1' } as IUserInfo, enabled: true }),
+    ).result.current.isSettled;
+  };
+  expect(settled(undefined)).toBe(false);
+  expect(settled(ASPIRANT)).toBe(true);
+  mockExperience.mockReturnValue({ data: undefined, isSuccess: false, isError: false });
+  expect(settled(ASPIRANT)).toBe(false);
+  expect(settled({ ...ASPIRANT, rbac: { status: 'APPROVED', policies: [] } })).toBe(true);
 });

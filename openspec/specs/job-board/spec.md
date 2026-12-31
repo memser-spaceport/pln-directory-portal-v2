@@ -37,6 +37,31 @@ The board SHALL accept `?job=<uid>` on `/jobs`. The link preview metadata SHALL 
 - **THEN** the page title is `<role title> at <team name> (<location>) | Protocol Labs Jobs`, with the location part left out when the role has none
 - **AND** the canonical URL is `/jobs/openings/R`
 
+### Requirement: The board's own title and badge after a role link
+
+The tab SHALL have the role's title only while `job` is in the address of a page opened from a role link. When the role closes, or the flow goes on from the description, `job` leaves the address and the tab SHALL have the board's title, also after Back to that history entry (LAB-3838). The applied-filters badge and the Clear Filters button SHALL count the board's filters only: not `job`, `ref`, the utm params or the sort.
+
+#### Scenario: Closed role link
+
+- **GIVEN** a visitor opened `/jobs?job=R`
+- **WHEN** they close the role's drawer
+- **THEN** the tab title is "Protocol Labs Jobs | LabOS" and the badge shows no number
+
+#### Scenario: Link with utm params
+
+- **WHEN** a visitor opens `/jobs?utm_source=x&utm_medium=y`
+- **THEN** the badge shows no number
+
+### Requirement: One seniority level, two forms in a job alert
+
+The board SHALL treat a seniority label ("Senior") and the value roles have ("Senior (L4)") as the same filter when it compares the address with the member's job alert (LAB-3838). The message that the filters differ from the job alert SHALL NOT show when only this form is different.
+
+#### Scenario: Old link, present alert
+
+- **GIVEN** a member whose job alert has the seniority "Senior (L4)"
+- **WHEN** they open `/jobs?seniority=Senior`
+- **THEN** the board does not say that the filters differ from the job alert
+
 ### Requirement: Share links carry the sharer's invite code
 
 The share items on a role row (Share on LinkedIn, Share on X and Copy link, in the row menu and in a lead's ⋯ Share submenu) SHALL add the signed-in sharer's LAB-3396 invite code as `ref=<code>` after the existing UTM fields (LAB-3398). LinkedIn and X SHALL share `/jobs/openings/<uid>?utm_source=job_refer_share&utm_medium=<linkedin|x>&ref=<code>`. Copy link SHALL copy `/jobs?job=<uid>&utm_source=job_refer_share&utm_medium=copy_link&ref=<code>`. The menu SHALL read the code from `GET /v1/members/me/invite-link` only after it opens. While that first read runs, the three share items SHALL be disabled. A signed-out sharer SHALL cause no invite request, and the links SHALL stay without `ref`. After a failed read, the items SHALL be enabled and the links SHALL stay without `ref`. The menu text and the Refer flow SHALL not change. The change SHALL add no analytics events. The job pages SHALL ignore `ref` in what they show. They SHALL keep a valid `ref` as link type `job_share` for the next sign-up.
@@ -1190,7 +1215,7 @@ In the profile step, the card that reads and reviews a CV SHALL stay on screen f
 
 ### Requirement: The board tells a listed Job Aspirant about the Candidates page
 
-The banner slot of `/jobs` SHALL show one banner, "Teams can find you on Candidates", to a Job Aspirant whom the Candidates page lists, also when their profile is full. Its text SHALL read: "Founders, team leads and recruiters see your profile among others on the Candidates page. We use AI to match you to their open roles. Add more details to jump higher on the list of qualified candidates." Its button SHALL open the profile drawer. The button SHALL read "Add your CV" without a stored CV, "Keep your profile up to date" with one, and "Update profile" when the stored CV request failed. The banner SHALL wait for that request. A Job Aspirant who is not listed SHALL keep the banner "The more complete your profile, the better teams can find you." until every section has a value, and a rejected one SHALL see no banner.
+The banner slot of `/jobs` SHALL show one banner, "Teams can find you on Candidates", to a Job Aspirant whom the Candidates page lists, also when their profile is full. Its text SHALL read: "Founders, team leads and recruiters see your profile among others on the Candidates page. We use AI to match you to their open roles. Add more details to jump higher on the list of qualified candidates." Its button SHALL open the profile drawer. The button SHALL read "Add your CV" without a stored CV, "Keep your profile up to date" with one, and "Update profile" when neither the browser nor the server could read it. The banner SHALL wait for the first answer of the two. A Job Aspirant who is not listed SHALL keep the banner "The more complete your profile, the better teams can find you." until every section has a value, and a rejected one SHALL see no banner.
 
 #### Scenario: Listed, without a CV
 
@@ -1389,3 +1414,32 @@ The modal SHALL NOT show in the events embed, on the sign-in page for other apps
 - **GIVEN** a member in the audience opens an AI app that hides the top navigation
 - **WHEN** the app shows
 - **THEN** the modal does not show
+
+### Requirement: A page load of the board already knows the signed-in member
+
+On a page load of `/jobs`, the server SHALL read the signed-in member's job alert and what decides their banner, so that the list does not move when the browser learns them (LAB-3835). When the address has no params, or only `utm_*` and `ref`, and the member has a job alert with filters, the server SHALL send them to the board with those filters and keep these params. Any other address SHALL open as asked. The first HTML SHALL hold the alert line and the banner.
+
+Each read SHALL use the member's own token and SHALL NOT be cached, and nothing read for one member SHALL reach another. The page SHALL wait at most 1.5 s for the two together; what it could not read, the browser SHALL find out. The server SHALL read nothing about the member but the alert before it sends them on. The board SHALL compare the alert with the address as the address holds the filters: Remote is one filter there, also for an alert with only one of its two work modes. An alert that comes without some of its filter lists SHALL count as one with these lists empty. The browser's own answer SHALL replace the server's. The server SHALL read nothing about the member for a signed-out visitor, or for a move inside the app.
+
+#### Scenario: A member with a job alert
+
+- **GIVEN** a signed-in member whose job alert is for Engineering roles
+- **WHEN** they load `/jobs`
+- **THEN** the first list they see is the one for Engineering, with the job alert line above it
+
+#### Scenario: The member clears the filters
+
+- **GIVEN** the board opened with the filters of the member's job alert
+- **WHEN** the member clears the filters
+- **THEN** the board shows every role, and the alert's filters do not come back
+
+#### Scenario: A signed-out visitor
+
+- **WHEN** a signed-out visitor loads `/jobs`
+- **THEN** the server asks for the list only
+
+#### Scenario: The member's data is slow
+
+- **GIVEN** the API does not answer about the member within 1.5 s
+- **WHEN** the member loads `/jobs`
+- **THEN** the board shows the list, and the browser applies the alert and shows the banner when it has them

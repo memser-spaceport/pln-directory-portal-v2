@@ -132,7 +132,7 @@ Every response SHALL carry `X-Content-Type-Options: nosniff`, `Referrer-Policy: 
 
 ### Requirement: Images load in step with what the visitor sees
 
-On `/`, images below the fold SHALL load lazily and every image SHALL declare its width and height. The image that is the largest element of a member profile SHALL be discoverable from the HTML, not only from a stylesheet.
+On `/`, images below the fold SHALL load lazily and every image SHALL declare its width and height. The logos of Home's portfolio map SHALL load when the visitor comes within about 1,200px of them (LAB-3835), and the rest of the map's logos 1.5 s after the first; the hexes are there from the start. On the Members, Teams and Projects lists, only the pictures of the first 8 cards SHALL be preloaded; the others SHALL load lazily. The image that is the largest element of a member profile SHALL be discoverable from the HTML, not only from a stylesheet.
 
 #### Scenario: Home below the fold
 
@@ -140,6 +140,20 @@ On `/`, images below the fold SHALL load lazily and every image SHALL declare it
 - **WHEN** the page loads
 - **THEN** no image below the fold is requested before the visitor scrolls toward it
 - **AND** nothing on the page shifts as images arrive
+
+#### Scenario: The portfolio map on Home
+
+- **GIVEN** a visitor at the top of `/`, with the map further than about 1,200px below the screen
+- **WHEN** the page has loaded
+- **THEN** no logo of the map was requested
+- **AND** the logos near the screen load when the visitor scrolls toward the map, then the others, and they stay
+
+#### Scenario: A list of cards
+
+- **GIVEN** a visitor opening `/members`, `/teams` or `/projects`
+- **WHEN** the browser reads the page's HTML
+- **THEN** it preloads the pictures of the first 8 cards only
+- **AND** the picture of a later card is requested as the visitor scrolls toward it
 
 #### Scenario: Member profile hero
 

@@ -1,5 +1,7 @@
 export const AI_SEARCH_RETURN_KEY = 'ai-search-return';
 export const REOPEN_HEADER_SEARCH_EVENT = 'reopen-header-search';
+/** The header search is the phone sheet below 960px (tablet-landscape) and the popover under the field above it. */
+export const DESKTOP_SEARCH_FROM = 960;
 export const AI_SEARCH_HISTORY_PARAM = 'history';
 export const HEADER_SEARCH_OPEN_PARAM = 'searchState';
 /**

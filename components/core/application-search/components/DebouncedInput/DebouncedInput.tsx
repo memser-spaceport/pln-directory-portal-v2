@@ -8,6 +8,10 @@ import clsx from 'clsx';
 interface Props {
   value: string;
   onChange: (val: string) => void;
+  /** Runs on every key, before the pause. */
+  onType?: () => void;
+  /** Milliseconds after the last key before `onChange` runs. */
+  delay?: number;
   onBlur?: () => void;
   onFocus?: () => void;
   onClick?: () => void;
@@ -16,7 +20,8 @@ interface Props {
   onlyNumbers?: boolean;
   type?: 'text' | 'number';
   flushIcon?: ReactNode;
-  onImplictFlush?: () => void;
+  /** Runs on Enter and on the flush button, with the text in the field. */
+  onImplictFlush?: (val: string) => void;
   hideFlushIconOnValueInput?: boolean;
   clearIcon?: ReactNode;
   classes?: {
@@ -36,6 +41,8 @@ export const DebouncedInput: FC<Props> = ({
   value,
   classes,
   onChange,
+  onType,
+  delay = 700,
   clearIcon,
   onBlur,
   disabled,
@@ -56,8 +63,8 @@ export const DebouncedInput: FC<Props> = ({
     () =>
       debounce((val: string) => {
         onChange(val);
-      }, 700),
-    [onChange],
+      }, delay),
+    [onChange, delay],
   );
 
   const handleKeyPress = useCallback<KeyboardEventHandler>(
@@ -73,7 +80,7 @@ export const DebouncedInput: FC<Props> = ({
     (e) => {
       if (e.key === 'Enter') {
         debouncedChange.flush();
-        onImplictFlush?.();
+        onImplictFlush?.(localValue);
         // onClick?.();
       } else if (e.key === 'Escape') {
         debouncedChange.cancel();
@@ -81,7 +88,7 @@ export const DebouncedInput: FC<Props> = ({
         onChange('');
       }
     },
-    [debouncedChange, onChange, onImplictFlush],
+    [debouncedChange, localValue, onChange, onImplictFlush],
   );
 
   useEffect(() => {
@@ -105,6 +112,7 @@ export const DebouncedInput: FC<Props> = ({
           // debouncedChange.cancel();
           setLocalValue(val);
           debouncedChange(val);
+          onType?.();
         }}
         className={classes?.input}
         onClick={onClick}
@@ -145,7 +153,7 @@ export const DebouncedInput: FC<Props> = ({
           aria-label="Search"
           onClick={() => {
             debouncedChange.flush();
-            onImplictFlush?.();
+            onImplictFlush?.(localValue);
           }}
         >
           <span style={{ pointerEvents: 'none' }}>{flushIcon}</span>

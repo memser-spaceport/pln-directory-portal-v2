@@ -44,3 +44,12 @@ export const SHOW_AI_SEARCH_DIALOG: boolean = process.env.NEXT_PUBLIC_SHOW_AI_SE
  * stray character.
  */
 export const MIN_ASK_LENGTH = 2;
+
+/** How long the header search waits after the last key before it asks the API. */
+export const HEADER_SEARCH_DELAY_MS = 300;
+
+/**
+ * How long a typed term must stand before it counts as a search, for Recent and for analytics. Longer than
+ * the search pause on purpose: a short stop in the middle of a word shows results, but it is not a search made.
+ */
+export const SETTLED_SEARCH_DELAY_MS = 700;

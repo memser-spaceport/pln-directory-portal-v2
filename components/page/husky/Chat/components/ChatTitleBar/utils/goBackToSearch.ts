@@ -4,13 +4,11 @@ import type { IAiSearchReturn } from '@/components/types/aiSearchReturn';
 
 import {
   AI_SEARCH_RETURN_KEY,
+  DESKTOP_SEARCH_FROM,
   HEADER_SEARCH_OPEN_PARAM,
   REOPEN_HEADER_SEARCH_EVENT,
 } from '@/components/constants/aiSearchHandoff';
 import { PAGE_ROUTES } from '@/utils/constants';
-
-// The header search is the phone sheet below 960px (tablet-landscape) and the popover under the field above it.
-const DESKTOP_SEARCH_FROM = 960;
 
 function withSheetOpen(path: string) {
   const [pathname, query = ''] = path.split('?');

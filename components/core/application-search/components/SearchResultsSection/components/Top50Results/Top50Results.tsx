@@ -15,7 +15,7 @@ import s from '@/components/core/application-search/components/SearchResultsSect
 
 interface Props {
   items: AllFoundItems;
-  onSelect?: () => void;
+  onSelect?: (staysOpen?: boolean) => void;
   onAskAi?: (item: FoundItem) => void;
 }
 

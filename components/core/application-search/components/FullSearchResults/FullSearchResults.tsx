@@ -14,6 +14,8 @@ interface Props {
   searchTerm: string;
   onTryAiSearch: () => void;
   onAskAi?: (item: FoundItem) => void;
+  /** A result was pressed. `staysOpen`: it opens in a new tab, so the search does not close. */
+  onSelect?: (staysOpen?: boolean) => void;
   onClose?: () => void;
   activeCategory: keyof SearchResult | null;
   setActiveCategory: (category: keyof SearchResult | null) => void;
@@ -27,6 +29,7 @@ export const FullSearchResults = ({
   searchTerm,
   onTryAiSearch,
   onAskAi,
+  onSelect,
   onClose,
   activeCategory,
   setActiveCategory,
@@ -129,7 +132,7 @@ export const FullSearchResults = ({
             groupItems={item.key === 'top'}
             items={item.values ?? []}
             query={searchTerm}
-            onSelect={onClose}
+            onSelect={onSelect}
             onAskAi={onAskAi}
           />
         </CollapsibleSection>

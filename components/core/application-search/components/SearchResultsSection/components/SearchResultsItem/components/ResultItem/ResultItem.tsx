@@ -40,14 +40,12 @@ export function ResultItem(props: Props) {
   const askAi = item.index === 'teams' || item.index === 'members' ? onAskAi : undefined;
 
   const onClick = useCallback(() => {
+    // First, because it counts the search, and that event goes before the click. A link that stays in LabOS closes the
+    // search; one to another site opens in a new tab and leaves it open.
+    onSelect?.(opensNewTab);
     analytics.onSearchResultClick(item);
     const entityType = searchIndexToEntityType(item.index);
     if (entityType) recordMemberSignal({ action: 'search-result-click', entityType, entityId: item.uid });
-
-    // A link that stays in LabOS closes the search; one to another site opens in a new tab and leaves it open.
-    if (!opensNewTab) {
-      onSelect?.();
-    }
   }, [item, analytics, onSelect, opensNewTab]);
 
   return (

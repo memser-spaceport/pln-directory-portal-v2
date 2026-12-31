@@ -2,9 +2,35 @@
 
 ## Purpose
 
-The header Search shows team, member, project, event and forum results from `GET /v1/global-search/all`. This spec covers the admin-only L0/L1 badges on team and member results.
+The header Search shows team, member, project, event and forum results from `GET /v1/global-search/all`. This spec covers when a search runs, and the admin-only L0/L1 badges on team and member results.
 
 ## Requirements
+
+### Requirement: A search runs shortly after the last key
+
+The header Search SHALL ask the API 300ms after the last key, or at once on Enter (`HEADER_SEARCH_DELAY_MS`). It SHALL show only the answer to the text it searches for now: a late answer to an older text SHALL never replace it, and the older request SHALL be stopped. While the next text loads, the last results SHALL stay on screen, and a press on one SHALL open it; the loader SHALL show only when there are none. The panel SHALL be `aria-busy` while old results are shown, and SHALL scroll to the top when the results of another text replace them. A cleared field, an email search, a failed request and an answer without results SHALL leave nothing to keep. A term SHALL count as a search when nobody has typed for 700ms (`SETTLED_SEARCH_DELAY_MS`), or at once on Enter, on a press on its result, or when the person asks the AI about it: it goes to Recent then, and the search event is sent once until the field is cleared, before the event of the press. Fields that filter a list keep their own 700ms.
+
+#### Scenario: The answers arrive in the wrong order
+
+- **GIVEN** a search for "fil" that has no answer yet
+- **WHEN** the person types on to "filecoin", its results arrive, and the answer to "fil" arrives after them
+- **THEN** the results for "filecoin" stay
+
+#### Scenario: A short stop in the middle of a word
+
+- **WHEN** the person stops for 400ms after "filc", corrects it and types "filecoin"
+- **THEN** both are searched, but Recent and the search event get only "filecoin"
+
+#### Scenario: A result is pressed right away
+
+- **WHEN** the person presses a result before the 700ms are over
+- **THEN** the text goes to Recent and the search event is sent once, at the press
+
+#### Scenario: Slow typing
+
+- **GIVEN** the results for "file" are on screen
+- **WHEN** the person types on to "filecoin" and its answer has not arrived yet
+- **THEN** the results for "file" stay until it does, with no loader in between
 
 ### Requirement: Admins see access badges on search results
 

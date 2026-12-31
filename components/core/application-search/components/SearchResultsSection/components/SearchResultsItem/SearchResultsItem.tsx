@@ -7,7 +7,7 @@ import { ForumResultItem } from './components/ForumResultItem/ForumResultItem';
 
 export interface SearchResultsItemProps {
   item: FoundItem | ForumFoundItem;
-  onSelect?: () => void;
+  onSelect?: (staysOpen?: boolean) => void;
   onAskAi?: (item: FoundItem) => void;
 }
 

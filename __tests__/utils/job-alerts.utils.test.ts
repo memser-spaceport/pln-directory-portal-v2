@@ -86,6 +86,15 @@ describe('filterStateToHashKey', () => {
     expect(a).not.toBe(b);
   });
 
+  it('LAB-3838: a seniority label and the value of the board are the same filter', () => {
+    const key = (...seniority: string[]) => filterStateToHashKey({ ...empty, seniority });
+    expect(key('Senior')).toBe(key('Senior (L4)'));
+    expect(key('Principal+', 'Mid (L3)')).toBe(key('Mid', 'Principal+ (L6-L7)'));
+    expect(key('Senior', 'Senior (L4)')).toBe(key('Senior (L4)'));
+    expect(key('Senior')).not.toBe(key('Lead (L5)'));
+    expect(filterStateToHashKey({ ...empty, focus: ['Senior'] })).not.toBe(key('Senior'));
+  });
+
   it('returns empty string for empty filter state', () => {
     expect(filterStateToHashKey({ ...empty })).toBe('');
   });

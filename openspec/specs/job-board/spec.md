@@ -52,6 +52,16 @@ The tab SHALL have the role's title only while `job` is in the address of a page
 - **WHEN** a visitor opens `/jobs?utm_source=x&utm_medium=y`
 - **THEN** the badge shows no number
 
+### Requirement: One seniority level, two forms in a job alert
+
+The board SHALL treat a seniority label ("Senior") and the value roles have ("Senior (L4)") as the same filter when it compares the address with the member's job alert (LAB-3838). The message that the filters differ from the job alert SHALL NOT show when only this form is different.
+
+#### Scenario: Old link, present alert
+
+- **GIVEN** a member whose job alert has the seniority "Senior (L4)"
+- **WHEN** they open `/jobs?seniority=Senior`
+- **THEN** the board does not say that the filters differ from the job alert
+
 ### Requirement: Share links carry the sharer's invite code
 
 The share items on a role row (Share on LinkedIn, Share on X and Copy link, in the row menu and in a lead's ⋯ Share submenu) SHALL add the signed-in sharer's LAB-3396 invite code as `ref=<code>` after the existing UTM fields (LAB-3398). LinkedIn and X SHALL share `/jobs/openings/<uid>?utm_source=job_refer_share&utm_medium=<linkedin|x>&ref=<code>`. Copy link SHALL copy `/jobs?job=<uid>&utm_source=job_refer_share&utm_medium=copy_link&ref=<code>`. The menu SHALL read the code from `GET /v1/members/me/invite-link` only after it opens. While that first read runs, the three share items SHALL be disabled. A signed-out sharer SHALL cause no invite request, and the links SHALL stay without `ref`. After a failed read, the items SHALL be enabled and the links SHALL stay without `ref`. The menu text and the Refer flow SHALL not change. The change SHALL add no analytics events. The job pages SHALL ignore `ref` in what they show. They SHALL keep a valid `ref` as link type `job_share` for the next sign-up.

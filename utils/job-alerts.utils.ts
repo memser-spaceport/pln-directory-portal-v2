@@ -51,7 +51,9 @@ export const filterStateToHashKey = (state: IJobAlertFilterState): string => {
   const parts: string[] = [];
   if (state.q) parts.push(`q=${state.q.toLowerCase()}`);
   for (const key of FILTER_KEYS) {
-    const sorted = [...state[key]].map((v) => v.toLowerCase()).sort();
+    // "Senior" and "Senior (L4)" are one level: an older API gives an alert as it was saved (LAB-3838).
+    const values = key === 'seniority' ? state.seniority.map(seniorityDisplayLabel) : state[key];
+    const sorted = [...new Set(values.map((v) => v.toLowerCase()))].sort();
     if (sorted.length > 0) parts.push(`${key}=${sorted.join(',')}`);
   }
   return parts.join('&');

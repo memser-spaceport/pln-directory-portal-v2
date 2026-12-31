@@ -27,10 +27,12 @@ interface ITeamGridView {
   searchParams: ITeamsSearchParams;
   /** Open this team's news over the grid. Absent = no chip. */
   onOpenTeamNews?: (teamUid: string, teamName: string) => void;
+  /** One of the first cards: its picture is asked for before the rest of the page. */
+  isFirstScreen?: boolean;
 }
 
 export const TeamGridView = memo(function TeamGridView(props: ITeamGridView) {
-  const { team, userInfo, isLoggedIn, searchParams, onOpenTeamNews } = props;
+  const { team, userInfo, isLoggedIn, searchParams, onOpenTeamNews, isFirstScreen } = props;
 
   const profile = team?.logo ?? '/icons/team-default-profile.svg';
   const teamName = team?.name;
@@ -94,8 +96,8 @@ export const TeamGridView = memo(function TeamGridView(props: ITeamGridView) {
           height={72}
           width={72}
           layout="intrinsic"
-          loading="eager"
-          priority={true}
+          loading={isFirstScreen ? 'eager' : 'lazy'}
+          priority={isFirstScreen}
           src={profile}
           className={s.profileImage}
         />

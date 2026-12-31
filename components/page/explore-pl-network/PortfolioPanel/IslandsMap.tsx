@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { useMeasure } from 'react-use';
 import { ISLANDS, MAP_STATES, type IslandId } from '../data/islands';
 import type { PortfolioTile } from '../data/portfolio';
 import { displayNameOf } from '../data/directoryUrl';
 import { logoSrc } from '../data/logoSrc';
+import { LOGO_ATTRIBUTE, useNearLogos } from './useNearLogos';
 import s from './PortfolioPanel.module.scss';
 
 /**
@@ -134,16 +135,24 @@ const phoneTiles = <T extends PortfolioTile>(logos: T[], perRow: number) => {
 type Props<T extends PortfolioTile> = {
   /** The merged teams as tiles, in fallback-file order. */
   teams: T[];
+  /** Load the map's logos when the visitor comes near it: for a page that has the map far below the fold. */
+  lazyLogos?: boolean;
   onTileOpened?: (logo: T) => void;
   onProfileClicked?: (logo: T) => void;
 };
 
-export const IslandsMap = <T extends PortfolioTile>({ teams, onTileOpened, onProfileClicked }: Props<T>) => {
+export const IslandsMap = <T extends PortfolioTile>({
+  teams,
+  lazyLogos = false,
+  onTileOpened,
+  onProfileClicked,
+}: Props<T>) => {
   const [ref, { width }] = useMeasure<HTMLDivElement>();
   const [focus, setFocus] = useState<IslandId | null>(null);
   const [year, setYear] = useState(CURRENT_YEAR);
   const [hovered, setHovered] = useState<Tile<T> | null>(null);
   const [selected, setSelected] = useState<T | null>(null);
+  const mapRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
     if (!selected) return;
@@ -168,6 +177,8 @@ export const IslandsMap = <T extends PortfolioTile>({ teams, onTileOpened, onPro
     return { tiles, viewBox, showCube: true };
   }, [teams, isPhone, width, year, focus]);
 
+  const isLogoNear = useNearLogos(mapRef, view.tiles, lazyLogos);
+
   // Years in which the chosen island's teams joined read a step brighter.
   const brightYears = useMemo(
     () => new Set(focus ? teams.filter((l) => l.island === focus).map((l) => l.startYear) : []),
@@ -190,7 +201,13 @@ export const IslandsMap = <T extends PortfolioTile>({ teams, onTileOpened, onPro
           </button>
         )}
 
-        <svg className={s.islandsSvg} viewBox={view.viewBox} role="group" aria-label="PL Network portfolio map">
+        <svg
+          ref={mapRef}
+          className={s.islandsSvg}
+          viewBox={view.viewBox}
+          role="group"
+          aria-label="PL Network portfolio map"
+        >
           {ISLANDS.map((island) => (
             <g
               key={island.id}
@@ -204,6 +221,7 @@ export const IslandsMap = <T extends PortfolioTile>({ teams, onTileOpened, onPro
                 .map((t) => (
                   <g
                     key={t.logo.id}
+                    {...{ [LOGO_ATTRIBUTE]: t.logo.id }}
                     className={s.tile}
                     style={{ transform: `translate(${t.x}px, ${t.y}px)` }}
                     role="button"
@@ -223,7 +241,7 @@ export const IslandsMap = <T extends PortfolioTile>({ teams, onTileOpened, onPro
                   >
                     <polygon points={HEX} fill={hovered?.logo.id === t.logo.id ? sink(t.color) : t.color} />
                     <image
-                      href={logoSrc(t.logo.logo)}
+                      href={isLogoNear(String(t.logo.id)) ? logoSrc(t.logo.logo) : undefined}
                       x={-LOGO / 2}
                       y={-LOGO / 2}
                       width={LOGO}

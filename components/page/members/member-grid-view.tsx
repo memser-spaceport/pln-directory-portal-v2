@@ -13,6 +13,8 @@ import { useSearchParams } from 'next/navigation';
 interface IMemberGridView {
   member: IMember;
   isUserLoggedIn: boolean | undefined;
+  /** One of the first cards: its picture is asked for before the rest of the page. */
+  isFirstScreen?: boolean;
 }
 
 const Tooltip = dynamic(() => import('@/components/core/tooltip/tooltip').then((mod) => mod.Tooltip));
@@ -20,6 +22,7 @@ const Tooltip = dynamic(() => import('@/components/core/tooltip/tooltip').then((
 const MemberGridView = (props: IMemberGridView) => {
   const member = props?.member;
   const isUserLoggedIn = props?.isUserLoggedIn;
+  const isFirstScreen = props?.isFirstScreen;
   const mainTeam = member?.mainTeam;
   const otherTeams = member.teams
     .filter((team) => !team.mainTeam)
@@ -44,11 +47,11 @@ const MemberGridView = (props: IMemberGridView) => {
             <div className={`${isBorder ? 'gradiant-border-rounded' : ''} ${s.outerRing}`}>
               <Image
                 alt="profile"
-                loading="eager"
+                loading={isFirstScreen ? 'eager' : 'lazy'}
                 height={72}
                 width={72}
                 layout="intrinsic"
-                priority={true}
+                priority={isFirstScreen}
                 className={s.avatar}
                 src={profileUrl}
               />

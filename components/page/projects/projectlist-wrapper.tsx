@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { VIEW_TYPE_OPTIONS } from '@/utils/constants';
+import { isFirstScreenCard } from '@/utils/first-screen-cards';
 import ProjectGridView from './project-grid-view';
 import ProjectListView from './project-list-view';
 import Link from 'next/link';
@@ -164,8 +165,20 @@ const ProjectlistWrapper = (props: any) => {
                             }
                             onClick={(e) => onNavigateToProject(e, project)}
                           >
-                            {VIEW_TYPE_OPTIONS.GRID === view && <ProjectGridView project={project} viewType={view} />}
-                            {VIEW_TYPE_OPTIONS.LIST === view && <ProjectListView project={project} viewType={view} />}
+                            {VIEW_TYPE_OPTIONS.GRID === view && (
+                              <ProjectGridView
+                                project={project}
+                                viewType={view}
+                                isFirstScreen={isFirstScreenCard(index)}
+                              />
+                            )}
+                            {VIEW_TYPE_OPTIONS.LIST === view && (
+                              <ProjectListView
+                                project={project}
+                                viewType={view}
+                                isFirstScreen={isFirstScreenCard(index)}
+                              />
+                            )}
                           </Link>
                         ))}
                         {!isLeaving && isFetchingNextPage && (

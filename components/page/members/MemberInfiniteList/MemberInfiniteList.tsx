@@ -6,6 +6,7 @@ import Link from 'next/link';
 import InfiniteScroll from 'react-infinite-scroll-component';
 
 import { PAGE_ROUTES, VIEW_TYPE_OPTIONS } from '@/utils/constants';
+import { isFirstScreenCard } from '@/utils/first-screen-cards';
 import { IMember } from '@/types/members.types';
 import { getAnalyticsMemberInfo, getAnalyticsUserInfo } from '@/utils/common.utils';
 import { useMemberAnalytics } from '@/analytics/members.analytics';
@@ -131,10 +132,18 @@ const MemberInfiniteList = (props: any) => {
                   onClick={(e) => onMemberOnClickHandler(e, member)}
                 >
                   {VIEW_TYPE_OPTIONS.GRID === viewType && (
-                    <MemberGridView isUserLoggedIn={isUserLoggedIn} member={member} />
+                    <MemberGridView
+                      isUserLoggedIn={isUserLoggedIn}
+                      member={member}
+                      isFirstScreen={isFirstScreenCard(index)}
+                    />
                   )}
                   {VIEW_TYPE_OPTIONS.LIST === viewType && (
-                    <MemberListView isUserLoggedIn={isUserLoggedIn} member={member} />
+                    <MemberListView
+                      isUserLoggedIn={isUserLoggedIn}
+                      member={member}
+                      isFirstScreen={isFirstScreenCard(index)}
+                    />
                   )}
                 </Link>
               ))}

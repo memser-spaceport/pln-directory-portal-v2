@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import { PortfolioPanel } from '@/components/page/explore-pl-network/PortfolioPanel/PortfolioPanel';
@@ -60,6 +60,64 @@ describe('PortfolioPanel', () => {
       expect(screen.queryByRole('button', { name: String(y) })).not.toBeInTheDocument();
     }
     expect(screen.queryByText('2026')).not.toBeInTheDocument();
+  });
+
+  // LAB-3835: the map is far below the fold on Home, and its ~280 logos were loaded with the page.
+  describe('logos of a map below the fold', () => {
+    let seen: (tiles: Element[], isIntersecting: boolean) => void;
+    let watched: Element[] = [];
+    let options: IntersectionObserverInit | undefined;
+    const real = window.IntersectionObserver;
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      watched = [];
+      window.IntersectionObserver = class {
+        constructor(callback: IntersectionObserverCallback, init?: IntersectionObserverInit) {
+          options = init;
+          seen = (tiles, isIntersecting) =>
+            act(() =>
+              callback(
+                tiles.map((target) => ({ target, isIntersecting }) as unknown as IntersectionObserverEntry),
+                this as never,
+              ),
+            );
+        }
+        observe(tile: Element) {
+          watched.push(tile);
+        }
+        disconnect() {}
+      } as never;
+    });
+    afterEach(() => {
+      window.IntersectionObserver = real;
+      jest.useRealTimers();
+    });
+
+    const logos = () => screen.getByRole('group', { name: 'PL Network portfolio map' }).querySelectorAll('image[href]');
+    const wait = (ms: number) => act(() => jest.advanceTimersByTime(ms));
+
+    it('loads the ones near the screen first, and the others after them', () => {
+      render(<PortfolioPanel teams={teams} lazyLogos />);
+      // Every tile is there from the start, so the map keeps its shape.
+      expect(watched).toHaveLength(on2026.size);
+      // The page scrolls inside <body>: a margin works only with that root.
+      expect(options?.root).toBe(document.body);
+
+      seen(watched, false);
+      wait(60_000);
+      expect(logos()).toHaveLength(0);
+
+      seen(watched.slice(0, 5), true);
+      expect(Array.from(logos()).map((logo) => logo.closest('[role="button"]'))).toEqual(watched.slice(0, 5));
+      wait(1_500);
+      expect(logos()).toHaveLength(on2026.size);
+    });
+
+    it('loads them at once on a page that does not ask for it', () => {
+      render(<PortfolioPanel teams={teams} />);
+      expect(logos()).toHaveLength(on2026.size);
+    });
   });
 
   it('draws every team on the 2026 map', () => {

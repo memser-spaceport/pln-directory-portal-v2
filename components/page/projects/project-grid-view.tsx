@@ -10,6 +10,8 @@ import { Fragment, useEffect, useState } from 'react';
 const ProjectGridView = (props: any) => {
   //props
   const project = props?.project;
+  /* One of the first cards: its pictures are asked for before the rest of the page. */
+  const isFirstScreen = props?.isFirstScreen;
   const viewType = props?.viewType;
 
   //variables
@@ -58,11 +60,11 @@ const ProjectGridView = (props: any) => {
         <div className="projectgrid__profile">
           <Image
             alt="profile"
-            loading="eager"
+            loading={isFirstScreen ? 'eager' : 'lazy'}
             height={72}
             width={72}
             layout="intrinsic"
-            priority={true}
+            priority={isFirstScreen}
             className="projectgrid__profile__img"
             src={profile}
           />
@@ -90,11 +92,11 @@ const ProjectGridView = (props: any) => {
               <p className="projectgrid__maintainer__cn__title">Maintainer - </p>
               <Image
                 alt="maintainer"
-                loading="eager"
+                loading={isFirstScreen ? 'eager' : 'lazy'}
                 height={14}
                 width={14}
                 layout="intrinsic"
-                priority={true}
+                priority={isFirstScreen}
                 className="projectgrid__maintainer__img"
                 src={maintainerLogo}
               />

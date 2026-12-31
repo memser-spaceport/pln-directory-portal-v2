@@ -13,10 +13,14 @@ import { useMembersPills } from './useMembersPills';
 /**
  * @param listSearchParams The URL params the list on screen was rendered for. The pill's header follows them, like the
  *   cards and the "All members" heading, so it changes with the results and not at the press (LAB-3650).
+ * @param urlParams Stand in for the store's params while the store has not read the URL yet.
  */
-export function useMembersQuickFilters(listSearchParams: Record<string, string>) {
+export function useMembersQuickFilters(listSearchParams: Record<string, string>, urlParams?: URLSearchParams) {
   const { params, setAllParams } = useFilterStore();
-  const { pillParamsByKey, previews, loading, hiddenKeys, pressedPill, shownPill } = useMembersPills(listSearchParams);
+  const { pillParamsByKey, previews, loading, hiddenKeys, pressedPill, shownPill } = useMembersPills(
+    listSearchParams,
+    urlParams,
+  );
   const summary = useCollectionSummary({ activePill: shownPill, pillParamsByKey });
 
   // Pressing the active pill goes back to All.

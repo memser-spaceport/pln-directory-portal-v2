@@ -2,13 +2,20 @@
  * LAB-2888 (jobs, members) and LAB-2922 (teams): the URL sync withholds its children until it has read the URL into
  * the filter store. It wraps the filter rail only, so the list itself is in the server HTML.
  */
+import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
-// The sync before hydration, as on the server: it renders nothing of what it wraps.
-jest.mock('@/components/page/jobs/JobsFilterUrlSync', () => ({ JobsFilterUrlSync: () => null }));
-jest.mock('@/components/page/members/MembersFilterUrlSync', () => ({ MembersFilterUrlSync: () => null }));
-jest.mock('@/components/page/teams/TeamsFilterUrlSync', () => ({ TeamsFilterUrlSync: () => null }));
+// The sync before hydration, as on the server: it renders its fallback, and nothing of what it wraps.
+jest.mock('@/components/page/jobs/JobsFilterUrlSync', () => ({
+  JobsFilterUrlSync: ({ fallback }: { fallback?: ReactNode }) => fallback ?? null,
+}));
+jest.mock('@/components/page/members/MembersFilterUrlSync', () => ({
+  MembersFilterUrlSync: ({ fallback }: { fallback?: ReactNode }) => fallback ?? null,
+}));
+jest.mock('@/components/page/teams/TeamsFilterUrlSync', () => ({
+  TeamsFilterUrlSync: ({ fallback }: { fallback?: ReactNode }) => fallback ?? null,
+}));
 
 import JobsLayout from '@/app/jobs/(jobs-page)/layout';
 import MembersLayout from '@/app/members/(members-page)/layout';
@@ -23,4 +30,6 @@ it.each([
 
   expect(screen.getByText('The list')).toBeInTheDocument();
   expect(screen.queryByText('Filter rail')).not.toBeInTheDocument();
+  // `.filters:empty` hides the rail's column, and the list would move right when the rail comes (LAB-3835).
+  expect(screen.getByRole('complementary')).not.toBeEmptyDOMElement();
 });

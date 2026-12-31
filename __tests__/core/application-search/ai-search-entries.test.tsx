@@ -21,7 +21,9 @@ jest.mock('@/analytics/unified-search.analytics', () => ({
 jest.mock('@/services/search/hooks/useFullApplicationSearch', () => ({
   useFullApplicationSearch: (term: string) => ({ data: term ? mockResults : undefined, isLoading: false }),
 }));
-jest.mock('@/services/search/hooks/useRecordSettledSearch', () => ({ useRecordSettledSearch: jest.fn() }));
+jest.mock('@/services/search/hooks/useRecordSettledSearch', () => ({
+  useRecordSettledSearch: () => ({ hold: jest.fn(), recordNow: jest.fn() }),
+}));
 jest.mock('@/services/search/hooks/useRecentSearch', () => ({ useRecentSearch: () => ({ data: ['libp2p'] }) }));
 jest.mock('@/services/search/hooks/useRemoveRecentSearch', () => ({
   useRemoveRecentSearch: () => ({ mutate: jest.fn() }),

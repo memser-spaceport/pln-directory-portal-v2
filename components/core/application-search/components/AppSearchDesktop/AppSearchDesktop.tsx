@@ -6,7 +6,7 @@ import { useRef, useState, useEffect, useCallback } from 'react';
 import type { FoundItem } from '@/services/search/types';
 
 import { HEADER_SEARCH_DELAY_MS, SearchQueryKeys } from '@/services/search/constants';
-import { REOPEN_HEADER_SEARCH_EVENT } from '@/components/constants/aiSearchHandoff';
+import { DESKTOP_SEARCH_FROM, REOPEN_HEADER_SEARCH_EVENT } from '@/components/constants/aiSearchHandoff';
 
 import { openAiSearch } from '@/components/utils/openAiSearch';
 import { askAboutItem } from '@/components/core/application-search/utils/askAboutItem';
@@ -73,11 +73,11 @@ export const AppSearchDesktop = ({ isLoggedIn }: Props) => {
 
   useOnClickOutside([inputRef], handleInputClickOutside);
 
-  const { data, isLoading, isError } = useFullApplicationSearch(searchTerm);
+  const { data, shownTerm, isLoading, isError } = useFullApplicationSearch(searchTerm);
 
   /* Recent used to be written by that hook's fetcher; it is the caller's job
      now. See useRecordSettledSearch. */
-  const holdSettledSearch = useRecordSettledSearch(searchTerm);
+  const { hold, recordNow } = useRecordSettledSearch(searchTerm);
 
   const isOpen = isFocused; //  || !!data;
 
@@ -101,6 +101,8 @@ export const AppSearchDesktop = ({ isLoggedIn }: Props) => {
   // "Back to search" on the AI Search page brings the popover back with the term the member left with.
   useEffect(() => {
     const reopen = (e: Event) => {
+      // The phone search is mounted too, and only one of them is on screen.
+      if (window.innerWidth < DESKTOP_SEARCH_FROM) return;
       setSearchTerm((e as CustomEvent<{ term: string }>).detail.term);
       setFocused(true);
       inputRef.current?.querySelector('input')?.focus();
@@ -109,7 +111,15 @@ export const AppSearchDesktop = ({ isLoggedIn }: Props) => {
     return () => document.removeEventListener(REOPEN_HEADER_SEARCH_EVENT, reopen);
   }, []);
 
-  const askAi = (item: FoundItem) => openAi({ question: askAboutItem(item) });
+  const askAi = (item: FoundItem) => {
+    recordNow(shownTerm);
+    openAi({ question: askAboutItem(item) });
+  };
+
+  const openResult = () => {
+    recordNow(shownTerm);
+    closeDropdown();
+  };
 
   function renderContent() {
     if (!searchTerm) {
@@ -159,28 +169,22 @@ export const AppSearchDesktop = ({ isLoggedIn }: Props) => {
       <div className={s.content}>
         <SearchCategories data={data} activeCategory={activeCategory} setActiveCategory={setActiveCategory} />
         {!!data.top?.length && (activeCategory === 'top' || activeCategory === null) && (
-          <SearchResultsSection
-            groupItems
-            items={data.top}
-            query={searchTerm}
-            onSelect={closeDropdown}
-            onAskAi={askAi}
-          />
+          <SearchResultsSection groupItems items={data.top} query={searchTerm} onSelect={openResult} onAskAi={askAi} />
         )}
         {!!data.members?.length && (activeCategory === 'members' || activeCategory === null) && (
-          <SearchResultsSection items={data.members} query={searchTerm} onSelect={closeDropdown} onAskAi={askAi} />
+          <SearchResultsSection items={data.members} query={searchTerm} onSelect={openResult} onAskAi={askAi} />
         )}
         {!!data.teams?.length && (activeCategory === 'teams' || activeCategory === null) && (
-          <SearchResultsSection items={data.teams} query={searchTerm} onSelect={closeDropdown} onAskAi={askAi} />
+          <SearchResultsSection items={data.teams} query={searchTerm} onSelect={openResult} onAskAi={askAi} />
         )}
         {!!data.projects?.length && (activeCategory === 'projects' || activeCategory === null) && (
-          <SearchResultsSection items={data.projects} query={searchTerm} onSelect={closeDropdown} onAskAi={askAi} />
+          <SearchResultsSection items={data.projects} query={searchTerm} onSelect={openResult} onAskAi={askAi} />
         )}
         {!!data.forumThreads?.length && (activeCategory === 'forumThreads' || activeCategory === null) && (
-          <SearchResultsSection items={data.forumThreads} query={searchTerm} onSelect={closeDropdown} onAskAi={askAi} />
+          <SearchResultsSection items={data.forumThreads} query={searchTerm} onSelect={openResult} onAskAi={askAi} />
         )}
         {!!data.events?.length && (activeCategory === 'events' || activeCategory === null) && (
-          <SearchResultsSection items={data.events} query={searchTerm} onSelect={closeDropdown} onAskAi={askAi} />
+          <SearchResultsSection items={data.events} query={searchTerm} onSelect={openResult} onAskAi={askAi} />
         )}
         {/* LAB-3398 R16: the Members tab stays visible at 0, so it gets the same invite copy. */}
         {isLoggedIn && activeCategory === 'members' && !data.members?.length && (
@@ -195,7 +199,8 @@ export const AppSearchDesktop = ({ isLoggedIn }: Props) => {
       <SearchGlyph />
       <DebouncedInput
         onChange={handleChange}
-        onType={holdSettledSearch}
+        onType={hold}
+        onImplictFlush={recordNow}
         delay={HEADER_SEARCH_DELAY_MS}
         placeholder="Search"
         value={searchTerm}

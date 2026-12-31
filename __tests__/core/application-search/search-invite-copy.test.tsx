@@ -11,7 +11,9 @@ let search: SearchState = { data: undefined, isLoading: false, isError: false };
 jest.mock('@/services/search/hooks/useFullApplicationSearch', () => ({
   useFullApplicationSearch: () => search,
 }));
-jest.mock('@/services/search/hooks/useRecordSettledSearch', () => ({ useRecordSettledSearch: () => undefined }));
+jest.mock('@/services/search/hooks/useRecordSettledSearch', () => ({
+  useRecordSettledSearch: () => ({ hold: jest.fn(), recordNow: jest.fn() }),
+}));
 jest.mock('@/services/search/hooks/useRecentSearch', () => ({
   useRecentSearch: () => ({ data: [] }),
   saveRecentSearch: jest.fn(),

@@ -9,7 +9,7 @@ import { AiSearchEntries } from '@/components/core/application-search/components
 import { RecentAiChats } from '@/components/core/application-search/components/RecentAiChats';
 import { openAiSearch } from '@/components/utils/openAiSearch';
 import { askAboutItem } from '@/components/core/application-search/utils/askAboutItem';
-import { REOPEN_HEADER_SEARCH_EVENT } from '@/components/constants/aiSearchHandoff';
+import { DESKTOP_SEARCH_FROM, REOPEN_HEADER_SEARCH_EVENT } from '@/components/constants/aiSearchHandoff';
 import { HEADER_SEARCH_DELAY_MS } from '@/services/search/constants';
 import { useFullApplicationSearch } from '@/services/search/hooks/useFullApplicationSearch';
 import { useRecordSettledSearch } from '@/services/search/hooks/useRecordSettledSearch';
@@ -25,11 +25,11 @@ export const AppSearchMobile = ({ isLoggedIn }: Props) => {
   const open = searchParams.get('searchState') === 'open';
 
   const [searchTerm, setSearchTerm] = useState('');
-  const { data } = useFullApplicationSearch(searchTerm);
+  const { data, shownTerm } = useFullApplicationSearch(searchTerm);
 
   /* Recent used to be written by that hook's fetcher; it is the caller's job
      now. See useRecordSettledSearch. */
-  const holdSettledSearch = useRecordSettledSearch(searchTerm);
+  const { hold, recordNow } = useRecordSettledSearch(searchTerm);
   const [activeCategory, setActiveCategory] = React.useState<
     'top' | 'members' | 'teams' | 'projects' | 'forumThreads' | 'events' | null
   >('top');
@@ -57,7 +57,11 @@ export const AppSearchMobile = ({ isLoggedIn }: Props) => {
 
   // "Back to search" on the AI Search page reopens this sheet (through ?searchState=open) with the term the member left with.
   useEffect(() => {
-    const reopen = (e: Event) => setSearchTerm((e as CustomEvent<{ term: string }>).detail.term);
+    const reopen = (e: Event) => {
+      // The desktop search is mounted too, and only one of them is on screen.
+      if (window.innerWidth >= DESKTOP_SEARCH_FROM) return;
+      setSearchTerm((e as CustomEvent<{ term: string }>).detail.term);
+    };
     document.addEventListener(REOPEN_HEADER_SEARCH_EVENT, reopen);
     return () => document.removeEventListener(REOPEN_HEADER_SEARCH_EVENT, reopen);
   }, []);
@@ -88,7 +92,11 @@ export const AppSearchMobile = ({ isLoggedIn }: Props) => {
         <FullSearchResults
           searchTerm={searchTerm}
           onTryAiSearch={() => openAi({ question: searchTerm })}
-          onAskAi={(item) => openAi({ question: askAboutItem(item) })}
+          onSelect={() => recordNow(shownTerm)}
+          onAskAi={(item) => {
+            recordNow(shownTerm);
+            openAi({ question: askAboutItem(item) });
+          }}
           activeCategory={activeCategory}
           setActiveCategory={setActiveCategory}
           isLoggedIn={isLoggedIn}
@@ -130,7 +138,8 @@ export const AppSearchMobile = ({ isLoggedIn }: Props) => {
             <div className={s.inputSection}>
               <DebouncedInput
                 onChange={handleChange}
-                onType={holdSettledSearch}
+                onType={hold}
+                onImplictFlush={recordNow}
                 delay={HEADER_SEARCH_DELAY_MS}
                 placeholder="Search or ask AI Agent a question"
                 value={searchTerm}

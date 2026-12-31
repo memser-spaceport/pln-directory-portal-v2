@@ -20,7 +20,8 @@ interface Props {
   onlyNumbers?: boolean;
   type?: 'text' | 'number';
   flushIcon?: ReactNode;
-  onImplictFlush?: () => void;
+  /** Runs on Enter and on the flush button, with the text in the field. */
+  onImplictFlush?: (val: string) => void;
   hideFlushIconOnValueInput?: boolean;
   clearIcon?: ReactNode;
   classes?: {
@@ -79,7 +80,7 @@ export const DebouncedInput: FC<Props> = ({
     (e) => {
       if (e.key === 'Enter') {
         debouncedChange.flush();
-        onImplictFlush?.();
+        onImplictFlush?.(localValue);
         // onClick?.();
       } else if (e.key === 'Escape') {
         debouncedChange.cancel();
@@ -87,7 +88,7 @@ export const DebouncedInput: FC<Props> = ({
         onChange('');
       }
     },
-    [debouncedChange, onChange, onImplictFlush],
+    [debouncedChange, localValue, onChange, onImplictFlush],
   );
 
   useEffect(() => {
@@ -152,7 +153,7 @@ export const DebouncedInput: FC<Props> = ({
           aria-label="Search"
           onClick={() => {
             debouncedChange.flush();
-            onImplictFlush?.();
+            onImplictFlush?.(localValue);
           }}
         >
           <span style={{ pointerEvents: 'none' }}>{flushIcon}</span>

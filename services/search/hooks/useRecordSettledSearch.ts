@@ -19,9 +19,10 @@ import { useTrackSettledSearch } from '@/services/search/hooks/useTrackSettledSe
  *
  * `term` is the text the search runs for, `HEADER_SEARCH_DELAY_MS` after the last
  * key. That is too soon to record it: people stop that long inside a word. So
- * the term is recorded once nobody has typed for `SETTLED_SEARCH_DELAY_MS`. Call the
- * returned function on every key; without it the wait would run on while the
- * person types the rest of the word, as `term` only changes at their next stop.
+ * the term is recorded once nobody has typed for `SETTLED_SEARCH_DELAY_MS`. Call
+ * `hold` on every key; without it the wait would run on while the person types the
+ * rest of the word, as `term` only changes at their next stop. Call `recordNow` when
+ * the person shows that the search is made: Enter, or a press on a result.
  *
  * A term is recorded whether or not the request behind it succeeded. That
  * differs from what `main` did — its call sat in the fetcher's ok-branch — and
@@ -31,28 +32,36 @@ import { useTrackSettledSearch } from '@/services/search/hooks/useTrackSettledSe
 export function useRecordSettledSearch(term: string) {
   const trackSettledSearch = useTrackSettledSearch();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // A letter typed and taken back leaves `term` as it was: still the same search.
-  const recorded = useRef(false);
+  // The last text recorded, so that one search counts once. Clearing the field ends that search.
+  const recorded = useRef('');
+
+  const recordNow = useCallback(
+    (text: string) => {
+      clearTimeout(timer.current);
+      if (!text || recorded.current === text) return;
+
+      recorded.current = text;
+      const settled = text.trim();
+      if (settled.length >= MIN_ASK_LENGTH) saveRecentSearch(settled);
+      trackSettledSearch(text);
+    },
+    [trackSettledSearch],
+  );
 
   const recordAfter = useCallback(
     (delay: number) => {
       clearTimeout(timer.current);
-      if (!term || recorded.current) return;
-
-      timer.current = setTimeout(() => {
-        recorded.current = true;
-        const settled = term.trim();
-        if (settled.length >= MIN_ASK_LENGTH) saveRecentSearch(settled);
-        trackSettledSearch(term);
-      }, delay);
+      if (term) timer.current = setTimeout(() => recordNow(term), delay);
     },
-    [term, trackSettledSearch],
+    [term, recordNow],
   );
 
   useEffect(() => {
-    recorded.current = false;
+    if (!term) recorded.current = '';
     recordAfter(SETTLED_SEARCH_DELAY_MS - HEADER_SEARCH_DELAY_MS);
-  }, [recordAfter]);
+  }, [term, recordAfter]);
 
-  return useCallback(() => recordAfter(SETTLED_SEARCH_DELAY_MS), [recordAfter]);
+  const hold = useCallback(() => recordAfter(SETTLED_SEARCH_DELAY_MS), [recordAfter]);
+
+  return { hold, recordNow };
 }

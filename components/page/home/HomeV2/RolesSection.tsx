@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { ArrowMorph, arrowMorphHost } from '@/components/common/ArrowMorph';
 import { useHomeAnalytics } from '@/analytics/home.analytics';
 import type { IHomeRole } from '@/types/home.types';
@@ -58,7 +59,13 @@ export function RolesSection({
           return (
             <li key={job.uid} className={clsx(s.roleRow, s.jobRow)}>
               {job.teamLogoUrl ? (
-                <img className={clsx(nc.logo, s.jobLogo)} src={job.teamLogoUrl} alt="" loading="lazy" />
+                <SmallPhoto
+                  size={24}
+                  className={clsx(nc.logo, s.jobLogo)}
+                  src={job.teamLogoUrl}
+                  alt=""
+                  loading="lazy"
+                />
               ) : (
                 <div className={clsx(nc.logoFallback, s.jobLogo)}>{getTeamLogoFallback(job.teamName)}</div>
               )}

@@ -4,6 +4,7 @@ import { clsx } from 'clsx';
 import Image from 'next/image';
 import { MouseEvent } from 'react';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { IFormatedTeamProject } from '@/types/teams.types';
 
 import { RaisingFunds } from '@/components/ui/raising-funds';
@@ -41,7 +42,15 @@ export function TeamProjectCard(props: Props) {
       title={project?.isDeleted ? 'Project does not exist' : undefined}
     >
       <div className={s.profile}>
-        <img loading="lazy" alt="team-logo" className={s.profileLogo} src={logo} height={40} width={40} />
+        <SmallPhoto
+          size={40}
+          loading="lazy"
+          alt="team-logo"
+          className={s.profileLogo}
+          src={logo}
+          height={40}
+          width={40}
+        />
         <div className={s.nameAndTagline}>
           <div className={s.nameAndFunds}>
             <Tooltip asChild trigger={<h2 className={s.name}>{name}</h2>} content={name} />

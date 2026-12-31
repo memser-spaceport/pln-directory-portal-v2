@@ -3,6 +3,7 @@
 import clsx from 'clsx';
 import Link from 'next/link';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
 import {
   contributorEventLine,
@@ -45,7 +46,7 @@ export function ContributorCard({
     <Link href={href} className={s.card} onClick={onOpen}>
       <span className={s.top}>
         <span className={clsx(s.avatar, person && s.avatarRound)}>
-          <img src={image} alt="" loading="lazy" />
+          <SmallPhoto size={48} src={image} alt="" loading="lazy" />
         </span>
         <span className={s.who}>
           <span className={s.name}>{contributor.name}</span>

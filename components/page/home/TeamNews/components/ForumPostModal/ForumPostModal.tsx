@@ -3,6 +3,7 @@
 import clsx from 'clsx';
 import { useCallback, useMemo, useState } from 'react';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { Modal } from '@/components/common/Modal';
 import { CloseIcon } from '@/components/icons';
 import { processPostContent } from '@/components/page/forum/Post';
@@ -107,7 +108,8 @@ export function ForumPostModal(props: ForumPostModalProps) {
     >
       <div className={modalStyles.head}>
         <div className={modalStyles.headIdentity}>
-          <img
+          <SmallPhoto
+            size={32}
             className={clsx(newsCardStyles.logo, s.authorAvatar)}
             src={post.author.avatarUrl || getDefaultAvatar(post.author.name)}
             alt=""

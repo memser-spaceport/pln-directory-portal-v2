@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { ITeam } from '@/types/teams.types';
 import type { ITeamFollowersResponse, ITeamFollower } from '@/types/follow.types';
 import { useTeamFollowers } from '@/services/follow/hooks/useTeamFollowers';
@@ -17,7 +18,8 @@ const FollowerAvatar = ({ follower, className }: { follower: ITeamFollower; clas
   const defaultAvatarImage = getDefaultAvatar(follower.name);
 
   return (
-    <img
+    <SmallPhoto
+      size={28}
       key={follower.uid}
       className={className}
       src={follower.imageUrl || defaultAvatarImage}

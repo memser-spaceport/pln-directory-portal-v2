@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { formatTimeAgo } from '@/utils/formatTimeAgo';
 import { useCardVisibilityTracking } from '@/hooks/useCardVisibilityTracking';
 import { useCurrentUserStore } from '@/services/auth/store';
@@ -143,7 +144,7 @@ export function NewsCardFull({
       )}
       <div className={s.head}>
         {item.teamLogoUrl ? (
-          <img className={s.logo} src={item.teamLogoUrl} alt="" loading="lazy" />
+          <SmallPhoto size={32} className={s.logo} src={item.teamLogoUrl} alt="" loading="lazy" />
         ) : (
           <div className={s.logoFallback}>{getTeamLogoFallback(item.teamName)}</div>
         )}

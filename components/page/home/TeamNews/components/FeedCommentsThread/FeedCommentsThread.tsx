@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { formatTimeAgo } from '@/utils/formatTimeAgo';
 import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
 import { clampDepth, countComments } from '@/utils/comments';
@@ -639,7 +640,13 @@ function PendingRow({ text }: { text: string }) {
 
   return (
     <div className={clsx(s.item, s.itemPending)}>
-      <img className={s.avatar} src={currentUser?.profileImageUrl || getDefaultAvatar(name)} alt="" loading="lazy" />
+      <SmallPhoto
+        size={28}
+        className={s.avatar}
+        src={currentUser?.profileImageUrl || getDefaultAvatar(name)}
+        alt=""
+        loading="lazy"
+      />
       <div className={s.body}>
         <div className={s.head}>
           <span className={s.name}>{name}</span>
@@ -730,7 +737,13 @@ function CommentRow(props: CommentRowProps) {
 
   return (
     <div className={s.item} id={feedCommentDomId(comment.uid)}>
-      <img className={s.avatar} src={comment.author.avatarUrl || getDefaultAvatar(displayName)} alt="" loading="lazy" />
+      <SmallPhoto
+        size={28}
+        className={s.avatar}
+        src={comment.author.avatarUrl || getDefaultAvatar(displayName)}
+        alt=""
+        loading="lazy"
+      />
       <div className={s.body}>
         <div className={s.head}>
           <span className={s.name}>{displayName}</span>

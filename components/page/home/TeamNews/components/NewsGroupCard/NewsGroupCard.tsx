@@ -4,6 +4,7 @@ import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { useToggle } from 'react-use';
 import { useRouter } from 'next/navigation';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { formatTimeAgo } from '@/utils/formatTimeAgo';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { useCardVisibilityTracking } from '@/hooks/useCardVisibilityTracking';
@@ -160,7 +161,7 @@ export function NewsGroupCard({
     <div className={newsCardStyles.card}>
       <div className={newsCardStyles.head}>
         {cluster.teamLogoUrl ? (
-          <img className={newsCardStyles.logo} src={cluster.teamLogoUrl} alt="" loading="lazy" />
+          <SmallPhoto size={32} className={newsCardStyles.logo} src={cluster.teamLogoUrl} alt="" loading="lazy" />
         ) : (
           <div className={newsCardStyles.logoFallback}>{getTeamLogoFallback(cluster.teamName)}</div>
         )}

@@ -3,6 +3,7 @@
 import clsx from 'clsx';
 import Link from 'next/link';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { ITeam } from '@/types/teams.types';
 import { IUserInfo } from '@/types/shared.types';
 import { IMember, IMemberTeam } from '@/types/members.types';
@@ -87,7 +88,7 @@ export const MemberDetailHeader = (props: IMemberDetailHeader) => {
     <>
       <div className={clsx(s.header)}>
         <div className={s.headerProfile}>
-          <img loading="lazy" className={s.headerProfileImg} src={profile} alt="project image" />
+          <SmallPhoto size={80} loading="lazy" className={s.headerProfileImg} src={profile} alt="project image" />
         </div>
 
         <div className={s.headerDetails}>

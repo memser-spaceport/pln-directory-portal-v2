@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import type { TeamViewer } from '@/services/teams/team-viewers.service';
 import { PAGE_ROUTES } from '@/utils/constants';
 
@@ -21,7 +22,15 @@ export function ViewerRow({ viewer, onClick }: Props) {
     <li className={s.rowItem}>
       <Link href={`${PAGE_ROUTES.MEMBERS}/${viewer.memberUid}`} className={s.row} onClick={onClick}>
         {viewer.imageUrl ? (
-          <img className={s.avatar} src={viewer.imageUrl} alt="" width={40} height={40} />
+          <SmallPhoto
+            size={40}
+            loading="lazy"
+            className={s.avatar}
+            src={viewer.imageUrl}
+            alt=""
+            width={40}
+            height={40}
+          />
         ) : (
           <span className={s.avatar} style={{ backgroundColor: avatarTint(viewer.memberUid) }} aria-hidden>
             {initials(viewer.name)}

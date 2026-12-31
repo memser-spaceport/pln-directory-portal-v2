@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { formatTimeAgo } from '@/utils/formatTimeAgo';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { useCardVisibilityTracking } from '@/hooks/useCardVisibilityTracking';
@@ -185,7 +186,7 @@ function AlsoRow({
     <li ref={rowRef} className={s.alsoRow}>
       <div className={newsCardStyles.head}>
         {item.teamLogoUrl ? (
-          <img className={newsCardStyles.logo} src={item.teamLogoUrl} alt="" loading="lazy" />
+          <SmallPhoto size={32} className={newsCardStyles.logo} src={item.teamLogoUrl} alt="" loading="lazy" />
         ) : (
           <div className={newsCardStyles.logoFallback}>{getTeamLogoFallback(item.teamName)}</div>
         )}

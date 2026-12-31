@@ -1,3 +1,4 @@
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { IMember } from '@/types/members.types';
 import { ITeam } from '@/types/teams.types';
 
@@ -57,7 +58,8 @@ export function TeamMemberCard(props: Props) {
                   content={'Team Lead'}
                 />
               )}
-              <img
+              <SmallPhoto
+                size={40}
                 loading="lazy"
                 className={s.profileImage}
                 alt="profile"

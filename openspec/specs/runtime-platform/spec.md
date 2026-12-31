@@ -130,6 +130,37 @@ Every response SHALL carry `X-Content-Type-Options: nosniff`, `Referrer-Policy: 
 - **WHEN** a page on a plain-http site does the same
 - **THEN** the browser refuses to show it
 
+### Requirement: Small photos load a resized copy
+
+A photo or logo drawn in a small box SHALL load a copy from the Next.js image endpoint instead of the full-size file (LAB-3835). This applies to the team page (members, viewers, followers, projects, edit access requests), the photo at the top of a member page, suggested members and teams, the collection cards on the lists, Home's team and author logos, and the events pages. The copy SHALL be the one that the 72px list cards ask for on a 2x screen (256 pixels wide, quality 75), so the pages share it. A new width or quality is a new cost and needs a decision. `SmallPhoto` does this.
+
+A picture on a host that is not listed, an SVG, a generated avatar and the app's own icons SHALL keep their address. The original file SHALL stay for a picture shown large, a download, an Open Graph image and structured data.
+
+#### Scenario: A small photo on any screen
+
+- **GIVEN** a member photo drawn at 40px
+- **WHEN** a visitor opens the page on a 1x, 2x or 3x screen
+- **THEN** the browser loads the 256px copy, and the photo is as sharp as before
+
+#### Scenario: A very wide logo
+
+- **GIVEN** a logo four times as wide as it is high, drawn in a 32px box that crops it, on a 3x screen
+- **WHEN** the copy has fewer rows than the box needs
+- **THEN** the page loads the original file
+
+#### Scenario: The copy cannot be made
+
+- **GIVEN** a team logo that is an SVG file with a `.png` name, which the image endpoint refuses
+- **WHEN** a page draws it small
+- **THEN** the page loads the original file, and the logo shows as before
+- **AND** only when the original fails too does the place show its own fallback, if it has one
+
+#### Scenario: A new photo
+
+- **GIVEN** a member who saves a new photo
+- **WHEN** the page draws it
+- **THEN** the new photo shows at once, because each upload has its own address
+
 ### Requirement: Images load in step with what the visitor sees
 
 On `/`, images below the fold SHALL load lazily and every image SHALL declare its width and height. The image that is the largest element of a member profile SHALL be discoverable from the HTML, not only from a stylesheet.

@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { PropsWithChildren } from 'react';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { IMember } from '@/types/members.types';
 import { ITeam } from '@/types/teams.types';
 
@@ -38,7 +39,8 @@ export function MemberCardBase(props: PropsWithChildren<Props>) {
     <div className={clsx(s.root, className)}>
       <div className={s.left}>
         <div className={s.avatarContainer}>
-          <img
+          <SmallPhoto
+            size={40}
             loading="lazy"
             className={s.avatar}
             alt={name}

@@ -4,6 +4,7 @@ import type { SVGProps } from 'react';
 import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { formatTimeAgo } from '@/utils/formatTimeAgo';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { useCardVisibilityTracking } from '@/hooks/useCardVisibilityTracking';
@@ -129,7 +130,7 @@ export function TopStoryCard({
           head row and its story rows. */}
       <div className={newsCardStyles.head}>
         {story.teamLogoUrl ? (
-          <img className={newsCardStyles.logo} src={story.teamLogoUrl} alt="" loading="lazy" />
+          <SmallPhoto size={32} className={newsCardStyles.logo} src={story.teamLogoUrl} alt="" loading="lazy" />
         ) : (
           <div className={newsCardStyles.logoFallback}>{getTeamLogoFallback(story.teamName)}</div>
         )}

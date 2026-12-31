@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { Modal } from '@/components/common/Modal';
 import { useTeamFollowers } from '@/services/follow/hooks/useTeamFollowers';
 import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
@@ -54,7 +55,8 @@ export function TeamFollowersModal({ teamUid, isOpen, onClose }: TeamFollowersMo
             return (
               <li key={follower.uid} className={s.row}>
                 <Link href={`${PAGE_ROUTES.MEMBERS}/${follower.uid}`} className={s.rowLink} onClick={onClose}>
-                  <img
+                  <SmallPhoto
+                    size={32}
                     className={s.rowAvatar}
                     src={follower.imageUrl || defaultAvatarImage}
                     alt=""

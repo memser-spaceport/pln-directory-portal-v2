@@ -3,6 +3,7 @@
 import clsx from 'clsx';
 
 import { FOCUS_AREA_COVERS, leadFocusArea } from '@/services/events/focus-areas';
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { EventCover } from '@/components/page/events/EventCover/EventCover';
 import { useFocusPreferred } from '@/components/page/events/focus-areas/FocusPreferContext';
 
@@ -19,13 +20,19 @@ export function EventImage({
   src,
   className,
   cover,
+  size,
 }: {
   src: string | null | undefined;
   className?: string;
   cover?: { uid: string; focusAreas: string[] };
+  /** The widest CSS width of the slot, when it is small: the picture then loads a resized copy. */
+  size?: number;
 }) {
   const preferred = useFocusPreferred();
-  if (src) return <img className={className} src={src} alt="" draggable={false} loading="lazy" />;
+  if (src) {
+    const picture = { className, src, alt: '', draggable: false, loading: 'lazy' } as const;
+    return size ? <SmallPhoto {...picture} size={size} /> : <img {...picture} alt="" />;
+  }
   if (cover) {
     const lead = leadFocusArea(cover.focusAreas, preferred);
     return <EventCover seed={cover.uid} colors={lead ? FOCUS_AREA_COVERS[lead] : undefined} className={className} />;

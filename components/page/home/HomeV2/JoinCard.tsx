@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { Button } from '@/components/common/Button';
 import { prefetchPrivyLayer } from '@/components/core/login/components/PrivyLayer/prefetch';
 import { PL_NETWORK_ORGANIZATIONS_LABEL } from '@/services/explore-pl-network/constants';
@@ -66,7 +67,7 @@ export function JoinCard({
       <p className={s.joinProof}>
         <span className={s.subAvatars} aria-hidden>
           {faces.map((src) => (
-            <img key={src} className={clsx(s.subAvatar, s.joinFace)} src={src} alt="" loading="lazy" />
+            <SmallPhoto size={28} key={src} className={clsx(s.subAvatar, s.joinFace)} src={src} alt="" loading="lazy" />
           ))}
         </span>
         {PL_NETWORK_ORGANIZATIONS_LABEL} organizations in the network

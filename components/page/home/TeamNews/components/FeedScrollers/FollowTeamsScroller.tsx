@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { FollowButton } from '@/components/ui/FollowButton';
 import type { FollowAnalyticsSource } from '@/analytics/follow.analytics';
@@ -66,7 +67,7 @@ export function FollowTeamsScroller({ suggestions, followedTeamUids, onFollowTog
           <div key={team.uid} className={s.card}>
             <div className={s.cardHead}>
               {team.logo ? (
-                <img className={s.logo} src={team.logo} alt="" loading="lazy" />
+                <SmallPhoto size={28} className={s.logo} src={team.logo} alt="" loading="lazy" />
               ) : (
                 <div className={s.logoFallback}>{getTeamLogoFallback(team.name)}</div>
               )}

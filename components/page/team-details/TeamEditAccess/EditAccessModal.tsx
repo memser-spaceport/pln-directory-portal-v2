@@ -1,3 +1,4 @@
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import type { IMember } from '@/types/members.types';
 
 import { Badge } from '@/components/common/Badge';
@@ -50,7 +51,8 @@ export function EditAccessModal({ isOpen, onClose, teamName, mine, members, isSe
                 <ul className={s.reviewers}>
                   {reviewers.map(({ uid, name, role }) => (
                     <li key={uid} className={s.reviewer}>
-                      <img
+                      <SmallPhoto
+                        size={32}
                         className={s.photo}
                         src={members.find((member) => member.id === uid)?.profile || getDefaultAvatar(name!)}
                         alt=""

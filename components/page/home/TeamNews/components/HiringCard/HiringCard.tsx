@@ -3,6 +3,7 @@
 import clsx from 'clsx';
 import { useEffect, useRef } from 'react';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { formatTimeAgo } from '@/utils/formatTimeAgo';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { useRouter } from 'next/navigation';
@@ -117,7 +118,7 @@ export function HiringCard({
     <div className={clsx(newsCardStyles.card, s.card)}>
       <div className={newsCardStyles.head}>
         {team.logoUrl ? (
-          <img className={newsCardStyles.logo} src={team.logoUrl} alt="" loading="lazy" />
+          <SmallPhoto size={32} className={newsCardStyles.logo} src={team.logoUrl} alt="" loading="lazy" />
         ) : (
           <div className={newsCardStyles.logoFallback}>{getTeamLogoFallback(team.name)}</div>
         )}

@@ -3,6 +3,7 @@
 import clsx from 'clsx';
 import { useState } from 'react';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { formatTimeAgo } from '@/utils/formatTimeAgo';
 import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
 import { useTeamNewsAnalytics, type TeamNewsCardClickVia } from '@/analytics/team-news.analytics';
@@ -73,7 +74,8 @@ export function ForumPostCard(props: ForumPostCardProps) {
   return (
     <div className={clsx(newsCardStyles.card, s.feedCard)}>
       <div className={newsCardStyles.head}>
-        <img
+        <SmallPhoto
+          size={32}
           className={clsx(newsCardStyles.logo, s.authorAvatar)}
           src={post.author.avatarUrl || getDefaultAvatar(post.author.name)}
           alt=""

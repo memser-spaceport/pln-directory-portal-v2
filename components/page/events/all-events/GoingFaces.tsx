@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import type { KeyboardEvent, SyntheticEvent } from 'react';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
 import type { AllEventsItem } from '@/services/events/all-events.types';
 
@@ -49,7 +50,8 @@ export function GoingFaces({
       {item.faces.length > 0 && (
         <span className={s.facepile} aria-hidden>
           {item.faces.map((face) => (
-            <img
+            <SmallPhoto
+              size={20}
               key={face.uid}
               src={face.image || getDefaultAvatar(face.name)}
               alt=""

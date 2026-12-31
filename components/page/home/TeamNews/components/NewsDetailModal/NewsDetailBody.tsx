@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { sanitizeHtml } from '@/utils/html';
 import { SafeHtml } from '@/components/ui/SafeHtml';
 
@@ -196,7 +197,7 @@ export function NewsDetailBody<T extends NewsDetailItem>({
             </button>
           )}
           {item.teamLogoUrl ? (
-            <img className={newsCardStyles.logo} src={item.teamLogoUrl} alt="" loading="lazy" />
+            <SmallPhoto size={32} className={newsCardStyles.logo} src={item.teamLogoUrl} alt="" loading="lazy" />
           ) : (
             <div className={newsCardStyles.logoFallback}>{getTeamLogoFallback(item.teamName)}</div>
           )}

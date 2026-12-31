@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { useCurrentUserStore } from '@/services/auth/store';
 import type { FollowAnalyticsSource } from '@/analytics/follow.analytics';
 import { FollowButton } from '@/components/ui/FollowButton';
@@ -98,7 +99,7 @@ export function TeamsToFollowCard({
         return (
           <div key={team.uid} className={s.railRow}>
             {team.logo ? (
-              <img className={s.railLogo} src={team.logo} alt="" loading="lazy" />
+              <SmallPhoto size={32} className={s.railLogo} src={team.logo} alt="" loading="lazy" />
             ) : (
               <div className={s.railLogoFallback}>{getTeamLogoFallback(team.name)}</div>
             )}

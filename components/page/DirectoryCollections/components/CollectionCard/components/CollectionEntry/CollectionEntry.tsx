@@ -1,3 +1,4 @@
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import Link from 'next/link';
 import { clsx } from 'clsx';
 import Skeleton from 'react-loading-skeleton';
@@ -15,7 +16,14 @@ export function CollectionEntry(props: Props) {
 
   return (
     <Link prefetch={false} href={entry.href} className={s.root}>
-      <img src={entry.image} alt="" width={32} height={32} className={clsx(s.image, entry.isSquare && s.square)} />
+      <SmallPhoto
+        size={32}
+        src={entry.image}
+        alt=""
+        width={32}
+        height={32}
+        className={clsx(s.image, entry.isSquare && s.square)}
+      />
       <span className={s.text}>
         <span className={s.name}>{entry.name}</span>
         <span className={s.subline}>{entry.subline}</span>

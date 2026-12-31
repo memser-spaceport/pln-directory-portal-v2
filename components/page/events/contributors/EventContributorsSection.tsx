@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { motion, useReducedMotion } from 'framer-motion';
 import Link from 'next/link';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { useEventsAnalytics } from '@/analytics/events.analytics';
 import type { ContributorsTab } from '@/services/events/contributors';
 import type { ContributorsSummary } from '@/services/events/contributors.types';
@@ -91,7 +92,7 @@ export function EventContributorsSection() {
                           transition: { duration: 0.3, ease: 'easeOut', delay: index * CELL_STAGGER_S },
                         })}
                       >
-                        <img src={image.src} alt="" loading="lazy" />
+                        <SmallPhoto size={52} src={image.src} alt="" loading="lazy" />
                       </motion.span>
                     ))}
                   </motion.span>

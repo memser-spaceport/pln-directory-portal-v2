@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import Link from 'next/link';
 import { useRef, type RefObject } from 'react';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { formatTimeAgo } from '@/utils/formatTimeAgo';
 import { Badge } from '@/components/common/Badge';
 import { FollowButton } from '@/components/ui/FollowButton';
@@ -100,7 +101,7 @@ export function ThisWeekList({
               >
                 <div className={nc.head}>
                   {item.teamLogoUrl ? (
-                    <img className={nc.logo} src={item.teamLogoUrl} alt="" loading="lazy" />
+                    <SmallPhoto size={32} className={nc.logo} src={item.teamLogoUrl} alt="" loading="lazy" />
                   ) : (
                     <div className={nc.logoFallback}>{getTeamLogoFallback(item.teamName)}</div>
                   )}

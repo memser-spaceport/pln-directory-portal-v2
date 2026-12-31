@@ -147,7 +147,7 @@ function SpanCard({ event, style, ...cards }: CalendarCardProps & { event: AllEv
       data-focus-color={color}
       {...cardHandlers(event, cards)}
     >
-      <EventImage src={event.picture} className={k.spanThumb} cover={event} />
+      <EventImage src={event.picture} className={k.spanThumb} size={36} cover={event} />
       <span className={k.spanText}>
         <span className={k.cardTitle}>{event.name}</span>
         <span className={k.cardMeta}>

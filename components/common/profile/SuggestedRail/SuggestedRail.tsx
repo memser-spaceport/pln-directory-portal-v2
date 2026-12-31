@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import Link from 'next/link';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { getTeamLogoFallback } from '@/components/page/home/TeamNews/utils/getTeamLogoFallback';
 import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
 import type { SuggestedItem } from '@/services/profile-suggestions/profile-suggestions.service';
@@ -44,7 +45,8 @@ export function SuggestedRail({ kind, items, className }: Props) {
                 {getTeamLogoFallback(item.name)}
               </div>
             ) : (
-              <img
+              <SmallPhoto
+                size={32}
                 className={clsx(rail.railLogo, kind === 'member' && s.round)}
                 src={item.image || getDefaultAvatar(item.name)}
                 alt=""

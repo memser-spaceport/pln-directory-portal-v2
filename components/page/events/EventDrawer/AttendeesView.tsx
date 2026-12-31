@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { SearchInput } from '@/components/common/filters/SearchInput';
 import { ArrowBackIcon } from '@/components/icons';
 import { EventRoleTag } from '@/components/page/events/EventCards';
@@ -97,7 +98,13 @@ export function AttendeesView({
           const meta = [a.role, a.teamName].filter(Boolean).join(' · ');
           const content = (
             <>
-              <img className={e.personImg} src={a.image || getDefaultAvatar(a.name)} alt="" />
+              <SmallPhoto
+                size={36}
+                loading="lazy"
+                className={e.personImg}
+                src={a.image || getDefaultAvatar(a.name)}
+                alt=""
+              />
               <span className={e.personText}>
                 <span className={e.personName}>{isViewer ? 'You' : a.name}</span>
                 {meta && <span className={e.personMeta}>{meta}</span>}

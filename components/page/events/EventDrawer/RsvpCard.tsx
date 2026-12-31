@@ -2,6 +2,7 @@
 
 import clsx from 'clsx';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { Button } from '@/components/common/Button';
 import btn from '@/components/common/Button/Button.module.scss';
 import { ArrowUpRightIcon, CalendarBlankIcon, CaretRightIcon, SuccessCircleIcon } from '@/components/icons';
@@ -42,7 +43,14 @@ export function Facepile({ faces }: { faces: EventPersonResponse[] }) {
   return (
     <span className={r.facepile} aria-hidden>
       {faces.slice(0, 3).map((face) => (
-        <img key={face.uid} src={face.image || getDefaultAvatar(face.name)} alt="" width={24} height={24} />
+        <SmallPhoto
+          size={24}
+          key={face.uid}
+          src={face.image || getDefaultAvatar(face.name)}
+          alt=""
+          width={24}
+          height={24}
+        />
       ))}
     </span>
   );

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import type { IMember } from '@/types/members.types';
 
 import { useTeamAnalytics } from '@/analytics/teams.analytics';
@@ -175,7 +176,8 @@ function RequestRow({ request, isDeciding, onDecide }: RowProps) {
   return (
     <li id={rowId(request.uid)} className={s.request}>
       <div className={s.requestMain}>
-        <img
+        <SmallPhoto
+          size={40}
           className={s.photo}
           src={member.imageUrl || getDefaultAvatar(name)}
           alt=""

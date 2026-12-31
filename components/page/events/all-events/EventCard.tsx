@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { GlobeIcon } from '@/components/icons';
 import { getDefaultAvatar } from '@/hooks/useDefaultAvatar';
 import { EventImage } from '@/components/page/events/EventImage/EventImage';
@@ -48,7 +49,8 @@ function Hosts({ item }: { item: AllEventsItem }) {
     <>
       <span className={s.hostFaces} aria-hidden>
         {item.hosts.slice(0, 2).map((host, index) => (
-          <img
+          <SmallPhoto
+            size={16}
             key={host.name}
             className={
               host.match?.kind === 'team' || (!host.match && index === 0 && item.hostLogo) ? s.hostLogo : undefined
@@ -153,7 +155,7 @@ export function EventCard({
         )}
         <EventFoot item={item} going={going} past={past} onOpenPeople={onOpenPeople} />
       </span>
-      <EventImage src={item.picture} className={s.thumb} cover={item} />
+      <EventImage src={item.picture} className={s.thumb} size={112} cover={item} />
     </button>
   );
 }

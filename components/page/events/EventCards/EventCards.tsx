@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import grey from '@/components/common/profile/DetailsSection/components/DetailsSectionGreyContentContainer/DetailsSectionGreyContentContainer.module.scss';
 import { CheckIcon } from '@/components/icons';
 import { prefetchIntent } from '@/components/page/events/prefetchIntent';
@@ -147,7 +148,14 @@ export function UpcomingEventCard({
             {faces.length > 0 && (
               <span className={s.faces} aria-hidden>
                 {faces.slice(0, 3).map((person) => (
-                  <img key={person.uid} className={s.face} src={person.image || getDefaultAvatar(person.name)} alt="" />
+                  <SmallPhoto
+                    size={20}
+                    loading="lazy"
+                    key={person.uid}
+                    className={s.face}
+                    src={person.image || getDefaultAvatar(person.name)}
+                    alt=""
+                  />
                 ))}
               </span>
             )}

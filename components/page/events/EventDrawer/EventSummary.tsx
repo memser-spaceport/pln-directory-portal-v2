@@ -3,6 +3,7 @@
 import clsx from 'clsx';
 import { useState, type ReactNode } from 'react';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { Badge } from '@/components/common/Badge';
 import { ArrowUpRightIcon, GlobeIcon } from '@/components/icons';
 import { EventImage } from '@/components/page/events/EventImage/EventImage';
@@ -86,7 +87,8 @@ function HostNames({ hosts, onHostLink }: { hosts: EventHost[]; onHostLink?: (ki
                 rel="noreferrer"
                 onClick={() => onHostLink?.(match.kind)}
               >
-                <img
+                <SmallPhoto
+                  size={20}
                   className={clsx(e.hostMark, match.kind === 'member' && e.hostMarkMember)}
                   src={hostImage({ name: host.name, match })}
                   alt=""
@@ -154,7 +156,7 @@ export function EventSummary({
       <section className={e.hero}>
         <div className={e.titleRow}>
           {event.image ? (
-            <img className={e.logo} src={event.image} alt="" width={56} height={56} />
+            <SmallPhoto size={56} className={e.logo} src={event.image} alt="" width={56} height={56} />
           ) : (
             cover && <EventImage src={null} cover={event} className={clsx(e.logo, e.logoCover)} />
           )}

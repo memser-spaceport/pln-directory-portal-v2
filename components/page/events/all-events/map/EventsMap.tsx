@@ -282,7 +282,7 @@ export function EventsMap({
                 onPointerEnter={prefetchIntent(() => onPrepare(event.uid)).onPointerEnter}
               >
                 <span className={m.eventPhoto}>
-                  <EventImage src={event.picture} className={m.eventFill} cover={event} />
+                  <EventImage src={event.picture} className={m.eventFill} size={48} cover={event} />
                 </span>
                 <FocusDot color={focusAreaColor(event.focusAreas, preferred)} className={m.eventFocus} />
               </span>,

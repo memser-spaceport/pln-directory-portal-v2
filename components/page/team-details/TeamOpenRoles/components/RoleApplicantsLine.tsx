@@ -3,6 +3,7 @@
 import clsx from 'clsx';
 import Link from 'next/link';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import type { ApplicantCount } from '@/schema/team-applicants';
 
 import s from './RoleApplicantsLine.module.scss';
@@ -86,7 +87,7 @@ export function RoleApplicantsLine({ teamId, roleUid, count }: Props) {
           {faces.length > 0 && (
             <span className={s.faces} aria-hidden="true">
               {faces.map((url) => (
-                <img key={url} className={s.face} src={url} alt="" loading="lazy" />
+                <SmallPhoto size={26} key={url} className={s.face} src={url} alt="" loading="lazy" />
               ))}
             </span>
           )}

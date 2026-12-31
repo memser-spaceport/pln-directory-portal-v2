@@ -1,5 +1,6 @@
 'use client';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { FollowButton } from '@/components/ui/FollowButton';
 import type { FollowAnalyticsSource } from '@/analytics/follow.analytics';
 import type { ISuggestedTeam } from '@/types/team-news.types';
@@ -44,7 +45,7 @@ export function TeamsToFollowSection({
         return (
           <div key={team.uid} className={s.railRow}>
             {team.logo ? (
-              <img className={s.railLogo} src={team.logo} alt="" loading="lazy" />
+              <SmallPhoto size={32} className={s.railLogo} src={team.logo} alt="" loading="lazy" />
             ) : (
               <div className={s.railLogoFallback}>{getTeamLogoFallback(team.name)}</div>
             )}

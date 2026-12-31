@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import Link from 'next/link';
 import { useId } from 'react';
 
+import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
 import { ArrowUpRightIcon } from '@/components/icons';
 import tile from '@/components/page/events/EventCards/EventCards.module.scss';
 import { prefetchIntent } from '@/components/page/events/prefetchIntent';
@@ -184,7 +185,8 @@ export function HostsCard({
             <li key={match ? `${match.kind}:${match.uid}` : `name:${host.name}`} className={s.hostItem}>
               <button type="button" className={clsx(card.row, s.hostRow)} onClick={() => onPickHost(host.name)}>
                 {/* A team's mark: the rounded square every team list in the product uses; a member's photo is round. */}
-                <img
+                <SmallPhoto
+                  size={28}
                   className={clsx(s.teamLogo, match?.kind === 'member' && s.memberPhoto)}
                   src={match?.image || host.logo || getDefaultAvatar(host.name)}
                   alt=""

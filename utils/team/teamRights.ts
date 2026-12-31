@@ -14,10 +14,19 @@ export type TeamRight =
   | 'manageMembers'
   | 'manageAttendance'
   | 'manageJobs'
+  /** To make an ordinary or a new member a Team Admin, by hand or by approving their request. */
+  | 'giveTeamAdmin'
+  /** Every other change of a role: Team Lead, and taking a role away. */
   | 'changeRoles'
   | 'setApplicantEmail';
 
-const RIGHTS_OF_TEAM_ADMIN: readonly TeamRight[] = ['editTeam', 'manageMembers', 'manageAttendance', 'manageJobs'];
+const RIGHTS_OF_TEAM_ADMIN: readonly TeamRight[] = [
+  'editTeam',
+  'manageMembers',
+  'manageAttendance',
+  'manageJobs',
+  'giveTeamAdmin',
+];
 
 type TeamUser = Pick<IUserInfo, 'leadingTeams' | 'adminTeams'> | null | undefined;
 

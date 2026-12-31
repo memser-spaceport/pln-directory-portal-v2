@@ -9,6 +9,7 @@ const RIGHTS: TeamRight[] = [
   'manageMembers',
   'manageAttendance',
   'manageJobs',
+  'giveTeamAdmin',
   'changeRoles',
   'setApplicantEmail',
 ];
@@ -21,10 +22,10 @@ const directoryAdmin = {
 } as unknown as IUserInfo;
 
 describe('team rights', () => {
-  it('gives a lead and a directory admin every right, and a Team Admin all but roles and the applicant address', () => {
+  it('gives a lead and a directory admin every right, and a Team Admin all but changing roles and the applicant address', () => {
     expect(opened({ uid: 'u1', leadingTeams: ['t1'] })).toEqual(RIGHTS);
     expect(opened(directoryAdmin)).toEqual(RIGHTS);
-    expect(opened(teamAdmin)).toEqual(['editTeam', 'manageMembers', 'manageAttendance', 'manageJobs']);
+    expect(opened(teamAdmin)).toEqual(['editTeam', 'manageMembers', 'manageAttendance', 'manageJobs', 'giveTeamAdmin']);
   });
 
   it('gives nothing to a member, to a role on another team, to a session without adminTeams, or signed out', () => {

@@ -61,7 +61,8 @@ export function TeamMembersAdd(props: Props) {
   const selectedMembers = notOnTeam(methods.watch('newMembers'));
 
   const { currentUser } = useCurrentUserStore();
-  const canChangeRoles = hasTeamRight(currentUser, teamId, 'changeRoles');
+  const canGiveTeamAdmin = hasTeamRight(currentUser, teamId, 'giveTeamAdmin');
+  const canMakeLead = hasTeamRight(currentUser, teamId, 'changeRoles');
   const offerTeamAdmin = knowsTeamAdmin(members.map((m) => m.teams?.find((t: ITeam) => t.id === teamId)));
   const [roles, setRoles] = useState<Record<string, TeamRole>>({});
 
@@ -127,7 +128,7 @@ export function TeamMembersAdd(props: Props) {
                   return (
                     <div key={member.value} className={s.selectedCard}>
                       <MemberCardBase member={memberObj} teamId={teamId}>
-                        {canChangeRoles && (
+                        {canGiveTeamAdmin && (
                           <div className={s.roleSelect}>
                             <TeamRoleSelect
                               id={`team-role-${member.value}`}
@@ -135,6 +136,7 @@ export function TeamMembersAdd(props: Props) {
                               value={roles[member.value] ?? 'member'}
                               onChange={(role) => setRoles((prev) => ({ ...prev, [member.value]: role }))}
                               offerTeamAdmin={offerTeamAdmin}
+                              offerTeamLead={canMakeLead}
                             />
                           </div>
                         )}

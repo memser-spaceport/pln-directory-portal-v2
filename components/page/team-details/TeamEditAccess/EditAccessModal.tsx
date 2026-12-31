@@ -48,7 +48,7 @@ export function EditAccessModal({ isOpen, onClose, teamName, mine, members, isSe
               <div>
                 <h3 className={s.label}>{ACCESS_COPY.whoReviews}</h3>
                 <ul className={s.reviewers}>
-                  {reviewers.map(({ uid, name }) => (
+                  {reviewers.map(({ uid, name, role }) => (
                     <li key={uid} className={s.reviewer}>
                       <img
                         className={s.photo}
@@ -58,17 +58,17 @@ export function EditAccessModal({ isOpen, onClose, teamName, mine, members, isSe
                         height={32}
                       />
                       <span className={s.reviewerName}>{name}</span>
-                      <Badge>Team Lead</Badge>
+                      <Badge>{role === 'admin' ? 'Team Admin' : 'Team Lead'}</Badge>
                     </li>
                   ))}
                 </ul>
               </div>
             )}
             <p className={s.text} aria-live="polite">
-              {mine.reviewedBy === 'DIRECTORY_ADMINS' && `${ACCESS_COPY.noLead} `}
-              {isRequested && ACCESS_COPY.waiting(mine.reviewedBy)}
+              {mine.reviewedBy === 'DIRECTORY_ADMINS' && `${ACCESS_COPY.noReviewers} `}
+              {isRequested && ACCESS_COPY.waiting(mine)}
               {mine.reason === 'TOO_SOON' && ACCESS_COPY.tooSoon(mine.nextRequestAt)}
-              {mine.reason === null && ACCESS_COPY.needsApproval(mine.reviewedBy)}
+              {mine.reason === null && ACCESS_COPY.needsApproval(mine)}
             </p>
           </div>
 

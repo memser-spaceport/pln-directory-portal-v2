@@ -9,6 +9,8 @@ import { Fragment } from 'react';
 const ProjectListView = (props: any) => {
   //props
   const project = props?.project;
+  /* One of the first cards: its pictures are asked for before the rest of the page. */
+  const isFirstScreen = props?.isFirstScreen;
   const tags = project?.tags?.length ? getTagsLabel(project.tags) : [];
   const tagsCountToShow = 2;
 
@@ -30,8 +32,8 @@ const ProjectListView = (props: any) => {
               height={72}
               width={72}
               layout="intrinsic"
-              loading="eager"
-              priority={true}
+              loading={isFirstScreen ? 'eager' : 'lazy'}
+              priority={isFirstScreen}
               className="projectlist__profile__img"
               src={profile}
             />
@@ -95,8 +97,8 @@ const ProjectListView = (props: any) => {
                   height={20}
                   width={20}
                   layout="intrinsic"
-                  loading="eager"
-                  priority={true}
+                  loading={isFirstScreen ? 'eager' : 'lazy'}
+                  priority={isFirstScreen}
                   className="projectlist__details__maintainer__img"
                   src={maintainerLogo}
                 />

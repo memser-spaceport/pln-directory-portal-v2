@@ -1,8 +1,9 @@
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import { PortfolioPanel } from '@/components/page/explore-pl-network/PortfolioPanel/PortfolioPanel';
+import { PortfolioMap } from '@/components/page/home/HomeV2/PortfolioMap';
 import { ISLANDS, MAP_STATES } from '@/components/page/explore-pl-network/data/islands';
 import { PORTFOLIO_FALLBACK } from '@/components/page/explore-pl-network/data/portfolio';
 import { toPortfolioTile } from '@/components/page/explore-pl-network/data/directoryUrl';
@@ -60,6 +61,100 @@ describe('PortfolioPanel', () => {
       expect(screen.queryByRole('button', { name: String(y) })).not.toBeInTheDocument();
     }
     expect(screen.queryByText('2026')).not.toBeInTheDocument();
+  });
+
+  // LAB-3835: the map is far below the fold on Home, and its ~280 logos were loaded with the page.
+  describe('logos of a map below the fold', () => {
+    let seen: (tiles: Element[], isIntersecting: boolean) => void;
+    /** What the newest observer watches. */
+    let watched: Element[] = [];
+    let options: IntersectionObserverInit | undefined;
+    const real = window.IntersectionObserver;
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      watched = [];
+      window.IntersectionObserver = class {
+        constructor(callback: IntersectionObserverCallback, init?: IntersectionObserverInit) {
+          options = init;
+          watched = [];
+          seen = (tiles, isIntersecting) =>
+            act(() =>
+              callback(
+                tiles.map((target) => ({ target, isIntersecting }) as unknown as IntersectionObserverEntry),
+                this as never,
+              ),
+            );
+        }
+        observe(tile: Element) {
+          watched.push(tile);
+        }
+        disconnect() {}
+      } as never;
+    });
+    afterEach(() => {
+      window.IntersectionObserver = real;
+      jest.useRealTimers();
+    });
+
+    const logos = () => screen.getByRole('group', { name: 'PL Network portfolio map' }).querySelectorAll('image[href]');
+    const wait = (ms: number) => act(() => jest.advanceTimersByTime(ms));
+
+    it('loads the ones near the screen first, and the others after them', () => {
+      render(<PortfolioPanel teams={teams} lazyLogos />);
+      // Every tile is there from the start, so the map keeps its shape.
+      expect(watched).toHaveLength(on2026.size);
+      // The page scrolls inside <body>: a margin works only with that root.
+      expect(options).toEqual({ root: document.body, rootMargin: '1200px 0px' });
+
+      seen(watched, false);
+      wait(60_000);
+      expect(logos()).toHaveLength(0);
+
+      seen(watched.slice(0, 5), true);
+      expect(Array.from(logos()).map((logo) => logo.closest('[role="button"]'))).toEqual(watched.slice(0, 5));
+      wait(1_500);
+      expect(logos()).toHaveLength(on2026.size);
+    });
+
+    it('is what Home asks for', () => {
+      render(<PortfolioMap teams={teams} />);
+      seen(watched, false);
+      expect(logos()).toHaveLength(0);
+      seen(watched.slice(0, 5), true);
+      expect(logos()).toHaveLength(5);
+    });
+
+    it('keeps the loaded ones and watches the new tiles when a category is picked meanwhile', () => {
+      render(<PortfolioPanel teams={teams} lazyLogos />);
+      const island = ISLANDS.find((i) => !i.isCentre)!;
+      const names = (tiles: Iterable<Element>) =>
+        Array.from(tiles, (el) => el.closest('[role="button"]')!.getAttribute('aria-label')!).sort();
+      const inIsland = new Set(teams.filter((t) => t.island === island.id).map((t) => t.name));
+      const isIn = (tile: Element) => inIsland.has(tile.getAttribute('aria-label')!);
+
+      const first = watched.filter(isIn).slice(0, 2);
+      const firstNames = names(first);
+      seen(first, true);
+
+      // Only this category's tiles stay; the others are drawn anew when it is closed.
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${island.name}`) }));
+      expect(watched.every(isIn)).toBe(true);
+      expect(names(logos())).toEqual(firstNames);
+      fireEvent.click(screen.getByRole('button', { name: /Close/ }));
+      expect(watched).toHaveLength(on2026.size);
+      expect(watched.every((tile) => tile.isConnected)).toBe(true);
+      expect(names(logos())).toEqual(firstNames);
+
+      const next = watched.filter((tile) => !isIn(tile)).slice(0, 2);
+      seen(next, true);
+      expect(names(logos())).toEqual([...firstNames, ...names(next)].sort());
+    });
+
+    it('loads them at once on a page that does not ask for it', () => {
+      render(<PortfolioPanel teams={teams} />);
+      expect(logos()).toHaveLength(on2026.size);
+    });
   });
 
   it('draws every team on the 2026 map', () => {

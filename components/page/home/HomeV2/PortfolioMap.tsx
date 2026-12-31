@@ -19,7 +19,7 @@ export function PortfolioMap({ teams }: { teams: PortfolioTile[] }) {
 
   return (
     <div className={clsx(s.mapClamp, open && s.mapClampOpen)}>
-      <PortfolioPanel teams={teams} />
+      <PortfolioPanel teams={teams} lazyLogos />
       {!open && (
         <button
           type="button"

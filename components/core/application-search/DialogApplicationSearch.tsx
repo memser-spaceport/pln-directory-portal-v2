@@ -16,6 +16,7 @@ import {
   type DialogView,
 } from '@/components/core/application-search/components/AppSearchDialog';
 import { useDebouncedValue } from '@/components/core/application-search/hooks/useDebouncedValue';
+import { HEADER_SEARCH_DELAY_MS } from '@/services/search/constants';
 import { useHuskyChat } from '@/services/husky/hooks/useHuskyChat';
 import { getAiSearchThread } from '@/services/husky/getAiSearchThread';
 import { getUserCredentials } from '@/utils/auth.utils';
@@ -27,8 +28,6 @@ interface Props {
   isLoggedIn: boolean;
   authToken: string;
 }
-
-const SEARCH_DEBOUNCE_MS = 700;
 
 /** True when the key event came from somewhere the user is already typing. */
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -63,7 +62,7 @@ export const DialogApplicationSearch = ({ isLoggedIn, userInfo, authToken }: Pro
      and anything submitted all read it, so none of them can lag behind what is
      on screen. Only the query reads the debounced value. */
   const [rawTerm, setRawTerm] = useState('');
-  const term = useDebouncedValue(rawTerm, SEARCH_DEBOUNCE_MS);
+  const term = useDebouncedValue(rawTerm, HEADER_SEARCH_DELAY_MS);
   const [view, setView] = useState<DialogView>('search');
   /* Where the answer state was reached from, so Back and Escape have somewhere
      to go — see `AnswerOrigin` for why it is not nullable. */

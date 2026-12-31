@@ -8,6 +8,10 @@ import clsx from 'clsx';
 interface Props {
   value: string;
   onChange: (val: string) => void;
+  /** Runs on every key, before the pause. */
+  onType?: () => void;
+  /** Milliseconds after the last key before `onChange` runs. */
+  delay?: number;
   onBlur?: () => void;
   onFocus?: () => void;
   onClick?: () => void;
@@ -36,6 +40,8 @@ export const DebouncedInput: FC<Props> = ({
   value,
   classes,
   onChange,
+  onType,
+  delay = 700,
   clearIcon,
   onBlur,
   disabled,
@@ -56,8 +62,8 @@ export const DebouncedInput: FC<Props> = ({
     () =>
       debounce((val: string) => {
         onChange(val);
-      }, 700),
-    [onChange],
+      }, delay),
+    [onChange, delay],
   );
 
   const handleKeyPress = useCallback<KeyboardEventHandler>(
@@ -105,6 +111,7 @@ export const DebouncedInput: FC<Props> = ({
           // debouncedChange.cancel();
           setLocalValue(val);
           debouncedChange(val);
+          onType?.();
         }}
         className={classes?.input}
         onClick={onClick}

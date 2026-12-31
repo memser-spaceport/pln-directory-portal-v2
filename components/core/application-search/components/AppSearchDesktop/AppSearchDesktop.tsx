@@ -5,7 +5,7 @@ import { useRef, useState, useEffect, useCallback } from 'react';
 
 import type { FoundItem } from '@/services/search/types';
 
-import { SearchQueryKeys } from '@/services/search/constants';
+import { HEADER_SEARCH_DELAY_MS, SearchQueryKeys } from '@/services/search/constants';
 import { REOPEN_HEADER_SEARCH_EVENT } from '@/components/constants/aiSearchHandoff';
 
 import { openAiSearch } from '@/components/utils/openAiSearch';
@@ -77,7 +77,7 @@ export const AppSearchDesktop = ({ isLoggedIn }: Props) => {
 
   /* Recent used to be written by that hook's fetcher; it is the caller's job
      now. See useRecordRecentSearch. */
-  useRecordRecentSearch(searchTerm);
+  const holdRecentSearch = useRecordRecentSearch(searchTerm);
 
   const isOpen = isFocused; //  || !!data;
 
@@ -195,6 +195,8 @@ export const AppSearchDesktop = ({ isLoggedIn }: Props) => {
       <SearchGlyph />
       <DebouncedInput
         onChange={handleChange}
+        onType={holdRecentSearch}
+        delay={HEADER_SEARCH_DELAY_MS}
         placeholder="Search"
         value={searchTerm}
         onClick={handleClick}

@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
-import { MIN_ASK_LENGTH } from '@/services/search/constants';
+import { HEADER_SEARCH_DELAY_MS, MIN_ASK_LENGTH, RECENT_SEARCH_DELAY_MS } from '@/services/search/constants';
 import { saveRecentSearch } from '@/services/search/hooks/useRecentSearch';
 
 /**
@@ -16,9 +16,11 @@ import { saveRecentSearch } from '@/services/search/hooks/useRecentSearch';
  * query (`f`, `fi`, `fil`, `file`), the bug #3015 fixed. So the legacy UI now
  * asks for it explicitly instead of inheriting it from a shared fetcher.
  *
- * `term` is expected to have settled already: every caller reads it from a
- * `DebouncedInput`, which debounces internally. Collapsing any ladder that does
- * still arrive is `saveRecentSearch`'s job, not this hook's.
+ * `term` is the text the search runs for, `HEADER_SEARCH_DELAY_MS` after the last
+ * key. That is too soon to remember it: people stop that long inside a word. So
+ * the term is saved once nobody has typed for `RECENT_SEARCH_DELAY_MS`. Call the
+ * returned function on every key; without it the wait would run on while the
+ * person types the rest of the word, as `term` only changes at their next stop.
  *
  * A term is recorded whether or not the request behind it succeeded. That
  * differs from what `main` did — its call sat in the fetcher's ok-branch — and
@@ -26,11 +28,23 @@ import { saveRecentSearch } from '@/services/search/hooks/useRecentSearch';
  * backend managed to answer it is a different question.
  */
 export function useRecordRecentSearch(term: string) {
-  useEffect(() => {
-    const settled = term.trim();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-    if (settled.length >= MIN_ASK_LENGTH) {
-      saveRecentSearch(settled);
-    }
-  }, [term]);
+  const saveAfter = useCallback(
+    (delay: number) => {
+      const settled = term.trim();
+      clearTimeout(timer.current);
+
+      if (settled.length >= MIN_ASK_LENGTH) {
+        timer.current = setTimeout(() => saveRecentSearch(settled), delay);
+      }
+    },
+    [term],
+  );
+
+  useEffect(() => {
+    saveAfter(RECENT_SEARCH_DELAY_MS - HEADER_SEARCH_DELAY_MS);
+  }, [saveAfter]);
+
+  return useCallback(() => saveAfter(RECENT_SEARCH_DELAY_MS), [saveAfter]);
 }

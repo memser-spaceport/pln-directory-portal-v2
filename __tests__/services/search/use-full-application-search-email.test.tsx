@@ -30,7 +30,7 @@ function runQueryFn(searchTerm: string) {
   }
   render(<Probe />);
   const options = useQueryMock.mock.calls[useQueryMock.mock.calls.length - 1][0];
-  return options.queryFn();
+  return options.queryFn({});
 }
 
 describe('header search by email (LAB-2881)', () => {

@@ -26,7 +26,8 @@ const AnswerView = dynamic(
 import type { HuskyTurn, StreamStatus } from '@/services/husky/hooks/useHuskyChat';
 import type { LimitLevel } from '@/services/husky/hooks/useDailyChatLimit';
 import { AiSearchHistorySection } from '@/components/core/application-search/components/AiSearchHistorySection';
-import { AI_SEARCH_SUGGESTIONS, MIN_ASK_LENGTH } from '@/services/search/constants';
+import { useDebouncedValue } from '@/components/core/application-search/hooks/useDebouncedValue';
+import { AI_SEARCH_SUGGESTIONS, MIN_ASK_LENGTH, RECENT_SEARCH_DELAY_MS } from '@/services/search/constants';
 import type { SearchResult } from '@/services/search/types';
 import { InviteThemCopy } from '@/components/common/InviteThemCopy';
 
@@ -232,8 +233,9 @@ export const AppSearchDialog = ({
    * way — and with results appearing as you type and `Enter` asking the AI,
    * there is no submit gesture to read that from.
    *
-   * The debounced term is the closest thing: it is what you stopped typing on,
-   * and it is the value the search query itself runs on. The ladder that
+   * The debounced term is the closest thing: it is what you stopped typing on.
+   * It waits longer than the search query does, so a short stop in the middle of
+   * a word is searched but not remembered. The ladder that
    * produced it still arrives as several saves, so `saveRecentSearch` collapses
    * them — which is what lets this be recorded without a result ever being
    * clicked, and without one typed query filling a three-item list.
@@ -242,12 +244,13 @@ export const AppSearchDialog = ({
    * A term abandoned inside the debounce window never settles, so a discarded
    * typo is never recorded.
    */
+  const settledTerm = useDebouncedValue(rawTerm, RECENT_SEARCH_DELAY_MS);
   useEffect(() => {
-    const settled = term.trim();
+    const settled = settledTerm.trim();
     if (settled.length >= MIN_ASK_LENGTH) {
       saveRecentSearch(settled);
     }
-  }, [term]);
+  }, [settledTerm]);
 
   const askAi = useCallback(() => {
     if (trimmed.length < MIN_ASK_LENGTH) return;

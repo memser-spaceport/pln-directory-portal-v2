@@ -15,10 +15,11 @@ export function getFullSearchUrl(searchTerm: string): string {
   return `${process.env.DIRECTORY_API_URL}/v1/global-search/all?q=${encodeURIComponent(searchTerm)}`;
 }
 
-async function fetcher(searchTerm: string) {
+async function fetcher(searchTerm: string, signal?: AbortSignal) {
   const { authToken } = getCookiesFromClient();
   const response = await fetch(getFullSearchUrl(searchTerm), {
     method: 'GET',
+    signal,
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${authToken}`,
@@ -42,7 +43,8 @@ export function useFullApplicationSearch(searchTerm: string) {
 
   return useQuery({
     queryKey: [SearchQueryKeys.GET_FULL_APPLICATION_SEARCH_RESULTS, searchTerm],
-    queryFn: () => {
+    // The signal stops the download for a text that the person has already typed past.
+    queryFn: ({ signal }) => {
       analytics.onFullSearch(searchTerm);
       // queryFn also runs on retries and refetches; send the email event once per search term.
       if (isEmailQuery(searchTerm) && lastEmailQueryTracked !== searchTerm) {
@@ -50,7 +52,7 @@ export function useFullApplicationSearch(searchTerm: string) {
         analytics.onEmailQuerySubmitted();
       }
 
-      return fetcher(searchTerm);
+      return fetcher(searchTerm, signal);
     },
     enabled: Boolean(searchTerm),
   });

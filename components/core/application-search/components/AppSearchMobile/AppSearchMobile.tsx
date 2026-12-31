@@ -10,6 +10,7 @@ import { RecentAiChats } from '@/components/core/application-search/components/R
 import { openAiSearch } from '@/components/utils/openAiSearch';
 import { askAboutItem } from '@/components/core/application-search/utils/askAboutItem';
 import { REOPEN_HEADER_SEARCH_EVENT } from '@/components/constants/aiSearchHandoff';
+import { HEADER_SEARCH_DELAY_MS } from '@/services/search/constants';
 import { useFullApplicationSearch } from '@/services/search/hooks/useFullApplicationSearch';
 import { useRecordRecentSearch } from '@/services/search/hooks/useRecordRecentSearch';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -28,7 +29,7 @@ export const AppSearchMobile = ({ isLoggedIn }: Props) => {
 
   /* Recent used to be written by that hook's fetcher; it is the caller's job
      now. See useRecordRecentSearch. */
-  useRecordRecentSearch(searchTerm);
+  const holdRecentSearch = useRecordRecentSearch(searchTerm);
   const [activeCategory, setActiveCategory] = React.useState<
     'top' | 'members' | 'teams' | 'projects' | 'forumThreads' | 'events' | null
   >('top');
@@ -129,6 +130,8 @@ export const AppSearchMobile = ({ isLoggedIn }: Props) => {
             <div className={s.inputSection}>
               <DebouncedInput
                 onChange={handleChange}
+                onType={holdRecentSearch}
+                delay={HEADER_SEARCH_DELAY_MS}
                 placeholder="Search or ask AI Agent a question"
                 value={searchTerm}
               />

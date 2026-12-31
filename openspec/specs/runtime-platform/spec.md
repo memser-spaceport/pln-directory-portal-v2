@@ -148,6 +148,12 @@ A picture on a host that is not listed, an SVG, a generated avatar and the app's
 - **WHEN** the copy has fewer rows than the box needs
 - **THEN** the page loads the original file
 
+#### Scenario: A picture whose box is narrower on a phone
+
+- **GIVEN** an event picture drawn at 112px on wide screens and at 64px on phones
+- **WHEN** a visitor opens the list on a phone with a 3x screen
+- **THEN** the page checks the copy against the 64px box, and the picture is requested once
+
 #### Scenario: The copy cannot be made
 
 - **GIVEN** a team logo that is an SVG file with a `.png` name, which the image endpoint refuses

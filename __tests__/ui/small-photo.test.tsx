@@ -3,23 +3,41 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { getImageProps } from 'next/dist/shared/lib/image-external';
 
 import { SmallPhoto } from '@/components/ui/SmallPhoto/SmallPhoto';
+import { EventCard } from '@/components/page/events/all-events/EventCard';
 import { EventImage } from '@/components/page/events/EventImage/EventImage';
+import { MemberDetailHeader } from '@/components/page/member-details/MemberDetailHeader/MemberDetailHeader';
 import { ViewerRow } from '@/components/page/team-details/TeamViewers/ViewerRow';
 import { MemberCardBase } from '@/components/page/team-details/TeamMembers/components/MemberCardBase/MemberCardBase';
+import { allEventsItem } from '@/services/events/all-events.fixtures';
 import { smallPhotoCopy } from '@/utils/small-photo';
 
 const PHOTO = 'https://pl-directory-images-prod.s3.us-west-1.amazonaws.com/a b+1.webp';
 const copy = smallPhotoCopy(PHOTO)!;
 
-/** The picture that the browser has for the <img>: its state and its own size. */
-const settle = (picture: { complete: boolean; naturalWidth: number; naturalHeight: number }) => {
-  const spies = (Object.keys(picture) as (keyof typeof picture)[]).map((key) =>
-    jest.spyOn(HTMLImageElement.prototype, key, 'get').mockReturnValue(picture[key] as never),
+/** The picture that the browser has for the <img>: its state, its own size, and the width of its box on the page. */
+const settle = (picture: {
+  complete: boolean;
+  naturalWidth: number;
+  naturalHeight: number;
+  /** 0, as in a box that is not laid out, when left out. */
+  clientWidth?: number;
+}) => {
+  const { clientWidth = 0, ...own } = picture;
+  const spies = (Object.keys(own) as (keyof typeof own)[]).map((key) =>
+    jest.spyOn(HTMLImageElement.prototype, key, 'get').mockReturnValue(own[key] as never),
   );
+  spies.push(jest.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(clientWidth) as never);
   return () => spies.forEach((spy) => spy.mockRestore());
 };
 const onScreen = (density: number) =>
   Object.defineProperty(window, 'devicePixelRatio', { value: density, configurable: true });
+
+// The header's name has a tooltip that measures itself.
+global.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as never;
 
 describe('LAB-3835: small photos load a resized copy', () => {
   afterEach(() => onScreen(1));
@@ -45,6 +63,34 @@ describe('LAB-3835: small photos load a resized copy', () => {
       expect(screen.getByRole('img')).toHaveAttribute('src', original ? PHOTO : copy);
     },
   );
+
+  it.each([
+    ['the 64px box of a phone', 64, 3, copy],
+    ['the 112px box of a desktop', 112, 2, copy],
+    ['the 112px box on a 3x screen, which needs more', 112, 3, PHOTO],
+    ['a box that is not laid out, where only `size` is known', 0, 3, PHOTO],
+  ])('measures %s, not only the widest one', (_, clientWidth, density, address) => {
+    onScreen(density);
+    const restoreLoad = settle({ complete: false, naturalWidth: 256, naturalHeight: 256, clientWidth });
+    const first = render(<SmallPhoto src={PHOTO} size={112} alt="logo" />);
+    fireEvent.load(screen.getByRole('img'));
+    restoreLoad();
+    expect(screen.getByRole('img')).toHaveAttribute('src', address);
+    first.unmount();
+
+    // The same for a copy that was there before React.
+    const restore = settle({ complete: true, naturalWidth: 256, naturalHeight: 256, clientWidth });
+    render(<SmallPhoto src={PHOTO} size={112} alt="logo" />);
+    restore();
+    expect(screen.getByRole('img')).toHaveAttribute('src', address);
+  });
+
+  it('tells the caller about each load', () => {
+    const onLoad = jest.fn();
+    render(<SmallPhoto src={PHOTO} size={40} alt="logo" onLoad={onLoad} />);
+    fireEvent.load(screen.getByRole('img'));
+    expect(onLoad).toHaveBeenCalledTimes(1);
+  });
 
   it.each([
     ['another host', 'https://example.com/a.png'],
@@ -115,6 +161,54 @@ describe('LAB-3835: small photos load a resized copy', () => {
       expect(address(small.container)).toBe(copy);
       const large = render(<EventImage src={PHOTO} />);
       expect(address(large.container)).toBe(PHOTO);
+    });
+
+    /** Whether the picture still shows its copy after a copy of this height loaded in a box of this width on a 2x screen. */
+    const keepsCopy = (img: HTMLElement, clientWidth: number, naturalHeight: number) => {
+      onScreen(2);
+      const restore = settle({ complete: false, naturalWidth: 256, naturalHeight, clientWidth });
+      fireEvent.load(img);
+      restore();
+      return img.getAttribute('src') === copy;
+    };
+
+    it.each([
+      [230, true],
+      [220, false],
+    ])('the picture of an event card, 112px wide: a copy with %i rows is enough = %s', (rows, enough) => {
+      const { container } = render(
+        <EventCard
+          item={allEventsItem({ picture: PHOTO })}
+          day="2030-12-03"
+          going={false}
+          live={false}
+          highlighted={false}
+          onOpen={jest.fn()}
+          onPrepare={jest.fn()}
+        />,
+      );
+      const img = container.querySelector<HTMLElement>('img.thumb')!;
+      expect(img).toHaveAttribute('src', copy);
+      expect(keepsCopy(img, 112, rows)).toBe(enough);
+    });
+
+    it.each([
+      [170, true],
+      [150, false],
+    ])('the photo at the top of a member page, 80px wide: a copy with %i rows is enough = %s', (rows, enough) => {
+      const member = { id: 'm1', name: 'Ada', profile: PHOTO, teams: [], skills: [] };
+      render(
+        <MemberDetailHeader
+          member={member as never}
+          userInfo={{} as never}
+          isLoggedIn={false}
+          onEdit={jest.fn()}
+          offerBooking={false}
+        />,
+      );
+      const img = screen.getByAltText('project image');
+      expect(img).toHaveAttribute('src', copy);
+      expect(keepsCopy(img, 80, rows)).toBe(enough);
     });
 
     it('a member card ends on the generated avatar when the copy and the original both fail', () => {

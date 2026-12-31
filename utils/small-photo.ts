@@ -31,9 +31,16 @@ export function smallPhotoCopy(url: string): string | null {
 
 /**
  * Whether a loaded copy is too small for its box: a very wide or tall picture that was cut down to `COPY_WIDTH` and has
- * fewer rows than a square box of `size` CSS pixels needs on this screen. A copy narrower than that is the whole picture.
+ * fewer rows than a square box needs on this screen. A copy narrower than that is the whole picture. The box is measured,
+ * because it can be narrower on a phone; `size`, the widest one, stands in for a box that is not laid out.
  */
-export function isCopyTooSmall(copy: { naturalWidth: number; naturalHeight: number }, size: number): boolean {
+export function isCopyTooSmall(
+  img: { naturalWidth: number; naturalHeight: number; clientWidth: number },
+  size: number,
+): boolean {
+  if (img.naturalWidth !== COPY_WIDTH) return false;
   const density = Math.min(window.devicePixelRatio || 1, 3);
-  return copy.naturalWidth === COPY_WIDTH && Math.min(copy.naturalWidth, copy.naturalHeight) < size * density;
+  const pixels = Math.min(img.naturalWidth, img.naturalHeight);
+  // The widest box first: most copies are enough for it, and then the browser is not asked to measure.
+  return pixels < size * density && pixels < (img.clientWidth || size) * density;
 }

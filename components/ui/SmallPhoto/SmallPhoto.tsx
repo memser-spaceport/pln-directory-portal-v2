@@ -6,7 +6,7 @@ import { isCopyTooSmall, smallPhotoCopy } from '@/utils/small-photo';
 
 interface Props extends Omit<ComponentProps<'img'>, 'src' | 'srcSet' | 'sizes' | 'ref'> {
   src: string;
-  /** The widest box the photo is drawn in, in CSS pixels. The box itself comes from the styles. */
+  /** The widest box the photo is drawn in at any screen width, in CSS pixels. The box itself comes from the styles. */
   size: number;
 }
 

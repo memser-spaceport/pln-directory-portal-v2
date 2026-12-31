@@ -13,6 +13,7 @@ import { useCommonAnalytics } from '@/analytics/common.analytics';
 import { useFeedbackAnalytics } from '@/analytics/feedback.analytics';
 import { useFeedbackDrawerStore } from '@/services/feedback/store';
 import { useContactSupportStore } from '@/services/contact-support/store';
+import { preloadContactSupport } from '@/components/ContactSupport/ContactSupportOnDemand';
 import { CONTACT_SUPPORT_TOPICS, type IContactSupportTopic } from '@/components/ContactSupport/constants';
 import { useOneTimeCallout } from '@/hooks/useOneTimeCallout';
 
@@ -197,7 +198,13 @@ export const HelpMenu = ({ userInfo, isLoggedIn }: Props) => {
               on top of that is two libraries arguing over one node. */}
           <TooltipPrimitive.Trigger asChild>
             <span className={s.anchor}>
-              <Menu.Trigger className={s.trigger} aria-label="Help and feedback" onClick={handleTriggerClick}>
+              <Menu.Trigger
+                className={s.trigger}
+                aria-label="Help and feedback"
+                onClick={handleTriggerClick}
+                onPointerEnter={preloadContactSupport}
+                onFocus={preloadContactSupport}
+              >
                 <HelpIcon />
               </Menu.Trigger>
             </span>

@@ -24,6 +24,9 @@ jest.mock('@/services/labos-agent/labos-agent.service', () => ({
   ...jest.requireActual('@/services/labos-agent/labos-agent.service'),
   getLabosAgentClient: () => client,
 }));
+jest.mock('@/services/labos-agent/labos-agent.access', () => ({
+  getLabosAgentAccess: () => client.getAccess(),
+}));
 
 jest.mock('@tanstack/react-query', () => jest.requireActual('@tanstack/react-query'));
 const canRequestIntro = jest.fn(() => false);

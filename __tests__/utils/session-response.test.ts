@@ -5,13 +5,13 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { clearSessionCookies } from '@/utils/sessionCookies';
 import { isSameOriginRequest, sessionCookieAttributes, setSessionCookies } from '@/utils/sessionResponse';
-import { decodeToken } from '@/utils/auth.utils';
+import { decodeToken } from '@/utils/decodeToken';
 
 jest.mock('@/utils/auth.utils', () => ({
   // Same arithmetic as the real helper; the real module can't be loaded here (circular import via fetch-wrapper).
   calculateExpiry: (tokenExpiry: number) => tokenExpiry - Date.now() / 1000,
-  decodeToken: jest.fn(),
 }));
+jest.mock('@/utils/decodeToken', () => ({ decodeToken: jest.fn() }));
 
 const DOMAIN = '.os.pl.xyz';
 const HOUR = 3600;

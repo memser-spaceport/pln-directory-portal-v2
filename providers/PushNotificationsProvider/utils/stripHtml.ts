@@ -1,14 +1,13 @@
-import { processPostContent } from '@/components/page/forum/Post';
+const MARKDOWN_IMAGE = /!\[[^\]]*\]\([^)]+\)/g;
 
 /**
- * Strips HTML markup from a string, returning plain text
+ * Strips HTML markup from a string, returning plain text. Markdown images leave nothing behind, and a non-breaking
+ * space becomes a plain one. A `<template>` does not load images or run handlers of the markup it parses.
  */
 export function stripHtml(html: string | undefined | null): string {
   if (!html) return '';
 
-  const { processedContent } = processPostContent(html);
-
-  const div = document.createElement('div');
-  div.innerHTML = processedContent;
-  return div.textContent || div.innerText || '';
+  const template = document.createElement('template');
+  template.innerHTML = html.replace(MARKDOWN_IMAGE, '').replace(/&nbsp;|\u00a0/g, ' ');
+  return template.content.textContent || '';
 }

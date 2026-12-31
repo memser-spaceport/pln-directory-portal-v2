@@ -7,6 +7,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
  */
 jest.unmock('@tanstack/react-query');
 jest.mock('@/components/core/application-search/components/ContentLoader', () => ({
+  preloadContentLoader: jest.fn(),
   ContentLoader: () => <div data-testid="loader" />,
 }));
 jest.mock('@/components/core/application-search/components/RecentAiChats', () => ({ RecentAiChats: () => null }));
@@ -278,6 +279,26 @@ describe('results while the next text loads', () => {
     fireEvent.click(link()!);
     await wait(2000);
     expect(onFullSearch.mock.calls).toEqual([['file']]);
+  });
+
+  it('a new-tab press on a kept row does not stop the newer text from being counted', async () => {
+    renderSearch();
+    await search('summit');
+    const event = {
+      uid: 'e1',
+      name: 'Summit',
+      index: 'events',
+      image: '',
+      matches: [],
+      source: { eventUrl: 'https://x.test/e1' },
+    };
+    await calls[0].answer({ top: [event], events: [event] });
+    await search('summit 2027');
+    fireEvent.click(screen.getByRole('link', { name: /Summit/ }));
+    expect(onFullSearch.mock.calls).toEqual([['summit']]);
+
+    await wait(400);
+    expect(onFullSearch.mock.calls).toEqual([['summit'], ['summit 2027']]);
   });
 
   it('a press on a kept row does not count a text again', async () => {

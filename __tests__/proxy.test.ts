@@ -5,7 +5,8 @@ import { NextRequest } from 'next/server';
 
 import { proxy } from '@/proxy';
 import { checkIsValidToken, renewAccessToken } from '@/services/auth.service';
-import { calculateExpiry, decodeToken } from '@/utils/auth.utils';
+import { calculateExpiry } from '@/utils/auth.utils';
+import { decodeToken } from '@/utils/decodeToken';
 
 jest.mock('@/services/auth.service', () => ({
   checkIsValidToken: jest.fn(),
@@ -16,8 +17,8 @@ jest.mock('@/services/auth.service', () => ({
 
 jest.mock('@/utils/auth.utils', () => ({
   calculateExpiry: jest.fn(),
-  decodeToken: jest.fn(),
 }));
+jest.mock('@/utils/decodeToken', () => ({ decodeToken: jest.fn() }));
 
 const mockedCheck = checkIsValidToken as jest.Mock;
 const mockedRenew = renewAccessToken as jest.Mock;

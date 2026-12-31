@@ -11,7 +11,7 @@ import {
   userInfoForImpersonation,
 } from '@/services/forum/forum-proxy';
 import type { IUserInfo } from '@/types/shared.types';
-import { decodeToken } from '@/utils/auth.utils';
+import { decodeToken } from '@/utils/decodeToken';
 import { getParsedValue } from '@/utils/common.utils';
 import { isSameOriginRequest, setSessionCookies } from '@/utils/sessionResponse';
 

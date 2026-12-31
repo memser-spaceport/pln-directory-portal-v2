@@ -2,14 +2,17 @@
 
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
-import RegisterForm from '../../page/member-info/register-form';
 import StepsIndicatorDesktop from './steps-indicator-desktop';
 import StepsIndicatorMobile from './steps-indicator-mobile';
 import { EVENTS } from '@/utils/constants';
+import { onDemand } from '@/utils/onDemand';
+
+const form = onDemand(() => import('../../page/member-info/register-form').then((m) => m.default));
 
 function MemberRegisterDialog() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [showForm, setFormStatus] = useState(false);
+  const formReady = form.useReady(showForm);
   const steps = ['basic', 'skills', 'contributions', 'social', 'success'];
 
   const onDialogClose = () => {
@@ -53,7 +56,7 @@ function MemberRegisterDialog() {
                 <StepsIndicatorDesktop skip={['success']} steps={steps} />
               </aside>
               <section className="register__cn__content">
-                <RegisterForm onCloseForm={onCloseRegister} />
+                {formReady && <form.Component onCloseForm={onCloseRegister} />}
               </section>
             </div>
             <div onClick={onCloseRegister} className="register__close">

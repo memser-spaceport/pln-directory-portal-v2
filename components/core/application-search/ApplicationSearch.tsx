@@ -1,11 +1,16 @@
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 
-import { DialogApplicationSearch } from '@/components/core/application-search/DialogApplicationSearch';
 import { LegacyApplicationSearch } from '@/components/core/application-search/LegacyApplicationSearch';
 import { SHOW_AI_SEARCH_DIALOG } from '@/services/search/constants';
 import { IUserInfo } from '@/types/shared.types';
+
+// Off by default, so the default build must not make every page download it (LAB-3835).
+const DialogApplicationSearch = dynamic(() =>
+  import('@/components/core/application-search/DialogApplicationSearch').then((m) => m.DialogApplicationSearch),
+);
 
 interface Props {
   userInfo: IUserInfo;

@@ -15,6 +15,7 @@ import {
   type AnswerOrigin,
   type DialogView,
 } from '@/components/core/application-search/components/AppSearchDialog';
+import { preloadContentLoader } from '@/components/core/application-search/components/ContentLoader';
 import { useDebouncedValue } from '@/components/core/application-search/hooks/useDebouncedValue';
 import { HEADER_SEARCH_DELAY_MS } from '@/services/search/constants';
 import { useHuskyChat } from '@/services/husky/hooks/useHuskyChat';
@@ -106,6 +107,7 @@ export const DialogApplicationSearch = ({ isLoggedIn, userInfo, authToken }: Pro
   const resumeThreadRef = useRef(false);
 
   const open = useCallback(() => {
+    preloadContentLoader();
     openerRef.current = document.activeElement;
     /* The signed-out quota cookie expires at midnight, so a session that
        outlives the day must not still be showing yesterday's exhausted state. */

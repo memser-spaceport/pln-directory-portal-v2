@@ -1,5 +1,4 @@
 import Cookies from 'js-cookie';
-import { z } from 'zod';
 import { endSession } from '@/services/session.service';
 import {
   isHostOnlySessionCookie,
@@ -100,9 +99,8 @@ export const getSessionExpiry = (): Date | null => {
 };
 
 export const isLink = (text: string): boolean => {
-  const urlSchema = z.string().url();
   try {
-    urlSchema.parse(text);
+    new URL(text);
     return true;
   } catch {
     return false;

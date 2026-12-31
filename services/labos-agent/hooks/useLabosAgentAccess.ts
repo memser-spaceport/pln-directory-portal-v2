@@ -7,7 +7,7 @@ import { useCurrentUserStore } from '@/services/auth/store';
 
 import { LabosAgentQueryKeys } from '../constants';
 import { isLabosAgentGateOn, isLabosAgentMock } from '../labos-agent.config';
-import { getLabosAgentClient } from '../labos-agent.service';
+import { getLabosAgentAccess } from '../labos-agent.access';
 
 const subscribeStorage = (onChange: () => void) => {
   window.addEventListener('storage', onChange);
@@ -53,7 +53,8 @@ export function useLabosAgentAccessState({
   const signedIn = isHydrated && !!currentUser;
   const { data, failureCount, errorUpdateCount } = useQuery({
     queryKey: [LabosAgentQueryKeys.ACCESS, currentUser?.uid, gate?.mock],
-    queryFn: () => getLabosAgentClient().getAccess(),
+    // The mock client always says yes.
+    queryFn: () => (gate?.mock ? { enabled: true } : getLabosAgentAccess()),
     enabled: signedIn && !!gate?.on,
     staleTime: 5 * 60 * 1000,
     // One retry, not the default three (about 7 s): `/ai-search` shows nothing until the retries end.

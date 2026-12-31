@@ -3,15 +3,15 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 
-import { decodeToken } from '@/utils/auth.utils';
+import { decodeToken } from '@/utils/decodeToken';
 import { shareAuthTokenWithApps } from '@/utils/sessionCookies';
 import { sessionCookieAttributes, setSessionCookies } from '@/utils/sessionResponse';
 
 jest.mock('@/utils/auth.utils', () => ({
   // Same arithmetic as the real helper; the real module can't be loaded here (circular import via fetch-wrapper).
   calculateExpiry: (tokenExpiry: number) => tokenExpiry - Date.now() / 1000,
-  decodeToken: jest.fn(),
 }));
+jest.mock('@/utils/decodeToken', () => ({ decodeToken: jest.fn() }));
 
 /*
  * The authToken cookie is the member's directory API bearer token and is readable by page scripts. On COOKIE_DOMAIN

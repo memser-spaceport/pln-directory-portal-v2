@@ -29,8 +29,8 @@ jest.mock('@/components/core/ToastContainer', () => ({
   toast: { success: jest.fn(), error: jest.fn() },
 }));
 
-jest.mock('@/utils/auth.utils', () => ({
-  decodeToken: () => ({ exp: 2_000_000_000 }),
+jest.mock('@/utils/readTokenPayload', () => ({
+  readTokenPayload: () => ({ exp: 2_000_000_000 }),
 }));
 
 jest.mock('@/services/session.service', () => ({

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { AuthServiceUnavailableError, checkIsValidToken } from '@/services/auth.service';
-import { decodeToken } from '@/utils/auth.utils';
+import { decodeToken } from '@/utils/decodeToken';
 import { isSameOriginRequest, setSessionCookies } from '@/utils/sessionResponse';
 
 const SessionHandOffSchema = z.object({

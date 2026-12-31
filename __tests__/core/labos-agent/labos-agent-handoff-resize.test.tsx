@@ -18,6 +18,9 @@ jest.mock('@/services/labos-agent/labos-agent.service', () => ({
   ...jest.requireActual('@/services/labos-agent/labos-agent.service'),
   getLabosAgentClient: () => client,
 }));
+jest.mock('@/services/labos-agent/labos-agent.access', () => ({
+  getLabosAgentAccess: () => client.getAccess(),
+}));
 
 // LAB-3457: nothing is saved by the panel on open: `customFetch` (the signed-in fetch) stays unused.
 const customFetch = jest.fn();

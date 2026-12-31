@@ -2,7 +2,7 @@ import Cookies from 'js-cookie';
 import { hasSession } from '@/utils/third-party.helper';
 import { endSession, establishSession } from '@/services/session.service';
 import type { User } from '@privy-io/react-auth';
-import { decodeToken } from '@/utils/auth.utils';
+import { readTokenPayload } from '@/utils/readTokenPayload';
 import { usePostHog } from 'posthog-js/react';
 import { useCallback } from 'react';
 
@@ -54,7 +54,7 @@ export function useAuthTokens() {
    */
   const saveSessionTokens = useCallback(
     async (response: TokenResponse, linkedAccounts = '') => {
-      const refreshTokenExpiry = decodeToken(response.refreshToken);
+      const refreshTokenPayload = readTokenPayload(response.refreshToken);
 
       localStorage.removeItem('stateUid');
 
@@ -68,7 +68,7 @@ export function useAuthTokens() {
       }
 
       Cookies.set('authLinkedAccounts', JSON.stringify(linkedAccounts), {
-        expires: new Date(refreshTokenExpiry.exp * 1000),
+        expires: new Date(refreshTokenPayload!.exp * 1000),
         path: '/',
         domain: COOKIE_DOMAIN,
       });

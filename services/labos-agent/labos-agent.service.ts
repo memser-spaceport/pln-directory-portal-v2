@@ -1,7 +1,6 @@
 import { parsePartialJson } from '@ai-sdk/ui-utils';
 
 import type {
-  LabosAgentAccess,
   LabosAgentChatContext,
   LabosAgentChatErrorCode,
   LabosAgentChatRequest,
@@ -26,6 +25,7 @@ import type {
 } from '@/types/labos-agent.types';
 import { customFetch } from '@/utils/fetch-wrapper';
 
+import { getLabosAgentAccess } from './labos-agent.access';
 import { LABOS_AGENT_ENDPOINTS, LABOS_AGENT_MESSAGE_MAX } from './constants';
 import { isLabosAgentMock } from './labos-agent.config';
 import { LabosAgentError } from './labos-agent.errors';
@@ -434,19 +434,12 @@ async function searchMentions(
   }
 }
 
-/**
- * `GET /v1/labos-agent/access`: the backend's pilot gate for the signed-in member. A 4xx is a real "no". A network
- * error, a 5xx and an unreadable body are no answer, so they throw: the last answer then stays (LAB-3783).
- */
-async function getAccess(): Promise<LabosAgentAccess> {
-  const response = await customFetch(apiUrl(LABOS_AGENT_ENDPOINTS.access), { method: 'GET' }, true);
-  if (response && response.status >= 500) throw await toError(response);
-  if (!response?.ok) return { enabled: false };
-  const body = await response.json();
-  return { enabled: body?.enabled === true };
-}
-
-export const liveLabosAgentClient: LabosAgentClient = { chat, getAccess, confirmAction, searchMentions };
+export const liveLabosAgentClient: LabosAgentClient = {
+  chat,
+  getAccess: getLabosAgentAccess,
+  confirmAction,
+  searchMentions,
+};
 
 /** The client the panel uses: live C1, or the mock when it is selected (see `labos-agent.config.ts`). */
 export function getLabosAgentClient(): LabosAgentClient {

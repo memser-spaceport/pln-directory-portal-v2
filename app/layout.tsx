@@ -25,7 +25,7 @@ import { EmbedChromeGate } from '@/components/core/EmbedChromeGate';
 import { TopNavGate } from '@/components/core/TopNavGate';
 import { SignInPageGate } from '@/components/core/SignInPageGate';
 import { DemoDayStats } from '@/components/core/DemoDayStats';
-import { ContactSupport } from '@/components/ContactSupport/ContactSupport';
+import { ContactSupportOnDemand } from '@/components/ContactSupport/ContactSupportOnDemand';
 import { ContactSupportUrlSync } from '@/components/ContactSupport/ContactSupportUrlSync';
 import { PushNotificationsProvider } from '@/providers/PushNotificationsProvider';
 import {
@@ -111,10 +111,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 </EmbedChromeGate>
                 <AuthBox isLoggedIn={isLoggedIn} />
                 <EmbedChromeGate>
-                  <ContactSupport userInfo={userInfo} />
+                  <ContactSupportOnDemand userInfo={userInfo} />
                   <AppChromeGate>
                     <SignInPageGate>
-                      <GlobalFeedback isLoggedIn={isLoggedIn} />
+                      {/* Members only, so a signed-out visitor does not download it (LAB-3835). */}
+                      {isLoggedIn ? <GlobalFeedback isLoggedIn={isLoggedIn} /> : null}
                     </SignInPageGate>
                   </AppChromeGate>
                 </EmbedChromeGate>
@@ -132,7 +133,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <ToastContainer />
                 <BroadCastChannel />
                 <EmbedChromeGate>
-                  <RatingContainer userInfo={userInfo} isLoggedIn={isLoggedIn} authToken={authToken} />
+                  {isLoggedIn ? (
+                    <RatingContainer userInfo={userInfo} isLoggedIn={isLoggedIn} authToken={authToken} />
+                  ) : null}
                 </EmbedChromeGate>
                 <MemberRegisterDialog />
                 {/* TopNavGate: a full-page AI app (hide top navigation) has no site chrome, so no launch modal either. */}

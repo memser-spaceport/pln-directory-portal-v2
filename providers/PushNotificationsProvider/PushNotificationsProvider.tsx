@@ -4,6 +4,7 @@ import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query';
 
 import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { refreshFilteredNotifications } from '@/services/push-notifications/hooks/useFilteredNotifications';
 import {
   patchInfiniteNotificationsAllRead,
   restoreInfiniteNotifications,
@@ -207,6 +208,7 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
         // A mark-all in another tab reaches this tab as count:0 — its
         // /recent-updates rows live in the query cache, not in this state.
         patchInfiniteNotificationsAllRead(queryClient);
+        refreshFilteredNotifications(queryClient);
       }
     },
     [queryClient, confirmAllRead],
@@ -320,6 +322,7 @@ export function PushNotificationsProvider({ children, authToken, enabled = true 
       wsMarkAllAsRead();
       unreadLinksMapRef.current.clear();
       confirmAllRead([...previousReadById.keys()]);
+      refreshFilteredNotifications(queryClient);
     } catch (err) {
       console.error('Failed to mark all notifications as read:', err);
 

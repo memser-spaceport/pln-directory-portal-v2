@@ -37,6 +37,21 @@ The board SHALL accept `?job=<uid>` on `/jobs`. The link preview metadata SHALL 
 - **THEN** the page title is `<role title> at <team name> (<location>) | Protocol Labs Jobs`, with the location part left out when the role has none
 - **AND** the canonical URL is `/jobs/openings/R`
 
+### Requirement: The board's own title and badge after a role link
+
+The tab SHALL have the role's title only while `job` is in the address of a page opened from a role link. When the role closes, or the flow goes on from the description, `job` leaves the address and the tab SHALL have the board's title, also after Back to that history entry (LAB-3838). The applied-filters badge and the Clear Filters button SHALL count the board's filters only: not `job`, `ref`, the utm params or the sort.
+
+#### Scenario: Closed role link
+
+- **GIVEN** a visitor opened `/jobs?job=R`
+- **WHEN** they close the role's drawer
+- **THEN** the tab title is "Protocol Labs Jobs | LabOS" and the badge shows no number
+
+#### Scenario: Link with utm params
+
+- **WHEN** a visitor opens `/jobs?utm_source=x&utm_medium=y`
+- **THEN** the badge shows no number
+
 ### Requirement: Share links carry the sharer's invite code
 
 The share items on a role row (Share on LinkedIn, Share on X and Copy link, in the row menu and in a lead's ⋯ Share submenu) SHALL add the signed-in sharer's LAB-3396 invite code as `ref=<code>` after the existing UTM fields (LAB-3398). LinkedIn and X SHALL share `/jobs/openings/<uid>?utm_source=job_refer_share&utm_medium=<linkedin|x>&ref=<code>`. Copy link SHALL copy `/jobs?job=<uid>&utm_source=job_refer_share&utm_medium=copy_link&ref=<code>`. The menu SHALL read the code from `GET /v1/members/me/invite-link` only after it opens. While that first read runs, the three share items SHALL be disabled. A signed-out sharer SHALL cause no invite request, and the links SHALL stay without `ref`. After a failed read, the items SHALL be enabled and the links SHALL stay without `ref`. The menu text and the Refer flow SHALL not change. The change SHALL add no analytics events. The job pages SHALL ignore `ref` in what they show. They SHALL keep a valid `ref` as link type `job_share` for the next sign-up.

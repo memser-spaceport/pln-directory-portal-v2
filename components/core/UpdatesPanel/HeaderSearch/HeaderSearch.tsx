@@ -5,6 +5,7 @@ import { clsx } from 'clsx';
 
 import { SearchIcon } from '@/components/icons';
 import { SearchInput } from '@/components/common/filters/SearchInput';
+import { UPDATES_SEARCH_MAX_LENGTH } from '@/services/push-notifications/constants';
 import { PushNotification } from '@/types/push-notifications.types';
 
 import { getCategoryLabel } from '../NotificationItem/utils/getCategoryLabel';
@@ -46,7 +47,12 @@ export function HeaderSearch({ open, value, onOpen, onChange, onBlur, onKeyUp, f
       </button>
       {open && (
         <div className={s.searchField} ref={fieldRef} onBlur={onBlur} onKeyUp={onKeyUp}>
-          <SearchInput value={value} onChange={onChange} placeholder="Search by team or keyword…" />
+          <SearchInput
+            value={value}
+            onChange={onChange}
+            placeholder="Search by team or keyword…"
+            maxLength={UPDATES_SEARCH_MAX_LENGTH}
+          />
         </div>
       )}
     </>

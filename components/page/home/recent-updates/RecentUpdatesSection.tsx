@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import InfiniteScroll from 'react-infinite-scroll-component';
 import { stripHtml, usePushNotificationsContext } from '@/providers/PushNotificationsProvider';
-import { useInfiniteNotifications } from '@/services/push-notifications/hooks';
+import { useFilteredNotifications, useInfiniteNotifications } from '@/services/push-notifications/hooks';
 import { starterKitUpdateClick, useAiAppsAnalytics } from '@/analytics/ai-apps.analytics';
 import { useNotificationAnalytics } from '@/analytics/notification.analytics';
 import { PushNotification } from '@/types/push-notifications.types';
@@ -39,17 +39,15 @@ export function RecentUpdatesSection(props: Props) {
   const { markAsRead, markAllAsRead, unreadCount } = usePushNotificationsContext();
   const aiAppsAnalytics = useAiAppsAnalytics();
   const analytics = useNotificationAnalytics();
-  const { notifications, hasNextPage, fetchNextPage, isFetchingNextPage, isLoading } = useInfiniteNotifications({
-    enabled: isLoggedIn,
-  });
+  const loaded = useInfiniteNotifications({ enabled: isLoggedIn });
+  const { notifications, isLoading } = loaded;
 
   // aria-live announcement — this flow's only feedback (no toast/undo by design).
   const [statusMessage, setStatusMessage] = useState('');
   const titleRef = useRef<HTMLHeadingElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
 
-  // All / Unread / Read scoping (the inbox prototype's arrangement). Filters
-  // the pages loaded so far; scrolling keeps feeding the filter. Defaults to
+  // All / Unread / Read scoping (the inbox prototype's arrangement). Defaults to
   // Unread once the list has loaded — but only when there are any unreads,
   // so an empty Unread tab is never the first thing you see.
   const [view, setView] = useState<UpdatesView>('all');
@@ -70,21 +68,43 @@ export function RecentUpdatesSection(props: Props) {
   // Sanitize notifications to remove HTML markup from title and description
   // TODO: REMOVE MOCK_IRL_GATHERING_NOTIFICATION from the array below when done testing
   const sanitizedNotifications = useMemo(() => notifications.map(sanitizeNotification), [notifications]);
-  const visibleNotifications = useMemo(
-    () => applyView(sanitizedNotifications, view).filter((n) => matchesQuery(n, query)),
-    [sanitizedNotifications, view, query],
-  );
   const isSearching = query.trim().length > 0;
+
+  // Read and search ask the API, which looks through every update. All and Unread show the loaded pages: the API sends
+  // unread updates first. An older API can't filter, so there the loaded pages are filtered here, as before (LAB-3838).
+  const filtered = useFilteredNotifications({
+    enabled: isLoggedIn && loaded.hasApiFilters && (view === 'read' || isSearching),
+    view,
+    search: query,
+  });
+  const isApiList = filtered.isActive;
+  const { hasNextPage, fetchNextPage, isFetchingNextPage } = isApiList ? filtered : loaded;
+
+  const visibleNotifications = useMemo(
+    () =>
+      isApiList
+        ? applyView(filtered.notifications.map(sanitizeNotification), view)
+        : applyView(sanitizedNotifications, view).filter((n) => matchesQuery(n, query)),
+    [isApiList, filtered.notifications, sanitizedNotifications, view, query],
+  );
+  const isListPending = isApiList && !filtered.isSettled && visibleNotifications.length === 0;
 
   useEffect(() => {
     if (searchOpen) searchFieldRef.current?.querySelector('input')?.focus();
   }, [searchOpen]);
 
+  // Once per text, when its number of matches is known.
+  const reportedQueryRef = useRef('');
+  const isCountKnown = !isApiList || (filtered.isSettled && !filtered.isError);
+  const matchCount = isApiList ? filtered.total : visibleNotifications.length;
+
   useEffect(() => {
-    if (!isSearching) return;
-    analytics.onUpdatesSearchQueried(query, visibleNotifications.length);
+    if (!isSearching) reportedQueryRef.current = '';
+    if (!isSearching || !isCountKnown || reportedQueryRef.current === query) return;
+    reportedQueryRef.current = query;
+    analytics.onUpdatesSearchQueried(query, matchCount);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query]);
+  }, [query, isCountKnown]);
 
   const handleSearchOpen = useCallback(() => {
     setSearchOpen(true);
@@ -215,6 +235,15 @@ export function RecentUpdatesSection(props: Props) {
       <div className={s.card}>
         {sanitizedNotifications.length === 0 ? (
           <EmptyState />
+        ) : isListPending ? (
+          <LoadingIndicator />
+        ) : isApiList && filtered.isError && visibleNotifications.length === 0 ? (
+          <div className={s.viewEmptyState}>
+            <p className={s.viewEmptyTitle}>Updates did not load</p>
+            <button type="button" className={s.viewEmptyAction} onClick={() => filtered.refetch()}>
+              Try again
+            </button>
+          </div>
         ) : isSearching && visibleNotifications.length === 0 ? (
           <div className={s.viewEmptyState}>
             <p className={s.viewEmptyTitle}>No results for &lsquo;{query}&rsquo;</p>

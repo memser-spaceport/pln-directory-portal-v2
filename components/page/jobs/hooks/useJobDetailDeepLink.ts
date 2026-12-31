@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 import type { JobDetailTarget, useJobApplyFlow } from '@/components/page/jobs/hooks/useJobApplyFlow';
+import { syncBoardTabTitle, watchBoardTabTitle } from '@/services/jobs/boardTabTitle';
 import { fetchSubmissions, mergePrivateRoles } from '@/services/jobs/job-submissions';
 import { fetchJobByUid } from '@/services/jobs/jobs.service';
 import { useJobsAnalytics } from '@/analytics/jobs.analytics';
@@ -24,6 +25,11 @@ async function findLinkedJob(jobUid: string, isLoggedIn: boolean) {
   const live = group ? findJobInGroups([group], jobUid) : null;
   if (live || !isLoggedIn) return live;
   return findJobInGroups(mergePrivateRoles([], await fetchSubmissions({ status: 'IN_REVIEW' })), jobUid);
+}
+
+function clearJobDetailParam() {
+  writeJobDetailParam(null);
+  syncBoardTabTitle();
 }
 
 /**
@@ -64,6 +70,9 @@ export function useJobDetailDeepLink({
   const analytics = useJobsAnalytics();
   const { onViewJob: openDetail, close: closeFlow } = flow;
 
+  /* A layout effect: it stops before the next page writes its own title. */
+  useLayoutEffect(() => (enabled ? watchBoardTabTitle() : undefined), [enabled]);
+
   const onViewJob = useCallback(
     (target: JobDetailTarget) => {
       if (enabled) writeJobDetailParam(target.role.uid);
@@ -74,7 +83,7 @@ export function useJobDetailDeepLink({
 
   const close = useCallback(
     (opts?: { completed?: boolean }) => {
-      if (enabled) writeJobDetailParam(null);
+      if (enabled) clearJobDetailParam();
       closeFlow(opts);
     },
     [enabled, closeFlow],
@@ -91,7 +100,7 @@ export function useJobDetailDeepLink({
   useEffect(() => {
     if (!enabled) return;
     if (step === 'idle' || (step === 'flow' && at === 'review')) return;
-    writeJobDetailParam(null);
+    clearJobDetailParam();
   }, [enabled, step, at]);
 
   useEffect(() => {
@@ -136,10 +145,10 @@ export function useJobDetailDeepLink({
             team: found.team,
           });
         } else {
-          writeJobDetailParam(null);
+          clearJobDetailParam();
         }
       } catch {
-        writeJobDetailParam(null);
+        clearJobDetailParam();
       }
     })();
     // Claimed before the fetch, so a later groups change must not re-open.

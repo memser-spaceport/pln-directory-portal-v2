@@ -7,9 +7,10 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 jest.mock('@tanstack/react-query', () => {
   const getQueryData = jest.fn();
   const setQueryData = jest.fn();
+  const invalidateQueries = jest.fn();
   return {
-    useQueryClient: () => ({ getQueryData, setQueryData }),
-    __rq: { getQueryData, setQueryData },
+    useQueryClient: () => ({ getQueryData, setQueryData, invalidateQueries }),
+    __rq: { getQueryData, setQueryData, invalidateQueries },
   };
 });
 
@@ -108,6 +109,8 @@ describe('PushNotificationsProvider.markAllAsRead', () => {
     expect(screen.getByTestId('unread-ids')).toHaveTextContent('');
     await waitFor(() => expect(markAllMock).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(__ws.wsMarkAllAsRead).toHaveBeenCalledTimes(1));
+    // LAB-3838: the Read tab and the search results are lists of their own, and the rows just changed views.
+    expect(__rq.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['filtered-notifications'] });
   });
 
   it('skips the API entirely with zero unread', async () => {

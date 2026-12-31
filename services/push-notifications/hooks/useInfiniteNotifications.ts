@@ -19,6 +19,8 @@ interface NotificationsPage {
   total: number;
   unreadCount: number;
   offset?: number;
+  /** The API can filter by itself (`applied` in its answer). */
+  hasApiFilters?: boolean;
 }
 
 export interface InfiniteNotificationsData {
@@ -87,6 +89,7 @@ export function useInfiniteNotifications(options: UseInfiniteNotificationsOption
           total: response.total,
           unreadCount: response.unreadCount,
           offset: pageParam,
+          hasApiFilters: !!response.applied,
         };
       },
       getNextPageParam: (lastPage, allPages) => {
@@ -114,6 +117,7 @@ export function useInfiniteNotifications(options: UseInfiniteNotificationsOption
     notifications,
     total,
     unreadCount,
+    hasApiFilters: data?.pages?.[0]?.hasApiFilters ?? false,
     error,
     fetchNextPage,
     hasNextPage: hasNextPage ?? false,

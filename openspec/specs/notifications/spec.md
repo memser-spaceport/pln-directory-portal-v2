@@ -38,3 +38,21 @@ The rows SHALL show as read at once. The answer lists the ids that are read now.
 - **WHEN** a member with 45 unread notifications about Home opens Home
 - **THEN** the app marks 8 of them with single requests, under the limit of 10 a second
 - **AND** the other 37 stay unread until the next page load
+
+### Requirement: Read and search on Recent Updates cover every update
+
+On `/recent-updates`, the Read tab and the search (in any tab) SHALL ask the API (`GET /v1/push-notifications` with `readOnly`, `unreadOnly` and `search`) and SHALL show matches from all updates of the member, more of them on scroll (LAB-3838). "Nothing read yet" and "No results" SHALL show only after the API's answer; until then the list shows its loader, or the rows of the last search text. A failed request SHALL say "Updates did not load" with "Try again". The search text is at most 200 characters. The search event SHALL send the number of all matches, once per text. After "Mark all as read" these lists SHALL load again.
+
+An API whose answer has no `applied` can't filter. With it, the page SHALL filter the updates it has loaded and send no filtered request.
+
+#### Scenario: Read updates behind many unread ones
+
+- **GIVEN** a member with 12 unread and 25 read updates
+- **WHEN** they open the Read tab
+- **THEN** the read updates show, newest first
+
+#### Scenario: Search for an old update
+
+- **GIVEN** an update that is not on the loaded pages
+- **WHEN** the member searches for a word of its title
+- **THEN** the update shows

@@ -17,7 +17,7 @@ jest.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(mockAt.search),
 }));
 jest.mock('@tanstack/react-query', () => {
-  const client = { getQueryData: jest.fn(), setQueryData: jest.fn() };
+  const client = { invalidateQueries: jest.fn(), getQueryData: jest.fn(), setQueryData: jest.fn() };
   return { useQueryClient: () => client };
 });
 const mockSocket: {

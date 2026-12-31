@@ -10,9 +10,10 @@ interface SearchInputProps {
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
+  maxLength?: number;
 }
 
-export function SearchInput({ value, onChange, placeholder = 'Search', className }: SearchInputProps) {
+export function SearchInput({ value, onChange, placeholder = 'Search', className, maxLength }: SearchInputProps) {
   return (
     <DebouncedInput
       value={value}
@@ -25,6 +26,7 @@ export function SearchInput({ value, onChange, placeholder = 'Search', className
       }}
       onChange={onChange}
       placeholder={placeholder}
+      maxLength={maxLength}
       hideFlushIconOnValueInput
       clearIcon={<CloseIcon color="#64748b" />}
       flushIcon={<SearchIcon color="#64748b" className={s.searchIcon} />}

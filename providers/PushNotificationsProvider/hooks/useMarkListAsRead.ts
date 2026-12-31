@@ -65,7 +65,8 @@ export function useMarkListAsRead(options: UseMarkListAsReadOptions) {
           removeUnreadLinkUid(uid, unreadLinksMapRef.current);
         });
         showAs(true, saved);
-        showAs(false, new Set(sent.filter((uid) => !saved.has(uid))));
+        // Only what is still blocked: "mark all as read" may have saved the rest in the meantime.
+        showAs(false, new Set(sent.filter((uid) => blockedRef.current.has(uid))));
       }
       isSendingRef.current = false;
     },
@@ -75,5 +76,14 @@ export function useMarkListAsRead(options: UseMarkListAsReadOptions) {
   /** A notification that was sent again is new again. */
   const allowAgain = useCallback((uid: string) => blockedRef.current.delete(uid), []);
 
-  return { markListAsRead, allowAgain };
+  /** For "mark all as read", here or in another tab: these rows are read, also if a save that is running fails. */
+  const confirmAllRead = useCallback(
+    (uids: string[]) => {
+      blockedRef.current.clear();
+      showAs(true, new Set(uids));
+    },
+    [showAs],
+  );
+
+  return { markListAsRead, allowAgain, confirmAllRead };
 }

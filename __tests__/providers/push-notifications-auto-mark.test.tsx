@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { AutoMarkNewsNotification } from '@/components/page/home/TeamNews/AutoMarkNewsNotification';
 import { PushNotificationsProvider, usePushNotificationsContext } from '@/providers/PushNotificationsProvider';
@@ -11,21 +11,29 @@ import type { PushNotification } from '@/types/push-notifications.types';
  * PATCH requests on one visit, and 80 were refused. The real service runs here; only fetch is replaced.
  */
 
-const mockAt = { pathname: '/' };
+const mockAt = { pathname: '/', search: '' };
 jest.mock('next/navigation', () => ({
   usePathname: () => mockAt.pathname,
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(mockAt.search),
 }));
 jest.mock('@tanstack/react-query', () => {
   const client = { getQueryData: jest.fn(), setQueryData: jest.fn() };
   return { useQueryClient: () => client };
 });
-const mockSocket: { onNew?: (n: PushNotification) => void; established: boolean } = { established: true };
+const mockSocket: {
+  onNew?: (n: PushNotification) => void;
+  onCount?: (p: { unreadCount: number }) => void;
+  established: boolean;
+} = { established: true };
 jest.mock('@/hooks/usePushNotifications', () => {
   const calls = { markAsRead: jest.fn(), markAllAsRead: jest.fn() };
   return {
-    usePushNotifications: (opts: { onNewNotification: (n: PushNotification) => void }) => {
+    usePushNotifications: (opts: {
+      onNewNotification: (n: PushNotification) => void;
+      onCountUpdate: (p: { unreadCount: number }) => void;
+    }) => {
       mockSocket.onNew = opts.onNewNotification;
+      mockSocket.onCount = opts.onCountUpdate;
       return { isConnected: true, connectionEstablished: mockSocket.established, error: null, ...calls };
     },
   };
@@ -51,6 +59,7 @@ let lists: string[][];
 let singles: string[];
 let omitFromLinks: string[];
 let listGate: Promise<void> | null;
+let markAllGate: Promise<void> | null;
 let answer: (uids: string[]) => { status: number; uids?: string[] } | Promise<{ status: number; uids?: string[] }>;
 
 const reply = (status: number, body: unknown = {}) =>
@@ -70,6 +79,11 @@ async function api(url: string, init?: RequestInit): Promise<Response> {
     res.uids?.forEach((uid) => saved.add(uid));
     return reply(res.status, { uids: res.uids });
   }
+  if (path === '/mark-all-read') {
+    await markAllGate;
+    unread.forEach((n) => saved.add(n.id));
+    return reply(200, { success: true });
+  }
   const single = /^\/(.+)\/read$/.exec(path)?.[1];
   if (single && init?.method === 'PATCH') {
     singles.push(single);
@@ -85,9 +99,14 @@ async function api(url: string, init?: RequestInit): Promise<Response> {
 }
 
 function Bell() {
-  const { notifications, unreadCount } = usePushNotificationsContext();
+  const { notifications, unreadCount, markAllAsRead } = usePushNotificationsContext();
   const uids = notifications.filter((n) => !n.isRead).map((n) => n.id);
-  return <output>{`${unreadCount}: ${uids.join(' ')}`}</output>;
+  return (
+    <>
+      <output>{`${unreadCount}: ${uids.join(' ')}`}</output>
+      <button onClick={() => void markAllAsRead()}>Mark all as read</button>
+    </>
+  );
 }
 const page = () => (
   <PushNotificationsProvider authToken="tok" enabled>
@@ -116,13 +135,14 @@ async function reconnect(view: ReturnType<typeof render>) {
 const realFetch = global.fetch;
 let errors: jest.SpyInstance;
 beforeEach(() => {
-  mockAt.pathname = '/';
+  Object.assign(mockAt, { pathname: '/', search: '' });
   mockSocket.established = true;
   saved = new Set();
   lists = [];
   singles = [];
   omitFromLinks = [];
   listGate = null;
+  markAllGate = null;
   answer = (uids) => ({ status: 200, uids });
   global.fetch = jest.fn(api) as unknown as typeof fetch;
   errors = jest.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -246,6 +266,95 @@ describe('Notifications marked as read by themselves', () => {
     await settle();
     expect(lists).toEqual([['live']]);
     expect(bell()).toBe('0: ');
+  });
+
+  it('an IRL row that comes while its gathering is open is marked too', async () => {
+    rows = [];
+    Object.assign(mockAt, { pathname: '/events/irl', search: 'location=Lisbon&open-modal=true' });
+    render(page());
+    await settle();
+    const link = '/events/irl?location=Lisbon&open-modal=true';
+    act(() => mockSocket.onNew?.(row('irl', { link })));
+    act(() => mockSocket.onNew?.(row('other', { link: '/events/irl?location=Berlin&open-modal=true' })));
+    await settle();
+    expect(lists).toEqual([['irl']]);
+    expect(bell()).toBe('1: other');
+  });
+
+  // The address the browser has after a click on the link: the page path is built from the parsed query.
+  describe.each([
+    ['a space', '/events/irl?location=New York&open-modal=true'],
+    ['an encoded space', '/events/irl?location=New%20York&open-modal=true'],
+    ['no space', '/events/irl?location=Lisbon&open-modal=true'],
+    ['an accent and a space', '/events/irl?location=São Paulo&open-modal=true'],
+    ['an encoded &', '/events/irl?location=Bed%20%26%20Breakfast&open-modal=true'],
+    ['a plain &', '/events/irl?location=Bed & Breakfast&open-modal=true'],
+    ['a hash', '/events/irl?location=New York#guests'],
+    ['the whole address', 'https://os.pl.xyz/events/irl?location=New York&open-modal=true'],
+  ])('an IRL link with %s', (_name, link) => {
+    const other = row('other', { link: '/events/irl?location=Berlin&open-modal=true' });
+    beforeEach(() => Object.assign(mockAt, { pathname: '/events/irl', search: new URL(link, 'http://x').search }));
+
+    it('is marked when the page is loaded', async () => {
+      rows = [row('irl', { link }), other];
+      render(page());
+      await settle();
+      expect(lists).toEqual([['irl']]);
+      expect(bell()).toBe('1: other');
+    });
+
+    it('is marked when it arrives while the page is open', async () => {
+      rows = [other];
+      render(page());
+      await settle();
+      act(() => mockSocket.onNew?.(row('irl', { link })));
+      await settle();
+      expect(lists).toEqual([['irl']]);
+      expect(bell()).toBe('1: other');
+    });
+  });
+
+  describe('Mark all as read while a save is running that fails', () => {
+    /** One row about Home (its save is open) and one about a team, which keeps the bell above 0. */
+    async function openSave() {
+      rows = [row('a'), row('team', { link: '/teams/t1' })];
+      let fail = () => {};
+      answer = () => new Promise((r) => (fail = () => r({ status: 500 })));
+      render(page());
+      await settle();
+      expect(bell()).toBe('1: team');
+      return () => act(async () => fail());
+    }
+
+    it('mark all ends first: nothing comes back as unread', async () => {
+      const fail = await openSave();
+      fireEvent.click(screen.getByRole('button'));
+      await settle();
+      await fail();
+      await settle();
+      expect(bell()).toBe('0: ');
+    });
+
+    it('the save fails first: mark all still wins', async () => {
+      const fail = await openSave();
+      let finish = () => {};
+      markAllGate = new Promise((r) => (finish = r));
+      fireEvent.click(screen.getByRole('button'));
+      await settle();
+      await fail();
+      await settle();
+      await act(async () => finish());
+      await settle();
+      expect(bell()).toBe('0: ');
+    });
+
+    it('mark all in another tab: nothing comes back as unread', async () => {
+      const fail = await openSave();
+      act(() => mockSocket.onCount?.({ unreadCount: 0 }));
+      await fail();
+      await settle();
+      expect(bell()).toBe('0: ');
+    });
   });
 
   it('a list read before the save ended does not bring the rows back as unread', async () => {

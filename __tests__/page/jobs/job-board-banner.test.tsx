@@ -1,6 +1,8 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
+const { renderToString } = require('react-dom/server.node');
+
 type CvAnswer = { data?: unknown; isFetched: boolean; fetchStatus: string };
 const mockStoredCv = jest.fn();
 jest.mock('@/services/members/hooks/useStoredCv', () => ({ useStoredCv: (uid?: string) => mockStoredCv(uid) }));
@@ -222,5 +224,43 @@ describe('the job board banner', () => {
     const { container } = renderBanner({ viewer });
 
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+/* LAB-3835: the server reads whether they have a CV; its own render has no session, so the hook there asks nothing. */
+describe('the Candidates banner in the first HTML', () => {
+  const NOT_ASKED = { data: undefined, isFetched: false, fetchStatus: 'idle' };
+  const ASKING = { data: undefined, isFetched: false, fetchStatus: 'fetching' };
+  const banner = (serverHasCv?: boolean) => (
+    <JobBoardBanner viewer="profile-ready" {...baseProps} listedMemberUid="m1" serverHasCv={serverHasCv} />
+  );
+
+  it.each([
+    [true, 'Keep your profile up to date'],
+    [false, 'Add your CV'],
+  ])('has the same button as the browser (CV: %s)', (serverHasCv, label) => {
+    mockStoredCv.mockReturnValue(NOT_ASKED);
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(banner(serverHasCv));
+    document.body.append(container);
+    expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
+
+    mockStoredCv.mockReturnValue(ASKING);
+    const onRecoverableError = jest.fn();
+    render(banner(serverHasCv), { container, hydrate: true, onRecoverableError });
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
+  });
+
+  it("gives way to the browser's answer", () => {
+    mockStoredCv.mockReturnValue({ data: null, isFetched: true, fetchStatus: 'idle' });
+    render(banner(true));
+    expect(screen.getByRole('button', { name: 'Add your CV' })).toBeInTheDocument();
+  });
+
+  it('names no CV when neither side knows', () => {
+    mockStoredCv.mockReturnValue({ data: undefined, isFetched: true, fetchStatus: 'idle' });
+    render(banner());
+    expect(screen.getByRole('button', { name: 'Update profile' })).toBeInTheDocument();
   });
 });

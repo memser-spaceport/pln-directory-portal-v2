@@ -1,4 +1,5 @@
 import { customFetch } from '@/utils/fetch-wrapper';
+import { withAllLists } from '@/services/job-alerts/with-all-lists';
 import type {
   IJobAlert,
   IJobAlertConflict,
@@ -30,7 +31,7 @@ export type CreateJobAlertResult =
 
 export async function listJobAlerts(): Promise<IJobAlertsListResponse> {
   const response = await customFetch(baseUrl, { method: 'GET' }, true);
-  return parseJson<IJobAlertsListResponse>(response, 'Failed to load your job alert');
+  return withAllLists(await parseJson<IJobAlertsListResponse>(response, 'Failed to load your job alert'));
 }
 
 export async function createJobAlert(payload: ICreateJobAlertPayload): Promise<CreateJobAlertResult> {

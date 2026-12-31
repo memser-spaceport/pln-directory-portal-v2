@@ -38,6 +38,8 @@ interface JobBoardBannerProps {
   allSectionsFilled?: boolean;
   /** Set when the Candidates page lists this member (LAB-3747). Decides the banner before everything else here. */
   listedMemberUid?: string;
+  /** Whether they have a CV as the server read it, until the browser knows (LAB-3835). */
+  serverHasCv?: boolean;
   onSignIn: () => void;
   onSignUp: () => void;
   onUpdateProfile: (trigger?: ProfileOpenTrigger) => void;
@@ -61,7 +63,11 @@ export function JobBoardBanner(props: JobBoardBannerProps) {
 
   if (listedMemberUid && (viewer === 'profile-incomplete' || viewer === 'profile-ready')) {
     return (
-      <CandidatesBanner memberUid={listedMemberUid} onOpenProfile={() => props.onUpdateProfile('candidates-banner')} />
+      <CandidatesBanner
+        memberUid={listedMemberUid}
+        serverHasCv={props.serverHasCv}
+        onOpenProfile={() => props.onUpdateProfile('candidates-banner')}
+      />
     );
   }
 
@@ -156,8 +162,18 @@ function SignInBanner({ filterState, teamCount, onSignIn, onSignUp }: JobBoardBa
 }
 
 /** "Teams can find you on Candidates": the same text and button as the one-time modal, for as long as they are listed. */
-function CandidatesBanner({ memberUid, onOpenProfile }: { memberUid: string; onOpenProfile: () => void }) {
-  const hasCv = useHasStoredCv(memberUid);
+function CandidatesBanner({
+  memberUid,
+  serverHasCv,
+  onOpenProfile,
+}: {
+  memberUid: string;
+  serverHasCv?: boolean;
+  onOpenProfile: () => void;
+}) {
+  const browserHasCv = useHasStoredCv(memberUid);
+  // `null` too: the server render has no session, so there the hook asks nothing and the HTML would name no CV.
+  const hasCv = browserHasCv ?? serverHasCv ?? browserHasCv;
   // The button names what is missing, so it waits for the answer instead of changing under the pointer.
   if (hasCv === undefined) return null;
 

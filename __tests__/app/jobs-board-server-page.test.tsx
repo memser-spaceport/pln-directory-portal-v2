@@ -229,6 +229,39 @@ describe('a page load for a signed-in member', () => {
     expect(await renderPage({})).toMatchObject({ serverPage: { page: LIST } });
   });
 
+  it.each([
+    ['no filters', undefined, undefined],
+    ['some lists', { roleCategory: ['Engineering'], focus: null }, '/jobs?roleCategory=Engineering'],
+  ])('shows the page for an alert that came with %s', async (_, filterState, landing) => {
+    signIn('listed');
+    api.listed['job-alerts'] = { body: { items: [{ uid: 'a1', name: 'Mine', filterState }], total: 1 } };
+    const page = renderPage({});
+    if (landing) await expect(page).rejects.toThrow(`redirect ${landing}`);
+    else expect(await page).toMatchObject({ serverPage: { page: LIST } });
+    // On an address of its own the page renders with the alert, so every list must be there.
+    const props = await renderPage({ roleCategory: 'Design' });
+    expect(props.serverAlerts).toMatchObject({
+      items: [
+        {
+          filterState: {
+            roleCategory: filterState?.roleCategory ?? [],
+            seniority: [],
+            focus: [],
+            location: [],
+            workMode: [],
+          },
+        },
+      ],
+    });
+  });
+
+  // The redirect throws this answer away, and the next page asks again.
+  it('reads nothing about the member but the alert before it sends them on', async () => {
+    signIn('listed');
+    await expect(renderPage({})).rejects.toThrow('redirect');
+    expect(asked.map(({ path }) => path)).toEqual(['job-alerts']);
+  });
+
   it('takes "no CV stored" for an answer', async () => {
     signIn('listed');
     api.listed['members/u-listed/cv-imports/latest'] = { status: 404 };
@@ -240,6 +273,7 @@ describe('a page load for a signed-in member', () => {
     api.listed['job-alerts'] = { never: true };
     api.listed['members/u-listed'] = { never: true };
     const started = Date.now();
+    // Both reads share the 1.5 s, also when one waits for the other.
     expect((await renderPage({})).serverViewer).toBeUndefined();
     expect(Date.now() - started).toBeLessThan(2_500);
   });

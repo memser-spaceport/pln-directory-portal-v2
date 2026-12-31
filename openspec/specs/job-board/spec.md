@@ -1394,7 +1394,7 @@ The modal SHALL NOT show in the events embed, on the sign-in page for other apps
 
 On a page load of `/jobs`, the server SHALL read the signed-in member's job alert and what decides their banner, so that the list does not move when the browser learns them (LAB-3835). When the address has no params, or only `utm_*` and `ref`, and the member has a job alert with filters, the server SHALL send them to the board with those filters and keep these params. Any other address SHALL open as asked. The first HTML SHALL hold the alert line and the banner.
 
-Each read SHALL use the member's own token and SHALL NOT be cached, and nothing read for one member SHALL reach another. The page SHALL wait at most 1.5 s for each of the two; what it could not read, the browser SHALL find out. The browser's own answer SHALL replace the server's. The server SHALL read nothing about the member for a signed-out visitor, or for a move inside the app.
+Each read SHALL use the member's own token and SHALL NOT be cached, and nothing read for one member SHALL reach another. The page SHALL wait at most 1.5 s for the two together; what it could not read, the browser SHALL find out. The server SHALL read nothing about the member but the alert before it sends them on. The board SHALL compare the alert with the address as the address holds the filters: Remote is one filter there, also for an alert with only one of its two work modes. An alert that comes without some of its filter lists SHALL count as one with these lists empty. The browser's own answer SHALL replace the server's. The server SHALL read nothing about the member for a signed-out visitor, or for a move inside the app.
 
 #### Scenario: A member with a job alert
 

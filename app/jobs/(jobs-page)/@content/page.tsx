@@ -16,7 +16,13 @@ import type { ServerJobsPage } from '@/services/jobs/hooks/useJobsQueries';
 import { pickJobsParams } from '@/services/jobs/jobsParams';
 import { omitRoleDescriptions } from '@/services/jobs/omitRoleDescriptions';
 import { SAVED_PARAM } from '@/services/jobs/savedParam';
-import { alertLandingPath, readServerBoardViewer, readServerJobAlerts } from '@/services/jobs/server-board-viewer';
+import {
+  alertLandingPath,
+  mayLandOnAlert,
+  memberReadsDeadline,
+  readServerBoardViewer,
+  readServerJobAlerts,
+} from '@/services/jobs/server-board-viewer';
 import { jobsBrowserSearchParamsToApiQuery } from '@/utils/jobs-api-query';
 
 import JobsContent from './JobsContent';
@@ -39,12 +45,20 @@ export default async function Page({ searchParams }: PageProps) {
     return <JobsContent userInfo={userInfo} isLoggedIn={!!isLoggedIn} serverPage={await list} />;
   }
 
-  const viewer = readServerBoardViewer(userInfo, authToken);
-  const serverAlerts = await readServerJobAlerts(authToken);
-  const landing = alertLandingPath(raw, serverAlerts?.items?.[0]);
-  if (landing) redirect(landing);
+  const deadline = memberReadsDeadline();
+  const alerts = readServerJobAlerts(authToken, deadline);
+  if (mayLandOnAlert(raw)) {
+    /* Before the member is read: the redirect throws this answer away and the next page reads them again. The list has
+       started all the same, or the page of every member without an alert would come later. */
+    const landing = alertLandingPath(raw, (await alerts)?.items[0]);
+    if (landing) redirect(landing);
+  }
 
-  const [serverPage, serverViewer] = await Promise.all([list, viewer]);
+  const [serverPage, serverAlerts, serverViewer] = await Promise.all([
+    list,
+    alerts,
+    readServerBoardViewer(userInfo, authToken, deadline),
+  ]);
   return (
     <JobsContent
       userInfo={userInfo}

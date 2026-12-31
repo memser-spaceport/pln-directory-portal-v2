@@ -39,6 +39,8 @@ jest.mock('@/services/jobs/hooks/useJobsParamsUpdater', () => ({ useJobsParamsUp
 jest.mock('@/components/page/jobs/hooks/useMemberTeamUids', () => ({ useMemberTeamUids: () => new Set<string>() }));
 const mockListAlerts = jest.fn();
 jest.mock('@/services/job-alerts/job-alerts.service', () => ({ listJobAlerts: () => mockListAlerts() }));
+const mockFetch = jest.fn();
+jest.mock('@/utils/fetch-wrapper', () => ({ customFetch: () => mockFetch() }));
 jest.mock('@/components/common/filters/SortDropdown/SortDropdown', () => ({ SortDropdown: () => null }));
 jest.mock('@/components/page/jobs/SubmitRoleModal/SubmitRoleModal', () => ({ SubmitRoleModal: () => null }));
 jest.mock('@/components/page/jobs/OpenRoleInterestModal/OpenRoleInterestModal', () => ({
@@ -140,6 +142,21 @@ describe('the board on a page load (LAB-3835)', () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
+  // The board's Remote is both work modes; an alert set elsewhere can have one of them (`/jobs?workplaceType=remote`).
+  it.each([[['remote']], [['distributed']], [['distributed', 'remote']]])(
+    'knows its own filters for an alert with the work mode %j',
+    (workMode) => {
+      const filterState = { roleCategory: [], seniority: [], focus: [], location: [], workMode };
+      const { show } = setup('workplaceType=remote', {
+        serverAlerts: { items: [{ ...ALERTS.items[0], filterState }], total: 1 },
+      });
+      expect(indicator()).toBeInTheDocument();
+      mockParams = new URLSearchParams();
+      show();
+      expect(mockReplace).not.toHaveBeenCalled();
+    },
+  );
+
   it('applies the alert, as before, when the member clears other filters than its own', () => {
     const { show } = setup('roleCategory=Design', { serverAlerts: ALERTS });
     mockParams = new URLSearchParams();
@@ -167,5 +184,13 @@ describe('the board on a page load (LAB-3835)', () => {
   it('shows no banner while neither side knows the member', () => {
     setup('');
     expect(screen.queryByRole('button', { name: /profile/i })).not.toBeInTheDocument();
+  });
+
+  it("gives the browser's own answer every filter list too", async () => {
+    const { listJobAlerts } = jest.requireActual('@/services/job-alerts/job-alerts.service');
+    mockFetch.mockResolvedValue({ ok: true, json: async () => ({ items: [{ uid: 'a1' }], total: 1 }) });
+    mockListAlerts.mockReturnValue(listJobAlerts());
+    setup('roleCategory=Engineering');
+    expect(await screen.findByText(/These filters differ from your job alert/)).toBeInTheDocument();
   });
 });

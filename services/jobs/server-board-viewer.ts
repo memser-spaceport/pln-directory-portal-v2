@@ -1,4 +1,5 @@
 import { getMemberInfo } from '@/services/members.service';
+import { withAllLists } from '@/services/job-alerts/with-all-lists';
 import type { IJobAlert, IJobAlertsListResponse } from '@/types/job-alerts.types';
 import type { IUserInfo } from '@/types/shared.types';
 import { getHeader } from '@/utils/common.utils';
@@ -14,8 +15,10 @@ import { SHOW_JOB_BOARD_APPLY } from './constants';
  * browser finds out by itself, as before.
  */
 
-/** The page waits this long for these reads. They run beside the list, which is the slower one. */
+/** The page waits this long for these reads together. They run beside the list, which is the slower one. */
 const TIMEOUT_MS = 1_500;
+
+export const memberReadsDeadline = () => AbortSignal.timeout(TIMEOUT_MS);
 
 const read = (path: string, authToken: string, signal: AbortSignal) =>
   fetch(`${process.env.DIRECTORY_API_URL}/v1/${path}`, {
@@ -25,16 +28,19 @@ const read = (path: string, authToken: string, signal: AbortSignal) =>
     signal,
   });
 
-const orUndefined = async <T>(work: (signal: AbortSignal) => Promise<T | undefined>): Promise<T | undefined> => {
-  const signal = AbortSignal.timeout(TIMEOUT_MS);
+const orUndefined = async <T>(
+  signal: AbortSignal,
+  work: (signal: AbortSignal) => Promise<T | undefined>,
+): Promise<T | undefined> => {
+  if (signal.aborted) return undefined;
   const late = new Promise<undefined>((resolve) => signal.addEventListener('abort', () => resolve(undefined)));
   return Promise.race([work(signal).catch(() => undefined), late]);
 };
 
-export const readServerJobAlerts = (authToken: string) =>
-  orUndefined<IJobAlertsListResponse>(async (signal) => {
+export const readServerJobAlerts = (authToken: string, deadline: AbortSignal) =>
+  orUndefined<IJobAlertsListResponse>(deadline, async (signal) => {
     const response = await read('job-alerts', authToken, signal);
-    return response.ok ? response.json() : undefined;
+    return response.ok ? withAllLists(await response.json()) : undefined;
   });
 
 export interface ServerBoardViewer extends BoardViewerDetails {
@@ -42,8 +48,8 @@ export interface ServerBoardViewer extends BoardViewerDetails {
   hasCv: boolean;
 }
 
-export const readServerBoardViewer = (userInfo: IUserInfo | undefined, authToken: string) =>
-  orUndefined<ServerBoardViewer>(async (signal) => {
+export const readServerBoardViewer = (userInfo: IUserInfo | undefined, authToken: string, deadline: AbortSignal) =>
+  orUndefined<ServerBoardViewer>(deadline, async (signal) => {
     const uid = userInfo?.uid;
     if (!SHOW_JOB_BOARD_APPLY || !uid) return undefined;
     const record = await getMemberInfo(uid, authToken);
@@ -75,12 +81,15 @@ export const readServerBoardViewer = (userInfo: IUserInfo | undefined, authToken
 /** Params that say where a visitor came from. With any other param the browser decides, as before. */
 const isSourceParam = (name: string) => name.startsWith('utm_') || name === 'ref';
 
+/** Whether a page load of this address may go on to the member's job alert. */
+export const mayLandOnAlert = (params: URLSearchParams) => [...params.keys()].every(isSourceParam);
+
 /**
  * Where a page load of `/jobs` goes for a member with a saved job alert: the board with the alert's filters, which the
- * browser would otherwise open only after it had shown the whole board.
+ * browser would otherwise open only after it had shown the whole board. For an address that `mayLandOnAlert`.
  */
 export function alertLandingPath(params: URLSearchParams, alert: IJobAlert | undefined): string | null {
-  if (!alert || ![...params.keys()].every(isSourceParam)) return null;
+  if (!alert) return null;
   const target = filterStateToURLSearchParams(alert.filterState);
   if (target.size === 0) return null;
   for (const [name, value] of params) target.append(name, value);

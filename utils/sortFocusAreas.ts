@@ -1,5 +1,3 @@
-import { IFocusArea } from '@/types/shared.types';
-
 const FOCUS_AREA_ORDER = [
   'Digital Human Rights',
   'Economies & Governance',
@@ -8,7 +6,7 @@ const FOCUS_AREA_ORDER = [
   'Build Innovation Network',
 ];
 
-export function sortFocusAreas(focusAreas: IFocusArea[]): IFocusArea[] {
+export function sortFocusAreas<T extends { title: string }>(focusAreas: T[]): T[] {
   return [...focusAreas].sort((a, b) => {
     const indexA = FOCUS_AREA_ORDER.indexOf(a.title);
     const indexB = FOCUS_AREA_ORDER.indexOf(b.title);

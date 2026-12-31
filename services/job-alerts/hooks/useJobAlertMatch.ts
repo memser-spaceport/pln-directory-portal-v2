@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { IJobAlert, IJobAlertFilterState } from '@/types/job-alerts.types';
+import type { IJobAlert, IJobAlertFilterState, IJobAlertsListResponse } from '@/types/job-alerts.types';
 import { filterStateToHashKey } from '@/utils/job-alerts.utils';
 import { useJobAlerts } from './useJobAlerts';
 
@@ -8,8 +8,12 @@ interface JobAlertMatch {
   filtersMatchAlert: boolean;
 }
 
-export function useJobAlertMatch(filterState: IJobAlertFilterState, isLoggedIn: boolean): JobAlertMatch {
-  const { data } = useJobAlerts(isLoggedIn);
+export function useJobAlertMatch(
+  filterState: IJobAlertFilterState,
+  isLoggedIn: boolean,
+  serverAlerts?: IJobAlertsListResponse,
+): JobAlertMatch {
+  const { data } = useJobAlerts(isLoggedIn, serverAlerts);
   const userAlert = data?.items?.[0] ?? null;
   return useMemo(() => {
     if (!userAlert) return { userAlert: null, filtersMatchAlert: false };

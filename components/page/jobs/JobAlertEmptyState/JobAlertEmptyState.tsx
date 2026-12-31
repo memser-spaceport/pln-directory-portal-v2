@@ -8,7 +8,7 @@ import { useCreateJobAlert } from '@/services/job-alerts/hooks/useCreateJobAlert
 import { useUpdateJobAlert } from '@/services/job-alerts/hooks/useUpdateJobAlert';
 import { useJobAlertMatch } from '@/services/job-alerts/hooks/useJobAlertMatch';
 import { PENDING_SAVE_STORAGE_KEY } from '@/services/job-alerts/constants';
-import type { IJobAlertFilterState } from '@/types/job-alerts.types';
+import type { IJobAlertFilterState, IJobAlertsListResponse } from '@/types/job-alerts.types';
 import { hasActiveFilters } from '@/utils/job-alerts.utils';
 import s from './JobAlertEmptyState.module.scss';
 import { useLoginRedirect } from '@/components/core/login/utils';
@@ -42,14 +42,16 @@ function ClearFiltersButton() {
 interface JobAlertEmptyStateProps {
   filterState: IJobAlertFilterState;
   isLoggedIn: boolean;
+  /** The member's alerts as the server read them, until the browser has its own (LAB-3835). */
+  serverAlerts?: IJobAlertsListResponse;
 }
 
-export default function JobAlertEmptyState({ filterState, isLoggedIn }: JobAlertEmptyStateProps) {
+export default function JobAlertEmptyState({ filterState, isLoggedIn, serverAlerts }: JobAlertEmptyStateProps) {
   const goToLogin = useLoginRedirect();
   const analytics = useJobsAnalytics();
   const createMutation = useCreateJobAlert();
   const updateMutation = useUpdateJobAlert();
-  const { userAlert, filtersMatchAlert } = useJobAlertMatch(filterState, isLoggedIn);
+  const { userAlert, filtersMatchAlert } = useJobAlertMatch(filterState, isLoggedIn, serverAlerts);
   const filtersActive = hasActiveFilters(filterState);
 
   useEffect(() => {

@@ -27,6 +27,7 @@ jest.mock('@/services/push-notifications/hooks', () => ({
     isFetchingNextPage: false,
     isLoading: false,
   }),
+  useFilteredNotifications: () => ({ isActive: false, notifications: [] }),
 }));
 
 jest.mock('@/analytics/notification.analytics', () => ({

@@ -6,6 +6,9 @@ const mockOnMarkAllFailed = jest.fn();
 const mockOnSearchOpened = jest.fn();
 const mockOnSearchQueried = jest.fn();
 
+jest.mock('@/services/push-notifications/hooks/useFilteredNotifications', () => ({
+  useFilteredNotifications: () => ({ isActive: false, notifications: [] }),
+}));
 jest.mock('@/analytics/notification.analytics', () => ({
   useNotificationAnalytics: () => ({
     onUpdatesPanelNotificationClicked: jest.fn(),

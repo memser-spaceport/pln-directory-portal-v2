@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 
 import { pickJobsParams, readPayFilter, withPayFilter } from '@/services/jobs/jobsParams';
 import { useJobsFilterCount, useJobsFilterStore } from '@/services/jobs/store';
@@ -54,6 +54,18 @@ describe('board filter params (LAB-3413)', () => {
     });
     const { result } = renderHook(() => useJobsFilterCount());
     expect(result.current).toBe(3);
+  });
+
+  it('LAB-3838: counts filters only, not the other params of a link', () => {
+    useJobsFilterStore.setState({
+      params: new URLSearchParams('job=role-1&utm_source=x&utm_medium=y&ref=C&payPeriod=year&sort=company_az'),
+    });
+    const { result, rerender } = renderHook(() => useJobsFilterCount());
+    expect(result.current).toBe(0);
+
+    act(() => useJobsFilterStore.getState().setParam('roleCategory', 'Engineering'));
+    rerender();
+    expect(result.current).toBe(1);
   });
 
   it('tracks the new params in the URL', () => {

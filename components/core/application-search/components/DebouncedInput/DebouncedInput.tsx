@@ -17,6 +17,7 @@ interface Props {
   onClick?: () => void;
   disabled?: boolean;
   placeholder?: string;
+  maxLength?: number;
   onlyNumbers?: boolean;
   type?: 'text' | 'number';
   flushIcon?: ReactNode;
@@ -47,6 +48,7 @@ export const DebouncedInput: FC<Props> = ({
   onBlur,
   disabled,
   placeholder,
+  maxLength,
   type,
   hideFlushIconOnValueInput = false,
   onlyNumbers,
@@ -120,6 +122,7 @@ export const DebouncedInput: FC<Props> = ({
         onFocus={onFocus}
         disabled={disabled}
         placeholder={placeholder ?? 'Search'}
+        maxLength={maxLength}
         {...rest}
       />
       {localValue && (

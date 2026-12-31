@@ -15,8 +15,7 @@ jest.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams('searchState=open'),
 }));
 jest.mock('@/analytics/unified-search.analytics', () => ({
-  useUnifiedSearchAnalytics: () =>
-    new Proxy({}, { get: () => () => undefined }) as Record<string, (...args: unknown[]) => void>,
+  useUnifiedSearchAnalytics: () => ({ onFullSearch, onEmailQuerySubmitted: jest.fn(), onRecentSearchClick: jest.fn() }),
 }));
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -26,6 +25,7 @@ import { AppSearchMobile } from '@/components/core/application-search/components
 import { SearchInput } from '@/components/common/filters/SearchInput/SearchInput';
 import { RECENT_SEARCH_STORAGE_KEY } from '@/services/search/hooks/useRecentSearch';
 
+const onFullSearch = jest.fn();
 type Call = { term: string; signal?: AbortSignal; answer: () => Promise<void> };
 let calls: Call[] = [];
 
@@ -38,6 +38,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   localStorage.clear();
   calls = [];
+  onFullSearch.mockClear();
   // Ignores the abort on purpose: the late answer must do no harm even when it does arrive.
   global.fetch = jest.fn((url: string, init: RequestInit) => {
     const term = new URL(url, 'https://api.test').searchParams.get('q') as string;
@@ -119,7 +120,7 @@ describe('header search pause', () => {
     expect(calls[1].signal?.aborted).toBe(false);
   });
 
-  it('remembers the finished word, not a short stop in the middle of it', async () => {
+  it('remembers and counts the finished word, not a short stop in the middle of it', async () => {
     renderSearch();
     type('filc');
     await wait(400);
@@ -132,9 +133,37 @@ describe('header search pause', () => {
     await wait(399);
     expect(terms()).toEqual(['filc', 'filecoin']);
     expect(recent()).toEqual([]);
+    expect(onFullSearch).not.toHaveBeenCalled();
 
     await wait(1);
     expect(recent()).toEqual(['filecoin']);
+    expect(onFullSearch.mock.calls).toEqual([['filecoin']]);
+  });
+
+  it('counts a text once, also when a letter is typed and taken back', async () => {
+    renderSearch();
+    type('filecoin');
+    await wait(300);
+    await wait(400);
+    expect(onFullSearch).toHaveBeenCalledTimes(1);
+
+    type('filecoins');
+    await wait(100);
+    type('filecoin');
+    await wait(2000);
+
+    expect(onFullSearch).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts the same text again when it is searched again after a clear', async () => {
+    renderSearch();
+    for (const value of ['filecoin', '', 'filecoin']) {
+      type(value);
+      await wait(300);
+      await wait(400);
+    }
+
+    expect(onFullSearch.mock.calls).toEqual([['filecoin'], ['filecoin']]);
   });
 });
 
@@ -158,6 +187,7 @@ it('the phone search has the same pause, and remembers a word at the same moment
   await wait(1);
   await wait(400);
   expect(recent()).toEqual(['filecoin']);
+  expect(onFullSearch.mock.calls).toEqual([['filecoin']]);
 });
 
 it('a field that filters a list still waits 700ms', async () => {

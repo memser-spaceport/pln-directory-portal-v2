@@ -8,7 +8,7 @@ The header Search shows team, member, project, event and forum results from `GET
 
 ### Requirement: A search runs shortly after the last key
 
-The header Search SHALL ask the API 300ms after the last key, or at once on Enter (`HEADER_SEARCH_DELAY_MS`). It SHALL show only the answer to the text it searches for now: a late answer to an older text SHALL never replace it, and the older request SHALL be stopped. A term SHALL go to Recent only after it stands for 700ms (`RECENT_SEARCH_DELAY_MS`). Fields that filter a list keep their own 700ms.
+The header Search SHALL ask the API 300ms after the last key, or at once on Enter (`HEADER_SEARCH_DELAY_MS`). It SHALL show only the answer to the text it searches for now: a late answer to an older text SHALL never replace it, and the older request SHALL be stopped. A term SHALL count as a search only when nobody has typed for 700ms (`SETTLED_SEARCH_DELAY_MS`): it goes to Recent then, and the search event is sent once, not once per request. Fields that filter a list keep their own 700ms.
 
 #### Scenario: The answers arrive in the wrong order
 
@@ -19,7 +19,7 @@ The header Search SHALL ask the API 300ms after the last key, or at once on Ente
 #### Scenario: A short stop in the middle of a word
 
 - **WHEN** the person stops for 400ms after "filc", corrects it and types "filecoin"
-- **THEN** "filc" is searched, and Recent gets only "filecoin"
+- **THEN** both are searched, but Recent and the search event get only "filecoin"
 
 ### Requirement: Admins see access badges on search results
 

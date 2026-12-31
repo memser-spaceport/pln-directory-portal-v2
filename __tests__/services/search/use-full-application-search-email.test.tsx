@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, renderHook, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 const onFullSearch = jest.fn();
@@ -16,11 +16,8 @@ jest.mock('@/utils/third-party.helper', () => ({
 }));
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 
-import {
-  getFullSearchUrl,
-  isEmailQuery,
-  useFullApplicationSearch,
-} from '@/services/search/hooks/useFullApplicationSearch';
+import { getFullSearchUrl, useFullApplicationSearch } from '@/services/search/hooks/useFullApplicationSearch';
+import { isEmailQuery, useTrackSettledSearch } from '@/services/search/hooks/useTrackSettledSearch';
 import { SearchResultsItem } from '@/components/core/application-search/components/SearchResultsSection/components/SearchResultsItem';
 
 function runQueryFn(searchTerm: string) {
@@ -64,25 +61,27 @@ describe('header search by email (LAB-2881)', () => {
     );
   });
 
-  it('sends the email-query event once per email-like search, without the search text', async () => {
+  it('sends no event from the request, which also runs for parts of words, retries and refetches', async () => {
     await runQueryFn('juan@protocol.ai');
 
-    expect(onEmailQuerySubmitted).toHaveBeenCalledTimes(1);
-    expect(onEmailQuerySubmitted).toHaveBeenCalledWith();
+    expect(onFullSearch).not.toHaveBeenCalled();
+    expect(onEmailQuerySubmitted).not.toHaveBeenCalled();
   });
 
-  it('does not send the email-query event again when the same search is fetched again (retry, refetch)', async () => {
-    await runQueryFn('ana@protocol.ai');
-    await runQueryFn('ana@protocol.ai');
+  it('sends the email-query event once per email-like search, without the search text', () => {
+    const { result } = renderHook(() => useTrackSettledSearch());
 
+    result.current('ana@protocol.ai');
+    result.current('ana@protocol.ai');
     expect(onEmailQuerySubmitted).toHaveBeenCalledTimes(1);
+    expect(onEmailQuerySubmitted).toHaveBeenCalledWith();
 
-    await runQueryFn('ana@labs.io');
+    result.current('ana@labs.io');
     expect(onEmailQuerySubmitted).toHaveBeenCalledTimes(2);
   });
 
-  it('sends no email-query event for a search that is not email-like', async () => {
-    await runQueryFn('juan');
+  it('sends no email-query event for a search that is not email-like', () => {
+    renderHook(() => useTrackSettledSearch()).result.current('juan');
 
     expect(onEmailQuerySubmitted).not.toHaveBeenCalled();
     expect(onFullSearch).toHaveBeenCalledWith('juan');

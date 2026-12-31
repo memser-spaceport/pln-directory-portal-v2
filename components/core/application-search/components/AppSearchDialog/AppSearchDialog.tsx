@@ -15,6 +15,7 @@ import { SearchResultsSection } from '@/components/core/application-search/compo
 import { getGroupTitleByGroupName } from '@/components/core/application-search/components/SearchResultsSection/components/Top50Results/utils/getGroupTitleByGroupName';
 import { useFullApplicationSearch } from '@/services/search/hooks/useFullApplicationSearch';
 import { saveRecentSearch } from '@/services/search/hooks/useRecentSearch';
+import { useTrackSettledSearch } from '@/services/search/hooks/useTrackSettledSearch';
 /* The answer state pulls in Markdown, which pulls in react-syntax-highlighter.
    This dialog lives in the navbar on every page, so a static import would put
    that whole tree in the first bundle every visitor downloads — for a state
@@ -27,7 +28,7 @@ import type { HuskyTurn, StreamStatus } from '@/services/husky/hooks/useHuskyCha
 import type { LimitLevel } from '@/services/husky/hooks/useDailyChatLimit';
 import { AiSearchHistorySection } from '@/components/core/application-search/components/AiSearchHistorySection';
 import { useDebouncedValue } from '@/components/core/application-search/hooks/useDebouncedValue';
-import { AI_SEARCH_SUGGESTIONS, MIN_ASK_LENGTH, RECENT_SEARCH_DELAY_MS } from '@/services/search/constants';
+import { AI_SEARCH_SUGGESTIONS, MIN_ASK_LENGTH, SETTLED_SEARCH_DELAY_MS } from '@/services/search/constants';
 import type { SearchResult } from '@/services/search/types';
 import { InviteThemCopy } from '@/components/common/InviteThemCopy';
 
@@ -45,6 +46,8 @@ const SECTION_ORDER: (keyof SearchResult)[] = ['top', 'members', 'teams', 'proje
 
 interface ResultsBodyProps {
   term: string;
+  /** `term` once nobody has typed for a while: the text that counts as a search. */
+  settledTerm: string;
   rawTerm: string;
   activeCategory: keyof SearchResult | null;
   setActiveCategory: (next: keyof SearchResult | null) => void;
@@ -65,6 +68,7 @@ interface ResultsBodyProps {
  */
 const ResultsBody = React.memo(function ResultsBody({
   term,
+  settledTerm,
   rawTerm,
   activeCategory,
   setActiveCategory,
@@ -72,6 +76,11 @@ const ResultsBody = React.memo(function ResultsBody({
   isLoggedIn,
 }: ResultsBodyProps) {
   const { data, isLoading, isError } = useFullApplicationSearch(term);
+
+  const trackSettledSearch = useTrackSettledSearch();
+  useEffect(() => {
+    trackSettledSearch(settledTerm);
+  }, [settledTerm, trackSettledSearch]);
 
   const total = SECTION_ORDER.filter((key) => key !== 'top').reduce((sum, key) => sum + (data?.[key]?.length ?? 0), 0);
 
@@ -244,7 +253,7 @@ export const AppSearchDialog = ({
    * A term abandoned inside the debounce window never settles, so a discarded
    * typo is never recorded.
    */
-  const settledTerm = useDebouncedValue(rawTerm, RECENT_SEARCH_DELAY_MS);
+  const settledTerm = useDebouncedValue(rawTerm, SETTLED_SEARCH_DELAY_MS);
   useEffect(() => {
     const settled = settledTerm.trim();
     if (settled.length >= MIN_ASK_LENGTH) {
@@ -445,6 +454,7 @@ export const AppSearchDialog = ({
             ) : resolvedView === 'results' ? (
               <ResultsBody
                 term={term}
+                settledTerm={settledTerm}
                 rawTerm={rawTerm}
                 activeCategory={activeCategory}
                 setActiveCategory={setActiveCategory}

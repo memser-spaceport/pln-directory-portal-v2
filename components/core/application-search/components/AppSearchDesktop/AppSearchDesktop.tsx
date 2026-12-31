@@ -12,7 +12,7 @@ import { openAiSearch } from '@/components/utils/openAiSearch';
 import { askAboutItem } from '@/components/core/application-search/utils/askAboutItem';
 
 import { useOnClickOutside } from '@/hooks/useOnClickOutside';
-import { useRecordRecentSearch } from '@/services/search/hooks/useRecordRecentSearch';
+import { useRecordSettledSearch } from '@/services/search/hooks/useRecordSettledSearch';
 import { useFullApplicationSearch } from '@/services/search/hooks/useFullApplicationSearch';
 
 import { RecentSearch } from '@/components/core/application-search/components/RecentSearch';
@@ -76,8 +76,8 @@ export const AppSearchDesktop = ({ isLoggedIn }: Props) => {
   const { data, isLoading, isError } = useFullApplicationSearch(searchTerm);
 
   /* Recent used to be written by that hook's fetcher; it is the caller's job
-     now. See useRecordRecentSearch. */
-  const holdRecentSearch = useRecordRecentSearch(searchTerm);
+     now. See useRecordSettledSearch. */
+  const holdSettledSearch = useRecordSettledSearch(searchTerm);
 
   const isOpen = isFocused; //  || !!data;
 
@@ -195,7 +195,7 @@ export const AppSearchDesktop = ({ isLoggedIn }: Props) => {
       <SearchGlyph />
       <DebouncedInput
         onChange={handleChange}
-        onType={holdRecentSearch}
+        onType={holdSettledSearch}
         delay={HEADER_SEARCH_DELAY_MS}
         placeholder="Search"
         value={searchTerm}

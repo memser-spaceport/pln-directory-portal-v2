@@ -96,6 +96,11 @@ jest.mock('@/services/husky/getAiSearchThread', () => ({
   }),
 }));
 
+const trackSettledSearch = jest.fn();
+jest.mock('@/services/search/hooks/useTrackSettledSearch', () => ({
+  useTrackSettledSearch: () => (term: string) => term && trackSettledSearch(term),
+}));
+
 jest.mock('@/services/search/hooks/useFullApplicationSearch', () => ({
   useFullApplicationSearch: () => ({ data: undefined, isLoading: false, isError: false }),
 }));
@@ -137,6 +142,7 @@ beforeEach(() => {
   huskyTurns = [];
   historyThreads = [];
   saveRecentSearch.mockClear();
+  trackSettledSearch.mockClear();
 });
 
 const A_CONVERSATION = [{ chatId: 'c1', question: 'what is filecoin', answer: 'A storage network.' }];
@@ -320,6 +326,20 @@ describeDialog('AppSearchDialog', () => {
       settle();
 
       expect(saveRecentSearch).toHaveBeenCalledWith('filecoin');
+    });
+
+    it('counts and records a word after the longer wait, not at the search', () => {
+      renderSearch();
+      openWithShortcut();
+
+      fireEvent.change(field(), { target: { value: 'filecoin' } });
+      act(() => jest.advanceTimersByTime(699));
+      expect(saveRecentSearch).not.toHaveBeenCalled();
+      expect(trackSettledSearch).not.toHaveBeenCalled();
+
+      act(() => jest.advanceTimersByTime(1));
+      expect(saveRecentSearch).toHaveBeenCalledWith('filecoin');
+      expect(trackSettledSearch).toHaveBeenCalledWith('filecoin');
     });
 
     // The reported flow, end to end.

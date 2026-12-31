@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-import { HEADER_SEARCH_DELAY_MS, MIN_ASK_LENGTH, RECENT_SEARCH_DELAY_MS } from '@/services/search/constants';
+import { HEADER_SEARCH_DELAY_MS, MIN_ASK_LENGTH, SETTLED_SEARCH_DELAY_MS } from '@/services/search/constants';
 import { saveRecentSearch } from '@/services/search/hooks/useRecentSearch';
+import { useTrackSettledSearch } from '@/services/search/hooks/useTrackSettledSearch';
 
 /**
- * Records a settled search term under Recent, for the legacy header search.
+ * Records a settled search term, under Recent and in analytics, for the legacy header search.
  *
  * DELETE WITH: the legacy header search (`LegacyApplicationSearch`). The dialog
  * does this inline, on its own debounced term — it does not use this hook.
@@ -17,8 +18,8 @@ import { saveRecentSearch } from '@/services/search/hooks/useRecentSearch';
  * asks for it explicitly instead of inheriting it from a shared fetcher.
  *
  * `term` is the text the search runs for, `HEADER_SEARCH_DELAY_MS` after the last
- * key. That is too soon to remember it: people stop that long inside a word. So
- * the term is saved once nobody has typed for `RECENT_SEARCH_DELAY_MS`. Call the
+ * key. That is too soon to record it: people stop that long inside a word. So
+ * the term is recorded once nobody has typed for `SETTLED_SEARCH_DELAY_MS`. Call the
  * returned function on every key; without it the wait would run on while the
  * person types the rest of the word, as `term` only changes at their next stop.
  *
@@ -27,24 +28,31 @@ import { saveRecentSearch } from '@/services/search/hooks/useRecentSearch';
  * matches the dialog: a search you ran and read is a search, and whether the
  * backend managed to answer it is a different question.
  */
-export function useRecordRecentSearch(term: string) {
+export function useRecordSettledSearch(term: string) {
+  const trackSettledSearch = useTrackSettledSearch();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // A letter typed and taken back leaves `term` as it was: still the same search.
+  const recorded = useRef(false);
 
-  const saveAfter = useCallback(
+  const recordAfter = useCallback(
     (delay: number) => {
-      const settled = term.trim();
       clearTimeout(timer.current);
+      if (!term || recorded.current) return;
 
-      if (settled.length >= MIN_ASK_LENGTH) {
-        timer.current = setTimeout(() => saveRecentSearch(settled), delay);
-      }
+      timer.current = setTimeout(() => {
+        recorded.current = true;
+        const settled = term.trim();
+        if (settled.length >= MIN_ASK_LENGTH) saveRecentSearch(settled);
+        trackSettledSearch(term);
+      }, delay);
     },
-    [term],
+    [term, trackSettledSearch],
   );
 
   useEffect(() => {
-    saveAfter(RECENT_SEARCH_DELAY_MS - HEADER_SEARCH_DELAY_MS);
-  }, [saveAfter]);
+    recorded.current = false;
+    recordAfter(SETTLED_SEARCH_DELAY_MS - HEADER_SEARCH_DELAY_MS);
+  }, [recordAfter]);
 
-  return useCallback(() => saveAfter(RECENT_SEARCH_DELAY_MS), [saveAfter]);
+  return useCallback(() => recordAfter(SETTLED_SEARCH_DELAY_MS), [recordAfter]);
 }

@@ -6,6 +6,12 @@ import { PushNotification } from '@/types/push-notifications.types';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { starterKitUpdateClick, useAiAppsAnalytics } from '@/analytics/ai-apps.analytics';
 import { useNotificationAnalytics } from '@/analytics/notification.analytics';
+import { LoadingIndicator } from '@/components/page/home/recent-updates/components/LoadingIndicator';
+import { sanitizeNotification } from '@/providers/PushNotificationsProvider/utils';
+import {
+  FILTERED_PAGE_SIZE,
+  useFilteredNotifications,
+} from '@/services/push-notifications/hooks/useFilteredNotifications';
 import { CloseIcon, ArrowRightIcon } from './icons';
 import { EmptyState } from './EmptyState';
 import { NotLoggedInState } from './NotLoggedInState';
@@ -18,6 +24,8 @@ interface UpdatesPanelProps {
   open: boolean;
   notifications: PushNotification[];
   unreadCount?: number;
+  /** The API has more updates than `notifications`, and can send the read ones. */
+  hasMoreOnApi?: boolean;
   onClose: () => void;
   onMarkAsRead: (id: string) => void;
   /** Rejects on failure (provider rolls back first); the panel reports it. */
@@ -29,6 +37,7 @@ export function UpdatesPanel({
   open,
   notifications,
   unreadCount = 0,
+  hasMoreOnApi = false,
   onClose,
   onMarkAsRead,
   onMarkAllAsRead,
@@ -69,10 +78,26 @@ export function UpdatesPanel({
   // under itself.
   const listMouseDownRef = useRef(false);
 
-  const visibleNotifications = useMemo(
-    () => applyView(notifications, view).filter((n) => matchesQuery(n, query)),
-    [notifications, view, query],
-  );
+  // `notifications` has unread updates first, so with many of them the read ones can be missing. Then the Read tab
+  // asks the API for them (LAB-3838).
+  const olderRead = useFilteredNotifications({
+    enabled:
+      open &&
+      isLoggedIn &&
+      hasMoreOnApi &&
+      view === 'read' &&
+      applyView(notifications, 'read').length < FILTERED_PAGE_SIZE,
+    view: 'read',
+    search: '',
+  });
+
+  const visibleNotifications = useMemo(() => {
+    const own = new Set(notifications.map((n) => n.id));
+    const older = olderRead.isActive
+      ? olderRead.notifications.filter((n) => !own.has(n.id)).map(sanitizeNotification)
+      : [];
+    return applyView([...notifications, ...older], view).filter((n) => matchesQuery(n, query));
+  }, [notifications, olderRead.isActive, olderRead.notifications, view, query]);
   const isSearching = query.trim().length > 0;
 
   useEffect(() => {
@@ -231,6 +256,15 @@ export function UpdatesPanel({
                 <NotLoggedInState onClose={onClose} />
               ) : notifications.length === 0 ? (
                 <EmptyState />
+              ) : olderRead.isActive && !olderRead.isSettled && visibleNotifications.length === 0 ? (
+                <LoadingIndicator />
+              ) : olderRead.isActive && olderRead.isError && visibleNotifications.length === 0 ? (
+                <div className={s.viewEmptyState}>
+                  <p className={s.viewEmptyTitle}>Updates did not load</p>
+                  <button type="button" className={s.viewEmptyAction} onClick={() => olderRead.refetch()}>
+                    Try again
+                  </button>
+                </div>
               ) : isSearching && visibleNotifications.length === 0 ? (
                 // Distinct from the tab-empty state below: the list (and this
                 // tab) has items, search just didn't match any of them.

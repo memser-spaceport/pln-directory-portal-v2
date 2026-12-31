@@ -40,6 +40,9 @@ jest.mock('@/providers/PushNotificationsProvider', () => ({
     markAllAsRead: jest.fn(),
   }),
 }));
+jest.mock('@/services/push-notifications/hooks/useFilteredNotifications', () => ({
+  useFilteredNotifications: () => ({ isActive: false, notifications: [] }),
+}));
 jest.mock('@/analytics/notification.analytics', () => ({ useNotificationAnalytics: () => ({}) }));
 jest.mock('@/analytics/ai-apps.analytics', () => ({ useAiAppsAnalytics: () => ({}) }));
 jest.mock('@/analytics/auth.analytics', () => ({ useAuthAnalytics: () => ({}) }));

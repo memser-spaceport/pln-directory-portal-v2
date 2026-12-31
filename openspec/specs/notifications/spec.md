@@ -56,3 +56,21 @@ An API whose answer has no `applied` can't filter. With it, the page SHALL filte
 - **GIVEN** an update that is not on the loaded pages
 - **WHEN** the member searches for a word of its title
 - **THEN** the update shows
+
+### Requirement: Older updates in the bell panel and on a press
+
+The bell holds the newest 50 updates, unread ones first. When the API has more and the bell has fewer than 20 read ones, the panel's Read tab SHALL ask the API for read updates (`readOnly`) and SHALL show them after its own (LAB-3838). "Nothing read yet" SHALL show only when the API has none. With an API that can't filter, the panel SHALL show its own updates only.
+
+A press on an unread update SHALL mark it as read, also when it is not among the bell's 50. If it was not saved, the row and the count SHALL go back to unread, and the next press SHALL try again.
+
+#### Scenario: Read updates behind 50 unread ones
+
+- **GIVEN** a member with 50 unread and 3 read updates
+- **WHEN** they open Read in the bell panel
+- **THEN** the 3 read updates show
+
+#### Scenario: Press on an old search result
+
+- **GIVEN** an unread update that is not among the newest 50, found by search
+- **WHEN** the member presses it
+- **THEN** it is saved as read, once, and the unread count goes down by one

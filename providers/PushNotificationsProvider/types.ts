@@ -3,6 +3,8 @@ import { PushNotification } from '@/types/push-notifications.types';
 export interface PushNotificationsContextValue {
   notifications: PushNotification[];
   unreadCount: number;
+  /** The API has more updates than `notifications` holds, and can filter them (LAB-3838). */
+  hasMoreOnApi: boolean;
   isConnected: boolean;
   isLoading: boolean;
   error: string | null;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useInfiniteQuery, type QueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import Cookies from 'js-cookie';
 
 import { getNotifications } from '@/services/push-notifications.service';
@@ -11,7 +11,7 @@ import { getParsedValue } from '@/utils/common.utils';
 import { UPDATES_SEARCH_MAX_LENGTH } from '../constants';
 
 const FILTERED_NOTIFICATIONS_KEY = 'filtered-notifications';
-const PAGE_SIZE = 20;
+export const FILTERED_PAGE_SIZE = 20;
 
 interface Options {
   enabled: boolean;
@@ -29,7 +29,7 @@ export function useFilteredNotifications({ enabled, view, search: rawSearch }: O
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
       const page = await getNotifications(getParsedValue(Cookies.get('authToken')), {
-        limit: PAGE_SIZE,
+        limit: FILTERED_PAGE_SIZE,
         offset: pageParam,
         unreadOnly: view === 'unread',
         readOnly: view === 'read',
@@ -70,6 +70,21 @@ export function useFilteredNotifications({ enabled, view, search: rawSearch }: O
     isFetchingNextPage: query.isFetchingNextPage,
     refetch: query.refetch,
   };
+}
+
+/** Shows one row of the filtered lists as read, or as unread again when it was not saved. */
+export function patchFilteredNotificationRead(queryClient: QueryClient, id: string, isRead: boolean) {
+  queryClient.setQueriesData<InfiniteData<{ notifications: PushNotification[] }>>(
+    { queryKey: [FILTERED_NOTIFICATIONS_KEY] },
+    (data) =>
+      data && {
+        ...data,
+        pages: data.pages.map((page) => ({
+          ...page,
+          notifications: page.notifications.map((n) => ((n.uid ?? n.id) === id ? { ...n, isRead } : n)),
+        })),
+      },
+  );
 }
 
 /** After "mark all as read": the filtered lists on screen have rows that moved to another view. */

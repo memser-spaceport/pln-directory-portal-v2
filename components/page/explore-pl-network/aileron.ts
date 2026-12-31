@@ -11,4 +11,7 @@ export const aileron = localFont({
   style: 'normal',
   display: 'swap',
   variable: '--font-aileron',
+  // The panel is far below the first screen. Next preloads a font on every page whose packed CSS holds its rule, and that
+  // was most of the site (LAB-3835).
+  preload: false,
 });

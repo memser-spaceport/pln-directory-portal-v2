@@ -1,5 +1,6 @@
 import type { NextRequest, NextResponse } from 'next/server';
-import { calculateExpiry, decodeToken } from './auth.utils';
+import { calculateExpiry } from './auth.utils';
+import { decodeToken } from './decodeToken';
 import {
   expireSharedCookies,
   hostOnlySessionCookies,

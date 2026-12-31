@@ -31,6 +31,9 @@ jest.mock('@/services/labos-agent/labos-agent.service', () => ({
   ...jest.requireActual('@/services/labos-agent/labos-agent.service'),
   getLabosAgentClient: () => client,
 }));
+jest.mock('@/services/labos-agent/labos-agent.access', () => ({
+  getLabosAgentAccess: () => client.getAccess(),
+}));
 const history: jest.Mocked<LabosAgentHistoryClient> = {
   listThreads: jest.fn(),
   getThread: jest.fn(),

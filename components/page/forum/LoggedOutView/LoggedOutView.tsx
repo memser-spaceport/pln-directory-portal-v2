@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { toast } from '@/components/core/ToastContainer';
 import { TOAST_MESSAGES } from '@/utils/constants';
+import { useContactSupportButton } from '@/components/ContactSupport/ContactSupportOnDemand';
 import { useContactSupportStore } from '@/services/contact-support/store';
 import { useLoginRedirect } from '@/components/core/login/utils';
 
@@ -30,6 +31,7 @@ export const LoggedOutView = ({ reason }: { reason?: ForumLoggedOutReason }) => 
   const router = useRouter();
   const goToLogin = useLoginRedirect();
   const { openModal } = useContactSupportStore((s) => s.actions);
+  const supportButton = useContactSupportButton();
 
   const onLoginClickHandler = () => {
     const userInfo = useCurrentUserStore.getState().currentUser;
@@ -140,7 +142,7 @@ export const LoggedOutView = ({ reason }: { reason?: ForumLoggedOutReason }) => 
                 Got it
               </button>
               <div className={s.sub}>
-                <button className={s.secBtn} onClick={() => openModal()}>
+                <button className={s.secBtn} {...supportButton} onClick={() => openModal()}>
                   Contact support
                 </button>
               </div>

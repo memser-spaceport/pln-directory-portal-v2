@@ -78,14 +78,14 @@ describe('the search section', () => {
 });
 
 describe('the search loading animation', () => {
-  it('plays with reduced motion off, as before', () => {
+  it('plays with reduced motion off, as before', async () => {
     render(<ContentLoader />);
-    expect(screen.getByTestId('lottie')).toHaveAttribute('data-autoplay', 'true');
+    expect(await screen.findByTestId('lottie')).toHaveAttribute('data-autoplay', 'true');
   });
 
-  it('stands still with reduced motion on', () => {
+  it('stands still with reduced motion on', async () => {
     mockReduceMotion = true;
     render(<ContentLoader />);
-    expect(screen.getByTestId('lottie')).toHaveAttribute('data-autoplay', 'false');
+    expect(await screen.findByTestId('lottie')).toHaveAttribute('data-autoplay', 'false');
   });
 });

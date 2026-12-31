@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useContactSupportButton } from '@/components/ContactSupport/ContactSupportOnDemand';
 import { spvPrimaryButtonClassName } from '../SpvTeamCard/SpvTeamCard';
 import s from './SpvLockedHero.module.scss';
 
@@ -31,6 +32,7 @@ const COPY = {
  */
 export const SpvLockedHero = ({ variant, onSignIn, onContactUs }: Props) => {
   const copy = COPY[variant];
+  const supportButton = useContactSupportButton();
   return (
     <section className={s.root}>
       <div className={s.headline}>
@@ -46,12 +48,12 @@ export const SpvLockedHero = ({ variant, onSignIn, onContactUs }: Props) => {
             <button type="button" className={spvPrimaryButtonClassName} onClick={onSignIn}>
               Sign in
             </button>
-            <button type="button" className={s.contactLink} onClick={onContactUs}>
+            <button type="button" className={s.contactLink} {...supportButton} onClick={onContactUs}>
               Contact us
             </button>
           </>
         ) : (
-          <button type="button" className={spvPrimaryButtonClassName} onClick={onContactUs}>
+          <button type="button" className={spvPrimaryButtonClassName} {...supportButton} onClick={onContactUs}>
             Contact us
           </button>
         )}

@@ -207,6 +207,42 @@ When an in-app link or push opens a different page (a new pathname, or a new `vi
 - **THEN** the panel code is fetched again and the panel shows
 - **AND** if that fetch fails too, the agent closes and the corner shows again
 
+### Requirement: Dialogs load their code when they are needed
+
+A page SHALL NOT load the code of the sign-up wizard, the support form, the search loader's animation or the AI Search dialog before the visitor needs it (LAB-3835). The support form SHALL start to load when the pointer, the focus or a touch reaches a button that opens it, and that button SHALL be marked busy (`aria-busy`) while a press waits for the form; the loader's animation SHALL start to load when the search field gets the focus. The feedback drawer, the office-hours rating dialog and the notifications connection SHALL load only for signed-in members. The first press SHALL open the dialog however slow the network is, with no second press, and links that open a dialog by URL (`?dialog=signup`, `?dialog=contactSupport`, `#login`) SHALL work as before. A failed load SHALL be tried up to three times and SHALL NOT break the page. After the third failure the support form, the sign-up wizard and the register dialog SHALL close, and a toast SHALL say that it did not load and to refresh the page; the next press SHALL start again. A failed early load, and a failed load of a part that shows by itself, SHALL stay silent.
+
+#### Scenario: Help on a slow network
+
+- **GIVEN** a visitor on a slow network whose page has loaded
+- **WHEN** they press the help button once
+- **THEN** the support form opens when its code arrives, on the topic they chose
+
+#### Scenario: Tab left open over a release
+
+- **GIVEN** a tab whose page asks for a file that the new release does not have
+- **WHEN** the visitor presses the help button and three tries fail
+- **THEN** a toast says "This did not load. Refresh the page to try again."
+- **AND** the page keeps working
+
+#### Scenario: Link to the sign-up wizard
+
+- **WHEN** a signed-out visitor opens `/members?dialog=signup`
+- **THEN** the sign-up wizard opens
+
+#### Scenario: Signed-out visitor
+
+- **WHEN** a signed-out visitor loads a page and presses nothing
+- **THEN** no code for the sign-up wizard, the support form, the feedback drawer or the notifications connection was fetched
+
+### Requirement: Fonts below the first screen are not preloaded
+
+A font used only below the first screen SHALL NOT be preloaded. Next preloads a font on every page whose packed CSS holds its rule, also when that page shows no text in it.
+
+#### Scenario: Members page
+
+- **WHEN** a visitor opens `/members`
+- **THEN** Inter is the only preloaded font
+
 ### Requirement: Home sends the map only what it draws
 
 On `/` (signed in and out) the server SHALL turn the merged portfolio into map tiles before sending it (LAB-3591): each tile carries its profile link (`href`) and only the fields the map, its card and the list read. `uid`, `projectUid`, `source` and the Directory logo (`directoryLogo`) SHALL stay on the server, and the focus-area logo piles SHALL be built there. `/explore-pl-network` SHALL send the same tiles plus `uid`, which its analytics send. Tiles, links, piles and their order SHALL stay as before.

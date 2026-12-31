@@ -5,15 +5,15 @@ import { NextRequest } from 'next/server';
 
 import { renewAccessToken } from '@/services/auth.service';
 import { proxyForumRequest } from '@/services/forum/forum-nodebb.server';
-import { decodeToken } from '@/utils/auth.utils';
+import { decodeToken } from '@/utils/decodeToken';
 
 jest.mock('server-only', () => ({}));
 jest.mock('next/headers', () => ({ cookies: jest.fn() }));
 jest.mock('@/services/auth.service', () => ({ renewAccessToken: jest.fn() }));
 jest.mock('@/utils/auth.utils', () => ({
   calculateExpiry: (tokenExpiry: number) => tokenExpiry - Date.now() / 1000,
-  decodeToken: jest.fn(),
 }));
+jest.mock('@/utils/decodeToken', () => ({ decodeToken: jest.fn() }));
 
 const { cookies } = jest.requireMock('next/headers') as { cookies: jest.Mock };
 const mockedRenew = renewAccessToken as jest.Mock;

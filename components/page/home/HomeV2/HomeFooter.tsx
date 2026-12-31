@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AppLogo } from '@/components/core/navbar/components/icons';
 import { DEMO_DAY_LINK, DIRECTORY_LINKS, FORUM_LINK, JOBS_LINK } from '@/components/core/navbar/constants/navLinks';
 import { PL_CONTEXT, PL_ENTITIES } from '@/components/page/explore-pl-network/data/content';
+import { useContactSupportButton } from '@/components/ContactSupport/ContactSupportOnDemand';
 import { useContactSupportStore } from '@/services/contact-support/store';
 
 import { EVENTS_HREF } from './constants';
@@ -35,6 +36,7 @@ const COLUMNS: { title: string; links: { label: string; href: string; external?:
  */
 export function HomeFooter() {
   const openSupport = useContactSupportStore((st) => st.actions.openModal);
+  const supportButton = useContactSupportButton();
 
   return (
     <footer className={s.footer}>
@@ -72,7 +74,7 @@ export function HomeFooter() {
         </div>
         <div className={s.footerBottom}>
           <span>© {new Date().getFullYear()} Protocol Labs. Team information is provided by the teams.</span>
-          <button type="button" className={s.footerSupport} onClick={() => openSupport()}>
+          <button type="button" className={s.footerSupport} {...supportButton} onClick={() => openSupport()}>
             Contact support
           </button>
         </div>

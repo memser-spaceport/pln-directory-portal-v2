@@ -16,7 +16,7 @@ import { useRecordSettledSearch } from '@/services/search/hooks/useRecordSettled
 import { useFullApplicationSearch } from '@/services/search/hooks/useFullApplicationSearch';
 
 import { RecentSearch } from '@/components/core/application-search/components/RecentSearch';
-import { ContentLoader } from '@/components/core/application-search/components/ContentLoader';
+import { ContentLoader, preloadContentLoader } from '@/components/core/application-search/components/ContentLoader';
 import { RecentAiChats } from '@/components/core/application-search/components/RecentAiChats';
 import { DebouncedInput } from '@/components/core/application-search/components/DebouncedInput';
 import { SearchCategories } from '@/components/core/application-search/components/SearchCategories';
@@ -211,6 +211,7 @@ export const AppSearchDesktop = ({ isLoggedIn }: Props) => {
         placeholder="Search"
         value={searchTerm}
         onClick={handleClick}
+        onFocus={preloadContentLoader}
         clearIcon={<span className={s.clearLabel}>Clear</span>}
         classes={{ root: s.inputRoot, input: s.input, clearBtn: s.clear }}
       />

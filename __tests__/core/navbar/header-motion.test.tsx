@@ -4,7 +4,7 @@
  */
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 
 import { NotificationBell } from '@/components/core/NotificationBell';
 import { UpdatesPanel } from '@/components/core/UpdatesPanel';
@@ -97,10 +97,11 @@ describe('header framer-motion under reduced motion (LAB-3652)', () => {
     ['updates panel', panel],
     ['highlights bar', () => <HighlightsBar>bar</HighlightsBar>],
     ['sign-up dialog', () => <Signup />],
-  ])('the %s appears and leaves at once', (_, element) => {
+  ])('the %s appears and leaves at once', async (_, element) => {
     mockReduced = true;
     render(element());
-    expect(entering().length).toBeGreaterThan(0);
+    // The sign-up dialog downloads its form first (LAB-3835).
+    await waitFor(() => expect(entering().length).toBeGreaterThan(0));
     for (const props of entering()) {
       expect(props.initial).toBe(false);
       expect(props.transition.duration).toBe(0);
@@ -129,8 +130,9 @@ describe('header framer-motion under reduced motion (LAB-3652)', () => {
     ]);
   });
 
-  it('otherwise the sign-up dialog fades in over 500ms', () => {
+  it('otherwise the sign-up dialog fades in over 500ms', async () => {
     render(<Signup />);
+    await waitFor(() => expect(entering().length).toBeGreaterThan(0));
     expect(mockMotion.at(-1)).toMatchObject({ initial: 'hidden', transition: { duration: 0.5 } });
   });
 });

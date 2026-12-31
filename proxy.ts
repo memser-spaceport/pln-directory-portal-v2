@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkIsValidToken, isTransientRefreshFailure, renewAccessToken } from './services/auth.service';
 import { EVENTS_LIST_PATH } from './utils/constants';
-import { calculateExpiry, decodeToken } from './utils/auth.utils';
+import { calculateExpiry } from './utils/auth.utils';
+import { decodeToken } from './utils/decodeToken';
 import { convertLegacyFocusArea } from './utils/convertLegacyFocusArea';
 import { isAiAppsRoute, isProtectedRoute, isPublishedAiAppRoute } from './utils/isProtectedRoute';
 import { clearSessionCookies, SESSION_SCOPE_COOKIE, sessionScopeValue } from './utils/sessionCookies';

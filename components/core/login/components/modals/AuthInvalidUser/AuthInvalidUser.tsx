@@ -20,6 +20,7 @@ import {
 import { useLoginRedirect } from '../../../utils/loginRedirect';
 import { ModalBase } from '@/components/common/ModalBase';
 import { Button } from '@/components/common/Button';
+import { preloadContactSupport } from '@/components/ContactSupport/ContactSupportOnDemand';
 import { useContactSupportStore } from '@/services/contact-support/store';
 import { WarningCircleIcon } from '@/components/icons';
 import { useGetDemoDayState } from '@/services/demo-day/hooks/useGetDemoDayState';
@@ -117,6 +118,11 @@ export function AuthInvalidUser() {
   const reportAnalytics = useReportAnalyticsEvent();
 
   const [content, setContent] = useState<ModalContent>(DEFAULT_CONTENT);
+
+  // Its Contact Support button closes this dialog, so the code is asked for as soon as the button shows.
+  useEffect(() => {
+    if (open) preloadContactSupport();
+  }, [open]);
 
   const handleModalClose = () => {
     triggerLoader(false);

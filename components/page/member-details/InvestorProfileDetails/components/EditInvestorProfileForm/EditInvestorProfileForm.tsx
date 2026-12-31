@@ -38,6 +38,7 @@ import ImageWithFallback from '@/components/common/ImageWithFallback';
 import { useQueryClient } from '@tanstack/react-query';
 import { MembersQueryKeys } from '@/services/members/constants';
 import clsx from 'clsx';
+import { useContactSupportButton } from '@/components/ContactSupport/ContactSupportOnDemand';
 import { useContactSupportStore } from '@/services/contact-support/store';
 import { TeamsQueryKeys } from '@/services/teams/constants';
 
@@ -101,6 +102,7 @@ export const EditInvestorProfileForm = ({
   const { onInvestorProfileUpdated, onInvestorDrawerInputChanged, onInvestorDrawerFormSaved } = useDemoDayAnalytics();
   const reportAnalytics = useReportAnalyticsEvent();
   const { openModal: openContactSupport } = useContactSupportStore((s) => s.actions);
+  const supportButton = useContactSupportButton();
 
   const { data: options } = useTeamsFormOptions();
   const { data } = useMemberFormOptions();
@@ -884,6 +886,7 @@ export const EditInvestorProfileForm = ({
                                   <button
                                     type="button"
                                     className={s.contactSupportLink}
+                                    {...supportButton}
                                     onClick={() => {
                                       const teamRole = watch('teamRole');
                                       const message = `Fund: ${selectedTeam?.label || 'N/A'}\nMy Role: ${teamRole || 'N/A'}\nReason:`;

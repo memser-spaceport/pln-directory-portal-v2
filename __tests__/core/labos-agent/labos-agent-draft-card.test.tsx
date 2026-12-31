@@ -23,6 +23,9 @@ jest.mock('@/services/labos-agent/labos-agent.service', () => ({
   ...jest.requireActual('@/services/labos-agent/labos-agent.service'),
   getLabosAgentClient: () => client,
 }));
+jest.mock('@/services/labos-agent/labos-agent.access', () => ({
+  getLabosAgentAccess: () => client.getAccess(),
+}));
 
 const customFetch = jest.fn();
 jest.mock('@/utils/fetch-wrapper', () => ({ customFetch: (...args: unknown[]) => customFetch(...args) }));

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { useDealsAnalytics } from '@/analytics/deals.analytics';
 import { Modal } from '@/components/common/Modal/Modal';
+import { useContactSupportButton } from '@/components/ContactSupport/ContactSupportOnDemand';
 import { useContactSupportStore } from '@/services/contact-support/store';
 import s from './DealsNoAccessModal.module.scss';
 import { WarningCircleIcon } from '@/components/icons';
@@ -20,6 +21,7 @@ export function DealsNoAccessModal() {
     return hasIntent;
   });
   const { actions } = useContactSupportStore();
+  const supportButton = useContactSupportButton();
 
   useEffect(() => {
     if (visible) {
@@ -44,6 +46,7 @@ export function DealsNoAccessModal() {
         style="link"
         variant="primary"
         className={s.contactLink}
+        {...supportButton}
         onClick={() => {
           actions.openModal();
           setVisible(false);

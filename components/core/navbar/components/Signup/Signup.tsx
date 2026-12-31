@@ -1,10 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useAuthAnalytics } from '@/analytics/auth.analytics';
-import { SignupWizard } from '@/components/page/sign-up/components/SignupWizard';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
 import s from './Signup.module.scss';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { toast } from '@/components/core/ToastContainer';
+import { DID_NOT_LOAD_MESSAGE, onDemand } from '@/utils/onDemand';
+
+// Only `?dialog=signup` opens it here; the button goes to /sign-up (LAB-3835).
+const wizard = onDemand(() => import('@/components/page/sign-up/components/SignupWizard').then((m) => m.SignupWizard));
 
 const fade = {
   hidden: { opacity: 0 },
@@ -18,6 +22,10 @@ export const Signup = () => {
   const analytics = useAuthAnalytics();
   const searchParams = useSearchParams();
   const reduceMotion = useReducedMotion();
+  const wizardReady = wizard.useReady(open, () => {
+    setOpen(false);
+    toast.error(DID_NOT_LOAD_MESSAGE);
+  });
 
   const handleSignUpClick = () => {
     analytics.onSignUpBtnClicked();
@@ -48,7 +56,7 @@ export const Signup = () => {
         Sign up
       </button>
       <AnimatePresence>
-        {open && (
+        {open && wizardReady && (
           <motion.div
             className="modal"
             initial={reduceMotion ? false : 'hidden'}
@@ -58,7 +66,7 @@ export const Signup = () => {
             transition={{ duration: reduceMotion ? 0 : 0.5 }}
             style={{ zIndex: 10, position: 'absolute' }}
           >
-            <SignupWizard onClose={handleClose} />
+            <wizard.Component onClose={handleClose} />
           </motion.div>
         )}
       </AnimatePresence>

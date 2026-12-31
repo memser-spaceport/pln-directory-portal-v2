@@ -2,10 +2,13 @@
 
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
-import RegisterForm from '../../page/member-info/register-form';
 import StepsIndicatorDesktop from './steps-indicator-desktop';
 import StepsIndicatorMobile from './steps-indicator-mobile';
 import { EVENTS } from '@/utils/constants';
+import { toast } from '@/components/core/ToastContainer';
+import { DID_NOT_LOAD_MESSAGE, onDemand } from '@/utils/onDemand';
+
+const form = onDemand(() => import('../../page/member-info/register-form').then((m) => m.default));
 
 function MemberRegisterDialog() {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -14,6 +17,8 @@ function MemberRegisterDialog() {
 
   const onDialogClose = () => {
     document.dispatchEvent(new CustomEvent('reset-member-register-form'));
+    // Escape closes the dialog without `onCloseRegister`; this also ends the wait for the form.
+    setFormStatus(false);
   };
   const onCloseRegister = () => {
     if (dialogRef.current) {
@@ -21,6 +26,10 @@ function MemberRegisterDialog() {
       setFormStatus(false);
     }
   };
+  const formReady = form.useReady(showForm, () => {
+    onCloseRegister();
+    toast.error(DID_NOT_LOAD_MESSAGE);
+  });
 
   useEffect(() => {
     function dialogHandler(e: any) {
@@ -53,7 +62,7 @@ function MemberRegisterDialog() {
                 <StepsIndicatorDesktop skip={['success']} steps={steps} />
               </aside>
               <section className="register__cn__content">
-                <RegisterForm onCloseForm={onCloseRegister} />
+                {formReady && <form.Component onCloseForm={onCloseRegister} />}
               </section>
             </div>
             <div onClick={onCloseRegister} className="register__close">

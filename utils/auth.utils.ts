@@ -1,4 +1,3 @@
-import { decode } from 'jsonwebtoken';
 import { getCookiesFromHeaders } from './next-helpers';
 import { getUserCredentialsInfo } from './fetch-wrapper';
 import { IUserInfo } from '@/types/shared.types';
@@ -6,10 +5,6 @@ import { IUserInfo } from '@/types/shared.types';
 export const generateOAuth2State = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-};
-
-export const decodeToken = (token: string): any => {
-  return decode(token);
 };
 
 export const calculateExpiry = (tokenExpiry: number) => {

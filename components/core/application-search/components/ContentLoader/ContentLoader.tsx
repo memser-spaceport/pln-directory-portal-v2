@@ -1,21 +1,20 @@
 import React from 'react';
-import Lottie from 'lottie-react';
-import { useReducedMotion } from 'framer-motion';
 
-import loader from './loader.json';
+import { onDemand } from '@/utils/onDemand';
 
 import s from './ContentLoader.module.scss';
 
+/** The animation and its player are a chunk of their own (LAB-3835). A search field preloads them when it gets focus. */
+const animation = onDemand(() => import('./LoaderAnimation').then((m) => m.LoaderAnimation));
+
+export const preloadContentLoader = animation.preload;
+
 export const ContentLoader = () => {
-  // Reduced motion (LAB-3673): the first frame, standing still.
-  const reduceMotion = useReducedMotion();
+  const ready = animation.useReady(true);
+
   return (
     <div className={s.root}>
-      <Lottie
-        animationData={loader}
-        autoplay={!reduceMotion}
-        style={{ width: '75%', height: '75%', maxHeight: 300, maxWidth: 300 }}
-      />
+      <div className={s.animation}>{ready && <animation.Component />}</div>
     </div>
   );
 };

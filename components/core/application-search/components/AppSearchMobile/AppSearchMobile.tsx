@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import Image from 'next/image';
 
 import s from './AppSearchMobile.module.scss';
+import { preloadContentLoader } from '@/components/core/application-search/components/ContentLoader';
 import { DebouncedInput } from '@/components/core/application-search/components/DebouncedInput';
 import { FullSearchResults } from '@/components/core/application-search/components/FullSearchResults';
 import { RecentSearch } from '@/components/core/application-search/components/RecentSearch';
@@ -150,6 +151,7 @@ export const AppSearchMobile = ({ isLoggedIn }: Props) => {
             <div className={s.inputSection}>
               <DebouncedInput
                 onChange={handleChange}
+                onFocus={preloadContentLoader}
                 onType={hold}
                 onImplictFlush={recordNow}
                 delay={HEADER_SEARCH_DELAY_MS}

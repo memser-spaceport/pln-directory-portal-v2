@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { EditInvestorProfileDrawer } from '@/components/page/demo-day/AppliedInvestorSteps/EditInvestorProfileDrawer/EditInvestorProfileDrawer';
 import { Alert } from '@/components/page/demo-day/shared/Alert';
 import { InvestorProfileInlineLink } from '@/components/page/pitch/InvestorProfileInlineLink';
+import { useContactSupportButton } from '@/components/ContactSupport/ContactSupportOnDemand';
 import { useContactSupportStore } from '@/services/contact-support/store';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { useMember } from '@/services/members/hooks/useMember';
@@ -54,6 +55,7 @@ export const PitchSpotlightHero = ({
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { openModal } = useContactSupportStore((state) => state.actions);
+  const supportButton = useContactSupportButton();
   const { currentUser: userInfo } = useCurrentUserStore();
   const isLoggedIn = !!userInfo?.uid;
   const { data: memberData } = useMember(isLoggedIn ? userInfo?.uid : undefined);
@@ -149,7 +151,7 @@ export const PitchSpotlightHero = ({
         {profileSetupPhrase}
       </InvestorProfileInlineLink>{' '}
       so we can match you with the right teams, and{' '}
-      <button type="button" className={s.inlineLink} onClick={handleGetInTouch}>
+      <button type="button" className={s.inlineLink} {...supportButton} onClick={handleGetInTouch}>
         get in touch
       </button>{' '}
       if you have questions or feedback.
@@ -172,7 +174,7 @@ export const PitchSpotlightHero = ({
         </>
       )}{' '}
       and{' '}
-      <button type="button" className={s.inlineLink} onClick={onContact}>
+      <button type="button" className={s.inlineLink} {...supportButton} onClick={onContact}>
         {contactLabel}
       </button>{' '}
       with any questions or feedback.
@@ -203,7 +205,7 @@ export const PitchSpotlightHero = ({
             <p className={s.body}>
               This is a private spotlight for invited investors. Sign in with the email that received your invite to
               confirm access.{' '}
-              <button type="button" className={s.inlineLink} onClick={handleGetInTouch}>
+              <button type="button" className={s.inlineLink} {...supportButton} onClick={handleGetInTouch}>
                 Get in touch
               </button>{' '}
               if you have questions or feedback.

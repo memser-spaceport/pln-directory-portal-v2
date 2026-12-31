@@ -18,6 +18,9 @@ jest.mock('@/services/labos-agent/labos-agent.service', () => ({
   ...jest.requireActual('@/services/labos-agent/labos-agent.service'),
   getLabosAgentClient: () => client,
 }));
+jest.mock('@/services/labos-agent/labos-agent.access', () => ({
+  getLabosAgentAccess: () => client.getAccess(),
+}));
 
 const mockFetch = jest.fn();
 jest.mock('@/utils/fetch-wrapper', () => ({
@@ -98,7 +101,6 @@ import { LABOS_AGENT_PANEL_CHAT_KEY, LabosAgentQueryKeys } from '@/services/labo
 import { useLabosAgentFollowPage } from '@/services/labos-agent/hooks/useLabosAgentFollowPage';
 import { currentPageContext } from '@/services/labos-agent/labos-agent.current-page';
 import { LabosAgentError } from '@/services/labos-agent/labos-agent.errors';
-import { liveLabosAgentClient } from '@/services/labos-agent/labos-agent.service';
 import { useLabosAgentStore } from '@/services/labos-agent/store';
 import type { IUserInfo } from '@/types/shared.types';
 
@@ -521,7 +523,7 @@ describe('one chat for each person', () => {
     await ask();
     await sendText('Hi');
     // The live client with a 500, not a mock of what it does with one.
-    getAccess.mockImplementation(liveLabosAgentClient.getAccess);
+    getAccess.mockImplementation(jest.requireActual('@/services/labos-agent/labos-agent.access').getLabosAgentAccess);
     mockFetch.mockResolvedValue({
       ok: false,
       status: 500,

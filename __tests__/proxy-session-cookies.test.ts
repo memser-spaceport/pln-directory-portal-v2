@@ -5,7 +5,7 @@ import { NextRequest } from 'next/server';
 
 import { proxy } from '@/proxy';
 import { checkIsValidToken, renewAccessToken } from '@/services/auth.service';
-import { decodeToken } from '@/utils/auth.utils';
+import { decodeToken } from '@/utils/decodeToken';
 
 jest.mock('@/services/auth.service', () => ({
   checkIsValidToken: jest.fn(),
@@ -17,8 +17,8 @@ jest.mock('@/services/auth.service', () => ({
 jest.mock('@/utils/auth.utils', () => ({
   // Same arithmetic as the real helper; the real module can't be loaded here (circular import via fetch-wrapper).
   calculateExpiry: (tokenExpiry: number) => tokenExpiry - Date.now() / 1000,
-  decodeToken: jest.fn(),
 }));
+jest.mock('@/utils/decodeToken', () => ({ decodeToken: jest.fn() }));
 
 const ORIGIN = 'https://os.pl.xyz';
 const DOMAIN = '.os.pl.xyz';

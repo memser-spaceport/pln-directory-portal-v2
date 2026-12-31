@@ -37,7 +37,8 @@ export function useRecordSettledSearch(term: string) {
 
   const recordNow = useCallback(
     (text: string) => {
-      clearTimeout(timer.current);
+      // A press on a kept row records an older text; the newer one keeps its wait.
+      if (text === term) clearTimeout(timer.current);
       if (!text || recorded.current.has(text)) return;
 
       recorded.current.add(text);
@@ -45,7 +46,7 @@ export function useRecordSettledSearch(term: string) {
       if (settled.length >= MIN_ASK_LENGTH) saveRecentSearch(settled);
       trackSettledSearch(text);
     },
-    [trackSettledSearch],
+    [term, trackSettledSearch],
   );
 
   const recordAfter = useCallback(

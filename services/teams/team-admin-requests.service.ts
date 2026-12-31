@@ -10,9 +10,11 @@ export interface MyTeamAdminRequest {
   reason: TeamAdminRequestRefusal | null;
   /** Only with `TOO_SOON`. */
   nextRequestAt: string | null;
+  /** `TEAM_LEADS` means the people of the team: its leads and its Team Admins. */
   reviewedBy: 'TEAM_LEADS' | 'DIRECTORY_ADMINS';
-  /** The team's leads. Empty when Directory Admins review. */
-  reviewers: { uid: string; name: string | null }[];
+  /** Leads first. Empty when Directory Admins review: the team has no lead and no Team Admin. A backend that sends no
+      `role` has only leads here. */
+  reviewers: { uid: string; name: string | null; role?: 'lead' | 'admin' }[];
 }
 
 export interface TeamAdminRequest {

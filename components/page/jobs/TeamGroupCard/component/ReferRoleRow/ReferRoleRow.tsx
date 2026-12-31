@@ -1,6 +1,6 @@
 'use client';
 
-import { HTMLProps, type MouseEvent } from 'react';
+import { HTMLProps, type MouseEvent, type PointerEvent } from 'react';
 import clsx from 'clsx';
 import isEmpty from 'lodash/isEmpty';
 import { useToggle } from 'react-use';
@@ -11,9 +11,11 @@ import { Button, buttonClassName } from '@/components/common/Button';
 import { CheckIcon } from '@/components/icons';
 import { useJobsAnalytics, type JobSurface } from '@/analytics/jobs.analytics';
 import { useRoleApplication } from '@/services/jobs/hooks/useJobApplications';
+import { usePrefetchRoleDescription } from '@/services/jobs/hooks/useRoleDescriptionHtml';
 import { useRoleSavedJob } from '@/services/jobs/hooks/savedJobs/useRoleSavedJob';
 
 import type { IJobRole, IJobTeam } from '@/types/jobs.types';
+import { prefetchIntent } from '@/components/page/events/prefetchIntent';
 import type { JobDetailTarget } from '@/components/page/jobs/hooks/useJobApplyFlow';
 import { canSeeOriginalPosting } from '@/services/jobs/job-board-viewer';
 import { jobBoardPath, jobOpeningPath } from '@/services/jobs/job-detail-link';
@@ -228,6 +230,19 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
   /* Both, or neither — see the `team` prop. */
   const viewJob = onViewJob && team ? () => onViewJob({ role, teamId, teamName, team }) : null;
 
+  /* The list has no descriptions, so the row reads its own before the drawer opens: a mouse at rest on it, a mouse
+     press, keyboard focus. Not for touch: a finger on a row is as likely the start of a scroll. */
+  const prefetchDescription = usePrefetchRoleDescription();
+  const intent =
+    viewJob && !apply?.viewJobLeavesPage && role.descriptionOmitted
+      ? prefetchIntent(() => prefetchDescription(role.uid))
+      : null;
+  const intentProps = intent && {
+    onFocus: intent.onFocus,
+    onPointerEnter: (event: PointerEvent<Element>) => event.pointerType !== 'touch' && intent.onPointerEnter(event),
+    onPointerDown: (event: PointerEvent<Element>) => event.pointerType !== 'touch' && intent.onFocus(),
+  };
+
   const { location, seniority, roleTitle, applyUrl, roleCategory } = role;
 
   /* Posted, else first detected. Neither means no clock: the row does not invent a date. */
@@ -280,7 +295,7 @@ export function ReferRoleRow(props: ReferRoleRowProps) {
   }
 
   return (
-    <div className={`${s.root} ${s.row}`}>
+    <div className={`${s.root} ${s.row}`} {...intentProps}>
       <div className={s.body}>
         <div className={s.titleRow}>
           {/* Permalink so crawlers (and open-in-new-tab) reach `/jobs/openings/<uid>`.

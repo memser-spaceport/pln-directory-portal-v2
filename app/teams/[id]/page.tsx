@@ -211,7 +211,7 @@ async function Page(props: {
           )}
           {/* Member */}
           <div className={styles?.teamDetail__container__member}>
-            <TeamMembers team={team} members={members} />
+            <TeamMembers team={team} members={members} isLoggedIn={!!isLoggedIn} />
           </div>
 
           {/* Who the team is looking for, next to who's already there. Absent, not empty,

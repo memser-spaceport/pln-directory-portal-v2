@@ -126,7 +126,7 @@ export function TeamEditAccessProvider({ teamUid, teamName, members, children }:
       const sent = await send.mutateAsync();
       setIsOpen(false);
       analytics.onTeamAdminRequestSent({ teamUid });
-      toast.success(ACCESS_COPY.sent(sent.reviewedBy));
+      toast.success(ACCESS_COPY.sent(sent));
     } catch (error) {
       const refusal = error instanceof TeamAdminRequestError ? error.reason : undefined;
       /* With these two the dialog itself changes and says why. */

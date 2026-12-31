@@ -1,12 +1,21 @@
 import { IFocusArea } from '@/types/shared.types';
 import { TreeFilterItem } from '../types';
 
-export interface FocusAreaTreeItem extends TreeFilterItem {
-  children: FocusAreaTreeItem[];
-  raw: IFocusArea;
+/** What the tree needs of a focus area; the rest stays in `raw`. */
+interface FocusAreaNode<T> {
+  uid: string;
+  title: string;
+  parentUid?: string | null;
+  description?: string;
+  children?: T[];
 }
 
-export function toTreeFilterItems(focusAreas: IFocusArea[]): FocusAreaTreeItem[] {
+export interface FocusAreaTreeItem<T = IFocusArea> extends TreeFilterItem {
+  children: FocusAreaTreeItem<T>[];
+  raw: T;
+}
+
+export function toTreeFilterItems<T extends FocusAreaNode<T>>(focusAreas: T[]): FocusAreaTreeItem<T>[] {
   return focusAreas.map((fa) => ({
     id: fa.uid,
     label: fa.title,

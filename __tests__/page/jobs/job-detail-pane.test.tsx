@@ -370,6 +370,30 @@ describe('the job detail pane', () => {
     expect(screen.queryByText(/hasn't shared a description/)).not.toBeInTheDocument();
   });
 
+  it('says the description did not load when its fetch fails, not that the team shared none', () => {
+    mockUseRoleDescriptionHtml.mockReturnValue({ html: null, isLoading: false, isError: true });
+    renderPane({ role: role({ descriptionOmitted: true }) });
+
+    expect(screen.getByText(/couldn't load the description/)).toBeInTheDocument();
+    expect(screen.queryByText(/hasn't shared a description/)).not.toBeInTheDocument();
+  });
+
+  it('says a role that closed after the list loaded is not open, not that the team shared no description', () => {
+    mockUseRoleDescriptionHtml.mockReturnValue({ html: null, isLoading: false, isError: false, isClosed: true });
+    renderPane({ role: role({ descriptionOmitted: true }) });
+
+    expect(screen.getByText('This job is not open for applications.')).toBeInTheDocument();
+    expect(screen.queryByText(/hasn't shared a description/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /original posting/i })).not.toBeInTheDocument();
+  });
+
+  it('keeps the posting link in place while the description loads, so its arrival moves nothing', () => {
+    mockUseRoleDescriptionHtml.mockReturnValue({ html: null, isLoading: true });
+    renderPane({ role: role({ descriptionOmitted: true }), showOriginalPosting: true });
+
+    expect(screen.getByRole('link', { name: 'Original posting' })).toBeInTheDocument();
+  });
+
   it('shows the fetched body once it lands', () => {
     mockUseRoleDescriptionHtml.mockReturnValue({ html: '<p>Fetched posting body</p>', isLoading: false });
     renderPane({ role: role({ descriptionOmitted: true }) });

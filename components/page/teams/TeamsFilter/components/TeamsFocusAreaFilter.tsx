@@ -1,22 +1,26 @@
 import { useCallback, useMemo } from 'react';
-import { IFocusArea } from '@/types/shared.types';
-import { FOCUS_AREAS_FILTER_KEYS, PAGE_ROUTES, URL_QUERY_VALUE_SEPARATOR } from '@/utils/constants';
+import { PAGE_ROUTES, URL_QUERY_VALUE_SEPARATOR } from '@/utils/constants';
 import { getAnalyticsUserInfo } from '@/utils/common.utils';
 import { useCurrentUserStore } from '@/services/auth/store';
 import { useTeamAnalytics } from '@/analytics/teams.analytics';
 import { useTeamFilterStore } from '@/services/teams';
 import { FilterSection } from '@/components/common/filters/FilterSection';
 import { FocusAreaFilter } from '@/components/core/FocusAreaFilter';
-import { toTreeFilterItems, getCountForKey } from '@/components/core/FocusAreaFilter/adapters';
+import { toTreeFilterItems } from '@/components/core/FocusAreaFilter/adapters';
 import type { FocusAreaTreeItem } from '@/components/core/FocusAreaFilter/adapters';
 import { findAllParents, findChildren } from '@/components/core/FocusAreaFilter/utils';
 import { sortFocusAreas } from '@/utils/sortFocusAreas';
 import { ITeamsSearchParams } from '@/types/teams.types';
+import type { TeamFocusAreaOption } from '@/utils/team/teamFilterOptions';
+
+type TeamFocusAreaItem = FocusAreaTreeItem<TeamFocusAreaOption>;
+
+const getCount = (item: TeamFocusAreaItem) => item.raw.count;
 
 interface TeamsFocusAreaFilterProps {
   focusAreas: {
-    rawData: IFocusArea[];
-    selectedFocusAreas: IFocusArea[];
+    rawData: TeamFocusAreaOption[];
+    selectedFocusAreas: TeamFocusAreaOption[];
   };
   searchParams: ITeamsSearchParams;
 }
@@ -40,13 +44,8 @@ export function TeamsFocusAreaFilter({ focusAreas }: TeamsFocusAreaFilterProps) 
     [focusAreas.rawData, selectedTitles],
   );
 
-  const getCount = useMemo(
-    () => getCountForKey(FOCUS_AREAS_FILTER_KEYS.teams as 'teamAncestorFocusAreas' | 'projectAncestorFocusAreas'),
-    [],
-  );
-
   const handleToggle = useCallback(
-    (item: FocusAreaTreeItem) => {
+    (item: TeamFocusAreaItem) => {
       const hasItem = selectedTitles.has(item.label);
       let updatedTitles: string[];
 

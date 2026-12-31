@@ -600,7 +600,7 @@ A save from a team profile form that uses the shared team save SHALL NOT send `i
 
 ### Requirement: What a Team Admin may do on the team page
 
-A person SHALL have one role on a team: Member, Team Admin or Team Lead (LAB-3816). The frontend SHALL ask one helper for a right on a team (`hasTeamRight`), with the backend's names. `editTeam`, `manageMembers`, `manageAttendance` and `manageJobs` SHALL be open to a lead, a Team Admin of that team and a Directory Admin. `changeRoles` and `setApplicantEmail` SHALL be open to a lead and a Directory Admin only. A Team Admin SHALL get no other lead access: no applicants, no suggested candidates and no Settings > Manage Teams. The right SHALL hold only for the team the mark is on.
+A person SHALL have one role on a team: Member, Team Admin or Team Lead (LAB-3816). The frontend SHALL ask one helper for a right on a team (`hasTeamRight`), with the backend's names. `editTeam`, `manageMembers`, `manageAttendance`, `manageJobs` and `giveTeamAdmin` (make an ordinary or a new member a Team Admin, by hand or by approving a request) SHALL be open to a lead, a Team Admin of that team and a Directory Admin. `changeRoles` and `setApplicantEmail` SHALL be open to a lead and a Directory Admin only. A Team Admin SHALL get no other lead access: no applicants, no suggested candidates and no Settings > Manage Teams. The right SHALL hold only for the team the mark is on.
 
 The teams a person administers come from `adminTeams` in the signed-in user's data, and the app SHALL keep them up to date with `leadingTeams` on its regular user check. A missing `adminTeams` SHALL mean none.
 
@@ -659,7 +659,7 @@ The "Is your organization, company, or team friends of PL?" switch SHALL be show
 
 ### Requirement: Choosing a member's role on the team
 
-Edit member and add member on the team page, and the member list and the add members dialog in Settings > Manage Teams, SHALL have a "Team role" dropdown in place of the Team Lead switch. It SHALL offer "Member" ("Is listed on the team. Can't edit it."), "Team Admin" ("Edits the team page, members, events and jobs.") and "Team Lead" ("Leads the team. Also sees applicants and candidates."). A member added without a choice SHALL be a Member. In Manage Teams the dropdown SHALL be off for a member who is not verified. The add members dialog SHALL call the free text beside the dropdown the job title, which starts as "Contributor".
+Edit member and add member on the team page, and the member list and the add members dialog in Settings > Manage Teams, SHALL have a "Team role" dropdown in place of the Team Lead switch. It SHALL offer "Member" ("Is listed on the team. Can't edit it."), "Team Admin" ("Edits the team page, members, events and jobs, and approves edit requests.") and "Team Lead" ("Leads the team. Also sees applicants and candidates."). A Team Admin SHALL get only "Member" and "Team Admin" in it. A member added without a choice SHALL be a Member. In Manage Teams the dropdown SHALL be off for a member who is not verified. The add members dialog SHALL call the free text beside the dropdown the job title, which starts as "Contributor".
 
 The save SHALL send both marks (`teamLead`, `teamAdmin`) only on the row whose role was edited or added. Every other row SHALL go without a change, so a stored role is not lost.
 
@@ -674,14 +674,20 @@ The save SHALL send both marks (`teamLead`, `teamAdmin`) only on the row whose r
 
 - **GIVEN** a signed-in Team Admin of Acme
 - **WHEN** they edit an ordinary member
-- **THEN** the role shows but can't be changed, with "Only a team lead or a directory admin can change roles."
+- **THEN** the dropdown offers "Member" and "Team Admin", with "Only a team lead or a directory admin can make a Team Lead."
 - **AND** they can remove the member
+
+#### Scenario: The role is taken away while the edit form is open
+
+- **GIVEN** a Team Admin of Acme has the edit form of an ordinary member open
+- **WHEN** they lose the role and the page reads their rights again
+- **THEN** the dropdown is locked, with "Only a team lead or a directory admin can change roles."
 
 #### Scenario: Team Admin adds a member
 
 - **GIVEN** a signed-in Team Admin of Acme
 - **WHEN** they add a member
-- **THEN** there is no role dropdown, and the person is added as a Member
+- **THEN** the dropdown offers "Member" and "Team Admin", and the person is added with the chosen role
 
 #### Scenario: Leads and Team Admins are not for a Team Admin to edit
 
@@ -698,14 +704,21 @@ The save SHALL send both marks (`teamLead`, `teamAdmin`) only on the row whose r
 
 ### Requirement: Who sees the Team Admin mark
 
-A member row on the team page, in Members and in the list of all members, SHALL say a lead's and a Team Admin's role in a badge. "Team Lead" SHALL show to every viewer, signed in or not (LAB-3832), beside the flag on the photo, and a screen reader SHALL hear it once. "Team Admin" SHALL show only to a viewer who may manage that team's members. A member who may not, and a signed-out visitor, SHALL NOT see it.
+A member row on the team page, in Members and in the list of all members, SHALL say a lead's and a Team Admin's role in a badge. "Team Lead" SHALL show to every viewer, signed in or not (LAB-3832), beside the flag on the photo, and a screen reader SHALL hear it once. "Team Admin" SHALL show to every signed-in viewer, on this team or not (LAB-3742). A signed-out visitor SHALL NOT see it. For a signed-in viewer the badge SHALL be in the page's first HTML, so the rows do not move when the page has loaded.
 
 #### Scenario: Visitor opens the team page
 
 - **GIVEN** Acme has a Team Admin
-- **WHEN** a signed-out visitor or an ordinary member opens Acme's profile
+- **WHEN** a signed-out visitor opens Acme's profile
 - **THEN** no row reads "Team Admin"
 - **AND** the row of a lead of Acme reads "Team Lead"
+
+#### Scenario: Signed-in member opens the team page
+
+- **GIVEN** Acme has a Team Admin
+- **WHEN** an ordinary member of Acme, or a member of another team, opens Acme's profile
+- **THEN** the Team Admin's row reads "Team Admin", in Members and in the list of all members
+- **AND** the viewer gets no new edit control from it
 
 ### Requirement: The default job title is not shown on member rows
 
@@ -719,13 +732,25 @@ A member row on the team page SHALL NOT show the job title when it is only the d
 
 ### Requirement: A refused team save says why
 
-When the API refuses a team save with 403 or 409, the app SHALL show the API's message. After a 409 it SHALL also load the member list again. Add member and Manage Teams SHALL stay open with the person's unsaved choices, so the next save is against the current list. The API answers 409 to an edit only when that member is no longer on the team, so edit member SHALL close.
+When the API refuses a team save with 403 or 409, the app SHALL show the API's message. After a 403 on the team page it SHALL read the viewer's user info again, so controls that their role no longer opens go. After a 409, and after a 403 to a save of members on the team page, it SHALL also load the member list again. Add member and Manage Teams SHALL stay open with the person's unsaved choices, so the next save is against the current list. Edit member SHALL close when, in the list that loaded again, the member is no longer on the team or has a role that the viewer may not edit. It SHALL NOT open again by itself.
 
 #### Scenario: The edited member left in the meantime
 
 - **GIVEN** a lead edits a member while somebody else removes that member from the team
 - **WHEN** they save and the API answers 409
 - **THEN** the API's message shows, the form closes and the list no longer has that member
+
+#### Scenario: The edited member became a Team Admin in the meantime
+
+- **GIVEN** a Team Admin of Acme edits an ordinary member while somebody else makes that member a Team Admin
+- **WHEN** they choose "Team Admin", save, and the API answers 409
+- **THEN** the API's message shows, the form closes and the member's row reads "Team Admin"
+
+#### Scenario: The removed member became a Team Admin in the meantime
+
+- **GIVEN** a Team Admin of Acme removes an ordinary member while somebody else makes that member a Team Admin
+- **WHEN** the API answers 403
+- **THEN** the API's message shows, the form closes and the member's row reads "Team Admin"
 
 #### Scenario: The members changed while Manage Teams was open
 
@@ -740,7 +765,7 @@ A current member of the team with the status APPROVED or VERIFIED and without ed
 
 The controls SHALL show only after `GET /v1/teams/{uid}/admin-requests/mine` answers that the member can ask, has asked, can ask again later, or already edits. The app SHALL ask it again when the window gets the focus. The app SHALL NOT ask it for a visitor, a person who is not on the team, a member with another status, a Team Admin, a lead or a Directory Admin. While it loads, when it fails, and when the backend does not have it (404), the page SHALL be as it is for a visitor.
 
-The dialog SHALL say who can edit, and name the leads as the reviewers, or say that a directory admin reviews when the team has no lead. A reviewer without a name SHALL be left out. It SHALL NOT name Team Admins. When it closes, the focus SHALL go back to the pressed control. The pencil on a member's row SHALL have the accessible name "Edit {name}".
+The dialog SHALL say who can edit, and name the reviewers that the API gives, each with the badge "Team Lead" or "Team Admin", or say "This team has no lead or admin yet." and that a directory admin reviews. The texts SHALL say "team lead", "team admin" or "team lead or team admin", by who is among the reviewers. A reviewer without a role SHALL count as a lead, and one without a name SHALL be left out of the list. When it closes, the focus SHALL go back to the pressed control. The pencil on a member's row SHALL have the accessible name "Edit {name}".
 
 After sending, the dialog SHALL close, a toast SHALL say who reviews, and the header SHALL show "Edit access requested". When the API says that the member is a Team Admin and the page does not know it yet, the app SHALL read the member's user info again, once for each such answer, with no sign-out. Until that info is there the edit controls SHALL stay (LAB-3833), and a press SHALL read it again and say "You can already edit {team}. Reload the page to start."
 
@@ -752,10 +777,16 @@ After sending, the dialog SHALL close, a toast SHALL say who reviews, and the he
 
 #### Scenario: Member asks for access
 
-- **GIVEN** a signed-in, approved member of Acme, which has a lead
+- **GIVEN** a signed-in, approved member of Acme, which has a lead and no Team Admin
 - **WHEN** they press Edit and then "Request edit access"
 - **THEN** the toast says "Request sent. A team lead will review it." and the header says "Edit access requested"
 - **AND** the next press of an edit control opens the dialog with "Waiting for a team lead to approve your request." and no button to ask
+
+#### Scenario: A team with a Team Admin and no lead
+
+- **GIVEN** a signed-in, approved member of Acme, which has a Team Admin and no lead
+- **WHEN** they press Edit
+- **THEN** the dialog names the Team Admin and says "A team admin needs to approve your request."
 
 #### Scenario: Asking again too soon
 
@@ -771,7 +802,7 @@ After sending, the dialog SHALL close, a toast SHALL say who reviews, and the he
 
 ### Requirement: Reviewing edit access requests
 
-The people who review the team's requests SHALL see "Edit access requests" above Members: a photo, a name, a role, "On the team since {month year}" only when the API gives the date, a caution, Decline and Make Team Admin. The API decides who reviews: the leads, or a Directory Admin while the team has no lead. With no open request, and for anyone the API refuses, the block SHALL NOT show. Under the last request, once for the block, it SHALL say "A Team Admin can edit the team's profile, members, events and job listings." A block that shows only a message about a request SHALL NOT have this line.
+The people who review the team's requests SHALL see "Edit access requests" above Members: a photo, a name, a role, "On the team since {month year}" only when the API gives the date, a caution, Decline and Make Team Admin. The API decides who reviews: the leads and the Team Admins, or a Directory Admin while the team has neither. When it refuses an answer with 403, the block SHALL go and the app SHALL read the viewer's user info again. With no open request, and for anyone the API refuses, the block SHALL NOT show. Under the last request, once for the block, it SHALL say "A Team Admin can edit the team's profile and members, and approve edit requests." A block that shows only a message about a request SHALL NOT have this line.
 
 After an answer the request SHALL leave the block and a toast SHALL say the result. After an approval the member list SHALL load again. When somebody else answered first (409), the block SHALL say who and how. A failure to load the member list again SHALL NOT read as a failed answer.
 
@@ -781,9 +812,15 @@ After an answer the request SHALL leave the block and a toast SHALL say the resu
 - **WHEN** Acme's lead presses "Make Team Admin"
 - **THEN** the request goes, the toast says that Mia is now a Team Admin, and her row has the "Team Admin" badge
 
-#### Scenario: Another lead was faster
+#### Scenario: Team Admin approves
 
-- **GIVEN** two leads have the page open and one declines the request
+- **GIVEN** Mia asked for access to Acme, which has a lead
+- **WHEN** a Team Admin of Acme opens the page
+- **THEN** they see the request and can approve or decline it as the lead can
+
+#### Scenario: Another reviewer was faster
+
+- **GIVEN** two reviewers have the page open and one declines the request
 - **WHEN** the other presses "Make Team Admin"
 - **THEN** the block says who declined it, and the request has no buttons
 

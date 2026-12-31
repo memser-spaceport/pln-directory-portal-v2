@@ -30,8 +30,8 @@ export interface IJobRole {
    */
   descriptionHtml?: string | null;
   /**
-   * Set when `descriptionHtml` was left out on purpose: the board's server page drops every body to stay small
-   * (LAB-3254), so whatever opens this role fetches its description by uid (`useRoleDescriptionHtml`).
+   * Set when `descriptionHtml` was left out on purpose: the board's list, from the server page and from
+   * `/api/jobs/list`, drops every body to stay small (LAB-3254), so whatever opens this role fetches its description by uid (`useRoleDescriptionHtml`).
    */
   descriptionOmitted?: true;
   lastUpdated: string;

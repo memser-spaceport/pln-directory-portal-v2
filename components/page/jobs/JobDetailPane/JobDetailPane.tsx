@@ -141,8 +141,13 @@ export function JobDetailPane(props: JobDetailPaneProps) {
   /* Sanitizing a multi-kilobyte body on every render is waste — this drawer
      re-renders with the board's state. Keyed on the raw string, so reopening on
      a different role recomputes and reopening on the same one does not. */
-  /* A role from the board's server page arrives without its body (LAB-3254); this fetches it. */
-  const { html: rawDescription, isLoading: isDescriptionLoading } = useRoleDescriptionHtml(role);
+  /* A role from the board's list arrives without its body (LAB-3254); this fetches it. */
+  const {
+    html: rawDescription,
+    isLoading: isDescriptionLoading,
+    isError: isDescriptionError,
+    isClosed,
+  } = useRoleDescriptionHtml(role);
   const body = useMemo(() => {
     const raw = rawDescription;
     if (!raw) return '';
@@ -212,10 +217,11 @@ export function JobDetailPane(props: JobDetailPaneProps) {
                   {applied && appliedAt ? `Applied ${formatRelativeDays(appliedAt)}` : formatRelativeDays(date!)}
                 </span>
               ) : null}
-              {/* Only alongside a description. With nothing to read in the
+              {/* Only alongside a description, or one on its way, so the text
+                    moves nothing when it lands. With nothing to read in the
                     panel the link is the whole point, and it gets the empty
                     state below instead of a stamp in a metadata row. */}
-              {postingHref && body && (
+              {postingHref && (body || isDescriptionLoading) && (
                 <a className={d.postingLink} href={postingHref} target="_blank" rel="noopener noreferrer">
                   <ArrowUpRightIcon aria-hidden="true" />
                   Original posting
@@ -236,7 +242,7 @@ export function JobDetailPane(props: JobDetailPaneProps) {
             {isDescriptionLoading ? (
               /* Only for a role that arrived without its body. Not the empty state: that one says the team shared
                  nothing, which is not known yet. */
-              <p className={d.emptyLead} aria-busy="true">
+              <p className={`${d.emptyLead} ${d.loadingLead}`} aria-busy="true">
                 Loading the description…
               </p>
             ) : body ? (
@@ -262,13 +268,17 @@ export function JobDetailPane(props: JobDetailPaneProps) {
                     sentence stops at what this screen can actually offer, which
                     is the application. */}
                 <p className={d.emptyLead}>
-                  {postingHref
-                    ? `${team.name} hasn't shared a description here yet. The full posting is on their own site.`
-                    : showOriginalPosting
-                      ? `${team.name} hasn't shared a description for this role, and there's no posting to link to. Applying still sends them your profile.`
-                      : `${team.name} hasn't shared a description for this role. Applying still sends them your profile.`}
+                  {isClosed
+                    ? 'This job is not open for applications.'
+                    : isDescriptionError
+                      ? "We couldn't load the description. Close this job and open it again to retry."
+                      : postingHref
+                        ? `${team.name} hasn't shared a description here yet. The full posting is on their own site.`
+                        : showOriginalPosting
+                          ? `${team.name} hasn't shared a description for this role, and there's no posting to link to. Applying still sends them your profile.`
+                          : `${team.name} hasn't shared a description for this role. Applying still sends them your profile.`}
                 </p>
-                {postingHref && (
+                {postingHref && !isClosed && (
                   <a className={d.postingLink} href={postingHref} target="_blank" rel="noopener noreferrer">
                     <ArrowUpRightIcon aria-hidden="true" />
                     Read the original posting

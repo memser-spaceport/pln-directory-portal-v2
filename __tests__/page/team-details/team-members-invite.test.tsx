@@ -46,6 +46,7 @@ const VIEWERS: Record<string, IUserInfo | null> = {
   member: { uid: 'u3', leadingTeams: [] } as IUserInfo,
   teamAdmin: { uid: 'u5', leadingTeams: [], adminTeams: ['t1'] } as IUserInfo,
   otherLead: { uid: 'u4', leadingTeams: ['t2'] } as IUserInfo,
+  otherMember: { uid: 'u6', leadingTeams: [] } as IUserInfo,
 };
 
 const renderAs = (viewer: keyof typeof VIEWERS, toggleIsEditMode = jest.fn()) =>
@@ -54,6 +55,7 @@ const renderAs = (viewer: keyof typeof VIEWERS, toggleIsEditMode = jest.fn()) =>
       team={team}
       members={members}
       userInfo={VIEWERS[viewer]}
+      isLoggedIn={!!VIEWERS[viewer]}
       toggleIsEditMode={toggleIsEditMode}
       onEditMember={jest.fn()}
     />,
@@ -96,14 +98,15 @@ describe('TeamMembersView roles (LAB-3816)', () => {
   const team3 = [
     row('lead', { teamLead: true, teamAdmin: false }),
     row('admin', { teamLead: false, teamAdmin: true }),
-    row('ordinary', { teamLead: false, teamAdmin: false }),
+    row('u3', { teamLead: false, teamAdmin: false }),
   ] as never;
-  const cards = (viewer: keyof typeof VIEWERS) => {
+  const cards = (viewer: keyof typeof VIEWERS, isKnown = true) => {
     render(
       <TeamMembersView
         team={team}
         members={team3}
-        userInfo={VIEWERS[viewer]}
+        userInfo={isKnown ? VIEWERS[viewer] : null}
+        isLoggedIn={!!VIEWERS[viewer]}
         toggleIsEditMode={jest.fn()}
         onEditMember={jest.fn()}
       />,
@@ -119,14 +122,23 @@ describe('TeamMembersView roles (LAB-3816)', () => {
   };
 
   it('lets a Team Admin edit ordinary members only, and see who is a Team Admin', () => {
-    expect(cards('teamAdmin')).toEqual({ editable: ['ordinary'], leads: ['lead'], admins: ['admin'] });
+    expect(cards('teamAdmin')).toEqual({ editable: ['u3'], leads: ['lead'], admins: ['admin'] });
   });
 
   it.each(['lead', 'admin'] as const)('lets a %s edit everyone, and see who is a Team Admin', (viewer) => {
-    expect(cards(viewer)).toEqual({ editable: ['lead', 'admin', 'ordinary'], leads: ['lead'], admins: ['admin'] });
+    expect(cards(viewer)).toEqual({ editable: ['lead', 'admin', 'u3'], leads: ['lead'], admins: ['admin'] });
   });
 
-  it.each(['member', 'otherLead', 'visitor'] as const)('shows a %s the lead, never who is a Team Admin', (viewer) => {
-    expect(cards(viewer)).toEqual({ editable: [], leads: ['lead'], admins: [] });
+  // `member` is on this team, `otherMember` is not.
+  it.each(['member', 'otherMember', 'otherLead'] as const)('shows a %s who leads and who is a Team Admin', (viewer) => {
+    expect(cards(viewer)).toEqual({ editable: [], leads: ['lead'], admins: ['admin'] });
+  });
+
+  it('shows a signed-out visitor the lead, never who is a Team Admin', () => {
+    expect(cards('visitor')).toEqual({ editable: [], leads: ['lead'], admins: [] });
+  });
+
+  it('has the Team Admin badge in the first HTML, before the browser knows who the viewer is', () => {
+    expect(cards('member', false)).toEqual({ editable: [], leads: ['lead'], admins: ['admin'] });
   });
 });

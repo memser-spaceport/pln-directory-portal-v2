@@ -50,7 +50,7 @@ const MEMBERS = [
   member('adam', 'Adam Admin', { teamAdmin: true }),
 ];
 
-const WHAT_ADMINS_DO = /^A Team Admin can edit/;
+const WHAT_ADMINS_DO = 'A Team Admin can edit the team’s profile and members, and approve edit requests.';
 
 const MAY_ASK = {
   canRequest: true,
@@ -100,6 +100,7 @@ function Page({ members = MEMBERS, linked = null }: { members?: IMember[]; linke
           team={team}
           members={members}
           userInfo={currentUser}
+          isLoggedIn={!!currentUser}
           toggleIsEditMode={jest.fn()}
           onEditMember={jest.fn()}
         />
@@ -221,12 +222,41 @@ describe('a member without edit rights', () => {
     expect(screen.queryByRole('button', { name: 'Request edit access' })).toBeNull();
   });
 
-  it('is told that Directory Admins review when the team has no lead', async () => {
+  it.each([
+    [['admin'], 'team admin'],
+    [['lead', 'admin'], 'team lead or team admin'],
+    [['lead'], 'team lead'],
+    /* A backend that names no roles has only leads as reviewers. */
+    [[undefined], 'team lead'],
+  ])('is told who reviews, with the role of each: %j', async (roles, words) => {
+    const reviewers = roles.map((role, i) => ({ uid: `u${i}`, name: `Person ${i}`, role }));
+    api['GET /mine'] = { body: { ...MAY_ASK, reviewers } };
+    api['POST '] = { status: 201, body: { ...ASKED, reviewers } };
+    render(<Page />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+
+    const dialog = await screen.findByRole('dialog', { name: /can’t edit/ });
+    expect(within(dialog).getByText(`A ${words} needs to approve your request.`)).toBeInTheDocument();
+    expect(
+      within(dialog)
+        .getAllByRole('listitem')
+        .map((row) => row.textContent),
+    ).toEqual(roles.map((role, i) => `Person ${i}${role === 'admin' ? 'Team Admin' : 'Team Lead'}`));
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Request edit access' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(`Request sent. A ${words} will review it.`));
+    await userEvent.click(screen.getByText('Add New'));
+    expect(await screen.findByText(`Waiting for a ${words} to approve your request.`)).toBeInTheDocument();
+  });
+
+  it('is told that Directory Admins review when the team has no lead and no Team Admin', async () => {
     api['GET /mine'] = { body: { ...MAY_ASK, reviewedBy: 'DIRECTORY_ADMINS', reviewers: [] } };
     render(<Page />);
     await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
 
-    expect(await screen.findByText(/This team has no lead yet. A directory admin needs to/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/This team has no lead or admin yet. A directory admin needs to/),
+    ).toBeInTheDocument();
   });
 
   it.each([
@@ -350,7 +380,8 @@ describe('a member without edit rights', () => {
     render(<Page />);
     act(() => void window.dispatchEvent(new Event('focus')));
     await settle();
-    expect(calls()).toEqual([]);
+    /* Only the list of the requests that they review. */
+    expect(calls()).toEqual(['GET ']);
   });
 });
 
@@ -453,6 +484,30 @@ describe('a reviewer', () => {
     await settle();
     expect(toast.success.mock.calls).toEqual(text ? [[text]] : []);
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('can be a Team Admin of this team', async () => {
+    signIn('adam', { adminTeams: ['t1'] });
+    api['POST /r1/decision'] = { body: { ...MIA, status: 'APPROVED' } };
+    render(<Page />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Make Team Admin: Mia Member' }));
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('Mia Member is now a Team Admin and can edit Northfield.'),
+    );
+  });
+
+  it('has their user info read again when the API no longer lets them review', async () => {
+    signIn('adam', { adminTeams: ['t1'] });
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    api['POST /r1/decision'] = { status: 403 };
+    render(<Page />);
+    const approve = await screen.findByRole('button', { name: 'Make Team Admin: Mia Member' });
+    api['GET '] = { status: 403 };
+    await userEvent.click(approve);
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('You can’t review requests of this team.'));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: [MembersQueryKeys.GET_MEMBER, 'adam'] });
+    expect(screen.queryByText('Edit access requests')).toBeNull();
   });
 
   it('can press nothing while an answer is being saved', async () => {
@@ -598,9 +653,18 @@ it('shows no requests to a Directory Admin while the team has a lead', async () 
   expect(screen.queryByText('Edit access requests')).toBeNull();
 });
 
-it('does not ask for the requests as a Team Admin', async () => {
-  signIn('adam', { adminTeams: ['t1'] });
+it('does not ask for the requests as a Team Admin of another team', async () => {
+  signIn('nils', { adminTeams: ['t2'] });
   render(<Page />);
   await settle();
   expect(calls()).toEqual([]);
+});
+
+it('shows no block to a Team Admin whom the API does not let review yet', async () => {
+  signIn('adam', { adminTeams: ['t1'] });
+  api['GET '] = { status: 403 };
+  render(<Page />);
+  await settle();
+  expect(calls()).toEqual(['GET ']);
+  expect(screen.queryByText('Edit access requests')).toBeNull();
 });

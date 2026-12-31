@@ -128,7 +128,7 @@ const page = (
     <TeamDetails team={team} />
     <TeamMembershipSource team={team} />
     <TeamCommunitiesSection team={team} />
-    <TeamMembers team={team} members={members} />
+    <TeamMembers isLoggedIn team={team} members={members} />
   </>
 );
 
@@ -159,7 +159,7 @@ describe('Lists of the team edit forms (LAB-3830)', () => {
   );
 
   it('Add New opened before the members landed says so, then offers them', async () => {
-    renderAs('lead of this team', <TeamMembers team={team} members={members} />);
+    renderAs('lead of this team', <TeamMembers isLoggedIn team={team} members={members} />);
     fireEvent.click(screen.getByRole('button', { name: /Add New/ }));
     fireEvent.click(screen.getByText('Search and select members'));
 

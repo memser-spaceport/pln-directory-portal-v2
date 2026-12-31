@@ -19,7 +19,7 @@ jest.mock('@/analytics/unified-search.analytics', () => ({
     onFullSearch,
     onEmailQuerySubmitted: jest.fn(),
     onRecentSearchClick: jest.fn(),
-    onSearchResultClick: jest.fn(),
+    onSearchResultClick,
   }),
 }));
 // The dialog's AI chat is not part of these tests, and Jest cannot load its Markdown code.
@@ -42,6 +42,7 @@ import { SearchInput } from '@/components/common/filters/SearchInput/SearchInput
 import { RECENT_SEARCH_STORAGE_KEY } from '@/services/search/hooks/useRecentSearch';
 
 const onFullSearch = jest.fn();
+const onSearchResultClick = jest.fn();
 type Call = { term: string; signal?: AbortSignal; answer: (body?: object, ok?: boolean) => Promise<void> };
 let calls: Call[] = [];
 
@@ -55,6 +56,7 @@ beforeEach(() => {
   localStorage.clear();
   calls = [];
   onFullSearch.mockClear();
+  onSearchResultClick.mockClear();
   // Ignores the abort on purpose: the late answer must do no harm even when it does arrive.
   global.fetch = jest.fn((url: string, init: RequestInit) => {
     const term = new URL(url, 'https://api.test').searchParams.get('q') as string;
@@ -165,8 +167,31 @@ describe('header search pause', () => {
 
     expect(recent()).toEqual(['filecoin']);
     expect(onFullSearch.mock.calls).toEqual([['filecoin']]);
+    expect(onFullSearch.mock.invocationCallOrder[0]).toBeLessThan(onSearchResultClick.mock.invocationCallOrder[0]);
     await wait(2000);
     expect(onFullSearch).toHaveBeenCalledTimes(1);
+  });
+
+  it('a result that opens in a new tab counts the search too, and leaves it open', async () => {
+    renderSearch();
+    type('summit');
+    await wait(300);
+    const event = {
+      uid: 'e1',
+      name: 'Summit',
+      index: 'events',
+      image: '',
+      matches: [],
+      source: { eventUrl: 'https://x.test/e1' },
+    };
+    await calls[0].answer({ top: [event], events: [event] });
+    const link = screen.getByRole('link', { name: /Summit/ });
+    expect(link).toHaveAttribute('target', '_blank');
+    fireEvent.click(link);
+
+    expect(onFullSearch.mock.calls).toEqual([['summit']]);
+    expect(onFullSearch.mock.invocationCallOrder[0]).toBeLessThan(onSearchResultClick.mock.invocationCallOrder[0]);
+    expect(link).toBeInTheDocument();
   });
 
   it('counts a search at once on Enter, and only once', async () => {
@@ -253,6 +278,45 @@ describe('results while the next text loads', () => {
     fireEvent.click(link()!);
     await wait(2000);
     expect(onFullSearch.mock.calls).toEqual([['file']]);
+  });
+
+  it('a press on a kept row does not count a text again', async () => {
+    renderSearch();
+    await search('file');
+    await calls[0].answer();
+    await wait(400);
+    await search('filecoin');
+    await wait(400);
+    expect(onFullSearch.mock.calls).toEqual([['file'], ['filecoin']]);
+
+    fireEvent.click(link()!);
+    expect(onFullSearch).toHaveBeenCalledTimes(2);
+  });
+
+  it('Ask AI on a row counts the text at once', async () => {
+    renderSearch();
+    await search('file');
+    const team = { uid: 't1', name: 'Lumen', index: 'teams', image: '', matches: [], source: {} };
+    await calls[0].answer({ top: [team], teams: [team] });
+    fireEvent.click(screen.getByRole('button', { name: /Ask AI about|^Ask AI$/ }));
+    expect(onFullSearch.mock.calls).toEqual([['file']]);
+  });
+
+  it('scrolls to the top for the new results, not while the old ones stay', async () => {
+    renderSearch();
+    await search('file');
+    await calls[0].answer();
+    const panel = document.querySelector('.app-search-dropdown')!;
+    expect(panel).toHaveAttribute('aria-busy', 'false');
+    panel.scrollTop = 285;
+
+    await search('filecoin');
+    expect(panel.scrollTop).toBe(285);
+    expect(panel).toHaveAttribute('aria-busy', 'true');
+
+    await calls[1].answer();
+    expect(panel.scrollTop).toBe(0);
+    expect(panel).toHaveAttribute('aria-busy', 'false');
   });
 
   it('shows the loader after the field was cleared', async () => {
@@ -388,6 +452,56 @@ it('the phone search has the same pause, and remembers a word at the same moment
   await calls.at(-1)!.answer();
   fireEvent.click(screen.getAllByRole('link')[0]);
   expect(onFullSearch.mock.calls).toEqual([['filecoin'], ['lumen']]);
+});
+
+describe('the phone search', () => {
+  const field = () => screen.getByPlaceholderText(/ask AI Agent/);
+  const search = async (value: string) => {
+    fireEvent.change(field(), { target: { value } });
+    await wait(300);
+  };
+  const team = { uid: 't1', name: 'Lumen', index: 'teams', image: '', matches: [], source: {} };
+
+  beforeEach(() => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AppSearchMobile isLoggedIn={false} />
+      </QueryClientProvider>,
+    );
+  });
+
+  it('counts a search at once on Enter', async () => {
+    fireEvent.change(field(), { target: { value: 'filecoin' } });
+    fireEvent.keyUp(field(), { key: 'Enter' });
+    await wait(0);
+    expect(terms()).toEqual(['filecoin']);
+    expect(onFullSearch.mock.calls).toEqual([['filecoin']]);
+  });
+
+  it('counts a search at once when the person asks the AI about it, or about a row', async () => {
+    await search('filecoin');
+    fireEvent.click(screen.getByRole('button', { name: /Ask AI Agent about/ }));
+    expect(onFullSearch.mock.calls).toEqual([['filecoin']]);
+
+    await search('lumen');
+    await calls.at(-1)!.answer({ top: [team], teams: [team] });
+    fireEvent.click(screen.getAllByRole('button', { name: /Ask AI about|^Ask AI$/ })[0]);
+    expect(onFullSearch.mock.calls).toEqual([['filecoin'], ['lumen']]);
+  });
+
+  it('scrolls to the top for the new results, not while the old ones stay', async () => {
+    await search('file');
+    await calls[0].answer();
+    const panel = document.querySelector('[aria-busy]')!;
+    panel.scrollTop = 258;
+
+    await search('filecoin');
+    expect(panel.scrollTop).toBe(258);
+    expect(panel).toHaveAttribute('aria-busy', 'true');
+    await calls[1].answer();
+    expect(panel.scrollTop).toBe(0);
+    expect(panel).toHaveAttribute('aria-busy', 'false');
+  });
 });
 
 it('a field that filters a list still waits 700ms', async () => {

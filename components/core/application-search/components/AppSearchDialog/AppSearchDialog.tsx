@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { clsx } from 'clsx';
@@ -51,7 +51,9 @@ interface ResultsBodyProps {
   rawTerm: string;
   activeCategory: keyof SearchResult | null;
   setActiveCategory: (next: keyof SearchResult | null) => void;
-  onSelect: () => void;
+  onSelect: (staysOpen?: boolean) => void;
+  /** The part that scrolls. */
+  panelRef: React.RefObject<HTMLDivElement | null>;
   /** LAB-3398 R16: a signed-in viewer sees "Invite them." when the search has no results. */
   isLoggedIn?: boolean;
 }
@@ -70,12 +72,18 @@ const ResultsBody = React.memo(function ResultsBody({
   term,
   settledTerm,
   rawTerm,
+  panelRef,
   activeCategory,
   setActiveCategory,
   onSelect,
   isLoggedIn,
 }: ResultsBodyProps) {
-  const { data, isLoading, isError } = useFullApplicationSearch(term);
+  const { data, shownTerm, isLoading, isError } = useFullApplicationSearch(term);
+
+  // Results for another text start at the top, as they did when the loader came in between.
+  useLayoutEffect(() => {
+    if (panelRef.current) panelRef.current.scrollTop = 0;
+  }, [shownTerm, panelRef]);
 
   const trackSettledSearch = useTrackSettledSearch();
   useEffect(() => {
@@ -94,7 +102,9 @@ const ResultsBody = React.memo(function ResultsBody({
     return (
       <>
         <div className={s.noResults}>No results for &ldquo;{rawTerm}&rdquo;</div>
-        {isLoggedIn && !!data && <InviteThemCopy className={s.invite} testId="search-invite" onClick={onSelect} />}
+        {isLoggedIn && !!data && (
+          <InviteThemCopy className={s.invite} testId="search-invite" onClick={() => onSelect()} />
+        )}
       </>
     );
   }
@@ -109,7 +119,7 @@ const ResultsBody = React.memo(function ResultsBody({
           they used to live in supplied it, so without this the rows and their
           full-width dividers run to the card's edge while the labels and chips
           above them sit at 16px. */}
-      <div className={s.sections}>
+      <div className={s.sections} aria-busy={shownTerm !== term}>
         {SECTION_ORDER.map((key) => {
           const values = data?.[key];
           if (!values?.length) return null;
@@ -123,7 +133,7 @@ const ResultsBody = React.memo(function ResultsBody({
         })}
         {/* LAB-3398 R16: the Members tab stays visible at 0, so it gets the same invite copy. */}
         {isLoggedIn && activeCategory === 'members' && !data?.members?.length && (
-          <InviteThemCopy className={s.invite} testId="search-invite" onClick={onSelect} />
+          <InviteThemCopy className={s.invite} testId="search-invite" onClick={() => onSelect()} />
         )}
       </div>
     </>
@@ -203,6 +213,7 @@ export const AppSearchDialog = ({
   chat,
 }: Props) => {
   const [activeCategory, setActiveCategory] = useState<keyof SearchResult | null>('top');
+  const panelRef = useRef<HTMLDivElement>(null);
 
   const trimmed = rawTerm.trim();
   /* The view follows the *raw* term, so clearing the field returns to idle at
@@ -233,9 +244,12 @@ export const AppSearchDialog = ({
     setActiveCategory('top');
   }, [onRawTermChange]);
 
-  const handleResultSelect = useCallback(() => {
-    onClose();
-  }, [onClose]);
+  const handleResultSelect = useCallback(
+    (staysOpen?: boolean) => {
+      if (!staysOpen) onClose();
+    },
+    [onClose],
+  );
 
   /**
    * A recent search is a search you *made*, not every prefix you typed on the
@@ -442,7 +456,7 @@ export const AppSearchDialog = ({
             statusLine={chat.statusLine}
           />
         ) : (
-          <div className={s.body}>
+          <div ref={panelRef} className={s.body}>
             {resolvedView === 'history' ? (
               <AiSearchHistorySection
                 mode="full"
@@ -456,6 +470,7 @@ export const AppSearchDialog = ({
                 term={term}
                 settledTerm={settledTerm}
                 rawTerm={rawTerm}
+                panelRef={panelRef}
                 activeCategory={activeCategory}
                 setActiveCategory={setActiveCategory}
                 onSelect={handleResultSelect}

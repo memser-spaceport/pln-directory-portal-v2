@@ -43,8 +43,8 @@ export function ForumResultItem(props: Props) {
   const onClick = useCallback(
     (e: MouseEvent) => {
       e.stopPropagation();
-      analytics.onSearchResultClick(item);
       onSelect?.();
+      analytics.onSearchResultClick(item);
     },
     [item, analytics, onSelect],
   );
@@ -114,9 +114,9 @@ export function ForumResultItem(props: Props) {
               key={comm.pid}
               onClick={(e) => {
                 e.stopPropagation();
+                onSelect?.();
                 analytics.onSearchResultClick(item);
                 router.push(`/forum/topics/${item.source.cid}/${item.source.tid}?pid=${comm.pid}`);
-                onSelect?.();
               }}
             >
               <div className={s.contentWrapper}>

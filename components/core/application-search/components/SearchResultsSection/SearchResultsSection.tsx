@@ -14,7 +14,7 @@ interface Props {
   title?: string;
   items: AllFoundItems;
   query: string;
-  onSelect?: () => void;
+  onSelect?: (staysOpen?: boolean) => void;
   groupItems?: boolean;
   onAskAi?: (item: FoundItem) => void;
 }

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 
 import s from './AppSearchMobile.module.scss';
@@ -27,6 +27,12 @@ export const AppSearchMobile = ({ isLoggedIn }: Props) => {
   const [searchTerm, setSearchTerm] = useState('');
   const { data, shownTerm } = useFullApplicationSearch(searchTerm);
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Results for another text start at the top, as they did when the loader came in between.
+  useLayoutEffect(() => {
+    if (panelRef.current) panelRef.current.scrollTop = 0;
+  }, [shownTerm]);
+
   /* Recent used to be written by that hook's fetcher; it is the caller's job
      now. See useRecordSettledSearch. */
   const { hold, recordNow } = useRecordSettledSearch(searchTerm);
@@ -53,6 +59,12 @@ export const AppSearchMobile = ({ isLoggedIn }: Props) => {
   const openAi = (options: { question?: string; threadId?: string; showHistory?: boolean }) => {
     openAiSearch({ router, term: searchTerm, ...options });
     setSearchTerm('');
+  };
+
+  const askAboutTerm = (question?: string) => {
+    // `openAi` clears the field, so the search would never settle.
+    recordNow(searchTerm);
+    openAi({ question });
   };
 
   // "Back to search" on the AI Search page reopens this sheet (through ?searchState=open) with the term the member left with.
@@ -87,11 +99,11 @@ export const AppSearchMobile = ({ isLoggedIn }: Props) => {
     return (
       <>
         <div className={s.fullBleed}>
-          <AiSearchEntries term={searchTerm} results={data} onAsk={(question) => openAi({ question })} />
+          <AiSearchEntries term={searchTerm} results={data} onAsk={askAboutTerm} />
         </div>
         <FullSearchResults
           searchTerm={searchTerm}
-          onTryAiSearch={() => openAi({ question: searchTerm })}
+          onTryAiSearch={() => askAboutTerm(searchTerm)}
           onSelect={() => recordNow(shownTerm)}
           onAskAi={(item) => {
             recordNow(shownTerm);
@@ -147,7 +159,9 @@ export const AppSearchMobile = ({ isLoggedIn }: Props) => {
             </div>
             <div className={s.divider} />
           </div>
-          <div className={s.content}>{renderContent()}</div>
+          <div ref={panelRef} className={s.content} aria-busy={shownTerm !== searchTerm}>
+            {renderContent()}
+          </div>
         </div>
       )}
     </div>

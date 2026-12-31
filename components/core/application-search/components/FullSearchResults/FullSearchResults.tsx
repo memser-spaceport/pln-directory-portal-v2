@@ -14,8 +14,8 @@ interface Props {
   searchTerm: string;
   onTryAiSearch: () => void;
   onAskAi?: (item: FoundItem) => void;
-  /** A result was pressed. */
-  onSelect?: () => void;
+  /** A result was pressed. `staysOpen`: it opens in a new tab, so the search does not close. */
+  onSelect?: (staysOpen?: boolean) => void;
   onClose?: () => void;
   activeCategory: keyof SearchResult | null;
   setActiveCategory: (category: keyof SearchResult | null) => void;

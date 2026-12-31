@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState, useEffect, useCallback } from 'react';
+import { useRef, useState, useEffect, useCallback, useLayoutEffect } from 'react';
 
 import type { FoundItem } from '@/services/search/types';
 
@@ -32,6 +32,7 @@ interface Props {
 
 export const AppSearchDesktop = ({ isLoggedIn }: Props) => {
   const inputRef: any = useRef(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [isFocused, setFocused] = useState(false);
   const queryClient = useQueryClient();
@@ -75,6 +76,11 @@ export const AppSearchDesktop = ({ isLoggedIn }: Props) => {
 
   const { data, shownTerm, isLoading, isError } = useFullApplicationSearch(searchTerm);
 
+  // Results for another text start at the top, as they did when the loader came in between.
+  useLayoutEffect(() => {
+    if (panelRef.current) panelRef.current.scrollTop = 0;
+  }, [shownTerm]);
+
   /* Recent used to be written by that hook's fetcher; it is the caller's job
      now. See useRecordSettledSearch. */
   const { hold, recordNow } = useRecordSettledSearch(searchTerm);
@@ -116,9 +122,9 @@ export const AppSearchDesktop = ({ isLoggedIn }: Props) => {
     openAi({ question: askAboutItem(item) });
   };
 
-  const openResult = () => {
+  const openResult = (staysOpen?: boolean) => {
     recordNow(shownTerm);
-    closeDropdown();
+    if (!staysOpen) closeDropdown();
   };
 
   function renderContent() {
@@ -217,7 +223,11 @@ export const AppSearchDesktop = ({ isLoggedIn }: Props) => {
         <span className={s.aiBadgeIcon} aria-hidden="true" />
         AI
       </button>
-      {isOpen && <div className={clsx('app-search-dropdown', s.dropdown)}>{renderContent()}</div>}
+      {isOpen && (
+        <div ref={panelRef} className={clsx('app-search-dropdown', s.dropdown)} aria-busy={shownTerm !== searchTerm}>
+          {renderContent()}
+        </div>
+      )}
     </div>
   );
 };

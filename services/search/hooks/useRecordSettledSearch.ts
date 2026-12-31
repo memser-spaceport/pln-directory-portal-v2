@@ -32,15 +32,15 @@ import { useTrackSettledSearch } from '@/services/search/hooks/useTrackSettledSe
 export function useRecordSettledSearch(term: string) {
   const trackSettledSearch = useTrackSettledSearch();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // The last text recorded, so that one search counts once. Clearing the field ends that search.
-  const recorded = useRef('');
+  // Every text recorded since the field was cleared, so that each counts once: a press can come from an older text.
+  const recorded = useRef(new Set<string>());
 
   const recordNow = useCallback(
     (text: string) => {
       clearTimeout(timer.current);
-      if (!text || recorded.current === text) return;
+      if (!text || recorded.current.has(text)) return;
 
-      recorded.current = text;
+      recorded.current.add(text);
       const settled = text.trim();
       if (settled.length >= MIN_ASK_LENGTH) saveRecentSearch(settled);
       trackSettledSearch(text);
@@ -57,7 +57,7 @@ export function useRecordSettledSearch(term: string) {
   );
 
   useEffect(() => {
-    if (!term) recorded.current = '';
+    if (!term) recorded.current.clear();
     recordAfter(SETTLED_SEARCH_DELAY_MS - HEADER_SEARCH_DELAY_MS);
   }, [term, recordAfter]);
 

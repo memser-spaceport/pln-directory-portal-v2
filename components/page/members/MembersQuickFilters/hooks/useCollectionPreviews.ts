@@ -41,6 +41,7 @@ export function useCollectionPreviews(pillParamsByKey: PillParamsByKey, urlSort:
       founders: isPreviewLoading(founders),
       investors: isPreviewLoading(investors),
       researchers: isPreviewLoading(researchers),
+      recent: isPreviewLoading(recent),
     },
   };
 }

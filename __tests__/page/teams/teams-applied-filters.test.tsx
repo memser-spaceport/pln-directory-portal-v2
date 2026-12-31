@@ -10,6 +10,7 @@ import { useTeamFilterStore } from '@/services/teams';
 import { FilterHydrationMark } from '@/components/common/filters/FilterHydrationMark';
 import { FilterStoreUrlSync } from '@/components/common/filters/FilterStoreUrlSync';
 import { useTeamsFilterHydration } from '@/services/teams/useTeamsFilterHydration';
+import type { IUserInfo } from '@/types/shared.types';
 
 jest.mock('next/server', () => ({ NextResponse: {}, NextRequest: class {} }));
 jest.mock('next/navigation', () => ({
@@ -32,8 +33,14 @@ const mockFilterValues = {
 jest.mock('@/app/teams/(teams-page)/hooks/useGetTeamsFilterValues', () => ({
   useTeamsFilters: () => ({ filterValues: mockFilterValues, isLoading: false, isError: false }),
 }));
+const STORED_VIEWER = { rbac: { effectivePermissions: [{ code: 'team.priority.read' }] } };
+let mockCurrentUser: typeof STORED_VIEWER | null = STORED_VIEWER;
 jest.mock('@/services/auth/store', () => {
-  const state = { currentUser: { rbac: { effectivePermissions: [{ code: 'team.priority.read' }] } } };
+  const state = {
+    get currentUser() {
+      return mockCurrentUser;
+    },
+  };
   const useStore = (select?: (s: unknown) => unknown) => (select ? select(state) : state);
   return { useCurrentUserStore: Object.assign(useStore, { getState: () => state }) };
 });
@@ -76,7 +83,7 @@ const answer = async (total: number) => {
   await act(async () => next.resolve({ isError: false, data, totalItems: total, followingTotal: 0 }));
 };
 
-async function open(search: string, total: number) {
+async function open(search: string, total: number, userInfo?: IUserInfo) {
   window.history.replaceState(null, '', `/teams?${search}`);
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -85,7 +92,7 @@ async function open(search: string, total: number) {
         <aside aria-label="Rail">
           <TeamsFilter filterValues={mockFilterValues as never} searchParams={{}} />
         </aside>
-        <TeamsContent userInfo={undefined} isLoggedIn={false} />
+        <TeamsContent userInfo={userInfo} isLoggedIn={false} />
       </FilterStoreUrlSync>
     </QueryClientProvider>,
   );
@@ -337,6 +344,16 @@ describe('Teams applied filters bar', () => {
     );
     expect(count()).toBe('7 teams in Startups');
     expect(chips()).toEqual(['Neurotech']);
+  });
+
+  it("LAB-3835: an admin's team status link has its chip and no cards before the stored viewer is there", async () => {
+    mockCurrentUser = null;
+    const admin = { rbac: { effectivePermissions: [{ code: 'directory.admin.full' }] } } as unknown as IUserInfo;
+    await open('status=INACTIVE', 3, admin);
+
+    expect(chips()).toEqual(['Inactive teams']);
+    expect(screen.queryByRole('region', { name: 'Startups' })).not.toBeInTheDocument();
+    mockCurrentUser = STORED_VIEWER;
   });
 
   it('hands the focus to the list when the last chip goes', async () => {

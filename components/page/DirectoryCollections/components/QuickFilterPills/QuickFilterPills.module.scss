@@ -71,6 +71,11 @@
   color: var(--foreground-brand-primary, #1b4dff);
 }
 
+// A pill that may not show at all: its place, with nothing to see (LAB-3835).
+.held {
+  visibility: hidden;
+}
+
 .count {
   font-size: 12px;
   font-weight: 500;
@@ -79,5 +84,14 @@
 
   .active > & {
     color: var(--foreground-brand-primary, #1b4dff);
+  }
+}
+
+// Room for the usual count: hundreds, and one digit for New this month.
+.countLoading {
+  width: 3ch;
+
+  .held > & {
+    width: 1ch;
   }
 }

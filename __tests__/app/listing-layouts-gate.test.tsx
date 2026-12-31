@@ -6,15 +6,10 @@ import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
-// The sync before hydration, as on the server: it renders its fallback, and nothing of what it wraps.
-jest.mock('@/components/page/jobs/JobsFilterUrlSync', () => ({
-  JobsFilterUrlSync: ({ fallback }: { fallback?: ReactNode }) => fallback ?? null,
-}));
-jest.mock('@/components/page/members/MembersFilterUrlSync', () => ({
-  MembersFilterUrlSync: ({ fallback }: { fallback?: ReactNode }) => fallback ?? null,
-}));
-jest.mock('@/components/page/teams/TeamsFilterUrlSync', () => ({
-  TeamsFilterUrlSync: ({ fallback }: { fallback?: ReactNode }) => fallback ?? null,
+// The sync before hydration, as on the server: it renders its fallback, and nothing of what it wraps. Mocked under the
+// pages' own syncs, so a page that does not pass its fallback on fails here.
+jest.mock('@/components/common/filters/FilterStoreUrlSync', () => ({
+  FilterStoreUrlSync: ({ fallback }: { fallback?: ReactNode }) => fallback ?? null,
 }));
 
 import JobsLayout from '@/app/jobs/(jobs-page)/layout';

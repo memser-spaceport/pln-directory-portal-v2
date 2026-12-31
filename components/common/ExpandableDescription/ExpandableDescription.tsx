@@ -25,7 +25,8 @@ export function ExpandableDescription(props: PropsWithChildren<Props>) {
   const contentRef = useRef<HTMLDivElement>(null);
 
   const [expanded, toggleExpanded] = useToggle(false);
-  const [isOverflowing, setIsOverflowing] = useState(false);
+  // Undefined until measured in the browser.
+  const [isOverflowing, setIsOverflowing] = useState<boolean>();
 
   function handleShowToggle() {
     if (expanded) {
@@ -52,12 +53,13 @@ export function ExpandableDescription(props: PropsWithChildren<Props>) {
     return () => observer.disconnect();
   }, [collapsedHeight]);
 
-  const collapse = !expanded && isOverflowing;
+  // Folded in the server HTML too: a long text shown whole and folded later pulls the page below it up (LAB-3835).
+  const collapse = !expanded && isOverflowing !== false;
 
   return (
     <div className={clsx(s.root, className, { [s.collapsed]: collapse })}>
       <div ref={contentRef} className={s.content}>{children}</div>
-      {collapse && <div className={s.gradient} />}
+      {collapse && isOverflowing && <div className={s.gradient} />}
       {isOverflowing && (
         <button className={s.toggleBtn} onClick={handleShowToggle}>
           {expanded ? 'Show less' : 'Show more'}

@@ -4,7 +4,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
 import s from './Signup.module.scss';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { onDemand } from '@/utils/onDemand';
+import { toast } from '@/components/core/ToastContainer';
+import { DID_NOT_LOAD_MESSAGE, onDemand } from '@/utils/onDemand';
 
 // Only `?dialog=signup` opens it here; the button goes to /sign-up (LAB-3835).
 const wizard = onDemand(() => import('@/components/page/sign-up/components/SignupWizard').then((m) => m.SignupWizard));
@@ -21,7 +22,10 @@ export const Signup = () => {
   const analytics = useAuthAnalytics();
   const searchParams = useSearchParams();
   const reduceMotion = useReducedMotion();
-  const wizardReady = wizard.useReady(open);
+  const wizardReady = wizard.useReady(open, () => {
+    setOpen(false);
+    toast.error(DID_NOT_LOAD_MESSAGE);
+  });
 
   const handleSignUpClick = () => {
     analytics.onSignUpBtnClicked();

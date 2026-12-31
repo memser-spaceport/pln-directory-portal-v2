@@ -5,8 +5,10 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 const mockSocket = { on: jest.fn(), io: { on: jest.fn() }, emit: jest.fn(), connect: jest.fn(), disconnect: jest.fn() };
 const mockIo = jest.fn((..._args: unknown[]) => mockSocket);
 let mockLoaded = 0;
+let mockGone = false;
 jest.mock('socket.io-client', () => {
   mockLoaded += 1;
+  if (mockGone) throw new Error('offline');
   return { io: mockIo };
 });
 
@@ -25,6 +27,37 @@ it('downloads nothing for a signed-out visitor', async () => {
   await flush();
   expect(mockLoaded).toBe(0);
   expect(mockIo).not.toHaveBeenCalled();
+});
+
+// Before the first download that works, for the same reason.
+it('tries again at the next health check when the download failed, and keeps the marks', async () => {
+  jest.useFakeTimers();
+  mockGone = true;
+  const { result, unmount } = renderHook(() =>
+    usePushNotifications({ token: 't1', enabled: true, healthCheckInterval: 1000 }),
+  );
+  act(() => result.current.markAsRead('n1'));
+  await act(() => jest.advanceTimersByTimeAsync(10));
+  expect(mockLoaded).toBe(1);
+  expect(mockIo).not.toHaveBeenCalled();
+
+  mockGone = false;
+  await act(() => jest.advanceTimersByTimeAsync(1000));
+  expect(mockIo).toHaveBeenCalledTimes(1);
+  expect(mockSocket.emit.mock.calls).toEqual([['notification:markRead', { id: 'n1' }]]);
+  unmount();
+  jest.useRealTimers();
+});
+
+it('opens one connection when a health check comes while the code is still on its way', async () => {
+  jest.useFakeTimers();
+  const { unmount } = renderHook(() => usePushNotifications({ token: 't1', enabled: true, healthCheckInterval: 1000 }));
+  // Not awaited, so the first download has not ended when the check starts another.
+  act(() => void jest.advanceTimersByTime(1000));
+  await act(() => jest.advanceTimersByTimeAsync(10));
+  expect(mockIo).toHaveBeenCalledTimes(1);
+  unmount();
+  jest.useRealTimers();
 });
 
 it('connects a member with the token, and sends the marks made before the connection', async () => {

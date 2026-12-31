@@ -9,7 +9,8 @@ const Dialog = ({ name }: { name: string }) => <p>dialog for {name}</p>;
 
 function setup(load: jest.Mock) {
   const part = onDemand<{ name: string }>(load);
-  const Host = ({ open }: { open: boolean }) => (part.useReady(open) ? <part.Component name="Ada" /> : null);
+  const Host = ({ open, onGiveUp }: { open: boolean; onGiveUp?: () => void }) =>
+    part.useReady(open, onGiveUp) ? <part.Component name="Ada" /> : null;
   return { part, Host };
 }
 
@@ -39,6 +40,25 @@ it('keeps the press when the download fails, and tries again', async () => {
 
   await settle(1000);
   expect(load).toHaveBeenCalledTimes(2);
+  expect(screen.getByText('dialog for Ada')).toBeInTheDocument();
+});
+
+it('gives up once after the third failed try, and the next press starts again', async () => {
+  const load = jest.fn().mockRejectedValue(new Error('gone'));
+  const onGiveUp = jest.fn();
+  const { Host } = setup(load);
+  const view = render(<Host open onGiveUp={onGiveUp} />);
+  await settle(3999);
+  expect(load).toHaveBeenCalledTimes(2);
+  expect(onGiveUp).not.toHaveBeenCalled();
+  await settle(60_000);
+  expect(load).toHaveBeenCalledTimes(3);
+  expect(onGiveUp).toHaveBeenCalledTimes(1);
+
+  load.mockResolvedValue(Dialog);
+  view.rerender(<Host open={false} onGiveUp={onGiveUp} />);
+  view.rerender(<Host open onGiveUp={onGiveUp} />);
+  await settle();
   expect(screen.getByText('dialog for Ada')).toBeInTheDocument();
 });
 

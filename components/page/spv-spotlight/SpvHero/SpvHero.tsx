@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import { useContactSupportButton } from '@/components/ContactSupport/ContactSupportOnDemand';
 import type { SpvViewState } from '@/services/spv-spotlight/resolveSpvViewState';
 import { sanitizeSpvHtml } from '@/utils/html/sanitizeSpvHtml';
 import { SpvAppliedSteps } from '../SpvAppliedSteps/SpvAppliedSteps';
@@ -38,6 +39,7 @@ export const SpvHero = ({
   onProfile,
   onContactUs,
 }: Props) => {
+  const supportButton = useContactSupportButton();
   const descriptionHtml = useMemo(() => sanitizeSpvHtml(description), [description]);
 
   const message = (() => {
@@ -46,7 +48,7 @@ export const SpvHero = ({
         return (
           <>
             Your request for this data room wasn&apos;t approved. If you think this is a mistake,{' '}
-            <button type="button" className={s.inlineLink} onClick={onContactUs}>
+            <button type="button" className={s.inlineLink} {...supportButton} onClick={onContactUs}>
               get in touch
             </button>
             .

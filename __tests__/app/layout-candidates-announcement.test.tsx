@@ -50,7 +50,9 @@ jest.mock('@/components/page/onboarding/components/LoginFlowTrigger', () => ({ L
 jest.mock('@/components/core/login', () => ({ UserInfoChecker: mockNothing, UserInfoValidator: mockNothing }));
 jest.mock('@/components/core/MobileBottomNav', () => ({ MobileBottomNav: mockNothing }));
 jest.mock('@/components/core/DemoDayStats', () => ({ DemoDayStats: mockNothing }));
-jest.mock('@/components/ContactSupport/ContactSupportOnDemand', () => ({ ContactSupportOnDemand: mockNothing }));
+jest.mock('@/components/ContactSupport/ContactSupportOnDemand', () => ({
+  ContactSupportOnDemand: () => <i data-support-dialog />,
+}));
 jest.mock('@/components/ContactSupport/ContactSupportUrlSync', () => ({ ContactSupportUrlSync: mockNothing }));
 jest.mock('@/components/core/ScrollTopOnNavigation', () => ({ ScrollTopOnNavigation: mockNothing }));
 jest.mock('@/app/ClientDynamics', () => ({
@@ -69,10 +71,10 @@ jest.mock('@/app/ClientDynamics', () => ({
 
 import RootLayout from '@/app/layout';
 
-const mounted = async (pathname: string) => {
+const mounted = async (pathname: string, part = 'data-candidates-announcement') => {
   mockPathname = pathname;
   const tree = await RootLayout({ children: <p>page</p> });
-  return renderToStaticMarkup(tree).includes('data-candidates-announcement');
+  return renderToStaticMarkup(tree).includes(part);
 };
 
 beforeEach(() => {
@@ -101,5 +103,11 @@ describe('the Candidates launch modal in the root layout', () => {
   it('stays on an AI app that keeps the top navigation', async () => {
     mockApps = [{ uid: 'app-2', path: 'with-nav', hideTopNav: false }];
     expect(await mounted('/apps/with-nav')).toBe(true);
+  });
+});
+
+describe('the support dialog in the root layout', () => {
+  it('is mounted on an ordinary page, where the help button opens it', async () => {
+    expect(await mounted('/teams', 'data-support-dialog')).toBe(true);
   });
 });

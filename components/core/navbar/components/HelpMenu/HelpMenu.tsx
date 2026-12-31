@@ -13,7 +13,7 @@ import { useCommonAnalytics } from '@/analytics/common.analytics';
 import { useFeedbackAnalytics } from '@/analytics/feedback.analytics';
 import { useFeedbackDrawerStore } from '@/services/feedback/store';
 import { useContactSupportStore } from '@/services/contact-support/store';
-import { preloadContactSupport } from '@/components/ContactSupport/ContactSupportOnDemand';
+import { useContactSupportButton } from '@/components/ContactSupport/ContactSupportOnDemand';
 import { CONTACT_SUPPORT_TOPICS, type IContactSupportTopic } from '@/components/ContactSupport/constants';
 import { useOneTimeCallout } from '@/hooks/useOneTimeCallout';
 
@@ -71,6 +71,7 @@ interface Props {
 export const HelpMenu = ({ userInfo, isLoggedIn }: Props) => {
   const analytics = useCommonAnalytics();
   const { openModal } = useContactSupportStore((store) => store.actions);
+  const supportButton = useContactSupportButton();
   const supportFormOpen = useContactSupportStore((store) => store.open);
   const { openDrawer: openFeedbackDrawer } = useFeedbackDrawerStore((store) => store.actions);
   const feedbackAnalytics = useFeedbackAnalytics();
@@ -202,8 +203,7 @@ export const HelpMenu = ({ userInfo, isLoggedIn }: Props) => {
                 className={s.trigger}
                 aria-label="Help and feedback"
                 onClick={handleTriggerClick}
-                onPointerEnter={preloadContactSupport}
-                onFocus={preloadContactSupport}
+                {...supportButton}
               >
                 <HelpIcon />
               </Menu.Trigger>

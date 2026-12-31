@@ -262,6 +262,12 @@
   color: var(--foreground-neutral-secondary, #455468);
 }
 
+/* Room for a long text, so the drawer has its scrollbar from the start: one that appears with the text narrows the
+   content and can wrap the title. */
+.loadingLead {
+  min-height: 100vh;
+}
+
 /* --- the footer's action slot ---------------------------------------------
    Three controls take this one place — the in-app <Button>, the outbound <a>,
    and the disabled "Applied" report — and they are the same slot, so they are

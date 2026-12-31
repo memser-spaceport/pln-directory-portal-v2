@@ -31,7 +31,7 @@ describe('useRoleDescriptionHtml', () => {
       wrapper,
     });
 
-    expect(result.current).toEqual({ html: '<p>Own body</p>', isLoading: false });
+    expect(result.current).toEqual({ html: '<p>Own body</p>', isLoading: false, isError: false, isClosed: false });
     expect(mockFetchJobByUid).not.toHaveBeenCalled();
   });
 
@@ -41,7 +41,9 @@ describe('useRoleDescriptionHtml', () => {
     const { result } = renderHook(() => useRoleDescriptionHtml(role({ descriptionOmitted: true })), { wrapper });
 
     expect(result.current.isLoading).toBe(true);
-    await waitFor(() => expect(result.current).toEqual({ html: '<p>Fetched</p>', isLoading: false }));
+    await waitFor(() =>
+      expect(result.current).toEqual({ html: '<p>Fetched</p>', isLoading: false, isError: false, isClosed: false }),
+    );
     expect(mockFetchJobByUid).toHaveBeenCalledWith('r1');
   });
 
@@ -52,5 +54,30 @@ describe('useRoleDescriptionHtml', () => {
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.html).toBeNull();
+    expect(result.current.isError).toBe(false);
+    expect(result.current.isClosed).toBe(false);
+  });
+
+  it.each([
+    ['no team in the answer', null],
+    ['a team without the role', { team: {}, roles: [{ uid: 'r2', descriptionHtml: '<p>Other</p>' }] }],
+  ])('tells a role that is not in the answer from one with no description: %s', async (_name, answer) => {
+    mockFetchJobByUid.mockResolvedValue(answer);
+
+    const { result } = renderHook(() => useRoleDescriptionHtml(role({ descriptionOmitted: true })), { wrapper });
+
+    await waitFor(() =>
+      expect(result.current).toEqual({ html: null, isLoading: false, isError: false, isClosed: true }),
+    );
+  });
+
+  it('tells a failed read from a role with no description', async () => {
+    mockFetchJobByUid.mockRejectedValue(new Error('500'));
+
+    const { result } = renderHook(() => useRoleDescriptionHtml(role({ descriptionOmitted: true })), { wrapper });
+
+    await waitFor(() =>
+      expect(result.current).toEqual({ html: null, isLoading: false, isError: true, isClosed: false }),
+    );
   });
 });

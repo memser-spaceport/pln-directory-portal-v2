@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { getJobsList } from '@/app/actions/jobs.actions';
+import { omitRoleDescriptions } from '@/services/jobs/omitRoleDescriptions';
 import { getParsedValue } from '@/utils/common.utils';
 import { jobsBrowserSearchParamsToApiQuery } from '@/utils/jobs-api-query';
 
@@ -29,5 +30,8 @@ export async function GET(request: NextRequest) {
   if ('isError' in result) {
     return NextResponse.json({ error: 'Failed to fetch jobs list' }, { status: result.status ?? 500 });
   }
-  return NextResponse.json(result.data);
+  /* A list goes out without the roles' descriptions: 90% of the answer, and no row shows one. One role's read
+     (`jobUid`, `fetchJobByUid`) keeps it: that is where the drawer gets the description of a role in a list. */
+  const isOneRole = request.nextUrl.searchParams.has('jobUid');
+  return NextResponse.json(isOneRole ? result.data : omitRoleDescriptions(result.data));
 }

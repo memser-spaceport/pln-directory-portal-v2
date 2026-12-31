@@ -400,6 +400,13 @@ export const addPrivateLocationCounts = (
     .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
 };
 
+/** Ties a row of the public list to its submission, with the description: that list has none, and Edit starts from it. */
+const attachSubmission = (role: IJobRole, item: JobSubmissionItem) => {
+  role.listing = listingOf(item);
+  role.descriptionHtml = item.descriptionHtml;
+  delete role.descriptionOmitted;
+};
+
 /** Adds private rows without changing a group's public `totalRoles`. */
 export const mergePrivateRoles = (
   groups: IJobTeamGroup[],
@@ -417,11 +424,10 @@ export const mergePrivateRoles = (
   const byTeam = new Map(next.map((group) => [group.team.uid, group]));
 
   for (const item of visible) {
-    const listing = listingOf(item);
     if (item.status === 'LIVE' && item.jobOpeningUid) {
       const group = byTeam.get(item.teamUid);
       const role = group?.roles.find((row) => row.uid === item.jobOpeningUid);
-      if (role) role.listing = listing;
+      if (role) attachSubmission(role, item);
       continue;
     }
     let group = byTeam.get(item.teamUid);
@@ -433,7 +439,7 @@ export const mergePrivateRoles = (
     const uid = item.jobOpeningUid ?? item.uid;
     const existing = group.roles.find((row) => row.uid === uid);
     if (existing) {
-      existing.listing = listing;
+      attachSubmission(existing, item);
       continue;
     }
     group.roles.push(roleFromSubmission(item));

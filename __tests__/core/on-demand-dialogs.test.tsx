@@ -57,6 +57,19 @@ it('register: closes the empty dialog and says so when the form cannot be loaded
   expect(mockToastError.mock.calls).toEqual([[MESSAGE]]);
 });
 
+it('register: Escape while the form loads ends the wait, with no message later', async () => {
+  mockGone = true;
+  const { container } = render(<MemberRegisterDialog />);
+  openRegister();
+  await settle(500);
+  // What the browser does on Escape: it closes the dialog itself and sends `close`.
+  const dialog = container.querySelector('dialog')!;
+  dialog.open = false;
+  fireEvent(dialog, new Event('close'));
+  await settle(10_000);
+  expect(mockToastError).not.toHaveBeenCalled();
+});
+
 it('register: shows the form in its open dialog, and the form can close it', async () => {
   mockGone = false;
   const { container } = render(<MemberRegisterDialog />);

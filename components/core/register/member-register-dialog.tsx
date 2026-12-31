@@ -17,6 +17,8 @@ function MemberRegisterDialog() {
 
   const onDialogClose = () => {
     document.dispatchEvent(new CustomEvent('reset-member-register-form'));
+    // Escape closes the dialog without `onCloseRegister`; this also ends the wait for the form.
+    setFormStatus(false);
   };
   const onCloseRegister = () => {
     if (dialogRef.current) {
